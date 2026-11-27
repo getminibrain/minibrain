@@ -12,8 +12,10 @@ from minibrain.models.machine_metrics import MachineSample
 from minibrain.registry.compute import main_node_id
 from minibrain.registry.models import Deployment, Job, JobKind, JobStatus, JoinRequest, Model, Node, now
 from minibrain.storage import Space
+from minibrain.telemetry.prometheus import load_metrics_access
 from tests.conftest import Harness
 from tests.test_compute import RACK, announce, by_name
+from tests.test_observability import TOKEN, scraped
 
 PROBLEMS = "/api/problems"
 
@@ -194,6 +196,31 @@ def test_live_models_come_first_then_disk_versions_and_offline_machines(
         "training_failed",
         "machine_offline",
     ]
+
+
+def scrape(harness: Harness) -> str:
+    reply = harness.client.get("/metrics", headers={"Authorization": f"Bearer {TOKEN}"})
+    assert reply.status_code == 200, reply.text
+    return reply.text
+
+
+def test_prometheus_counts_the_problems_health_shows_by_kind(harness: Harness, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("MINIBRAIN_METRICS_TOKEN", TOKEN)
+    scraped(harness, load_metrics_access())
+    text = scrape(harness)
+    assert "# TYPE minibrain_problems gauge" in text
+    for kind in ("audit_chain_broken", "model_down", "disk_low", "machine_offline"):
+        assert f'minibrain_problems{{minibrain_problem_kind="{kind}"}} 0' in text
+    join(harness, host="gpu-02")
+    last_seen(harness, "gpu-02", timedelta(minutes=10))
+    join(harness)
+    deploy(harness)
+    monkeypatch.setattr(system, "disk_space", roomy(GIB))
+    text = scrape(harness)
+    for kind in ("model_down", "disk_low", "machine_offline"):
+        assert f'minibrain_problems{{minibrain_problem_kind="{kind}"}} 1' in text
+    announce(harness, state="loading")
+    assert 'minibrain_problems{minibrain_problem_kind="model_down"} 0' in scrape(harness)
 
 
 def test_scopes_narrow_to_infrastructure_or_one_model(harness: Harness) -> None:

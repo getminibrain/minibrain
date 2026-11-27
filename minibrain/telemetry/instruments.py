@@ -1,4 +1,4 @@
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from typing import Any
 
@@ -72,11 +72,22 @@ class Instruments:
                 self.tokens.record(used, attributes | {"gen_ai.token.type": kind})
 
 
+ProblemCounts = Callable[[], dict[str, int]]
+
+
 class Gauges:
-    def __init__(self, sessions: sessionmaker[Session]) -> None:
+    def __init__(self, sessions: sessionmaker[Session], problems: ProblemCounts | None = None) -> None:
         self.sessions = sessions
+        self.problems = problems
 
     def register(self, meter: Meter) -> None:
+        if self.problems is not None:
+            meter.create_observable_gauge(
+                "minibrain.problems",
+                callbacks=[self.open_problems],
+                unit="{problem}",
+                description="Problems the Health panel shows now, by kind",
+            )
         meter.create_observable_gauge(
             "minibrain.jobs.queued",
             callbacks=[self.queued],
@@ -95,6 +106,10 @@ class Gauges:
             unit="{worker}",
             description="Workers that reported in the last two minutes, by compute pool",
         )
+
+    def open_problems(self, _options: CallbackOptions) -> Iterable[Observation]:
+        counts = self.problems() if self.problems is not None else {}
+        return [Observation(count, {"minibrain.problem.kind": kind}) for kind, count in counts.items()]
 
     def queued(self, _options: CallbackOptions) -> Iterable[Observation]:
         with self.sessions() as session:

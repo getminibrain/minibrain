@@ -1,16 +1,16 @@
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from datetime import datetime, timedelta
 from typing import Literal
 from urllib.parse import quote
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, FastAPI
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from minibrain.api.access import viewer
 from minibrain.api.compute import served_models
-from minibrain.api.deps import LocalNodeDep, MetricsDep, SessionDep, SettingsDep, StoreDep
+from minibrain.api.deps import LocalNodeDep, MetricsDep, SessionDep, SettingsDep, StoreDep, local_node
 from minibrain.api.schemas import StoreInfo
 from minibrain.api.system import main_stores
 from minibrain.auth.identity import current_role
@@ -429,6 +429,23 @@ def collect(
         + (audit_problems(session, moment) if admin else [])
     )
     return sorted(problems, key=order_key)
+
+
+def tally(problems: list[Problem]) -> dict[str, int]:
+    counts: dict[str, int] = dict.fromkeys(KIND_ORDER, 0)
+    for problem in problems:
+        counts[problem.kind] += 1
+    return counts
+
+
+def open_problems(app: FastAPI) -> Callable[[], dict[str, int]]:
+    def counts() -> dict[str, int]:
+        state = app.state
+        with state.sessions() as session:
+            stores = main_stores(session, state.settings, state.store)
+            return tally(collect(session, local_node(app), state.machine_metrics, stores, admin=True))
+
+    return counts
 
 
 def counted(count: int, one: str, many: str) -> str:

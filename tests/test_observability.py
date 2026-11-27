@@ -8,6 +8,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from minibrain.api.problems import open_problems
 from minibrain.recent_logs import capture
 from minibrain.telemetry.call import CURRENT, Call
 from minibrain.telemetry.context import RequestContext
@@ -30,7 +31,8 @@ TOKEN = "scrape-" + "x" * 32
 
 def scraped(harness: Harness, access: MetricsAccess) -> None:
     harness.app.state.metrics_access = access
-    harness.app.state.telemetry = main_telemetry(harness.sessions, harness.settings, access)
+    problems = open_problems(harness.app)
+    harness.app.state.telemetry = main_telemetry(harness.sessions, harness.settings, access, problems)
 
 
 def test_metrics_is_off_by_default(harness: Harness) -> None:

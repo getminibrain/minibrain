@@ -81,7 +81,7 @@ process) and anything in `OTEL_RESOURCE_ATTRIBUTES`.
 ## Metrics
 
 Export carries the same metrics as [`/metrics`](metrics.md#what-is-exported), under their OpenTelemetry names:
-request duration and token usage histograms, a request counter, queued jobs and workers online.
+request duration and token usage histograms, a request counter, queued jobs, workers online and open problems.
 
 ## Example collector
 

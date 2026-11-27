@@ -5,8 +5,8 @@ sidebar:
   order: 1
 ---
 
-minibrain serves Prometheus metrics on `/metrics`: requests, errors, latency and tokens per model, queued jobs and
-workers online. The endpoint stays off until you say who may scrape it.
+minibrain serves Prometheus metrics on `/metrics`: requests, errors, latency and tokens per model, queued jobs,
+workers online and the problems Health shows. The endpoint stays off until you say who may scrape it.
 
 minibrain has three outputs for your own monitoring, each off until you turn it on, and none of them ever carries a
 prompt, an answer or an API key:
@@ -82,13 +82,17 @@ The same metrics go out through OpenTelemetry export. On `/metrics`, dots in nam
 | `minibrain_jobs_queued` | `minibrain.jobs.queued` | Gauge | `minibrain_job_kind`; only kinds with queued jobs |
 | `minibrain_jobs_queued_oldest_age_seconds` | `minibrain.jobs.queued.oldest_age` | Gauge | None |
 | `minibrain_workers_online` | `minibrain.workers.online` | Gauge | `minibrain_pool` |
+| `minibrain_problems` | `minibrain.problems` | Gauge | `minibrain_problem_kind`; every kind, 0 when there is none |
 
+- `minibrain_problems` counts what **Home** › **Health** lists, by kind: `model_down` (a live model with no replica
+  running), `engine_failed`, `disk_low`, `machine_offline`, `version_mismatch`, `training_failed`,
+  `audit_chain_broken` and `siem_behind` ([Health](../guides/monitoring.md#health)).
 - Histogram buckets follow the OpenTelemetry GenAI conventions: 0.01 to 81.92 seconds, doubling, and 1 to 67,108,864
   tokens, by powers of four.
 - The requested model reads `_unknown` when the model does not exist or the key was refused, so random model names
   cannot grow the number of series.
-- Each process reports its own `/v1` traffic. The job and worker gauges come from main's database; with several mains,
-  each reports them, so take the `max` across instances.
+- Each process reports its own `/v1` traffic. The job, worker and problem gauges come from main's database; with
+  several mains, each reports them, so take the `max` across instances.
 
 ## Import the Grafana dashboard
 

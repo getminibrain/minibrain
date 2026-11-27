@@ -60,6 +60,7 @@ from minibrain.api.audit import PeerAddress
 from minibrain.api.catalog import schedule_forever
 from minibrain.api.deps import local_node
 from minibrain.api.path_ids import ids_in_range
+from minibrain.api.problems import open_problems
 from minibrain.api.sections import tag_sections
 from minibrain.artifacts import ArtifactError
 from minibrain.auth.accounts import AccountError, SignInError, WrongPassword, ensure_csrf_key
@@ -320,10 +321,10 @@ def create_app(
     app.state.feedback = database_feedback(sessions)
     app.state.siem = Forwarder(sessions)
     app.state.background = background
-    app.state.metrics_access = load_metrics_access()
-    app.state.telemetry = main_telemetry(sessions, settings, app.state.metrics_access)
-    app.state.telemetry.refresh()
     app.state.machine_metrics = MetricsHistory()
+    app.state.metrics_access = load_metrics_access()
+    app.state.telemetry = main_telemetry(sessions, settings, app.state.metrics_access, open_problems(app))
+    app.state.telemetry.refresh()
     for error in ERROR_STATUS:
         app.add_exception_handler(error, domain_error)
     app.add_exception_handler(OpenAIError, openai_error)
