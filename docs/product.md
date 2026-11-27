@@ -642,6 +642,9 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 - **Machine caches** · partial · admin
   See each machine's cache of model copies and downloads.
   UI: Infrastructure › Storage › Disks on other machines · API: GET /api/compute/pools · Roadmap: Artifact storage
+- **Compose for one GPU host** · partial · admin
+  Run main, a gateway and a GPU worker apart on one host.
+  Config: MINIBRAIN_GATEWAY_TOKEN, MINIBRAIN_JOIN_TOKEN · Roadmap: v1 scope
 - **Highly available main** · shipped · admin
   Run several mains on Postgres, with a leader for background work.
   Config: MINIBRAIN_DATABASE_URL

@@ -1,0 +1,116 @@
+x-minibrain: &minibrain
+  image: ${MINIBRAIN_IMAGE:-ghcr.io/getminibrain/minibrain:0.1.2-cuda}
+  restart: unless-stopped
+  stop_grace_period: 30s
+
+services:
+  main:
+    <<: *minibrain
+    command: ["serve", "--host", "0.0.0.0", "--port", "8000", "--no-browser"]
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - minibrain-data:/data
+      - ${MINIBRAIN_MODELS_DIR:-./models}:/models:ro
+    environment:
+      MINIBRAIN_GATEWAY_TOKEN: ${MINIBRAIN_GATEWAY_TOKEN:?set MINIBRAIN_GATEWAY_TOKEN in .env}
+      MINIBRAIN_DATABASE_URL: ${MINIBRAIN_DATABASE_URL:-}
+      MINIBRAIN_METRICS_TOKEN: ${MINIBRAIN_METRICS_TOKEN:-}
+      MINIBRAIN_OFFLINE: ${MINIBRAIN_OFFLINE:-0}
+      HF_HUB_OFFLINE: ${HF_HUB_OFFLINE:-0}
+    depends_on:
+      postgres:
+        condition: service_healthy
+        required: false
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request as r; r.build_opener(r.ProxyHandler({})).open('http://127.0.0.1:8000/readyz', timeout=4)
+      interval: 15s
+      timeout: 5s
+      start_period: 120s
+      retries: 3
+
+  gateway:
+    <<: *minibrain
+    command: ["gateway", "--main-url", "http://main:8000", "--host", "0.0.0.0", "--port", "8100"]
+    ports:
+      - "127.0.0.1:8100:8100"
+    volumes:
+      - gateway-data:/data
+    environment:
+      MINIBRAIN_GATEWAY_TOKEN: ${MINIBRAIN_GATEWAY_TOKEN:?set MINIBRAIN_GATEWAY_TOKEN in .env}
+      MINIBRAIN_METRICS_TOKEN: ${MINIBRAIN_METRICS_TOKEN:-}
+    depends_on:
+      main:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request as r; r.build_opener(r.ProxyHandler({})).open('http://127.0.0.1:8100/readyz', timeout=4)
+      interval: 15s
+      timeout: 5s
+      start_period: 60s
+      retries: 3
+
+  worker:
+    <<: *minibrain
+    hostname: ${MINIBRAIN_WORKER_NAME:-gpu-01}
+    command:
+      - worker
+      - --main
+      - http://main:8000
+      - --pool
+      - ${MINIBRAIN_POOL:-gpu}
+      - --advertise
+      - worker
+      - --engine-bind
+      - 0.0.0.0
+    stop_grace_period: 60s
+    shm_size: 8gb
+    volumes:
+      - worker-data:/data
+    environment:
+      MINIBRAIN_JOIN_TOKEN: ${MINIBRAIN_JOIN_TOKEN:-}
+      MINIBRAIN_OFFLINE: ${MINIBRAIN_OFFLINE:-0}
+      HF_HUB_OFFLINE: ${HF_HUB_OFFLINE:-0}
+    depends_on:
+      main:
+        condition: service_healthy
+    healthcheck:
+      disable: true
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+  postgres:
+    image: postgres:17.11@sha256:ff87138949ad9a46f32ff23bd6852b52ce024a13dffe9b4087be98292cdd3b4f
+    profiles: [postgres]
+    restart: unless-stopped
+    stop_grace_period: 30s
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    environment:
+      POSTGRES_USER: minibrain
+      POSTGRES_DB: minibrain
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
+    healthcheck:
+      test: ["CMD", "pg_isready", "--username", "minibrain", "--dbname", "minibrain"]
+      interval: 10s
+      timeout: 5s
+      start_period: 30s
+      retries: 5
+
+volumes:
+  minibrain-data:
+  gateway-data:
+  worker-data:
+  postgres-data:

@@ -36,6 +36,7 @@ On the first start with no accounts, `minibrain serve` prints a one-time setup l
 | Native | The terminal that runs `minibrain serve` | `minibrain admin setup-link` |
 | Docker | `docker logs minibrain \| grep setup` | `docker exec minibrain minibrain admin setup-link` |
 | Compose | `docker compose logs minibrain \| grep setup` | `docker compose exec minibrain minibrain admin setup-link` |
+| Compose, main apart | `docker compose logs main \| grep setup` | `docker compose exec main minibrain admin setup-link` |
 
 - On a desktop terminal, minibrain also opens the link in the browser; not in Docker, CI, over SSH or without a
   terminal, and never with `--no-browser`.
