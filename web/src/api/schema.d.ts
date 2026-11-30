@@ -638,6 +638,64 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/models/{name}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read a custom model as a model file */
+        get: operations["read_file_api_models__name__file_get"];
+        /**
+         * Create or change a custom model from a model file
+         * @description Creates the model from the file when no model has this API name, else changes what differs: name, description, tags, task and answers, instructions, graders, judge, the data's query or columns, the test examples (when the file lists them) and the target, which is the deploy rule. It then saves a dataset version, a new one only when the rows changed. A file with no changes changes nothing.
+         */
+        put: operations["put_file_api_models__name__file_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/models/{name}/minibrain.yaml": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download a custom model as minibrain.yaml */
+        get: operations["download_file_api_models__name__minibrain_yaml_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/models/{name}/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take the next step of minibrain run
+         * @description One step of minibrain run, safe to repeat: it finds or starts the prompt-only baseline on the newest data, and when that misses the target, finds or starts a training run with the recipe. Send back the dataset_version_id, baseline and trained of the step before to follow the same versions.
+         */
+        post: operations["run_step_api_models__name__run_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/models/{name}/base-options": {
         parameters: {
             query?: never;
@@ -6663,6 +6721,15 @@ export interface components {
             /** Expected */
             expected: string;
         };
+        /** ExampleSpec */
+        ExampleSpec: {
+            /** Input */
+            input?: string | null;
+            /** Messages */
+            messages?: components["schemas"]["TurnSpec"][] | null;
+            /** Expected */
+            expected: string;
+        };
         /** ExampleTurn */
         ExampleTurn: {
             /**
@@ -7111,6 +7178,28 @@ export interface components {
             /** Accuracy */
             accuracy: number;
         };
+        /** FileApplied */
+        FileApplied: {
+            /**
+             * Model
+             * @description The model's API name.
+             */
+            model: string;
+            /** Name */
+            name: string;
+            /** Created */
+            created: boolean;
+            /**
+             * Changes
+             * @description What changed, in words; empty when the model already matched the file.
+             */
+            changes: string[];
+            /**
+             * Dataset Version
+             * @description The number of the dataset version the model now trains on.
+             */
+            dataset_version: number | null;
+        };
         /** FitInfo */
         FitInfo: {
             /**
@@ -7310,6 +7399,17 @@ export interface components {
              * @description The presets it is offered for; empty for any.
              */
             presets?: string[];
+        };
+        /** GraderSpec */
+        GraderSpec: {
+            /** Name */
+            name: string;
+            /** Rubric */
+            rubric?: string | null;
+            /** Model */
+            model?: string | null;
+            /** Fields */
+            fields?: string[] | null;
         };
         /** GradersUpdate */
         GradersUpdate: {
@@ -8923,6 +9023,46 @@ export interface components {
              */
             state?: "ok" | "corrupt" | "missing" | "wrong_size" | "unchecked";
         };
+        /** ModelFileSpec */
+        ModelFileSpec: {
+            /** Name */
+            name: string;
+            /** Api Name */
+            api_name?: string | null;
+            /**
+             * Description
+             * @default
+             */
+            description?: string;
+            /** Tags */
+            tags?: string[];
+            /**
+             * Task
+             * @default general
+             * @enum {string}
+             */
+            task?: "general" | "classify" | "extract" | "rewrite" | "sql" | "custom";
+            /** Base */
+            base?: string | null;
+            /** Labels */
+            labels?: string[] | null;
+            /** Schema */
+            schema?: {
+                [key: string]: unknown;
+            } | null;
+            /** Instructions */
+            instructions?: string | null;
+            source: components["schemas"]["SourceSpec"];
+            steps?: components["schemas"]["StepsSpec"] | null;
+            /** Graders */
+            graders?: components["schemas"]["GraderSpec"][] | null;
+            /** Judge */
+            judge?: string | null;
+            recipe?: components["schemas"]["RecipeSpec"] | null;
+            target?: components["schemas"]["TargetSpec"] | null;
+            /** Test Examples */
+            test_examples?: components["schemas"]["ExampleSpec"][] | null;
+        };
         /** ModelInfo */
         ModelInfo: {
             /**
@@ -10495,6 +10635,83 @@ export interface components {
              */
             finished_at: string;
         };
+        /** RecipeSpec */
+        RecipeSpec: {
+            /**
+             * Method
+             * @description How the version learns: sft trains a LoRA adapter on the examples, full updates every weight, dpo learns from preference pairs out of accepted feedback, grpo samples answers and rewards them with the model's graders.
+             * @default sft
+             * @enum {string}
+             */
+            method?: "sft" | "full" | "dpo" | "grpo";
+            /**
+             * Start Version
+             * @description DPO and GRPO only: a trained adapter version to continue from instead of the base.
+             */
+            start_version?: number | null;
+            /**
+             * Generations
+             * @description GRPO only: answers sampled per prompt (2, 4, 8 or 16).
+             */
+            generations?: number | null;
+            /** Strategy */
+            strategy?: ("lora" | "qlora" | "full") | null;
+            /** Checkpointing */
+            checkpointing?: boolean | null;
+            /** Micro Batch */
+            micro_batch?: number | null;
+            /** Seq Len */
+            seq_len?: number | null;
+            /** Rank */
+            rank?: number | null;
+            /** Learning Rate */
+            learning_rate?: number | null;
+            /**
+             * Warmup
+             * @description Share of the optimiser steps that ramp the learning rate up from 0.
+             */
+            warmup?: number | null;
+            /**
+             * Scheduler
+             * @description How the learning rate changes after warmup.
+             */
+            scheduler?: ("cosine" | "linear" | "constant") | null;
+            /**
+             * Dropout
+             * @description LoRA dropout on the adapter's input.
+             */
+            dropout?: number | null;
+            /**
+             * Weight Decay
+             * @description Pulls the adapter's weights toward zero each optimiser step.
+             */
+            weight_decay?: number | null;
+            /** Epochs */
+            epochs?: number | null;
+            /** Max Rows */
+            max_rows?: number | null;
+            /** Alpha */
+            alpha?: number | null;
+            /** Grad Accum */
+            grad_accum?: number | null;
+            /**
+             * Eval Every
+             * @description Score the held-out rows every this many optimiser steps.
+             */
+            eval_every?: number | null;
+            /** Seed */
+            seed?: number | null;
+            /**
+             * Machine
+             * @description Plan for this training machine, by name.
+             */
+            machine?: string | null;
+            /**
+             * Pool
+             * @description Plan within this pool; the job runs only on its workers.
+             */
+            pool?: string | null;
+        };
         /** RecogniserInfo */
         RecogniserInfo: {
             /**
@@ -11166,6 +11383,66 @@ export interface components {
             /** Live */
             live?: number | null;
         };
+        /** RunRequest */
+        RunRequest: {
+            /** @description Training settings for a run the target needs. */
+            recipe?: components["schemas"]["RecipeSpec"] | null;
+            /**
+             * Dataset Version Id
+             * @description The dataset version this run follows, from the step before; left out, the newest.
+             */
+            dataset_version_id?: number | null;
+            /**
+             * Baseline
+             * @description The prompt-only version this run follows, if any yet.
+             */
+            baseline?: number | null;
+            /**
+             * Trained
+             * @description The trained version this run follows, if any yet.
+             */
+            trained?: number | null;
+        };
+        /** RunStep */
+        RunStep: {
+            /**
+             * Phase
+             * @enum {string}
+             */
+            phase: "waiting" | "scoring" | "training" | "met" | "missed" | "no_target" | "failed";
+            /** Done */
+            done: boolean;
+            /** Message */
+            message: string;
+            /** Dataset Version Id */
+            dataset_version_id?: number | null;
+            /** Baseline */
+            baseline?: number | null;
+            /** Trained */
+            trained?: number | null;
+            /**
+             * Version
+             * @description The version this step is about.
+             */
+            version?: number | null;
+            /** Metric */
+            metric?: string | null;
+            /** Score */
+            score?: number | null;
+            /**
+             * Target
+             * @description The target as written, such as label_accuracy >= 0.85.
+             */
+            target?: string | null;
+            /** Job */
+            job?: number | null;
+            /**
+             * Started
+             * @description Whether this step started a version.
+             * @default false
+             */
+            started?: boolean;
+        };
         /** S3SourceCreate */
         S3SourceCreate: {
             /** Connection Id */
@@ -11548,6 +11825,30 @@ export interface components {
              */
             kind: "upload" | "folder" | "s3" | "database" | "iceberg" | "delta";
         };
+        /** SourceSpec */
+        SourceSpec: {
+            /** Dataset */
+            dataset?: string | null;
+            /** Sql */
+            sql?: string | null;
+            /** Tables */
+            tables?: string[] | null;
+            /** Input */
+            input?: string | null;
+            /** Label */
+            label?: string | null;
+            /** Messages */
+            messages?: string | null;
+            /** User */
+            user?: string | null;
+            /** Assistant */
+            assistant?: string | null;
+            /**
+             * Skip Empty
+             * @default false
+             */
+            skip_empty?: boolean;
+        };
         /** SourceStats */
         SourceStats: {
             /** Rows */
@@ -11754,6 +12055,34 @@ export interface components {
              */
             everyone?: boolean;
         };
+        /** StepsSpec */
+        StepsSpec: {
+            /**
+             * Personal Data
+             * @description Mask emails, phone numbers, card numbers and IBANs in the input, or drop those rows.
+             */
+            personal_data?: ("mask" | "drop") | null;
+            /**
+             * Max Tokens
+             * @description Drop rows whose input runs past this many tokens.
+             */
+            max_tokens?: number | null;
+            /**
+             * Conflicts
+             * @description For inputs with more than one label: keep the most common label, or drop those inputs.
+             */
+            conflicts?: ("common" | "drop") | null;
+            /**
+             * Rare
+             * @description Drop labels with fewer rows than this.
+             */
+            rare?: number | null;
+            /**
+             * Per Label
+             * @description Keep at most this many rows a label.
+             */
+            per_label?: number | null;
+        };
         /** StorageCheck */
         StorageCheck: {
             /** Ok */
@@ -11874,6 +12203,29 @@ export interface components {
              * @enum {string}
              */
             loops: "single" | "leader" | "standby";
+        };
+        /** TargetSpec */
+        TargetSpec: {
+            /**
+             * Min Score
+             * @description The score the main metric, or metric, must reach.
+             */
+            min_score?: number | null;
+            /**
+             * Metric
+             * @description The metric min_score is for; the main one if left out.
+             */
+            metric?: string | null;
+            /**
+             * Thresholds
+             * @description More checks, such as latency_p95_ms <= 300.
+             */
+            thresholds?: string[];
+            /**
+             * Beats Live
+             * @default true
+             */
+            beats_live?: boolean;
         };
         /** TeardownInfo */
         TeardownInfo: {
@@ -12634,6 +12986,16 @@ export interface components {
         TurnInfo: {
             /** Role */
             role: string;
+            /** Content */
+            content: string;
+        };
+        /** TurnSpec */
+        TurnSpec: {
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "user" | "assistant";
             /** Content */
             content: string;
         };
@@ -14358,6 +14720,138 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ModelDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_file_api_models__name__file_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelFileSpec"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_file_api_models__name__file_put: {
+        parameters: {
+            query?: {
+                breaking?: boolean;
+            };
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModelFileSpec"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FileApplied"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_file_api_models__name__minibrain_yaml_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    run_step_api_models__name__run_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RunRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunStep"];
                 };
             };
             /** @description Validation Error */

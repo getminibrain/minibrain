@@ -1763,6 +1763,197 @@
         }
       }
     },
+    "/api/models/{name}/file": {
+      "get": {
+        "tags": [
+          "Models"
+        ],
+        "summary": "Read a custom model as a model file",
+        "operationId": "read_file_api_models__name__file_get",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelFileSpec"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Models"
+        ],
+        "summary": "Create or change a custom model from a model file",
+        "description": "Creates the model from the file when no model has this API name, else changes what differs: name, description, tags, task and answers, instructions, graders, judge, the data's query or columns, the test examples (when the file lists them) and the target, which is the deploy rule. It then saves a dataset version, a new one only when the rows changed. A file with no changes changes nothing.",
+        "operationId": "put_file_api_models__name__file_put",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          },
+          {
+            "name": "breaking",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Breaking"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModelFileSpec"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FileApplied"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/models/{name}/minibrain.yaml": {
+      "get": {
+        "tags": [
+          "Models"
+        ],
+        "summary": "Download a custom model as minibrain.yaml",
+        "operationId": "download_file_api_models__name__minibrain_yaml_get",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/models/{name}/run": {
+      "post": {
+        "tags": [
+          "Models"
+        ],
+        "summary": "Take the next step of minibrain run",
+        "description": "One step of minibrain run, safe to repeat: it finds or starts the prompt-only baseline on the newest data, and when that misses the target, finds or starts a training run with the recipe. Send back the dataset_version_id, baseline and trained of the step before to follow the same versions.",
+        "operationId": "run_step_api_models__name__run_post",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunStep"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/models/{name}/base-options": {
       "get": {
         "tags": [
@@ -21641,6 +21832,49 @@
         ],
         "title": "ExampleInfo"
       },
+      "ExampleSpec": {
+        "properties": {
+          "input": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Input"
+          },
+          "messages": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/TurnSpec"
+                },
+                "type": "array",
+                "maxItems": 200,
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Messages"
+          },
+          "expected": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Expected"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "expected"
+        ],
+        "title": "ExampleSpec"
+      },
       "ExampleTurn": {
         "properties": {
           "role": {
@@ -22873,6 +23107,52 @@
         ],
         "title": "FieldScoreInfo"
       },
+      "FileApplied": {
+        "properties": {
+          "model": {
+            "type": "string",
+            "title": "Model",
+            "description": "The model's API name."
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "created": {
+            "type": "boolean",
+            "title": "Created"
+          },
+          "changes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Changes",
+            "description": "What changed, in words; empty when the model already matched the file."
+          },
+          "dataset_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dataset Version",
+            "description": "The number of the dataset version the model now trains on."
+          }
+        },
+        "type": "object",
+        "required": [
+          "model",
+          "name",
+          "created",
+          "changes",
+          "dataset_version"
+        ],
+        "title": "FileApplied"
+      },
       "FitInfo": {
         "properties": {
           "level": {
@@ -23425,6 +23705,60 @@
           "metrics"
         ],
         "title": "GraderKindInfo"
+      },
+      "GraderSpec": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "rubric": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rubric"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "fields": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fields"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "GraderSpec"
       },
       "GradersUpdate": {
         "properties": {
@@ -28328,6 +28662,189 @@
         ],
         "title": "ModelFile"
       },
+      "ModelFileSpec": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "api_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 48,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Api Name"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 280,
+            "title": "Description",
+            "default": ""
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Tags"
+          },
+          "task": {
+            "type": "string",
+            "enum": [
+              "general",
+              "classify",
+              "extract",
+              "rewrite",
+              "sql",
+              "custom"
+            ],
+            "title": "Task",
+            "default": "general"
+          },
+          "base": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base"
+          },
+          "labels": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Labels"
+          },
+          "schema": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Schema"
+          },
+          "instructions": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 8000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instructions"
+          },
+          "source": {
+            "$ref": "#/components/schemas/SourceSpec"
+          },
+          "steps": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StepsSpec"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "graders": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/GraderSpec"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Graders"
+          },
+          "judge": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Judge"
+          },
+          "recipe": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RecipeSpec"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "target": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TargetSpec"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "test_examples": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ExampleSpec"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Test Examples"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "source"
+        ],
+        "title": "ModelFileSpec"
+      },
       "ModelInfo": {
         "properties": {
           "id": {
@@ -32783,6 +33300,292 @@
         ],
         "title": "RecentJob"
       },
+      "RecipeSpec": {
+        "properties": {
+          "method": {
+            "type": "string",
+            "enum": [
+              "sft",
+              "full",
+              "dpo",
+              "grpo"
+            ],
+            "title": "Method",
+            "description": "How the version learns: sft trains a LoRA adapter on the examples, full updates every weight, dpo learns from preference pairs out of accepted feedback, grpo samples answers and rewards them with the model's graders.",
+            "default": "sft"
+          },
+          "start_version": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Version",
+            "description": "DPO and GRPO only: a trained adapter version to continue from instead of the base."
+          },
+          "generations": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 16.0,
+                "minimum": 2.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Generations",
+            "description": "GRPO only: answers sampled per prompt (2, 4, 8 or 16)."
+          },
+          "strategy": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "lora",
+                  "qlora",
+                  "full"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Strategy"
+          },
+          "checkpointing": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checkpointing"
+          },
+          "micro_batch": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 64.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Micro Batch"
+          },
+          "seq_len": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1048576.0,
+                "minimum": 32.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seq Len"
+          },
+          "rank": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 64.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rank"
+          },
+          "learning_rate": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 0.01,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Learning Rate"
+          },
+          "warmup": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 0.5,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Warmup",
+            "description": "Share of the optimiser steps that ramp the learning rate up from 0."
+          },
+          "scheduler": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "cosine",
+                  "linear",
+                  "constant"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scheduler",
+            "description": "How the learning rate changes after warmup."
+          },
+          "dropout": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 0.3,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dropout",
+            "description": "LoRA dropout on the adapter's input."
+          },
+          "weight_decay": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 0.2,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight Decay",
+            "description": "Pulls the adapter's weights toward zero each optimiser step."
+          },
+          "epochs": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 10.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Epochs"
+          },
+          "max_rows": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 10.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Rows"
+          },
+          "alpha": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 512.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alpha"
+          },
+          "grad_accum": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 256.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grad Accum"
+          },
+          "eval_every": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Eval Every",
+            "description": "Score the held-out rows every this many optimiser steps."
+          },
+          "seed": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 2147483647.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seed"
+          },
+          "machine": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Machine",
+            "description": "Plan for this training machine, by name."
+          },
+          "pool": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pool",
+            "description": "Plan within this pool; the job runs only on its workers."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "RecipeSpec"
+      },
       "RecogniserInfo": {
         "properties": {
           "name": {
@@ -34621,6 +35424,187 @@
         ],
         "title": "RuleCheckInfo"
       },
+      "RunRequest": {
+        "properties": {
+          "recipe": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RecipeSpec"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Training settings for a run the target needs."
+          },
+          "dataset_version_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dataset Version Id",
+            "description": "The dataset version this run follows, from the step before; left out, the newest."
+          },
+          "baseline": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Baseline",
+            "description": "The prompt-only version this run follows, if any yet."
+          },
+          "trained": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trained",
+            "description": "The trained version this run follows, if any yet."
+          }
+        },
+        "type": "object",
+        "title": "RunRequest"
+      },
+      "RunStep": {
+        "properties": {
+          "phase": {
+            "type": "string",
+            "enum": [
+              "waiting",
+              "scoring",
+              "training",
+              "met",
+              "missed",
+              "no_target",
+              "failed"
+            ],
+            "title": "Phase"
+          },
+          "done": {
+            "type": "boolean",
+            "title": "Done"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "dataset_version_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dataset Version Id"
+          },
+          "baseline": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Baseline"
+          },
+          "trained": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trained"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version",
+            "description": "The version this step is about."
+          },
+          "metric": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Metric"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "target": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target",
+            "description": "The target as written, such as label_accuracy >= 0.85."
+          },
+          "job": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job"
+          },
+          "started": {
+            "type": "boolean",
+            "title": "Started",
+            "description": "Whether this step started a version.",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "phase",
+          "done",
+          "message"
+        ],
+        "title": "RunStep"
+      },
       "S3SourceCreate": {
         "properties": {
           "connection_id": {
@@ -35722,6 +36706,119 @@
         ],
         "title": "SourceRef"
       },
+      "SourceSpec": {
+        "properties": {
+          "dataset": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dataset"
+          },
+          "sql": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sql"
+          },
+          "tables": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "maxItems": 20,
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tables"
+          },
+          "input": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Input"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "messages": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Messages"
+          },
+          "user": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User"
+          },
+          "assistant": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assistant"
+          },
+          "skip_empty": {
+            "type": "boolean",
+            "title": "Skip Empty",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "SourceSpec"
+      },
       "SourceStats": {
         "properties": {
           "rows": {
@@ -36352,6 +37449,87 @@
         ],
         "title": "StatusAction"
       },
+      "StepsSpec": {
+        "properties": {
+          "personal_data": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "mask",
+                  "drop"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Personal Data",
+            "description": "Mask emails, phone numbers, card numbers and IBANs in the input, or drop those rows."
+          },
+          "max_tokens": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Tokens",
+            "description": "Drop rows whose input runs past this many tokens."
+          },
+          "conflicts": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "common",
+                  "drop"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conflicts",
+            "description": "For inputs with more than one label: keep the most common label, or drop those inputs."
+          },
+          "rare": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000.0,
+                "minimum": 2.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rare",
+            "description": "Drop labels with fewer rows than this."
+          },
+          "per_label": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 50000000.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Per Label",
+            "description": "Keep at most this many rows a label."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "StepsSpec"
+      },
       "StorageCheck": {
         "properties": {
           "ok": {
@@ -36648,6 +37826,52 @@
           "loops"
         ],
         "title": "SystemInfo"
+      },
+      "TargetSpec": {
+        "properties": {
+          "min_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Score",
+            "description": "The score the main metric, or metric, must reach."
+          },
+          "metric": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80,
+                "pattern": "^[A-Za-z_][\\w.]*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Metric",
+            "description": "The metric min_score is for; the main one if left out."
+          },
+          "thresholds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Thresholds",
+            "description": "More checks, such as latency_p95_ms <= 300."
+          },
+          "beats_live": {
+            "type": "boolean",
+            "title": "Beats Live",
+            "default": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "TargetSpec"
       },
       "TeardownInfo": {
         "properties": {
@@ -39007,6 +40231,30 @@
           "content"
         ],
         "title": "TurnInfo"
+      },
+      "TurnSpec": {
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "user",
+              "assistant"
+            ],
+            "title": "Role"
+          },
+          "content": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Content"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "role",
+          "content"
+        ],
+        "title": "TurnSpec"
       },
       "UntrainedFeedback": {
         "properties": {
