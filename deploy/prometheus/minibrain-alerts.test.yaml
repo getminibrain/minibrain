@@ -1,0 +1,240 @@
+rule_files:
+  - minibrain-alerts.yaml
+
+evaluation_interval: 1m
+
+tests:
+  - name: the only main stops answering
+    interval: 1m
+    input_series:
+      - series: 'up{job="minibrain", instance="main-0:8000"}'
+        values: "1 1 0x10"
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: MinibrainMainDown
+        exp_alerts: []
+      - eval_time: 6m
+        alertname: MinibrainMainDown
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+            exp_annotations:
+              summary: No minibrain main answers
+              description: Prometheus has reached no main for 3 minutes. The UI, the API and new jobs wait; gateways keep answering from their last configuration.
+              runbook_url: https://getminibrain.com/docs/observability/alerts#minibrainmaindown
+
+  - name: one of two mains stops answering
+    interval: 1m
+    input_series:
+      - series: 'up{job="minibrain", instance="main-0:8000"}'
+        values: "1x12"
+      - series: 'up{job="minibrain", instance="main-1:8000"}'
+        values: "1 1 0x10"
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: MinibrainMainDown
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              job: minibrain
+              instance: main-1:8000
+            exp_annotations:
+              summary: A minibrain main is down
+              description: Main main-1:8000 has not answered for 3 minutes; the other mains carry on.
+              runbook_url: https://getminibrain.com/docs/observability/alerts#minibrainmaindown
+
+  - name: main is not scraped at all
+    interval: 1m
+    input_series:
+      - series: 'up{job="node", instance="host:9100"}'
+        values: "1x10"
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: MinibrainMainDown
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              job: minibrain
+            exp_annotations:
+              summary: No minibrain main answers
+              description: Prometheus has reached no main for 3 minutes. The UI, the API and new jobs wait; gateways keep answering from their last configuration.
+              runbook_url: https://getminibrain.com/docs/observability/alerts#minibrainmaindown
+      - eval_time: 5m
+        alertname: MinibrainGatewayDown
+        exp_alerts: []
+
+  - name: gateways stop answering one after the other
+    interval: 1m
+    input_series:
+      - series: 'up{job="minibrain-gateways", instance="gateway-0:8100"}'
+        values: "1 1 0x20"
+      - series: 'up{job="minibrain-gateways", instance="gateway-1:8100"}'
+        values: "1x10 0x10"
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: MinibrainGatewayDown
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              job: minibrain-gateways
+              instance: gateway-0:8100
+            exp_annotations:
+              summary: A minibrain gateway is down
+              description: Gateway gateway-0:8100 has not answered for 3 minutes; the other gateways carry on.
+              runbook_url: https://getminibrain.com/docs/observability/alerts#minibraingatewaydown
+      - eval_time: 15m
+        alertname: MinibrainGatewayDown
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+            exp_annotations:
+              summary: No minibrain gateway answers
+              description: Prometheus has reached no standalone gateway for 3 minutes, so calls to /v1 through them fail.
+              runbook_url: https://getminibrain.com/docs/observability/alerts#minibraingatewaydown
+
+  - name: a live model loses its replicas
+    interval: 1m
+    input_series:
+      - series: 'minibrain_problems{job="minibrain", instance="main-0:8000", minibrain_problem_kind="model_down"}'
+        values: "0 0 1x20"
+      - series: 'minibrain_problems{job="minibrain", instance="main-1:8000", minibrain_problem_kind="model_down"}'
+        values: "0 0 1x20"
+    alert_rule_test:
+      - eval_time: 8m
+        alertname: MinibrainModelWithoutReplica
+        exp_alerts: []
+      - eval_time: 15m
+        alertname: MinibrainModelWithoutReplica
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+            exp_annotations:
+              summary: A live model has no running replica
+              description: 1 live model(s) have had no replica running for 10 minutes, so their calls fail.
+              runbook_url: https://getminibrain.com/docs/observability/alerts#minibrainmodelwithoutreplica
+
+  - name: server errors on a busy model, not on a quiet one
+    interval: 1m
+    input_series:
+      - series: 'minibrain_gateway_requests_total{job="minibrain-gateways", instance="gateway-0:8100", http_route="/v1/chat/completions", http_response_status_code="200", gen_ai_request_model="triage"}'
+        values: "0+60x30"
+      - series: 'minibrain_gateway_requests_total{job="minibrain-gateways", instance="gateway-0:8100", http_route="/v1/chat/completions", http_response_status_code="502", gen_ai_request_model="triage"}'
+        values: "0+10x30"
+      - series: 'minibrain_gateway_requests_total{job="minibrain-gateways", instance="gateway-0:8100", http_route="/v1/chat/completions", http_response_status_code="503", gen_ai_request_model="quiet"}'
+        values: "0+1x30"
+      - series: 'minibrain_gateway_requests_total{job="minibrain-gateways", instance="gateway-0:8100", http_route="/v1/chat/completions", http_response_status_code="401", gen_ai_request_model="_unknown"}'
+        values: "0+100x30"
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: MinibrainHighErrorRate
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              gen_ai_request_model: triage
+            exp_annotations:
+              summary: Model triage answers with server errors
+              description: 14.29% of /v1 calls to triage ended in a 5xx over the last 5 minutes.
+              runbook_url: https://getminibrain.com/docs/observability/alerts#minibrainhigherrorrate
+
+  - name: slow answers on a model with traffic
+    interval: 1m
+    input_series:
+      - series: 'gen_ai_client_operation_duration_seconds_bucket{job="minibrain-gateways", instance="gateway-0:8100", gen_ai_operation_name="chat", gen_ai_provider_name="minibrain", gen_ai_request_model="triage", le="20.48"}'
+        values: "0+0x30"
+      - series: 'gen_ai_client_operation_duration_seconds_bucket{job="minibrain-gateways", instance="gateway-0:8100", gen_ai_operation_name="chat", gen_ai_provider_name="minibrain", gen_ai_request_model="triage", le="40.96"}'
+        values: "0+10x30"
+      - series: 'gen_ai_client_operation_duration_seconds_bucket{job="minibrain-gateways", instance="gateway-0:8100", gen_ai_operation_name="chat", gen_ai_provider_name="minibrain", gen_ai_request_model="triage", le="+Inf"}'
+        values: "0+10x30"
+      - series: 'gen_ai_client_operation_duration_seconds_count{job="minibrain-gateways", instance="gateway-0:8100", gen_ai_operation_name="chat", gen_ai_provider_name="minibrain", gen_ai_request_model="triage"}'
+        values: "0+10x30"
+      - series: 'gen_ai_client_operation_duration_seconds_bucket{job="minibrain-gateways", instance="gateway-0:8100", gen_ai_operation_name="chat", gen_ai_provider_name="minibrain", gen_ai_request_model="triage", error_type="502", le="+Inf"}'
+        values: "0+50x30"
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: MinibrainHighLatency
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: MinibrainHighLatency
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              gen_ai_request_model: triage
+            exp_annotations:
+              summary: Model triage answers slowly
+              description: p95 latency of triage is 39.94s, over 30 seconds, for 10 minutes.
+              runbook_url: https://getminibrain.com/docs/observability/alerts#minibrainhighlatency
+
+  - name: a disk runs low
+    interval: 1m
+    input_series:
+      - series: 'minibrain_problems{job="minibrain", instance="main-0:8000", minibrain_problem_kind="disk_low"}'
+        values: "1x30"
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: MinibrainDiskNearlyFull
+        exp_alerts: []
+      - eval_time: 16m
+        alertname: MinibrainDiskNearlyFull
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+            exp_annotations:
+              summary: A disk minibrain uses is nearly full
+              description: 1 disk(s) on main or on joined machines have under 10 GB or 10% free.
+              runbook_url: https://getminibrain.com/docs/observability/alerts#minibraindisknearlyfull
+
+  - name: a machine goes offline
+    interval: 1m
+    input_series:
+      - series: 'minibrain_problems{job="minibrain", instance="main-0:8000", minibrain_problem_kind="machine_offline"}'
+        values: "0 2x10"
+    alert_rule_test:
+      - eval_time: 7m
+        alertname: MinibrainMachineOffline
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+            exp_annotations:
+              summary: A joined machine is offline
+              description: 2 machine(s) have not checked in with main for over 7 minutes and are not drained.
+              runbook_url: https://getminibrain.com/docs/observability/alerts#minibrainmachineoffline
+
+  - name: a job waits too long
+    interval: 1m
+    input_series:
+      - series: 'minibrain_jobs_queued_oldest_age_seconds{job="minibrain", instance="main-0:8000"}'
+        values: "1500+60x30"
+    alert_rule_test:
+      - eval_time: 12m
+        alertname: MinibrainJobQueueBacklog
+        exp_alerts: []
+      - eval_time: 17m
+        alertname: MinibrainJobQueueBacklog
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+            exp_annotations:
+              summary: Jobs wait for a worker
+              description: The oldest job that could run has waited 42m 0s.
+              runbook_url: https://getminibrain.com/docs/observability/alerts#minibrainjobqueuebacklog
+
+  - name: the audit chain breaks
+    interval: 1m
+    input_series:
+      - series: 'minibrain_problems{job="minibrain", instance="main-0:8000", minibrain_problem_kind="audit_chain_broken"}'
+        values: "0 1x5"
+      - series: 'minibrain_problems{job="minibrain", instance="main-0:8000", minibrain_problem_kind="disk_low"}'
+        values: "0x6"
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: MinibrainAuditChainBroken
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+            exp_annotations:
+              summary: The audit log's hash chain is broken
+              description: "1 break(s) in the audit chain wait to be acknowledged: an event was edited, deleted or inserted."
+              runbook_url: https://getminibrain.com/docs/observability/alerts#minibrainauditchainbroken
+      - eval_time: 5m
+        alertname: MinibrainDiskNearlyFull
+        exp_alerts: []

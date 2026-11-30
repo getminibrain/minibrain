@@ -1,0 +1,220 @@
+---
+title: Alerts
+description: Prometheus alert rules for main, gateways, live models, errors, latency, disks, machines, the job queue and the audit chain, with a runbook for each.
+sidebar:
+  order: 4
+---
+
+minibrain ships Prometheus alert rules in
+[`deploy/prometheus/minibrain-alerts.yaml`](../../deploy/prometheus/minibrain-alerts.yaml), and the
+[Kubernetes chart](../install/kubernetes.md#metrics-and-alerts) installs the same rules as a `PrometheusRule`. Each
+alert links to its section on this page, with what it means, how to check and what to do.
+
+## Load the rules
+
+1. Turn on `/metrics` on main and on every standalone gateway, and scrape them as the jobs `minibrain` and
+   `minibrain-gateways` ([Scrape it with Prometheus](metrics.md#scrape-it-with-prometheus)). The rules find main and
+   the gateways by these job names.
+2. Put the file next to `prometheus.yml`, name it under `rule_files`, check it and reload Prometheus:
+
+   ```yaml title="prometheus.yml"
+   rule_files:
+     - minibrain-alerts.yaml
+   ```
+
+   ```sh
+   promtool check rules minibrain-alerts.yaml
+   ```
+
+3. Route the alerts in Alertmanager by their `severity` label: `critical` or `warning`.
+
+Next to the rules, [`minibrain-alerts.test.yaml`](../../deploy/prometheus/minibrain-alerts.test.yaml) holds a test
+for each alert: `promtool test rules minibrain-alerts.test.yaml`. The rules and the tests were checked with
+Prometheus 3.15.
+
+## What fires
+
+| Alert | Severity | Fires when |
+|---|---|---|
+| `MinibrainMainDown` | Critical; warning when other mains still answer | Prometheus reaches no main, or one of several, for 3 minutes |
+| `MinibrainGatewayDown` | Critical; warning when other gateways still answer | Prometheus reaches no standalone gateway, or one of several, for 3 minutes |
+| `MinibrainModelWithoutReplica` | Critical | A live model has had no replica running for 10 minutes |
+| `MinibrainHighErrorRate` | Warning | Over 5% of a model's `/v1` calls end in a 5xx for 5 minutes, with at least 10 calls in 5 minutes |
+| `MinibrainHighLatency` | Warning | A model's p95 latency is over 30 seconds for 10 minutes, with at least 10 answered calls in 5 minutes |
+| `MinibrainDiskNearlyFull` | Warning | A disk on main or on a joined machine has under 10 GB or 10% free for 15 minutes |
+| `MinibrainMachineOffline` | Warning | A joined machine that is not drained has been offline for 5 minutes |
+| `MinibrainJobQueueBacklog` | Warning | The oldest job that could run has waited over 30 minutes, for 10 minutes |
+| `MinibrainAuditChainBroken` | Critical | The audit log's hash chain has a break nobody has acknowledged |
+
+- Four alerts read `minibrain_problems`, which counts what **Home** › **Health** shows, so an alert and its Health line
+  agree ([Health](../guides/monitoring.md#health)). The others read `up`, the request counter, the latency histogram
+  and the job queue gauge ([What is exported](metrics.md#what-is-exported)).
+- The thresholds are in the file. To change them, edit your copy; with the chart, turn off
+  `metrics.prometheusRule.enabled` and load your copy instead.
+- With several mains, each reports the problem and job gauges, and the rules take the highest. Request rates and
+  latency add up main and the gateways.
+
+## MinibrainMainDown
+
+**What it means.** Prometheus gets no answer from main's `/metrics`: critical when no main answers, warning when one
+of several mains is down. While no main runs, the UI, `/api`, new jobs and deploys wait; standalone gateways and the
+engines on other machines keep answering ([When main is down](../reference/how-serving-works.md#when-main-is-down)).
+
+**How to check.**
+
+- `curl -s https://minibrain.example.com/healthz` returns `{"status":"ok"}` while main runs, and `/readyz` returns
+  `{"status":"ready"}` while its database answers.
+- Read main's log: the terminal that runs `minibrain serve`, `docker compose logs main`, or
+  `kubectl logs statefulset/<release>-minibrain-main`. A main that stops on start says why, such as a bad key in
+  `minibrain.yaml` ([Install and start](../reference/troubleshooting.md#install-and-start)).
+- A scrape refused with 401, 403 or 404 also reads as down: the scrape token or the allowed addresses changed, or
+  `/metrics` is off on that main ([Turn on /metrics](metrics.md#turn-on-metrics)).
+
+**What to do.**
+
+- Start main again. With Postgres, check that the database answers first: main does not listen until it has
+  migrated it.
+- If it stopped after an upgrade with a migration error, go back to the previous release and its backup
+  ([Roll back](../install/upgrades.md#roll-back)).
+- With several mains, start one and wait for `/readyz` before the others ([More than one main](../install/production.md#more-than-one-main)).
+
+## MinibrainGatewayDown
+
+**What it means.** Prometheus gets no answer from a standalone gateway's `/metrics`: critical when none answers, so
+calls through the gateways' address fail; warning when one of several is down, and the load balancer should already
+send calls to the others. Gateways inside `minibrain serve` count as main.
+
+**How to check.**
+
+- `curl -s http://<gateway>:8100/healthz` while it runs, and `/readyz`, which answers 503 `no config yet` until the
+  gateway has a configuration from main.
+- Read the gateway's log. It needs main's address (`--main-url`) and the same `MINIBRAIN_GATEWAY_TOKEN` as main.
+- Check that the load balancer's health check is `/readyz` on port 8100.
+
+**What to do.**
+
+- Start the gateway again. A gateway that restarts while main is down has no configuration until main is back,
+  unless its home folder kept the last one.
+- Fix the address or the token ([Start the gateways](../install/production.md#6-start-the-gateways)).
+- Add gateways when they are busy: each answers up to 64 calls at once ([Busy and starting models](../api/overview.md#busy-and-starting-models)).
+
+## MinibrainModelWithoutReplica
+
+**What it means.** A model is live but no engine for it runs or starts in its pool, so calls to it get 503. Home
+shows the same problem: "… is live but no replica is running".
+
+**How to check.**
+
+- **Home** › **Health** names the model. Its page says where it runs, or that it waits for a machine.
+- **Infrastructure** › **Machines**: does the model's pool have online machines, and is the pool used for serving
+  (**Pool settings** › **Used for**)? A failed engine shows as its own problem, "The engine for … failed".
+- On the pool's machines, the worker's log says why an engine did not start, such as a model that does not fit or a
+  GPU that is in use ([Engines and jobs on one machine](../install/gpus.md#engines-and-jobs-on-one-machine)).
+
+**What to do.**
+
+- Start or approve a machine in the pool ([Add machines](../install/machines.md)), or move the model to a pool that
+  has room ([Move to another pool](../guides/deployments.md#move-to-another-pool)).
+- For a failed engine, open the model and check its deployment and its base model's files
+  ([Machine health](../install/machine-health.md#troubleshooting)).
+
+## MinibrainHighErrorRate
+
+**What it means.** Over 5% of `/v1` calls to one model ended in a server error over 5 minutes, counted across main and
+the gateways. The rule waits for at least 10 calls in 5 minutes, so one failed call to a quiet model does not fire it.
+
+**How to check.**
+
+- **Monitoring** › **Overview** shows the model's error rate; **Monitoring** › **Requests**, filtered by the model and
+  **Server error (5xx)**, lists the calls. Each row's detail has the response ID, which the JSON logs carry too
+  ([Follow a request](logs.md#follow-a-request)).
+- A 503 is a busy gateway (`overloaded`, with `Retry-After`), an engine still starting or fetching weights, or no
+  engine serving the model ([Errors](../api/overview.md#errors)). A 500 is an error from the engine.
+
+**What to do.**
+
+- For busy gateways, add gateways or replicas ([Replicas](../guides/deployments.md#replicas)), or raise
+  `MINIBRAIN_GATEWAY_CONCURRENCY` where the engines have room.
+- For engines that fail or keep starting, check the machines in the model's pool
+  ([Machine health](../install/machine-health.md#troubleshooting)).
+- If a new version causes it, deploy the previous one ([Roll back](../guides/deployments.md#roll-back)).
+
+## MinibrainHighLatency
+
+**What it means.** The 95th percentile of a model's answered `/v1` calls took over 30 seconds for 10 minutes. A
+streamed call counts until its last token, so a model that writes long answers is slow by this measure.
+
+**How to check.**
+
+- **Monitoring** › **Overview** shows p50 and p95 latency per model; **Monitoring** › **Requests** shows each call's
+  latency and tokens. Long answers point at `max_tokens`; short answers that are slow point at the engine.
+- **Infrastructure** › **Machines** shows the GPU load and memory of the machines in the model's pool.
+
+**What to do.**
+
+- Add replicas, or move the model to faster GPUs ([Deployments](../guides/deployments.md)).
+- Have apps set `max_tokens` when they need short answers.
+- For a model whose answers are long by design, raise the threshold in your copy of the rules.
+
+## MinibrainDiskNearlyFull
+
+**What it means.** A disk that main or a joined machine uses has under 10 GB or 10% free: the disk under main's home
+folder, or the one under `MINIBRAIN_HOME` on a worker. Downloads, training checkpoints and dataset versions fail when
+it fills.
+
+**How to check.** **Home** › **Health** names the disk, such as "gpu-01 /data has only 6.2 GB free".
+**Infrastructure** › **Storage** shows what uses main's disks and the disks on other machines.
+
+**What to do.**
+
+- Free space with **Infrastructure** › **Storage** › **Free up space**, or delete models you no longer use.
+- Shorten job log retention under **Settings** › **Storage** › **Job logs**.
+- Grow the volume, or keep artifacts in a bucket ([Keep artifacts in a bucket](../install/data-folder.md#keep-artifacts-in-a-bucket)).
+
+## MinibrainMachineOffline
+
+**What it means.** A joined machine has not checked in with main for over 2 minutes, and the alert waits 5 more. Its
+engines are out of routing and its jobs go back to the queue. A drained machine does not count.
+
+**How to check.** **Infrastructure** › **Machines** shows it as **Offline** and for how long; its sheet says how to
+fix it. On the machine, check that `minibrain worker` runs and reaches main
+([Heartbeats and offline](../install/machine-health.md#heartbeats-and-offline)).
+
+**What to do.**
+
+- Start the worker again, or fix the network between the machine and main ([Network](../install/machines.md#network)).
+- For a machine you took away for good, drain or remove it so it stops counting
+  ([Drain and remove a machine](../install/machine-health.md#drain-and-remove-a-machine)).
+
+## MinibrainJobQueueBacklog
+
+**What it means.** A job that could start has waited over 30 minutes for a worker. Jobs wait when no online worker in
+their pool takes that kind of job, when every GPU there is in use, or when the pool is used for serving only.
+
+**How to check.**
+
+- **Jobs**, filtered by status, shows what waits and in which pool; a job waiting for a GPU says why on its page, such
+  as "Waiting for a GPU on gpu-01 with 38 GB free for training job 12: …".
+- **Infrastructure** › **Machines**: are the pool's machines online, and is the pool used for training
+  ([Pool use](../guides/deployments.md#pool-use))?
+
+**What to do.**
+
+- Start or add machines in the pool, or let it take training under **Pool settings** › **Used for**.
+- Cancel jobs nobody needs any more.
+- Wait for running work to finish when the GPUs are busy: the job starts when a GPU frees up.
+
+## MinibrainAuditChainBroken
+
+**What it means.** A check of the audit log's hash chain found an event that was edited, deleted or inserted, and
+nobody has acknowledged the break yet. Home shows "Audit log integrity broken at #…" to admins.
+
+**How to check.** **Settings** › **Security** › **Audit integrity** lists it under **Breaks**, and
+`minibrain audit verify` reports the first break from the command line
+([Check the chain](../security/audit.md#check-the-chain)).
+
+**What to do.**
+
+- Treat it as a security incident: compare the events with your SIEM's copy or an earlier export to see what changed.
+- Then choose **Acknowledge…** and write what you found and did. That clears the alert and keeps the break in the list
+  ([When the chain breaks](../security/audit.md#when-the-chain-breaks)).

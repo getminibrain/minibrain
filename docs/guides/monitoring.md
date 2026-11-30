@@ -117,6 +117,7 @@ The UI shows the present and the kept logs. For alerts, dashboards and longer hi
 your own tools:
 
 - [Metrics](../observability/metrics.md): Prometheus metrics on `/metrics`, with a Grafana dashboard.
+- [Alerts](../observability/alerts.md): Prometheus alert rules for the same problems Health shows, and more.
 - [OpenTelemetry](../observability/opentelemetry.md): a span per `/v1` request and the same metrics, pushed to your
   collector.
 - [Logs](../observability/logs.md): JSON lines with a request ID, and the response ID that ties a log line to a

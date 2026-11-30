@@ -69,6 +69,8 @@ scrape_configs:
 
 The endpoint answers in the Prometheus text format, version 0.0.4.
 
+Alert rules over these metrics, with a runbook for each alert: [Alerts](alerts.md).
+
 ## What is exported
 
 The same metrics go out through OpenTelemetry export. On `/metrics`, dots in names and attributes become underscores:
