@@ -2078,9 +2078,9 @@ Order: 1 and 2 together, then 5 and 6, then 3 and 4.
 - [x] Wheel ships the built UI: `uvx minibrain serve` needs no Node
 - [x] Developer tasks in `mise.toml` (setup, dev, check, build)
 - [x] CI on every push: the `mise run check` checks, then build the UI and the wheel
-- [ ] docker-compose for one VM: main, gateway, a worker and an engine on one GPU host, Postgres optional, volumes for
+- [x] docker-compose for one VM: main, gateway, a worker and an engine on one GPU host, Postgres optional, volumes for
       `MINIBRAIN_HOME`, the same images as Helm
-- [ ] Helm chart for Kubernetes: main (one replica on SQLite, several on Postgres), gateway (scalable, behind an
+- [x] Helm chart for Kubernetes: main (one replica on SQLite, several on Postgres), gateway (scalable, behind an
       Ingress), workers and one engine Deployment per pool with GPU requests, node selectors and tolerations,
       `replicas` per pool in values, storage as a PVC or S3, secrets from Kubernetes Secrets, and an air-gapped values
       file pointing at a private registry. The customer scales with `replicas` or their own autoscaler; minibrain
@@ -2165,8 +2165,8 @@ it finds:
 - [ ] Backup and restore, tested and documented
 - [ ] Licences: third-party notices, model licences shown before download, LICENSE and the CLA
 - [ ] Release process: versioning, changelog, signed artefacts
-- [ ] Deployment manifests: docker-compose for one VM and a Helm chart for Kubernetes
-- [ ] Prometheus alert rules shipped with minibrain (main or gateway down, live model without replica, error rate or
+- [x] Deployment manifests: docker-compose for one VM and a Helm chart for Kubernetes
+- [x] Prometheus alert rules shipped with minibrain (main or gateway down, live model without replica, error rate or
       p95 over threshold, disk nearly full, machine offline, job queue backlog, audit chain broken), each with a
       runbook page
 - [ ] Upgrades: rolling, zero-downtime (migrations both versions run against), a main/worker version-skew policy,
