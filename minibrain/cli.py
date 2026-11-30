@@ -644,15 +644,18 @@ def run_file(args: argparse.Namespace) -> None:
 
     from minibrain.mcp import stdio
     from minibrain.model_file.client import REFUSED, Run
+    from minibrain.telemetry.trace import TRACEPARENT, hop
 
     key = os.environ.get(stdio.KEY_ENV, "").strip()
     if not key:
         sys.stderr.write(f"Set {stdio.KEY_ENV} to a minibrain API key with Builder access.\n")
         raise SystemExit(REFUSED)
     url = (args.url or os.environ.get(stdio.URL_ENV, "").strip() or stdio.DEFAULT_URL).rstrip("/")
-    headers = {"Authorization": f"Bearer {key}"}
+    trace = hop(None)
+    headers = {"Authorization": f"Bearer {key}", TRACEPARENT: trace.header()}
     with httpx.Client(base_url=url, headers=headers, timeout=httpx.Timeout(300.0, connect=10.0)) as http:
-        found = Run(http, partial(print, flush=True), poll=args.poll, timeout=args.timeout, breaking=args.breaking)
+        say = partial(print, flush=True)
+        found = Run(http, say, poll=args.poll, timeout=args.timeout, breaking=args.breaking, trace_id=trace.trace_id)
         code = found.file(args.file)
     raise SystemExit(code)
 

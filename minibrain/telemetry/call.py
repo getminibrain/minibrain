@@ -17,6 +17,9 @@ class Call:
     max_tokens: int | None = None
     error_type: str | None = None
     labels: dict[str, Any] = field(default_factory=dict)
+    trace_id: str = ""
+    span_id: str = ""
+    trace_flags: str = "01"
 
 
 CURRENT: ContextVar[Call | None] = ContextVar("minibrain_call", default=None)

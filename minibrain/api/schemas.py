@@ -780,6 +780,9 @@ class JobInfo(BaseModel):
     waiting: str | None = Field(
         default=None, description="Why a queued job has not started yet, such as no GPU with room for it."
     )
+    trace_id: str | None = Field(
+        default=None, description="The trace id of the request that started the job, as in the JSON logs."
+    )
 
 
 class JobPage(BaseModel):

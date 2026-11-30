@@ -37,6 +37,7 @@ class Run:
     poll: float = POLL_SECONDS
     timeout: float | None = None
     breaking: bool = False
+    trace_id: str | None = None
     said: set[str] = field(default_factory=set)
 
     def call(self, method: str, path: str, **options: Any) -> Any:
@@ -81,6 +82,8 @@ class Run:
         except ModelFileError as error:
             self.say(f"{path}: {error}")
             return REFUSED
+        if self.trace_id is not None:
+            self.say(f"{wanted.address}: trace {self.trace_id}")
         try:
             self.apply(wanted)
             return self.follow(wanted)

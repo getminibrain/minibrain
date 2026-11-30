@@ -4,7 +4,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response
 from fastapi.responses import FileResponse, StreamingResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -88,6 +88,7 @@ class LogBody(BaseModel):
     finish_reason: str | None = None
     safety: dict[str, Any] | None = None
     kind: str = CHAT_KIND
+    trace_id: str | None = Field(default=None, max_length=32)
 
 
 class LogsBody(BaseModel):

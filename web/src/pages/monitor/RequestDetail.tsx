@@ -286,6 +286,17 @@ function facts(row: RequestRow): [string, ReactNode][] {
                 </span>
             ),
         ],
+        ...(row.trace_id
+            ? [
+                  [
+                      "Trace ID",
+                      <span key="trace" className="flex min-w-0 items-center gap-1">
+                          <span className="min-w-0 font-mono break-all">{row.trace_id}</span>
+                          <CopyButton value={row.trace_id} label="Copy trace ID" />
+                      </span>,
+                  ] as [string, ReactNode],
+              ]
+            : []),
     ];
 }
 

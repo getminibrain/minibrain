@@ -217,12 +217,14 @@ def test_the_migration_reserves_names_that_history_still_mentions(tmp_path: Path
                 done | {"model_id": kept, "model_slug": "kept", "model_name": "Kept"},
             ],
         )
-        session.add_all(
+        logged = {"at": seen, "status": 200, "latency_ms": 1.0, "kind": "chat"}
+        session.execute(
+            insert(RequestLog),
             [
-                RequestLog(at=seen, model="older", status=200, latency_ms=1.0, model_slug="older", model_name="Older"),
-                RequestLog(at=seen, model="old-base", status=200, latency_ms=1.0, model_name="Old base"),
-                RequestLog(at=seen, model="typo", status=404, latency_ms=1.0),
-            ]
+                logged | {"model": "older", "model_slug": "older", "model_name": "Older"},
+                logged | {"model": "old-base", "model_name": "Old base"},
+                logged | {"model": "typo", "status": 404},
+            ],
         )
         audit = {"at": deleted, "actor": "ana@example.com", "action": "model.delete", "target": "gone", "detail": {}}
         session.execute(insert(AuditEvent).values(audit))

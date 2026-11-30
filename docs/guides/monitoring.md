@@ -39,10 +39,11 @@ still and **Resume** starts them again.
 key, status, latency and tokens. The column picker adds **Finish** and **Response ID**.
 
 - Filter by **Model**, **Version**, **API key** and **Status** (**OK**, **Client error (4xx)**,
-  **Server error (5xx)**), and search by response ID: the `id` an app got back, such as `chatcmpl-…`.
+  **Server error (5xx)**), and search by response ID (the `id` an app got back, such as `chatcmpl-…`) or by trace
+  ID (the `X-Trace-ID` response header).
 - Sorting by another column pauses the live list ("Paused while sorted").
 - Click a row for the call's details: the name it was requested as, the finish reason, the safety model that
-  blocked it when one did, the response ID to copy, and the feedback sent for it.
+  blocked it when one did, the response ID and trace ID to copy, and the feedback sent for it.
 - A model that was deleted keeps its requests, marked as deleted.
 
 Request logs are deleted after **Log retention (days)**, 30 by default, under **Settings** › **Security** ›
@@ -161,7 +162,7 @@ your own tools:
 - [Alerts](../observability/alerts.md): Prometheus alert rules for the same problems Health shows, and more.
 - [OpenTelemetry](../observability/opentelemetry.md): a span per `/v1` request and the same metrics, pushed to your
   collector.
-- [Logs](../observability/logs.md): JSON lines with a request ID, and the response ID that ties a log line to a
-  request in **Monitoring** › **Requests**.
+- [Logs](../observability/logs.md): JSON lines with a request ID and a trace ID carried across main, gateways and
+  engines, and the response ID that ties a log line to a request in **Monitoring** › **Requests**.
 
 None of the three carries a prompt, an answer or an API key.

@@ -37,6 +37,7 @@ class LogEntry:
     finish_reason: str | None = None
     safety: dict[str, Any] | None = None
     kind: str = CHAT_KIND
+    trace_id: str | None = None
 
     def as_json(self) -> dict:
         return asdict(self) | {"at": self.at.isoformat()}

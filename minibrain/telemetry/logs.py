@@ -42,7 +42,11 @@ class JsonFormatter(logging.Formatter):
         }
         call = current_call()
         if call is not None:
-            entry["request_id"] = call.request_id
+            if call.request_id:
+                entry["request_id"] = call.request_id
+            if call.trace_id:
+                entry["trace_id"] = call.trace_id
+                entry["span_id"] = call.span_id
             if call.response_id:
                 entry["response_id"] = call.response_id
         if record.name == ACCESS_LOGGER and isinstance(record.args, tuple) and len(record.args) == len(ACCESS_FIELDS):

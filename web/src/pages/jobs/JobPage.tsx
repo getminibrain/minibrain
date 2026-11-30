@@ -21,6 +21,7 @@ import { type JobDetail, api, unwrap } from "~/api/client";
 import { useJobMetrics } from "~/api/jobPageQueries";
 import { isActiveJob, useJob } from "~/api/queries";
 import { rebaseHref } from "~/api/rebaseQueries";
+import { CopyButton } from "~/components/CopyButton";
 import { DeleteJobsDialog, deleteRefusal, deleteSummary } from "~/components/DeleteJobs";
 import { NotFoundState, QueryError } from "~/components/ErrorState";
 import { Facts } from "~/components/Facts";
@@ -295,6 +296,17 @@ function Summary({ job }: { job: JobDetail }) {
                 label={job.finished_at || !job.started_at ? "Duration" : "Running for"}
                 value={jobDuration(job)}
             />
+            {job.trace_id && (
+                <Stat
+                    label="Trace ID"
+                    value={
+                        <span className="flex items-center gap-1 font-normal">
+                            <span className="font-mono text-sm">{job.trace_id}</span>
+                            <CopyButton value={job.trace_id} label="Copy trace ID" />
+                        </span>
+                    }
+                />
+            )}
         </div>
     );
 }

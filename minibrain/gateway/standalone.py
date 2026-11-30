@@ -27,6 +27,7 @@ from minibrain.telemetry.context import RequestContext
 from minibrain.telemetry.logs import configure_logging
 from minibrain.telemetry.prometheus import load_metrics_access, metrics_response
 from minibrain.telemetry.setup import gateway_telemetry
+from minibrain.telemetry.trace import forwarded
 from minibrain.worker import HttpClient
 
 log = logging.getLogger("minibrain.gateway")
@@ -57,7 +58,8 @@ def create_gateway_app(
 
     def send_feedback(submission: Submission) -> int:
         try:
-            response = client.request("POST", "/internal/gateway/feedback", json=asdict(submission), headers=headers)
+            sent = headers | forwarded()
+            response = client.request("POST", "/internal/gateway/feedback", json=asdict(submission), headers=sent)
         except Exception as error:
             detail = "main is unreachable, so the feedback was not stored; send it again"
             raise HTTPException(status_code=503, detail=detail) from error

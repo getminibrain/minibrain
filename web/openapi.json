@@ -25018,6 +25018,18 @@
             "title": "Waiting",
             "description": "Why a queued job has not started yet, such as no GPU with room for it."
           },
+          "trace_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trace Id",
+            "description": "The trace id of the request that started the job, as in the JSON logs."
+          },
           "attempts": {
             "items": {
               "$ref": "#/components/schemas/AttemptInfo"
@@ -25490,6 +25502,18 @@
             ],
             "title": "Waiting",
             "description": "Why a queued job has not started yet, such as no GPU with room for it."
+          },
+          "trace_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trace Id",
+            "description": "The trace id of the request that started the job, as in the JSON logs."
           }
         },
         "type": "object",
@@ -33740,6 +33764,18 @@
             ],
             "title": "Response Id"
           },
+          "trace_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trace Id",
+            "description": "The trace id in the JSON logs of main, the gateway and the engine for this request."
+          },
           "feedback_up": {
             "type": "integer",
             "title": "Feedback Up"
@@ -34211,6 +34247,18 @@
               }
             ],
             "title": "Response Id"
+          },
+          "trace_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trace Id",
+            "description": "The trace id in the JSON logs of main, the gateway and the engine for this request."
           },
           "feedback_up": {
             "type": "integer",

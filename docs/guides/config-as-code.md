@@ -136,6 +136,7 @@ minibrain run models/support-triage/minibrain.yaml
 ```
 
 ```text
+support-triage: trace 4bf92f3577b34da6a3ce929d0e0e4736
 support-triage: created support-triage on qwen3-0.6b with the dataset support-triage; test examples: 2 added, 0 removed; target: label_accuracy >= 0.85
 support-triage: scoring v0
 support-triage: training v1
@@ -152,6 +153,9 @@ Each run:
    answers change.
 4. Stops when the baseline meets the target. Otherwise it trains a version with the recipe and scores it.
 5. Exits with a code.
+
+The first line is the run's trace ID: every call the run makes and every job it starts carries it, so it leads to
+main's log lines and the jobs on the Jobs page ([Logs](../observability/logs.md#jobs)).
 
 | Exit code | Means |
 |---|---|
@@ -207,6 +211,7 @@ minibrain run models/support-triage/minibrain.yaml
 ```
 
 ```text
+support-triage: trace 9b1c7f02d4e84a5f8a1e6c3b2d0f4e7a
 support-triage: no changes
 support-triage: v1 meets the target: label_accuracy is 0.91
 ```

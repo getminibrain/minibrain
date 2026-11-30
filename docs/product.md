@@ -821,6 +821,9 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 - **JSON logs** · shipped · admin
   Log JSON lines with request and response ids.
   Config: logging, MINIBRAIN_LOG_FORMAT
+- **Trace IDs** · shipped · admin, engineer
+  Follow one request through main, gateway, engine and its jobs.
+  UI: Monitoring › Requests › request › Trace ID, Jobs › job › Trace ID · API: GET /api/requests, GET /api/jobs/{job_id} · Config: MINIBRAIN_LOG_FORMAT
 - **Prometheus alert rules** · shipped · admin
   Alert on outages, errors, latency, disks, machines, jobs and audit.
   API: GET /metrics

@@ -32,7 +32,9 @@ from minibrain.models.hardware import LOCAL_POOL
 from minibrain.models.health import size_problems
 from minibrain.models.machine_metrics import Sampler
 from minibrain.registry.models import JobKind
+from minibrain.telemetry.call import CURRENT, Call, current_call
 from minibrain.telemetry.logs import configure_logging
+from minibrain.telemetry.trace import new_span_id, traced
 
 MODULES: dict[str, str] = {
     JobKind.TRAIN: "minibrain.ml.train",
@@ -166,7 +168,7 @@ class MainClient:
     ) -> Response:
         delay = 1.0
         limit = RETRIES if retries is None else retries
-        headers = self.headers | kwargs.pop("extra", {})
+        headers = self.headers | traced(current_call()) | kwargs.pop("extra", {})
         for attempt in itertools.count():
             last = not patient and attempt >= limit - 1
             body = opener() if opener is not None else None
@@ -597,6 +599,16 @@ class Worker:
         return self.hand_over(self.store.put_file(log_path), "log", Packing.FILE, "log.txt")
 
     def run(self, claim: dict[str, Any]) -> None:
+        trace_id = str(claim.get("trace_id") or "")
+        token = CURRENT.set(Call(request_id="", trace_id=trace_id, span_id=new_span_id()) if trace_id else None)
+        try:
+            log.info("running job %s (%s)", claim["job_id"], claim["kind"])
+            self.run_job(claim)
+            log.info("job %s (%s) ended", claim["job_id"], claim["kind"])
+        finally:
+            CURRENT.reset(token)
+
+    def run_job(self, claim: dict[str, Any]) -> None:
         job_id, token, kind = claim["job_id"], claim["token"], claim["kind"]
         workdir = self.config.home / "work" / f"job-{job_id}"
         attempt_dir = workdir / f"attempt-{claim['attempt']}"

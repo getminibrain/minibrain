@@ -212,8 +212,9 @@ machine that reaches main, such as a CI runner.
 | `--timeout` | None | Stops waiting after this many seconds; the jobs keep running |
 | `--poll` | `10` | Seconds between checks on the jobs |
 
-Exit codes: `0` the target is met (or the file sets none), `1` the target is missed, `2` the file or main refused it,
-`3` a job failed or the timeout passed.
+It prints the run's trace ID first; the jobs it starts carry it ([Logs](../observability/logs.md#jobs)). Exit codes:
+`0` the target is met (or the file sets none), `1` the target is missed, `2` the file or main refused it, `3` a job
+failed or the timeout passed.
 
 ## minibrain openapi
 

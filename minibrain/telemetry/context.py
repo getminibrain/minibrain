@@ -12,8 +12,8 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 from minibrain.telemetry.call import CURRENT, Call
 from minibrain.telemetry.instruments import Outcome
 from minibrain.telemetry.runtime import Telemetry
+from minibrain.telemetry.trace import REQUEST_ID_HEADER, TRACE_ID_HEADER, TRACEPARENT, hop, parsed
 
-REQUEST_ID_HEADER = "x-request-id"
 REQUEST_ID = re.compile(r"[A-Za-z0-9._:-]{1,128}")
 GATEWAY_PREFIX = "/v1/"
 MODEL_MAX = 200
@@ -35,6 +35,24 @@ def server_of(scope: Scope, headers: Headers) -> tuple[str | None, int | None]:
         return name.strip("[]"), int(port) if port.isdigit() else None
     server = scope.get("server")
     return (server[0], server[1]) if server else (None, None)
+
+
+def started_call(headers: Headers) -> Call:
+    found = hop(parsed(headers.get(TRACEPARENT)))
+    return Call(
+        request_id=request_id_of(headers), trace_id=found.trace_id, span_id=found.span_id, trace_flags=found.flags
+    )
+
+
+def follow_span(call: Call, span: Span | None) -> None:
+    if span is None:
+        return
+    context = span.get_span_context()
+    if not context.is_valid:
+        return
+    call.trace_id = format(context.trace_id, "032x")
+    call.span_id = format(context.span_id, "016x")
+    call.trace_flags = format(int(context.trace_flags), "02x")
 
 
 def route_of(scope: Scope) -> str:
@@ -100,7 +118,7 @@ class RequestContext:
             await self.app(scope, receive, send)
             return
         headers = Headers(scope=scope)
-        call = Call(request_id=request_id_of(headers))
+        call = started_call(headers)
         token = CURRENT.set(call)
         telemetry: Telemetry | None = getattr(scope["app"].state, "telemetry", None)
         watched = telemetry is not None and scope["path"].startswith(GATEWAY_PREFIX) and telemetry.watching()
@@ -112,6 +130,7 @@ class RequestContext:
             carrier = {key: value for key, value in headers.items()}
             name = f"{scope['method']} {scope['path']}"
             span = telemetry.start_span(name, carrier, {key: value for key, value in first.items() if value})
+            follow_span(call, span)
         status = SERVER_ERROR
         responded = False
 
@@ -120,7 +139,10 @@ class RequestContext:
             if message["type"] == "http.response.start":
                 responded = True
                 status = int(message["status"])
-                extra = [(REQUEST_ID_HEADER.encode(), call.request_id.encode())]
+                extra = [
+                    (REQUEST_ID_HEADER.encode(), call.request_id.encode()),
+                    (TRACE_ID_HEADER.encode(), call.trace_id.encode()),
+                ]
                 message = {**message, "headers": [*message.get("headers", []), *extra]}
             await send(message)
 

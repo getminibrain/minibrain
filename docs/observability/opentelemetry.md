@@ -55,7 +55,8 @@ The same settings in `minibrain.yaml` or the standard OpenTelemetry variables lo
 
 One server span per `/v1` request, following the
 [OpenTelemetry GenAI semantic conventions](https://opentelemetry.io/docs/specs/semconv/gen-ai/). A W3C `traceparent`
-header on the request makes the span a child of the caller's trace.
+header on the request makes the span a child of the caller's trace. The span's trace ID is the `trace_id` of the
+request's [JSON log lines](logs.md#follow-a-request) and its `X-Trace-ID` response header.
 
 | Attribute | Value |
 |---|---|

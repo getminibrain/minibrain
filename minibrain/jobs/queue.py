@@ -31,6 +31,7 @@ from minibrain.registry.models import (
     now,
 )
 from minibrain.registry.pool_settings import TRAINING, TRAINING_KINDS, require, workload_of_job, workloads_of
+from minibrain.telemetry.trace import current_trace_id
 
 TERMINAL = tuple(str(status) for status in FINAL_JOB_STATUSES)
 SCAN = 20
@@ -70,6 +71,7 @@ class Claim:
     params: dict[str, Any]
     lease_seconds: int
     gpu: dict[str, int] | None = None
+    trace_id: str | None = None
 
 
 @dataclass(frozen=True)
@@ -159,6 +161,7 @@ def enqueue(
         "retry_of": retry_of,
         "pool": pool,
         "outputs": {},
+        "trace_id": current_trace_id(),
     }
     if idempotency_key is None:
         job = Job(**values)
@@ -373,6 +376,7 @@ class SqlJobQueue:
                 params=dict(job.params),
                 lease_seconds=int(LEASE.total_seconds()),
                 gpu=grant.as_dict() if grant is not None else None,
+                trace_id=job.trace_id,
             )
 
     def leased(self, session: Session, job_id: int, token: str) -> Job:

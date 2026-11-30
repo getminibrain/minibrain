@@ -29,6 +29,7 @@ CLIENT_ERROR = 400
 SERVER_ERROR = 500
 NO_KEY = "none"
 RESPONSE_ID = re.compile(r"(chat)?cmpl-[0-9a-f]{32}")
+TRACE_ID = re.compile(r"[0-9a-f]{32}")
 
 StatusClass = Literal["ok", "client_error", "server_error"]
 RequestKind = Literal["chat", "completion"]
@@ -60,6 +61,9 @@ class RequestRow(pydantic.BaseModel):
     blocked_by: str | None = None
     blocked_for: list[str] = []
     response_id: str | None
+    trace_id: str | None = pydantic.Field(
+        default=None, description="The trace id in the JSON logs of main, the gateway and the engine for this request."
+    )
     feedback_up: int
     feedback_down: int
 
@@ -155,6 +159,8 @@ def key_match(values: list[str]) -> ColumnElement[bool]:
 
 
 def text_match(text: str) -> ColumnElement[bool]:
+    if TRACE_ID.fullmatch(text):
+        return RequestLog.trace_id == text
     if RESPONSE_ID.fullmatch(text):
         return RequestLog.response_id == text
     return RequestLog.response_id.icontains(text, autoescape=True)
@@ -342,6 +348,7 @@ def request_rows(session: Session, found: Sequence[Any]) -> list[RequestRow]:
                 blocked_by=str((log.safety or {}).get("model") or "") or None,
                 blocked_for=[str(item) for item in (log.safety or {}).get("categories") or []],
                 response_id=log.response_id,
+                trace_id=log.trace_id,
                 feedback_up=mark.get(UP, 0),
                 feedback_down=sum(total for rating, total in mark.items() if rating != UP),
             )

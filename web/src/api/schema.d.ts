@@ -7825,6 +7825,11 @@ export interface components {
              * @description Why a queued job has not started yet, such as no GPU with room for it.
              */
             waiting?: string | null;
+            /**
+             * Trace Id
+             * @description The trace id of the request that started the job, as in the JSON logs.
+             */
+            trace_id?: string | null;
             /** Attempts */
             attempts: components["schemas"]["AttemptInfo"][];
             /** Result */
@@ -7999,6 +8004,11 @@ export interface components {
              * @description Why a queued job has not started yet, such as no GPU with room for it.
              */
             waiting?: string | null;
+            /**
+             * Trace Id
+             * @description The trace id of the request that started the job, as in the JSON logs.
+             */
+            trace_id?: string | null;
         };
         /** JobLogPurge */
         JobLogPurge: {
@@ -10869,6 +10879,11 @@ export interface components {
             blocked_for?: string[];
             /** Response Id */
             response_id: string | null;
+            /**
+             * Trace Id
+             * @description The trace id in the JSON logs of main, the gateway and the engine for this request.
+             */
+            trace_id?: string | null;
             /** Feedback Up */
             feedback_up: number;
             /** Feedback Down */
@@ -11035,6 +11050,11 @@ export interface components {
             blocked_for?: string[];
             /** Response Id */
             response_id: string | null;
+            /**
+             * Trace Id
+             * @description The trace id in the JSON logs of main, the gateway and the engine for this request.
+             */
+            trace_id?: string | null;
             /** Feedback Up */
             feedback_up: number;
             /** Feedback Down */

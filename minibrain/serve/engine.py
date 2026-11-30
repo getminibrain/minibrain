@@ -37,6 +37,7 @@ from minibrain.serve.dialects import ToolUse
 from minibrain.serve.sampling import Sampling, UnsupportedParameterError
 from minibrain.serve.select import NoEngineError, choose_engine
 from minibrain.serve.structured import Constraint
+from minibrain.telemetry.context import RequestContext
 from minibrain.telemetry.logs import configure_logging
 from minibrain.worker import HttpClient
 
@@ -176,6 +177,17 @@ def events_of(serving: ServingBackend, request: CompletionRequest) -> Iterator[E
 def event_line(event: Event) -> str:
     key = "completion" if isinstance(event, Completion) else "piece"
     return json.dumps({key: event.as_dict()}) + "\n"
+
+
+def answered(completion: Completion, adapter: AdapterRef | None) -> None:
+    on = f" with {adapter.name}" if adapter is not None else ""
+    log.info(
+        "answered%s in %.0f ms: %d prompt and %d completion tokens",
+        on,
+        completion.seconds * 1000,
+        completion.prompt_tokens,
+        completion.completion_tokens,
+    )
 
 
 def ndjson(first: Event, events: Iterator[Event]) -> Iterator[str]:
@@ -493,6 +505,7 @@ def create_engine_app(
         lifespan=lifespan,
         dependencies=[Depends(gateways_only)],
     )
+    app.add_middleware(RequestContext)
 
     @app.get("/health")
     def health() -> dict[str, Any]:
@@ -513,7 +526,10 @@ def create_engine_app(
 
     def flown(body: GenerateBody, serving: ServingBackend, adapter: AdapterRef | None) -> Iterator[Event]:
         with flights.flying(body.route, adapter.name if adapter else None):
-            yield from events_of(serving, body.request(spec, adapter))
+            for event in events_of(serving, body.request(spec, adapter)):
+                if isinstance(event, Completion):
+                    answered(event, adapter)
+                yield event
 
     @app.post("/generate", response_model=None)
     def generate(body: GenerateBody) -> dict[str, Any] | StreamingResponse:
@@ -536,6 +552,7 @@ def create_engine_app(
                 return StreamingResponse(ndjson(first, events), media_type="application/x-ndjson")
             with flights.flying(body.route, adapter.name if adapter else None):
                 completion = serving.complete(body.request(spec, adapter))
+            answered(completion, adapter)
         except AdapterNotSupportedError as error:
             raise HTTPException(status_code=422, detail=str(error)) from error
         except OutputFormatError as error:

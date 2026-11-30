@@ -36,7 +36,7 @@ logging:
 Each line is one JSON object:
 
 ```json
-{"time": "2026-11-03T12:34:56.789Z", "level": "info", "logger": "uvicorn.access", "message": "10.0.4.7:51022 - \"POST /v1/chat/completions HTTP/1.1\" 200", "request_id": "6f1c…", "response_id": "chatcmpl-…", "client": "10.0.4.7:51022", "method": "POST", "path": "/v1/chat/completions", "http_version": "1.1", "status": 200}
+{"time": "2026-11-03T12:34:56.789Z", "level": "info", "logger": "uvicorn.access", "message": "10.0.4.7:51022 - \"POST /v1/chat/completions HTTP/1.1\" 200", "request_id": "6f1c…", "trace_id": "4bf92f3577b34da6a3ce929d0e0e4736", "span_id": "a3ce929d0e0e4736", "response_id": "chatcmpl-…", "client": "10.0.4.7:51022", "method": "POST", "path": "/v1/chat/completions", "http_version": "1.1", "status": 200}
 ```
 
 | Field | Value |
@@ -45,6 +45,8 @@ Each line is one JSON object:
 | `level` | `debug`, `info`, `warning`, `error` or `critical` |
 | `logger`, `message` | As logged |
 | `request_id` | The id of the HTTP request the line belongs to |
+| `trace_id` | The request's trace, the same on main, the gateway and the engine, and on the jobs it started |
+| `span_id` | This process's part of the trace: main, a gateway or an engine each log their own |
 | `response_id` | The completion id, once a `/v1/chat/completions` call has answered |
 | `client`, `method`, `path`, `http_version`, `status` | On access lines (`logger` is `uvicorn.access`) |
 | `exception` | The traceback, when there is one |
@@ -53,13 +55,39 @@ Logs never hold a prompt, an answer or an API key.
 
 ## Follow a request
 
-Every response carries an `X-Request-ID` header, and every JSON line logged while handling that request carries the
-same value in `request_id`.
+Every response carries an `X-Request-ID` header and an `X-Trace-ID` header, and every JSON line logged while handling
+that request carries the same values in `request_id` and `trace_id`.
 
 - Send your own `X-Request-ID` to use your id instead: 1 to 128 letters, digits, `.`, `_`, `:` or `-`. Anything else is
   replaced with a new id.
+- Send a W3C `traceparent` header, as OpenTelemetry clients do, and minibrain joins your trace: `trace_id` is the
+  trace ID in it. Without one, or with one that is not valid, each request starts a new trace.
 - `response_id` is the completion id (`chatcmpl-…`) the API returned. It is the same id as on the request's
   OpenTelemetry span (`gen_ai.response.id`) and in **Monitoring › Requests**, so you can go from a log line to the
   trace and the request log.
+
+### Across main, gateways and engines
+
+A `/v1` request keeps one `trace_id` on its way through minibrain:
+
+| Where | Lines with the trace ID |
+|---|---|
+| main, or a standalone gateway (`minibrain gateway`) | The access line and anything logged while answering |
+| The model's engine (`minibrain engine`, or the engine main or a worker starts) | One `answered … in … ms` line per answer, with the tokens in and out, and anything logged while answering |
+| main's request log | **Monitoring › Requests**: search for the trace ID, or copy it from a request's details |
+
+The gateway passes `traceparent` and `X-Request-ID` on to the engine, so an engine's lines carry the same
+`request_id` as well. Each process logs its own `span_id`.
+
+### Jobs
+
+A job carries the trace of the request that started it: training started from the UI, the API, MCP or
+`minibrain run`, and the scoring that follows it. The job's page shows its **Trace ID**, and the API returns it as
+`trace_id`. The worker that runs the job logs `running job …` and `job … ended` with it, and passes it back to main
+on every call about the job, so main's lines for those calls carry it too. Jobs minibrain starts on its own schedule
+have no trace ID.
+
+`minibrain run` sends one `traceparent` for the whole run and prints its trace ID first, so a CI log leads straight
+to main's lines and the jobs the run started.
 
 Traces and metrics: [OpenTelemetry](opentelemetry.md) and [Metrics](metrics.md).

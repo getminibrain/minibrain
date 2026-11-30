@@ -14,6 +14,8 @@ from minibrain.auth.clients import MCP_CLIENT
 from minibrain.auth.key_access import KeyCheck, bearer_token, check_key
 from minibrain.mcp.calls import TIMEOUT, Api, api_headers
 from minibrain.mcp.server import NOT_SIGNED_IN, Context, build_server
+from minibrain.telemetry.call import current_call
+from minibrain.telemetry.trace import traced
 
 MCP_PATH = "/mcp"
 API_STATE = "minibrain_mcp_api"
@@ -69,7 +71,7 @@ class McpEndpoint:
         transport = httpx.ASGITransport(app=scope["app"], raise_app_exceptions=False, client=peer(scope))
         base = str(request.base_url)
         async with httpx.AsyncClient(
-            transport=transport, base_url=base, headers=api_headers(token), timeout=TIMEOUT
+            transport=transport, base_url=base, headers=api_headers(token) | traced(current_call()), timeout=TIMEOUT
         ) as client:
             scope.setdefault("state", {})[API_STATE] = Api(client)
             manager = StreamableHTTPSessionManager(self.server, json_response=True, stateless=True)

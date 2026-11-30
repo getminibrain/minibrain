@@ -429,6 +429,7 @@ class Job(Base):
     pool: Mapped[str | None] = mapped_column(default=None)
     gpu: Mapped[dict[str, Any] | None] = mapped_column(JSON, default=None)
     waiting: Mapped[str | None] = mapped_column(default=None)
+    trace_id: Mapped[str | None] = mapped_column(default=None)
 
     model: Mapped[Model | None] = relationship(back_populates="jobs")
     version: Mapped[Version | None] = relationship()
@@ -532,6 +533,7 @@ class RequestLog(Base):
         Index("ix_request_logs_slug", "model_slug", "id"),
         Index("ix_request_logs_latency", "latency_ms", "id"),
         Index("ix_request_logs_status", "status", "id"),
+        Index("ix_request_logs_trace", "trace_id"),
         {"sqlite_autoincrement": True},
     )
 
@@ -554,6 +556,7 @@ class RequestLog(Base):
     model_slug: Mapped[str | None] = mapped_column(default=None)
     model_name: Mapped[str | None] = mapped_column(default=None)
     kind: Mapped[str] = mapped_column(default="chat", server_default="chat")
+    trace_id: Mapped[str | None] = mapped_column(default=None)
 
 
 class Feedback(Base):

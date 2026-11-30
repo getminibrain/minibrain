@@ -146,6 +146,7 @@ class ClaimResponse(pydantic.BaseModel):
     lease_seconds: int
     gpu: dict[str, int] | None = None
     env: dict[str, str] = Field(default_factory=dict)
+    trace_id: str | None = None
 
 
 class HostedEngine(pydantic.BaseModel):

@@ -273,6 +273,7 @@ def job_fields(job: Job) -> dict:
         "started_at": job.started_at,
         "finished_at": job.finished_at,
         "waiting": job.waiting if job.status == JobStatus.QUEUED else None,
+        "trace_id": job.trace_id,
     } | job_facts(job)
 
 

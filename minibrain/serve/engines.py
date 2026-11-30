@@ -23,6 +23,7 @@ from minibrain.serve.backend import CompletionRequest, EngineUnavailableError, E
 from minibrain.serve.sampling import UnsupportedParameterError
 from minibrain.settings import Settings
 from minibrain.supervise import Supervisor
+from minibrain.telemetry.trace import forwarded
 from minibrain.worker import HttpClient
 
 GENERATE_TIMEOUT = httpx.Timeout(300.0, connect=5.0)
@@ -308,7 +309,7 @@ class EngineBackend:
 
     def send(self, url: str, pool: str, body: dict[str, Any], stream: bool) -> tuple[Any, ExitStack]:
         stack = ExitStack()
-        headers = self.headers_for(pool)
+        headers = self.headers_for(pool) | forwarded()
         if not stream:
             return self.http.request("POST", f"{url}/generate", json=body, headers=headers), stack
         try:

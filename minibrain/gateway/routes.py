@@ -49,6 +49,7 @@ from minibrain.ml.completion import Completion
 from minibrain.registry.models import now
 from minibrain.registry.service import KEY_PREFIX, key_digest
 from minibrain.telemetry.call import current_call
+from minibrain.telemetry.trace import current_trace_id
 
 router = APIRouter(prefix="/v1")
 
@@ -324,6 +325,7 @@ def log_call(
             finish_reason=completion.finish_reason if completion and answered else None,
             safety=outcome.blocked,
             kind=surface.kind,
+            trace_id=current_trace_id(),
         )
     )
 
