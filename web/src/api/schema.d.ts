@@ -1261,6 +1261,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/query/transcripts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview a query's examples as training chats
+         * @description Runs the query on its first 200 rows, applies the built-in steps sent, and returns the first 10 examples as the chat a model trains on: the system prompt of the model (or preset) first, then the turns and the answer. With neither, the first model on the dataset or the preset its answers suggest. Name the run to replace it: a newer request with the same run stops this one, so a live preview never queues work. A stopped run answers 409. At most 2 previews run on the server at once, the rows, shape and count of one page (runs named page.rows, page.shape and page.count, up to 3) counting as one; another waits up to 5 seconds for a turn, then answers 503. All previews together use at most a quarter of the server's memory, split evenly over every run that can be going at once, and half its cores, split over the slots; a run that needs more memory spills to disk, then answers 422.
+         */
+        post: operations["any_query_transcripts_api_query_transcripts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/datasets/{slug}/query/transcripts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview a dataset query's examples as training chats
+         * @description As POST /api/query/transcripts, reading the dataset's sources by their old names too. Runs the query on its first 200 rows, applies the built-in steps sent, and returns the first 10 examples as the chat a model trains on: the system prompt of the model (or preset) first, then the turns and the answer. With neither, the first model on the dataset or the preset its answers suggest. Name the run to replace it: a newer request with the same run stops this one, so a live preview never queues work. A stopped run answers 409. At most 2 previews run on the server at once, the rows, shape and count of one page (runs named page.rows, page.shape and page.count, up to 3) counting as one; another waits up to 5 seconds for a turn, then answers 503. All previews together use at most a quarter of the server's memory, split evenly over every run that can be going at once, and half its cores, split over the slots; a run that needs more memory spills to disk, then answers 422.
+         */
+        post: operations["dataset_query_transcripts_api_datasets__slug__query_transcripts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/datasets/{slug}/versions": {
         parameters: {
             query?: never;
@@ -1314,6 +1354,26 @@ export interface paths {
          * @description A page of the saved rows in stored order, with the column types and one training example.
          */
         get: operations["dataset_version_rows_api_dataset_versions__dataset_version_id__rows_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/dataset-versions/{dataset_version_id}/transcripts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Show a dataset version's examples as training chats
+         * @description The first 10 saved examples as the chat a model trains on, after the version's built-in steps: the system prompt of the model (or preset) first, then the turns and the answer.
+         */
+        get: operations["dataset_version_transcripts_api_dataset_versions__dataset_version_id__transcripts_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3992,6 +4052,25 @@ export interface components {
             /** @description Both queries' runs, for a Text-to-SQL answer. */
             sql?: components["schemas"]["SqlAnswer"] | null;
         };
+        /** AppliedStepInfo */
+        AppliedStepInfo: {
+            /**
+             * Step
+             * @enum {string}
+             */
+            step: "strip_html" | "chunk" | "pii_scrub" | "dedupe_near";
+            /** Rows In */
+            rows_in: number;
+            /** Rows Out */
+            rows_out: number;
+            /**
+             * Changed
+             * @description Rows the step changed or made.
+             */
+            changed: number;
+            /** Detail */
+            detail: string;
+        };
         /** AreaCheck */
         AreaCheck: {
             /**
@@ -5314,6 +5393,16 @@ export interface components {
              * @description Examples, one list of cells per row.
              */
             table?: string[][];
+            /**
+             * Entities
+             * @description Personal data found, per kind: rows that hold it and values found.
+             */
+            entities?: components["schemas"]["EntityCount"][];
+            /**
+             * Highlights
+             * @description Rows with personal data, split into plain text and the values found; on the dataset routes only, which need the Builder role.
+             */
+            highlights?: components["schemas"]["HighlightPart"][][];
         };
         /** Checks */
         Checks: {
@@ -5329,6 +5418,26 @@ export interface components {
             areas: components["schemas"]["AreaCheck"][];
             /** Problems */
             problems: components["schemas"]["Problem"][];
+        };
+        /** ChunkStep */
+        ChunkStep: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            step: "chunk";
+            /**
+             * Size
+             * @description The most characters in one piece of an input.
+             * @default 2000
+             */
+            size?: number;
+            /**
+             * Overlap
+             * @description Characters a piece repeats from the one before; at most half the size.
+             * @default 200
+             */
+            overlap?: number;
         };
         /** Cleanup */
         Cleanup: {
@@ -5684,7 +5793,7 @@ export interface components {
             /** Keep Versions */
             keep_versions: number;
             /** Checks Off */
-            checks_off?: ("duplicates" | "conflicts" | "balance" | "leakage" | "length" | "personal_data")[];
+            checks_off?: ("duplicates" | "conflicts" | "balance" | "leakage" | "length" | "personal_data" | "near_duplicates")[];
             /**
              * Majority Share
              * @default 0.9
@@ -5711,6 +5820,11 @@ export interface components {
              * @default 4
              */
             chars_per_token?: number;
+            /**
+             * Names Model
+             * @description The spaCy model Presidio finds names and places with; null when the pii extra or a model is not installed, and then personal data is found by pattern only.
+             */
+            names_model?: string | null;
         };
         /** DataSettingsUpdate */
         DataSettingsUpdate: {
@@ -5719,7 +5833,7 @@ export interface components {
             /** Keep Versions */
             keep_versions?: number | null;
             /** Checks Off */
-            checks_off?: ("duplicates" | "conflicts" | "balance" | "leakage" | "length" | "personal_data")[] | null;
+            checks_off?: ("duplicates" | "conflicts" | "balance" | "leakage" | "length" | "personal_data" | "near_duplicates")[] | null;
             /** Majority Share */
             majority_share?: number | null;
             /** Min Label Rows */
@@ -5779,6 +5893,16 @@ export interface components {
             description?: string | null;
             /** Tags */
             tags?: string[] | null;
+            /**
+             * Steps
+             * @description Built-in steps run on the query's rows when a version is saved, in the order strip_html, chunk, pii_scrub, dedupe_near. Send an empty list to remove them; leave it out to keep the current ones.
+             */
+            steps?: (components["schemas"]["StripHtmlStep"] | components["schemas"]["ChunkStep"] | components["schemas"]["PiiScrubStep"] | components["schemas"]["DedupeNearStep"])[] | null;
+            /**
+             * Recognisers
+             * @description Patterns for internal IDs the personal-data check looks for and pii_scrub can act on. Send an empty list to remove them; leave it out to keep the current ones.
+             */
+            recognisers?: components["schemas"]["RecogniserInfo"][] | null;
         };
         /** DatasetFolderChoice */
         DatasetFolderChoice: {
@@ -5879,6 +6003,16 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+            /**
+             * Steps
+             * @description Built-in steps run when a version is saved.
+             */
+            steps?: (components["schemas"]["StripHtmlStep"] | components["schemas"]["ChunkStep"] | components["schemas"]["PiiScrubStep"] | components["schemas"]["DedupeNearStep"])[];
+            /**
+             * Recognisers
+             * @description Patterns for internal IDs, found as personal data.
+             */
+            recognisers?: components["schemas"]["RecogniserInfo"][];
         };
         /** DatasetVersionDiff */
         DatasetVersionDiff: {
@@ -5958,6 +6092,16 @@ export interface components {
              * @default 0
              */
             sources?: number;
+            /**
+             * Steps
+             * @description The built-in steps the rows went through.
+             */
+            steps?: components["schemas"]["AppliedStepInfo"][];
+            /**
+             * Recognisers
+             * @description The patterns the checks used.
+             */
+            recognisers?: components["schemas"]["RecogniserInfo"][];
         };
         /** DatasetVersionRequest */
         DatasetVersionRequest: {
@@ -5988,6 +6132,20 @@ export interface components {
             passed: boolean;
             /** Checks */
             checks: components["schemas"]["RuleCheckInfo"][];
+        };
+        /** DedupeNearStep */
+        DedupeNearStep: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            step: "dedupe_near";
+            /**
+             * Threshold
+             * @description How alike two inputs are, as the share of five-character pieces they share once case and punctuation are ignored, for the later one to be dropped.
+             * @default 0.9
+             */
+            threshold?: number;
         };
         /** DeltaSourceCreate */
         DeltaSourceCreate: {
@@ -6422,6 +6580,17 @@ export interface components {
             values: {
                 [key: string]: unknown;
             };
+        };
+        /** EntityCount */
+        EntityCount: {
+            /** Entity */
+            entity: string;
+            /** Label */
+            label: string;
+            /** Rows */
+            rows: number;
+            /** Values */
+            values: number;
         };
         /** ErrorDetail */
         ErrorDetail: {
@@ -7214,6 +7383,13 @@ export interface components {
             metric: string;
             /** Score */
             score: number;
+        };
+        /** HighlightPart */
+        HighlightPart: {
+            /** Text */
+            text: string;
+            /** Entity */
+            entity?: string | null;
         };
         /** HubAddRequest */
         HubAddRequest: {
@@ -8376,6 +8552,16 @@ export interface components {
             /** Sql */
             sql?: string | null;
             sample?: components["schemas"]["SampleRequest"] | null;
+            /**
+             * Steps
+             * @description Built-in steps run on the query's rows when a version is saved, in the order strip_html, chunk, pii_scrub, dedupe_near. Send an empty list to remove them; leave it out to keep the current ones.
+             */
+            steps?: (components["schemas"]["StripHtmlStep"] | components["schemas"]["ChunkStep"] | components["schemas"]["PiiScrubStep"] | components["schemas"]["DedupeNearStep"])[] | null;
+            /**
+             * Recognisers
+             * @description Patterns for internal IDs the personal-data check looks for and pii_scrub can act on. Send an empty list to remove them; leave it out to keep the current ones.
+             */
+            recognisers?: components["schemas"]["RecogniserInfo"][] | null;
         };
         /** Message */
         Message: {
@@ -9349,6 +9535,21 @@ export interface components {
             /** Role Locked */
             role_locked: boolean;
         };
+        /** PiiScrubStep */
+        PiiScrubStep: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            step: "pii_scrub";
+            /**
+             * Actions
+             * @description What to do with each kind of personal data (PERSON, LOCATION, EMAIL_ADDRESS, PHONE_NUMBER, CREDIT_CARD, IBAN_CODE or the name of one of the dataset's patterns): keep it, mask it, replace it with a consistent fake, or drop the row. Kinds left out are kept.
+             */
+            actions?: {
+                [key: string]: "keep" | "mask" | "fake" | "drop";
+            };
+        };
         /** Placement */
         Placement: {
             /**
@@ -10030,6 +10231,11 @@ export interface components {
              * @description Names this run: a newer run with the same name, or DELETE /api/query/runs/{run}, stops it.
              */
             run?: string | null;
+            /**
+             * Recognisers
+             * @description Patterns for internal IDs the personal-data check finds.
+             */
+            recognisers?: components["schemas"]["RecogniserInfo"][];
         };
         /** QueuedJobInfo */
         QueuedJobInfo: {
@@ -10278,6 +10484,19 @@ export interface components {
              * Format: date-time
              */
             finished_at: string;
+        };
+        /** RecogniserInfo */
+        RecogniserInfo: {
+            /**
+             * Name
+             * @description The kind of data it finds, such as CUSTOMER_ID.
+             */
+            name: string;
+            /**
+             * Pattern
+             * @description A regular expression for one value.
+             */
+            pattern: string;
         };
         /** ReferenceCheck */
         ReferenceCheck: {
@@ -11613,6 +11832,14 @@ export interface components {
              */
             mount?: string | null;
         };
+        /** StripHtmlStep */
+        StripHtmlStep: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            step: "strip_html";
+        };
         /** SystemInfo */
         SystemInfo: {
             device: components["schemas"]["DeviceInfo"];
@@ -12310,6 +12537,67 @@ export interface components {
              * @description Training rows the run's dataset version offered, feedback rows included.
              */
             available_rows?: number | null;
+        };
+        /** TranscriptInfo */
+        TranscriptInfo: {
+            /** Messages */
+            messages: components["schemas"]["ChatMessage"][];
+            /**
+             * Changed By
+             * @description The built-in steps that changed it.
+             */
+            changed_by?: ("strip_html" | "chunk" | "pii_scrub" | "dedupe_near")[];
+        };
+        /** TranscriptsInfo */
+        TranscriptsInfo: {
+            /**
+             * Rows
+             * @description Rows read from the start of the query or version.
+             */
+            rows: number;
+            /** Preset */
+            preset: string;
+            /** Model */
+            model?: string | null;
+            /**
+             * System
+             * @description The system prompt training puts first.
+             */
+            system: string;
+            /**
+             * Steps
+             * @description What each step did to the rows read.
+             */
+            steps?: components["schemas"]["AppliedStepInfo"][];
+            /** Transcripts */
+            transcripts: components["schemas"]["TranscriptInfo"][];
+        };
+        /** TranscriptsRequest */
+        TranscriptsRequest: {
+            /** Sql */
+            sql: string;
+            /**
+             * Run
+             * @description Names this run: a newer run with the same name, or DELETE /api/query/runs/{run}, stops it.
+             */
+            run?: string | null;
+            /**
+             * Steps
+             * @description Built-in steps run on the query's rows when a version is saved, in the order strip_html, chunk, pii_scrub, dedupe_near. Send an empty list to remove them; leave it out to keep the current ones.
+             */
+            steps?: (components["schemas"]["StripHtmlStep"] | components["schemas"]["ChunkStep"] | components["schemas"]["PiiScrubStep"] | components["schemas"]["DedupeNearStep"])[];
+            /** Recognisers */
+            recognisers?: components["schemas"]["RecogniserInfo"][];
+            /**
+             * Preset
+             * @description Show the system prompt this preset trains with.
+             */
+            preset?: string | null;
+            /**
+             * Model
+             * @description Show the system prompt this model trains with; wins over preset.
+             */
+            model?: string | null;
         };
         /** TransferMetrics */
         TransferMetrics: {
@@ -15449,6 +15737,74 @@ export interface operations {
             };
         };
     };
+    any_query_transcripts_api_query_transcripts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TranscriptsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TranscriptsInfo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    dataset_query_transcripts_api_datasets__slug__query_transcripts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TranscriptsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TranscriptsInfo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_dataset_versions_api_datasets__slug__versions_get: {
         parameters: {
             query?: never;
@@ -15589,6 +15945,40 @@ export interface operations {
             };
         };
     };
+    dataset_version_transcripts_api_dataset_versions__dataset_version_id__transcripts_get: {
+        parameters: {
+            query?: {
+                preset?: string | null;
+                model?: string | null;
+            };
+            header?: never;
+            path: {
+                dataset_version_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TranscriptsInfo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     diff_dataset_versions_api_dataset_versions__dataset_version_id__diff__other_id__get: {
         parameters: {
             query?: never;
@@ -15627,7 +16017,7 @@ export interface operations {
             header?: never;
             path: {
                 slug: string;
-                check: "duplicates" | "conflicts" | "balance" | "leakage" | "length" | "personal_data";
+                check: "duplicates" | "conflicts" | "balance" | "leakage" | "length" | "personal_data" | "near_duplicates";
             };
             cookie?: never;
         };
@@ -15661,7 +16051,7 @@ export interface operations {
             header?: never;
             path: {
                 slug: string;
-                check: "duplicates" | "conflicts" | "balance" | "leakage" | "length" | "personal_data";
+                check: "duplicates" | "conflicts" | "balance" | "leakage" | "length" | "personal_data" | "near_duplicates";
             };
             cookie?: never;
         };

@@ -3718,6 +3718,101 @@
         }
       }
     },
+    "/api/query/transcripts": {
+      "post": {
+        "tags": [
+          "Data"
+        ],
+        "summary": "Preview a query's examples as training chats",
+        "description": "Runs the query on its first 200 rows, applies the built-in steps sent, and returns the first 10 examples as the chat a model trains on: the system prompt of the model (or preset) first, then the turns and the answer. With neither, the first model on the dataset or the preset its answers suggest. Name the run to replace it: a newer request with the same run stops this one, so a live preview never queues work. A stopped run answers 409. At most 2 previews run on the server at once, the rows, shape and count of one page (runs named page.rows, page.shape and page.count, up to 3) counting as one; another waits up to 5 seconds for a turn, then answers 503. All previews together use at most a quarter of the server's memory, split evenly over every run that can be going at once, and half its cores, split over the slots; a run that needs more memory spills to disk, then answers 422.",
+        "operationId": "any_query_transcripts_api_query_transcripts_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TranscriptsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TranscriptsInfo"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/datasets/{slug}/query/transcripts": {
+      "post": {
+        "tags": [
+          "Data"
+        ],
+        "summary": "Preview a dataset query's examples as training chats",
+        "description": "As POST /api/query/transcripts, reading the dataset's sources by their old names too. Runs the query on its first 200 rows, applies the built-in steps sent, and returns the first 10 examples as the chat a model trains on: the system prompt of the model (or preset) first, then the turns and the answer. With neither, the first model on the dataset or the preset its answers suggest. Name the run to replace it: a newer request with the same run stops this one, so a live preview never queues work. A stopped run answers 409. At most 2 previews run on the server at once, the rows, shape and count of one page (runs named page.rows, page.shape and page.count, up to 3) counting as one; another waits up to 5 seconds for a turn, then answers 503. All previews together use at most a quarter of the server's memory, split evenly over every run that can be going at once, and half its cores, split over the slots; a run that needs more memory spills to disk, then answers 422.",
+        "operationId": "dataset_query_transcripts_api_datasets__slug__query_transcripts_post",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TranscriptsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TranscriptsInfo"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/datasets/{slug}/versions": {
       "get": {
         "tags": [
@@ -3941,6 +4036,83 @@
         }
       }
     },
+    "/api/dataset-versions/{dataset_version_id}/transcripts": {
+      "get": {
+        "tags": [
+          "Data"
+        ],
+        "summary": "Show a dataset version's examples as training chats",
+        "description": "The first 10 saved examples as the chat a model trains on, after the version's built-in steps: the system prompt of the model (or preset) first, then the turns and the answer.",
+        "operationId": "dataset_version_transcripts_api_dataset_versions__dataset_version_id__transcripts_get",
+        "parameters": [
+          {
+            "name": "dataset_version_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Dataset Version Id"
+            }
+          },
+          {
+            "name": "preset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Preset"
+            }
+          },
+          {
+            "name": "model",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Model"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TranscriptsInfo"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/dataset-versions/{dataset_version_id}/diff/{other_id}": {
       "get": {
         "tags": [
@@ -4020,7 +4192,8 @@
                 "balance",
                 "leakage",
                 "length",
-                "personal_data"
+                "personal_data",
+                "near_duplicates"
               ],
               "type": "string",
               "title": "Check"
@@ -4080,7 +4253,8 @@
                 "balance",
                 "leakage",
                 "length",
-                "personal_data"
+                "personal_data",
+                "near_duplicates"
               ],
               "type": "string",
               "title": "Check"
@@ -13516,6 +13690,46 @@
         ],
         "title": "AnswerSide"
       },
+      "AppliedStepInfo": {
+        "properties": {
+          "step": {
+            "type": "string",
+            "enum": [
+              "strip_html",
+              "chunk",
+              "pii_scrub",
+              "dedupe_near"
+            ],
+            "title": "Step"
+          },
+          "rows_in": {
+            "type": "integer",
+            "title": "Rows In"
+          },
+          "rows_out": {
+            "type": "integer",
+            "title": "Rows Out"
+          },
+          "changed": {
+            "type": "integer",
+            "title": "Changed",
+            "description": "Rows the step changed or made."
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "step",
+          "rows_in",
+          "rows_out",
+          "changed",
+          "detail"
+        ],
+        "title": "AppliedStepInfo"
+      },
       "AreaCheck": {
         "properties": {
           "area": {
@@ -17790,6 +18004,25 @@
             "type": "array",
             "title": "Table",
             "description": "Examples, one list of cells per row."
+          },
+          "entities": {
+            "items": {
+              "$ref": "#/components/schemas/EntityCount"
+            },
+            "type": "array",
+            "title": "Entities",
+            "description": "Personal data found, per kind: rows that hold it and values found."
+          },
+          "highlights": {
+            "items": {
+              "items": {
+                "$ref": "#/components/schemas/HighlightPart"
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "title": "Highlights",
+            "description": "Rows with personal data, split into plain text and the values found; on the dataset routes only, which need the Builder role."
           }
         },
         "type": "object",
@@ -17835,6 +18068,36 @@
           "problems"
         ],
         "title": "Checks"
+      },
+      "ChunkStep": {
+        "properties": {
+          "step": {
+            "type": "string",
+            "const": "chunk",
+            "title": "Step"
+          },
+          "size": {
+            "type": "integer",
+            "maximum": 100000.0,
+            "minimum": 200.0,
+            "title": "Size",
+            "description": "The most characters in one piece of an input.",
+            "default": 2000
+          },
+          "overlap": {
+            "type": "integer",
+            "maximum": 50000.0,
+            "minimum": 0.0,
+            "title": "Overlap",
+            "description": "Characters a piece repeats from the one before; at most half the size.",
+            "default": 200
+          }
+        },
+        "type": "object",
+        "required": [
+          "step"
+        ],
+        "title": "ChunkStep"
       },
       "Cleanup": {
         "properties": {
@@ -18718,7 +18981,8 @@
                 "balance",
                 "leakage",
                 "length",
-                "personal_data"
+                "personal_data",
+                "near_duplicates"
               ]
             },
             "type": "array",
@@ -18756,6 +19020,18 @@
             "title": "Chars Per Token",
             "description": "Characters a token, to estimate input length.",
             "default": 4
+          },
+          "names_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Names Model",
+            "description": "The spaCy model Presidio finds names and places with; null when the pii extra or a model is not installed, and then personal data is found by pattern only."
           }
         },
         "type": "object",
@@ -18804,7 +19080,8 @@
                     "balance",
                     "leakage",
                     "length",
-                    "personal_data"
+                    "personal_data",
+                    "near_duplicates"
                   ]
                 },
                 "type": "array"
@@ -19072,6 +19349,60 @@
               }
             ],
             "title": "Tags"
+          },
+          "steps": {
+            "anyOf": [
+              {
+                "items": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/StripHtmlStep"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ChunkStep"
+                    },
+                    {
+                      "$ref": "#/components/schemas/PiiScrubStep"
+                    },
+                    {
+                      "$ref": "#/components/schemas/DedupeNearStep"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "step",
+                    "mapping": {
+                      "chunk": "#/components/schemas/ChunkStep",
+                      "dedupe_near": "#/components/schemas/DedupeNearStep",
+                      "pii_scrub": "#/components/schemas/PiiScrubStep",
+                      "strip_html": "#/components/schemas/StripHtmlStep"
+                    }
+                  }
+                },
+                "type": "array",
+                "maxItems": 4
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Steps",
+            "description": "Built-in steps run on the query's rows when a version is saved, in the order strip_html, chunk, pii_scrub, dedupe_near. Send an empty list to remove them; leave it out to keep the current ones."
+          },
+          "recognisers": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/RecogniserInfo"
+                },
+                "type": "array",
+                "maxItems": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recognisers",
+            "description": "Patterns for internal IDs the personal-data check looks for and pii_scrub can act on. Send an empty list to remove them; leave it out to keep the current ones."
           }
         },
         "type": "object",
@@ -19365,6 +19696,44 @@
             "type": "string",
             "format": "date-time",
             "title": "Updated At"
+          },
+          "steps": {
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/StripHtmlStep"
+                },
+                {
+                  "$ref": "#/components/schemas/ChunkStep"
+                },
+                {
+                  "$ref": "#/components/schemas/PiiScrubStep"
+                },
+                {
+                  "$ref": "#/components/schemas/DedupeNearStep"
+                }
+              ],
+              "discriminator": {
+                "propertyName": "step",
+                "mapping": {
+                  "chunk": "#/components/schemas/ChunkStep",
+                  "dedupe_near": "#/components/schemas/DedupeNearStep",
+                  "pii_scrub": "#/components/schemas/PiiScrubStep",
+                  "strip_html": "#/components/schemas/StripHtmlStep"
+                }
+              }
+            },
+            "type": "array",
+            "title": "Steps",
+            "description": "Built-in steps run when a version is saved."
+          },
+          "recognisers": {
+            "items": {
+              "$ref": "#/components/schemas/RecogniserInfo"
+            },
+            "type": "array",
+            "title": "Recognisers",
+            "description": "Patterns for internal IDs, found as personal data."
           }
         },
         "type": "object",
@@ -19598,6 +19967,22 @@
             "title": "Sources",
             "description": "How many sources the query read.",
             "default": 0
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/AppliedStepInfo"
+            },
+            "type": "array",
+            "title": "Steps",
+            "description": "The built-in steps the rows went through."
+          },
+          "recognisers": {
+            "items": {
+              "$ref": "#/components/schemas/RecogniserInfo"
+            },
+            "type": "array",
+            "title": "Recognisers",
+            "description": "The patterns the checks used."
           }
         },
         "type": "object",
@@ -19714,6 +20099,28 @@
           "checks"
         ],
         "title": "DecisionInfo"
+      },
+      "DedupeNearStep": {
+        "properties": {
+          "step": {
+            "type": "string",
+            "const": "dedupe_near",
+            "title": "Step"
+          },
+          "threshold": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.5,
+            "title": "Threshold",
+            "description": "How alike two inputs are, as the share of five-character pieces they share once case and punctuation are ignored, for the later one to be dropped.",
+            "default": 0.9
+          }
+        },
+        "type": "object",
+        "required": [
+          "step"
+        ],
+        "title": "DedupeNearStep"
       },
       "DeltaSourceCreate": {
         "properties": {
@@ -20934,6 +21341,34 @@
           "values"
         ],
         "title": "EncryptionUpdate"
+      },
+      "EntityCount": {
+        "properties": {
+          "entity": {
+            "type": "string",
+            "title": "Entity"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "rows": {
+            "type": "integer",
+            "title": "Rows"
+          },
+          "values": {
+            "type": "integer",
+            "title": "Values"
+          }
+        },
+        "type": "object",
+        "required": [
+          "entity",
+          "label",
+          "rows",
+          "values"
+        ],
+        "title": "EntityCount"
       },
       "ErrorDetail": {
         "properties": {
@@ -23210,6 +23645,30 @@
           "score"
         ],
         "title": "HeldOut"
+      },
+      "HighlightPart": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "entity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "HighlightPart"
       },
       "HubAddRequest": {
         "properties": {
@@ -26693,6 +27152,60 @@
                 "type": "null"
               }
             ]
+          },
+          "steps": {
+            "anyOf": [
+              {
+                "items": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/StripHtmlStep"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ChunkStep"
+                    },
+                    {
+                      "$ref": "#/components/schemas/PiiScrubStep"
+                    },
+                    {
+                      "$ref": "#/components/schemas/DedupeNearStep"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "step",
+                    "mapping": {
+                      "chunk": "#/components/schemas/ChunkStep",
+                      "dedupe_near": "#/components/schemas/DedupeNearStep",
+                      "pii_scrub": "#/components/schemas/PiiScrubStep",
+                      "strip_html": "#/components/schemas/StripHtmlStep"
+                    }
+                  }
+                },
+                "type": "array",
+                "maxItems": 4
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Steps",
+            "description": "Built-in steps run on the query's rows when a version is saved, in the order strip_html, chunk, pii_scrub, dedupe_near. Send an empty list to remove them; leave it out to keep the current ones."
+          },
+          "recognisers": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/RecogniserInfo"
+                },
+                "type": "array",
+                "maxItems": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recognisers",
+            "description": "Patterns for internal IDs the personal-data check looks for and pii_scrub can act on. Send an empty list to remove them; leave it out to keep the current ones."
           }
         },
         "type": "object",
@@ -29625,6 +30138,34 @@
         ],
         "title": "PersonInfo"
       },
+      "PiiScrubStep": {
+        "properties": {
+          "step": {
+            "type": "string",
+            "const": "pii_scrub",
+            "title": "Step"
+          },
+          "actions": {
+            "additionalProperties": {
+              "type": "string",
+              "enum": [
+                "keep",
+                "mask",
+                "fake",
+                "drop"
+              ]
+            },
+            "type": "object",
+            "title": "Actions",
+            "description": "What to do with each kind of personal data (PERSON, LOCATION, EMAIL_ADDRESS, PHONE_NUMBER, CREDIT_CARD, IBAN_CODE or the name of one of the dataset's patterns): keep it, mask it, replace it with a consistent fake, or drop the row. Kinds left out are kept."
+          }
+        },
+        "type": "object",
+        "required": [
+          "step"
+        ],
+        "title": "PiiScrubStep"
+      },
       "Placement": {
         "properties": {
           "pool": {
@@ -31486,6 +32027,15 @@
             ],
             "title": "Run",
             "description": "Names this run: a newer run with the same name, or DELETE /api/query/runs/{run}, stops it."
+          },
+          "recognisers": {
+            "items": {
+              "$ref": "#/components/schemas/RecogniserInfo"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Recognisers",
+            "description": "Patterns for internal IDs the personal-data check finds."
           }
         },
         "type": "object",
@@ -32208,6 +32758,30 @@
           "finished_at"
         ],
         "title": "RecentJob"
+      },
+      "RecogniserInfo": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Name",
+            "description": "The kind of data it finds, such as CUSTOMER_ID."
+          },
+          "pattern": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Pattern",
+            "description": "A regular expression for one value."
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "pattern"
+        ],
+        "title": "RecogniserInfo"
       },
       "ReferenceCheck": {
         "properties": {
@@ -35975,6 +36549,20 @@
         ],
         "title": "StoreInfo"
       },
+      "StripHtmlStep": {
+        "properties": {
+          "step": {
+            "type": "string",
+            "const": "strip_html",
+            "title": "Step"
+          }
+        },
+        "type": "object",
+        "required": [
+          "step"
+        ],
+        "title": "StripHtmlStep"
+      },
       "SystemInfo": {
         "properties": {
           "device": {
@@ -38138,6 +38726,179 @@
           "changed"
         ],
         "title": "TrainingSetup"
+      },
+      "TranscriptInfo": {
+        "properties": {
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/ChatMessage"
+            },
+            "type": "array",
+            "title": "Messages"
+          },
+          "changed_by": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "strip_html",
+                "chunk",
+                "pii_scrub",
+                "dedupe_near"
+              ]
+            },
+            "type": "array",
+            "title": "Changed By",
+            "description": "The built-in steps that changed it."
+          }
+        },
+        "type": "object",
+        "required": [
+          "messages"
+        ],
+        "title": "TranscriptInfo"
+      },
+      "TranscriptsInfo": {
+        "properties": {
+          "rows": {
+            "type": "integer",
+            "title": "Rows",
+            "description": "Rows read from the start of the query or version."
+          },
+          "preset": {
+            "type": "string",
+            "title": "Preset"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "system": {
+            "type": "string",
+            "title": "System",
+            "description": "The system prompt training puts first."
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/AppliedStepInfo"
+            },
+            "type": "array",
+            "title": "Steps",
+            "description": "What each step did to the rows read."
+          },
+          "transcripts": {
+            "items": {
+              "$ref": "#/components/schemas/TranscriptInfo"
+            },
+            "type": "array",
+            "title": "Transcripts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rows",
+          "preset",
+          "system",
+          "transcripts"
+        ],
+        "title": "TranscriptsInfo"
+      },
+      "TranscriptsRequest": {
+        "properties": {
+          "sql": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Sql"
+          },
+          "run": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "pattern": "^[A-Za-z0-9_.:-]+$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run",
+            "description": "Names this run: a newer run with the same name, or DELETE /api/query/runs/{run}, stops it."
+          },
+          "steps": {
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/StripHtmlStep"
+                },
+                {
+                  "$ref": "#/components/schemas/ChunkStep"
+                },
+                {
+                  "$ref": "#/components/schemas/PiiScrubStep"
+                },
+                {
+                  "$ref": "#/components/schemas/DedupeNearStep"
+                }
+              ],
+              "discriminator": {
+                "propertyName": "step",
+                "mapping": {
+                  "chunk": "#/components/schemas/ChunkStep",
+                  "dedupe_near": "#/components/schemas/DedupeNearStep",
+                  "pii_scrub": "#/components/schemas/PiiScrubStep",
+                  "strip_html": "#/components/schemas/StripHtmlStep"
+                }
+              }
+            },
+            "type": "array",
+            "maxItems": 4,
+            "title": "Steps",
+            "description": "Built-in steps run on the query's rows when a version is saved, in the order strip_html, chunk, pii_scrub, dedupe_near. Send an empty list to remove them; leave it out to keep the current ones."
+          },
+          "recognisers": {
+            "items": {
+              "$ref": "#/components/schemas/RecogniserInfo"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Recognisers"
+          },
+          "preset": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preset",
+            "description": "Show the system prompt this preset trains with."
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model",
+            "description": "Show the system prompt this model trains with; wins over preset."
+          }
+        },
+        "type": "object",
+        "required": [
+          "sql"
+        ],
+        "title": "TranscriptsRequest"
       },
       "TransferMetrics": {
         "properties": {
