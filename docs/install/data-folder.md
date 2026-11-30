@@ -1,6 +1,6 @@
 ---
 title: Where data lives
-description: The home folder minibrain writes to, what each part holds, and what to back up.
+description: The home folder minibrain writes to, what each part holds, and how to back it up and restore it.
 sidebar:
   order: 10
 ---
@@ -22,9 +22,9 @@ In Docker, a bind mount in place of the volume must be writable by uid 1000, the
 
 | Path | Holds | Back up |
 |---|---|---|
-| `minibrain.db` | Metadata in SQLite, unless `MINIBRAIN_DATABASE_URL` points at Postgres | Yes |
+| `minibrain.db` | Metadata in SQLite, unless `MINIBRAIN_DATABASE_URL` points at Postgres. It also holds the tokens and the bucket's secret key, encrypted under the master key | Yes |
 | `keys/` | The local master key for encryption at rest | Yes, apart from the data |
-| `secrets/` | Worker and gateway tokens, the engine token key and the storage secret key. Keep it private | Yes |
+| `secrets/` | Copies of the gateway and worker tokens and the engine token key, for a gateway or worker on the same machine. The database holds them, encrypted; main writes the copies on start. Keep it private | Only what the database does not hold yet |
 | `models/` | Downloaded and imported base models when storage is local; with a bucket, working copies | Yes, when storage is local |
 | `artifacts/` | Uploads, dataset versions, adapters and logs, encrypted, when storage is local | Yes |
 | `minibrain.yaml` | Optional settings that provision the install ([Configuration](configuration.md)) | Yes |
@@ -42,7 +42,7 @@ By default the metadata is in SQLite, `minibrain.db` in the home folder. To keep
 export MINIBRAIN_DATABASE_URL=postgresql+psycopg://user:password@host/db
 ```
 
-Back it up with `pg_dump` alongside the home folder.
+`minibrain backup` dumps it with `pg_dump` ([Postgres](#postgres)).
 
 ## Keep artifacts in a bucket
 
@@ -59,10 +59,83 @@ there instead ([Key providers](../security/key-providers.md)).
 
 ## Back up
 
-There is no backup command yet. Stop minibrain, then copy the home folder, plus a `pg_dump` with Postgres:
+`minibrain backup` writes one archive of what a restore needs, while main keeps running. Run it on main's machine as
+the user main runs as:
 
 ```sh
-tar czf minibrain-home.tgz -C "${MINIBRAIN_HOME:-$HOME/.minibrain}" .
+minibrain backup
+minibrain backup --output /backups/minibrain-$(date +%F).tar
+docker exec minibrain minibrain backup --output - > minibrain-backup.tar
+docker compose exec -T minibrain minibrain backup --output - > minibrain-backup.tar
 ```
 
-The commands for Docker and Compose, and how to restore: [Upgrades](upgrades.md#back-up-first).
+The first writes `minibrain-backup-<time>.tar` in the current folder. `--output -` writes the archive to standard
+output and the summary to standard error. A name ending in `.gz` or `.tgz` compresses it; encrypted files do not
+compress, so that mostly shrinks the database. The summary names the release, the schema revision, how many files it
+holds and what it left out.
+
+### What the archive holds
+
+| In the archive | Holds |
+|---|---|
+| `manifest.json` | The first file: the minibrain release, the database's schema revision, SQLite or Postgres, the storage bucket and where the master key lives |
+| `database/minibrain.db` | A copy of SQLite, taken with its online backup API |
+| `database/minibrain.dump` | With Postgres instead: `pg_dump --format=custom` |
+| `home/keys/` | The local master key, unless `--no-keys` |
+| `home/artifacts/` | Uploads, dataset versions, adapters and job logs in the folder, still encrypted |
+| `home/models/` | Base model files on main's disk |
+| `home/secrets/` | Only token files the database does not hold yet: main moves them into the database when it starts |
+| `config/minibrain.yaml` | The settings file, from `MINIBRAIN_CONFIG` or the home folder |
+| `SHA256SUMS` | The last file: the SHA-256 of every other file, in the format `sha256sum -c` reads |
+
+It holds no decrypted data: artifacts stay encrypted, and the tokens, connection secrets and the bucket's secret key
+stay encrypted in the database. The database itself is not encrypted, as on disk
+([What is encrypted](../security/encryption.md#what-is-encrypted)). With the master key in the archive, anyone who
+holds it can read everything, so store it as carefully as the master key. `--no-keys` leaves the key out: keep a copy
+of the key apart and put it back before main starts. With Vault, an HSM or KMS the key stays there, and the archive
+holds only older local key versions, if any.
+
+Not in it: the folders minibrain rebuilds ([above](#what-is-inside)); base models an admin pointed at a folder
+outside the home folder, which the summary names; and everything in a bucket. The manifest records the bucket: keep
+versioning on there, so objects deleted after the backup can still be found.
+
+### While main runs
+
+main can keep running during a backup. The database copy is one consistent snapshot: SQLite's online backup, or one
+Postgres snapshot that `pg_dump` and the manifest both read. Artifact and model files never change once written; the
+backup links each one before and after the snapshot, so a file deleted while it runs stays in the archive. Anything
+after the snapshot, such as new uploads, finished jobs and audit events, is in the next backup.
+
+### Postgres
+
+With Postgres, `minibrain backup` runs `pg_dump` and `minibrain restore` runs `pg_restore`. Install the PostgreSQL
+client tools at the server's major version or later: `postgresql-client` on Debian and Ubuntu
+(`postgresql-client-17` from apt.postgresql.org for a server newer than the distribution's), `libpq` on Homebrew.
+Without them, both commands name what to install and stop. The Docker image does not include them: with Postgres,
+run `minibrain backup` from a native install of the same release on the Docker host, with `MINIBRAIN_HOME` set to the
+volume's folder (`docker volume inspect minibrain-data`) and the same `MINIBRAIN_DATABASE_URL`.
+
+## Restore
+
+`minibrain restore` checks an archive and restores it into an empty home folder and database:
+
+```sh
+minibrain restore minibrain-backup-20261127-220000.tar
+docker run --rm -i -v minibrain-restored:/data ghcr.io/getminibrain/minibrain:cuda restore - < minibrain-backup.tar
+```
+
+1. Stop main, or install the release on a new machine. Do not start it first: a home folder or database that already
+   holds data is refused.
+2. Run `minibrain restore` with the same `MINIBRAIN_HOME`, `MINIBRAIN_DATABASE_URL` and `MINIBRAIN_CONFIG` main will
+   use. It refuses a backup whose schema is newer than this release, a backup of SQLite into Postgres or the other
+   way round, and any archive whose files do not match `SHA256SUMS`; then nothing is changed.
+3. It prints what it restored and what the backup did not hold, then checks the audit chain and that the master key
+   opens every stored secret. A check that fails exits with code 1.
+4. Start main. It migrates a backup from an older release forward. Run `minibrain keys status` to check every file.
+
+`--force` restores over existing data: it moves the home folder's parts and the SQLite file it replaces into
+`<home>/.before-restore-<time>`, and with Postgres it drops every table in the database first. Delete that folder once
+main runs. Machines that joined main keep working: their approvals, pool tokens and the gateway token are in the
+backup. Everything after the backup is gone; a SIEM keeps the audit events it received.
+
+Rolling back an upgrade: [Upgrades](upgrades.md#roll-back).

@@ -171,18 +171,23 @@ Joining by approval, join tokens and the Docker form: [Add machines](machines.md
 
 ### 9. Plan backups
 
-There is no backup command yet, and restore is not tested end to end. A backup is a set of copies you take yourself,
-with main stopped:
+Run `minibrain backup` on one main on a schedule, for example from cron or a systemd timer, with the PostgreSQL client
+tools installed. main keeps running and serving while it does:
 
-| What | How |
+```sh
+minibrain backup --no-keys --output /backups/minibrain-$(date +%F).tar
+```
+
+| What | Where it is kept |
 |---|---|
-| Postgres | `pg_dump` of the database `MINIBRAIN_DATABASE_URL` names |
-| main's home folder | A copy of the folder, which holds `secrets/`, `minibrain.yaml` and, with a local key file, `keys/` |
-| The master key | Apart from the data, or in Vault, an HSM or KMS |
-| The bucket | Versioning on, so objects deleted after the backup can be found |
+| Postgres | In the archive, as a `pg_dump` snapshot |
+| main's home folder | In the archive: what is not rebuilt on use, and `minibrain.yaml` |
+| The master key | Apart from the data, or in Vault, an HSM or KMS. `--no-keys` leaves a local key file out |
+| The bucket | In the bucket. Keep versioning on, so objects deleted after the backup can be found |
 
-While main is stopped the UI and new jobs wait; standalone gateways and the engines on other machines keep
-answering. Commands and restore: [Upgrades](upgrades.md#back-up-first).
+`minibrain restore` puts an archive back into an empty home folder and database, checks the audit chain and the master
+key, and leaves an install every main can start on. What the archive holds and how to restore it:
+[Where data lives](data-folder.md#back-up).
 
 ## More than one main
 

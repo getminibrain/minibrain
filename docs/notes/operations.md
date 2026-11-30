@@ -108,3 +108,8 @@ Audit actions: `machine.drain`, `machine.undrain`, `machine.remove`.
   environment), for processes without the database on that machine. A master key it cannot use logs an error and
   leaves main on its own files. The bucket's secret key saved in the UI is row `secret.storage_s3_secret`; an old
   `<home>/secrets/storage_s3_secret` is moved into it and removed.
+- `minibrain backup` hard-links artifact and model files into `<home>/.backup-<hex>` before and after the database
+  snapshot (copying in place where a link fails), so files deleted during the backup stay in it; `manifest.json` is
+  the first tar member and `SHA256SUMS` the last, so a restore from a stream checks the release and schema before it
+  extracts anything else. Restore extracts into `<home>/.restore-<hex>` and moves into place only after every hash
+  matches.

@@ -1,0 +1,374 @@
+import argparse
+import io
+import json
+import shutil
+import subprocess
+import tarfile
+import uuid
+from collections.abc import Iterator
+from contextlib import contextmanager
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine, func, select, text
+
+from minibrain import cli, shared_secrets
+from minibrain.app import create_app
+from minibrain.backup import create as backup_create
+from minibrain.backup.archive import CHECKSUMS, MANIFEST, BackupError, checksums_text, manifest_from
+from minibrain.backup.create import compressed, create_backup, opened_output
+from minibrain.backup.databases import head_revision
+from minibrain.backup.restore import check_restored, restore_backup
+from minibrain.connections.store import get_connection, secret_of
+from minibrain.encryption import commands as key_commands
+from minibrain.registry.audit_chain import seal_all, verify
+from minibrain.registry.models import AuditEvent
+from minibrain.settings import Settings
+from tests.conftest import BUCKET, FakeBackend, Harness, sign_in
+from tests.test_flow import SLUG, add_key, add_version, create_with_dataset, deploy, finish
+from tests.test_leader import POSTGRES, needs_postgres
+
+WAREHOUSE = {
+    "name": "Warehouse",
+    "kind": "postgres",
+    "host": "db.internal",
+    "port": 5432,
+    "database": "analytics",
+    "user": "reader",
+    "ssl_mode": "require",
+    "secret": "warehouse-password-1",
+}
+CHAT = {"model": SLUG, "messages": [{"role": "user", "content": "I was charged twice"}]}
+
+
+@dataclass(frozen=True)
+class Original:
+    key: str
+    connection: int
+    adapter: dict[str, Any]
+    tokens: dict[str, str]
+    events: int
+
+
+def populate(client: TestClient, harness: Harness) -> Original:
+    create_with_dataset(harness)
+    add_version(harness, "prompt")
+    finish(harness, "eval", accuracy=0.5)
+    add_version(harness, "lora")
+    finish(harness, "train")
+    finish(harness, "eval", accuracy=0.9)
+    deploy(harness, 2)
+    key = add_key(harness)["secret"]
+    connection = client.post("/api/connections", json=WAREHOUSE)
+    assert connection.status_code == 201, connection.text
+    with harness.sessions() as session:
+        seal_all(session)
+        session.commit()
+        events = session.scalar(select(func.count()).select_from(AuditEvent)) or 0
+    adapter = client.get(f"/api/models/{SLUG}/versions/2/files").json()
+    tokens = {name: harness.settings.secret(name) for name in shared_secrets.TOKENS}
+    return Original(key=key, connection=connection.json()["id"], adapter=adapter, tokens=tokens, events=events)
+
+
+def members(archive: Path) -> dict[str, bytes]:
+    with tarfile.open(archive) as opened:
+        return {info.name: (opened.extractfile(info) or io.BytesIO()).read() for info in opened.getmembers()}
+
+
+def write_tar(path: Path, files: dict[str, bytes]) -> None:
+    with tarfile.open(path, "w") as archive:
+        for name, data in files.items():
+            info = tarfile.TarInfo(name)
+            info.size = len(data)
+            archive.addfile(info, io.BytesIO(data))
+
+
+def backed_up(settings: Settings, path: Path, keys: bool = True) -> Path:
+    with path.open("wb") as sink:
+        create_backup(settings, sink, keys=keys)
+    return path
+
+
+def restored(settings: Settings, archive: Path, replace: bool = False) -> None:
+    with archive.open("rb") as source:
+        restore_backup(settings, source, replace=replace)
+
+
+@pytest.fixture
+def fresh(tmp_path: Path) -> Settings:
+    return Settings(home=tmp_path / "restored", web_dist=tmp_path / "web")
+
+
+@contextmanager
+def open_restored(settings: Settings) -> Iterator[tuple[FastAPI, TestClient]]:
+    app = create_app(settings=settings, backend=FakeBackend(), background=False, config_max_age=0)
+    with TestClient(app) as client:
+        sign_in(app, client)
+        yield app, client
+
+
+@pytest.mark.both_stores
+def test_a_live_backup_restores_into_a_new_home_with_everything(
+    harness: Harness,
+    fresh: Settings,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    original = populate(harness.client, harness)
+    archive = tmp_path / "minibrain-backup.tar"
+    monkeypatch.setenv("MINIBRAIN_HOME", str(harness.settings.home))
+    cli.backup(argparse.Namespace(output=str(archive), no_keys=False))
+    assert f"to {archive}" in capsys.readouterr().out
+    held = members(archive)
+    manifest = manifest_from(held[MANIFEST])
+    assert (manifest.database, manifest.schema_revision) == ("sqlite", head_revision())
+    names = list(held)
+    assert (names[0], names[-1]) == (MANIFEST, CHECKSUMS)
+    assert "home/keys/master.key" in held and manifest.master_key["in_archive"] is True
+    assert not any(name.startswith("home/secrets/") for name in held)
+    assert all(token.encode() not in data for token in original.tokens.values() for data in held.values())
+    if harness.store_kind == BUCKET:
+        assert manifest.storage["kind"] == "s3" and manifest.storage["bucket"].startswith("minibrain-")
+        assert not any(name.startswith("home/artifacts/") for name in held)
+        assert any("bucket" in note for note in manifest.not_copied)
+    else:
+        assert f"home/artifacts/{original.adapter['artifact_id'][:2]}/{original.adapter['artifact_id']}" in held
+    monkeypatch.setenv("MINIBRAIN_HOME", str(fresh.home))
+    cli.restore(argparse.Namespace(archive=str(archive), force=False))
+    out = capsys.readouterr().out
+    assert f"Audit chain verified: {original.events} events" in out
+    sealed = len(shared_secrets.TOKENS) + 1 + (harness.store_kind == BUCKET)
+    assert f"Secrets: {sealed} stored, {sealed} open with the master key" in out
+    cli.audit(argparse.Namespace(file=None, json=False))
+    assert capsys.readouterr().out.startswith(f"Audit chain verified: {original.events} events")
+    key_commands.run(argparse.Namespace(action="status", json=True))
+    status = json.loads(capsys.readouterr().out)
+    assert (status["damaged"], status["problems"], status["secrets_older"]) == (0, [], 0)
+    with open_restored(fresh) as (app, client):
+        assert {name: fresh.secret(name) for name in shared_secrets.TOKENS} == original.tokens
+        assert client.get(f"/api/models/{SLUG}").json()["current_version"] == 2
+        assert client.get(f"/api/models/{SLUG}/versions/2/files").json() == original.adapter
+        assert len(client.get(f"/api/models/{SLUG}/golden").json()) == 20
+        reply = client.post("/v1/chat/completions", headers={"Authorization": f"Bearer {original.key}"}, json=CHAT)
+        assert reply.status_code == 200, reply.text
+        assert client.get("/internal/gateway/config", headers=gateway(original)).status_code == 200
+        with app.state.sessions() as session:
+            found = get_connection(session, original.connection)
+            assert secret_of(fresh, found) == WAREHOUSE["secret"]
+            assert verify(session).verified
+
+
+def gateway(original: Original) -> dict[str, str]:
+    return {"Authorization": f"Bearer {original.tokens['gateway_token']}"}
+
+
+def test_files_deleted_after_the_database_copy_stay_in_the_backup(
+    harness: Harness, fresh: Settings, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    original = populate(harness.client, harness)
+    artifact = original.adapter["artifact_id"]
+    stored = harness.app.state.store.path(artifact)
+    taken = backup_create.snapshot
+
+    def deleting(url: str, target: Path, read: Any) -> Any:
+        found = taken(url, target, read)
+        stored.unlink()
+        return found
+
+    monkeypatch.setattr(backup_create, "snapshot", deleting)
+    archive = backed_up(harness.settings, tmp_path / "live.tar")
+    assert f"home/artifacts/{artifact[:2]}/{artifact}" in members(archive)
+    restored(fresh, archive)
+    assert (fresh.home / "artifacts" / artifact[:2] / artifact).is_file()
+
+
+def test_rebuildable_folders_stay_out(harness: Harness, tmp_path: Path) -> None:
+    for folder in ("cache", "work", "staging", "gateway", "engines", "worker", "duckdb"):
+        (harness.settings.home / folder).mkdir(exist_ok=True)
+        (harness.settings.home / folder / "copy.bin").write_bytes(b"rebuilt on use")
+    (harness.settings.secrets_dir() / "left_over").write_text("kept as it is")
+    held = members(backed_up(harness.settings, tmp_path / "small.tar"))
+    tops = {name.split("/")[1] for name in held if name.startswith("home/")}
+    assert tops <= {"keys", "secrets", "artifacts", "models"}
+    assert held["home/secrets/left_over"] == b"kept as it is"
+
+
+def test_a_backup_without_the_key_restores_once_the_key_is_back(
+    harness: Harness, fresh: Settings, tmp_path: Path
+) -> None:
+    populate(harness.client, harness)
+    archive = backed_up(harness.settings, tmp_path / "no-keys.tar", keys=False)
+    held = members(archive)
+    manifest = manifest_from(held[MANIFEST])
+    assert not any(name.startswith("home/keys/") for name in held) and manifest.master_key["in_archive"] is False
+    assert any("master key" in note for note in manifest.not_copied)
+    restored(fresh, archive)
+    assert check_restored(fresh).secrets.problems
+    shutil.copytree(harness.settings.home / "keys", fresh.home / "keys")
+    checked = check_restored(fresh)
+    assert checked.chain.verified and checked.secrets.problems == []
+
+
+def test_restore_needs_an_empty_home_unless_forced(harness: Harness, fresh: Settings, tmp_path: Path) -> None:
+    populate(harness.client, harness)
+    archive = backed_up(harness.settings, tmp_path / "twice.tar")
+    restored(fresh, archive)
+    with pytest.raises(BackupError, match="already holds data"):
+        restored(fresh, archive)
+    (fresh.home / "minibrain.db").rename(fresh.home / "elsewhere.db")
+    with pytest.raises(BackupError, match="already hold data"):
+        restored(fresh, archive)
+    with archive.open("rb") as source:
+        done = restore_backup(fresh, source, replace=True)
+    assert {path.name for path in done.aside} >= {"keys", "artifacts"}
+    assert all(path.parent.name.startswith(".before-restore-") for path in done.aside)
+    assert check_restored(fresh).chain.verified
+
+
+def test_a_changed_byte_is_refused(harness: Harness, fresh: Settings, tmp_path: Path) -> None:
+    populate(harness.client, harness)
+    archive = backed_up(harness.settings, tmp_path / "changed.tar")
+    with tarfile.open(archive) as opened:
+        target = next(info for info in opened.getmembers() if info.name.startswith("home/artifacts/"))
+    raw = bytearray(archive.read_bytes())
+    raw[target.offset_data + 10] ^= 0xFF
+    archive.write_bytes(bytes(raw))
+    with pytest.raises(BackupError, match="is damaged"):
+        restored(fresh, archive)
+    assert not (fresh.home / "artifacts").exists() and not any(fresh.home.glob(".restore-*"))
+
+
+def test_a_cut_archive_is_refused(harness: Harness, fresh: Settings, tmp_path: Path) -> None:
+    populate(harness.client, harness)
+    archive = backed_up(harness.settings, tmp_path / "cut.tar")
+    archive.write_bytes(archive.read_bytes()[: archive.stat().st_size // 2])
+    with pytest.raises(BackupError, match=r"cut short|cannot be read"):
+        restored(fresh, archive)
+
+
+def test_a_newer_schema_or_another_database_is_refused(harness: Harness, fresh: Settings, tmp_path: Path) -> None:
+    archive = backed_up(harness.settings, tmp_path / "source.tar")
+    manifest = json.loads(members(archive)[MANIFEST])
+    for change, refusal in (
+        ({"schema_revision": "9999"}, "newer than this release"),
+        ({"database": "postgresql"}, "holds a Postgres database"),
+        ({"format": 99}, "format 99"),
+    ):
+        data = json.dumps(manifest | change).encode()
+        forged = tmp_path / f"{refusal.split()[0]}.tar"
+        write_tar(forged, {MANIFEST: data, CHECKSUMS: checksums_text({})})
+        with pytest.raises(BackupError, match=refusal):
+            restored(fresh, forged)
+    write_tar(tmp_path / "other.tar", {"notes.txt": b"hello"})
+    with pytest.raises(BackupError, match="not a file a minibrain backup holds"):
+        restored(fresh, tmp_path / "other.tar")
+
+
+def test_postgres_without_pg_dump_names_what_to_install(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(shutil, "which", lambda _name: None)
+    settings = Settings(
+        home=tmp_path / "home", web_dist=tmp_path / "web", database="postgresql+psycopg://u:p@127.0.0.1:9/x"
+    )
+    settings.home.mkdir()
+    with pytest.raises(BackupError, match=r"pg_dump is not on the PATH\. Install the PostgreSQL client tools"):
+        create_backup(settings, io.BytesIO())
+    with pytest.raises(BackupError, match="pg_restore is not on the PATH"):
+        restore_backup(settings, io.BytesIO())
+    assert [path.name for path in settings.home.iterdir()] == []
+
+
+def test_backup_to_standard_output(
+    harness: Harness, fresh: Settings, monkeypatch: pytest.MonkeyPatch, capsysbinary: pytest.CaptureFixture[bytes]
+) -> None:
+    monkeypatch.setenv("MINIBRAIN_HOME", str(harness.settings.home))
+    cli.backup(argparse.Namespace(output="-", no_keys=False))
+    captured = capsysbinary.readouterr()
+    assert captured.out[:512].find(MANIFEST.encode()) == 0 and b"store it as carefully" in captured.err
+    restore_backup(fresh, io.BytesIO(captured.out))
+    assert check_restored(fresh).chain.verified
+
+
+def test_a_compressed_backup_round_trips_and_the_database_is_never_migrated(
+    harness: Harness, fresh: Settings, tmp_path: Path
+) -> None:
+    populate(harness.client, harness)
+    archive = tmp_path / "minibrain.tar.gz"
+    with opened_output(archive) as sink:
+        create_backup(harness.settings, sink, compress=compressed(archive))
+    assert archive.read_bytes()[:2] == b"\x1f\x8b"
+    with pytest.raises(BackupError, match="already exists"), opened_output(archive):
+        pass
+    restored(fresh, archive)
+    assert check_restored(fresh).chain.verified
+    with harness.sessions() as session:
+        session.execute(text("UPDATE alembic_version SET version_num = '0038'"))
+        session.commit()
+    older = create_backup(harness.settings, io.BytesIO())
+    with harness.sessions() as session:
+        assert session.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "0038"
+        session.execute(text(f"UPDATE alembic_version SET version_num = '{head_revision()}'"))
+        session.commit()
+    assert older.manifest.schema_revision == "0038"
+
+
+@pytest.fixture
+def databases() -> Iterator[list[str]]:
+    assert POSTGRES is not None
+    names = [f"minibrain_{uuid.uuid4().hex[:8]}" for _ in range(2)]
+    admin = create_engine(POSTGRES, isolation_level="AUTOCOMMIT")
+    with admin.connect() as connection:
+        for name in names:
+            connection.execute(text(f'create database "{name}"'))
+    yield [POSTGRES.rsplit("/", 1)[0] + f"/{name}" for name in names]
+    with admin.connect() as connection:
+        for name in names:
+            connection.execute(text(f'drop database "{name}" with (force)'))
+    admin.dispose()
+
+
+def client_major(pg_dump: str) -> int:
+    version = subprocess.run([pg_dump, "--version"], capture_output=True, text=True, check=True).stdout
+    return int(version.split()[-1].split(".")[0])
+
+
+def server_major(url: str) -> int:
+    engine = create_engine(url)
+    try:
+        with engine.connect() as connection:
+            return int(connection.execute(text("SHOW server_version_num")).scalar_one()) // 10000
+    finally:
+        engine.dispose()
+
+
+@needs_postgres
+def test_a_postgres_install_restores_into_another_database(databases: list[str], tmp_path: Path) -> None:
+    found = shutil.which("pg_dump")
+    if found is None or shutil.which("pg_restore") is None:
+        pytest.skip("pg_dump and pg_restore are not on the PATH")
+    if client_major(found) < server_major(databases[0]):
+        pytest.skip("pg_dump is older than the Postgres server")
+    source = Settings(home=tmp_path / "a", web_dist=tmp_path / "web", database=databases[0])
+    target = Settings(home=tmp_path / "b", web_dist=tmp_path / "web", database=databases[1])
+    source.home.mkdir()
+    app = create_app(settings=source, backend=FakeBackend(), background=False, config_max_age=0)
+    with TestClient(app) as client:
+        sign_in(app, client)
+        harness = Harness(app=app, client=client, settings=source, backend=FakeBackend(), sessions=app.state.sessions)
+        original = populate(client, harness)
+        archive = backed_up(source, tmp_path / "postgres.tar")
+    assert manifest_from(members(archive)[MANIFEST]).database == "postgresql"
+    restored(target, archive)
+    checked = check_restored(target)
+    assert checked.chain.verified and checked.chain.events == original.events and checked.secrets.problems == []
+    with open_restored(target) as (_restored_app, client):
+        assert {name: target.secret(name) for name in shared_secrets.TOKENS} == original.tokens
+        assert client.get(f"/api/models/{SLUG}/versions/2/files").json() == original.adapter
+        reply = client.post("/v1/chat/completions", headers={"Authorization": f"Bearer {original.key}"}, json=CHAT)
+        assert reply.status_code == 200, reply.text
+    with pytest.raises(BackupError, match="already holds data"):
+        restored(target, archive)

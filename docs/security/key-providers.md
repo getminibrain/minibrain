@@ -28,7 +28,8 @@ connection secrets, so there is one key for everything.
 
 :::caution
 Back the key up separately from the data. A backup that holds both protects nothing, and data whose key is lost cannot
-be read.
+be read. `minibrain backup` puts the local key file in its archive unless you pass `--no-keys`
+([Where data lives](../install/data-folder.md#what-the-archive-holds)).
 :::
 
 With more than one main, every main needs the same key file: mount it from your secret store and set

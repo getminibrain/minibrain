@@ -214,8 +214,16 @@ Both are read on the first start only ([First admin](first-admin.md#create-the-a
 
 ## Back up
 
-With one container, use the Compose lines under [Back up first](upgrades.md#back-up-first). In the split layout, stop
-main, copy its volume, and dump Postgres when you use the profile:
+`minibrain backup` writes one archive while main keeps running: the first line with one container, the second in the
+split layout on SQLite. What it holds and how to restore it: [Where data lives](data-folder.md#back-up).
+
+```sh
+docker compose exec -T minibrain minibrain backup --output - > minibrain-backup.tar
+docker compose exec -T main minibrain backup --output - > minibrain-backup.tar
+```
+
+The image has no PostgreSQL client tools, so with the Postgres profile stop main, copy its volume and dump Postgres
+instead:
 
 ```sh
 docker compose stop main
@@ -226,7 +234,7 @@ docker compose start main
 ```
 
 The gateway's and the worker's volumes hold copies they fetch again, and the worker's approval: without it, approve
-the machine again. What to keep and how to restore: [Upgrades](upgrades.md#back-up-first).
+the machine again.
 
 ## Upgrade
 

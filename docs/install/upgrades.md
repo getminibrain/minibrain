@@ -12,8 +12,8 @@ Today an upgrade stops main for as long as the restart takes. On one machine (`m
 too, because the gateway and the local engines run inside main. With standalone gateways and engines on other
 machines, inference keeps going from the gateways' cached configuration
 ([How serving works](../reference/how-serving-works.md)). Not built yet: rolling upgrades of main without downtime, a
-policy for running main and machines on different releases, a backup command and a downgrade command. Going back to an
-older release means restoring a backup.
+policy for running main and machines on different releases, and a downgrade command. Going back to an older release
+means restoring a backup.
 
 :::caution
 Upgrades start from 0.1.1. A database made by 0.1.0 predates the current migrations and cannot be upgraded: start
@@ -44,31 +44,22 @@ as a warning ([Configuration](configuration.md)).
 
 ## Back up first
 
-There is no backup command yet, and restore is not tested end to end. Stop main, then copy:
-
-| What | Where | Note |
-|---|---|---|
-| The home folder | `~/.minibrain` or `MINIBRAIN_HOME`; `/data` (the `minibrain-data` volume) in Docker | Holds `minibrain.db`, `secrets/`, `minibrain.yaml` and, with local storage, `models/` and `artifacts/` |
-| Postgres | The database `MINIBRAIN_DATABASE_URL` names | Instead of `minibrain.db` |
-| The master key | `keys/` in the home folder, or the file `MINIBRAIN_MASTER_KEY_FILE` names | Keep it apart from the data. With Vault, an HSM or KMS it stays there ([Key providers](../security/key-providers.md)) |
-| The bucket | **Settings** › **Storage**, when artifacts live in S3-compatible storage | Keep versioning on: objects deleted after the backup are gone otherwise |
-
-[Where data lives](data-folder.md) lists the folders minibrain rebuilds, which a backup can leave out. Use the line
-for your install (native, Docker, Compose), plus `pg_dump` with Postgres:
+Back up before main starts on the new release. `minibrain backup` never migrates the database, it copies it at the
+revision it finds, so it works with the release you have or straight after installing the new one:
 
 ```sh
-tar czf minibrain-home.tgz -C "${MINIBRAIN_HOME:-$HOME/.minibrain}" .
-docker stop minibrain
-docker run --rm --user 0 --entrypoint tar -v minibrain-data:/data -v "$PWD":/backup ghcr.io/getminibrain/minibrain:cuda \
-  czf /backup/minibrain-data.tgz -C /data .
-docker compose stop
-docker compose run --rm --user 0 --entrypoint tar -v "$PWD":/backup minibrain czf /backup/minibrain-data.tgz -C /data .
-pg_dump --format=custom --file=minibrain.dump --host=db.internal --username=minibrain minibrain
+minibrain backup --output minibrain-before-upgrade.tar
+docker exec minibrain minibrain backup --output - > minibrain-before-upgrade.tar
+docker compose exec -T minibrain minibrain backup --output - > minibrain-before-upgrade.tar
 ```
 
-The archive holds `keys/`: store it as carefully as the key, or add `--exclude=./keys` and keep the key elsewhere.
-Every command that opens the database migrates it: `minibrain serve` and the `admin`, `audit`, `keys` and `config`
-commands. Back up before running any of them on the new release.
+main can keep running while it does. The archive holds the database (`pg_dump` with Postgres), the master key unless
+`--no-keys`, the artifacts and base models in the home folder, and `minibrain.yaml`; store it as carefully as the
+master key. Objects in a bucket stay there: keep versioning on, so objects deleted after the backup can be found.
+What the archive holds, Postgres and restore: [Where data lives](data-folder.md#back-up).
+
+Every other command that opens the database migrates it: `minibrain serve` and the `admin`, `audit`, `keys`,
+`config` and `restore` commands.
 
 ## Upgrade main
 
@@ -168,19 +159,19 @@ There is no downgrade command: migrations only run forward. To go back, restore 
 release.
 
 1. Stop main (every main) and the machines you upgraded.
-2. Restore the backup, keeping the upgraded copy aside until the older release runs:
+2. Install the older release: the installer with `MINIBRAIN_VERSION=<version>`,
+   `uv tool install --python 3.12 'minibrain==<version>'`, `pip install 'minibrain==<version>'`, or the older image
+   tag.
+3. Restore the backup with the older release, keeping the upgraded copy aside until it runs. With Postgres, restore
+   into a new empty database, or pass `--force`, which drops every table in the database first:
 
    ```sh
-   mv ~/.minibrain ~/.minibrain.upgraded && mkdir ~/.minibrain && tar xzf minibrain-home.tgz -C ~/.minibrain
-   docker volume create minibrain-restored
-   docker run --rm --user 0 --entrypoint tar -v minibrain-restored:/data -v "$PWD":/backup \
-     ghcr.io/getminibrain/minibrain:cuda xzf /backup/minibrain-data.tgz -C /data
-   pg_restore --clean --if-exists --host=db.internal --username=minibrain --dbname=minibrain minibrain.dump
+   mv ~/.minibrain ~/.minibrain.upgraded && minibrain restore minibrain-before-upgrade.tar
+   docker run --rm -i -v minibrain-restored:/data ghcr.io/getminibrain/minibrain:<version>-cuda \
+     restore - < minibrain-before-upgrade.tar
    ```
 
-3. Install the older release: the installer with `MINIBRAIN_VERSION=<version>`,
-   `uv tool install --python 3.12 'minibrain==<version>'`, `pip install 'minibrain==<version>'`, or the older image
-   tag, run with `-v minibrain-restored:/data`.
+   Run the restored container with `-v minibrain-restored:/data`.
 4. Start main, then the machines on the same release.
 
 Everything after the backup is lost: jobs, trained versions, deploys, request logs and audit events (a SIEM keeps the

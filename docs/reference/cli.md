@@ -85,6 +85,7 @@ A gateway that answers `/v1` from the last configuration it saved, so it keeps a
 | `--port` | `8100` | The port to listen on |
 
 On another machine, set `MINIBRAIN_GATEWAY_TOKEN` to the contents of `secrets/gateway_token` in main's `MINIBRAIN_HOME`.
+Every main on one database holds the same token.
 
 ## minibrain admin
 
@@ -114,6 +115,30 @@ minibrain config export [--output FILE]
 
 Prints the install's current settings as `minibrain.yaml`, with every secret named but never included; `--output`
 writes them to a file. Format: [Configuration](../install/configuration.md).
+
+## minibrain backup
+
+```text
+minibrain backup [--output FILE] [--no-keys]
+```
+
+Writes one archive with a consistent copy of the database (`pg_dump` with Postgres), the home folder's artifacts, base
+models, local master key and token files the database does not hold yet, `minibrain.yaml` and a manifest with the
+SHA-256 of every file. main can keep running. `--output` names the file (default `minibrain-backup-<time>.tar`, `-`
+for standard output); `--no-keys` leaves the local master key out. It never migrates the database. Store the archive
+as carefully as the master key. More: [Where data lives](../install/data-folder.md#back-up).
+
+## minibrain restore
+
+```text
+minibrain restore ARCHIVE [--force]
+```
+
+Checks the archive against its manifest and SHA-256 sums, refuses a schema newer than this release, and restores it
+into an empty home folder and database (`ARCHIVE` may be `-` for standard input). It then checks the audit chain and
+that the master key opens every stored secret, with exit code 1 when either fails. `--force` restores over existing
+data: the parts it replaces move to `<home>/.before-restore-<time>`, and with Postgres every table is dropped first.
+More: [Where data lives](../install/data-folder.md#restore).
 
 ## minibrain keys
 

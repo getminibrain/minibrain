@@ -803,6 +803,9 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 - **Diagnostics** · shipped · admin
   Download a support zip with every secret scrubbed.
   UI: Settings › This install › Download diagnostics · API: GET /api/system/diagnostics
+- **Backup and restore** · shipped · admin
+  Back up live to one checked archive; restore into an empty install.
+  CLI: minibrain backup, minibrain restore
 - **API reference** · shipped · engineer, ml
   Browse /v1 and /api with this install's examples and try calls.
   UI: User menu › API reference, Models › model › API · API: GET /api/openapi/v1.json, GET /api/openapi/api.json
