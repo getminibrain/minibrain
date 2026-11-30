@@ -213,7 +213,9 @@ def database_for(
     return read_database(session, settings, database_choice(session, choice.connection_id, choice.demo), answers())
 
 
-def configured(session: Session, settings: Settings, store: ArtifactStore, body: ModelCreate, base: str) -> Model:
+def configured(
+    session: Session, settings: Settings, store: ArtifactStore, body: ModelCreate, base: str, first: bool = True
+) -> Model:
     chosen = preset(body.preset)
     require_base(session, base)
     model = create_model(session, body.name, body.preset, base, body.api_name)
@@ -232,7 +234,8 @@ def configured(session: Session, settings: Settings, store: ArtifactStore, body:
             session, settings, body.database, lambda: dataset_answers(settings, store, dataset)
         )
     session.add(AuditEvent(actor=current_actor(), action="model.create", target=model.slug, detail=created(model)))
-    first_version(session, settings, store, model, body.sample)
+    if first:
+        first_version(session, settings, store, model, body.sample)
     return model
 
 

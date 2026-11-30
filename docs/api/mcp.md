@@ -140,7 +140,8 @@ The resource list holds the model card of each custom model with a ready version
 - Every tool calls the `/api` route the UI calls, with the same role checks, so the agent can do through MCP only what
   the key can do through `/api`.
 - A key with MCP access also works as a bearer token on `/api` itself (the Management API, in the account menu's
-  **API reference**), with no CSRF token. It cannot reach `/api/keys`, `/api/accounts`, `/api/me` or the sign-in
+  **API reference**), with no CSRF token. `minibrain run` uses a Builder key this way
+  ([Config as code](../guides/config-as-code.md)). It cannot reach `/api/keys`, `/api/accounts`, `/api/me` or the sign-in
   routes, so a key cannot make more keys or change an account.
 - Every change is in the [audit log](../security/audit.md) under the person, with the key's ID (`mb_` and the next 7
   characters, as on the API keys page), its name, **Through** MCP (or Management API for direct `/api` calls), and

@@ -639,6 +639,24 @@ def mcp(url: str | None) -> None:
     stdio.run(url or os.environ.get(stdio.URL_ENV, "").strip() or stdio.DEFAULT_URL, key)
 
 
+def run_file(args: argparse.Namespace) -> None:
+    import httpx
+
+    from minibrain.mcp import stdio
+    from minibrain.model_file.client import REFUSED, Run
+
+    key = os.environ.get(stdio.KEY_ENV, "").strip()
+    if not key:
+        sys.stderr.write(f"Set {stdio.KEY_ENV} to a minibrain API key with Builder access.\n")
+        raise SystemExit(REFUSED)
+    url = (args.url or os.environ.get(stdio.URL_ENV, "").strip() or stdio.DEFAULT_URL).rstrip("/")
+    headers = {"Authorization": f"Bearer {key}"}
+    with httpx.Client(base_url=url, headers=headers, timeout=httpx.Timeout(300.0, connect=10.0)) as http:
+        found = Run(http, partial(print, flush=True), poll=args.poll, timeout=args.timeout, breaking=args.breaking)
+        code = found.file(args.file)
+    raise SystemExit(code)
+
+
 def config_command(args: argparse.Namespace) -> None:
     from minibrain.config_export import export, render
     from minibrain.registry.db import make_sessions, migrate
@@ -766,6 +784,17 @@ def main() -> None:
         "export", help="print the effective settings as minibrain.yaml, with secrets named but never included"
     )
     export_command.add_argument("--output", type=Path, default=None)
+    run_command = commands.add_parser(
+        "run",
+        help="create or update a model from its minibrain.yaml, score it, and train it when it misses its target",
+    )
+    run_command.add_argument("file", type=Path, help="the model's file, such as models/support-triage/minibrain.yaml")
+    run_command.add_argument("--url", default=None, help="main's address; MINIBRAIN_URL or http://127.0.0.1:8000")
+    run_command.add_argument(
+        "--breaking", action="store_true", help="confirm an answer format that removes what apps rely on"
+    )
+    run_command.add_argument("--timeout", type=float, default=None, help="stop waiting after this many seconds")
+    run_command.add_argument("--poll", type=float, default=10.0, help="seconds between checks (default %(default)s)")
     backup_command = commands.add_parser(
         "backup", help="write one archive with the database, the home folder's data, the settings file and a manifest"
     )
@@ -809,6 +838,8 @@ def main() -> None:
         config_command(args)
     elif args.command == "mcp":
         mcp(args.url)
+    elif args.command == "run":
+        run_file(args)
     elif args.command == "backup":
         backup(args)
     elif args.command == "restore":

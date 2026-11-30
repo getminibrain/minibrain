@@ -194,6 +194,27 @@ Serves the [MCP server](../api/mcp.md) over stdio, for agents such as Claude Des
 an API key with MCP access from `MINIBRAIN_API_KEY` and calls main at `--url`, else `MINIBRAIN_URL`, else
 `http://127.0.0.1:8000`. It needs no `MINIBRAIN_HOME` and runs on any machine that reaches main.
 
+## minibrain run
+
+```text
+minibrain run FILE [--url URL] [--breaking] [--timeout SECONDS] [--poll SECONDS]
+```
+
+Makes a model match its `minibrain.yaml`, scores it, and trains a version when the baseline misses the file's target
+([Config as code](../guides/config-as-code.md)). It reads an API key whose MCP access is Builder from
+`MINIBRAIN_API_KEY` and calls main at `--url`, else `MINIBRAIN_URL`, else `http://127.0.0.1:8000`, so it runs on any
+machine that reaches main, such as a CI runner.
+
+| Option | Default | Does |
+|---|---|---|
+| `--url` | `MINIBRAIN_URL` | main's address |
+| `--breaking` | | Confirms an answer format that removes labels or fields a live model returns |
+| `--timeout` | None | Stops waiting after this many seconds; the jobs keep running |
+| `--poll` | `10` | Seconds between checks on the jobs |
+
+Exit codes: `0` the target is met (or the file sets none), `1` the target is missed, `2` the file or main refused it,
+`3` a job failed or the timeout passed.
+
 ## minibrain openapi
 
 ```text

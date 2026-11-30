@@ -374,9 +374,9 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 - **Rebase from the CLI** · planned · ml, engineer
   Start a rebase from a script or CI with one command.
   CLI: minibrain rebase · Roadmap: Rebase
-- **Models as code** · planned · ml, engineer
+- **Models as code** · shipped · ml, engineer
   Keep each model in a minibrain.yaml and rerun it from CI.
-  CLI: minibrain run · Roadmap: Config as code
+  UI: Models › model › Settings › Config as code · API: GET /api/models/{name}/file, PUT /api/models/{name}/file, GET /api/models/{name}/minibrain.yaml, POST /api/models/{name}/run · CLI: minibrain run
 - **Exports** · shipped · ml
   Download a version's adapter, merged model or full weights, as safetensors.
   UI: Models › model › version › Export · API: POST /api/models/{name}/versions/{number}/exports, GET /api/models/{name}/versions/{number}/exports, GET /api/artifacts/{artifact_id}
@@ -463,9 +463,9 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 - **Judge model** · shipped · ml, admin
   Pick the base that judges free-text answers, per install or model.
   UI: Settings › General › Judge model, Models › model › Evaluation › How it's scored · API: GET /api/settings/judge, PUT /api/settings/judge, PUT /api/models/{name}/judge
-- **Deploy rule** · partial · ml, engineer
+- **Deploy rule** · shipped · ml, engineer
   Gate a version on thresholds over its grader scores, in CI.
-  UI: Models › model › Evaluation › How it's scored, Evaluations › Deploy · API: PUT /api/models/{name}/promotion, POST /api/models/{name}/versions/{number}/promote · Roadmap: Config as code
+  UI: Models › model › Evaluation › How it's scored, Evaluations › Deploy · API: PUT /api/models/{name}/promotion, POST /api/models/{name}/versions/{number}/promote · CLI: minibrain run
 - **Evaluation tab** · shipped · product, ml
   Scores against the rule, failing rows, recall by label, tests, scoring.
   UI: Models › model › Evaluation · API: GET /api/models/{name}/versions, GET /api/models/{name}/versions/{number}/answers

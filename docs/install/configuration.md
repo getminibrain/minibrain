@@ -15,6 +15,9 @@ minibrain reads `minibrain.yaml` from its home folder: `~/.minibrain/minibrain.y
 `/data/minibrain.yaml` in Docker. `MINIBRAIN_CONFIG` points at a file elsewhere. Without the file, everything is set in
 the UI.
 
+A model's own `minibrain.yaml`, kept in git and run with `minibrain run`, is a different file:
+[Config as code](../guides/config-as-code.md).
+
 ## How the file applies
 
 - Anything the file sets is locked in the UI: the row shows **Set by config file** and saving it is refused. Leave a

@@ -1,6 +1,8 @@
 import {
     IconAdjustmentsHorizontal,
     IconAlertTriangle,
+    IconDownload,
+    IconFileCode,
     IconPower,
     IconStack2,
 } from "@tabler/icons-react";
@@ -17,6 +19,7 @@ import { SettingsSection, SettingsSections } from "~/components/SettingsSection"
 import { TAGS_HINT, editableTags } from "~/components/Tags";
 import { ModelAvatar as AvatarImage } from "~/components/avatar/ModelAvatar";
 import { useCan } from "~/lib/access";
+import { modelFileHref } from "~/lib/modelLinks";
 import { modelsHref } from "~/lib/modelsSearch";
 import { beingDeleted, busyTearingDown, deleteModel, rowId, setDeployed } from "~/lib/teardown";
 import { ChangeAvatarDialog } from "../ChangeAvatarDialog";
@@ -216,6 +219,28 @@ function Deployment({ row }: { row: ModelRow }) {
     );
 }
 
+function ModelFile({ row }: { row: ModelRow }) {
+    return (
+        <SettingsSection
+            icon={IconFileCode}
+            anchor="file"
+            title="Config as code"
+            description="Keep this model in git as a minibrain.yaml, and rerun it from CI with minibrain run."
+        >
+            <FormRows>
+                <FormRow label="Model file" detail="Answers, data, scoring and target">
+                    <Button variant="outline" asChild>
+                        <a href={modelFileHref(row.key)} download="minibrain.yaml">
+                            <IconDownload aria-hidden="true" />
+                            Download minibrain.yaml
+                        </a>
+                    </Button>
+                </FormRow>
+            </FormRows>
+        </SettingsSection>
+    );
+}
+
 function Danger({ row, detail }: { row: ModelRow; detail: ModelDetail | undefined }) {
     const router = useRouter();
     const can = useCan();
@@ -331,6 +356,7 @@ export function SettingsTab({ row, detail }: { row: ModelRow; detail: ModelDetai
             {(custom || can.admin) && <General key={row.updated_at} row={row} />}
             {isDeployed(row) && <Deployment row={row} />}
             {detail && <RequestBodies detail={detail} />}
+            {custom && can.build && <ModelFile row={row} />}
             <Danger row={row} detail={detail} />
         </SettingsSections>
     );

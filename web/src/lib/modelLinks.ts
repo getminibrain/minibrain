@@ -60,6 +60,10 @@ export function modelCardDownloadHref(slug: string, number: number, format: "md"
     return `/api/models/${encodeURIComponent(slug)}/versions/${number}/card.${format}`;
 }
 
+export function modelFileHref(slug: string): string {
+    return `/api/models/${encodeURIComponent(slug)}/minibrain.yaml`;
+}
+
 export function modelAibomHref(slug: string, number: number): string {
     return `/api/models/${encodeURIComponent(slug)}/versions/${number}/aibom.json`;
 }
