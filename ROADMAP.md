@@ -2207,7 +2207,8 @@ Gaps found against comparable platforms.
       Built 2026-11-30 and run on CPU with tiny models; GPU runs on the GPU day.
 - [ ] Models larger than one GPU (Review follow-ups) is v1, not v2: tensor-parallel serving and multi-GPU training on
       one machine. Multi-node stays v2.
-- [ ] Reference models: GPT, Claude or Gemini scored on the same held-out rows, opt-in (Reference models).
+- [x] Reference models: GPT, Claude or Gemini scored on the same held-out rows, opt-in (Reference models).
+      Built 2026-11-30 and tested against fake providers; real accounts on the owner's check.
 - [ ] Live scoring and failure modes (Live scoring).
 - [ ] General ability per version (General ability).
 - [x] MCP server (MCP server).

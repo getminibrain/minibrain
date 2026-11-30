@@ -76,6 +76,12 @@ Docs: `docs/guides/training.md`, `docs/guides/training-recipes.md`.
 - [ ] **[GPU]** DPO continuing an SFT version, then GRPO with the judge. Both are scored and deploy through the deploy
   rule.
 - [ ] Export a full version. The archive is named `…-full-safetensors` and the model card says Full weights.
+- [ ] **[GPU]** Deploy a full fine-tuned version on an SGLang pool. Infrastructure shows an engine named `slug@N` on its
+  own GPU, and `/v1` answers both `slug@N` and `slug`.
+- [ ] **[GPU]** Promote a LoRA version of the same model, then roll back to the full one. Traffic moves to the base's
+  engine and back, and the `slug@N` engine stops while the LoRA version is live.
+- [ ] (Mac) Call `slug@N` for a full version in the Playground without deploying it. main starts a `slug@N` engine on
+  MLX or transformers and it answers.
 
 ## Extract and Rewrite presets
 
@@ -97,3 +103,25 @@ Docs: `docs/guides/extract.md`, `docs/guides/rewrite.md`.
 - [ ] **[GPU]** Settings › General › Judge model, pick a base, then Save and re-score. The judge comes first and its
   reasons appear in Rewrites.
 - [ ] Answers › Edit: switch Rewrite to Free text and back. The preset follows each time.
+
+## Reference models
+
+Docs: `docs/guides/reference-models.md`.
+
+- [ ] Settings › Security shows the Reference models policy, off. Settings › Reference models shows Add reference
+  model disabled, with the reason.
+- [ ] Turn the policy on. Add reference model becomes active.
+- [ ] **[paid]** Add an OpenAI model (for example GPT-5 mini) with its key and list prices, then press Test. It says
+  the model answered. Reopen Edit: the key shows only as "Set".
+- [ ] **[paid]** Repeat for an Anthropic and a Google model.
+- [ ] Settings › This install › Network lists each reference model's address as Allowed.
+- [ ] On a model with data, Evaluation › Score reference models. The amber note names the provider and the number of
+  rows that will be sent.
+- [ ] **[paid]** Tick one and send. It moves from Scoring to Scored, a dashed line appears on Scores, and the headline
+  compares it with your latest version.
+- [ ] Versions still lists only your own versions, and Deploy offers no reference model.
+- [ ] Settings › Audit log shows "Reference model scored" and "Rows sent to a reference model".
+- [ ] Add a reference model with a wrong key and score it. The run fails with "refused the key (401)".
+- [ ] Change the graders and re-score. Reference scores update with no new calls to the provider.
+- [ ] Restart with `MINIBRAIN_OFFLINE=1`. The policy shows as locked off and the Evaluation panel says the install is
+  offline.
