@@ -1,4 +1,5 @@
 from dataclasses import asdict
+from datetime import datetime
 from typing import Any
 
 from sqlalchemy.orm import Session, object_session
@@ -40,6 +41,7 @@ from minibrain.api.schemas import (
     ServeOnlyInfo,
     SourceInfo,
     SplitScore,
+    SqlDatabaseInfo,
     TeardownInfo,
     TeardownKindName,
     TeardownState,
@@ -87,6 +89,7 @@ from minibrain.tasks.rebase import ServeOnly, Target, other_base, serve_only
 from minibrain.tasks.service import (
     contract_of,
     decision,
+    default_instructions,
     held_out_score,
     latest_version_of,
     preset_of,
@@ -507,6 +510,23 @@ def dataset_delete_lock(dataset: Dataset) -> str | None:
     return None
 
 
+def database_info(model: Model) -> SqlDatabaseInfo | None:
+    found = model.database if preset_of(model).database else None
+    if not found:
+        return None
+    stamp = found.get("read_at")
+    return SqlDatabaseInfo(
+        connection_id=found.get("connection"),
+        demo=found.get("demo"),
+        name=str(found.get("name") or ""),
+        dialect=str(found.get("dialect") or ""),
+        schema_text=str(found.get("schema") or ""),
+        tables=int(found.get("tables") or 0),
+        shown=int(found.get("shown") or 0),
+        read_at=datetime.fromisoformat(stamp) if isinstance(stamp, str) else None,
+    )
+
+
 def detail(settings: Settings, model: Model) -> ModelDetail:
     current = latest_dataset_version(model)
     session = object_session(model)
@@ -539,7 +559,7 @@ def detail(settings: Settings, model: Model) -> ModelDetail:
         contract=contract_info(contract_of(model)),
         contract_number=current_contract(model),
         instructions=model.instructions or "",
-        default_instructions=preset_of(model).instructions(contract_of(model)),
+        default_instructions=default_instructions(model, contract_of(model)),
         graders=grader_infos(graders),
         graders_default=not model.graders,
         judge=judge_info(session, model, graders),
@@ -548,6 +568,7 @@ def detail(settings: Settings, model: Model) -> ModelDetail:
         went_live=went_live(model),
         label_proposal=label_proposal(model, current),
         serve_only=serve_only_info(serve_only(session, settings, model.base_model)),
+        database=database_info(model),
     )
 
 

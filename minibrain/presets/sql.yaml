@@ -1,0 +1,27 @@
+key: sql
+label: Text-to-SQL
+noun: Query writer
+order: 5
+hint: Question → SQL on your database
+contract: text
+database: true
+mapping:
+  user: "{input}"
+  assistant: "{output}"
+prompt: |-
+  Write one SQL query for this {dialect} database that answers the question. Use only these tables and columns:
+  {database}
+
+  Answer with the query only: one read-only SELECT, with no explanation and no code fence.
+trained_prompt: |-
+  Write one {dialect} query that answers the question. Tables:
+  {database}
+answer_tokens: 512
+graders:
+  - name: execution_match
+  - name: sql_match
+checks: [queries_run]
+promotion:
+  thresholds: []
+  beats_live: true
+view: sql

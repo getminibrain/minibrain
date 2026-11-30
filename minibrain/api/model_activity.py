@@ -288,6 +288,7 @@ SENTENCES: dict[str, Callable[[Owner, AuditEvent], Said]] = {
     "model.rescore": rescored,
     "model.contract": fixed("changed the answers"),
     "model.judge": fixed("changed the judge"),
+    "model.database": fixed("changed the database"),
     "model.safety": fixed("changed the safety model"),
     "model.labels_dismiss": fixed("dismissed the proposed labels"),
     "model.request_bodies": kept,

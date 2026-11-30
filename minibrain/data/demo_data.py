@@ -84,6 +84,16 @@ DEMO_DATA = (
         task="Rewrite",
     ),
     DemoData(
+        file="demo_shop_questions.jsonl",
+        name="Demo shop questions",
+        format="JSON Lines",
+        rows=233,
+        labels=0,
+        description="Questions about an invented garden shop and the SQL that answers them, on the Demo shop database.",
+        credit="Invented for minibrain: the shop, every customer and every order are fictional.",
+        task="Text-to-SQL",
+    ),
+    DemoData(
         file="demo_dbpedia14.parquet",
         name="Demo DBpedia-14",
         format="Parquet",

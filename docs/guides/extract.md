@@ -110,4 +110,5 @@ The schema is the model's contract. Apps call `/v1/chat/completions` with the mo
 **Evaluation › How it's scored › Answers › Edit** edits the schema. Until a version has gone live every change is
 free. After that, adding an optional field is free, while removing, renaming or retyping a field, or making one
 required, asks you to confirm a breaking change, because apps rely on it. The next version uses the new schema.
-Picking another kind of answer there, labels, rewritten text or free text, moves the model to that preset.
+Picking another kind of answer there, labels, rewritten text, a SQL query or free text, moves the model to that
+preset.

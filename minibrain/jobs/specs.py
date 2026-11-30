@@ -11,7 +11,7 @@ from minibrain.recipes import DEFAULT_RECIPE
 from minibrain.registry.files import MissingArtifactError, ref
 from minibrain.registry.models import Version
 from minibrain.settings import Settings
-from minibrain.tasks.graders import Judge
+from minibrain.tasks.graders import EXECUTION, Judge
 from minibrain.tasks.judge import Item
 from minibrain.tasks.service import prompting_of
 
@@ -38,7 +38,7 @@ def method_params(session: Session, settings: Settings, version: Version, inputs
     if inputs.method == DPO:
         found["pairs"] = [pair.as_dict() for pair in inputs.pairs]
     if inputs.method == GRPO:
-        found["graders"] = list(version.graders)
+        found["graders"] = [config for config in version.graders if config.get("name") != EXECUTION]
         if inputs.judge is not None:
             touch(session, inputs.judge)
             found["judge_spec"] = resolve_spec(session, settings, inputs.judge).as_dict()

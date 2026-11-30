@@ -8,7 +8,9 @@ from dataclasses import dataclass, field
 from typing import Any, Protocol
 
 from minibrain.serve.structured import violation
-from minibrain.tasks.contracts import Contract, answer_of, parse_json, parse_label
+from minibrain.sql.results import Comparison, Outcome, compare
+from minibrain.sql.statements import normalized_sql, ordered, query_key
+from minibrain.tasks.contracts import TEXT, Contract, answer_of, parse_json, parse_label
 from minibrain.tasks.examples import Example
 
 MISTAKES = 20
@@ -240,6 +242,59 @@ class TextSimilarity:
         return mean_summary(self.metrics, scored)
 
 
+@dataclass(frozen=True)
+class SqlMatch:
+    name: str = "sql_match"
+    version: int = 1
+    metrics: tuple[str, ...] = ("sql_match",)
+
+    def score(self, answer: str, example: Example) -> dict[str, float]:
+        return {"sql_match": float(normalized_sql(answer) == normalized_sql(example.expected))}
+
+    def summarize(self, scored: Sequence[Scored]) -> Summary:
+        return mean_summary(self.metrics, scored)
+
+
+@dataclass(frozen=True)
+class SqlCheck:
+    matched: bool
+    expected: Outcome
+    answer: Outcome
+    note: str | None = None
+
+
+@dataclass(frozen=True)
+class ExecutionMatch:
+    database: Mapping[str, Any]
+    runs: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)
+    name: str = "execution_match"
+    version: int = 1
+    metrics: tuple[str, ...] = ("execution_match",)
+
+    def check(self, answer: str, example: Example) -> SqlCheck | None:
+        expected, given = self.runs.get(query_key(example.expected)), self.runs.get(query_key(answer))
+        if expected is None or given is None:
+            return None
+        wanted, found = Outcome.from_dict(dict(expected)), Outcome.from_dict(dict(given))
+        compared: Comparison = compare(wanted, found, ordered(example.expected))
+        return SqlCheck(compared.matched, wanted, found, compared.note)
+
+    def score(self, answer: str, example: Example) -> dict[str, float]:
+        found = self.check(answer, example)
+        return {} if found is None else {"execution_match": float(found.matched)}
+
+    def summarize(self, scored: Sequence[Scored]) -> Summary:
+        ran = [row for row in scored if "execution_match" in row.scores]
+        checks = [found for row in ran if (found := self.check(row.answer, row.example)) is not None]
+        report = {
+            "ran": len(ran),
+            "pending": len(scored) - len(ran),
+            "failed": sum(not found.answer.ran for found in checks),
+            "expected_failed": sum(not found.expected.ran for found in checks),
+        }
+        return Summary(mean_summary(self.metrics, ran).metrics, report)
+
+
 def digest(payload: Any) -> str:
     return hashlib.sha256(json.dumps(payload, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
 
@@ -284,6 +339,7 @@ class GraderInfo:
     description: str
     contracts: tuple[str, ...]
     metrics: tuple[str, ...]
+    presets: tuple[str, ...] = ()
 
 
 CATALOGUE: tuple[GraderInfo, ...] = (
@@ -325,6 +381,23 @@ CATALOGUE: tuple[GraderInfo, ...] = (
         ("text", "json"),
         ("judge",),
     ),
+    GraderInfo(
+        "execution_match",
+        "Execution match",
+        "Runs the expected query and the answer on the model's database, read-only, and compares the rows; row "
+        "order counts only when the expected query has ORDER BY.",
+        ("text",),
+        ("execution_match",),
+        ("sql",),
+    ),
+    GraderInfo(
+        "sql_match",
+        "SQL match",
+        "Share of answers that are the expected query, apart from whitespace and case.",
+        ("text",),
+        ("sql_match",),
+        ("sql",),
+    ),
 )
 BY_NAME = {info.name: info for info in CATALOGUE}
 
@@ -349,6 +422,15 @@ def judged(config: dict[str, Any], _contract: Contract, found: Mapping[str, floa
     return Judge(option(config, "rubric"), option(config, "model"), str(version or ""), found, str(instructions or ""))
 
 
+def executed(config: dict[str, Any], contract: Contract, runs: Mapping[str, Mapping[str, Any]]) -> Grader:
+    database = config.get("database")
+    if not isinstance(database, dict) or not database:
+        raise GraderError("execution match needs the model's database: pick one")
+    if contract.kind != TEXT:
+        raise GraderError("execution match needs answers in free text, one SQL query each")
+    return ExecutionMatch(dict(database), runs)
+
+
 BUILDERS: dict[str, Builder] = {
     "label_accuracy": labelled,
     "exact_match": lambda _config, _contract, _found: ExactMatch(),
@@ -358,10 +440,19 @@ BUILDERS: dict[str, Builder] = {
     ),
     "text_similarity": lambda _config, _contract, _found: TextSimilarity(),
     "judge": judged,
+    "sql_match": lambda _config, _contract, _found: SqlMatch(),
 }
+EXECUTION = "execution_match"
 
 
-def build(config: dict[str, Any], contract: Contract, found: Mapping[str, float] | None = None) -> Grader:
+def build(
+    config: dict[str, Any],
+    contract: Contract,
+    found: Mapping[str, float] | None = None,
+    runs: Mapping[str, Mapping[str, Any]] | None = None,
+) -> Grader:
+    if config.get("name") == EXECUTION:
+        return executed(config, contract, runs or {})
     builder = BUILDERS.get(str(config.get("name")))
     if builder is None:
         raise GraderError(f"no grader called {config.get('name')}")

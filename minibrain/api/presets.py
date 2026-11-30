@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends
 
-from minibrain.api.access import admin, viewer
+from minibrain.api.access import admin, builder, viewer
 from minibrain.api.deps import SessionDep
 from minibrain.api.schemas import (
     GraderKindInfo,
@@ -9,11 +9,13 @@ from minibrain.api.schemas import (
     PlannedPresetInfo,
     PresetInfo,
     PresetsResponse,
+    SqlDatabaseOption,
 )
 from minibrain.api.views import base_name
 from minibrain.auth.identity import current_actor
 from minibrain.presets import PLANNED, Preset, presets
 from minibrain.registry.models import AuditEvent
+from minibrain.sql.choices import choices
 from minibrain.tasks.graders import CATALOGUE
 from minibrain.tasks.judges import install_judge, set_install_judge
 
@@ -53,10 +55,30 @@ def list_presets() -> PresetsResponse:
                 description=info.description,
                 contracts=list(info.contracts),
                 metrics=list(info.metrics),
+                presets=list(info.presets),
             )
             for info in CATALOGUE
         ],
     )
+
+
+@router.get(
+    "/sql-databases",
+    dependencies=[Depends(builder)],
+    summary="List the databases a Text-to-SQL model can query",
+    description="PostgreSQL and MySQL connections, and the demo databases this install ships.",
+)
+def list_sql_databases(session: SessionDep) -> list[SqlDatabaseOption]:
+    return [
+        SqlDatabaseOption(
+            connection_id=item.ref.connection,
+            demo=item.ref.demo,
+            name=item.name,
+            dialect=item.dialect,
+            description=item.description,
+        )
+        for item in choices(session)
+    ]
 
 
 def judge_setting(session: SessionDep) -> JudgeSetting:

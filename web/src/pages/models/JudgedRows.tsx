@@ -1,3 +1,4 @@
+import { IconRefresh } from "@tabler/icons-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
     Button,
@@ -12,11 +13,19 @@ import {
     useToast,
 } from "obp-ui";
 import { type ReactNode, useState } from "react";
-import { type ContractInfo, type GraderConfig, type ModelDetail, api, unwrap } from "~/api/client";
+import {
+    type ContractInfo,
+    type GraderConfig,
+    type ModelDetail,
+    type SqlDatabaseChoice,
+    api,
+    unwrap,
+} from "~/api/client";
 import { FormRow } from "~/components/FormRows";
 import { ErrorLine, errorMessage } from "~/components/Section";
 import { useCan } from "~/lib/access";
 import { contractSentence } from "~/lib/judging";
+import { DATABASE_PROBLEM, DatabasePicker, databaseChoice, databaseKey } from "./DatabasePicker";
 import {
     ANSWER_CHOICES,
     type AnswerChoice,
@@ -29,7 +38,13 @@ import {
 } from "./TaskFields";
 
 type Change = { path: string; detail: string; breaking: boolean };
-type Pending = { contract: ContractInfo; preset: PresetKey | null; changes: Change[] };
+type Pending = {
+    contract: ContractInfo;
+    preset: PresetKey | null;
+    database?: SqlDatabaseChoice;
+    changes: Change[];
+};
+type Asked = { contract: ContractInfo; preset: PresetKey | null; database?: SqlDatabaseChoice };
 type Part = "answer" | "rubric";
 
 const JUDGE = "judge";
@@ -65,36 +80,33 @@ export function useContractChange(detail: ModelDetail, onSaved: (saved: ModelDet
     const slug = detail.slug;
     const [pending, setPending] = useState<Pending | null>(null);
     const save = useMutation({
-        mutationFn: ({
-            contract,
-            preset,
-            breaking,
-        }: { contract: ContractInfo; preset: PresetKey | null; breaking: boolean }) =>
+        mutationFn: ({ contract, preset, database, breaking }: Asked & { breaking: boolean }) =>
             unwrap(
                 api.PUT("/api/models/{name}/contract", {
                     params: { path: { name: slug } },
-                    body: { contract, breaking, preset },
+                    body: { contract, breaking, preset, database },
                 }),
             ),
         onSuccess: onSaved,
     });
     const check = useMutation({
-        mutationFn: ({ contract }: { contract: ContractInfo; preset: PresetKey | null }) =>
+        mutationFn: ({ contract }: Asked) =>
             unwrap(
                 api.POST("/api/models/{name}/contract/check", {
                     params: { path: { name: slug } },
                     body: contract,
                 }),
             ),
-        onSuccess: (found, { contract, preset }) => {
+        onSuccess: (found, { contract, preset, database }) => {
             if (found.breaking) {
                 setPending({
                     contract,
                     preset,
+                    database,
                     changes: found.changes.filter((item) => item.breaking),
                 });
             } else {
-                save.mutate({ contract, preset, breaking: false });
+                save.mutate({ contract, preset, database, breaking: false });
             }
         },
     });
@@ -115,6 +127,7 @@ export function useContractChange(detail: ModelDetail, onSaved: (saved: ModelDet
                     ? save.mutateAsync({
                           contract: pending.contract,
                           preset: pending.preset,
+                          database: pending.database,
                           breaking: true,
                       })
                     : undefined
@@ -122,8 +135,11 @@ export function useContractChange(detail: ModelDetail, onSaved: (saved: ModelDet
         />
     );
     return {
-        change: (contract: ContractInfo, preset: PresetKey | null = null) =>
-            check.mutate({ contract, preset }),
+        change: (
+            contract: ContractInfo,
+            preset: PresetKey | null = null,
+            database: SqlDatabaseChoice | undefined = undefined,
+        ) => check.mutate({ contract, preset, database }),
         pending: check.isPending || save.isPending,
         error: check.error ?? save.error,
         confirm,
@@ -137,7 +153,10 @@ function ContractEditor({ detail, onDone }: { detail: ModelDetail; onDone: () =>
     const [choice, setChoice] = useState<AnswerChoice>(current);
     const [labels, setLabels] = useState(startingLabels(detail));
     const [schema, setSchema] = useState(startingSchema(detail.contract));
+    const startingDatabase = detail.database ? databaseKey(detail.database) : null;
+    const [database, setDatabase] = useState<string | null>(startingDatabase);
     const option = answerOption(choice);
+    const queries = choice === "sql";
     const kind = option.kind;
     const next = draftContract(kind, labels, schema);
     const initial = draftContract(
@@ -145,7 +164,10 @@ function ContractEditor({ detail, onDone }: { detail: ModelDetail; onDone: () =>
         startingLabels(detail),
         startingSchema(detail.contract),
     );
-    const unchanged = choice === current && JSON.stringify(next) === JSON.stringify(initial);
+    const unchanged =
+        choice === current &&
+        JSON.stringify(next) === JSON.stringify(initial) &&
+        (!queries || database === startingDatabase);
     const problem =
         kind === "labels" && !next
             ? "At least two labels."
@@ -219,6 +241,23 @@ function ContractEditor({ detail, onDone }: { detail: ModelDetail; onDone: () =>
                     />
                 </Field>
             )}
+            {queries && (
+                <Field
+                    id="contract-database"
+                    label="Database"
+                    error={database ? undefined : DATABASE_PROBLEM}
+                    hint="Its tables and columns are shown to the model, and both queries of every held-out row run on it, read-only."
+                >
+                    <DatabasePicker
+                        id="contract-database"
+                        value={database}
+                        onChange={setDatabase}
+                    />
+                </Field>
+            )}
+            {queries && detail.database && database === startingDatabase && (
+                <SchemaPreview detail={detail} />
+            )}
             <p className="text-sm text-muted-foreground">
                 {detail.went_live
                     ? "It has gone live: removing or renaming what apps rely on, or switching the kind of answer, needs a confirmation."
@@ -226,8 +265,15 @@ function ContractEditor({ detail, onDone }: { detail: ModelDetail; onDone: () =>
             </p>
             <Actions>
                 <Button
-                    disabled={!next || unchanged || changer.pending}
-                    onClick={() => next && changer.change(next, option.preset)}
+                    disabled={!next || unchanged || changer.pending || (queries && !database)}
+                    onClick={() =>
+                        next &&
+                        changer.change(
+                            next,
+                            option.preset,
+                            queries ? databaseChoice(database) : undefined,
+                        )
+                    }
                 >
                     Save
                 </Button>
@@ -237,6 +283,57 @@ function ContractEditor({ detail, onDone }: { detail: ModelDetail; onDone: () =>
                 <ErrorLine error={changer.error} />
             </Actions>
             {changer.confirm}
+        </div>
+    );
+}
+
+function SchemaPreview({ detail }: { detail: ModelDetail }) {
+    const client = useQueryClient();
+    const toast = useToast();
+    const found = detail.database;
+    const reread = useMutation({
+        mutationFn: () =>
+            unwrap(
+                api.PUT("/api/models/{name}/database", {
+                    params: { path: { name: detail.slug } },
+                    body: databaseChoice(found ? databaseKey(found) : null) ?? {},
+                }),
+            ),
+        onSuccess: async (saved) => {
+            await client.invalidateQueries();
+            toast({
+                title: "Schema read again",
+                description: `${saved.database?.tables ?? 0} tables. The next version sees them.`,
+                tone: "success",
+            });
+        },
+    });
+    if (!found) {
+        return null;
+    }
+    const trimmed = found.shown < found.tables;
+    return (
+        <div className="flex flex-col gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-sm text-muted-foreground tabular-nums">
+                    {trimmed
+                        ? `${found.shown} of ${found.tables} tables shown with their columns; the rest by name.`
+                        : `${found.tables} ${found.tables === 1 ? "table" : "tables"}, as the model sees them.`}
+                </span>
+                <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={reread.isPending}
+                    onClick={() => reread.mutate()}
+                >
+                    <IconRefresh aria-hidden="true" />
+                    Read the schema again
+                </Button>
+            </div>
+            <pre className="max-h-48 overflow-auto rounded-md border bg-muted px-3 py-2 font-mono text-sm whitespace-pre-wrap">
+                {found.schema_text}
+            </pre>
+            <ErrorLine error={reread.error} />
         </div>
     );
 }
@@ -328,7 +425,12 @@ export function AnswersRow({ detail }: { detail: ModelDetail }) {
         <JudgedRow
             part="answer"
             label="Answers"
-            summary={contractSentence(detail.contract, detail.contract_number, detail.preset)}
+            summary={contractSentence(
+                detail.contract,
+                detail.contract_number,
+                detail.preset,
+                detail.database,
+            )}
             open={open}
             editable={can.build}
             onToggle={() => setOpen(!open)}

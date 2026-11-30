@@ -45,8 +45,16 @@ MODULES: dict[str, str] = {
     JobKind.REPAIR: "minibrain.models.repair",
     JobKind.EXPORT: "minibrain.ml.export",
     JobKind.REFERENCE: "minibrain.references.job",
+    JobKind.SQL: "minibrain.sql.job",
 }
-PASSTHROUGH_KINDS = (JobKind.DOWNLOAD, JobKind.IMPORT, JobKind.CATALOG_SYNC, JobKind.VERIFY, JobKind.REPAIR)
+PASSTHROUGH_KINDS = (
+    JobKind.DOWNLOAD,
+    JobKind.IMPORT,
+    JobKind.CATALOG_SYNC,
+    JobKind.VERIFY,
+    JobKind.REPAIR,
+    JobKind.SQL,
+)
 TRANSFER_KINDS = (JobKind.DOWNLOAD, JobKind.IMPORT, JobKind.REPAIR)
 REFERENCE_FIELDS = ("provider", "base_url", "provider_model", "prompting", "answer_tokens")
 LEASE_HEADER = "X-Job-Lease"

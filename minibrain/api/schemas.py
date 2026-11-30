@@ -10,7 +10,7 @@ from minibrain.models.rules import LicenceUse
 
 TrainingMethod = Literal["sft", "full", "dpo", "grpo"]
 
-PresetKey = Literal["general", "classify", "extract", "rewrite", "custom"]
+PresetKey = Literal["general", "classify", "extract", "rewrite", "sql", "custom"]
 JudgeSource = Literal["model", "install", "base"]
 NOTE_LENGTH = 200
 MetricName = Annotated[str, StringConstraints(pattern=r"^[A-Za-z_][\w.]*$", max_length=80)]
@@ -68,9 +68,36 @@ class ContractCheck(BaseModel):
     against: int | None
 
 
+class SqlDatabaseChoice(BaseModel):
+    connection_id: int | None = Field(default=None, description="A PostgreSQL or MySQL connection's id.")
+    demo: str | None = Field(default=None, max_length=40, description="A demo database's key, such as shop.")
+
+
+class SqlDatabaseOption(BaseModel):
+    connection_id: int | None
+    demo: str | None
+    name: str
+    dialect: str = Field(description="PostgreSQL, MySQL or SQLite.")
+    description: str
+
+
+class SqlDatabaseInfo(BaseModel):
+    connection_id: int | None
+    demo: str | None
+    name: str
+    dialect: str
+    schema_text: str = Field(description="The tables and columns shown to the model, trimmed for large schemas.")
+    tables: int = Field(description="Tables and views found.")
+    shown: int = Field(description="Tables shown with their columns; the rest are listed by name.")
+    read_at: datetime | None
+
+
 class ContractUpdate(BaseModel):
     contract: ContractInfo
     breaking: bool = False
+    database: SqlDatabaseChoice | None = Field(
+        default=None, description="The database a Text-to-SQL model queries; needed when moving to Text-to-SQL."
+    )
     preset: PresetKey | None = Field(
         default=None,
         description="The preset to move to; it must fit the contract. Left out, the same kind of answer keeps the "
@@ -183,6 +210,9 @@ class ModelCreate(BaseModel):
     avatar: ModelAvatar | None = None
     api_name: str | None = Field(default=None, max_length=48)
     sample: "SampleRequest | None" = None
+    database: SqlDatabaseChoice | None = Field(
+        default=None, description="The database a Text-to-SQL model queries, read-only: a connection or a demo."
+    )
 
 
 class ColumnInfo(BaseModel):
@@ -1061,6 +1091,7 @@ class ModelDetail(ModelSummary):
     promotion: PromotionInfo
     went_live: bool = False
     label_proposal: LabelProposal | None = None
+    database: SqlDatabaseInfo | None = None
 
 
 class DemoModelDetail(ModelDetail):
@@ -1385,6 +1416,7 @@ class GraderKindInfo(BaseModel):
     description: str
     contracts: list[str]
     metrics: list[str]
+    presets: list[str] = Field(default_factory=list, description="The presets it is offered for; empty for any.")
 
 
 class PresetInfo(BaseModel):
@@ -1428,11 +1460,27 @@ class FieldAnswer(BaseModel):
     right: bool
 
 
+class QueryRunInfo(BaseModel):
+    rows: int
+    columns: int
+    truncated: bool = Field(description="More rows than the row limit; only the first ones were read.")
+    error: str | None
+    seconds: float
+
+
+class SqlAnswer(BaseModel):
+    matched: bool
+    expected: QueryRunInfo
+    answer: QueryRunInfo
+    note: str | None = Field(description="Why the rows could not be matched, when it is not the answer's error.")
+
+
 class AnswerSide(BaseModel):
     answer: str
     scores: dict[str, float]
     reason: str | None
     fields: list[FieldAnswer] = Field(default_factory=list, description="Per field, for a JSON answer.")
+    sql: SqlAnswer | None = Field(default=None, description="Both queries' runs, for a Text-to-SQL answer.")
 
 
 class ExampleAnswer(BaseModel):

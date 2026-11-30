@@ -30,9 +30,12 @@ data.
 | JSON field match | Share of the schema's fields the answer gets right, per field; a missing field counts as `null` | JSON |
 | Text similarity | Word overlap with the expected answer (token F1) | Text or JSON |
 | Judge model | A model on this install scores each answer against a rubric | Text or JSON |
+| Execution match | Runs the expected query and the answer on the model's database, read-only, and compares the rows ([Text-to-SQL](text-to-sql.md)) | SQL |
+| SQL match | Share of answers that are the expected query, apart from whitespace and case | SQL |
 
 A classifier starts with Label accuracy, an extractor with JSON field match and JSON valid ([Extract](extract.md)), and
-a rewriter ([Rewrite](rewrite.md)) and a chat assistant with Text similarity, plus the judge once a judge model is set. A custom model starts with Exact match and Text similarity for text, JSON valid
+a rewriter ([Rewrite](rewrite.md)) and a chat assistant with Text similarity, plus the judge once a judge model is set. A
+query writer ([Text-to-SQL](text-to-sql.md)) starts with Execution match and SQL match. A custom model starts with Exact match and Text similarity for text, JSON valid
 and JSON field match for JSON, or Label accuracy for labels.
 
 ## How it's scored
@@ -40,8 +43,8 @@ and JSON field match for JSON, or Label accuracy for labels.
 The model's **Evaluation** tab ends with **How it's scored** (Builder role):
 
 - **Answers**: the contract and its preset: one of a set of labels (Classify), fields held to a JSON schema
-  (Extract), the input rewritten in your style (Rewrite), free text (Chat assistant), or a JSON schema with your own
-  instructions (Custom).
+  (Extract), the input rewritten in your style (Rewrite), a SQL query on your database (Text-to-SQL, with the
+  database and its schema), free text (Chat assistant), or a JSON schema with your own instructions (Custom).
 - **Graders**: tick the graders to run. The judge, when picked, gives the main score; otherwise the first grader does.
 - **Judge** and **Judge rubric**: any base on this install. It defaults to the install's judge model (Settings ›
   General › Judge model) or, when none is set, the model's own base. A larger base judges better. Judging runs as
@@ -75,8 +78,8 @@ version that fails the rule, and its tooltip names the check that failed.
   first) or **By field** for an extractor (each field's share right, worst first). Open a row for the whole
   conversation and the grader's reason.
 - **What it's tested on**: how many held-out rows the latest scores used, the dataset version, newer data the next
-  version will be made from, the model's test examples and, for an extractor or a rewriter, the checks on its
-  expected answers.
+  version will be made from, the model's test examples and, for an extractor, a rewriter or a query writer, the
+  checks on its expected answers.
 - **How it's scored**: above.
 
 ## The Evaluations page
@@ -93,8 +96,9 @@ Click a version for its details:
 - The score of each grader, and **Can it go live?** with each check of the deploy rule, met or not.
 - For a classifier, recall and precision per label and the confusion between labels. For an extractor, **Fields**
   (each field's share right) and **Wrong fields** (each wrong field beside the expected value). For a rewriter,
-  **Rewrites**: each original beside the expected rewrite and this version's, with the differences marked. For free
-  text, **Answers**: each
+  **Rewrites**: each original beside the expected rewrite and this version's, with the differences marked. For a
+  query writer, **Queries**: each question with the expected query beside this version's, whether their rows match,
+  the row counts and the error when one failed. For free text, **Answers**: each
   held-out conversation with the expected answer, this version's and the live version's, with their scores and the
   judge's reasons, and a filter for **Worse than live**.
 - **Mistakes**: up to 20 held-out rows it got wrong.

@@ -32,6 +32,7 @@ export const keys = {
     sourceRows: (id: number) => ["sources", id, "rows"] as const,
     sourceStats: (id: number) => ["sources", id, "stats"] as const,
     presets: ["presets"] as const,
+    sqlDatabases: ["sql-databases"] as const,
     judge: ["settings", "judge"] as const,
     safety: ["settings", "safety"] as const,
     answers: (slug: string, number: number) => ["model", slug, "answers", number] as const,
@@ -330,6 +331,14 @@ export function usePresets() {
         queryKey: keys.presets,
         queryFn: () => unwrap(api.GET("/api/presets")),
         staleTime: Number.POSITIVE_INFINITY,
+    });
+}
+
+export function useSqlDatabases(enabled: boolean) {
+    return useQuery({
+        queryKey: keys.sqlDatabases,
+        queryFn: () => unwrap(api.GET("/api/sql-databases")),
+        enabled,
     });
 }
 

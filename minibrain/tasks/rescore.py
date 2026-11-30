@@ -45,7 +45,7 @@ def rescore_key(version: Version, graders: list[dict[str, Any]]) -> str:
 def stale_rescores(session: Session, version: Version, key: str) -> list[Job]:
     active = select(Job).where(
         Job.version_id == version.id,
-        Job.kind.in_([JobKind.EVAL, JobKind.JUDGE]),
+        Job.kind.in_([JobKind.EVAL, JobKind.JUDGE, JobKind.SQL]),
         Job.status.in_(ACTIVE_JOB_STATUSES),
         Job.cancel_requested.is_(False),
     )

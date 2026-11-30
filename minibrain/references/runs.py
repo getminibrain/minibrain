@@ -35,9 +35,11 @@ from minibrain.registry.models import (
 from minibrain.registry.prices import load_prices
 from minibrain.registry.service import ConflictError
 from minibrain.settings import Settings
+from minibrain.sql.runs import finished_sql_jobs, merged_runs
+from minibrain.sql.scoring import queued_queries
 from minibrain.tasks.contracts import FREE_TEXT, Contract
 from minibrain.tasks.examples import Example
-from minibrain.tasks.graders import Grader, Judge, build, grade
+from minibrain.tasks.graders import EXECUTION, Grader, Judge, build, grade
 from minibrain.tasks.judge import Item, judge_of, pending_items
 from minibrain.tasks.service import judge_scores, model_graders, prompting_of, told
 
@@ -209,9 +211,22 @@ def contract_of(run: ReferenceRun) -> Contract:
     return Contract.from_dict(run.contract) if run.contract else FREE_TEXT
 
 
-def graders_of(run: ReferenceRun, found: Mapping[str, float] | None = None) -> list[Grader]:
+def graders_of(
+    run: ReferenceRun, found: Mapping[str, float] | None = None, runs: Mapping[str, Mapping[str, Any]] | None = None
+) -> list[Grader]:
     contract = contract_of(run)
-    return [build(config, contract, found) for config in run.graders]
+    return [build(config, contract, found, runs) for config in run.graders]
+
+
+def execution_of(run: ReferenceRun) -> dict[str, Any] | None:
+    return next((dict(config) for config in run.graders if config.get("name") == EXECUTION), None)
+
+
+def sql_runs(session: Session, run: ReferenceRun) -> dict[str, dict[str, Any]]:
+    if execution_of(run) is None:
+        return {}
+    jobs = finished_sql_jobs(session, model_id=run.model_id)
+    return merged_runs([job for job in jobs if job.params.get(RUN) == run.id])
 
 
 def examples_of(session: Session, store: ArtifactStore, run: ReferenceRun) -> dict[str, list[Example]]:
@@ -244,8 +259,9 @@ def graded(
     found: Mapping[str, float],
     examples: dict[str, list[Example]],
     answers: Mapping[str, Sequence[str]],
+    runs: Mapping[str, Mapping[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    graders = graders_of(run, found)
+    graders = graders_of(run, found, runs)
     contract = contract_of(run)
     return {name: grade(graders, contract, rows, list(answers.get(name, []))) for name, rows in examples.items()}
 
@@ -273,12 +289,41 @@ def judge_key(run: ReferenceRun) -> str:
     return f"reference-judge:{run.id}:{digest[:16]}"
 
 
-def settle(session: Session, settings: Settings, run: ReferenceRun) -> None:
+def sql_key(run: ReferenceRun) -> str:
+    digest = hashlib.sha256(json.dumps(run.graders, sort_keys=True).encode(), usedforsecurity=False).hexdigest()
+    return f"reference-sql:{run.id}:{digest[:16]}"
+
+
+def queue_sql(
+    session: Session, run: ReferenceRun, examples: dict[str, list[Example]], answers: Mapping[str, Sequence[str]]
+) -> bool:
+    config = execution_of(run)
+    if config is None or not examples:
+        return False
+    database = dict(config.get("database") or {})
+    queries = queued_queries(examples, answers)
+    params: dict[str, Any] = {
+        "slug": run.model.slug,
+        "number": run.baseline,
+        "database": database,
+        "queries": [{"key": key, "sql": sql} for key, sql in queries.items()],
+        RUN: run.id,
+    }
+    if isinstance(database.get("connection"), int):
+        params["connection_id"] = database["connection"]
+    enqueue(session, JobKind.SQL, params, run.model_id, None, sql_key(run))
+    return True
+
+
+def settle(session: Session, settings: Settings, run: ReferenceRun, ran_sql: bool = False) -> None:
     answers = run.answers or {}
     examples = examples_of(session, store_for(settings), run)
     found = found_scores(session, run, examples, answers)
     kept = {name: value for name, value in (run.metrics or {}).items() if name not in SPLITS}
-    run.metrics = kept | graded(run, found, examples, answers)
+    run.metrics = kept | graded(run, found, examples, answers, sql_runs(session, run))
+    if not ran_sql and queue_sql(session, run, examples, answers):
+        run.status = SCORING
+        return
     judge = judge_of(graders_of(run, found))
     items = [
         item
@@ -322,15 +367,22 @@ def judged(session: Session, settings: Settings, job: Job) -> None:
         return
     examples = examples_of(session, store_for(settings), run)
     found = found_scores(session, run, examples, run.answers)
-    run.metrics = dict(run.metrics or {}) | graded(run, found, examples, run.answers)
+    run.metrics = dict(run.metrics or {}) | graded(run, found, examples, run.answers, sql_runs(session, run))
     finished(run, READY)
+
+
+def sql_ran(session: Session, settings: Settings, job: Job) -> None:
+    run = run_of(session, job)
+    if run is None or run.answers is None:
+        return
+    settle(session, settings, run, ran_sql=True)
 
 
 def failed(session: Session, job: Job) -> None:
     run = run_of(session, job)
     if run is None or run.status not in ACTIVE:
         return
-    if job.kind == JobKind.JUDGE:
+    if job.kind in (JobKind.JUDGE, JobKind.SQL):
         finished(run, READY)
         return
     finished(run, FAILED, job.error or "the run failed")
@@ -340,7 +392,7 @@ def retried(session: Session, job: Job) -> None:
     run = run_of(session, job)
     if run is None:
         return
-    run.status = SCORING if job.kind == JobKind.REFERENCE else JUDGING
+    run.status = JUDGING if job.kind == JobKind.JUDGE else SCORING
     run.error = None
     run.finished_at = None
     if job.kind == JobKind.REFERENCE:

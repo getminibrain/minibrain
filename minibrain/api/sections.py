@@ -25,7 +25,7 @@ MODELS = Section(
     "Models",
     "Custom and base models under one API name: list, read, change, deploy, delete, add and import, "
     "plus each model's page.",
-    ("/api/models", "/api/reserved-names", "/api/catalog", "/api/presets"),
+    ("/api/models", "/api/reserved-names", "/api/catalog", "/api/presets", "/api/sql-databases"),
 )
 VERSIONS = Section(
     "Versions",

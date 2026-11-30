@@ -11,7 +11,7 @@ from minibrain.presets import preset
 from minibrain.registry.models import Model, Version, VersionKind, VersionStatus
 from minibrain.registry.service import ConflictError
 from minibrain.settings import Settings
-from minibrain.tasks.graders import BY_NAME
+from minibrain.tasks.graders import BY_NAME, EXECUTION
 from minibrain.tasks.judges import JUDGE
 from minibrain.tasks.service import configured_graders, contract_of
 
@@ -80,7 +80,8 @@ def chosen_start(model: Model, method: str, number: int | None) -> Version | Non
 
 
 def reward_graders(session: Session, model: Model) -> list[dict[str, Any]]:
-    return configured_graders(session, model, contract_of(model))
+    configs = configured_graders(session, model, contract_of(model))
+    return [config for config in configs if config.get("name") != EXECUTION]
 
 
 def judge_of(configs: list[dict[str, Any]]) -> str | None:

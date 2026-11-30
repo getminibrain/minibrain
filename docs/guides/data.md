@@ -40,6 +40,9 @@ Open **Data** and click **Add** (the + button, or press N). Each source becomes 
 | Folder on the server | Every file of one format in a folder on the minibrain server, read in place | An admin allows the folder under Settings › Security › Folder sources |
 | Object storage | Parquet, CSV, TSV, JSON or JSON Lines objects under a bucket path or pattern (S3, MinIO, Ceph) | An S3 connection under Settings › Connections |
 | Database | A PostgreSQL or MySQL table, or one read-only query | A database connection under Settings › Connections |
+
+A database connection is also what a Text-to-SQL model queries ([Text-to-SQL](text-to-sql.md)); a connection a
+source or a model uses cannot be deleted.
 | Lakehouse table | An Iceberg table on S3, or a Delta Lake table in a server folder | An S3 connection, or an allowed folder |
 
 - An uploaded file opens **New dataset** with the file as its source. You can also drop files on **Uploads**. A file

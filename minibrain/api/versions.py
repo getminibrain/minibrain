@@ -18,7 +18,9 @@ from minibrain.api.schemas import (
     ModelDetail,
     PackedFileInfo,
     PromoteRequest,
+    QueryRunInfo,
     ScoreInfo,
+    SqlAnswer,
     TurnInfo,
     VersionAnswers,
     VersionCreate,
@@ -65,6 +67,7 @@ from minibrain.registry.prices import load_prices
 from minibrain.registry.service import ConflictError, get_model, get_version, latest_dataset_version
 from minibrain.serve.backend import ServingBackend
 from minibrain.settings import Settings
+from minibrain.sql.results import Outcome
 from minibrain.tasks.answers import Side, compared
 from minibrain.tasks.contracts import answer_of
 from minibrain.tasks.examples import Example, turns_of
@@ -207,8 +210,29 @@ def field_answers(side: Side) -> list[FieldAnswer]:
     ]
 
 
+def run_info(outcome: Outcome) -> QueryRunInfo:
+    return QueryRunInfo(
+        rows=outcome.rows,
+        columns=outcome.columns,
+        truncated=outcome.truncated,
+        error=outcome.error,
+        seconds=outcome.seconds,
+    )
+
+
+def sql_answer(side: Side) -> SqlAnswer | None:
+    found = side.sql
+    if found is None:
+        return None
+    return SqlAnswer(
+        matched=found.matched, expected=run_info(found.expected), answer=run_info(found.answer), note=found.note
+    )
+
+
 def side_info(side: Side) -> AnswerSide:
-    return AnswerSide(answer=side.answer, scores=side.scores, reason=side.reason, fields=field_answers(side))
+    return AnswerSide(
+        answer=side.answer, scores=side.scores, reason=side.reason, fields=field_answers(side), sql=sql_answer(side)
+    )
 
 
 def answer_side(side: Side | None) -> AnswerSide | None:

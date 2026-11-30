@@ -270,9 +270,9 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 - **General preset** · partial · product, ml
   A chat assistant in the organisation's language, formats and policies.
   UI: Models › Add model, Models › model › Evaluation › How it's scored, Evaluations › version, Playground · API: GET /api/presets, POST /api/models · Roadmap: Task types
-- **Text-to-SQL preset** · planned · ml
-  Answer questions with SQL on your own schema.
-  Roadmap: Task types
+- **Text-to-SQL preset** · shipped · product, ml
+  Answer questions with SQL on your own schema, scored by running it.
+  UI: Models › Add model › Output, Models › model › Evaluation › How it's scored, Evaluations › version · API: GET /api/presets, GET /api/sql-databases, POST /api/models, PUT /api/models/{name}/contract, PUT /api/models/{name}/database
 - **Custom preset** · shipped · ml
   Bring chat JSONL with your own contract and graders.
   UI: Models › model › Evaluation › How it's scored · API: PUT /api/models/{name}/graders
@@ -410,8 +410,11 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   Read held-out mistakes and compare answers with the base.
   UI: Evaluations › version
 - **Expected answer checks** · shipped · product, ml
-  Find expected answers that break the schema, empty fields or copied rewrites.
+  Find broken schemas, empty fields, copied rewrites or failing queries.
   UI: Models › model › Evaluation › What it's tested on · API: GET /api/models/{name}/answer-checks
+- **Query results** · shipped · product, ml
+  Read each question, expected and model query, row counts and errors.
+  UI: Evaluations › version › Queries · API: GET /api/models/{name}/versions/{number}/answers
 - **Rewrite results** · shipped · product, ml
   Read each original, expected and model rewrite side by side.
   UI: Evaluations › version › Rewrites · API: GET /api/models/{name}/versions/{number}/answers

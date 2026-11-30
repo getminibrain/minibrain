@@ -1408,6 +1408,59 @@
         }
       }
     },
+    "/api/models/{name}/database": {
+      "put": {
+        "tags": [
+          "Models"
+        ],
+        "summary": "Change the database a Text-to-SQL model queries",
+        "description": "Reads the database's tables and columns again, read-only, and shows them to the next version. Send the same database to read a changed schema.",
+        "operationId": "update_database_api_models__name__database_put",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SqlDatabaseChoice"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/models/{name}/label-proposal/dismissal": {
       "put": {
         "tags": [
@@ -7632,6 +7685,32 @@
         }
       }
     },
+    "/api/sql-databases": {
+      "get": {
+        "tags": [
+          "Models"
+        ],
+        "summary": "List the databases a Text-to-SQL model can query",
+        "description": "PostgreSQL and MySQL connections, and the demo databases this install ships.",
+        "operationId": "list_sql_databases_api_sql_databases_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SqlDatabaseOption"
+                  },
+                  "type": "array",
+                  "title": "Response List Sql Databases Api Sql Databases Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/settings/judge": {
       "get": {
         "tags": [
@@ -13122,6 +13201,17 @@
             "type": "array",
             "title": "Fields",
             "description": "Per field, for a JSON answer."
+          },
+          "sql": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SqlAnswer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Both queries' runs, for a Text-to-SQL answer."
           }
         },
         "type": "object",
@@ -18122,6 +18212,17 @@
             "title": "Breaking",
             "default": false
           },
+          "database": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SqlDatabaseChoice"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The database a Text-to-SQL model queries; needed when moving to Text-to-SQL."
+          },
           "preset": {
             "anyOf": [
               {
@@ -18131,6 +18232,7 @@
                   "classify",
                   "extract",
                   "rewrite",
+                  "sql",
                   "custom"
                 ]
               },
@@ -19487,6 +19589,16 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/LabelProposal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "database": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SqlDatabaseInfo"
               },
               {
                 "type": "null"
@@ -22091,6 +22203,14 @@
             },
             "type": "array",
             "title": "Metrics"
+          },
+          "presets": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Presets",
+            "description": "The presets it is offered for; empty for any."
           }
         },
         "type": "object",
@@ -26182,6 +26302,7 @@
               "classify",
               "extract",
               "rewrite",
+              "sql",
               "custom"
             ],
             "title": "Preset",
@@ -26277,6 +26398,17 @@
                 "type": "null"
               }
             ]
+          },
+          "database": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SqlDatabaseChoice"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The database a Text-to-SQL model queries, read-only: a connection or a demo."
           }
         },
         "type": "object",
@@ -26550,6 +26682,16 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/LabelProposal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "database": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SqlDatabaseInfo"
               },
               {
                 "type": "null"
@@ -28123,6 +28265,7 @@
               "classify",
               "extract",
               "rewrite",
+              "sql",
               "custom"
             ],
             "title": "Preset",
@@ -29518,6 +29661,7 @@
               "classify",
               "extract",
               "rewrite",
+              "sql",
               "custom"
             ],
             "title": "Key"
@@ -30187,6 +30331,47 @@
           "rows"
         ],
         "title": "QueryResponse"
+      },
+      "QueryRunInfo": {
+        "properties": {
+          "rows": {
+            "type": "integer",
+            "title": "Rows"
+          },
+          "columns": {
+            "type": "integer",
+            "title": "Columns"
+          },
+          "truncated": {
+            "type": "boolean",
+            "title": "Truncated",
+            "description": "More rows than the row limit; only the first ones were read."
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "seconds": {
+            "type": "number",
+            "title": "Seconds"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rows",
+          "columns",
+          "truncated",
+          "error",
+          "seconds"
+        ],
+        "title": "QueryRunInfo"
       },
       "QueryShapeInfo": {
         "properties": {
@@ -34227,6 +34412,192 @@
           "scores"
         ],
         "title": "SplitScore"
+      },
+      "SqlAnswer": {
+        "properties": {
+          "matched": {
+            "type": "boolean",
+            "title": "Matched"
+          },
+          "expected": {
+            "$ref": "#/components/schemas/QueryRunInfo"
+          },
+          "answer": {
+            "$ref": "#/components/schemas/QueryRunInfo"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note",
+            "description": "Why the rows could not be matched, when it is not the answer's error."
+          }
+        },
+        "type": "object",
+        "required": [
+          "matched",
+          "expected",
+          "answer",
+          "note"
+        ],
+        "title": "SqlAnswer"
+      },
+      "SqlDatabaseChoice": {
+        "properties": {
+          "connection_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Connection Id",
+            "description": "A PostgreSQL or MySQL connection's id."
+          },
+          "demo": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Demo",
+            "description": "A demo database's key, such as shop."
+          }
+        },
+        "type": "object",
+        "title": "SqlDatabaseChoice"
+      },
+      "SqlDatabaseInfo": {
+        "properties": {
+          "connection_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Connection Id"
+          },
+          "demo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Demo"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "dialect": {
+            "type": "string",
+            "title": "Dialect"
+          },
+          "schema_text": {
+            "type": "string",
+            "title": "Schema Text",
+            "description": "The tables and columns shown to the model, trimmed for large schemas."
+          },
+          "tables": {
+            "type": "integer",
+            "title": "Tables",
+            "description": "Tables and views found."
+          },
+          "shown": {
+            "type": "integer",
+            "title": "Shown",
+            "description": "Tables shown with their columns; the rest are listed by name."
+          },
+          "read_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Read At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "connection_id",
+          "demo",
+          "name",
+          "dialect",
+          "schema_text",
+          "tables",
+          "shown",
+          "read_at"
+        ],
+        "title": "SqlDatabaseInfo"
+      },
+      "SqlDatabaseOption": {
+        "properties": {
+          "connection_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Connection Id"
+          },
+          "demo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Demo"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "dialect": {
+            "type": "string",
+            "title": "Dialect",
+            "description": "PostgreSQL, MySQL or SQLite."
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          }
+        },
+        "type": "object",
+        "required": [
+          "connection_id",
+          "demo",
+          "name",
+          "dialect",
+          "description"
+        ],
+        "title": "SqlDatabaseOption"
       },
       "StartOption": {
         "properties": {

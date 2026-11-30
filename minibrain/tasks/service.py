@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from minibrain.artifacts import ArtifactStore
 from minibrain.data.splits import DatasetVersionError, read_split
 from minibrain.models.deployments import live_version
-from minibrain.presets import Preset, preset, render
+from minibrain.presets import Preset, own_instructions, preset
 from minibrain.registry.files import dataset_version_location
 from minibrain.registry.models import (
     TRAINED_KINDS,
@@ -19,6 +19,7 @@ from minibrain.registry.models import (
     VersionStatus,
 )
 from minibrain.registry.service import ConflictError
+from minibrain.sql.runs import version_runs
 from minibrain.tasks.contracts import (
     FREE_TEXT,
     MAX_LABELS,
@@ -30,7 +31,16 @@ from minibrain.tasks.contracts import (
     with_labels,
 )
 from minibrain.tasks.examples import Example, as_record
-from minibrain.tasks.graders import Grader, GraderError, build, check_configs, grade, main_metric, metric_values
+from minibrain.tasks.graders import (
+    EXECUTION,
+    Grader,
+    GraderError,
+    build,
+    check_configs,
+    grade,
+    main_metric,
+    metric_values,
+)
 from minibrain.tasks.judge import judge_of
 from minibrain.tasks.judges import JUDGE, judge_choice, pinned_judge
 from minibrain.tasks.promotion import Decision, Live, Rule, decide
@@ -142,10 +152,17 @@ def checked_graders(configs: Sequence[dict[str, Any]], contract: Contract) -> li
     return [dict(config) for config in configs]
 
 
+def pinned_database(config: dict[str, Any], model: Model) -> dict[str, Any]:
+    if config.get("name") != EXECUTION or not model.database:
+        return config
+    ref = {key: model.database[key] for key in ("connection", "demo") if model.database.get(key) is not None}
+    return config | {"database": ref}
+
+
 def configured_graders(session: Session, model: Model, contract: Contract) -> list[dict[str, Any]]:
     choice = judge_choice(session, model)
     configs = model.graders or preset_of(model).default_graders(contract, judged=choice.configured)
-    return [pinned_judge(session, config, choice) for config in configs]
+    return [pinned_database(pinned_judge(session, config, choice), model) for config in configs]
 
 
 def told(config: dict[str, Any], instructions: str) -> dict[str, Any]:
@@ -163,14 +180,23 @@ def shown_graders(session: Session, model: Model) -> list[dict[str, Any]]:
         return [dict(config) for config in model.graders]
 
 
+def database_of(model: Model) -> dict[str, Any] | None:
+    return model.database if preset_of(model).database else None
+
+
+def default_instructions(model: Model, contract: Contract) -> str:
+    return preset_of(model).instructions(contract, database=database_of(model))
+
+
 def instructions_for(model: Model, contract: Contract, kind: VersionKind) -> str:
     chosen = preset_of(model)
     trained = kind in TRAINED_KINDS
+    database = database_of(model)
     if trained and chosen.trained_prompts != chosen.prompts:
-        return chosen.instructions(contract, trained=True)
+        return chosen.instructions(contract, trained=True, database=database)
     if model.instructions:
-        return render(model.instructions, contract)
-    return chosen.instructions(contract, trained=trained)
+        return own_instructions(model.instructions, contract, database)
+    return chosen.instructions(contract, trained=trained, database=database)
 
 
 def shots_of(session: Session, store: ArtifactStore, dataset_version: DatasetVersion | None) -> list[dict[str, Any]]:
@@ -245,9 +271,19 @@ def judge_scores(session: Session, keys: Sequence[str]) -> dict[str, float]:
     return {row.key: row.score for row in found}
 
 
-def graders_of(version: Version, found: Mapping[str, float] | None = None) -> list[Grader]:
+def graders_of(
+    version: Version, found: Mapping[str, float] | None = None, runs: Mapping[str, Mapping[str, Any]] | None = None
+) -> list[Grader]:
     contract = version_contract(version)
-    return [build(config, contract, found) for config in version.graders]
+    return [build(config, contract, found, runs) for config in version.graders]
+
+
+def needs_runs(version: Version) -> bool:
+    return any(config.get("name") == EXECUTION for config in version.graders)
+
+
+def runs_of(session: Session, version: Version) -> dict[str, dict[str, Any]]:
+    return version_runs(session, version.id) if needs_runs(version) else {}
 
 
 def split_examples(session: Session, store: ArtifactStore, version: Version) -> dict[str, list[Example]]:
@@ -273,6 +309,6 @@ def graded(
 ) -> dict[str, Any]:
     examples = split_examples(session, store, version)
     found = judge_scores(session, judge_keys(version, examples, answers))
-    graders = graders_of(version, found)
+    graders = graders_of(version, found, runs_of(session, version))
     contract = version_contract(version)
     return {name: grade(graders, contract, rows, list(answers.get(name, []))) for name, rows in examples.items()}

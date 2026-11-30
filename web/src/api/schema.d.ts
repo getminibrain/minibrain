@@ -516,6 +516,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/models/{name}/database": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change the database a Text-to-SQL model queries
+         * @description Reads the database's tables and columns again, read-only, and shows them to the next version. Send the same database to read a changed schema.
+         */
+        put: operations["update_database_api_models__name__database_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/models/{name}/label-proposal/dismissal": {
         parameters: {
             query?: never;
@@ -2440,6 +2460,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sql-databases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the databases a Text-to-SQL model can query
+         * @description PostgreSQL and MySQL connections, and the demo databases this install ships.
+         */
+        get: operations["list_sql_databases_api_sql_databases_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/settings/judge": {
         parameters: {
             query?: never;
@@ -3851,6 +3891,8 @@ export interface components {
              * @description Per field, for a JSON answer.
              */
             fields?: components["schemas"]["FieldAnswer"][];
+            /** @description Both queries' runs, for a Text-to-SQL answer. */
+            sql?: components["schemas"]["SqlAnswer"] | null;
         };
         /** AreaCheck */
         AreaCheck: {
@@ -5479,11 +5521,13 @@ export interface components {
              * @default false
              */
             breaking?: boolean;
+            /** @description The database a Text-to-SQL model queries; needed when moving to Text-to-SQL. */
+            database?: components["schemas"]["SqlDatabaseChoice"] | null;
             /**
              * Preset
              * @description The preset to move to; it must fit the contract. Left out, the same kind of answer keeps the model's preset and a new kind moves it to that kind's preset.
              */
-            preset?: ("general" | "classify" | "extract" | "rewrite" | "custom") | null;
+            preset?: ("general" | "classify" | "extract" | "rewrite" | "sql" | "custom") | null;
         };
         /** CountedMetrics */
         CountedMetrics: {
@@ -5904,6 +5948,7 @@ export interface components {
              */
             went_live?: boolean;
             label_proposal?: components["schemas"]["LabelProposal"] | null;
+            database?: components["schemas"]["SqlDatabaseInfo"] | null;
             /** Base Name */
             base_name: string;
             /** Download Bytes */
@@ -6817,6 +6862,11 @@ export interface components {
             contracts: string[];
             /** Metrics */
             metrics: string[];
+            /**
+             * Presets
+             * @description The presets it is offered for; empty for any.
+             */
+            presets?: string[];
         };
         /** GradersUpdate */
         GradersUpdate: {
@@ -8177,7 +8227,7 @@ export interface components {
              * @default general
              * @enum {string}
              */
-            preset?: "general" | "classify" | "extract" | "rewrite" | "custom";
+            preset?: "general" | "classify" | "extract" | "rewrite" | "sql" | "custom";
             /** Labels */
             labels?: string[];
             contract?: components["schemas"]["ContractInfo"] | null;
@@ -8192,6 +8242,8 @@ export interface components {
             /** Api Name */
             api_name?: string | null;
             sample?: components["schemas"]["SampleRequest"] | null;
+            /** @description The database a Text-to-SQL model queries, read-only: a connection or a demo. */
+            database?: components["schemas"]["SqlDatabaseChoice"] | null;
         };
         /** ModelDatasetRef */
         ModelDatasetRef: {
@@ -8279,6 +8331,7 @@ export interface components {
              */
             went_live?: boolean;
             label_proposal?: components["schemas"]["LabelProposal"] | null;
+            database?: components["schemas"]["SqlDatabaseInfo"] | null;
         };
         /** ModelDuplicate */
         ModelDuplicate: {
@@ -8794,7 +8847,7 @@ export interface components {
              * @description The preset that gives this output.
              * @enum {string}
              */
-            preset: "general" | "classify" | "extract" | "rewrite" | "custom";
+            preset: "general" | "classify" | "extract" | "rewrite" | "sql" | "custom";
         };
         /** OverLimitInfo */
         OverLimitInfo: {
@@ -9311,7 +9364,7 @@ export interface components {
              * Key
              * @enum {string}
              */
-            key: "general" | "classify" | "extract" | "rewrite" | "custom";
+            key: "general" | "classify" | "extract" | "rewrite" | "sql" | "custom";
             /** Label */
             label: string;
             /** Noun */
@@ -9555,6 +9608,22 @@ export interface components {
             types: string[];
             /** Rows */
             rows: (string | null)[][];
+        };
+        /** QueryRunInfo */
+        QueryRunInfo: {
+            /** Rows */
+            rows: number;
+            /** Columns */
+            columns: number;
+            /**
+             * Truncated
+             * @description More rows than the row limit; only the first ones were read.
+             */
+            truncated: boolean;
+            /** Error */
+            error: string | null;
+            /** Seconds */
+            seconds: number;
         };
         /** QueryShapeInfo */
         QueryShapeInfo: {
@@ -10959,6 +11028,75 @@ export interface components {
              * @default 0
              */
             judge_pending?: number;
+        };
+        /** SqlAnswer */
+        SqlAnswer: {
+            /** Matched */
+            matched: boolean;
+            expected: components["schemas"]["QueryRunInfo"];
+            answer: components["schemas"]["QueryRunInfo"];
+            /**
+             * Note
+             * @description Why the rows could not be matched, when it is not the answer's error.
+             */
+            note: string | null;
+        };
+        /** SqlDatabaseChoice */
+        SqlDatabaseChoice: {
+            /**
+             * Connection Id
+             * @description A PostgreSQL or MySQL connection's id.
+             */
+            connection_id?: number | null;
+            /**
+             * Demo
+             * @description A demo database's key, such as shop.
+             */
+            demo?: string | null;
+        };
+        /** SqlDatabaseInfo */
+        SqlDatabaseInfo: {
+            /** Connection Id */
+            connection_id: number | null;
+            /** Demo */
+            demo: string | null;
+            /** Name */
+            name: string;
+            /** Dialect */
+            dialect: string;
+            /**
+             * Schema Text
+             * @description The tables and columns shown to the model, trimmed for large schemas.
+             */
+            schema_text: string;
+            /**
+             * Tables
+             * @description Tables and views found.
+             */
+            tables: number;
+            /**
+             * Shown
+             * @description Tables shown with their columns; the rest are listed by name.
+             */
+            shown: number;
+            /** Read At */
+            read_at: string | null;
+        };
+        /** SqlDatabaseOption */
+        SqlDatabaseOption: {
+            /** Connection Id */
+            connection_id: number | null;
+            /** Demo */
+            demo: string | null;
+            /** Name */
+            name: string;
+            /**
+             * Dialect
+             * @description PostgreSQL, MySQL or SQLite.
+             */
+            dialect: string;
+            /** Description */
+            description: string;
         };
         /** StartOption */
         StartOption: {
@@ -13275,6 +13413,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ContractUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_database_api_models__name__database_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SqlDatabaseChoice"];
             };
         };
         responses: {
@@ -17459,6 +17632,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PresetsResponse"];
+                };
+            };
+        };
+    };
+    list_sql_databases_api_sql_databases_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SqlDatabaseOption"][];
                 };
             };
         };

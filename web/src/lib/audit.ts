@@ -49,6 +49,7 @@ const ACTIONS: Record<string, string> = {
     "model.graders": "Graders changed",
     "model.instructions": "Instructions changed",
     "model.judge": "Judge changed",
+    "model.database": "Database changed",
     "model.labels_dismiss": "Label suggestions dismissed",
     "model.name_release": "API name released",
     "model.promotion": "Deploy rule changed",

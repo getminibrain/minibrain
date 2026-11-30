@@ -68,7 +68,7 @@ from minibrain.settings import Settings
 
 INPUT_NAMES = ("input", "text", "message", "question", "query", "prompt", "utterance", "body", "content", "draft")
 LABEL_NAMES = ("label", "category", "intent", "class", "target", "topic", "tag")
-ANSWER_NAMES = ("answer", "response", "output", "completion", "reply", "expected", "fields")
+ANSWER_NAMES = ("answer", "response", "output", "completion", "reply", "expected", "fields", "sql")
 FOLDER = "folder"
 UPLOAD = "upload"
 BLANK_BYTES = b" \t\r\n\xef\xbb\xbf"

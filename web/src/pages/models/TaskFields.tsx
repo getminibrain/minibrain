@@ -62,7 +62,7 @@ export type AnswerKind = "text" | "labels" | "json";
 
 export type PresetKey = PresetInfo["key"];
 
-export type AnswerChoice = "labels" | "extract" | "rewrite" | "text" | "json";
+export type AnswerChoice = "labels" | "extract" | "rewrite" | "sql" | "text" | "json";
 
 export type AnswerOption = {
     value: AnswerChoice;
@@ -106,6 +106,17 @@ export const ANSWER_CHOICES: AnswerOption[] = [
         description:
             "The input's facts in your house style, scored against your rewrites. A rewriter.",
         noun: "a rewriter",
+    },
+    {
+        value: "sql",
+        kind: "text",
+        preset: "sql",
+        label: "A SQL query on your database",
+        short: "SQL query",
+        meta: "Text-to-SQL",
+        description:
+            "One read-only query that answers the question, scored by running it on your database. A query writer.",
+        noun: "a query writer",
     },
     {
         value: "text",

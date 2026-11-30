@@ -13,7 +13,7 @@ import {
     cn,
 } from "obp-ui";
 import type { ReactNode } from "react";
-import type { ExampleAnswer } from "~/api/client";
+import type { ExampleAnswer, QueryRunInfo, SqlAnswer } from "~/api/client";
 import { percent } from "~/lib/format";
 import { metricName } from "~/lib/metrics";
 
@@ -47,6 +47,26 @@ function Text({ text, tone }: { text: string; tone?: string }) {
     );
 }
 
+function rowsOf(run: QueryRunInfo): string {
+    if (run.error) {
+        return "did not run";
+    }
+    const rows = `${run.rows.toLocaleString()}${run.truncated ? "+" : ""}`;
+    return `${rows} ${run.rows === 1 && !run.truncated ? "row" : "rows"}`;
+}
+
+function SqlRuns({ sql }: { sql: SqlAnswer }) {
+    return (
+        <>
+            <p className="text-sm text-muted-foreground tabular-nums">
+                {`${sql.matched ? "Rows match" : "Rows differ"}: expected ${rowsOf(sql.expected)}, this query ${rowsOf(sql.answer)}`}
+            </p>
+            {sql.answer.error && <p className="text-sm text-destructive">{sql.answer.error}</p>}
+            {sql.note && <p className="text-sm text-muted-foreground">{sql.note}</p>}
+        </>
+    );
+}
+
 function SideBlock({
     label,
     side,
@@ -69,6 +89,7 @@ function SideBlock({
                 ))}
             </p>
             {side.reason && <p className="text-muted-foreground">{side.reason}</p>}
+            {side.sql && <SqlRuns sql={side.sql} />}
         </Block>
     );
 }

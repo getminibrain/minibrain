@@ -18,6 +18,7 @@ const KIND_NAMES: Record<string, string> = {
     catalog_sync: "Catalogue sync",
     export: "Export",
     reference: "Reference score",
+    sql: "Run SQL",
 };
 
 const KIND_NOUNS: Record<string, string> = {
@@ -31,6 +32,7 @@ const KIND_NOUNS: Record<string, string> = {
     catalog_sync: "Catalogue sync",
     export: "Export",
     reference: "Reference scoring",
+    sql: "SQL run",
 };
 
 const KIND_GROUPS: Record<string, string> = {
@@ -44,6 +46,7 @@ const KIND_GROUPS: Record<string, string> = {
     catalog_sync: "Catalogue sync",
     export: "Exports",
     reference: "Reference scores",
+    sql: "SQL runs",
 };
 
 const KIND_VERBS: Record<string, string> = {
@@ -57,11 +60,12 @@ const KIND_VERBS: Record<string, string> = {
     catalog_sync: "Syncs",
     export: "Exports",
     reference: "Scores a reference model",
+    sql: "Runs SQL queries read-only",
 };
 
 export const JOB_KINDS = Object.keys(KIND_NAMES);
 
-export const MODEL_JOB_KINDS = ["train", "eval", "judge"];
+export const MODEL_JOB_KINDS = ["train", "eval", "judge", "sql"];
 
 export const TRAIN_KIND = "train";
 

@@ -23,7 +23,7 @@ from minibrain.registry.models import (
     VersionStatus,
 )
 
-BUILDS = (JobKind.TRAIN, JobKind.EVAL, JobKind.JUDGE)
+BUILDS = (JobKind.TRAIN, JobKind.EVAL, JobKind.JUDGE, JobKind.SQL)
 ENDED_BADLY = (JobStatus.FAILED, JobStatus.CANCELLED)
 REFERENCES = (
     JobAttempt.log_artifact_id,

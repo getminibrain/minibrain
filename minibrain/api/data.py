@@ -145,6 +145,7 @@ from minibrain.registry.files import dataset_version_location
 from minibrain.registry.models import AuditEvent, Dataset, DatasetVersion, Source, now
 from minibrain.registry.service import ConflictError, NotFoundError
 from minibrain.settings import Settings
+from minibrain.sql.statements import SQL_BASIS, sql_answers
 from minibrain.tags import merged_tags, user_tags
 from minibrain.tasks.contracts import FREE_TEXT, MAX_LABELS, suggested_contract
 from minibrain.tasks.examples import turns_of
@@ -834,6 +835,8 @@ def dataset_output(slug: str, session: SessionDep, settings: SettingsDep, store:
     rows = dataset_rows(settings, store, dataset)
     found = suggested_contract(latest.labels if latest else [], [expected for _, _, expected in rows if expected])
     pairs = [(text, expected) for _, text, expected in rows if text and expected]
+    if found.contract == FREE_TEXT and sql_answers([expected for _, expected in pairs]):
+        return OutputSuggestion(contract=contract_info(FREE_TEXT), basis=SQL_BASIS, preset="sql")
     if found.contract == FREE_TEXT and rewrites_inputs(pairs):
         return OutputSuggestion(contract=contract_info(FREE_TEXT), basis=REWRITE_BASIS, preset="rewrite")
     return OutputSuggestion(contract=contract_info(found.contract), basis=found.basis, preset=found.preset)

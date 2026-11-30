@@ -1,0 +1,233 @@
+{"question": "Who are our customers in Saltmere?", "sql": "SELECT name FROM customers WHERE town = 'Saltmere' ORDER BY name"}
+{"question": "Orders placed in May 2025?", "sql": "SELECT COUNT(*) FROM orders WHERE strftime('%Y-%m', ordered_on) = '2025-05'"}
+{"question": "Units sold of the watering can 10 L?", "sql": "SELECT SUM(l.quantity) FROM order_lines l JOIN products p ON p.id = l.product_id WHERE p.name = 'Watering can 10 L'"}
+{"question": "What was the revenue in February 2025?", "sql": "SELECT SUM(l.quantity * l.unit_price) FROM order_lines l JOIN orders o ON o.id = l.order_id WHERE strftime('%Y-%m', o.ordered_on) = '2025-02'"}
+{"question": "Which products are in watering?", "sql": "SELECT name FROM products WHERE category = 'Watering' ORDER BY name"}
+{"question": "Which town does Bram Gilchrist live in?", "sql": "SELECT town FROM customers WHERE name = 'Bram Gilchrist'"}
+{"question": "How many orders have been returned?", "sql": "SELECT COUNT(*) FROM orders WHERE status = 'returned'"}
+{"question": "Orders placed in June 2025?", "sql": "SELECT COUNT(*) FROM orders WHERE strftime('%Y-%m', ordered_on) = '2025-06'"}
+{"question": "Who are our customers in Marrowby?", "sql": "SELECT name FROM customers WHERE town = 'Marrowby' ORDER BY name"}
+{"question": "Orders placed in March 2026?", "sql": "SELECT COUNT(*) FROM orders WHERE strftime('%Y-%m', ordered_on) = '2026-03'"}
+{"question": "What was the revenue in March 2025?", "sql": "SELECT SUM(l.quantity * l.unit_price) FROM order_lines l JOIN orders o ON o.id = l.order_id WHERE strftime('%Y-%m', o.ordered_on) = '2025-03'"}
+{"question": "How many customers live in Hasselt Vale?", "sql": "SELECT COUNT(*) FROM customers WHERE town = 'Hasselt Vale'"}
+{"question": "What was the revenue in April 2025?", "sql": "SELECT SUM(l.quantity * l.unit_price) FROM order_lines l JOIN orders o ON o.id = l.order_id WHERE strftime('%Y-%m', o.ordered_on) = '2025-04'"}
+{"question": "How many units of the sweet pea seeds have we sold?", "sql": "SELECT SUM(l.quantity) FROM order_lines l JOIN products p ON p.id = l.product_id WHERE p.name = 'Sweet pea seeds'"}
+{"question": "Which customers in Germany joined in 2025?", "sql": "SELECT name FROM customers WHERE country = 'Germany' AND strftime('%Y', joined) = '2025' ORDER BY name"}
+{"question": "Which town has the most customers?", "sql": "SELECT town FROM customers GROUP BY town ORDER BY COUNT(*) DESC, town LIMIT 1"}
+{"question": "Price of the drip irrigation kit?", "sql": "SELECT price FROM products WHERE name = 'Drip irrigation kit'"}
+{"question": "How many orders has Bram Corran placed?", "sql": "SELECT COUNT(*) FROM orders o JOIN customers c ON c.id = o.customer_id WHERE c.name = 'Bram Corran'"}
+{"question": "How many units of the brass hose nozzle have we sold?", "sql": "SELECT SUM(l.quantity) FROM order_lines l JOIN products p ON p.id = l.product_id WHERE p.name = 'Brass hose nozzle'"}
+{"question": "Units sold of the wildflower bombs?", "sql": "SELECT SUM(l.quantity) FROM order_lines l JOIN products p ON p.id = l.product_id WHERE p.name = 'Wildflower bombs'"}
+{"question": "Which customers in Netherlands joined in 2025?", "sql": "SELECT name FROM customers WHERE country = 'Netherlands' AND strftime('%Y', joined) = '2025' ORDER BY name"}
+{"question": "Number of orders from Dov Brightwell?", "sql": "SELECT COUNT(*) FROM orders o JOIN customers c ON c.id = o.customer_id WHERE c.name = 'Dov Brightwell'"}
+{"question": "What is the average number of lines per order?", "sql": "SELECT AVG(lines) FROM (SELECT COUNT(*) AS lines FROM order_lines GROUP BY order_id)"}
+{"question": "Which town does Lars Hollins live in?", "sql": "SELECT town FROM customers WHERE name = 'Lars Hollins'"}
+{"question": "List Ada Gilchrist's orders with their dates, newest first.", "sql": "SELECT o.id, o.ordered_on FROM orders o JOIN customers c ON c.id = o.customer_id WHERE c.name = 'Ada Gilchrist' ORDER BY o.ordered_on DESC, o.id DESC"}
+{"question": "Which town does Ada Gilchrist live in?", "sql": "SELECT town FROM customers WHERE name = 'Ada Gilchrist'"}
+{"question": "How much has Isla Dunmore spent in total?", "sql": "SELECT SUM(l.quantity * l.unit_price) FROM order_lines l JOIN orders o ON o.id = l.order_id JOIN customers c ON c.id = o.customer_id WHERE c.name = 'Isla Dunmore'"}
+{"question": "What is the revenue from tools?", "sql": "SELECT SUM(l.quantity * l.unit_price) FROM order_lines l JOIN products p ON p.id = l.product_id WHERE p.category = 'Tools'"}
+{"question": "How many orders came from customers in United Kingdom?", "sql": "SELECT COUNT(*) FROM orders o JOIN customers c ON c.id = o.customer_id WHERE c.country = 'United Kingdom'"}
+{"question": "Customers in Brindle Bay?", "sql": "SELECT COUNT(*) FROM customers WHERE town = 'Brindle Bay'"}
+{"question": "Units sold of the rain barrel 200 L?", "sql": "SELECT SUM(l.quantity) FROM order_lines l JOIN products p ON p.id = l.product_id WHERE p.name = 'Rain barrel 200 L'"}
+{"question": "Total spend of Greta Elsted", "sql": "SELECT SUM(l.quantity * l.unit_price) FROM order_lines l JOIN orders o ON o.id = l.order_id JOIN customers c ON c.id = o.customer_id WHERE c.name = 'Greta Elsted'"}
+{"question": "Price of the folding bistro set?", "sql": "SELECT price FROM products WHERE name = 'Folding bistro set'"}
+{"question": "How many units of the heirloom tomato seeds have we sold?", "sql": "SELECT SUM(l.quantity) FROM order_lines l JOIN products p ON p.id = l.product_id WHERE p.name = 'Heirloom tomato seeds'"}
+{"question": "How many orders came in during April 2026?", "sql": "SELECT COUNT(*) FROM orders WHERE strftime('%Y-%m', ordered_on) = '2026-04'"}
+{"question": "How many units of the bee meadow seed mix have we sold?", "sql": "SELECT SUM(l.quantity) FROM order_lines l JOIN products p ON p.id = l.product_id WHERE p.name = 'Bee meadow seed mix'"}
+{"question": "When was the first order placed?", "sql": "SELECT MIN(ordered_on) FROM orders"}
+{"question": "How much has Cleo Hollins spent in total?", "sql": "SELECT SUM(l.quantity * l.unit_price) FROM order_lines l JOIN orders o ON o.id = l.order_id JOIN customers c ON c.id = o.customer_id WHERE c.name = 'Cleo Hollins'"}
+{"question": "Price of the bypass pruners?", "sql": "SELECT price FROM products WHERE name = 'Bypass pruners'"}
+{"question": "Which town does Cleo Hollins live in?", "sql": "SELECT town FROM customers WHERE name = 'Cleo Hollins'"}
+{"question": "Units sold of the potting bench?", "sql": "SELECT SUM(l.quantity) FROM order_lines l JOIN products p ON p.id = l.product_id WHERE p.name = 'Potting bench'"}
+{"question": "How much has Kaia Corran spent in total?", "sql": "SELECT SUM(l.quantity * l.unit_price) FROM order_lines l JOIN orders o ON o.id = l.order_id JOIN customers c ON c.id = o.customer_id WHERE c.name = 'Kaia Corran'"}
+{"question": "How many orders has Lars Brightwell placed?", "sql": "SELECT COUNT(*) FROM orders o JOIN customers c ON c.id = o.customer_id WHERE c.name = 'Lars Brightwell'"}
+{"question": "How much has Bram Farrow spent in total?", "sql": "SELECT SUM(l.quantity * l.unit_price) FROM order_lines l JOIN orders o ON o.id = l.order_id JOIN customers c ON c.id = o.customer_id WHERE c.name = 'Bram Farrow'"}
+{"question": "What is the most expensive product?", "sql": "SELECT name FROM products ORDER BY price DESC LIMIT 1"}
+{"question": "Who are our customers in Hasselt Vale?", "sql": "SELECT name FROM customers WHERE town = 'Hasselt Vale' ORDER BY name"}
+{"question": "What is the revenue from pots?", "sql": "SELECT SUM(l.quantity * l.unit_price) FROM order_lines l JOIN products p ON p.id = l.product_id WHERE p.category = 'Pots'"}
+{"question": "What was the revenue in March 2026?", "sql": "SELECT SUM(l.quantity * l.unit_price) FROM order_lines l JOIN orders o ON o.id = l.order_id WHERE strftime('%Y-%m', o.ordered_on) = '2026-03'"}
+{"question": "List Nils Gilchrist's orders with their dates, newest first.", "sql": "SELECT o.id, o.ordered_on FROM orders o JOIN customers c ON c.id = o.customer_id WHERE c.name = 'Nils Gilchrist' ORDER BY o.ordered_on DESC, o.id DESC"}
+{"question": "Which town does Kaia Corran live in?", "sql": "SELECT town FROM customers WHERE name = 'Kaia Corran'"}
+{"question": "How much has Mira Gilchrist spent in total?", "sql": "SELECT SUM(l.quantity * l.unit_price) FROM order_lines l JOIN orders o ON o.id = l.order_id JOIN customers c ON c.id = o.customer_id WHERE c.name = 'Mira Gilchrist'"}
+{"question": "How many units of the bypass pruners have we sold?", "sql": "SELECT SUM(l.quantity) FROM order_lines l JOIN products p ON p.id = l.product_id WHERE p.name = 'Bypass pruners'"}
+{"question": "List Isla Dunmore's orders with their dates, newest first.", "sql": "SELECT o.id, o.ordered_on FROM orders o JOIN customers c ON c.id = o.customer_id WHERE c.name = 'Isla Dunmore' ORDER BY o.ordered_on DESC, o.id DESC"}
+{"question": "Which customers in United Kingdom joined in 2025?", "sql": "SELECT name FROM customers WHERE country = 'United Kingdom' AND strftime('%Y', joined) = '2025' ORDER BY name"}
+{"question": "What was the revenue in July 2025?", "sql": "SELECT SUM(l.quantity * l.unit_price) FROM order_lines l JOIN orders o ON o.id = l.order_id WHERE strftime('%Y-%m', o.ordered_on) = '2025-07'"}
+{"question": "List the furniture products.", "sql": "SELECT name FROM products WHERE category = 'Furniture' ORDER BY name"}
+{"question": "Which town does Cleo Elsted live in?", "sql": "SELECT town FROM customers WHERE name = 'Cleo Elsted'"}
+{"question": "What was the revenue in November 2025?", "sql": "SELECT SUM(l.quantity * l.unit_price) FROM order_lines l JOIN orders o ON o.id = l.order_id WHERE strftime('%Y-%m', o.ordered_on) = '2025-11'"}
+{"question": "Price of the garden fork?", "sql": "SELECT price FROM products WHERE name = 'Garden fork'"}
+{"question": "Units sold of the terracotta pot 20 cm?", "sql": "SELECT SUM(l.quantity) FROM order_lines l JOIN products p ON p.id = l.product_id WHERE p.name = 'Terracotta pot 20 cm'"}
+{"question": "Total spend of Cleo Elsted", "sql": "SELECT SUM(l.quantity * l.unit_price) FROM order_lines l JOIN orders o ON o.id = l.order_id JOIN customers c ON c.id = o.customer_id WHERE c.name = 'Cleo Elsted'"}
+{"question": "How many customers live in Thornwick?", "sql": "SELECT COUNT(*) FROM customers WHERE town = 'Thornwick'"}
+{"question": "List Cleo Hollins's orders with their dates, newest first.", "sql": "SELECT o.id, o.ordered_on FROM orders o JOIN customers c ON c.id = o.customer_id WHERE c.name = 'Cleo Hollins' ORDER BY o.ordered_on DESC, o.id DESC"}
+{"question": "Who are our customers in Brindle Bay?", "sql": "SELECT name FROM customers WHERE town = 'Brindle Bay' ORDER BY name"}
+{"question": "Price of the wildflower bombs?", "sql": "SELECT price FROM products WHERE name = 'Wildflower bombs'"}
+{"question": "Total spend of Bram Gilchrist", "sql": "SELECT SUM(l.quantity * l.unit_price) FROM order_lines l JOIN orders o ON o.id = l.order_id JOIN customers c ON c.id = o.customer_id WHERE c.name = 'Bram Gilchrist'"}
+{"question": "List Bram Ivers's orders with their dates, newest first.", "sql": "SELECT o.id, o.ordered_on FROM orders o JOIN customers c ON c.id = o.customer_id WHERE c.name = 'Bram Ivers' ORDER BY o.ordered_on DESC, o.id DESC"}
+{"question": "List Cleo Jessop's orders with their dates, newest first.", "sql": "SELECT o.id, o.ordered_on FROM orders o JOIN customers c ON c.id = o.customer_id WHERE c.name = 'Cleo Jessop' ORDER BY o.ordered_on DESC, o.id DESC"}
+{"question": "What is the average product price?", "sql": "SELECT AVG(price) FROM products"}
+{"question": "What is the cheapest product in pots?", "sql": "SELECT name, price FROM products WHERE category = 'Pots' ORDER BY price, name LIMIT 1"}
+{"question": "Units sold of the drip irrigation kit?", "sql": "SELECT SUM(l.quantity) FROM order_lines l JOIN products p ON p.id = l.product_id WHERE p.name = 'Drip irrigation kit'"}
+{"question": "Number of orders from Lars Hollins?", "sql": "SELECT COUNT(*) FROM orders o JOIN customers c ON c.id = o.customer_id WHERE c.name = 'Lars Hollins'"}
+{"question": "How many orders came in during July 2025?", "sql": "SELECT COUNT(*) FROM orders WHERE strftime('%Y-%m', ordered_on) = '2025-07'"}
+{"question": "How many orders has Cleo Jessop placed?", "sql": "SELECT COUNT(*) FROM orders o JOIN customers c ON c.id = o.customer_id WHERE c.name = 'Cleo Jessop'"}
+{"question": "Number of orders from Bram Ivers?", "sql": "SELECT COUNT(*) FROM orders o JOIN customers c ON c.id = o.customer_id WHERE c.name = 'Bram Ivers'"}
+{"question": "Number of orders from Ada Hollins?", "sql": "SELECT COUNT(*) FROM orders o JOIN customers c ON c.id = o.customer_id WHERE c.name = 'Ada Hollins'"}
+{"question": "Customers in Oakhollow?", "sql": "SELECT COUNT(*) FROM customers WHERE town = 'Oakhollow'"}
+{"question": "Count the orders per status.", "sql": "SELECT status, COUNT(*) FROM orders GROUP BY status"}
+{"question": "Orders placed in January 2026?", "sql": "SELECT COUNT(*) FROM orders WHERE strftime('%Y-%m', ordered_on) = '2026-01'"}
+{"question": "How many units of the herb starter kit have we sold?", "sql": "SELECT SUM(l.quantity) FROM order_lines l JOIN products p ON p.id = l.product_id WHERE p.name = 'Herb starter kit'"}
+{"question": "Units sold of the peat-free compost 40 L?", "sql": "SELECT SUM(l.quantity) FROM order_lines l JOIN products p ON p.id = l.product_id WHERE p.name = 'Peat-free compost 40 L'"}
+{"question": "How many units of the hanging basket have we sold?", "sql": "SELECT SUM(l.quantity) FROM order_lines l JOIN products p ON p.id = l.product_id WHERE p.name = 'Hanging basket'"}
+{"question": "What is the cheapest product in furniture?", "sql": "SELECT name, price FROM products WHERE category = 'Furniture' ORDER BY price, name LIMIT 1"}
+{"question": "Who are our customers in Oakhollow?", "sql": "SELECT name FROM customers WHERE town = 'Oakhollow' ORDER BY name"}
+{"question": "How much has Nils Hollins spent in total?", "sql": "SELECT SUM(l.quantity * l.unit_price) FROM order_lines l JOIN orders o ON o.id = l.order_id JOIN customers c ON c.id = o.customer_id WHERE c.name = 'Nils Hollins'"}
+{"question": "Price of the ash-handled spade?", "sql": "SELECT price FROM products WHERE name = 'Ash-handled spade'"}
+{"question": "How much has Ada Gilchrist spent in total?", "sql": "SELECT SUM(l.quantity * l.unit_price) FROM order_lines l JOIN orders o ON o.id = l.order_id JOIN customers c ON c.id = o.customer_id WHERE c.name = 'Ada Gilchrist'"}
+{"question": "How many orders are still waiting to ship?", "sql": "SELECT COUNT(*) FROM orders WHERE status = 'paid'"}
+{"question": "What does the plant labels cost?", "sql": "SELECT price FROM products WHERE name = 'Plant labels'"}
+{"question": "Total spend of Bram Elsted", "sql": "SELECT SUM(l.quantity * l.unit_price) FROM order_lines l JOIN orders o ON o.id = l.order_id JOIN customers c ON c.id = o.customer_id WHERE c.name = 'Bram Elsted'"}
+{"question": "Units sold of the copper trowel?", "sql": "SELECT SUM(l.quantity) FROM order_lines l JOIN products p ON p.id = l.product_id WHERE p.name = 'Copper trowel'"}
+{"question": "Orders placed in March 2025?", "sql": "SELECT COUNT(*) FROM orders WHERE strftime('%Y-%m', ordered_on) = '2025-03'"}
+{"question": "Which town does Dov Brightwell live in?", "sql": "SELECT town FROM customers WHERE name = 'Dov Brightwell'"}
+{"question": "Which town does Nils Gilchrist live in?", "sql": "SELECT town FROM customers WHERE name = 'Nils Gilchrist'"}
+{"question": "How many orders has Kaia Corran placed?", "sql": "SELECT COUNT(*) FROM orders o JOIN customers c ON c.id = o.customer_id WHERE c.name = 'Kaia Corran'"}
+{"question": "Which town does Cleo Jessop live in?", "sql": "SELECT town FROM customers WHERE name = 'Cleo Jessop'"}
+{"question": "List Mira Gilchrist's orders with their dates, newest first.", "sql": "SELECT o.id, o.ordered_on FROM orders o JOIN customers c ON c.id = o.customer_id WHERE c.name = 'Mira Gilchrist' ORDER BY o.ordered_on DESC, o.id DESC"}
+{"question": "What was the revenue in October 2025?", "sql": "SELECT SUM(l.quantity * l.unit_price) FROM order_lines l JOIN orders o ON o.id = l.order_id WHERE strftime('%Y-%m', o.ordered_on) = '2025-10'"}
+{"question": "What does the glazed planter cost?", "sql": "SELECT price FROM products WHERE name = 'Glazed planter'"}
+{"question": "Which town does Jory Jessop live in?", "sql": "SELECT town FROM customers WHERE name = 'Jory Jessop'"}
+{"question": "How many orders came from customers in Germany?", "sql": "SELECT COUNT(*) FROM orders o JOIN customers c ON c.id = o.customer_id WHERE c.country = 'Germany'"}
+{"question": "What does the sweet pea seeds cost?", "sql": "SELECT price FROM products WHERE name = 'Sweet pea seeds'"}
+{"question": "How many units of the garden fork have we sold?", "sql": "SELECT SUM(l.quantity) FROM order_lines l JOIN products p ON p.id = l.product_id WHERE p.name = 'Garden fork'"}
+{"question": "What was the revenue in August 2025?", "sql": "SELECT SUM(l.quantity * l.unit_price) FROM order_lines l JOIN orders o ON o.id = l.order_id WHERE strftime('%Y-%m', o.ordered_on) = '2025-08'"}
+{"question": "Which town does Bram Corran live in?", "sql": "SELECT town FROM customers WHERE name = 'Bram Corran'"}
+{"question": "List Cleo Elsted's orders with their dates, newest first.", "sql": "SELECT o.id, o.ordered_on FROM orders o JOIN customers c ON c.id = o.customer_id WHERE c.name = 'Cleo Elsted' ORDER BY o.ordered_on DESC, o.id DESC"}
+{"question": "List Bram Gilchrist's orders with their dates, newest first.", "sql": "SELECT o.id, o.ordered_on FROM orders o JOIN customers c ON c.id = o.customer_id WHERE c.name = 'Bram Gilchrist' ORDER BY o.ordered_on DESC, o.id DESC"}
+{"question": "Total spend of Bram Ivers", "sql": "SELECT SUM(l.quantity * l.unit_price) FROM order_lines l JOIN orders o ON o.id = l.order_id JOIN customers c ON c.id = o.customer_id WHERE c.name = 'Bram Ivers'"}
+{"question": "What does the hammock cost?", "sql": "SELECT price FROM products WHERE name = 'Hammock'"}
+{"question": "Which five products sold the most units?", "sql": "SELECT p.name, SUM(l.quantity) AS units FROM order_lines l JOIN products p ON p.id = l.product_id GROUP BY p.name ORDER BY units DESC, p.name LIMIT 5"}
+{"question": "Units sold of the ash-handled spade?", "sql": "SELECT SUM(l.quantity) FROM order_lines l JOIN products p ON p.id = l.product_id WHERE p.name = 'Ash-handled spade'"}
+{"question": "Price of the potting bench?", "sql": "SELECT price FROM products WHERE name = 'Potting bench'"}
+{"question": "List Dov Brightwell's orders with their dates, newest first.", "sql": "SELECT o.id, o.ordered_on FROM orders o JOIN customers c ON c.id = o.customer_id WHERE c.name = 'Dov Brightwell' ORDER BY o.ordered_on DESC, o.id DESC"}
+{"question": "What does the oak garden bench cost?", "sql": "SELECT price FROM products WHERE name = 'Oak garden bench'"}
+{"question": "Who are our customers in Fennick Cross?", "sql": "SELECT name FROM customers WHERE town = 'Fennick Cross' ORDER BY name"}
+{"question": "What was the revenue in April 2026?", "sql": "SELECT SUM(l.quantity * l.unit_price) FROM order_lines l JOIN orders o ON o.id = l.order_id WHERE strftime('%Y-%m', o.ordered_on) = '2026-04'"}
+{"question": "Which town does Nils Hollins live in?", "sql": "SELECT town FROM customers WHERE name = 'Nils Hollins'"}
+{"question": "Total spend of Bram Corran", "sql": "SELECT SUM(l.quantity * l.unit_price) FROM order_lines l JOIN orders o ON o.id = l.order_id JOIN customers c ON c.id = o.customer_id WHERE c.name = 'Bram Corran'"}
+{"question": "How many units of the compost bin have we sold?", "sql": "SELECT SUM(l.quantity) FROM order_lines l JOIN products p ON p.id = l.product_id WHERE p.name = 'Compost bin'"}
+{"question": "Orders placed in April 2025?", "sql": "SELECT COUNT(*) FROM orders WHERE strftime('%Y-%m', ordered_on) = '2025-04'"}
+{"question": "How many units of the terracotta pot 30 cm have we sold?", "sql": "SELECT SUM(l.quantity) FROM order_lines l JOIN products p ON p.id = l.product_id WHERE p.name = 'Terracotta pot 30 cm'"}
+{"question": "How many customers have never ordered?", "sql": "SELECT COUNT(*) FROM customers WHERE id NOT IN (SELECT customer_id FROM orders)"}
+{"question": "Price of the copper trowel?", "sql": "SELECT price FROM products WHERE name = 'Copper trowel'"}
+{"question": "Which products have never been ordered?", "sql": "SELECT name FROM products WHERE id NOT IN (SELECT product_id FROM order_lines)"}
+{"question": "Total spend of Cleo Jessop", "sql": "SELECT SUM(l.quantity * l.unit_price) FROM order_lines l JOIN orders o ON o.id = l.order_id JOIN customers c ON c.id = o.customer_id WHERE c.name = 'Cleo Jessop'"}
+{"question": "What was the revenue in January 2026?", "sql": "SELECT SUM(l.quantity * l.unit_price) FROM order_lines l JOIN orders o ON o.id = l.order_id WHERE strftime('%Y-%m', o.ordered_on) = '2026-01'"}
+{"question": "What was the revenue in June 2025?", "sql": "SELECT SUM(l.quantity * l.unit_price) FROM order_lines l JOIN orders o ON o.id = l.order_id WHERE strftime('%Y-%m', o.ordered_on) = '2025-06'"}
+{"question": "List Greta Elsted's orders with their dates, newest first.", "sql": "SELECT o.id, o.ordered_on FROM orders o JOIN customers c ON c.id = o.customer_id WHERE c.name = 'Greta Elsted' ORDER BY o.ordered_on DESC, o.id DESC"}
+{"question": "List the pots products.", "sql": "SELECT name FROM products WHERE category = 'Pots' ORDER BY name"}
+{"question": "How many customers do we have?", "sql": "SELECT COUNT(*) FROM customers"}
+{"question": "How many units of the glazed planter have we sold?", "sql": "SELECT SUM(l.quantity) FROM order_lines l JOIN products p ON p.id = l.product_id WHERE p.name = 'Glazed planter'"}
+{"question": "List Lars Brightwell's orders with their dates, newest first.", "sql": "SELECT o.id, o.ordered_on FROM orders o JOIN customers c ON c.id = o.customer_id WHERE c.name = 'Lars Brightwell' ORDER BY o.ordered_on DESC, o.id DESC"}
+{"question": "Number of orders from Jory Jessop?", "sql": "SELECT COUNT(*) FROM orders o JOIN customers c ON c.id = o.customer_id WHERE c.name = 'Jory Jessop'"}
+{"question": "Which customers in Ireland joined in 2025?", "sql": "SELECT name FROM customers WHERE country = 'Ireland' AND strftime('%Y', joined) = '2025' ORDER BY name"}
+{"question": "List Jory Elsted's orders with their dates, newest first.", "sql": "SELECT o.id, o.ordered_on FROM orders o JOIN customers c ON c.id = o.customer_id WHERE c.name = 'Jory Elsted' ORDER BY o.ordered_on DESC, o.id DESC"}
+{"question": "List the supplies products.", "sql": "SELECT name FROM products WHERE category = 'Supplies' ORDER BY name"}
+{"question": "Units sold of the oak garden bench?", "sql": "SELECT SUM(l.quantity) FROM order_lines l JOIN products p ON p.id = l.product_id WHERE p.name = 'Oak garden bench'"}
+{"question": "List the seeds products.", "sql": "SELECT name FROM products WHERE category = 'Seeds' ORDER BY name"}
+{"question": "Which town does Jory Elsted live in?", "sql": "SELECT town FROM customers WHERE name = 'Jory Elsted'"}
+{"question": "Price of the terracotta pot 20 cm?", "sql": "SELECT price FROM products WHERE name = 'Terracotta pot 20 cm'"}
+{"question": "Price of the compost bin?", "sql": "SELECT price FROM products WHERE name = 'Compost bin'"}
+{"question": "Which town does Bram Ivers live in?", "sql": "SELECT town FROM customers WHERE name = 'Bram Ivers'"}
+{"question": "Number of orders from Isla Dunmore?", "sql": "SELECT COUNT(*) FROM orders o JOIN customers c ON c.id = o.customer_id WHERE c.name = 'Isla Dunmore'"}
+{"question": "Price of the hanging basket?", "sql": "SELECT price FROM products WHERE name = 'Hanging basket'"}
+{"question": "List Jory Jessop's orders with their dates, newest first.", "sql": "SELECT o.id, o.ordered_on FROM orders o JOIN customers c ON c.id = o.customer_id WHERE c.name = 'Jory Jessop' ORDER BY o.ordered_on DESC, o.id DESC"}
+{"question": "List Kaia Corran's orders with their dates, newest first.", "sql": "SELECT o.id, o.ordered_on FROM orders o JOIN customers c ON c.id = o.customer_id WHERE c.name = 'Kaia Corran' ORDER BY o.ordered_on DESC, o.id DESC"}
+{"question": "What is the revenue from watering?", "sql": "SELECT SUM(l.quantity * l.unit_price) FROM order_lines l JOIN products p ON p.id = l.product_id WHERE p.category = 'Watering'"}
+{"question": "List the tools products.", "sql": "SELECT name FROM products WHERE category = 'Tools' ORDER BY name"}
+{"question": "What does the peat-free compost 40 L cost?", "sql": "SELECT price FROM products WHERE name = 'Peat-free compost 40 L'"}
+{"question": "How many customers live in Fennick Cross?", "sql": "SELECT COUNT(*) FROM customers WHERE town = 'Fennick Cross'"}
+{"question": "How many orders has Mira Gilchrist placed?", "sql": "SELECT COUNT(*) FROM orders o JOIN customers c ON c.id = o.customer_id WHERE c.name = 'Mira Gilchrist'"}
+{"question": "Price of the heirloom tomato seeds?", "sql": "SELECT price FROM products WHERE name = 'Heirloom tomato seeds'"}
+{"question": "Number of orders from Cleo Elsted?", "sql": "SELECT COUNT(*) FROM orders o JOIN customers c ON c.id = o.customer_id WHERE c.name = 'Cleo Elsted'"}
+{"question": "Which town does Mira Gilchrist live in?", "sql": "SELECT town FROM customers WHERE name = 'Mira Gilchrist'"}
+{"question": "How many orders came in during August 2025?", "sql": "SELECT COUNT(*) FROM orders WHERE strftime('%Y-%m', ordered_on) = '2025-08'"}
+{"question": "Units sold of the folding bistro set?", "sql": "SELECT SUM(l.quantity) FROM order_lines l JOIN products p ON p.id = l.product_id WHERE p.name = 'Folding bistro set'"}
+{"question": "Number of orders from Greta Elsted?", "sql": "SELECT COUNT(*) FROM orders o JOIN customers c ON c.id = o.customer_id WHERE c.name = 'Greta Elsted'"}
+{"question": "How much has Ada Hollins spent in total?", "sql": "SELECT SUM(l.quantity * l.unit_price) FROM order_lines l JOIN orders o ON o.id = l.order_id JOIN customers c ON c.id = o.customer_id WHERE c.name = 'Ada Hollins'"}
+{"question": "Which town does Greta Elsted live in?", "sql": "SELECT town FROM customers WHERE name = 'Greta Elsted'"}
+{"question": "Number of orders from Lars Kettle?", "sql": "SELECT COUNT(*) FROM orders o JOIN customers c ON c.id = o.customer_id WHERE c.name = 'Lars Kettle'"}
+{"question": "Which town does Bram Farrow live in?", "sql": "SELECT town FROM customers WHERE name = 'Bram Farrow'"}
+{"question": "Number of orders from Ada Gilchrist?", "sql": "SELECT COUNT(*) FROM orders o JOIN customers c ON c.id = o.customer_id WHERE c.name = 'Ada Gilchrist'"}
+{"question": "How many orders has Isla Ivers placed?", "sql": "SELECT COUNT(*) FROM orders o JOIN customers c ON c.id = o.customer_id WHERE c.name = 'Isla Ivers'"}
+{"question": "What is the cheapest product in supplies?", "sql": "SELECT name, price FROM products WHERE category = 'Supplies' ORDER BY price, name LIMIT 1"}
+{"question": "What was the revenue in September 2025?", "sql": "SELECT SUM(l.quantity * l.unit_price) FROM order_lines l JOIN orders o ON o.id = l.order_id WHERE strftime('%Y-%m', o.ordered_on) = '2025-09'"}
+{"question": "How many orders came in during October 2025?", "sql": "SELECT COUNT(*) FROM orders WHERE strftime('%Y-%m', ordered_on) = '2025-10'"}
+{"question": "How many orders has Kaia Gilchrist placed?", "sql": "SELECT COUNT(*) FROM orders o JOIN customers c ON c.id = o.customer_id WHERE c.name = 'Kaia Gilchrist'"}
+{"question": "What does the jute twine cost?", "sql": "SELECT price FROM products WHERE name = 'Jute twine'"}
+{"question": "Total spend of Kaia Gilchrist", "sql": "SELECT SUM(l.quantity * l.unit_price) FROM order_lines l JOIN orders o ON o.id = l.order_id JOIN customers c ON c.id = o.customer_id WHERE c.name = 'Kaia Gilchrist'"}
+{"question": "Orders placed in February 2026?", "sql": "SELECT COUNT(*) FROM orders WHERE strftime('%Y-%m', ordered_on) = '2026-02'"}
+{"question": "Customers in Saltmere?", "sql": "SELECT COUNT(*) FROM customers WHERE town = 'Saltmere'"}
+{"question": "What does the terracotta pot 30 cm cost?", "sql": "SELECT price FROM products WHERE name = 'Terracotta pot 30 cm'"}
+{"question": "How much has Jory Jessop spent in total?", "sql": "SELECT SUM(l.quantity * l.unit_price) FROM order_lines l JOIN orders o ON o.id = l.order_id JOIN customers c ON c.id = o.customer_id WHERE c.name = 'Jory Jessop'"}
+{"question": "Revenue per category, highest first.", "sql": "SELECT p.category, SUM(l.quantity * l.unit_price) AS revenue FROM order_lines l JOIN products p ON p.id = l.product_id GROUP BY p.category ORDER BY revenue DESC"}
+{"question": "How many orders came from customers in Ireland?", "sql": "SELECT COUNT(*) FROM orders o JOIN customers c ON c.id = o.customer_id WHERE c.country = 'Ireland'"}
+{"question": "What does the brass hose nozzle cost?", "sql": "SELECT price FROM products WHERE name = 'Brass hose nozzle'"}
+{"question": "How much has Isla Ivers spent in total?", "sql": "SELECT SUM(l.quantity * l.unit_price) FROM order_lines l JOIN orders o ON o.id = l.order_id JOIN customers c ON c.id = o.customer_id WHERE c.name = 'Isla Ivers'"}
+{"question": "Orders placed in December 2025?", "sql": "SELECT COUNT(*) FROM orders WHERE strftime('%Y-%m', ordered_on) = '2025-12'"}
+{"question": "When was the latest order placed?", "sql": "SELECT MAX(ordered_on) FROM orders"}
+{"question": "List Bram Farrow's orders with their dates, newest first.", "sql": "SELECT o.id, o.ordered_on FROM orders o JOIN customers c ON c.id = o.customer_id WHERE c.name = 'Bram Farrow' ORDER BY o.ordered_on DESC, o.id DESC"}
+{"question": "Which town does Isla Dunmore live in?", "sql": "SELECT town FROM customers WHERE name = 'Isla Dunmore'"}
+{"question": "What does the bee meadow seed mix cost?", "sql": "SELECT price FROM products WHERE name = 'Bee meadow seed mix'"}
+{"question": "How many orders came from customers in Netherlands?", "sql": "SELECT COUNT(*) FROM orders o JOIN customers c ON c.id = o.customer_id WHERE c.country = 'Netherlands'"}
+{"question": "How many orders has Bram Gilchrist placed?", "sql": "SELECT COUNT(*) FROM orders o JOIN customers c ON c.id = o.customer_id WHERE c.name = 'Bram Gilchrist'"}
+{"question": "List Isla Ivers's orders with their dates, newest first.", "sql": "SELECT o.id, o.ordered_on FROM orders o JOIN customers c ON c.id = o.customer_id WHERE c.name = 'Isla Ivers' ORDER BY o.ordered_on DESC, o.id DESC"}
+{"question": "What was the revenue in May 2025?", "sql": "SELECT SUM(l.quantity * l.unit_price) FROM order_lines l JOIN orders o ON o.id = l.order_id WHERE strftime('%Y-%m', o.ordered_on) = '2025-05'"}
+{"question": "What is the revenue from supplies?", "sql": "SELECT SUM(l.quantity * l.unit_price) FROM order_lines l JOIN products p ON p.id = l.product_id WHERE p.category = 'Supplies'"}
+{"question": "Units sold of the folding saw?", "sql": "SELECT SUM(l.quantity) FROM order_lines l JOIN products p ON p.id = l.product_id WHERE p.name = 'Folding saw'"}
+{"question": "Price of the rain barrel 200 L?", "sql": "SELECT price FROM products WHERE name = 'Rain barrel 200 L'"}
+{"question": "How many orders came in during February 2025?", "sql": "SELECT COUNT(*) FROM orders WHERE strftime('%Y-%m', ordered_on) = '2025-02'"}
+{"question": "List Lars Kettle's orders with their dates, newest first.", "sql": "SELECT o.id, o.ordered_on FROM orders o JOIN customers c ON c.id = o.customer_id WHERE c.name = 'Lars Kettle' ORDER BY o.ordered_on DESC, o.id DESC"}
+{"question": "What was the revenue in February 2026?", "sql": "SELECT SUM(l.quantity * l.unit_price) FROM order_lines l JOIN orders o ON o.id = l.order_id WHERE strftime('%Y-%m', o.ordered_on) = '2026-02'"}
+{"question": "Which town does Kaia Gilchrist live in?", "sql": "SELECT town FROM customers WHERE name = 'Kaia Gilchrist'"}
+{"question": "Customers in Marrowby?", "sql": "SELECT COUNT(*) FROM customers WHERE town = 'Marrowby'"}
+{"question": "List Ada Hollins's orders with their dates, newest first.", "sql": "SELECT o.id, o.ordered_on FROM orders o JOIN customers c ON c.id = o.customer_id WHERE c.name = 'Ada Hollins' ORDER BY o.ordered_on DESC, o.id DESC"}
+{"question": "Which town does Lars Kettle live in?", "sql": "SELECT town FROM customers WHERE name = 'Lars Kettle'"}
+{"question": "List Kaia Gilchrist's orders with their dates, newest first.", "sql": "SELECT o.id, o.ordered_on FROM orders o JOIN customers c ON c.id = o.customer_id WHERE c.name = 'Kaia Gilchrist' ORDER BY o.ordered_on DESC, o.id DESC"}
+{"question": "What is the cheapest product in watering?", "sql": "SELECT name, price FROM products WHERE category = 'Watering' ORDER BY price, name LIMIT 1"}
+{"question": "Which town does Lars Brightwell live in?", "sql": "SELECT town FROM customers WHERE name = 'Lars Brightwell'"}
+{"question": "How many orders came in during January 2025?", "sql": "SELECT COUNT(*) FROM orders WHERE strftime('%Y-%m', ordered_on) = '2025-01'"}
+{"question": "Units sold of the hammock?", "sql": "SELECT SUM(l.quantity) FROM order_lines l JOIN products p ON p.id = l.product_id WHERE p.name = 'Hammock'"}
+{"question": "Total spend of Jory Elsted", "sql": "SELECT SUM(l.quantity * l.unit_price) FROM order_lines l JOIN orders o ON o.id = l.order_id JOIN customers c ON c.id = o.customer_id WHERE c.name = 'Jory Elsted'"}
+{"question": "How many orders has Bram Elsted placed?", "sql": "SELECT COUNT(*) FROM orders o JOIN customers c ON c.id = o.customer_id WHERE c.name = 'Bram Elsted'"}
+{"question": "Total spend of Lars Brightwell", "sql": "SELECT SUM(l.quantity * l.unit_price) FROM order_lines l JOIN orders o ON o.id = l.order_id JOIN customers c ON c.id = o.customer_id WHERE c.name = 'Lars Brightwell'"}
+{"question": "List Lars Hollins's orders with their dates, newest first.", "sql": "SELECT o.id, o.ordered_on FROM orders o JOIN customers c ON c.id = o.customer_id WHERE c.name = 'Lars Hollins' ORDER BY o.ordered_on DESC, o.id DESC"}
+{"question": "Orders placed in November 2025?", "sql": "SELECT COUNT(*) FROM orders WHERE strftime('%Y-%m', ordered_on) = '2025-11'"}
+{"question": "Which town does Isla Ivers live in?", "sql": "SELECT town FROM customers WHERE name = 'Isla Ivers'"}
+{"question": "What is the revenue from furniture?", "sql": "SELECT SUM(l.quantity * l.unit_price) FROM order_lines l JOIN products p ON p.id = l.product_id WHERE p.category = 'Furniture'"}
+{"question": "Who are our customers in Thornwick?", "sql": "SELECT name FROM customers WHERE town = 'Thornwick' ORDER BY name"}
+{"question": "List Bram Corran's orders with their dates, newest first.", "sql": "SELECT o.id, o.ordered_on FROM orders o JOIN customers c ON c.id = o.customer_id WHERE c.name = 'Bram Corran' ORDER BY o.ordered_on DESC, o.id DESC"}
+{"question": "How many orders has Bram Farrow placed?", "sql": "SELECT COUNT(*) FROM orders o JOIN customers c ON c.id = o.customer_id WHERE c.name = 'Bram Farrow'"}
+{"question": "Who are our three biggest customers by spend?", "sql": "SELECT c.name, SUM(l.quantity * l.unit_price) AS spend FROM order_lines l JOIN orders o ON o.id = l.order_id JOIN customers c ON c.id = o.customer_id GROUP BY c.name ORDER BY spend DESC, c.name LIMIT 3"}
+{"question": "What is the revenue from seeds?", "sql": "SELECT SUM(l.quantity * l.unit_price) FROM order_lines l JOIN products p ON p.id = l.product_id WHERE p.category = 'Seeds'"}
+{"question": "How much has Lars Hollins spent in total?", "sql": "SELECT SUM(l.quantity * l.unit_price) FROM order_lines l JOIN orders o ON o.id = l.order_id JOIN customers c ON c.id = o.customer_id WHERE c.name = 'Lars Hollins'"}
+{"question": "List Nils Hollins's orders with their dates, newest first.", "sql": "SELECT o.id, o.ordered_on FROM orders o JOIN customers c ON c.id = o.customer_id WHERE c.name = 'Nils Hollins' ORDER BY o.ordered_on DESC, o.id DESC"}
+{"question": "What was the revenue in December 2025?", "sql": "SELECT SUM(l.quantity * l.unit_price) FROM order_lines l JOIN orders o ON o.id = l.order_id WHERE strftime('%Y-%m', o.ordered_on) = '2025-12'"}
+{"question": "Total spend of Nils Gilchrist", "sql": "SELECT SUM(l.quantity * l.unit_price) FROM order_lines l JOIN orders o ON o.id = l.order_id JOIN customers c ON c.id = o.customer_id WHERE c.name = 'Nils Gilchrist'"}
+{"question": "List Bram Elsted's orders with their dates, newest first.", "sql": "SELECT o.id, o.ordered_on FROM orders o JOIN customers c ON c.id = o.customer_id WHERE c.name = 'Bram Elsted' ORDER BY o.ordered_on DESC, o.id DESC"}
+{"question": "How much has Dov Brightwell spent in total?", "sql": "SELECT SUM(l.quantity * l.unit_price) FROM order_lines l JOIN orders o ON o.id = l.order_id JOIN customers c ON c.id = o.customer_id WHERE c.name = 'Dov Brightwell'"}
+{"question": "What was the revenue in January 2025?", "sql": "SELECT SUM(l.quantity * l.unit_price) FROM order_lines l JOIN orders o ON o.id = l.order_id WHERE strftime('%Y-%m', o.ordered_on) = '2025-01'"}
+{"question": "What does the watering can 10 L cost?", "sql": "SELECT price FROM products WHERE name = 'Watering can 10 L'"}
+{"question": "How many orders has Cleo Hollins placed?", "sql": "SELECT COUNT(*) FROM orders o JOIN customers c ON c.id = o.customer_id WHERE c.name = 'Cleo Hollins'"}
+{"question": "What is the cheapest product in seeds?", "sql": "SELECT name, price FROM products WHERE category = 'Seeds' ORDER BY price, name LIMIT 1"}
+{"question": "Which town does Bram Elsted live in?", "sql": "SELECT town FROM customers WHERE name = 'Bram Elsted'"}
+{"question": "Price of the herb starter kit?", "sql": "SELECT price FROM products WHERE name = 'Herb starter kit'"}
+{"question": "Price of the folding saw?", "sql": "SELECT price FROM products WHERE name = 'Folding saw'"}
+{"question": "Number of orders from Nils Hollins?", "sql": "SELECT COUNT(*) FROM orders o JOIN customers c ON c.id = o.customer_id WHERE c.name = 'Nils Hollins'"}
+{"question": "Which town does Ada Hollins live in?", "sql": "SELECT town FROM customers WHERE name = 'Ada Hollins'"}
+{"question": "How much has Lars Kettle spent in total?", "sql": "SELECT SUM(l.quantity * l.unit_price) FROM order_lines l JOIN orders o ON o.id = l.order_id JOIN customers c ON c.id = o.customer_id WHERE c.name = 'Lars Kettle'"}
+{"question": "How many orders came in during September 2025?", "sql": "SELECT COUNT(*) FROM orders WHERE strftime('%Y-%m', ordered_on) = '2025-09'"}
+{"question": "How many orders has Nils Gilchrist placed?", "sql": "SELECT COUNT(*) FROM orders o JOIN customers c ON c.id = o.customer_id WHERE c.name = 'Nils Gilchrist'"}
+{"question": "Number of orders from Jory Elsted?", "sql": "SELECT COUNT(*) FROM orders o JOIN customers c ON c.id = o.customer_id WHERE c.name = 'Jory Elsted'"}
+{"question": "What is the cheapest product in tools?", "sql": "SELECT name, price FROM products WHERE category = 'Tools' ORDER BY price, name LIMIT 1"}

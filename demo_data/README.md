@@ -12,10 +12,11 @@ automatically.
 ## Invented files
 
 Made up for minibrain, with no real company, person or amount in them, and rebuilt without a download by
-`uv run python demo_data/invent.py` (seed 7).
+`uv run python demo_data/invent.py` and `uv run python demo_data/invent_shop.py` (seed 7).
 
 | File | Rows | Preset | Format | What it shows |
 |---|---|---|---|---|
+| `demo_shop_questions.jsonl` | 233 | Text-to-SQL | JSON Lines | Questions about an invented garden shop → the SQLite query that answers each, on `demo_shop.sqlite` (customers, products, orders and order lines; the Demo shop database) |
 | `demo_reply_drafts.jsonl` | 240 | Rewrite | JSON Lines | Rough support drafts → replies in a fictional bookshop's house style: greeting by name, every fact kept, the shop's sign-off |
 | `demo_invoice_fields.jsonl` | 300 | Extract | JSON Lines | Invoice emails, letterheads, reminders and notes → vendor, invoice number, total, currency, due date (ISO, from several written forms) and purchase order, as a nested `fields` object |
 

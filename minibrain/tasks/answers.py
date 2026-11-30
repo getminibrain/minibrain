@@ -8,8 +8,8 @@ from minibrain.artifacts import ArtifactStore
 from minibrain.models.deployments import live_version
 from minibrain.registry.models import Job, JobKind, JobStatus, JudgeScore, Model, Version
 from minibrain.tasks.examples import Example
-from minibrain.tasks.graders import FieldCheck, Grader, JsonFieldMatch, Judge, digest
-from minibrain.tasks.service import graders_of, split_examples, version_metric
+from minibrain.tasks.graders import ExecutionMatch, FieldCheck, Grader, JsonFieldMatch, Judge, SqlCheck, digest
+from minibrain.tasks.service import graders_of, runs_of, split_examples, version_metric
 
 SPLIT = "eval"
 
@@ -20,6 +20,7 @@ class Side:
     scores: dict[str, float]
     reason: str | None = None
     fields: tuple[FieldCheck, ...] = ()
+    sql: SqlCheck | None = None
 
 
 @dataclass(frozen=True)
@@ -67,6 +68,7 @@ def side_of(graders: Sequence[Grader], example: Example, answer: str, cached: di
     scores: dict[str, float] = {}
     reason = None
     fields: tuple[FieldCheck, ...] = ()
+    sql: SqlCheck | None = None
     for grader in graders:
         scores |= grader.score(answer, example)
         if isinstance(grader, Judge):
@@ -74,7 +76,9 @@ def side_of(graders: Sequence[Grader], example: Example, answer: str, cached: di
             reason = found.reason if found is not None else None
         if isinstance(grader, JsonFieldMatch):
             fields = tuple(grader.checks(answer, example))
-    return Side(answer, scores, reason, fields)
+        if isinstance(grader, ExecutionMatch):
+            sql = grader.check(answer, example)
+    return Side(answer, scores, reason, fields, sql)
 
 
 def sides(session: Session, store: ArtifactStore, version: Version) -> dict[str, tuple[Example, Side]]:
@@ -84,7 +88,7 @@ def sides(session: Session, store: ArtifactStore, version: Version) -> dict[str,
         return {}
     cached = judged(session, graders_of(version), examples, answers)
     scores = {key: row.score for key, row in cached.items()}
-    graders = graders_of(version, scores)
+    graders = graders_of(version, scores, runs_of(session, version))
     return {
         example_key(example): (example, side_of(graders, example, answer, cached))
         for example, answer in zip(examples, answers, strict=True)

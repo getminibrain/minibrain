@@ -69,6 +69,7 @@ class JobKind(StrEnum):
     JUDGE = "judge"
     EXPORT = "export"
     REFERENCE = "reference"
+    SQL = "sql"
 
 
 class ExportFormat(StrEnum):
@@ -247,6 +248,7 @@ class Model(Base):
     labels_dismissed: Mapped[list[int] | None] = mapped_column(JSON, default=None)
     safety: Mapped[dict[str, Any] | None] = mapped_column(JSON, default=None)
     avatar: Mapped[dict[str, Any] | None] = mapped_column(JSON, default=None)
+    database: Mapped[dict[str, Any] | None] = mapped_column(JSON, default=None)
 
     dataset: Mapped["Dataset | None"] = relationship(back_populates="models")
     versions: Mapped[list["Version"]] = relationship(back_populates="model", cascade="all, delete-orphan")

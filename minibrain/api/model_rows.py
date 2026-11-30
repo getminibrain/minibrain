@@ -231,7 +231,7 @@ def usage_index(session: Session) -> UsageIndex:
     )
 
 
-SCORING_KINDS = (JobKind.EVAL, JobKind.JUDGE)
+SCORING_KINDS = (JobKind.EVAL, JobKind.JUDGE, JobKind.SQL)
 
 
 def scored_at(version: Version, jobs: list[Job]) -> datetime | None:

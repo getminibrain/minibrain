@@ -1,3 +1,5 @@
+from typing import Any
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -24,6 +26,7 @@ from minibrain.registry.models import (
     now,
 )
 from minibrain.settings import Settings
+from minibrain.sql.scoring import eval_job_of, queue_sql
 from minibrain.tasks.exports import exported, retried
 from minibrain.tasks.judge import REASON_CHARACTERS, judge_of, pending_items
 from minibrain.tasks.rescore import RESCORE
@@ -43,6 +46,8 @@ class DomainEffects:
             self.evaluated(session, job)
         elif job.kind == JobKind.JUDGE:
             self.judged(session, job)
+        elif job.kind == JobKind.SQL:
+            self.sql_ran(session, job)
         elif job.kind in TRANSFERS:
             self.transferred(session, job)
         elif job.kind == JobKind.CATALOG_SYNC:
@@ -62,7 +67,7 @@ class DomainEffects:
         version = job.version if job.version is not None and job.version.status != VersionStatus.DELETING else None
         if version is not None and job.kind in (JobKind.TRAIN, JobKind.EVAL) and RESCORE not in job.params:
             version.status = VersionStatus.FAILED
-        if version is not None and job.kind == JobKind.JUDGE:
+        if version is not None and job.kind in (JobKind.JUDGE, JobKind.SQL):
             version.status = VersionStatus.READY
         model = session.get(BaseModel, job.base_model_id) if job.base_model_id else None
         if model is not None and job.kind in TRANSFERS:
@@ -87,7 +92,7 @@ class DomainEffects:
             return
         if job.kind == JobKind.TRAIN:
             job.version.status = VersionStatus.TRAINING
-        elif job.kind in (JobKind.EVAL, JobKind.JUDGE) and RESCORE not in job.params:
+        elif job.kind in (JobKind.EVAL, JobKind.JUDGE, JobKind.SQL) and RESCORE not in job.params:
             job.version.status = VersionStatus.EVALUATING
 
     def transferred(self, session: Session, job: Job) -> None:
@@ -176,6 +181,14 @@ class DomainEffects:
         if rescored is not None:
             version.graders = list(rescored)
         version.metrics = dict(result.get("metrics", {})) | graded(session, store, version, answers)
+        if queue_sql(session, store, version, answers, job.id, rescored is not None) is not None:
+            return
+        self.judge_or_ready(session, version, answers, job, rescored is not None)
+
+    def judge_or_ready(
+        self, session: Session, version: Version, answers: dict[str, Any], job: Job, rescored: bool
+    ) -> None:
+        store = store_for(self.settings)
         examples = split_examples(session, store, version)
         judge = judge_of(graders_of(version, judge_scores(session, judge_keys(version, examples, answers))))
         items = [
@@ -188,9 +201,21 @@ class DomainEffects:
             return
         unique = list({item.key: item for item in items}.values())
         params = judge_params(session, self.settings, version, judge, unique) | {"eval_job": job.id}
-        if rescored is not None:
+        if rescored:
             params[RESCORE] = True
         enqueue(session, JobKind.JUDGE, params, version.model_id, version.id, f"judge:{version.id}:{job.id}")
+
+    def sql_ran(self, session: Session, job: Job) -> None:
+        if references.RUN in job.params:
+            references.sql_ran(session, self.settings, job)
+            return
+        version = job.version
+        source = eval_job_of(session, job)
+        if version is None or source is None or version.status == VersionStatus.DELETING:
+            return
+        answers = (source.result or {}).get("answers") or {}
+        version.metrics = dict(version.metrics or {}) | graded(session, store_for(self.settings), version, answers)
+        self.judge_or_ready(session, version, answers, source, RESCORE in job.params)
 
     def judged(self, session: Session, job: Job) -> None:
         if references.RUN in job.params:

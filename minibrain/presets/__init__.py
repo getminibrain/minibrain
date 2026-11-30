@@ -1,4 +1,5 @@
 import json
+from collections.abc import Mapping
 from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
@@ -7,6 +8,7 @@ from typing import Any
 import yaml
 
 from minibrain.registry.service import NotFoundError
+from minibrain.sql.schema import placeholders, with_schema
 from minibrain.tasks.contracts import Contract
 from minibrain.tasks.promotion import Rule
 
@@ -40,17 +42,25 @@ class Planned:
     hint: str
 
 
-PLANNED = (Planned("sql", "Text-to-SQL", "Question → SQL"),)
+PLANNED: tuple[Planned, ...] = ()
 
 
 def kind_of(contract: Contract) -> str:
     return LABEL_SET if contract.labels is not None else contract.kind
 
 
-def render(template: str, contract: Contract) -> str:
+def render(template: str, contract: Contract, database: Mapping[str, object] | None = None) -> str:
     labels = "\n".join(contract.labels or ())
     schema = json.dumps(contract.schema, indent=2, ensure_ascii=False) if contract.schema else ""
-    return template.replace("{labels}", labels).replace("{schema}", schema).strip()
+    text = template.replace("{labels}", labels).replace("{schema}", schema)
+    for placeholder, value in placeholders(dict(database) if database else None).items():
+        text = text.replace(placeholder, value)
+    return text.strip()
+
+
+def own_instructions(template: str, contract: Contract, database: Mapping[str, object] | None) -> str:
+    found = dict(database) if database else None
+    return render(with_schema(template, found), contract, found)
 
 
 def per_kind(value: Any) -> dict[str, Any]:
@@ -77,6 +87,7 @@ class Preset:
     order: int = 0
     rubric: str | None = None
     expected: str = FROM_DATA
+    database: bool = False
 
     @property
     def labels_from_data(self) -> bool:
@@ -100,10 +111,12 @@ class Preset:
     def fits(self, contract: Contract) -> bool:
         return self.contract == CHOOSE or kind_of(contract) == self.contract
 
-    def instructions(self, contract: Contract, trained: bool = False) -> str:
+    def instructions(
+        self, contract: Contract, trained: bool = False, database: Mapping[str, object] | None = None
+    ) -> str:
         prompts = self.trained_prompts if trained else self.prompts
         template = prompts.get(kind_of(contract)) or self.prompts.get(kind_of(contract)) or ""
-        return render(template, contract)
+        return render(template, contract, database if self.database else None)
 
     def default_graders(self, contract: Contract, judged: bool = False) -> list[dict[str, Any]]:
         found = [dict(config) for config in self.graders.get(kind_of(contract), ())]
@@ -138,6 +151,7 @@ def loaded(path: Path) -> Preset:
         order=int(data.get("order", 0)),
         rubric=str(data["rubric"]).strip() if data.get("rubric") else None,
         expected=expected,
+        database=bool(data.get("database")),
     )
 
 

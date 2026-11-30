@@ -3,6 +3,7 @@ import type {
     JudgeInfo,
     PromotionInfo,
     RuleCheck,
+    SqlDatabaseInfo,
     ThresholdInfo,
 } from "~/api/client";
 import { metricName } from "~/lib/metrics";
@@ -66,7 +67,12 @@ export function ruleSentence(rule: PromotionInfo, main: string | null | undefine
     return parts.length === 0 ? "Any ready version can go live." : sentence(joined(parts));
 }
 
-export function contractSentence(contract: ContractInfo, number: number, preset: string): string {
+export function contractSentence(
+    contract: ContractInfo,
+    number: number,
+    preset: string,
+    database?: SqlDatabaseInfo | null,
+): string {
     if (contract.labels) {
         const shown = contract.labels.slice(0, SHOWN_LABELS).join(", ");
         const more = contract.labels.length > SHOWN_LABELS ? ", …" : "";
@@ -80,6 +86,11 @@ export function contractSentence(contract: ContractInfo, number: number, preset:
             return `Fields pulled out of the text as JSON: ${joined(fields)}. Contract ${number}.`;
         }
         return `JSON that fits a schema${fields.length > 0 ? ` with ${joined(fields)}` : ""}. Contract ${number}.`;
+    }
+    if (preset === "sql") {
+        return database
+            ? `One SQL query on ${database.name} (${database.dialect}), scored by running it.`
+            : "One SQL query, scored by running it on a database.";
     }
     if (preset === "rewrite") {
         return "The input rewritten in your house style, as free text.";

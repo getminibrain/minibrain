@@ -41,6 +41,7 @@ from minibrain.api.schemas import (
     RequestBodiesUpdate,
     RescoreResult,
     SampleRequest,
+    SqlDatabaseChoice,
 )
 from minibrain.api.versions import audit_version, start_version
 from minibrain.api.views import dataset_lock, detail, sample_of
@@ -88,6 +89,10 @@ from minibrain.registry.service import (
     slugify,
 )
 from minibrain.settings import Settings
+from minibrain.sql.choices import chosen as database_choice
+from minibrain.sql.choices import read_database
+from minibrain.sql.scoring import CHECK as QUERIES_CHECK
+from minibrain.sql.scoring import queries_run
 from minibrain.tags import merged_tags, user_tags
 from minibrain.tasks.answer_checks import answer_checks_of
 from minibrain.tasks.contracts import (
@@ -198,6 +203,16 @@ def require_base(session: Session, base: str) -> None:
         raise ConflictError(f"{found.name} is being deleted; pick another base")
 
 
+def database_for(
+    session: Session, settings: Settings, choice: SqlDatabaseChoice | None, answers: Callable[[], list[str]]
+) -> dict[str, Any]:
+    if choice is None:
+        raise ConflictError(
+            "Text-to-SQL needs the database its queries run on: send database with a connection_id or a demo"
+        )
+    return read_database(session, settings, database_choice(session, choice.connection_id, choice.demo), answers())
+
+
 def configured(session: Session, settings: Settings, store: ArtifactStore, body: ModelCreate, base: str) -> Model:
     chosen = preset(body.preset)
     require_base(session, base)
@@ -212,6 +227,10 @@ def configured(session: Session, settings: Settings, store: ArtifactStore, body:
     model.graders = chosen_graders(body.graders)
     model.promotion = rule_from(body.promotion, chosen.promotion)
     model.dataset = dataset
+    if chosen.database:
+        model.database = database_for(
+            session, settings, body.database, lambda: dataset_answers(settings, store, dataset)
+        )
     session.add(AuditEvent(actor=current_actor(), action="model.create", target=model.slug, detail=created(model)))
     first_version(session, settings, store, model, body.sample)
     return model
@@ -233,7 +252,9 @@ def create(body: ModelCreate, session: SessionDep, settings: SettingsDep, store:
 
 
 def created(model: Model) -> dict[str, Any]:
-    facts = {"name": model.name, "preset": model.preset, "base": model.base_model}
+    facts: dict[str, Any] = {"name": model.name, "preset": model.preset, "base": model.base_model}
+    if model.database:
+        facts["database"] = model.database.get("name")
     return facts | {"avatar": model.avatar} if model.avatar else facts
 
 
@@ -490,7 +511,11 @@ def answer_checks(name: str, session: SessionDep, store: StoreDep) -> AnswerChec
     if current is None or not current.counts:
         return AnswerChecks(dataset_version_number=None, rows=0, checks=[])
     location = dataset_version_location(session, store, current)
-    rows, findings = answer_checks_of(preset_of(model).checks, contract_of(model), location)
+    names = preset_of(model).checks
+    rows, findings = answer_checks_of(names, contract_of(model), location)
+    if QUERIES_CHECK in names:
+        findings = [*findings, queries_run(session, store, model, current)]
+        rows = rows or current.rows
     checks = [CheckInfo.model_validate(finding.as_dict() | {"dismissed": False}) for finding in findings]
     return AnswerChecks(dataset_version_number=current.number, rows=rows, checks=checks)
 
@@ -527,7 +552,9 @@ def switch_preset(model: Model, contract: Contract, asked: str | None = None) ->
 
 
 @router.put("/{name}/contract", dependencies=[Depends(builder)], summary="Change a custom model's contract")
-def update_contract(name: str, body: ContractUpdate, session: SessionDep, settings: SettingsDep) -> ModelDetail:
+def update_contract(
+    name: str, body: ContractUpdate, session: SessionDep, settings: SettingsDep, store: StoreDep
+) -> ModelDetail:
     model = get_model(session, name)
     contract = contract_from(body.contract)
     if body.preset is not None:
@@ -536,6 +563,11 @@ def update_contract(name: str, body: ContractUpdate, session: SessionDep, settin
     if found.breaking and not body.breaking:
         raise ConflictError("This answer format removes or renames what apps rely on; confirm it as a breaking change")
     before = {"from": contract_of(model).as_dict(), "preset_from": model.preset}
+    target = preset(body.preset) if body.preset is not None else None
+    if target is not None and target.database and (body.database is not None or not model.database):
+        dataset = model.dataset
+        answers = (lambda: dataset_answers(settings, store, dataset)) if dataset is not None else list
+        model.database = database_for(session, settings, body.database, answers)
     switch_preset(model, contract, body.preset)
     model_graders(session, model, contract)
     model.contract = contract.as_dict()
@@ -548,6 +580,32 @@ def update_contract(name: str, body: ContractUpdate, session: SessionDep, settin
         "changes": [item.model_dump() for item in found.changes],
     }
     session.add(AuditEvent(actor=current_actor(), action="model.contract", target=name, detail=facts | before))
+    session.commit()
+    return detail(settings, model)
+
+
+@router.put(
+    "/{name}/database",
+    dependencies=[Depends(builder)],
+    summary="Change the database a Text-to-SQL model queries",
+    description="Reads the database's tables and columns again, read-only, and shows them to the next version. "
+    "Send the same database to read a changed schema.",
+)
+def update_database(
+    name: str, body: SqlDatabaseChoice, session: SessionDep, settings: SettingsDep, store: StoreDep
+) -> ModelDetail:
+    model = get_model(session, name)
+    if not preset_of(model).database:
+        raise ConflictError(f"{model.name} is not a Text-to-SQL model, so it queries no database")
+    dataset = model.dataset
+    answers = (lambda: dataset_answers(settings, store, dataset)) if dataset is not None else list
+    before = (model.database or {}).get("name")
+    found = database_for(session, settings, body, answers)
+    model.database = found
+    model_graders(session, model, contract_of(model))
+    model.updated_at = now()
+    facts = {"name": model.name, "from": before, "to": found.get("name"), "tables": found.get("tables")}
+    session.add(AuditEvent(actor=current_actor(), action="model.database", target=name, detail=facts))
     session.commit()
     return detail(settings, model)
 

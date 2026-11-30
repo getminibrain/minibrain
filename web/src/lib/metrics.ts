@@ -10,6 +10,8 @@ const NAMES: Record<string, string> = {
     json_field_match: "JSON field match",
     text_similarity: "Text similarity",
     judge: "Judge score",
+    execution_match: "Execution match",
+    sql_match: "SQL match",
 };
 
 export function metricName(metric: string | null | undefined): string {

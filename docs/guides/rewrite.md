@@ -85,5 +85,5 @@ Apps call `/v1/chat/completions` with the model's API name and send the original
 free text, so `response_format` can still ask for JSON on a single request ([Structured
 output](../api/structured-output.md)).
 
-Picking another kind of answer under **Evaluation › How it's scored › Answers**, labels, JSON fields or free text over
-a conversation, moves the model to that preset.
+Picking another kind of answer under **Evaluation › How it's scored › Answers**, labels, JSON fields, a SQL query or
+free text over a conversation, moves the model to that preset.

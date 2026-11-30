@@ -1,8 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
 import { JsonEditor, Textarea } from "obp-ui";
-import { type ContractInfo, type OutputSuggestion, api, unwrap } from "~/api/client";
+import {
+    type ContractInfo,
+    type OutputSuggestion,
+    type SqlDatabaseChoice,
+    api,
+    unwrap,
+} from "~/api/client";
 import { FormControl, FormRow } from "~/components/FormRows";
 import { PickSelect } from "~/components/PickSelect";
+import { DATABASE_PROBLEM, DatabasePicker, databaseChoice } from "./DatabasePicker";
 import {
     ANSWER_CHOICES,
     type AnswerChoice,
@@ -27,6 +34,7 @@ export type OutputDraft = {
     schema: string;
     suggested: AnswerChoice | null;
     basis: string | null;
+    database: string | null;
 };
 
 export const BLANK_OUTPUT: OutputDraft = {
@@ -36,6 +44,7 @@ export const BLANK_OUTPUT: OutputDraft = {
     schema: EXAMPLE_SCHEMA,
     suggested: null,
     basis: null,
+    database: null,
 };
 
 export function useOutputSuggestion(slug: string | null) {
@@ -60,22 +69,33 @@ export function suggestedDraft(dataset: string, suggestion: OutputSuggestion): O
         schema: startingSchema(suggestion.contract),
         suggested: choice,
         basis: suggestion.basis,
+        database: null,
     };
 }
 
 export function outputProblem(draft: OutputDraft): string | undefined {
     const kind = answerOption(draft.choice).kind;
+    if (draft.choice === "sql" && !draft.database) {
+        return DATABASE_PROBLEM;
+    }
     if (kind === "labels") {
         return labelsProblem(draft.labels);
     }
     return kind === "json" ? schemaProblem(draft.schema) : undefined;
 }
 
-export function outputBody(draft: OutputDraft): { preset: PresetKey; contract?: ContractInfo } {
+export function outputBody(draft: OutputDraft): {
+    preset: PresetKey;
+    contract?: ContractInfo;
+    database?: SqlDatabaseChoice;
+} {
     const option = answerOption(draft.choice);
     const contract = draftContract(option.kind, draft.labels, draft.schema);
     if (!contract) {
         return { preset: "general" };
+    }
+    if (option.preset === "sql") {
+        return { preset: option.preset, database: databaseChoice(draft.database) };
     }
     return option.kind === "text" ? { preset: option.preset } : { preset: option.preset, contract };
 }
@@ -138,6 +158,19 @@ export function OutputField({
                     />
                 </div>
                 <SuggestionLine draft={draft} loading={loading} />
+                {draft.choice === "sql" && (
+                    <span className="text-sm text-muted-foreground">
+                        The database its queries run on, read-only:
+                    </span>
+                )}
+                {draft.choice === "sql" && (
+                    <DatabasePicker
+                        id={OUTPUT_DETAIL_ID}
+                        value={draft.database}
+                        invalid={Boolean(error) && !draft.database}
+                        onChange={(database) => onChange({ ...draft, database })}
+                    />
+                )}
                 {kind === "labels" && (
                     <Textarea
                         id={OUTPUT_DETAIL_ID}

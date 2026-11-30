@@ -113,6 +113,9 @@ export function ScoringPanel({
     const kind = contractKind(detail);
     const options = (presets.data?.graders ?? [])
         .filter((item) => item.contracts.includes(kind))
+        .filter(
+            (item) => (item.presets ?? []).length === 0 || item.presets?.includes(detail.preset),
+        )
         .map((item) => ({ value: item.name, label: item.label }));
     const preset = presets.data?.presets.find((item) => item.key === detail.preset);
     const judgeShown =
