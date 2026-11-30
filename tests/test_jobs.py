@@ -318,7 +318,7 @@ def test_jobs_filter_by_several_kinds(harness: Harness) -> None:
 
 
 def test_a_job_is_retried_once_so_two_runs_never_build_one_version(harness: Harness) -> None:
-    lora_job(harness)
+    clock = lora_job(harness)
     claim = harness.claim(["train"])
     assert claim is not None
     fail(harness, claim, "bad", retryable=False)
@@ -330,6 +330,7 @@ def test_a_job_is_retried_once_so_two_runs_never_build_one_version(harness: Harn
     queued = harness.client.get("/api/jobs?status=queued&kind=train").json()["items"]
     assert [item["id"] for item in queued] == [again["id"]]
     finish(harness, "train")
+    clock.advance(minutes=1)
     finish(harness, "eval", accuracy=0.9)
     assert version_status(harness) == "ready"
     assert harness.client.post(f"/api/jobs/{claim['job_id']}/retry").status_code == 409
