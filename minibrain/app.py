@@ -93,6 +93,7 @@ from minibrain.jobs.queue import JobStateError, LeaseError, SqlJobQueue
 from minibrain.jobs.removal import DeleteRefused
 from minibrain.leader import Leader, leader_for
 from minibrain.maintenance import purge_forever, seal_forever
+from minibrain.mcp.http import mcp_route
 from minibrain.models import hub
 from minibrain.models.catalog import seed
 from minibrain.models.gpu_book import GpuBook, LocalEngineGpus
@@ -382,6 +383,7 @@ def create_app(
     ):
         app.include_router(module.router)
     app.include_router(join_requests.machines)
+    app.router.routes.append(mcp_route())
     tag_sections(app.routes)
     mount_web(app, settings.web_dist, settings.ui_url)
     return app

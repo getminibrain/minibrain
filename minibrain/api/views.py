@@ -46,6 +46,7 @@ from minibrain.api.schemas import (
     VersionInfo,
     VersionOrigin,
 )
+from minibrain.auth.roles import role_of
 from minibrain.data.dataset_versions import Changes, Sample, changes_since, too_few_rows, version_number
 from minibrain.data.shared import table_of
 from minibrain.data.sources import SourceError, describe
@@ -579,4 +580,5 @@ def key_info(session: Session, key: ApiKey) -> KeyInfo:
         all_models=key.all_models,
         models=models,
         status=key_status(key, models),
+        role=role_of(key.role),
     )

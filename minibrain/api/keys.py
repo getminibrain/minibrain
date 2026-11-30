@@ -22,6 +22,7 @@ from minibrain.registry.service import (
 router = APIRouter(prefix="/api/keys")
 
 ALL_MODELS_NEEDS_ADMIN = f"A key for all models needs the {LABELS[Role.ADMIN]} role"
+MCP_NEEDS_ADMIN = f"A key with MCP access needs the {LABELS[Role.ADMIN]} role"
 OWNER_TURNED_OFF = "its creator's account was turned off"
 
 
@@ -88,7 +89,10 @@ def get_key(session: Session, key_id: int) -> ApiKey:
 
 def audit(session: Session, action: str, key: ApiKey, **extra: str) -> None:
     models = [model.key for model in key_info(session, key).models]
-    detail = {"name": key.name, "scope": "all" if key.all_models else "models", "models": models} | extra
+    detail = {"name": key.name, "scope": "all" if key.all_models else "models", "models": models}
+    if key.role is not None:
+        detail["role"] = key.role
+    detail |= extra
     session.add(AuditEvent(actor=current_actor(), action=action, target=key.prefix, detail=detail))
 
 
@@ -125,12 +129,15 @@ def key_expiry(session: SessionDep) -> KeyExpiry:
 @router.post("", status_code=201, dependencies=[Depends(builder)], summary="Create an API key")
 def add_key(body: KeyCreate, session: SessionDep) -> KeyCreated:
     require_admin_for(body.all_models)
+    if body.role is not None and not is_admin():
+        raise HTTPException(status_code=403, detail=MCP_NEEDS_ADMIN)
     models, model_ids = resolve(session, body.models)
     taken = name_clash(session, body.name, models, model_ids, body.all_models)
     if taken is not None:
         raise ConflictError(f"A key called {body.name} already calls {taken}.")
     days = expiry_days(session, body.expires_in_days)
     key, secret = create_key(session, body.name, models, model_ids, all_models=body.all_models, days=days)
+    key.role = body.role
     key.created_by = current_actor()
     key.created_by_id = current_account()
     audit(session, "key.create", key)

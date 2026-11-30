@@ -23,6 +23,7 @@ from minibrain.registry.db import Base, UtcDateTime
 
 PEER_ADDRESS: ContextVar[str | None] = ContextVar("peer_address", default=None)
 SIGNED_IN: ContextVar[tuple[str, str, int] | None] = ContextVar("signed_in", default=None)
+KEY_IN_USE: ContextVar[dict[str, str] | None] = ContextVar("key_in_use", default=None)
 SYSTEM_ACTOR = "system"
 
 
@@ -481,6 +482,7 @@ class ApiKey(Base):
     created_by_id: Mapped[int | None] = mapped_column(
         ForeignKey("users.id", ondelete="SET NULL", name="fk_api_keys_created_by_id"), default=None
     )
+    role: Mapped[str | None] = mapped_column(default=None)
 
     scopes: Mapped[list["KeyScope"]] = relationship(
         back_populates="key", cascade="all, delete-orphan", order_by="KeyScope.id"
@@ -754,6 +756,8 @@ def stamp_and_redact(_mapper: Any, _connection: Any, target: AuditEvent) -> None
         detail.setdefault("sign_in", signed_in[1])
         if target.actor_id is None:
             target.actor_id = signed_in[2]
+        for name, value in (KEY_IN_USE.get() or {}).items():
+            detail.setdefault(name, value)
     target.detail = detail
 
 

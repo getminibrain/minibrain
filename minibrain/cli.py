@@ -540,6 +540,16 @@ def openapi(output: Path | None) -> None:
         output.write_text(schema + "\n")
 
 
+def mcp(url: str | None) -> None:
+    from minibrain.mcp import stdio
+
+    key = os.environ.get(stdio.KEY_ENV, "").strip()
+    if not key:
+        sys.stderr.write(f"Set {stdio.KEY_ENV} to a minibrain API key with MCP access.\n")
+        raise SystemExit(2)
+    stdio.run(url or os.environ.get(stdio.URL_ENV, "").strip() or stdio.DEFAULT_URL, key)
+
+
 def config_command(args: argparse.Namespace) -> None:
     from minibrain.config_export import export, render
     from minibrain.registry.db import make_sessions, migrate
@@ -669,6 +679,10 @@ def main() -> None:
     export_command.add_argument("--output", type=Path, default=None)
     openapi_command = commands.add_parser("openapi", help="print the OpenAPI schema")
     openapi_command.add_argument("--output", type=Path, default=None)
+    mcp_command = commands.add_parser(
+        "mcp", help="serve MCP over stdio for agents such as Claude and Cursor, with MINIBRAIN_API_KEY"
+    )
+    mcp_command.add_argument("--url", default=None, help="main's address; MINIBRAIN_URL or http://127.0.0.1:8000")
     args = parser.parse_args()
     if args.command == "serve":
         serve(args.host, args.port, not args.no_worker, not args.no_browser)
@@ -688,6 +702,8 @@ def main() -> None:
         admin(args)
     elif args.command == "config":
         config_command(args)
+    elif args.command == "mcp":
+        mcp(args.url)
     else:
         openapi(args.output)
 

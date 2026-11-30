@@ -14,6 +14,7 @@ from minibrain.auth.accounts import (
 )
 from minibrain.auth.config import AuthConfig
 from minibrain.auth.identity import Person
+from minibrain.auth.key_access import KeyUse, check_key
 from minibrain.registry.models import AuditEvent, now
 
 PROXY_SIGN_IN_GAP = timedelta(minutes=30)
@@ -27,6 +28,8 @@ class RequestFacts:
     csrf: str | None = None
     via_proxy: bool = False
     headers: dict[str, str] = field(default_factory=dict)
+    bearer: str | None = None
+    client: str | None = None
 
 
 @dataclass(frozen=True)
@@ -35,6 +38,8 @@ class Identity:
     csrf_subject: str | None = None
     refused: str | None = None
     ended: str | None = None
+    key: KeyUse | None = None
+    unknown: str | None = None
 
 
 def proxy_identity(session: Session, config: AuthConfig, facts: RequestFacts) -> Identity | None:
@@ -74,7 +79,14 @@ def proxy_identity(session: Session, config: AuthConfig, facts: RequestFacts) ->
     return Identity(person=person, csrf_subject=f"proxy:{user.id}")
 
 
+def key_identity(session: Session, facts: RequestFacts, config: AuthConfig, token: str) -> Identity:
+    found = check_key(session, config, token, facts.client)
+    return Identity(person=found.person, key=found.key, unknown=found.unknown, refused=found.refused)
+
+
 def identify(session: Session, facts: RequestFacts, config: AuthConfig) -> Identity:
+    if facts.bearer is not None:
+        return key_identity(session, facts, config, facts.bearer)
     proxied = proxy_identity(session, config, facts)
     if proxied is not None:
         return proxied

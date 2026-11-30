@@ -11,11 +11,13 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from minibrain.auth.accounts import CSRF_HEADER, SESSION_COOKIE, csrf_matches
 from minibrain.auth.addresses import ip_of
+from minibrain.auth.clients import CLIENT_HEADER
 from minibrain.auth.config import ProxyConfig
 from minibrain.auth.gate import Identity, RequestFacts, identify
 from minibrain.auth.identity import CURRENT, Person, current_role
+from minibrain.auth.key_access import CLOSED_TO_KEYS, KEY_SIGN_IN, bearer_token, closed_to_keys
 from minibrain.auth.roles import LABELS, Role, allows
-from minibrain.registry.models import SIGNED_IN
+from minibrain.registry.models import KEY_IN_USE, SIGNED_IN
 
 API_PREFIX = "/api/"
 VIA_PROXY = "minibrain.via_proxy"
@@ -81,6 +83,8 @@ def facts_of(scope: Scope) -> RequestFacts:
         csrf=headers.get(CSRF_HEADER),
         via_proxy=bool(scope.get(VIA_PROXY)),
         headers={name.decode("latin-1").lower(): value.decode("latin-1") for name, value in scope["headers"]},
+        bearer=bearer_token(headers.get("authorization")),
+        client=headers.get(CLIENT_HEADER),
     )
 
 
@@ -98,8 +102,12 @@ def still_allowed(state: Any, facts: RequestFacts, level: Role) -> bool:
 
 
 def refusal(found: Identity, facts: RequestFacts, key: bytes) -> tuple[int, str] | None:
+    if found.unknown is not None:
+        return 401, found.unknown
     if found.refused is not None:
         return 403, found.refused
+    if found.key is not None:
+        return (403, CLOSED_TO_KEYS) if closed_to_keys(facts.method, facts.path) else None
     if facts.path in PUBLIC_PATHS:
         return None
     if found.person is None:
@@ -162,12 +170,15 @@ class Identify:
             send = with_header(send, SIGNED_OUT_HEADER, found.ended or "")
         scope.setdefault("state", {})["identity"] = found
         person = found.person
-        signed_in = (person.actor, person.source, person.id) if person is not None else None
+        source = KEY_SIGN_IN if found.key is not None else person.source if person is not None else ""
+        signed_in = (person.actor, source, person.id) if person is not None else None
         person_token = CURRENT.set(person)
         signed_token = SIGNED_IN.set(signed_in)
+        key_token = KEY_IN_USE.set(found.key.audit_detail() if found.key is not None else None)
         try:
             await self.app(scope, receive, send)
         finally:
+            KEY_IN_USE.reset(key_token)
             SIGNED_IN.reset(signed_token)
             CURRENT.reset(person_token)
 

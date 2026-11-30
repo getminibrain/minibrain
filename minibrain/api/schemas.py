@@ -3,6 +3,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, Field, StringConstraints, model_validator
 
+from minibrain.auth.roles import Role
 from minibrain.data.checks import CHARS_PER_TOKEN, LONG_TOKENS
 from minibrain.ml.planner import MAX_RANK
 from minibrain.models.rules import LicenceUse
@@ -1403,11 +1404,19 @@ class KeyScopeUpdate(BaseModel):
         return self
 
 
+KEY_ROLE_HELP = (
+    "MCP and management API access as the key's creator, with this role or the creator's own if lower. "
+    "Admins only; null for a key that calls models on /v1 only."
+)
+KeyRole = Literal["viewer", "builder"]
+
+
 class KeyCreate(KeyScopeUpdate):
     name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)]
     expires_in_days: int | None = Field(
         default=None, ge=1, le=3650, description="Days until the key expires; the install's policy when left out."
     )
+    role: KeyRole | None = Field(default=None, description=KEY_ROLE_HELP)
 
 
 class KeyExpiry(BaseModel):
@@ -1428,6 +1437,7 @@ class KeyInfo(BaseModel):
     all_models: bool
     models: list[KeyModel]
     status: KeyStatus
+    role: Role | None = Field(default=None, description=KEY_ROLE_HELP)
 
 
 class KeyCreated(KeyInfo):

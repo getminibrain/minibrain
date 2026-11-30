@@ -486,9 +486,12 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 - **Harness configs** · shipped · engineer
   Copy ready configs, create a key and see the first request.
   UI: Models › model › Use › API Connect · API: POST /api/keys, GET /api/requests, POST /v1/chat/completions
-- **MCP server** · planned · engineer
+- **MCP server** · shipped · engineer, ml
   Let Claude, Cursor and other agents run minibrain with a key.
-  CLI: minibrain mcp · Roadmap: MCP server
+  UI: API keys › Create key › Connect an agent · API: GET /api/auth/session · CLI: minibrain mcp
+- **Keys with MCP access** · shipped · admin, engineer
+  Keys reach /api and MCP as their creator, with a role.
+  UI: API keys › Create key › MCP access · API: POST /api/keys, GET /api/keys
 - **Playground** · shipped · product, engineer
   Chat with any model, streamed, with every API setting and its code.
   UI: Playground · API: GET /api/playground/models, POST /api/playground/chat/completions
