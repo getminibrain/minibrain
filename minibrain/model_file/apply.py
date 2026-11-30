@@ -251,7 +251,13 @@ def apply_general(
 
 
 def apply_contract(
-    session: Session, settings: Settings, model: Model, wanted: ModelFileSpec, breaking: bool, changes: list[str]
+    session: Session,
+    settings: Settings,
+    store_: ArtifactStore,
+    model: Model,
+    wanted: ModelFileSpec,
+    breaking: bool,
+    changes: list[str],
 ) -> None:
     contract = wanted_contract(wanted)
     current = contract_of(model)
@@ -261,7 +267,7 @@ def apply_contract(
     if chosen == current and model.preset == wanted.task:
         return
     update = ContractUpdate(contract=contract_info(chosen), breaking=breaking, preset=wanted.task)
-    update_contract(model.slug, update, session, settings)
+    update_contract(model.slug, update, session, settings, store_)
     changes.append("task and answers" if model.preset != wanted.task else "answers")
 
 
@@ -316,7 +322,7 @@ def apply_file(
     if model.dataset is None:
         raise ConflictError(f"{model.slug} has no dataset; pick one on its Data tab")
     apply_general(session, settings, model, wanted, changes)
-    apply_contract(session, settings, model, wanted, breaking, changes)
+    apply_contract(session, settings, store_, model, wanted, breaking, changes)
     if (wanted.instructions or "").strip() != (model.instructions or ""):
         update_instructions(model.slug, InstructionsUpdate(instructions=wanted.instructions or ""), session, settings)
         changes.append("instructions")

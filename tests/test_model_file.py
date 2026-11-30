@@ -456,7 +456,11 @@ def test_minibrain_run_works_from_the_command_line_as_in_ci(harness: Harness, tm
     assert lines[1].startswith(f"{SLUG}: created {SLUG}")
     assert lines[-1] == f"{SLUG}: v1 misses the target: label_accuracy is 0.6"
     with harness.sessions() as session:
-        started = select(Job.kind, Job.version_number, Job.trace_id).where(Job.model_slug == SLUG).order_by(Job.id)
+        started = (
+            select(Job.kind, Job.version_number, Job.trace_id)
+            .where(Job.model_slug == SLUG, Job.kind.in_(["eval", "train"]))
+            .order_by(Job.id)
+        )
         jobs = [tuple(row) for row in session.execute(started)]
     assert jobs[:2] == [("eval", 0, trace), ("train", 1, trace)]
 
