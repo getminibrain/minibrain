@@ -51,6 +51,7 @@ import {
 } from "~/lib/modelLinks";
 import { useScrollToHash } from "~/lib/scrollToHash";
 import { bytes } from "~/lib/time";
+import { methodLabel } from "~/lib/trainingMethods";
 import { datasetHref } from "~/pages/data/catalogue";
 import { labelOf, presetChanges, recordedRun } from "../models/detail/train/recipe";
 import { ProgressSection, ResultSection } from "./ProgressPanels";
@@ -414,7 +415,7 @@ function trainingRows(training: Training): Fact[] {
 
 function methodText(job: JobDetail, setup: Setup): string {
     if (job.kind === TRAIN_KIND) {
-        return "Supervised fine-tuning (SFT)";
+        return methodLabel(setup.training?.method ?? job.method);
     }
     if (job.kind === "judge") {
         return "A judge model scores each answer from 1 to 5 with a reason";

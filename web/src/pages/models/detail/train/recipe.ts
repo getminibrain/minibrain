@@ -1,4 +1,5 @@
 import type { components } from "~/api/schema";
+import type { TrainingMethod } from "~/lib/modelLinks";
 
 type Schemas = components["schemas"];
 
@@ -7,7 +8,7 @@ export type OptionInfo = Schemas["TrainingOptionInfo"];
 export type MachinePlan = Schemas["MachinePlanInfo"];
 
 export type Auto<T> = T | "auto";
-export type Strategy = "lora" | "qlora";
+export type Strategy = "lora" | "qlora" | "full";
 export type Scheduler = "cosine" | "linear" | "constant";
 
 export type Recipe = {
@@ -52,7 +53,9 @@ export const SCHEDULERS: { value: Scheduler; label: string }[] = [
     { value: "linear", label: "Linear" },
     { value: "constant", label: "Constant" },
 ];
-export const LEARNING_RATES = [2e-5, 5e-5, 1e-4, 2e-4, 3e-4, 5e-4, 1e-3];
+export const LEARNING_RATES = [1e-6, 2e-6, 5e-6, 1e-5, 2e-5, 5e-5, 1e-4, 2e-4, 3e-4, 5e-4, 1e-3];
+export const GENERATION_CHOICES = [2, 4, 8, 16];
+export const DEFAULT_GENERATIONS = 4;
 export const MICRO_CHOICES = [1, 2, 4, 8];
 export const ACCUM_CHOICES = [1, 2, 4, 8, 16, 32];
 
@@ -73,33 +76,60 @@ const SHARED: Omit<Recipe, "rank" | "learningRate" | "epochs"> = {
     machine: "auto",
 };
 
-const PRESETS: Record<Quality, Recipe> = {
-    fast: { ...SHARED, rank: 8, learningRate: 2e-4, epochs: 1 },
-    balanced: { ...SHARED, rank: 16, learningRate: 2e-4, epochs: 2 },
-    quality: { ...SHARED, rank: 32, learningRate: 1e-4, epochs: 3 },
+const METHOD_PRESETS: Record<TrainingMethod, Record<Quality, Recipe>> = {
+    sft: {
+        fast: { ...SHARED, rank: 8, learningRate: 2e-4, epochs: 1 },
+        balanced: { ...SHARED, rank: 16, learningRate: 2e-4, epochs: 2 },
+        quality: { ...SHARED, rank: 32, learningRate: 1e-4, epochs: 3 },
+    },
+    full: {
+        fast: { ...SHARED, rank: 16, learningRate: 2e-5, epochs: 1 },
+        balanced: { ...SHARED, rank: 16, learningRate: 1e-5, epochs: 2 },
+        quality: { ...SHARED, rank: 16, learningRate: 1e-5, epochs: 3 },
+    },
+    dpo: {
+        fast: { ...SHARED, rank: 8, learningRate: 1e-5, epochs: 1 },
+        balanced: { ...SHARED, rank: 16, learningRate: 5e-6, epochs: 1 },
+        quality: { ...SHARED, rank: 32, learningRate: 5e-6, epochs: 2 },
+    },
+    grpo: {
+        fast: { ...SHARED, rank: 8, learningRate: 1e-5, epochs: 1 },
+        balanced: { ...SHARED, rank: 16, learningRate: 1e-5, epochs: 1 },
+        quality: { ...SHARED, rank: 32, learningRate: 5e-6, epochs: 2 },
+    },
 };
 
-export function presetRecipe(quality: Quality): Recipe {
-    return PRESETS[quality];
+const PRESETS = METHOD_PRESETS.sft;
+
+export function presetRecipe(quality: Quality, method: TrainingMethod = "sft"): Recipe {
+    return METHOD_PRESETS[method][quality];
 }
 
-export function qualityOf(recipe: Recipe): Quality | null {
+export function qualityOf(recipe: Recipe, method: TrainingMethod = "sft"): Quality | null {
     const keys = Object.keys(recipe) as (keyof Recipe)[];
+    const presets = METHOD_PRESETS[method];
     return (
-        QUALITIES.find((item) => keys.every((key) => PRESETS[item.id][key] === recipe[key]))?.id ??
+        QUALITIES.find((item) => keys.every((key) => presets[item.id][key] === recipe[key]))?.id ??
         null
     );
 }
 
-export function changedFrom(recipe: Recipe, quality: Quality): number {
-    const preset = PRESETS[quality];
+export function changedFrom(
+    recipe: Recipe,
+    quality: Quality,
+    method: TrainingMethod = "sft",
+): number {
+    const preset = METHOD_PRESETS[method][quality];
     return (Object.keys(recipe) as (keyof Recipe)[]).filter((key) => preset[key] !== recipe[key])
         .length;
 }
 
-export function presetText(quality: Quality): string {
-    const preset = PRESETS[quality];
-    return `rank ${preset.rank} · ${preset.epochs} ${preset.epochs === 1 ? "epoch" : "epochs"}`;
+export function presetText(quality: Quality, method: TrainingMethod = "sft"): string {
+    const preset = METHOD_PRESETS[method][quality];
+    const epochs = `${preset.epochs} ${preset.epochs === 1 ? "epoch" : "epochs"}`;
+    return method === "full"
+        ? `rate ${rateText(preset.learningRate)} · ${epochs}`
+        : `rank ${preset.rank} · ${epochs}`;
 }
 
 export function labelOf(quality: Quality): string {
@@ -111,6 +141,9 @@ function auto<T>(value: Auto<T>): T | undefined {
 }
 
 export type PlanQuery = {
+    method?: TrainingMethod;
+    start_version?: number;
+    generations?: number;
     rank: number;
     alpha?: number;
     learning_rate: number;
@@ -132,13 +165,29 @@ export type PlanQuery = {
     dataset_version_id?: number;
 };
 
+export type MethodChoice = {
+    method: TrainingMethod;
+    startVersion: number | null;
+    generations: number;
+};
+
+export const SFT_CHOICE: MethodChoice = {
+    method: "sft",
+    startVersion: null,
+    generations: DEFAULT_GENERATIONS,
+};
+
 export function planQuery(
     recipe: Recipe,
     available: number,
     pool: string | null,
     datasetVersion: number | null,
+    choice: MethodChoice = SFT_CHOICE,
 ): PlanQuery {
     const query: PlanQuery = {
+        method: choice.method === "sft" ? undefined : choice.method,
+        start_version: choice.startVersion ?? undefined,
+        generations: choice.method === "grpo" ? choice.generations : undefined,
         rank: recipe.rank,
         alpha: auto(recipe.alpha),
         learning_rate: recipe.learningRate,
@@ -151,7 +200,7 @@ export function planQuery(
         micro_batch: auto(recipe.microBatch),
         grad_accum: auto(recipe.gradAccum),
         seq_len: auto(recipe.seqLen),
-        strategy: auto(recipe.strategy),
+        strategy: choice.method === "full" ? undefined : auto(recipe.strategy),
         checkpointing: auto(recipe.checkpointing),
         eval_every: auto(recipe.evalEvery),
         seed: recipe.seed,
@@ -164,7 +213,7 @@ export function planQuery(
     ) as PlanQuery;
 }
 
-export type Issue = { field: keyof Recipe | "compute"; text: string };
+export type Issue = { field: keyof Recipe | "compute" | "method"; text: string };
 
 export function issuesOf(
     recipe: Recipe,
@@ -226,6 +275,9 @@ export function rateText(value: number): string {
 }
 
 export function strategyName(strategy: string | null | undefined): string {
+    if (strategy === "full") {
+        return "Full weights";
+    }
     return strategy === "qlora" ? "QLoRA" : "LoRA";
 }
 
@@ -252,15 +304,22 @@ function positive(value: unknown): number | null {
     return Number.isFinite(found) && found > 0 ? found : null;
 }
 
-export function startFrom(stored: Record<string, unknown> | null | undefined): Start {
+export function startFrom(
+    stored: Record<string, unknown> | null | undefined,
+    method: TrainingMethod = "sft",
+): Start {
+    const presets = METHOD_PRESETS[method];
+    const storedMethod = typeof stored?.method === "string" ? stored.method : "sft";
     const rank = positive(stored?.rank);
     const epochs = positive(stored?.epochs);
     const learningRate = positive(stored?.learning_rate);
-    if (rank === null || epochs === null || learningRate === null) {
-        return BALANCED_START;
+    if (rank === null || epochs === null || learningRate === null || storedMethod !== method) {
+        return method === "sft"
+            ? BALANCED_START
+            : { basis: "balanced", recipe: presets.balanced, custom: false };
     }
     const recipe: Recipe = {
-        ...PRESETS.balanced,
+        ...presets.balanced,
         rank: Math.round(rank),
         epochs: Math.max(1, Math.round(epochs)),
         learningRate: nearestRate(learningRate),
@@ -269,9 +328,9 @@ export function startFrom(stored: Record<string, unknown> | null | undefined): S
         dropout: storedShare(stored?.dropout, MAX_DROPOUT, DROPOUT),
         weightDecay: storedShare(stored?.weight_decay, MAX_WEIGHT_DECAY, 0),
     };
-    const matched = qualityOf(recipe);
+    const matched = qualityOf(recipe, method);
     return matched
-        ? { basis: matched, recipe: PRESETS[matched], custom: false }
+        ? { basis: matched, recipe: presets[matched], custom: false }
         : { basis: "balanced", recipe, custom: true };
 }
 
@@ -282,6 +341,7 @@ export type RunValues = {
     maxRows: number | null;
     available: number | null;
     overrides: string[];
+    method?: TrainingMethod;
 };
 
 export type SettingChange = { key: string; before: number | null; after: number | null };
@@ -290,8 +350,8 @@ const PRESET_KEYS = ["rank", "epochs", "learning_rate"] as const;
 type PresetKey = (typeof PRESET_KEYS)[number];
 const PRESET_OWNED = new Set<string>([...PRESET_KEYS, "max_rows"]);
 
-function presetValue(quality: Quality, key: PresetKey): number {
-    const preset = PRESETS[quality];
+function presetValue(quality: Quality, key: PresetKey, method: TrainingMethod = "sft"): number {
+    const preset = METHOD_PRESETS[method][quality];
     if (key === "rank") {
         return preset.rank;
     }
@@ -317,7 +377,7 @@ export function runPreset(run: RunValues): Quality {
     const matched = QUALITIES.find((item) =>
         PRESET_KEYS.every((key) => {
             const value = runValue(run, key);
-            return value !== null && sameNumber(value, presetValue(item.id, key));
+            return value !== null && sameNumber(value, presetValue(item.id, key, run.method));
         }),
     );
     return matched?.id ?? "balanced";
@@ -334,7 +394,7 @@ export function presetChanges(run: RunValues): { basis: Quality; changes: Settin
     const basis = runPreset(run);
     const changes: SettingChange[] = PRESET_KEYS.flatMap((key) => {
         const after = runValue(run, key);
-        const before = presetValue(basis, key);
+        const before = presetValue(basis, key, run.method);
         return after === null || sameNumber(after, before) ? [] : [{ key, before, after }];
     });
     const capped = cappedRows(run.maxRows, run.available);

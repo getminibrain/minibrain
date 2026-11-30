@@ -3,7 +3,15 @@ export const JOBS_PATH = "/jobs";
 export const API_KEYS_PATH = "/api-keys";
 const TRAIN_KIND = "train";
 
-export type TrainMethod = "sft" | "instructions";
+export type TrainingMethod = "sft" | "full" | "dpo" | "grpo";
+
+export type TrainMethod = TrainingMethod | "instructions";
+
+export const TRAINING_METHODS: TrainingMethod[] = ["sft", "full", "dpo", "grpo"];
+
+export function trainingMethodOf(value: string | null | undefined): TrainingMethod | null {
+    return TRAINING_METHODS.find((item) => item === value) ?? null;
+}
 
 export type TrainFrom = { from?: number; data?: number; method?: TrainMethod };
 
@@ -15,7 +23,7 @@ export function trainHref(slug: string, opts: TrainFrom = {}): string {
     if (opts.data !== undefined) {
         search.set("data", String(opts.data));
     }
-    if (opts.method === "instructions") {
+    if (opts.method && opts.method !== "sft") {
         search.set("method", opts.method);
     }
     const query = search.toString();

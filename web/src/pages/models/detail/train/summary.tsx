@@ -148,12 +148,24 @@ function trainedOn(rows: number, feedback: number): string {
     return `${base} plus ${count(feedback)} accepted feedback ${feedback === 1 ? "row" : "rows"}`;
 }
 
+function methodResult(run: TrainRun, rows: number, feedback: number): string {
+    if (run.method === "dpo") {
+        const pairs = run.info?.method_facts?.pairs ?? rows;
+        return `trained on ${count(pairs)} preference ${pairs === 1 ? "pair" : "pairs"}`;
+    }
+    if (run.method === "grpo") {
+        return `rewarded on ${count(rows)} prompts × ${run.generations} answers`;
+    }
+    const trained = trainedOn(rows, feedback);
+    return run.method === "full" ? `full weights, ${trained}` : trained;
+}
+
 function ResultLine({ slug, run }: { slug: string; run: TrainRun }) {
     const feedback = useFeedbackTrainingRows(slug, run.chosen?.id ?? null).data?.rows ?? 0;
     const rows = run.info?.rows ?? run.available;
     return (
         <SummaryLine icon={IconSchool} className="tabular-nums">
-            {`v${run.number} · ${trainedOn(rows, feedback)}, ${heldOutText(run)}`}
+            {`v${run.number} · ${methodResult(run, rows, feedback)}, ${heldOutText(run)}`}
         </SummaryLine>
     );
 }
@@ -216,6 +228,7 @@ export function RunSummary({
                     </SummaryLine>
                 )}
                 {unknown && <p className="text-muted-foreground">{unknown}</p>}
+                {info?.note && !blocked && <p className="text-muted-foreground">{info.note}</p>}
             </SummarySection>
             <SummarySection title="Result">
                 <ResultLine slug={slug} run={run} />

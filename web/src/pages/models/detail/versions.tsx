@@ -46,7 +46,9 @@ import {
     modelCompareHref,
     modelVersionHref,
     trainHref,
+    trainingMethodOf,
 } from "~/lib/modelLinks";
+import { methodShort } from "~/lib/trainingMethods";
 import { ConfirmAction, type Confirmation } from "../dialogs";
 import { Tip, isDeployed } from "./header";
 import {
@@ -249,20 +251,27 @@ function RunStatus({ row, version }: { row: ModelRow; version: VersionInfo }) {
 
 const PRESET_SETTINGS = new Set(["rank", "epochs", "learning_rate", "max_rows", "seed"]);
 
-export function trainingText(version: VersionInfo): string {
-    if (version.kind === "prompt") {
-        return "Instructions";
-    }
+function presetOf(version: VersionInfo): string {
     const recipe = version.recipe as Record<string, unknown>;
     const overrides = Array.isArray(recipe.overrides) ? (recipe.overrides as string[]) : [];
     if (overrides.length === 0) {
         return "Default";
     }
-    const start = startFrom(recipe);
+    const start = startFrom(recipe, trainingMethodOf(version.method) ?? "sft");
     if (start.custom || overrides.some((name) => !PRESET_SETTINGS.has(name))) {
         return "Custom";
     }
     return labelOf(start.basis);
+}
+
+export function trainingText(version: VersionInfo): string {
+    if (version.kind === "prompt") {
+        return "Instructions";
+    }
+    const preset = presetOf(version);
+    return version.method && version.method !== "sft"
+        ? `${methodShort(version.method)} · ${preset}`
+        : preset;
 }
 
 export function recipeText(version: VersionInfo): string {
@@ -280,7 +289,7 @@ export function recipeText(version: VersionInfo): string {
 
 export function runJob(version: VersionInfo, jobs: JobInfo[]): JobInfo | undefined {
     const own = jobs.filter((job) => job.version === version.number);
-    const wanted = version.kind === "lora" ? "train" : "eval";
+    const wanted = version.kind !== "prompt" ? "train" : "eval";
     return (
         own.find((job) => job.kind === wanted) ??
         own.find((job) => job.kind === "eval") ??
@@ -415,7 +424,7 @@ function RowMenu({
                         ))}
                     </DropdownMenuSubContent>
                 </DropdownMenuSub>
-                {can.build && version.kind === "lora" && (
+                {can.build && version.kind !== "prompt" && (
                     <DropdownMenuItem
                         disabled={busy(version)}
                         onSelect={() =>

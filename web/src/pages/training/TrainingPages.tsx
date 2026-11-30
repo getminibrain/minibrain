@@ -74,9 +74,10 @@ const SFT = "sft";
 
 const METHODS = [
     { value: SFT, label: "Supervised fine-tuning (SFT)", ready: true },
-    { value: "dpo", label: "DPO", ready: false },
+    { value: "full", label: "Full fine-tuning", ready: true },
+    { value: "dpo", label: "Preference tuning (DPO)", ready: true },
+    { value: "grpo", label: "Reinforcement fine-tuning (GRPO)", ready: true },
     { value: "pretraining", label: "Continued pretraining", ready: false },
-    { value: "rl", label: "Reinforcement learning", ready: false },
 ];
 
 function VersionLine({ job }: { job: JobInfo }) {
@@ -268,7 +269,7 @@ function Runs() {
     const sort = sortFrom(SORTS, NEWEST_JOBS, search);
     const models = splitList(search.model);
     const statuses = splitList(search.status);
-    const method = search.method === SFT ? SFT : ANY;
+    const method = METHODS.find((item) => item.ready && item.value === search.method)?.value ?? ANY;
     const filter = {
         kind: [TRAIN_KIND],
         model: models,

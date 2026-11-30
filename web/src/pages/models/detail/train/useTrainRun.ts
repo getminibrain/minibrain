@@ -13,12 +13,15 @@ import { type DatasetVersionInfo, useDatasetVersions } from "~/api/dataQueries";
 import { keys } from "~/api/queries";
 import { errorMessage } from "~/components/Section";
 import { jobSeconds } from "~/lib/jobs";
-import { type TrainMethod, modelVersionHref } from "~/lib/modelLinks";
+import { type TrainMethod, type TrainingMethod, modelVersionHref } from "~/lib/modelLinks";
 import { nextVersion } from "../header";
 import { AUTO, type PresetTime } from "./parts";
 import { poolsOf } from "./pools";
 import {
+    DEFAULT_GENERATIONS,
+    type Issue,
     type Level,
+    type MethodChoice,
     type PlanInfo,
     type PlanQuery,
     QUALITIES,
@@ -48,7 +51,16 @@ function trainRows(version: DatasetVersionInfo | undefined): number {
     return (version.counts.train ?? 0) + (version.feedback_rows ?? 0);
 }
 
-export type TrainStart = Start & { data: number | null; from: number | null };
+export type TrainStart = Start & {
+    data: number | null;
+    from: number | null;
+    startVersion: number | null;
+};
+
+function methodIssues(info: PlanInfo | undefined): Issue[] {
+    const refusal = info?.method_facts?.refusal;
+    return refusal ? [{ field: "method", text: refusal }] : [];
+}
 
 function presetTime(failed: boolean, plan: PlanInfo | undefined): PresetTime {
     if (failed) {
@@ -101,7 +113,8 @@ export function useTrainRun({
     method: TrainMethod;
     instructions: string | null;
 }) {
-    const training = method === "sft";
+    const training = method !== "instructions";
+    const trainingMethod: TrainingMethod = training ? method : "sft";
     const router = useRouter();
     const toast = useToast();
     const client = useQueryClient();
@@ -114,12 +127,19 @@ export function useTrainRun({
     const [custom, setCustom] = useState(start.custom);
     const [open, setOpen] = useState(start.custom);
     const [breaking, setBreaking] = useState<string | null>(null);
+    const [startVersion, setStartVersion] = useState<number | null>(start.startVersion);
+    const [generations, setGenerations] = useState<number>(DEFAULT_GENERATIONS);
+    const choice: MethodChoice = {
+        method: trainingMethod,
+        startVersion: trainingMethod === "dpo" || trainingMethod === "grpo" ? startVersion : null,
+        generations,
+    };
     const chosen =
         saved.find((item) => item.id === picked) ?? saved[0] ?? detail.dataset_version ?? undefined;
     const available = trainRows(chosen);
     const pool = compute === AUTO ? null : compute;
     const datasetVersion = chosen?.id ?? null;
-    const query = planQuery(recipe, available, pool, datasetVersion);
+    const query = planQuery(recipe, available, pool, datasetVersion, choice);
     const plan = useQuery({
         queryKey: planKey(row.key, query),
         queryFn: () => fetchPlan(row.key, query),
@@ -130,10 +150,11 @@ export function useTrainRun({
     const presets = useQueries({
         queries: QUALITIES.map((item) => {
             const presetQuery = planQuery(
-                { ...presetRecipe(item.id), machine: recipe.machine },
+                { ...presetRecipe(item.id, trainingMethod), machine: recipe.machine },
                 available,
                 pool,
                 datasetVersion,
+                choice,
             );
             return {
                 queryKey: planKey(row.key, presetQuery),
@@ -158,9 +179,9 @@ export function useTrainRun({
     const planError = plan.error
         ? (errorMessage(plan.error) ?? "The planner refused these settings.")
         : null;
-    const issues = training ? issuesOf(recipe, info, planError) : [];
+    const issues = training ? [...methodIssues(info), ...issuesOf(recipe, info, planError)] : [];
     const level: Level = custom ? "custom" : basis;
-    const changed = changedFrom(recipe, basis);
+    const changed = changedFrom(recipe, basis, trainingMethod);
     const number = nextVersion(row);
     const heldOut = info?.held_out_rows ?? chosen?.counts.eval ?? 0;
     const pickedMachine = info?.machines.find((item) => item.picked) ?? null;
@@ -212,7 +233,7 @@ export function useTrainRun({
             }
             const job = version.job;
             toast({
-                title: `Training v${version.number} of ${row.name}`,
+                title: `Training v${version.number} of ${row.name} with ${version.method_label ?? "SFT"}`,
                 description: job
                     ? `Job #${job.id}${info?.queue.ahead ? `, ${info.queue.ahead} ahead in the queue` : ""}.`
                     : undefined,
@@ -236,7 +257,7 @@ export function useTrainRun({
         }
         setCustom(false);
         setBasis(next);
-        setRecipe(presetRecipe(next));
+        setRecipe(presetRecipe(next, trainingMethod));
     };
     const setCompute = (next: string) => {
         setPool(next);
@@ -263,7 +284,12 @@ export function useTrainRun({
         choose,
         recipe,
         change: (patch: Partial<Recipe>) => setRecipe((current) => ({ ...current, ...patch })),
-        reset: () => setRecipe(presetRecipe(basis)),
+        reset: () => setRecipe(presetRecipe(basis, trainingMethod)),
+        method: trainingMethod,
+        startVersion: choice.startVersion,
+        setStartVersion,
+        generations,
+        setGenerations,
         compute,
         setCompute,
         pools,

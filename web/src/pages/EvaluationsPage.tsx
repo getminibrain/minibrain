@@ -47,6 +47,7 @@ import { listHref, splitList, useListSearch } from "~/lib/listSearch";
 import { metricName, metricOf } from "~/lib/metrics";
 import { modelCardHref, modelPageHref } from "~/lib/modelLinks";
 import { relativeTime } from "~/lib/time";
+import { methodShort } from "~/lib/trainingMethods";
 import { DataVersus } from "./data/versionData";
 import {
     type Group,
@@ -67,7 +68,11 @@ const PATH = "/evaluations";
 const KEYS = ["model", "status", "version", "all"] as const;
 const HIDDEN = ["kind", "created", "p50", "p95", "cost"];
 
-const KIND_NAMES: Record<string, string> = { lora: "Trained", prompt: "Prompt-only" };
+const KIND_NAMES: Record<string, string> = { prompt: "Prompt-only" };
+
+function kindName(version: { kind: string; method?: string | null }): string {
+    return KIND_NAMES[version.kind] ?? `Trained · ${methodShort(version.method)}`;
+}
 
 type Target = { slug: string; number: number };
 
@@ -187,7 +192,7 @@ const SORTS: Record<string, (row: GridRow) => Value> = {
     model: (row) => row.line.model.name.toLowerCase(),
     live: (row) => row.line.live?.score ?? -1,
     version: (row) => row.line.version.number,
-    kind: (row) => KIND_NAMES[row.line.version.kind] ?? row.line.version.kind,
+    kind: (row) => kindName(row.line.version),
     score: (row) => row.line.version.score ?? -1,
     rule: (row) => (row.line.version.promotion ? Number(row.line.version.promotion.passed) : -1),
     change: (row) => change(row.line) ?? Number.NEGATIVE_INFINITY,

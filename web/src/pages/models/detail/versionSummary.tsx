@@ -10,6 +10,7 @@ import { count } from "~/lib/format";
 import { deviceHoursText, durationText, jobDuration } from "~/lib/jobs";
 import { jobHref, modelPageHref, modelVersionHref } from "~/lib/modelLinks";
 import { bytes } from "~/lib/time";
+import { methodShort } from "~/lib/trainingMethods";
 import { datasetHref } from "~/pages/data/catalogue";
 import { Tip, baseNameOf, isDeployed } from "./header";
 import { VersionNote } from "./versionNote";
@@ -165,9 +166,13 @@ function methodText(version: VersionInfo): string {
     if (version.kind === "prompt") {
         return "Instructions only";
     }
-    const recipe = version.recipe as { strategy?: string; rank?: number };
+    if (version.kind === "full") {
+        return "Full fine-tuning · every weight";
+    }
+    const recipe = version.recipe as { strategy?: string; rank?: number; start_version?: number };
     const adapter = recipe.strategy === "qlora" ? "QLoRA" : "LoRA";
-    return `SFT · ${adapter}${recipe.rank ? ` r${recipe.rank}` : ""}`;
+    const continued = recipe.start_version ? ` · continues v${recipe.start_version}` : "";
+    return `${methodShort(version.method)} · ${adapter}${recipe.rank ? ` r${recipe.rank}` : ""}${continued}`;
 }
 
 function Settings({ version }: { version: VersionInfo }) {
@@ -326,7 +331,7 @@ function AdapterFact({
 }: { row: ModelRow; version: VersionInfo; phase: Phase }) {
     const files = useVersionFiles(
         row.key,
-        version.kind === "lora" && version.status === "ready" ? version.number : null,
+        version.kind !== "prompt" && version.status === "ready" ? version.number : null,
     );
     const sha = files.data?.artifact_id;
     if (version.kind === "prompt") {
@@ -401,7 +406,7 @@ export function SummarySection({
                             <CopyButton value={callable} label="Copy API name" />
                         </span>
                     </Fact>
-                    <Fact label="Adapter">
+                    <Fact label={version.kind === "full" ? "Weights" : "Adapter"}>
                         <AdapterFact row={row} version={version} phase={phase} />
                     </Fact>
                 </FactList>

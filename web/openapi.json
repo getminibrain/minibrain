@@ -7972,6 +7972,63 @@
             }
           },
           {
+            "name": "method",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "sft",
+                "full",
+                "dpo",
+                "grpo"
+              ],
+              "type": "string",
+              "description": "How the version learns: sft trains a LoRA adapter on the examples, full updates every weight, dpo learns from preference pairs out of accepted feedback, grpo samples answers and rewards them with the model's graders.",
+              "default": "sft",
+              "title": "Method"
+            },
+            "description": "How the version learns: sft trains a LoRA adapter on the examples, full updates every weight, dpo learns from preference pairs out of accepted feedback, grpo samples answers and rewards them with the model's graders."
+          },
+          {
+            "name": "start_version",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "DPO and GRPO only: a trained adapter version to continue from instead of the base.",
+              "title": "Start Version"
+            },
+            "description": "DPO and GRPO only: a trained adapter version to continue from instead of the base."
+          },
+          {
+            "name": "generations",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 16,
+                  "minimum": 2
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "GRPO only: answers sampled per prompt (2, 4, 8 or 16).",
+              "title": "Generations"
+            },
+            "description": "GRPO only: answers sampled per prompt (2, 4, 8 or 16)."
+          },
+          {
             "name": "strategy",
             "in": "query",
             "required": false,
@@ -7980,7 +8037,8 @@
                 {
                   "enum": [
                     "lora",
-                    "qlora"
+                    "qlora",
+                    "full"
                   ],
                   "type": "string"
                 },
@@ -8331,6 +8389,49 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/TrainingPlanInfo"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/models/{name}/feedback/pairs": {
+      "get": {
+        "tags": [
+          "Feedback"
+        ],
+        "summary": "Count the preference pairs a DPO run trains on",
+        "description": "A pair is accepted feedback whose right answer differs from the model's answer: the right answer is preferred over the model's. Test examples are left out, since they stay unseen for scoring.",
+        "operationId": "preference_pair_count_api_models__name__feedback_pairs_get",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreferencePairs"
                 }
               }
             }
@@ -14875,7 +14976,75 @@
         "properties": {
           "method": {
             "type": "string",
-            "title": "Method"
+            "title": "Method",
+            "description": "prompt, or how the version trained: sft, full, dpo or grpo."
+          },
+          "method_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Method Label"
+          },
+          "weights": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weights",
+            "description": "adapter (LoRA or QLoRA) or full: what the run made."
+          },
+          "preference_pairs": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preference Pairs",
+            "description": "DPO: the preference pairs it trained on."
+          },
+          "preference_pairs_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preference Pairs Sha256"
+          },
+          "rewards": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Rewards",
+            "description": "GRPO: the graders that rewarded its answers.",
+            "default": []
+          },
+          "continued_from": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Continued From",
+            "description": "The version whose adapter this run continued."
           },
           "recipe": {
             "anyOf": [
@@ -24676,6 +24845,113 @@
         ],
         "title": "Message"
       },
+      "MethodFacts": {
+        "properties": {
+          "pairs": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pairs",
+            "description": "DPO: preference pairs from accepted feedback."
+          },
+          "min_pairs": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Pairs",
+            "description": "DPO: the fewest pairs a run takes."
+          },
+          "rewards": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Rewards",
+            "description": "GRPO: the graders that score each sampled answer.",
+            "default": []
+          },
+          "generations": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Generations",
+            "description": "GRPO: answers sampled per prompt."
+          },
+          "completion_tokens": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completion Tokens",
+            "description": "GRPO: the longest sampled answer, in tokens."
+          },
+          "judge": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Judge",
+            "description": "GRPO: the judge model loaded beside the model, if any."
+          },
+          "starts": {
+            "items": {
+              "$ref": "#/components/schemas/StartOption"
+            },
+            "type": "array",
+            "title": "Starts",
+            "description": "DPO and GRPO: trained versions a run can continue.",
+            "default": []
+          },
+          "start_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Version"
+          },
+          "refusal": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refusal",
+            "description": "Why this method cannot run on this model now."
+          }
+        },
+        "type": "object",
+        "title": "MethodFacts"
+      },
       "MetricsPoint": {
         "properties": {
           "at": {
@@ -28371,6 +28647,42 @@
         ],
         "title": "PoolTokenIssued"
       },
+      "PreferencePairs": {
+        "properties": {
+          "pairs": {
+            "type": "integer",
+            "title": "Pairs"
+          },
+          "min_pairs": {
+            "type": "integer",
+            "title": "Min Pairs"
+          },
+          "feedback": {
+            "type": "integer",
+            "title": "Feedback",
+            "description": "Accepted feedback rows on training inputs."
+          },
+          "refusal": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refusal"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pairs",
+          "min_pairs",
+          "feedback",
+          "refusal"
+        ],
+        "title": "PreferencePairs"
+      },
       "PresetInfo": {
         "properties": {
           "key": {
@@ -31802,6 +32114,29 @@
         ],
         "title": "SplitScore"
       },
+      "StartOption": {
+        "properties": {
+          "number": {
+            "type": "integer",
+            "title": "Number"
+          },
+          "method": {
+            "type": "string",
+            "title": "Method"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "number",
+          "method",
+          "label"
+        ],
+        "title": "StartOption"
+      },
       "StatusAction": {
         "properties": {
           "kind": {
@@ -34025,6 +34360,22 @@
           },
           "queue": {
             "$ref": "#/components/schemas/TrainingQueueInfo"
+          },
+          "method": {
+            "type": "string",
+            "title": "Method",
+            "default": "sft"
+          },
+          "method_facts": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodFacts"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What the method trains on and what it costs, beyond the memory plan."
           }
         },
         "type": "object",
@@ -34679,13 +35030,53 @@
       },
       "VersionCreate": {
         "properties": {
+          "method": {
+            "type": "string",
+            "enum": [
+              "sft",
+              "full",
+              "dpo",
+              "grpo"
+            ],
+            "title": "Method",
+            "description": "How the version learns: sft trains a LoRA adapter on the examples, full updates every weight, dpo learns from preference pairs out of accepted feedback, grpo samples answers and rewards them with the model's graders.",
+            "default": "sft"
+          },
+          "start_version": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Version",
+            "description": "DPO and GRPO only: a trained adapter version to continue from instead of the base."
+          },
+          "generations": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 16.0,
+                "minimum": 2.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Generations",
+            "description": "GRPO only: answers sampled per prompt (2, 4, 8 or 16)."
+          },
           "strategy": {
             "anyOf": [
               {
                 "type": "string",
                 "enum": [
                   "lora",
-                  "qlora"
+                  "qlora",
+                  "full"
                 ]
               },
               {
@@ -35318,6 +35709,30 @@
             ],
             "title": "Note",
             "description": "One line on why this version exists."
+          },
+          "method": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Method",
+            "description": "How a trained version learned; null for a prompt-only version."
+          },
+          "method_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Method Label",
+            "description": "The method in words, as the UI shows it."
           }
         },
         "type": "object",
@@ -35586,6 +36001,18 @@
             ],
             "title": "Dataset Version",
             "description": "The dataset version this version trained on."
+          },
+          "method": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Method",
+            "description": "How a trained version learned: sft, full, dpo or grpo."
           }
         },
         "type": "object",

@@ -2522,6 +2522,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/models/{name}/feedback/pairs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Count the preference pairs a DPO run trains on
+         * @description A pair is accepted feedback whose right answer differs from the model's answer: the right answer is preferred over the model's. Test examples are left out, since they stay unseen for scoring.
+         */
+        get: operations["preference_pair_count_api_models__name__feedback_pairs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/models/{name}/versions/{number}/card": {
         parameters: {
             query?: never;
@@ -4328,8 +4348,36 @@ export interface components {
         };
         /** CardTraining */
         CardTraining: {
-            /** Method */
+            /**
+             * Method
+             * @description prompt, or how the version trained: sft, full, dpo or grpo.
+             */
             method: string;
+            /** Method Label */
+            method_label?: string | null;
+            /**
+             * Weights
+             * @description adapter (LoRA or QLoRA) or full: what the run made.
+             */
+            weights?: string | null;
+            /**
+             * Preference Pairs
+             * @description DPO: the preference pairs it trained on.
+             */
+            preference_pairs?: number | null;
+            /** Preference Pairs Sha256 */
+            preference_pairs_sha256?: string | null;
+            /**
+             * Rewards
+             * @description GRPO: the graders that rewarded its answers.
+             * @default []
+             */
+            rewards?: string[];
+            /**
+             * Continued From
+             * @description The version whose adapter this run continued.
+             */
+            continued_from?: number | null;
             recipe: components["schemas"]["CardRecipe"] | null;
             /** Examples */
             examples: number | null;
@@ -7678,6 +7726,53 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /** MethodFacts */
+        MethodFacts: {
+            /**
+             * Pairs
+             * @description DPO: preference pairs from accepted feedback.
+             */
+            pairs?: number | null;
+            /**
+             * Min Pairs
+             * @description DPO: the fewest pairs a run takes.
+             */
+            min_pairs?: number | null;
+            /**
+             * Rewards
+             * @description GRPO: the graders that score each sampled answer.
+             * @default []
+             */
+            rewards?: string[];
+            /**
+             * Generations
+             * @description GRPO: answers sampled per prompt.
+             */
+            generations?: number | null;
+            /**
+             * Completion Tokens
+             * @description GRPO: the longest sampled answer, in tokens.
+             */
+            completion_tokens?: number | null;
+            /**
+             * Judge
+             * @description GRPO: the judge model loaded beside the model, if any.
+             */
+            judge?: string | null;
+            /**
+             * Starts
+             * @description DPO and GRPO: trained versions a run can continue.
+             * @default []
+             */
+            starts?: components["schemas"]["StartOption"][];
+            /** Start Version */
+            start_version?: number | null;
+            /**
+             * Refusal
+             * @description Why this method cannot run on this model now.
+             */
+            refusal?: string | null;
+        };
         /** MetricsPoint */
         MetricsPoint: {
             /**
@@ -8929,6 +9024,20 @@ export interface components {
              */
             replaced: string | null;
         };
+        /** PreferencePairs */
+        PreferencePairs: {
+            /** Pairs */
+            pairs: number;
+            /** Min Pairs */
+            min_pairs: number;
+            /**
+             * Feedback
+             * @description Accepted feedback rows on training inputs.
+             */
+            feedback: number;
+            /** Refusal */
+            refusal: string | null;
+        };
         /** PresetInfo */
         PresetInfo: {
             /**
@@ -10107,6 +10216,15 @@ export interface components {
              */
             judge_pending?: number;
         };
+        /** StartOption */
+        StartOption: {
+            /** Number */
+            number: number;
+            /** Method */
+            method: string;
+            /** Label */
+            label: string;
+        };
         /** StatusAction */
         StatusAction: {
             /**
@@ -10864,6 +10982,13 @@ export interface components {
              */
             closed_pools?: components["schemas"]["ClosedPoolInfo"][];
             queue: components["schemas"]["TrainingQueueInfo"];
+            /**
+             * Method
+             * @default sft
+             */
+            method?: string;
+            /** @description What the method trains on and what it costs, beyond the memory plan. */
+            method_facts?: components["schemas"]["MethodFacts"] | null;
         };
         /** TrainingQueueInfo */
         TrainingQueueInfo: {
@@ -11082,8 +11207,25 @@ export interface components {
         };
         /** VersionCreate */
         VersionCreate: {
+            /**
+             * Method
+             * @description How the version learns: sft trains a LoRA adapter on the examples, full updates every weight, dpo learns from preference pairs out of accepted feedback, grpo samples answers and rewards them with the model's graders.
+             * @default sft
+             * @enum {string}
+             */
+            method?: "sft" | "full" | "dpo" | "grpo";
+            /**
+             * Start Version
+             * @description DPO and GRPO only: a trained adapter version to continue from instead of the base.
+             */
+            start_version?: number | null;
+            /**
+             * Generations
+             * @description GRPO only: answers sampled per prompt (2, 4, 8 or 16).
+             */
+            generations?: number | null;
             /** Strategy */
-            strategy?: ("lora" | "qlora") | null;
+            strategy?: ("lora" | "qlora" | "full") | null;
             /** Checkpointing */
             checkpointing?: boolean | null;
             /** Micro Batch */
@@ -11265,6 +11407,16 @@ export interface components {
              * @description One line on why this version exists.
              */
             note?: string | null;
+            /**
+             * Method
+             * @description How a trained version learned; null for a prompt-only version.
+             */
+            method?: string | null;
+            /**
+             * Method Label
+             * @description The method in words, as the UI shows it.
+             */
+            method_label?: string | null;
         };
         /** VersionNoteEdit */
         VersionNoteEdit: {
@@ -11346,6 +11498,11 @@ export interface components {
              * @description The dataset version this version trained on.
              */
             dataset_version?: number | null;
+            /**
+             * Method
+             * @description How a trained version learned: sft, full, dpo or grpo.
+             */
+            method?: string | null;
         };
         /** VersionTest */
         VersionTest: {
@@ -16884,7 +17041,13 @@ export interface operations {
     get_training_plan_api_models__name__training_plan_get: {
         parameters: {
             query?: {
-                strategy?: ("lora" | "qlora") | null;
+                /** @description How the version learns: sft trains a LoRA adapter on the examples, full updates every weight, dpo learns from preference pairs out of accepted feedback, grpo samples answers and rewards them with the model's graders. */
+                method?: "sft" | "full" | "dpo" | "grpo";
+                /** @description DPO and GRPO only: a trained adapter version to continue from instead of the base. */
+                start_version?: number | null;
+                /** @description GRPO only: answers sampled per prompt (2, 4, 8 or 16). */
+                generations?: number | null;
+                strategy?: ("lora" | "qlora" | "full") | null;
                 checkpointing?: boolean | null;
                 micro_batch?: number | null;
                 seq_len?: number | null;
@@ -16926,6 +17089,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TrainingPlanInfo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preference_pair_count_api_models__name__feedback_pairs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreferencePairs"];
                 };
             };
             /** @description Validation Error */

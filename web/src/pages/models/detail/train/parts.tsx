@@ -49,15 +49,22 @@ const SEGMENTS = [
     { key: "activations", kind: "training", label: "Activations" },
 ] as const;
 
+const FULL_LABELS: Partial<Record<Segment, string>> = { adapter: "Gradients and optimiser" };
+
 type Segment = (typeof SEGMENTS)[number]["key"];
 
 function partsOf(option: OptionInfo): Record<Segment, number> {
     const parts = option.parts;
+    const sum = (...keys: string[]) => keys.reduce((total, key) => total + (parts[key] ?? 0), 0);
     return {
-        weights: parts.weights ?? 0,
-        adapter: parts.adapter ?? 0,
-        activations: (parts.activations ?? 0) + (parts.logits ?? 0) + (parts.overhead ?? 0),
+        weights: sum("weights", "judge"),
+        adapter: sum("adapter", "reference", "gradients", "optimizer"),
+        activations: sum("activations", "logits", "generation", "overhead"),
     };
+}
+
+function segmentLabel(option: OptionInfo, key: Segment, label: string): string {
+    return option.strategy === "full" ? (FULL_LABELS[key] ?? label) : label;
 }
 
 function fits(option: OptionInfo): boolean {
@@ -108,8 +115,8 @@ export function MemorySummary({
                 segments={SEGMENTS.map((segment) => ({
                     key: segment.key,
                     kind: segment.kind,
-                    label: segment.label,
-                    legend: segment.label,
+                    label: segmentLabel(option, segment.key, segment.label),
+                    legend: segmentLabel(option, segment.key, segment.label),
                     bytes: parts[segment.key],
                 }))}
             />

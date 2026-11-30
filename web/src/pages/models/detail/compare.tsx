@@ -23,6 +23,7 @@ import { count, deltaPoints, percent, points } from "~/lib/format";
 import { useSearchParam } from "~/lib/listSearch";
 import { metricName } from "~/lib/metrics";
 import { modelCompareHref, versionNumberOf, versionPlaygroundHref } from "~/lib/modelLinks";
+import { methodLabel } from "~/lib/trainingMethods";
 import { datasetVersionDiffHref } from "../../data/versionData";
 import { baseNameOf, isDeployed, modelCrumbs } from "./header";
 import { DeployVersionDialog, canGoLive, liveBlock, liveOf, versionLabel } from "./makeLive";
@@ -109,6 +110,17 @@ function scheduleName(value: unknown): string {
     return SCHEDULERS.find((item) => item.value === value)?.label ?? String(value);
 }
 
+function methodOfVersion(version: VersionInfo): string {
+    return version.kind === "prompt" ? "Prompt only" : methodLabel(version.method);
+}
+
+function strategyLabel(value: unknown): string {
+    if (value === "full") {
+        return "Full weights";
+    }
+    return value === "qlora" ? "QLoRA adapter" : "LoRA adapter";
+}
+
 function settingRows(a: VersionInfo, b: VersionInfo, base: (key: string) => string): CompareRow[] {
     const pair = (key: string, format?: (value: unknown) => string): [string, string] => [
         recipeValue(a, key, format),
@@ -116,15 +128,12 @@ function settingRows(a: VersionInfo, b: VersionInfo, base: (key: string) => stri
     ];
     return textRows("settings", [
         {
-            label: "Kind",
-            values: [
-                a.kind === "prompt" ? "Prompt only" : "Trained",
-                b.kind === "prompt" ? "Prompt only" : "Trained",
-            ],
+            label: "Method",
+            values: [methodOfVersion(a), methodOfVersion(b)],
         },
         {
-            label: "Adapter",
-            values: pair("strategy", (value) => (value === "qlora" ? "QLoRA" : "LoRA")),
+            label: "Weights",
+            values: pair("strategy", strategyLabel),
         },
         { label: "LoRA rank", values: pair("rank") },
         { label: "Epochs", values: pair("epochs") },

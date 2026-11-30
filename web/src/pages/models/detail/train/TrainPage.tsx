@@ -15,14 +15,16 @@ import { Page } from "~/components/Section";
 import { ModelNotFound } from "~/components/models/ModelNotFound";
 import { count } from "~/lib/format";
 import { useSearchParam } from "~/lib/listSearch";
-import { type TrainMethod, modelPageHref } from "~/lib/modelLinks";
+import { type TrainMethod, modelPageHref, trainingMethodOf } from "~/lib/modelLinks";
 import { modelsHref } from "~/lib/modelsSearch";
 import { beingDeleted } from "~/lib/teardown";
 import { relativeTime } from "~/lib/time";
+import { METHOD_LABELS, METHOD_META, METHOD_PURPOSE } from "~/lib/trainingMethods";
 import { ModelDataNotice } from "../../../data/versionData";
 import { baseNameOf, isDeployed, modelCrumbs, nextVersion, trainBlock } from "../header";
 import { liveOf } from "../makeLive";
 import { scored } from "../versionState";
+import { MethodRow } from "./method";
 import { AUTO, HeldOutWarning, fitText } from "./parts";
 import { MIN_HELD_OUT, duration, startFrom } from "./recipe";
 import { RunSummary, problemsOf, statusOf } from "./summary";
@@ -35,13 +37,14 @@ const MAX_INSTRUCTIONS = 8000;
 
 const COUNTER_FROM = 0.9;
 
-type Field = "data" | "compute" | "rank" | "seqLen" | "instructions";
+type Field = "method" | "data" | "compute" | "rank" | "seqLen" | "instructions";
 
 type FieldProblems = Partial<Record<Field, string>>;
 
-const FIELD_ORDER: Field[] = ["data", "compute", "rank", "seqLen", "instructions"];
+const FIELD_ORDER: Field[] = ["method", "data", "compute", "rank", "seqLen", "instructions"];
 
 const FIELD_IDS: Record<Field, string> = {
+    method: "train-method",
     data: "train-data",
     compute: "train-compute",
     rank: "train-rank",
@@ -50,6 +53,8 @@ const FIELD_IDS: Record<Field, string> = {
 };
 
 const PARAMETER_FIELDS: Field[] = ["rank", "seqLen"];
+
+const TRAINING_CHOICES = ["sft", "full", "dpo", "grpo"] as const;
 
 function FieldError({ text }: { text: string | undefined }) {
     return text ? <p className="text-sm text-destructive">{text}</p> : null;
@@ -63,7 +68,12 @@ function fieldProblems(run: TrainRun, text: string): FieldProblems {
         }
         const own = run.issues.filter((issue) => issue.field !== "compute");
         for (const issue of own.length > 0 ? own : run.issues) {
-            if (issue.field === "compute" || issue.field === "rank" || issue.field === "seqLen") {
+            if (
+                issue.field === "compute" ||
+                issue.field === "rank" ||
+                issue.field === "seqLen" ||
+                issue.field === "method"
+            ) {
                 found[issue.field] ??= issue.text;
             }
         }
@@ -97,40 +107,47 @@ function numberParam(value: string | null): number | null {
     return Number.isInteger(found) ? found : null;
 }
 
-function lastTrained(versions: VersionInfo[]): VersionInfo | undefined {
+function lastTrained(versions: VersionInfo[], method: TrainMethod): VersionInfo | undefined {
     return versions
-        .filter((version) => version.kind === "lora")
+        .filter((version) => version.kind !== "prompt" && (version.method ?? "sft") === method)
         .reduce<VersionInfo | undefined>(
             (best, version) => (best && best.number > version.number ? best : version),
             undefined,
         );
 }
 
-function useStart(versions: VersionInfo[]): TrainStart {
+function useStart(versions: VersionInfo[], method: TrainMethod): TrainStart {
     const from = numberParam(useSearchParam("from"));
     const data = numberParam(useSearchParam("data"));
+    const continued = numberParam(useSearchParam("start"));
     const source =
-        from === null ? lastTrained(versions) : versions.find((item) => item.number === from);
-    const start = startFrom(source?.recipe);
+        from === null
+            ? lastTrained(versions, method)
+            : versions.find((item) => item.number === from);
+    const start = startFrom(source?.recipe, trainingMethodOf(method) ?? "sft");
     const fromData = from === null ? null : (source?.dataset_version_id ?? null);
     return {
         ...start,
         data: data ?? fromData,
         from: from === null ? null : (source?.number ?? null),
+        startVersion: continued,
     };
+}
+
+function methodParam(value: string | null): TrainMethod {
+    return value === "instructions" ? "instructions" : (trainingMethodOf(value) ?? "sft");
 }
 
 function useMethod(): [TrainMethod, (next: TrainMethod) => void] {
     const router = useRouter();
     const location = useRouterState({ select: (state) => state.location });
-    const method: TrainMethod =
-        useSearchParam("method") === "instructions" ? "instructions" : "sft";
+    const method = methodParam(useSearchParam("method"));
     const choose = (next: TrainMethod) => {
         const search = new URLSearchParams(location.searchStr);
-        if (next === "instructions") {
-            search.set("method", next);
-        } else {
+        if (next === "sft") {
             search.delete("method");
+        } else {
+            search.set("method", next);
         }
         const query = search.toString();
         router.history.replace(`${location.pathname}${query ? `?${query}` : ""}`);
@@ -340,11 +357,21 @@ function captionOf(
     }
     const dataset = detail.dataset_name ?? detail.dataset ?? "the dataset";
     const data = run.chosen ? `${dataset} v${run.chosen.number ?? "–"}` : dataset;
+    const start = run.startVersion === null ? base : `v${run.startVersion}`;
+    if (method === "dpo") {
+        return `Tunes ${start} on preference pairs from accepted feedback, then scores it on ${scored}.`;
+    }
+    if (method === "grpo") {
+        return `Rewards the answers of ${start} to ${data} with its graders, then scores it on ${scored}.`;
+    }
+    if (method === "full") {
+        return `Fine-tunes every weight of ${base} on ${data}, then scores it on ${scored}.`;
+    }
     return `Fine-tunes ${base} on ${data}, then scores it on ${scored}.`;
 }
 
 function blockFor(method: TrainMethod, row: ModelRow, detail: ModelDetail): string | null {
-    if (method === "sft") {
+    if (method !== "instructions") {
         return trainBlock(row, detail);
     }
     return beingDeleted(row)
@@ -365,6 +392,8 @@ function TrainForm({
     onMethod,
     title,
     base,
+    text,
+    setText,
 }: {
     row: ModelRow;
     detail: ModelDetail;
@@ -374,9 +403,10 @@ function TrainForm({
     onMethod: (method: TrainMethod) => void;
     title: string;
     base: string;
+    text: string;
+    setText: (text: string) => void;
 }) {
     const router = useRouter();
-    const [text, setText] = useState(detail.instructions);
     const changed = text.trim() !== detail.instructions.trim();
     const blocked = blockFor(method, row, detail);
     const back = () => router.history.push(modelPageHref(row.key, "versions"));
@@ -427,35 +457,51 @@ function TrainForm({
             onText={setText}
         />
     );
-    const training = method === "sft";
+    const training = method !== "instructions";
     const SubmitIcon = training ? IconSchool : IconScript;
     const serveOnly = detail.serve_only ?? row.serve_only;
+    const trained = trainingMethodOf(method);
     const form = (
         <>
             <FormCard>
                 <FormGroup>
-                    <FormRow id="train-method" label="Method">
-                        <FormControl>
+                    <FormRow
+                        id="train-method"
+                        label="Method"
+                        align="start"
+                        tip="How the new version learns. Every method is scored on the same held-out rows, and the deploy rule applies the same way."
+                    >
+                        <FormControl width="wide">
                             <PickSelect
                                 id="train-method"
                                 value={method}
+                                invalid={Boolean(shownFor("method"))}
                                 onChange={(next) => onMethod(next as TrainMethod)}
                                 options={[
-                                    {
-                                        value: "sft",
-                                        label: "Supervised fine-tuning (SFT)",
-                                        meta: serveOnly ? serveOnly.reason : "trains an adapter",
+                                    ...TRAINING_CHOICES.map((value) => ({
+                                        value,
+                                        label: METHOD_LABELS[value],
+                                        meta: serveOnly ? serveOnly.reason : METHOD_META[value],
                                         disabled: Boolean(serveOnly),
-                                    },
+                                    })),
                                     {
                                         value: "instructions",
                                         label: "Instructions only (no training)",
                                         meta: "scored at once",
+                                        separated: true,
                                     },
                                 ]}
                             />
+                            {trained && (
+                                <p className="text-sm text-muted-foreground">
+                                    {METHOD_PURPOSE[trained]}
+                                </p>
+                            )}
                         </FormControl>
                     </FormRow>
+                    {(trained === "dpo" || trained === "grpo") && (
+                        <MethodRow run={run} versions={versions} error={shownFor("method")} />
+                    )}
                     <DataRow row={row} detail={detail} run={run} />
                     {training ? (
                         <ComputeRow run={run} error={shownFor("compute")} />
@@ -534,11 +580,13 @@ function Loaded({
     const detail = useModel(row.key);
     const versions = useVersions(row.key);
     const list = versions.data;
-    const start = useStart(list ?? []);
+    const start = useStart(list ?? [], method);
+    const [text, setText] = useState<string | null>(null);
     return (
         <>
             {detail.data && list ? (
                 <TrainForm
+                    key={method}
                     row={row}
                     detail={detail.data}
                     versions={list}
@@ -547,6 +595,8 @@ function Loaded({
                     onMethod={onMethod}
                     title={title}
                     base={base}
+                    text={text ?? detail.data.instructions}
+                    setText={setText}
                 />
             ) : (
                 <>
@@ -603,7 +653,7 @@ export function TrainPage() {
         );
     }
     const title =
-        method === "sft"
+        method !== "instructions"
             ? `Train version v${nextVersion(row)} of ${row.name}`
             : `New version v${nextVersion(row)} of ${row.name}`;
     return (

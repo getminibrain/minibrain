@@ -26,8 +26,8 @@ function timestamp(value: string | null | undefined): number {
     return value ? new Date(value).getTime() : -1;
 }
 
-const METHODS: Record<string, string> = { sft: "SFT" };
-const STRATEGIES: Record<string, string> = { lora: "LoRA", qlora: "QLoRA" };
+const METHODS: Record<string, string> = { sft: "SFT", full: "Full", dpo: "DPO", grpo: "GRPO" };
+const STRATEGIES: Record<string, string> = { lora: "LoRA", qlora: "QLoRA", full: "full weights" };
 
 export function jobState(job: JobInfo): { tone: Tone; label: string } {
     if (job.delete_requested) {

@@ -16,14 +16,14 @@ function newest(models: ModelRow[]): ModelRow | undefined {
 
 export function trained(model: ModelRow): boolean {
     return (model.versions ?? []).some(
-        (version) => version.kind === "lora" && version.status === "ready",
+        (version) => version.kind !== "prompt" && version.status === "ready",
     );
 }
 
 export function scored(model: ModelRow): boolean {
     return (model.versions ?? []).some(
         (version) =>
-            version.kind === "lora" && version.score !== null && version.score !== undefined,
+            version.kind !== "prompt" && version.score !== null && version.score !== undefined,
     );
 }
 

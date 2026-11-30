@@ -305,7 +305,7 @@ function rowsOf(pair: ModelVersionRow[]): CompareRow[] {
         textRow(
             "kind",
             "Kind",
-            pair.map((version) => (version.kind === "lora" ? "Fine-tuned" : "Prompt only")),
+            pair.map((version) => (version.kind === "prompt" ? "Prompt only" : "Fine-tuned")),
         ),
         textRow(
             "status",

@@ -94,6 +94,7 @@ export function scoreWord(card: ModelCard): string {
 
 export const KIND_NAMES: Record<string, string> = {
     lora: "Trained (LoRA)",
+    full: "Trained (full weights)",
     prompt: "Prompt-only",
 };
 
@@ -550,7 +551,7 @@ export function TrainingSection({ card }: { card: ModelCard }) {
               ],
           ]
         : [];
-    if (training.method !== "lora" || !recipe) {
+    if (training.method === "prompt" || !recipe) {
         return (
             <PanelSection
                 anchor="training"
@@ -576,7 +577,23 @@ export function TrainingSection({ card }: { card: ModelCard }) {
             <Facts
                 items={[
                     ...copied,
-                    ["Method", "LoRA adapter"],
+                    ["Method", training.method_label ?? "Supervised fine-tuning (SFT)"],
+                    ["Weights", training.weights === "full" ? "Full weights" : "LoRA adapter"],
+                    ...(training.continued_from !== null && training.continued_from !== undefined
+                        ? [["Continued from", `v${training.continued_from}`] as [string, string]]
+                        : []),
+                    ...(training.preference_pairs !== null &&
+                    training.preference_pairs !== undefined
+                        ? [
+                              ["Preference pairs", value(training.preference_pairs)] as [
+                                  string,
+                                  ReactNode,
+                              ],
+                          ]
+                        : []),
+                    ...((training.rewards ?? []).length > 0
+                        ? [["Rewards", (training.rewards ?? []).join(", ")] as [string, string]]
+                        : []),
                     ["Strategy", recipe.strategy ?? NONE],
                     ["Rows trained on", value(training.examples)],
                     ["Epochs", value(recipe.epochs)],

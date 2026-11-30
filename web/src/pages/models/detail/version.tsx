@@ -42,6 +42,7 @@ import {
     versionPlaygroundHref,
 } from "~/lib/modelLinks";
 import { relativeTime } from "~/lib/time";
+import { methodLabel } from "~/lib/trainingMethods";
 import { ConfirmAction, type Confirmation } from "../dialogs";
 import { ExportDialog } from "./exportDialog";
 import { Tip, isDeployed, modelCrumbs } from "./header";
@@ -84,7 +85,7 @@ function VersionMenu({
     const [exporting, setExporting] = useState(false);
     const callable = `${row.key}@${version.number}`;
     const ready = version.status === "ready";
-    const exportable = ready && version.kind === "lora";
+    const exportable = ready && version.kind !== "prompt";
     const isLive = isDeployed(row) && row.current_version === version.number;
     const baseline = version.number === 0;
     const other = compareTarget(row, versions, version);
@@ -290,8 +291,8 @@ function DeployButton({
 
 function captionOf(version: VersionInfo): string {
     const kind =
-        version.kind === "lora"
-            ? "Trained"
+        version.kind !== "prompt"
+            ? `Trained · ${methodLabel(version.method)}`
             : version.number === 0
               ? "Baseline, prompt only"
               : "Prompt only";

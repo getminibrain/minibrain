@@ -404,7 +404,7 @@ export function Details({
     const summary = useFeedbackSummary(row.key);
     const examples = useTestExamples(can.build ? row.key : "");
     const live = liveOf(versions);
-    const adapter = useVersionFiles(row.key, live?.kind === "lora" ? live.number : null);
+    const adapter = useVersionFiles(row.key, live && live.kind !== "prompt" ? live.number : null);
     if (!detail) {
         return null;
     }

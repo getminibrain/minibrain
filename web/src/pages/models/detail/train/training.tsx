@@ -35,7 +35,7 @@ function PresetSelect({ run }: { run: TrainRun }) {
                         value: item.id,
                         label: item.label,
                         icon: <Icon className="size-5" />,
-                        description: `${presetText(item.id)} · ${timeText(run.minutes[item.id])}`,
+                        description: `${presetText(item.id, run.method)} · ${timeText(run.minutes[item.id])}`,
                     };
                 }),
                 {
@@ -118,6 +118,7 @@ export function TrainingCard({ run }: { run: TrainRun }) {
                             issues={run.issues}
                             next={run.number}
                             machines={run.poolMachines}
+                            method={run.method}
                         />
                     </div>
                 </CollapsibleContent>

@@ -12,6 +12,7 @@ import {
 import type { ReactNode } from "react";
 import { FORM_GROUP_GAP, FORM_ROW_GAP } from "~/components/FormRows";
 import { count } from "~/lib/format";
+import type { TrainingMethod } from "~/lib/modelLinks";
 import {
     ACCUM_CHOICES,
     type Auto,
@@ -181,7 +182,9 @@ export function Advanced({
     next,
     machines,
     disabled,
+    method = "sft",
 }: {
+    method?: TrainingMethod;
     disabled: boolean;
     machines: MachinePlan[];
     recipe: Recipe;
@@ -202,90 +205,95 @@ export function Advanced({
     const evalEvery = recipe.evalEvery === "auto" ? null : recipe.evalEvery;
     const lossRows = plan?.loss_rows ?? heldOut;
     const checks = evalEvery ? Math.floor(Math.max(steps - 1, 0) / evalEvery) + 1 : null;
+    const adapter = method !== "full";
     return (
         <div className="@container">
             <div className={cn("grid @xl:grid-cols-2", FORM_GROUP_GAP)}>
                 <div className={cn("flex flex-col", FORM_GROUP_GAP)}>
-                    <Group id="train-group-adapter" label="Adapter">
-                        <Field
-                            id="train-rank"
-                            label={
-                                <Tipped
-                                    label="Rank"
-                                    tip={`Capacity of the adapter: higher learns more and needs more memory. Serving loads up to ${MAX_RANK}.`}
-                                />
-                            }
-                            error={errorFor(issues, "rank")}
-                        >
-                            <NumberField
-                                disabled={disabled}
-                                className="w-full"
-                                groupClassName="w-full"
+                    {adapter && (
+                        <Group id="train-group-adapter" label="Adapter">
+                            <Field
                                 id="train-rank"
-                                value={recipe.rank}
-                                onValueChange={(value) => onChange({ rank: value ?? recipe.rank })}
-                                min={1}
-                                max={256}
-                                step={1}
-                                largeStep={8}
-                                format={WHOLE}
-                            />
-                        </Field>
-                        <Field
-                            id="train-alpha"
-                            label={
-                                <Tipped
-                                    label="Alpha"
-                                    tip={
-                                        recipe.alpha === "auto"
-                                            ? `Scales the adapter's updates; follows 2 × rank (${recipe.rank * 2}).`
-                                            : `Scales the adapter's updates; 2 × rank (${recipe.rank * 2}) is usual.`
+                                label={
+                                    <Tipped
+                                        label="Rank"
+                                        tip={`Capacity of the adapter: higher learns more and needs more memory. Serving loads up to ${MAX_RANK}.`}
+                                    />
+                                }
+                                error={errorFor(issues, "rank")}
+                            >
+                                <NumberField
+                                    disabled={disabled}
+                                    className="w-full"
+                                    groupClassName="w-full"
+                                    id="train-rank"
+                                    value={recipe.rank}
+                                    onValueChange={(value) =>
+                                        onChange({ rank: value ?? recipe.rank })
                                     }
+                                    min={1}
+                                    max={256}
+                                    step={1}
+                                    largeStep={8}
+                                    format={WHOLE}
                                 />
-                            }
-                        >
-                            <NumberField
-                                disabled={disabled}
-                                className="w-full"
-                                groupClassName="w-full"
+                            </Field>
+                            <Field
                                 id="train-alpha"
-                                value={alpha}
-                                onValueChange={(value) =>
-                                    onChange({
-                                        alpha:
-                                            value === null || value === recipe.rank * 2
-                                                ? "auto"
-                                                : value,
-                                    })
+                                label={
+                                    <Tipped
+                                        label="Alpha"
+                                        tip={
+                                            recipe.alpha === "auto"
+                                                ? `Scales the adapter's updates; follows 2 × rank (${recipe.rank * 2}).`
+                                                : `Scales the adapter's updates; 2 × rank (${recipe.rank * 2}) is usual.`
+                                        }
+                                    />
                                 }
-                                min={1}
-                                max={512}
-                                step={1}
-                                largeStep={8}
-                                format={WHOLE}
-                            />
-                        </Field>
-                        <Field
-                            id="train-dropout"
-                            label={<Tipped label="Dropout" tip={DROPOUT_TIP} />}
-                        >
-                            <NumberField
-                                disabled={disabled}
-                                className="w-full"
-                                groupClassName="w-full"
+                            >
+                                <NumberField
+                                    disabled={disabled}
+                                    className="w-full"
+                                    groupClassName="w-full"
+                                    id="train-alpha"
+                                    value={alpha}
+                                    onValueChange={(value) =>
+                                        onChange({
+                                            alpha:
+                                                value === null || value === recipe.rank * 2
+                                                    ? "auto"
+                                                    : value,
+                                        })
+                                    }
+                                    min={1}
+                                    max={512}
+                                    step={1}
+                                    largeStep={8}
+                                    format={WHOLE}
+                                />
+                            </Field>
+                            <Field
                                 id="train-dropout"
-                                value={recipe.dropout}
-                                onValueChange={(value) =>
-                                    onChange({ dropout: value ?? recipe.dropout })
-                                }
-                                min={0}
-                                max={MAX_DROPOUT}
-                                step={0.01}
-                                largeStep={0.05}
-                                format={FRACTION}
-                            />
-                        </Field>
-                    </Group>
+                                label={<Tipped label="Dropout" tip={DROPOUT_TIP} />}
+                            >
+                                <NumberField
+                                    disabled={disabled}
+                                    className="w-full"
+                                    groupClassName="w-full"
+                                    id="train-dropout"
+                                    value={recipe.dropout}
+                                    onValueChange={(value) =>
+                                        onChange({ dropout: value ?? recipe.dropout })
+                                    }
+                                    min={0}
+                                    max={MAX_DROPOUT}
+                                    step={0.01}
+                                    largeStep={0.05}
+                                    format={FRACTION}
+                                />
+                            </Field>
+                        </Group>
+                    )}
                     <Group id="train-group-optimisation" label="Optimisation">
                         <Field
                             id="train-rate"
@@ -561,32 +569,34 @@ export function Advanced({
                                 onChange={(value) => onChange({ machine: value })}
                             />
                         </Field>
-                        <Field
-                            id="train-strategy"
-                            label={
-                                <Tipped
-                                    label="LoRA type"
-                                    tip="QLoRA holds the base in 4 bits: about a third of the memory, a little slower."
-                                />
-                            }
-                        >
-                            <ChoiceSelect<Strategy>
-                                disabled={disabled}
+                        {adapter && (
+                            <Field
                                 id="train-strategy"
-                                value={recipe.strategy}
-                                choices={[
-                                    {
-                                        value: "auto",
-                                        label: chosen
-                                            ? `Automatic (${strategyName(chosen.strategy)})`
-                                            : "Automatic",
-                                    },
-                                    { value: "lora", label: "LoRA" },
-                                    { value: "qlora", label: "QLoRA" },
-                                ]}
-                                onChange={(value) => onChange({ strategy: value })}
-                            />
-                        </Field>
+                                label={
+                                    <Tipped
+                                        label="LoRA type"
+                                        tip="QLoRA holds the base in 4 bits: about a third of the memory, a little slower."
+                                    />
+                                }
+                            >
+                                <ChoiceSelect<Strategy>
+                                    disabled={disabled}
+                                    id="train-strategy"
+                                    value={recipe.strategy}
+                                    choices={[
+                                        {
+                                            value: "auto",
+                                            label: chosen
+                                                ? `Automatic (${strategyName(chosen.strategy)})`
+                                                : "Automatic",
+                                        },
+                                        { value: "lora", label: "LoRA" },
+                                        { value: "qlora", label: "QLoRA" },
+                                    ]}
+                                    onChange={(value) => onChange({ strategy: value })}
+                                />
+                            </Field>
+                        )}
                         <Field
                             id="train-checkpointing"
                             label={

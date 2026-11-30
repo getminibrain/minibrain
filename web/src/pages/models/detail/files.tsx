@@ -136,8 +136,11 @@ export function adapterText(live: VersionInfo | undefined, base: string): string
     if (!live) {
         return `No version is live; ${base} answers with its own weights.`;
     }
-    if (live.kind !== "lora") {
+    if (live.kind === "prompt") {
         return `v${live.number} is prompt only: no adapter, it runs on ${base}'s weights.`;
+    }
+    if (live.kind === "full") {
+        return `v${live.number} is fully fine-tuned: it runs on weights of its own, made from ${base}.`;
     }
     return `v${live.number} adds a LoRA adapter to ${base}'s weights.`;
 }
@@ -153,7 +156,7 @@ export function CustomFiles({
     base: string;
     baseName: string;
 }) {
-    const trained = live?.kind === "lora" ? live.number : null;
+    const trained = live && live.kind !== "prompt" ? live.number : null;
     const files = useVersionFiles(slug, trained);
     return (
         <div className="flex flex-col gap-4">

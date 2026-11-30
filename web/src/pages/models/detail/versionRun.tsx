@@ -19,7 +19,8 @@ import { ProgressBar } from "~/components/models/StatusText";
 import { useCan } from "~/lib/access";
 import { count, percent } from "~/lib/format";
 import { durationText, jobDuration } from "~/lib/jobs";
-import { jobLogsHref } from "~/lib/modelLinks";
+import { jobLogsHref, trainingMethodOf } from "~/lib/modelLinks";
+import { methodLabel } from "~/lib/trainingMethods";
 import { LossBody, stepText } from "../../jobs/TrainingPanel";
 import {
     type RunValues,
@@ -101,7 +102,7 @@ export function previousTrained(
     return versions
         .filter(
             (item) =>
-                item.kind === "lora" && item.number < version.number && item.status === "ready",
+                item.kind !== "prompt" && item.number < version.number && item.status === "ready",
         )
         .sort((left, right) => right.number - left.number)[0];
 }
@@ -129,6 +130,7 @@ function runValues(version: VersionInfo, available: Available): RunValues {
         maxRows: numberOf(recipe.max_rows),
         available: available(version),
         overrides,
+        method: trainingMethodOf(version.method) ?? "sft",
     };
 }
 
@@ -187,6 +189,17 @@ function RetryRun({ slug, version }: { slug: string; version: VersionInfo }) {
             Retry
         </Button>
     );
+}
+
+const RUN_TIPS: Record<string, string> = {
+    sft: "Supervised fine-tuning of a LoRA adapter: training and held-out loss per step.",
+    full: "Full fine-tuning of every weight: training and held-out loss per step.",
+    dpo: "Preference tuning (DPO) on pairs from accepted feedback: the preference loss per step.",
+    grpo: "Reinforcement fine-tuning (GRPO) with the graders as rewards: the policy loss per step.",
+};
+
+function runTip(version: VersionInfo): string {
+    return RUN_TIPS[version.method ?? "sft"] ?? RUN_TIPS.sft;
 }
 
 function markCancelling(versions: VersionInfo[] | undefined, jobId: number) {
@@ -248,7 +261,7 @@ function RanOnText({ place }: { place: RanOn | null }) {
 }
 
 export function useAvailableRows(version: VersionInfo): Available {
-    const data = useDatasetVersions(version.dataset_slug ?? "", version.kind === "lora");
+    const data = useDatasetVersions(version.dataset_slug ?? "", version.kind !== "prompt");
     return (item) => {
         const found = data.data?.find((entry) => entry.id === item.dataset_version_id);
         return found ? (found.counts.train ?? 0) + (found.feedback_rows ?? 0) : null;
@@ -260,7 +273,7 @@ function useTrainedRows(version: VersionInfo): number | null {
     const measured = Number(recipe.examples);
     const data = useDatasetVersions(
         version.dataset_slug ?? "",
-        version.kind === "lora" && !(measured > 0),
+        version.kind !== "prompt" && !(measured > 0),
     );
     if (measured > 0) {
         return measured;
@@ -462,7 +475,10 @@ export function TrainingSection({
             <Stat label="Few-shot examples" value={count(version.shots)} />
         </>
     ) : (
-        phaseStats(phase, version, run, metrics?.training, ranOn(version, detail), rows)
+        <>
+            <Stat label="Method" value={methodLabel(version.method)} />
+            {phaseStats(phase, version, run, metrics?.training, ranOn(version, detail), rows)}
+        </>
     );
     const note = prompt ? (
         <Note>The base model with its instructions; no weights of its own.</Note>
@@ -484,12 +500,7 @@ export function TrainingSection({
         </Note>
     );
     return (
-        <PanelSection
-            icon={IconHourglass}
-            title="Training"
-            tip="Supervised fine-tuning of a LoRA adapter: training and held-out loss per step."
-            actions={actions}
-        >
+        <PanelSection icon={IconHourglass} title="Training" tip={runTip(version)} actions={actions}>
             <div className="flex flex-col gap-3">
                 <Stats>{stats}</Stats>
                 {note}
