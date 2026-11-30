@@ -1,3 +1,4 @@
+import json
 from typing import Any
 
 from fastapi import APIRouter, Depends, Request, Response
@@ -12,6 +13,7 @@ from minibrain.api.placing import audit_deploy, place_custom
 from minibrain.api.schemas import (
     AnswerSide,
     ExampleAnswer,
+    FieldAnswer,
     JobInfo,
     ModelDetail,
     PackedFileInfo,
@@ -186,8 +188,27 @@ def version_files(name: str, number: int, session: SessionDep, store: StoreDep) 
     return VersionFiles(number=number, artifact_id=artifact.id, size=artifact.size, files=files)
 
 
+def shown_value(value: Any) -> str | None:
+    if value is None:
+        return None
+    return value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)
+
+
+def field_answers(side: Side) -> list[FieldAnswer]:
+    return [
+        FieldAnswer(
+            field=check.field, expected=shown_value(check.expected), answer=shown_value(check.answer), right=check.right
+        )
+        for check in side.fields
+    ]
+
+
+def side_info(side: Side) -> AnswerSide:
+    return AnswerSide(answer=side.answer, scores=side.scores, reason=side.reason, fields=field_answers(side))
+
+
 def answer_side(side: Side | None) -> AnswerSide | None:
-    return None if side is None else AnswerSide(answer=side.answer, scores=side.scores, reason=side.reason)
+    return None if side is None else side_info(side)
 
 
 @router.get(
@@ -209,7 +230,7 @@ def version_answers(
             ExampleAnswer(
                 messages=[TurnInfo(role=turn.role, content=turn.content) for turn in row.example.turns],
                 expected=row.example.expected,
-                version=AnswerSide(answer=row.mine.answer, scores=row.mine.scores, reason=row.mine.reason),
+                version=side_info(row.mine),
                 live=answer_side(row.live),
                 worse=row.worse,
             )

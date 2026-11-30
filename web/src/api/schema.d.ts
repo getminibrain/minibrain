@@ -462,6 +462,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/models/{name}/answer-checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Check a custom model's expected answers against its contract
+         * @description Runs the preset's checks, such as Extract's schema and field checks, over the expected answers of the model's latest dataset version.
+         */
+        get: operations["answer_checks_api_models__name__answer_checks_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/models/{name}/contract/check": {
         parameters: {
             query?: never;
@@ -3584,6 +3604,24 @@ export interface components {
             /** Error */
             error: string | null;
         };
+        /** AnswerChecks */
+        AnswerChecks: {
+            /**
+             * Dataset Version Number
+             * @description The dataset version checked, the model's latest.
+             */
+            dataset_version_number: number | null;
+            /**
+             * Rows
+             * @description Rows whose expected answers were checked.
+             */
+            rows: number;
+            /**
+             * Checks
+             * @description What the preset checks in the expected answers, for its contract.
+             */
+            checks: components["schemas"]["CheckInfo"][];
+        };
         /** AnswerMessage */
         AnswerMessage: {
             /**
@@ -3622,6 +3660,11 @@ export interface components {
             };
             /** Reason */
             reason: string | null;
+            /**
+             * Fields
+             * @description Per field, for a JSON answer.
+             */
+            fields?: components["schemas"]["FieldAnswer"][];
         };
         /** AreaCheck */
         AreaCheck: {
@@ -5250,6 +5293,11 @@ export interface components {
              * @default false
              */
             breaking?: boolean;
+            /**
+             * Preset
+             * @description The preset to move to; it must fit the contract. Left out, the same kind of answer keeps the model's preset and a new kind moves it to that kind's preset.
+             */
+            preset?: ("general" | "classify" | "extract" | "custom") | null;
         };
         /** CountedMetrics */
         CountedMetrics: {
@@ -5589,6 +5637,11 @@ export interface components {
             rows: number;
             /** Labels */
             labels: number;
+            /**
+             * Task
+             * @description The preset a model on it uses.
+             */
+            task: string;
             /** Description */
             description: string;
             /** Credit */
@@ -6419,6 +6472,23 @@ export interface components {
              * @description Accepted feedback rows a run on this dataset version adds to its data.
              */
             rows: number;
+        };
+        /** FieldAnswer */
+        FieldAnswer: {
+            /** Field */
+            field: string;
+            /**
+             * Expected
+             * @description The expected value as JSON text; null when it is missing or null.
+             */
+            expected: string | null;
+            /**
+             * Answer
+             * @description The answer's value as JSON text; null when it is missing or null.
+             */
+            answer: string | null;
+            /** Right */
+            right: boolean;
         };
         /** FieldScoreInfo */
         FieldScoreInfo: {
@@ -7916,7 +7986,7 @@ export interface components {
              * @default general
              * @enum {string}
              */
-            preset?: "general" | "classify" | "custom";
+            preset?: "general" | "classify" | "extract" | "custom";
             /** Labels */
             labels?: string[];
             contract?: components["schemas"]["ContractInfo"] | null;
@@ -8528,6 +8598,12 @@ export interface components {
              * @description Why this output fits the dataset's answers.
              */
             basis: string;
+            /**
+             * Preset
+             * @description The preset that gives this output.
+             * @enum {string}
+             */
+            preset: "general" | "classify" | "extract" | "custom";
         };
         /** OverLimitInfo */
         OverLimitInfo: {
@@ -9044,7 +9120,7 @@ export interface components {
              * Key
              * @enum {string}
              */
-            key: "general" | "classify" | "custom";
+            key: "general" | "classify" | "extract" | "custom";
             /** Label */
             label: string;
             /** Noun */
@@ -9055,7 +9131,7 @@ export interface components {
              * Contract
              * @enum {string}
              */
-            contract: "labels" | "choose" | "text";
+            contract: "labels" | "choose" | "text" | "json";
             /** Mapping */
             mapping: {
                 [key: string]: string;
@@ -10210,6 +10286,11 @@ export interface components {
             confusion?: components["schemas"]["ConfusionInfo"][];
             /** Fields */
             fields?: components["schemas"]["FieldScoreInfo"][];
+            /**
+             * Fields All Right
+             * @description Share of rows with every field right.
+             */
+            fields_all_right?: number | null;
             /**
              * Judge Pending
              * @default 0
@@ -12440,6 +12521,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ExampleInfo"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    answer_checks_api_models__name__answer_checks_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnswerChecks"];
                 };
             };
             /** @description Validation Error */

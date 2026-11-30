@@ -1,6 +1,6 @@
 # Demo data
 
-Bundled files for the Classify task. Add one under Data › Add › Demo data; the input and label columns are detected
+Bundled files for the presets. Add one under Data › Add › Demo data; the input and label columns are detected
 automatically.
 
 | File | Rows | Labels | Format | What it shows |
@@ -8,6 +8,15 @@ automatically.
 | `demo_travel_intents.jsonl` | 750 | 5 | JSON Lines | The quick demo. Prompting is already enough; training only buys speed |
 | `demo_banking77.csv` | 13,083 | 77 | CSV | Where training pays: many similar labels |
 | `demo_clinc150.parquet` | 23,850 | 151 | Parquet | The hard one: 150 intents plus `oos` (out of scope) |
+
+## Invented files
+
+Made up for minibrain, with no real company, person or amount in them, and rebuilt without a download by
+`uv run python demo_data/invent.py` (seed 7).
+
+| File | Rows | Preset | Format | What it shows |
+|---|---|---|---|---|
+| `demo_invoice_fields.jsonl` | 300 | Extract | JSON Lines | Invoice emails, letterheads, reminders and notes → vendor, invoice number, total, currency, due date (ISO, from several written forms) and purchase order, as a nested `fields` object |
 
 ## Large files
 

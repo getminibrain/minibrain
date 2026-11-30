@@ -131,7 +131,14 @@ from minibrain.data.sources import (
     to_text,
 )
 from minibrain.data.splits import counted_labels
-from minibrain.data.templates import Template, cleaning, pair_template, skipping_empty, template_sql
+from minibrain.data.templates import (
+    Template,
+    cleaning,
+    nested_columns,
+    pair_template,
+    skipping_empty,
+    template_sql,
+)
 from minibrain.data.transcoded import drop_fallbacks
 from minibrain.policy import PolicyError, locked_sources
 from minibrain.registry.files import dataset_version_location
@@ -387,8 +394,10 @@ def apply_mapping(
         sources = column_sources(session, dataset, body)
         for source in sources:
             require_rows(settings, store, source)
-        sql = template_sql(template, [source.table_name for source in sources])
-        check_mapping(tables_of(settings, store, sources), {}, sql)
+        tables = tables_of(settings, store, sources)
+        typed = [(column.name, column.type) for table in tables for column in cached_describe(table)[0]]
+        sql = template_sql(template, [source.table_name for source in sources], nested_columns(typed))
+        check_mapping(tables, {}, sql)
         dataset.source = sources[0] if len(sources) == 1 else None
         dataset.sources = sources
         dataset.template = template
@@ -815,10 +824,10 @@ def dataset_answers(settings: Settings, store: ArtifactStore, dataset: Dataset) 
 def dataset_output(slug: str, session: SessionDep, settings: SettingsDep, store: StoreDep) -> OutputSuggestion:
     dataset = get_dataset(session, slug)
     if not dataset.sql:
-        return OutputSuggestion(contract=contract_info(FREE_TEXT), basis=NO_ANSWER_COLUMN)
+        return OutputSuggestion(contract=contract_info(FREE_TEXT), basis=NO_ANSWER_COLUMN, preset="general")
     latest = latest_of(dataset)
     found = suggested_contract(latest.labels if latest else [], dataset_answers(settings, store, dataset))
-    return OutputSuggestion(contract=contract_info(found.contract), basis=found.basis)
+    return OutputSuggestion(contract=contract_info(found.contract), basis=found.basis, preset=found.preset)
 
 
 @router.post(

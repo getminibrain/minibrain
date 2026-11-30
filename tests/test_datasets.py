@@ -113,6 +113,7 @@ def test_a_dataset_suggests_the_output_its_answers_hold(harness: Harness) -> Non
     assert harness.client.get(f"/api/datasets/{blank}/output").json() == {
         "contract": {"kind": "text", "json_schema": None, "labels": None},
         "basis": "no answer column is picked in the dataset yet",
+        "preset": "general",
     }
     unpicked = upload(harness, "notes.csv", b"foo,bar\nhello,world\n")
     created = harness.client.post("/api/datasets", json={"name": "Notes", "source_id": unpicked["id"]}).json()

@@ -55,6 +55,7 @@ ROUTE_ROLES = {
     ("PUT", "/api/models/{name}/judge"): "builder",
     ("PUT", "/api/models/{name}/safety"): "builder",
     ("GET", "/api/models/{name}/versions/{number}/answers"): "builder",
+    ("GET", "/api/models/{name}/answer-checks"): "builder",
     ("GET", "/api/settings/judge"): "viewer",
     ("PUT", "/api/settings/judge"): "admin",
     ("GET", "/api/settings/safety"): "viewer",

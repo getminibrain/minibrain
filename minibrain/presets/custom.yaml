@@ -1,7 +1,7 @@
 key: custom
 label: Custom
 noun: Custom
-order: 4
+order: 9
 hint: Your contract and graders
 contract: choose
 mapping:
@@ -28,3 +28,7 @@ checks: []
 promotion:
   thresholds: []
   beats_live: true
+view:
+  text: free_text
+  json: extract
+  labels: classify

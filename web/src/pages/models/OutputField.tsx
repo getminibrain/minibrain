@@ -1,13 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
-import { Textarea } from "obp-ui";
+import { JsonEditor, Textarea } from "obp-ui";
 import { type ContractInfo, type OutputSuggestion, api, unwrap } from "~/api/client";
 import { FormControl, FormRow } from "~/components/FormRows";
 import { PickSelect } from "~/components/PickSelect";
 import {
-    ANSWER_KINDS,
-    type AnswerKind,
+    ANSWER_CHOICES,
+    type AnswerChoice,
     EXAMPLE_SCHEMA,
-    answerKind,
+    type PresetKey,
+    answerChoice,
+    answerOption,
     draftContract,
     labelsProblem,
     schemaProblem,
@@ -18,32 +20,18 @@ export const OUTPUT_ID = "create-output";
 
 export const OUTPUT_DETAIL_ID = "create-output-detail";
 
-const ORDER: AnswerKind[] = ["labels", "json", "text"];
-
-const META: Record<AnswerKind, string> = {
-    labels: "one label per answer",
-    json: "fields held to a schema",
-    text: "any answer",
-};
-
-const PRESETS: Record<AnswerKind, "general" | "classify" | "custom"> = {
-    text: "general",
-    labels: "classify",
-    json: "custom",
-};
-
 export type OutputDraft = {
     dataset: string | null;
-    kind: AnswerKind;
+    choice: AnswerChoice;
     labels: string;
     schema: string;
-    suggested: AnswerKind | null;
+    suggested: AnswerChoice | null;
     basis: string | null;
 };
 
 export const BLANK_OUTPUT: OutputDraft = {
     dataset: null,
-    kind: "text",
+    choice: "text",
     labels: "",
     schema: EXAMPLE_SCHEMA,
     suggested: null,
@@ -64,37 +52,32 @@ export function useOutputSuggestion(slug: string | null) {
 }
 
 export function suggestedDraft(dataset: string, suggestion: OutputSuggestion): OutputDraft {
-    const kind = answerKind(suggestion.contract);
+    const choice = answerChoice(suggestion.contract, suggestion.preset);
     return {
         dataset,
-        kind,
+        choice,
         labels: (suggestion.contract.labels ?? []).join(", "),
         schema: startingSchema(suggestion.contract),
-        suggested: kind,
+        suggested: choice,
         basis: suggestion.basis,
     };
 }
 
 export function outputProblem(draft: OutputDraft): string | undefined {
-    if (draft.kind === "labels") {
+    const kind = answerOption(draft.choice).kind;
+    if (kind === "labels") {
         return labelsProblem(draft.labels);
     }
-    return draft.kind === "json" ? schemaProblem(draft.schema) : undefined;
+    return kind === "json" ? schemaProblem(draft.schema) : undefined;
 }
 
-export function outputBody(draft: OutputDraft): {
-    preset: "general" | "classify" | "custom";
-    contract?: ContractInfo;
-} {
-    const contract = draftContract(draft.kind, draft.labels, draft.schema);
-    if (draft.kind === "text" || !contract) {
-        return { preset: PRESETS.text };
+export function outputBody(draft: OutputDraft): { preset: PresetKey; contract?: ContractInfo } {
+    const option = answerOption(draft.choice);
+    const contract = draftContract(option.kind, draft.labels, draft.schema);
+    if (!contract) {
+        return { preset: "general" };
     }
-    return { preset: PRESETS[draft.kind], contract };
-}
-
-function shortName(kind: AnswerKind): string {
-    return ANSWER_KINDS.find((item) => item.value === kind)?.short ?? kind;
+    return option.kind === "text" ? { preset: option.preset } : { preset: option.preset, contract };
 }
 
 function SuggestionLine({ draft, loading }: { draft: OutputDraft; loading: boolean }) {
@@ -105,9 +88,9 @@ function SuggestionLine({ draft, loading }: { draft: OutputDraft; loading: boole
         return null;
     }
     const text =
-        draft.kind === draft.suggested
+        draft.choice === draft.suggested
             ? `Suggested: ${draft.basis}.`
-            : `The data suggests ${shortName(draft.suggested)}: ${draft.basis}.`;
+            : `The data suggests ${answerOption(draft.suggested).short}: ${draft.basis}.`;
     return <p className="text-sm text-muted-foreground">{text}</p>;
 }
 
@@ -122,34 +105,40 @@ export function OutputField({
     error: string | undefined;
     onChange: (draft: OutputDraft) => void;
 }) {
+    const kind = answerOption(draft.choice).kind;
     return (
         <FormRow
             id={OUTPUT_ID}
             label="Output"
             align="start"
-            tip="What the model answers with. Version 0 is scored on it; change it later in Evaluation, How it's scored."
+            tip="What the model answers with, and the preset that scores it. Version 0 is scored on it; change it later in Evaluation, How it's scored."
         >
             <FormControl width="wide">
                 <div className="w-full sm:max-w-sm">
                     <PickSelect
                         id={OUTPUT_ID}
-                        value={draft.kind}
+                        value={draft.choice}
                         onChange={(next) =>
                             onChange({
                                 ...draft,
-                                kind: ORDER.find((kind) => kind === next) ?? draft.kind,
+                                choice:
+                                    ANSWER_CHOICES.find((item) => item.value === next)?.value ??
+                                    draft.choice,
                             })
                         }
-                        options={ORDER.map((kind) => ({
-                            value: kind,
-                            label: shortName(kind),
+                        options={ANSWER_CHOICES.map((item) => ({
+                            value: item.value,
+                            label: item.short,
                             meta:
-                                kind === draft.suggested ? `${META[kind]} · suggested` : META[kind],
+                                item.value === draft.suggested
+                                    ? `${item.meta} · suggested`
+                                    : item.meta,
+                            description: item.description,
                         }))}
                     />
                 </div>
                 <SuggestionLine draft={draft} loading={loading} />
-                {draft.kind === "labels" && (
+                {kind === "labels" && (
                     <Textarea
                         id={OUTPUT_DETAIL_ID}
                         aria-label="Labels, separated by commas"
@@ -160,15 +149,15 @@ export function OutputField({
                         onChange={(event) => onChange({ ...draft, labels: event.target.value })}
                     />
                 )}
-                {draft.kind === "json" && (
-                    <Textarea
+                {kind === "json" && (
+                    <JsonEditor
                         id={OUTPUT_DETAIL_ID}
                         aria-label="JSON schema"
                         aria-invalid={error ? true : undefined}
-                        className="max-h-[calc(12lh+0.875rem)] min-h-[calc(6lh+0.875rem)] overflow-y-auto font-mono"
-                        spellCheck={false}
                         value={draft.schema}
-                        onChange={(event) => onChange({ ...draft, schema: event.target.value })}
+                        onValueChange={(schema) => onChange({ ...draft, schema })}
+                        minLines={6}
+                        maxLines={14}
                     />
                 )}
                 {error && <p className="text-sm text-destructive">{error}</p>}

@@ -14,7 +14,15 @@ DIRECTORY = Path(__file__).resolve().parent
 KINDS = ("text", "json", "labels")
 LABEL_SET = "labels"
 FREE_TEXT_KIND = "text"
+JSON_KIND = "json"
 CHOOSE = "choose"
+CONTRACTS = (*KINDS, CHOOSE)
+KIND_NAMES = {
+    FREE_TEXT_KIND: "free text",
+    LABEL_SET: "one label from a set",
+    JSON_KIND: "JSON fields held to a schema",
+    CHOOSE: "any answer",
+}
 FROM_DATA = "data"
 ANSWER_PRESETS = {LABEL_SET: "classify", FREE_TEXT_KIND: "general", "json": "custom"}
 EXPECTED = (FROM_DATA,)
@@ -33,7 +41,6 @@ class Planned:
 
 
 PLANNED = (
-    Planned("extract", "Extract", "Text → fields"),
     Planned("rewrite", "Rewrite", "Text → text in your style"),
     Planned("sql", "Text-to-SQL", "Question → SQL"),
 )
@@ -69,7 +76,7 @@ class Preset:
     graders: dict[str, tuple[dict[str, Any], ...]]
     checks: tuple[str, ...]
     promotion: Rule
-    view: str | None
+    views: dict[str, str]
     order: int = 0
     rubric: str | None = None
     expected: str = FROM_DATA
@@ -82,10 +89,19 @@ class Preset:
     def free_text(self) -> bool:
         return self.contract == FREE_TEXT_KIND
 
+    @property
+    def needs_schema(self) -> bool:
+        return self.contract == JSON_KIND
+
+    @property
+    def view(self) -> str | None:
+        return self.views.get(self.contract)
+
+    def view_for(self, contract: Contract) -> str | None:
+        return self.views.get(kind_of(contract))
+
     def fits(self, contract: Contract) -> bool:
-        if self.labels_from_data:
-            return contract.labels is not None
-        return kind_of(contract) == FREE_TEXT_KIND if self.free_text else True
+        return self.contract == CHOOSE or kind_of(contract) == self.contract
 
     def instructions(self, contract: Contract, trained: bool = False) -> str:
         prompts = self.trained_prompts if trained else self.prompts
@@ -104,6 +120,8 @@ def loaded(path: Path) -> Preset:
     expected = str(data.get("expected") or FROM_DATA)
     if expected not in EXPECTED:
         raise ValueError(f"{path.name}: expected answers come from one of {', '.join(EXPECTED)}")
+    if data["contract"] not in CONTRACTS:
+        raise ValueError(f"{path.name}: the contract is one of {', '.join(CONTRACTS)}")
     prompts = per_kind(data["prompt"])
     graders = per_kind(data.get("graders") or [])
     return Preset(
@@ -119,7 +137,7 @@ def loaded(path: Path) -> Preset:
         graders={kind: tuple(dict(item) for item in items) for kind, items in graders.items()},
         checks=tuple(str(check) for check in data.get("checks") or ()),
         promotion=Rule.from_dict(data.get("promotion")),
-        view=data.get("view"),
+        views={kind: str(view) for kind, view in per_kind(data.get("view")).items() if view},
         order=int(data.get("order", 0)),
         rubric=str(data["rubric"]).strip() if data.get("rubric") else None,
         expected=expected,

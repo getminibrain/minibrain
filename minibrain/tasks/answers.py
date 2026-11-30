@@ -8,7 +8,7 @@ from minibrain.artifacts import ArtifactStore
 from minibrain.models.deployments import live_version
 from minibrain.registry.models import Job, JobKind, JobStatus, JudgeScore, Model, Version
 from minibrain.tasks.examples import Example
-from minibrain.tasks.graders import Grader, Judge, digest
+from minibrain.tasks.graders import FieldCheck, Grader, JsonFieldMatch, Judge, digest
 from minibrain.tasks.service import graders_of, split_examples, version_metric
 
 SPLIT = "eval"
@@ -19,6 +19,7 @@ class Side:
     answer: str
     scores: dict[str, float]
     reason: str | None = None
+    fields: tuple[FieldCheck, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -65,12 +66,15 @@ def judged(
 def side_of(graders: Sequence[Grader], example: Example, answer: str, cached: dict[str, JudgeScore]) -> Side:
     scores: dict[str, float] = {}
     reason = None
+    fields: tuple[FieldCheck, ...] = ()
     for grader in graders:
         scores |= grader.score(answer, example)
         if isinstance(grader, Judge):
             found = cached.get(grader.key(answer, example))
             reason = found.reason if found is not None else None
-    return Side(answer, scores, reason)
+        if isinstance(grader, JsonFieldMatch):
+            fields = tuple(grader.checks(answer, example))
+    return Side(answer, scores, reason, fields)
 
 
 def sides(session: Session, store: ArtifactStore, version: Version) -> dict[str, tuple[Example, Side]]:

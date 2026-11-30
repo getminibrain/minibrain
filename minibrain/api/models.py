@@ -1,3 +1,4 @@
+from collections.abc import Callable
 from typing import Any
 
 from fastapi import APIRouter, Depends, Query
@@ -5,12 +6,14 @@ from sqlalchemy.orm import Session
 
 from minibrain.api.access import builder, sees_rows, viewer
 from minibrain.api.catalog import ensure_reachable
-from minibrain.api.data import OVER_LIMIT, apply_mapping, dataset_preview_of, query_rows
+from minibrain.api.data import OVER_LIMIT, apply_mapping, dataset_answers, dataset_preview_of, query_rows
 from minibrain.api.deps import QueueDep, SessionDep, SettingsDep, StoreDep
 from minibrain.api.jobs import cancel
 from minibrain.api.placing import audit_deploy, place_custom
 from minibrain.api.reserved_names import reserved_info
 from minibrain.api.schemas import (
+    AnswerChecks,
+    CheckInfo,
     ContractChange,
     ContractCheck,
     ContractInfo,
@@ -59,7 +62,7 @@ from minibrain.models.hardware import NodeReport
 from minibrain.models.placement import Asked
 from minibrain.models.registry import ACTIVE_STATUSES, base_readiness, start_download
 from minibrain.policy import LockedError, PolicyError, bodies_choice
-from minibrain.presets import Preset, preset, preset_for
+from minibrain.presets import KIND_NAMES, Preset, kind_of, preset, preset_for
 from minibrain.registry.files import dataset_version_location
 from minibrain.registry.models import (
     AuditEvent,
@@ -85,7 +88,16 @@ from minibrain.registry.service import (
 )
 from minibrain.settings import Settings
 from minibrain.tags import merged_tags, user_tags
-from minibrain.tasks.contracts import FREE_TEXT, Contract, ContractError, changes, json_contract, label_set
+from minibrain.tasks.answer_checks import answer_checks_of
+from minibrain.tasks.contracts import (
+    FREE_TEXT,
+    Contract,
+    ContractError,
+    changes,
+    json_contract,
+    label_set,
+    proposed_schema,
+)
 from minibrain.tasks.duplicate import copied_version, duplicate_model, source_version
 from minibrain.tasks.judges import installed
 from minibrain.tasks.promotion import Rule, RuleError
@@ -114,7 +126,27 @@ def contract_from(info: ContractInfo | None) -> Contract:
         raise ConflictError(str(error)) from error
 
 
-def starting_contract(chosen: Preset, body: ModelCreate) -> Contract:
+def schema_contract(chosen: Preset, body: ModelCreate, answers: Callable[[], list[str]]) -> Contract:
+    asked = body.contract
+    if body.labels or (asked is not None and (asked.kind != "json" or asked.labels is not None)):
+        raise ConflictError(
+            f"{chosen.label} answers with JSON fields held to a schema: send a JSON schema, or leave it out to have "
+            "one proposed from the dataset's answers"
+        )
+    if asked is not None:
+        return contract_from(asked)
+    proposed = proposed_schema(answers())
+    if proposed is None:
+        raise ConflictError(
+            f"{chosen.label} needs a JSON schema: send one, or pick a dataset whose answers are JSON objects to have "
+            "one proposed"
+        )
+    return proposed
+
+
+def starting_contract(chosen: Preset, body: ModelCreate, answers: Callable[[], list[str]]) -> Contract:
+    if chosen.needs_schema:
+        return schema_contract(chosen, body, answers)
     if chosen.free_text:
         if body.labels or (body.contract is not None and body.contract.kind != "text"):
             raise ConflictError(
@@ -172,12 +204,13 @@ def configured(session: Session, settings: Settings, store: ArtifactStore, body:
     model.description = body.description.strip()
     model.tags = user_tags(body.tags)
     model.avatar = body.avatar.model_dump(exclude_none=True) if body.avatar is not None else None
-    contract = starting_contract(chosen, body)
+    dataset = get_dataset(session, body.dataset)
+    contract = starting_contract(chosen, body, lambda: dataset_answers(settings, store, dataset))
     model.contract = contract.as_dict() if contract != FREE_TEXT or not chosen.labels_from_data else {}
     model.instructions = (body.instructions or "").strip() or None
     model.graders = chosen_graders(body.graders)
     model.promotion = rule_from(body.promotion, chosen.promotion)
-    model.dataset = get_dataset(session, body.dataset)
+    model.dataset = dataset
     session.add(AuditEvent(actor=current_actor(), action="model.create", target=model.slug, detail=created(model)))
     first_version(session, settings, store, model, body.sample)
     return model
@@ -443,6 +476,24 @@ def golden(name: str, session: SessionDep, store: StoreDep) -> list[ExampleInfo]
     return [ExampleInfo(input=example.input, expected=example.expected) for example in examples]
 
 
+@router.get(
+    "/{name}/answer-checks",
+    dependencies=[Depends(builder)],
+    summary="Check a custom model's expected answers against its contract",
+    description="Runs the preset's checks, such as Extract's schema and field checks, over the expected answers of "
+    "the model's latest dataset version.",
+)
+def answer_checks(name: str, session: SessionDep, store: StoreDep) -> AnswerChecks:
+    model = get_model(session, name)
+    current = latest_dataset_version(model)
+    if current is None or not current.counts:
+        return AnswerChecks(dataset_version_number=None, rows=0, checks=[])
+    location = dataset_version_location(session, store, current)
+    rows, findings = answer_checks_of(preset_of(model).checks, contract_of(model), location)
+    checks = [CheckInfo.model_validate(finding.as_dict() | {"dismissed": False}) for finding in findings]
+    return AnswerChecks(dataset_version_number=current.number, rows=rows, checks=checks)
+
+
 def contract_check(model: Model, contract: Contract) -> ContractCheck:
     newest = latest_version_of(model)
     if newest is None:
@@ -457,8 +508,17 @@ def check_contract(name: str, body: ContractInfo, session: SessionDep) -> Contra
     return contract_check(get_model(session, name), contract_from(body))
 
 
-def switch_preset(model: Model, contract: Contract) -> None:
-    chosen = preset_for(preset_of(model), contract_of(model), contract)
+def fitting_preset(key: str, contract: Contract) -> Preset:
+    chosen = preset(key)
+    if not chosen.fits(contract):
+        wanted, given = KIND_NAMES[chosen.contract], KIND_NAMES[kind_of(contract)]
+        raise ConflictError(f"{chosen.label} answers with {wanted}, not {given}")
+    return chosen
+
+
+def switch_preset(model: Model, contract: Contract, asked: str | None = None) -> None:
+    current = preset_of(model)
+    chosen = preset_for(current, contract_of(model), contract) if asked is None else fitting_preset(asked, contract)
     if chosen.key != model.preset:
         model.preset = chosen.key
         model.graders = []
@@ -469,11 +529,13 @@ def switch_preset(model: Model, contract: Contract) -> None:
 def update_contract(name: str, body: ContractUpdate, session: SessionDep, settings: SettingsDep) -> ModelDetail:
     model = get_model(session, name)
     contract = contract_from(body.contract)
+    if body.preset is not None:
+        fitting_preset(body.preset, contract)
     found = contract_check(model, contract)
     if found.breaking and not body.breaking:
         raise ConflictError("This answer format removes or renames what apps rely on; confirm it as a breaking change")
     before = {"from": contract_of(model).as_dict(), "preset_from": model.preset}
-    switch_preset(model, contract)
+    switch_preset(model, contract, body.preset)
     model_graders(session, model, contract)
     model.contract = contract.as_dict()
     model.breaking_confirmed = found.breaking

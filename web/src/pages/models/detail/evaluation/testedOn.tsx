@@ -3,6 +3,7 @@ import { Button, InfoTip, Link } from "obp-ui";
 import { type ReactNode, useState } from "react";
 import type { ModelDetail, ModelRow, VersionInfo } from "~/api/client";
 import { useTestExamples } from "~/api/feedbackQueries";
+import { usePresets } from "~/api/queries";
 import { FormRow, FormRows } from "~/components/FormRows";
 import { FLUSH_GRID, PanelSection } from "~/components/Section";
 import { TestExamples } from "~/components/TestExamples";
@@ -11,6 +12,7 @@ import { count } from "~/lib/format";
 import { playgroundHref } from "~/lib/modelLinks";
 import { datasetHref } from "~/pages/data/catalogue";
 import { AddExampleDialog } from "./addExample";
+import { AnswerChecksRow } from "./answerChecks";
 import { scoredVersions } from "./scores";
 
 function Muted({ children }: { children: ReactNode }) {
@@ -25,9 +27,11 @@ function datasetLabel(detail: ModelDetail, number: number | null | undefined): s
 function HeldOutRows({
     detail,
     versions,
+    checked,
 }: {
     detail: ModelDetail | undefined;
     versions: VersionInfo[];
+    checked: boolean;
 }) {
     const latest = scoredVersions(versions).at(-1);
     const current = detail?.dataset_version;
@@ -67,6 +71,7 @@ function HeldOutRows({
                     </span>
                 </FormRow>
             )}
+            {detail && <AnswerChecksRow slug={detail.slug} enabled={checked} />}
         </FormRows>
     );
 }
@@ -105,8 +110,11 @@ export function TestedOnPanel({
     versions: VersionInfo[];
 }) {
     const can = useCan();
+    const presets = usePresets();
     const [adding, setAdding] = useState(false);
     const builds = can.build && detail !== undefined;
+    const preset = presets.data?.presets.find((item) => item.key === detail?.preset);
+    const checked = builds && (preset?.checks.length ?? 0) > 0;
     return (
         <PanelSection
             icon={IconDatabase}
@@ -129,7 +137,7 @@ export function TestedOnPanel({
             flush
         >
             <div className="p-panel">
-                <HeldOutRows detail={detail} versions={versions} />
+                <HeldOutRows detail={detail} versions={versions} checked={checked} />
             </div>
             {builds && <ExamplesBlock row={row} />}
             {builds && <AddExampleDialog detail={detail} open={adding} onOpenChange={setAdding} />}

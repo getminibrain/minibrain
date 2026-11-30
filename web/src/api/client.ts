@@ -45,6 +45,7 @@ export type RuleCheck = Schemas["RuleCheckInfo"];
 export type VersionAnswers = Schemas["VersionAnswers"];
 export type ExampleAnswer = Schemas["ExampleAnswer"];
 export type AnswerSide = Schemas["AnswerSide"];
+export type FieldAnswer = Schemas["FieldAnswer"];
 export type ModelRow = Schemas["ModelRow"];
 export type VersionFiles = Schemas["VersionFiles"];
 export type ExportInfo = Schemas["ExportInfo"];

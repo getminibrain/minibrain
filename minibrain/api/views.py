@@ -307,15 +307,15 @@ def split_score(metrics: dict | None, key: str) -> SplitScore | None:
         return None
     reports = split.get("reports") or {}
     labelled = reports.get("label_accuracy") or {}
+    fields = reports.get("json_field_match") or {}
     return SplitScore(
         examples=int(split.get("examples", 0)),
         invalid_rate=float(split.get("invalid_rate", 0.0)),
         scores=[ScoreInfo.model_validate(item) for item in split["scores"]],
         labels=[LabelScoreInfo.model_validate(item) for item in labelled.get("labels", [])],
         confusion=[ConfusionInfo.model_validate(item) for item in labelled.get("confusion", [])],
-        fields=[
-            FieldScoreInfo.model_validate(item) for item in (reports.get("json_field_match") or {}).get("fields", [])
-        ],
+        fields=[FieldScoreInfo.model_validate(item) for item in fields.get("fields", [])],
+        fields_all_right=fields.get("all_right"),
         judge_pending=int((reports.get("judge") or {}).get("pending", 0)),
     )
 
@@ -331,7 +331,9 @@ def cost_info(metrics: dict[str, Any] | None, prices: DevicePrices) -> EvalCost 
 
 
 def view_of(version: Version) -> str | None:
-    return answer_preset(version_contract(version)).view
+    contract = version_contract(version)
+    current = preset_of(version.model)
+    return (current if current.fits(contract) else answer_preset(contract)).view_for(contract)
 
 
 def version_info(model: Model, version: Version, prices: DevicePrices | None = None) -> VersionInfo:

@@ -49,6 +49,7 @@ from minibrain.data.templates import (
     Template,
     chat_template,
     missing_columns,
+    nested_columns,
     pair_template,
     template_sql,
 )
@@ -65,9 +66,9 @@ from minibrain.registry.models import Artifact, Dataset, DatasetFolder, DatasetV
 from minibrain.registry.service import ConflictError, NameTakenError, NotFoundError, slugify
 from minibrain.settings import Settings
 
-INPUT_NAMES = ("input", "text", "message", "question", "query", "prompt", "utterance", "body", "content")
+INPUT_NAMES = ("input", "text", "message", "question", "query", "prompt", "utterance", "body", "content", "draft")
 LABEL_NAMES = ("label", "category", "intent", "class", "target", "topic", "tag")
-ANSWER_NAMES = ("answer", "response", "output", "completion", "reply", "expected")
+ANSWER_NAMES = ("answer", "response", "output", "completion", "reply", "expected", "fields")
 FOLDER = "folder"
 UPLOAD = "upload"
 BLANK_BYTES = b" \t\r\n\xef\xbb\xbf"
@@ -536,20 +537,23 @@ def suggested_pair(columns: Sequence[ColumnSummary]) -> tuple[str | None, str | 
     return text.name, answer.name if answer is not None else None
 
 
-def apply_template(dataset: Dataset, source: Source, template: Template | None) -> None:
+def apply_template(
+    dataset: Dataset, source: Source, template: Template | None, nested: frozenset[str] = frozenset()
+) -> None:
     dataset.source = source
     dataset.sources = [source]
     dataset.template = template
-    dataset.sql = template_sql(template, [source.table_name]) if template else None
+    dataset.sql = template_sql(template, [source.table_name], nested) if template else None
     dataset.updated_at = now()
 
 
 def map_columns(
     settings: Settings, store: ArtifactStore, dataset: Dataset, source: Source, template: Template | None = None
 ) -> None:
-    columns = source_columns(settings, store, source)
+    described = describe(table_of(settings, store, source))[0]
+    columns = [column.name for column in described]
     chosen = template if template and not missing_columns(template, columns) else guessed_template(columns)
-    apply_template(dataset, source, chosen)
+    apply_template(dataset, source, chosen, nested_columns([(column.name, column.type) for column in described]))
 
 
 def add_dataset(

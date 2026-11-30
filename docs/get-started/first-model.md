@@ -6,8 +6,8 @@ sidebar:
 ---
 
 This walkthrough builds a classifier that sorts support messages into labels such as `billing`, `bug` and `refund`.
-The same steps make a chat assistant or a model that answers in JSON; only the Output choice in step 3 changes. Home's
-**From data to an app** strip follows the same steps and counts what each one has made on the install.
+The same steps make an extractor, a chat assistant or a model that answers in JSON; only the Output choice in step 3
+changes. Home's **From data to an app** strip follows the same steps and counts what each one has made on the install.
 
 You need:
 
@@ -75,7 +75,9 @@ In **Add model**, **Dataset → Upload new…** uploads a file and makes the dat
 4. **Dataset**: the dataset from step 2.
 5. **Output**: suggested from the dataset's answers. For a label column it suggests **Labels** and fills in the
    labels it found; edit the list if needed. Labels makes a classifier (the Classify preset), scored by label
-   accuracy. **Free text** makes a chat assistant; **JSON** holds every answer to a schema.
+   accuracy. **JSON fields** makes an extractor that pulls fields out of text, held to a schema
+   ([Extract](../guides/extract.md)); **Free text** makes a chat assistant; **Custom JSON** holds every answer to a
+   schema with your own instructions.
 6. **Name**: replace the generated name, for example `Support triage`. **API name** shows the name apps call,
    `support-triage`. It never changes and is never reused.
 7. **Licence**: tick **I accept the … for this install** when the base is downloaded.

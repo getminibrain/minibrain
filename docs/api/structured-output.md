@@ -65,7 +65,8 @@ A custom model's output setting is its contract, and it holds whatever the reque
 
 - A model that answers with labels (the Classify preset) is held to its labels while it decodes, and answers with
   the bare label, such as `billing`.
-- A model that answers with its own JSON schema answers with JSON that matches it, checked as below.
+- A model that answers with its own JSON schema (the Extract preset, or Custom) answers with JSON that matches it,
+  checked as below.
 - Both refuse `json_object` and `json_schema` with a 400 (`param: response_format`, `code: unsupported_value`).
   `{"type": "text"}` is accepted and changes nothing.
 

@@ -35,6 +35,7 @@ import {
 } from "~/components/StatusBadge";
 import {
     GraderScores,
+    OWN_MISTAKES,
     PresetResults,
     PromotionDecision,
     ScoredBy,
@@ -517,7 +518,7 @@ function VersionDetail({ line, onDone }: { line: Line; onDone: () => void }) {
             {info && <ScoredBy version={info} />}
             {info?.promotion && <PromotionDecision decision={info.promotion} />}
             {info && <PresetResults slug={model.key} version={info} />}
-            {info && info.view !== "free_text" && info.mistakes.length > 0 && (
+            {info && !OWN_MISTAKES.has(info.view ?? "") && info.mistakes.length > 0 && (
                 <div className="flex min-w-0 flex-col gap-2">
                     <div>
                         <h3 className="text-base font-semibold">Mistakes</h3>

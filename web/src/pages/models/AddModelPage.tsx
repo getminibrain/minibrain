@@ -21,6 +21,7 @@ import { ErrorLine, Page, errorMessage } from "~/components/Section";
 import { type Identity, NameAvatarField, newIdentity } from "~/components/avatar/NameAvatarField";
 import { avatarBody } from "~/components/avatar/avatarSvg";
 import { generateName } from "~/lib/avatarNames";
+import { demoTask } from "~/lib/demoData";
 import { count } from "~/lib/format";
 import { modelPageHref, trainHref } from "~/lib/modelLinks";
 import { modelsHref } from "~/lib/modelsSearch";
@@ -228,7 +229,7 @@ function DatasetPicker({
                 ...demos.map((demo) => ({
                     value: `${DEMO_PREFIX}${demo.file}`,
                     label: demo.name,
-                    meta: `${count(demo.rows)} rows · ${count(demo.labels)} labels`,
+                    meta: `${count(demo.rows)} rows · ${demoTask(demo)}`,
                     group: "Demo data",
                 })),
             ]}

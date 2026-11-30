@@ -35,6 +35,7 @@ export const keys = {
     judge: ["settings", "judge"] as const,
     safety: ["settings", "safety"] as const,
     answers: (slug: string, number: number) => ["model", slug, "answers", number] as const,
+    answerChecks: (slug: string) => ["model", slug, "answer-checks"] as const,
     versionFiles: (slug: string, number: number) => ["model", slug, "files", number] as const,
     versionExports: (slug: string, number: number) => ["model", slug, "exports", number] as const,
     modelPage: (name: string) => ["all-models", "page", name] as const,
@@ -356,6 +357,18 @@ export function useVersionAnswers(slug: string, number: number, enabled: boolean
                 }),
             ),
         enabled,
+    });
+}
+
+export function useAnswerChecks(slug: string, enabled: boolean) {
+    return useQuery({
+        queryKey: keys.answerChecks(slug),
+        queryFn: () =>
+            unwrap(
+                api.GET("/api/models/{name}/answer-checks", { params: { path: { name: slug } } }),
+            ),
+        enabled,
+        staleTime: 60_000,
     });
 }
 

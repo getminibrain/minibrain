@@ -12,7 +12,13 @@ import {
     TooltipContent,
     TooltipTrigger,
 } from "obp-ui";
-import type { ContractInfo, PresetsResponse, PromotionInfo, ThresholdInfo } from "~/api/client";
+import type {
+    ContractInfo,
+    PresetInfo,
+    PresetsResponse,
+    PromotionInfo,
+    ThresholdInfo,
+} from "~/api/client";
 import { metricName } from "~/lib/metrics";
 
 export const EXAMPLE_SCHEMA =
@@ -54,41 +60,80 @@ export function schemaProblem(text: string): string | undefined {
 
 export type AnswerKind = "text" | "labels" | "json";
 
-export const ANSWER_KINDS: {
-    value: AnswerKind;
+export type PresetKey = PresetInfo["key"];
+
+export type AnswerChoice = "labels" | "extract" | "text" | "json";
+
+export type AnswerOption = {
+    value: AnswerChoice;
+    kind: AnswerKind;
+    preset: PresetKey;
     label: string;
     short: string;
+    meta: string;
     description: string;
     noun: string;
-}[] = [
-    {
-        value: "text",
-        label: "Free text",
-        short: "Free text",
-        description: "Any answer, over a conversation. A chat assistant.",
-        noun: "a chat assistant",
-    },
+};
+
+export const ANSWER_CHOICES: AnswerOption[] = [
     {
         value: "labels",
+        kind: "labels",
+        preset: "classify",
         label: "One of these labels",
         short: "Labels",
+        meta: "Classify",
         description: "Exactly one label from a set, scored by accuracy. A classifier.",
         noun: "a classifier",
     },
     {
+        value: "extract",
+        kind: "json",
+        preset: "extract",
+        label: "Fields pulled out of the text",
+        short: "JSON fields",
+        meta: "Extract",
+        description: "A JSON object held to a schema, scored field by field. An extractor.",
+        noun: "an extractor",
+    },
+    {
+        value: "text",
+        kind: "text",
+        preset: "general",
+        label: "Free text",
+        short: "Free text",
+        meta: "Chat assistant",
+        description: "Any answer, over a conversation. A chat assistant.",
+        noun: "a chat assistant",
+    },
+    {
         value: "json",
-        label: "A JSON schema",
-        short: "JSON",
-        description: "JSON held to a schema you paste, scored field by field. A custom model.",
+        kind: "json",
+        preset: "custom",
+        label: "A JSON schema, with your own instructions",
+        short: "Custom JSON",
+        meta: "Custom",
+        description:
+            "JSON held to a schema you paste, with instructions and graders you pick. A custom model.",
         noun: "a custom model",
     },
 ];
+
+export function answerOption(choice: AnswerChoice): AnswerOption {
+    return ANSWER_CHOICES.find((item) => item.value === choice) ?? ANSWER_CHOICES[2];
+}
 
 export function answerKind(contract: ContractInfo): AnswerKind {
     if (contract.labels) {
         return "labels";
     }
     return contract.kind === "json" ? "json" : "text";
+}
+
+export function answerChoice(contract: ContractInfo, preset: string): AnswerChoice {
+    const kind = answerKind(contract);
+    const exact = ANSWER_CHOICES.find((item) => item.kind === kind && item.preset === preset);
+    return exact?.value ?? ANSWER_CHOICES.find((item) => item.kind === kind)?.value ?? "text";
 }
 
 export function startingSchema(contract: ContractInfo): string {

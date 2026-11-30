@@ -148,19 +148,49 @@ def json_object(text: str) -> dict[str, Any] | None:
 
 
 @dataclass(frozen=True)
+class FieldCheck:
+    field: str
+    expected: Any
+    answer: Any
+    right: bool
+
+
+def same_value(left: Any, right: Any) -> bool:
+    return left == right and isinstance(left, bool) == isinstance(right, bool)
+
+
+def schema_fields(contract: Contract) -> tuple[str, ...]:
+    if contract.labels is not None or not isinstance(contract.schema, dict):
+        return ()
+    properties = contract.schema.get("properties")
+    return tuple(str(name) for name in properties) if isinstance(properties, dict) else ()
+
+
+@dataclass(frozen=True)
 class JsonFieldMatch:
     fields: tuple[str, ...] = ()
     name: str = "json_field_match"
-    version: int = 1
+    version: int = 2
     metrics: tuple[str, ...] = ("json_field_match",)
 
     def compared(self, expected: dict[str, Any]) -> tuple[str, ...]:
         return self.fields or tuple(sorted(expected))
 
-    def matches(self, answer: str, example: Example) -> dict[str, bool]:
+    def checks(self, answer: str, example: Example) -> list[FieldCheck]:
         expected = json_object(example.expected) or {}
-        found = json_object(answer) or {}
-        return {name: name in found and found[name] == expected.get(name) for name in self.compared(expected)}
+        found = json_object(answer)
+        return [
+            FieldCheck(
+                name,
+                expected.get(name),
+                None if found is None else found.get(name),
+                found is not None and same_value(found.get(name), expected.get(name)),
+            )
+            for name in self.compared(expected)
+        ]
+
+    def matches(self, answer: str, example: Example) -> dict[str, bool]:
+        return {check.field: check.right for check in self.checks(answer, example)}
 
     def score(self, answer: str, example: Example) -> dict[str, float]:
         matched = self.matches(answer, example)
@@ -168,11 +198,16 @@ class JsonFieldMatch:
 
     def summarize(self, scored: Sequence[Scored]) -> Summary:
         per_field: dict[str, list[float]] = {}
+        all_right: list[float] = []
         for row in scored:
-            for name, matched in self.matches(row.answer, row.example).items():
-                per_field.setdefault(name, []).append(float(matched))
+            matched = self.matches(row.answer, row.example)
+            all_right.append(float(bool(matched) and all(matched.values())))
+            for name, right in matched.items():
+                per_field.setdefault(name, []).append(float(right))
+        ordered = per_field.items() if self.fields else sorted(per_field.items())
         report = {
-            "fields": [{"field": name, "accuracy": mean_of(values)} for name, values in sorted(per_field.items())]
+            "fields": [{"field": name, "accuracy": mean_of(values)} for name, values in ordered],
+            "all_right": mean_of(all_right),
         }
         return Summary(mean_summary(self.metrics, scored).metrics, report)
 
@@ -272,7 +307,7 @@ CATALOGUE: tuple[GraderInfo, ...] = (
     GraderInfo(
         "json_field_match",
         "JSON field match",
-        "Share of expected fields the answer gets right, per field.",
+        "Share of the schema's fields the answer gets right, per field; a missing field matches null.",
         ("json",),
         ("json_field_match",),
     ),
@@ -318,7 +353,9 @@ BUILDERS: dict[str, Builder] = {
     "label_accuracy": labelled,
     "exact_match": lambda _config, _contract, _found: ExactMatch(),
     "json_valid": lambda _config, contract, _found: JsonValid(contract.schema),
-    "json_field_match": lambda config, _contract, _found: JsonFieldMatch(tuple(config.get("fields") or ())),
+    "json_field_match": lambda config, contract, _found: JsonFieldMatch(
+        tuple(config.get("fields") or ()) or schema_fields(contract)
+    ),
     "text_similarity": lambda _config, _contract, _found: TextSimilarity(),
     "judge": judged,
 }

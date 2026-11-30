@@ -261,9 +261,9 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 - **Label proposal** · shipped · product, ml
   Offer to restrict a chat assistant to labels found in its data.
   UI: Models › model · API: PUT /api/models/{name}/label-proposal/dismissal, PUT /api/models/{name}/contract
-- **Extract preset** · planned · product, ml
-  Pull JSON fields out of text against a schema.
-  Roadmap: Task types
+- **Extract preset** · shipped · product, ml
+  Pull JSON fields out of text against a schema, scored per field.
+  UI: Models › Add model › Output, Models › model › Evaluation › How it's scored, Evaluations › version · API: GET /api/presets, POST /api/models, PUT /api/models/{name}/contract
 - **Rewrite preset** · planned · product
   Rewrite drafts in house style, from pairs or documents.
   Roadmap: Task types
@@ -406,6 +406,12 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 - **Mistakes and side by side** · shipped · product, ml
   Read held-out mistakes and compare answers with the base.
   UI: Evaluations › version
+- **Expected answer checks** · shipped · product, ml
+  Find expected answers that break the schema and fields never filled.
+  UI: Models › model › Evaluation › What it's tested on · API: GET /api/models/{name}/answer-checks
+- **Field results** · shipped · product, ml
+  Read accuracy per field and each wrong field beside the expected.
+  UI: Evaluations › version › Fields, Models › model › Evaluation › Where it fails · API: GET /api/models/{name}/versions/{number}/answers
 - **Answer review** · shipped · product, ml
   Read free-text answers beside the expected and live ones, worse first.
   UI: Evaluations › version › Answers · API: GET /api/models/{name}/versions/{number}/answers
@@ -868,14 +874,14 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 
 ## Use cases
 - **Trade break triage** · partial · uses: Classify preset, Dataset versions, Scores
-- **Term sheet extraction** · planned · uses: Extract preset, Structured output
+- **Term sheet extraction** · partial · uses: Extract preset, Structured output
 - **Communications surveillance** · partial · uses: Classify preset, Deploy rule, Review queue
 - **Research notes in house style** · planned · uses: General preset, Graders
-- **Trade requests from chat** · planned · uses: Extract preset, Structured output, Feedback API
+- **Trade requests from chat** · partial · uses: Extract preset, Structured output, Feedback API
 - **Complaint responses** · planned · uses: General preset, Graders, Review queue
 - **Call notes in your format** · planned · uses: General preset, Graders, Train with feedback
 - **Claims triage** · partial · uses: Classify preset, Dataset versions
-- **Contract clause extraction** · planned · uses: Extract preset, Structured output
+- **Contract clause extraction** · partial · uses: Extract preset, Structured output
 - **Clinical note coding** · planned · uses: Extract preset, Air-gapped bundle
 - **Ticket and request routing** · partial · uses: Classify preset, Feedback API, Train with feedback
 - **Distil an assistant** · planned · uses: Distillation data, Upstream routes, General preset

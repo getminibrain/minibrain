@@ -70,6 +70,7 @@ export function contractSentence(
     contract: ContractInfo,
     number: number,
     conversation: boolean,
+    extracted = false,
 ): string {
     if (contract.labels) {
         const shown = contract.labels.slice(0, SHOWN_LABELS).join(", ");
@@ -80,6 +81,9 @@ export function contractSentence(
         const fields = Object.keys(
             (contract.json_schema?.properties as Record<string, unknown> | undefined) ?? {},
         );
+        if (extracted && fields.length > 0) {
+            return `Fields pulled out of the text as JSON: ${joined(fields)}. Contract ${number}.`;
+        }
         return `JSON that fits a schema${fields.length > 0 ? ` with ${joined(fields)}` : ""}. Contract ${number}.`;
     }
     return conversation ? "Free text, over a conversation." : "Free text.";

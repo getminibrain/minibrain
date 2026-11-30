@@ -192,7 +192,7 @@ def test_a_deployed_model_must_be_undeployed_before_it_is_deleted(harness: Harne
 
 def test_new_models_take_a_ready_preset(harness: Harness) -> None:
     later = harness.client.post(
-        "/api/models", json={"dataset": blank_dataset(harness.client), "name": "Fields", "preset": "extract"}
+        "/api/models", json={"dataset": blank_dataset(harness.client), "name": "Queries", "preset": "sql"}
     )
     assert later.status_code == 422
     created = harness.client.post(

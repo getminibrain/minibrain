@@ -1,0 +1,26 @@
+key: extract
+label: Extract
+noun: Extractor
+order: 3
+hint: Text → JSON fields
+contract: json
+mapping:
+  user: "{input}"
+  assistant: "{output}"
+prompt: |-
+  Extract the fields this JSON Schema describes from the input:
+  {schema}
+
+  Answer with one JSON object that matches the schema and nothing else. Take every value from the input and never invent one: when the input does not give a field, use null if the schema allows it, or else leave the field out.
+trained_prompt: |-
+  Extract the fields as one JSON object that matches this JSON Schema:
+  {schema}
+answer_tokens: 512
+graders:
+  - name: json_field_match
+  - name: json_valid
+checks: [answers_match_schema, fields_filled]
+promotion:
+  thresholds: []
+  beats_live: true
+view: extract

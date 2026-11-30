@@ -1,4 +1,17 @@
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, cn } from "obp-ui";
+import {
+    Sheet,
+    SheetContent,
+    SheetDescription,
+    SheetHeader,
+    SheetTitle,
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+    cn,
+} from "obp-ui";
 import type { ReactNode } from "react";
 import type { ExampleAnswer } from "~/api/client";
 import { percent } from "~/lib/format";
@@ -60,6 +73,76 @@ function SideBlock({
     );
 }
 
+function Value({ value, wrong }: { value: string | null | undefined; wrong: boolean }) {
+    return (
+        <span
+            className={cn(
+                "break-words whitespace-pre-wrap",
+                wrong
+                    ? "text-destructive"
+                    : value === null || value === undefined
+                      ? "text-faint"
+                      : "",
+            )}
+        >
+            {value ?? "–"}
+        </span>
+    );
+}
+
+function FieldTable({
+    answer,
+    picked,
+    against,
+}: {
+    answer: ExampleAnswer;
+    picked: number;
+    against: number | null;
+}) {
+    const theirs = new Map((answer.live?.fields ?? []).map((item) => [item.field, item]));
+    const live = answer.live && against !== null;
+    return (
+        <Block label="Fields">
+            <div className="overflow-x-auto rounded-md border">
+                <Table>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead>Field</TableHead>
+                            <TableHead>Expected</TableHead>
+                            <TableHead>{`v${picked}`}</TableHead>
+                            {live && <TableHead>{`Deployed v${against}`}</TableHead>}
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {(answer.version.fields ?? []).map((item) => {
+                            const other = theirs.get(item.field);
+                            return (
+                                <TableRow key={item.field}>
+                                    <TableCell className="font-mono">{item.field}</TableCell>
+                                    <TableCell>
+                                        <Value value={item.expected} wrong={false} />
+                                    </TableCell>
+                                    <TableCell>
+                                        <Value value={item.answer} wrong={!item.right} />
+                                    </TableCell>
+                                    {live && (
+                                        <TableCell>
+                                            <Value
+                                                value={other?.answer}
+                                                wrong={other ? !other.right : false}
+                                            />
+                                        </TableCell>
+                                    )}
+                                </TableRow>
+                            );
+                        })}
+                    </TableBody>
+                </Table>
+            </div>
+        </Block>
+    );
+}
+
 export function AnswerSheet({
     row,
     metric,
@@ -102,6 +185,9 @@ export function AnswerSheet({
                                 ))}
                             </ul>
                         </Block>
+                        {(answer.version.fields ?? []).length > 0 && (
+                            <FieldTable answer={answer} picked={picked} against={against} />
+                        )}
                         <Block label="Expected">
                             <Text text={answer.expected} />
                         </Block>

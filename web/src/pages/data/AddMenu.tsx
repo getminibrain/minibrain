@@ -27,6 +27,7 @@ import { useConnections } from "~/api/connectionQueries";
 import { useFolderRoots } from "~/api/dataQueries";
 import { useDemoData } from "~/api/queries";
 import { useCan } from "~/lib/access";
+import { demoTask } from "~/lib/demoData";
 import { count } from "~/lib/format";
 import { type AddKind, SOURCE_CHOICES, type SourceAdder, addSourceKind } from "./AddSource";
 import { usable } from "./Connected";
@@ -282,7 +283,7 @@ export function AddMenu({
                                     <span className="flex min-w-0 flex-col gap-0.5">
                                         <span className="font-medium">{item.name}</span>
                                         <span className="text-sm text-muted-foreground tabular-nums">
-                                            {`${item.format} · ${count(item.rows)} rows · ${count(item.labels)} labels`}
+                                            {`${item.format} · ${count(item.rows)} rows · ${demoTask(item)}`}
                                         </span>
                                     </span>
                                 </DropdownMenuItem>

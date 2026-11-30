@@ -10,7 +10,7 @@ from minibrain.models.rules import LicenceUse
 
 TrainingMethod = Literal["sft", "full", "dpo", "grpo"]
 
-PresetKey = Literal["general", "classify", "custom"]
+PresetKey = Literal["general", "classify", "extract", "custom"]
 JudgeSource = Literal["model", "install", "base"]
 NOTE_LENGTH = 200
 MetricName = Annotated[str, StringConstraints(pattern=r"^[A-Za-z_][\w.]*$", max_length=80)]
@@ -71,6 +71,11 @@ class ContractCheck(BaseModel):
 class ContractUpdate(BaseModel):
     contract: ContractInfo
     breaking: bool = False
+    preset: PresetKey | None = Field(
+        default=None,
+        description="The preset to move to; it must fit the contract. Left out, the same kind of answer keeps the "
+        "model's preset and a new kind moves it to that kind's preset.",
+    )
 
 
 class GradersUpdate(BaseModel):
@@ -228,6 +233,7 @@ class DemoDataInfo(BaseModel):
     format: str
     rows: int
     labels: int
+    task: str = Field(description="The preset a model on it uses.")
     description: str
     credit: str
     large: bool
@@ -837,6 +843,7 @@ class SplitScore(BaseModel):
     labels: list[LabelScoreInfo] = Field(default_factory=list)
     confusion: list[ConfusionInfo] = Field(default_factory=list)
     fields: list[FieldScoreInfo] = Field(default_factory=list)
+    fields_all_right: float | None = Field(default=None, description="Share of rows with every field right.")
     judge_pending: int = 0
 
 
@@ -999,6 +1006,7 @@ class RequestBodiesUpdate(BaseModel):
 class OutputSuggestion(BaseModel):
     contract: ContractInfo
     basis: str = Field(description="Why this output fits the dataset's answers.")
+    preset: PresetKey = Field(description="The preset that gives this output.")
 
 
 class LabelProposal(BaseModel):
@@ -1383,7 +1391,7 @@ class PresetInfo(BaseModel):
     label: str
     noun: str
     hint: str
-    contract: Literal["labels", "choose", "text"]
+    contract: Literal["labels", "choose", "text", "json"]
     mapping: dict[str, str]
     prompts: dict[str, str]
     graders: dict[str, list[GraderConfig]]
@@ -1412,10 +1420,18 @@ class TurnInfo(BaseModel):
     content: str
 
 
+class FieldAnswer(BaseModel):
+    field: str
+    expected: str | None = Field(description="The expected value as JSON text; null when it is missing or null.")
+    answer: str | None = Field(description="The answer's value as JSON text; null when it is missing or null.")
+    right: bool
+
+
 class AnswerSide(BaseModel):
     answer: str
     scores: dict[str, float]
     reason: str | None
+    fields: list[FieldAnswer] = Field(default_factory=list, description="Per field, for a JSON answer.")
 
 
 class ExampleAnswer(BaseModel):
@@ -1431,6 +1447,12 @@ class VersionAnswers(BaseModel):
     live: int | None
     metric: str | None
     examples: list[ExampleAnswer]
+
+
+class AnswerChecks(BaseModel):
+    dataset_version_number: int | None = Field(description="The dataset version checked, the model's latest.")
+    rows: int = Field(description="Rows whose expected answers were checked.")
+    checks: list[CheckInfo] = Field(description="What the preset checks in the expected answers, for its contract.")
 
 
 class ModelRef(BaseModel):

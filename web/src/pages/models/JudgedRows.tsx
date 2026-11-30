@@ -4,6 +4,7 @@ import {
     ConfirmDialog,
     Field,
     Input,
+    JsonEditor,
     Label,
     RadioGroup,
     RadioGroupItem,
@@ -17,15 +18,18 @@ import { ErrorLine, errorMessage } from "~/components/Section";
 import { useCan } from "~/lib/access";
 import { contractSentence } from "~/lib/judging";
 import {
-    ANSWER_KINDS,
-    type AnswerKind,
-    answerKind,
+    ANSWER_CHOICES,
+    type AnswerChoice,
+    type PresetKey,
+    answerChoice,
+    answerOption,
     draftContract,
     schemaProblem,
     startingSchema,
 } from "./TaskFields";
 
 type Change = { path: string; detail: string; breaking: boolean };
+type Pending = { contract: ContractInfo; preset: PresetKey | null; changes: Change[] };
 type Part = "answer" | "rubric";
 
 const JUDGE = "judge";
@@ -59,32 +63,38 @@ function Actions({ children }: { children: ReactNode }) {
 
 export function useContractChange(detail: ModelDetail, onSaved: (saved: ModelDetail) => void) {
     const slug = detail.slug;
-    const [pending, setPending] = useState<{ contract: ContractInfo; changes: Change[] } | null>(
-        null,
-    );
+    const [pending, setPending] = useState<Pending | null>(null);
     const save = useMutation({
-        mutationFn: ({ contract, breaking }: { contract: ContractInfo; breaking: boolean }) =>
+        mutationFn: ({
+            contract,
+            preset,
+            breaking,
+        }: { contract: ContractInfo; preset: PresetKey | null; breaking: boolean }) =>
             unwrap(
                 api.PUT("/api/models/{name}/contract", {
                     params: { path: { name: slug } },
-                    body: { contract, breaking },
+                    body: { contract, breaking, preset },
                 }),
             ),
         onSuccess: onSaved,
     });
     const check = useMutation({
-        mutationFn: (contract: ContractInfo) =>
+        mutationFn: ({ contract }: { contract: ContractInfo; preset: PresetKey | null }) =>
             unwrap(
                 api.POST("/api/models/{name}/contract/check", {
                     params: { path: { name: slug } },
                     body: contract,
                 }),
             ),
-        onSuccess: (found, contract) => {
+        onSuccess: (found, { contract, preset }) => {
             if (found.breaking) {
-                setPending({ contract, changes: found.changes.filter((item) => item.breaking) });
+                setPending({
+                    contract,
+                    preset,
+                    changes: found.changes.filter((item) => item.breaking),
+                });
             } else {
-                save.mutate({ contract, breaking: false });
+                save.mutate({ contract, preset, breaking: false });
             }
         },
     });
@@ -102,13 +112,18 @@ export function useContractChange(detail: ModelDetail, onSaved: (saved: ModelDet
             destructive
             onConfirm={() =>
                 pending
-                    ? save.mutateAsync({ contract: pending.contract, breaking: true })
+                    ? save.mutateAsync({
+                          contract: pending.contract,
+                          preset: pending.preset,
+                          breaking: true,
+                      })
                     : undefined
             }
         />
     );
     return {
-        change: (contract: ContractInfo) => check.mutate(contract),
+        change: (contract: ContractInfo, preset: PresetKey | null = null) =>
+            check.mutate({ contract, preset }),
         pending: check.isPending || save.isPending,
         error: check.error ?? save.error,
         confirm,
@@ -118,19 +133,26 @@ export function useContractChange(detail: ModelDetail, onSaved: (saved: ModelDet
 function ContractEditor({ detail, onDone }: { detail: ModelDetail; onDone: () => void }) {
     const client = useQueryClient();
     const toast = useToast();
-    const current = answerKind(detail.contract);
-    const [kind, setKind] = useState<AnswerKind>(current);
+    const current = answerChoice(detail.contract, detail.preset);
+    const [choice, setChoice] = useState<AnswerChoice>(current);
     const [labels, setLabels] = useState(startingLabels(detail));
     const [schema, setSchema] = useState(startingSchema(detail.contract));
+    const option = answerOption(choice);
+    const kind = option.kind;
     const next = draftContract(kind, labels, schema);
-    const initial = draftContract(current, startingLabels(detail), startingSchema(detail.contract));
+    const initial = draftContract(
+        answerOption(current).kind,
+        startingLabels(detail),
+        startingSchema(detail.contract),
+    );
+    const unchanged = choice === current && JSON.stringify(next) === JSON.stringify(initial);
     const problem =
         kind === "labels" && !next
             ? "At least two labels."
             : kind === "json"
               ? schemaProblem(schema)
               : undefined;
-    const noun = ANSWER_KINDS.find((item) => item.value === kind)?.noun;
+    const noun = option.noun;
     const changer = useContractChange(detail, async (saved) => {
         await client.invalidateQueries();
         toast({
@@ -147,13 +169,13 @@ function ContractEditor({ detail, onDone }: { detail: ModelDetail; onDone: () =>
         <div className="flex flex-col gap-3">
             <RadioGroup
                 aria-label="Answers"
-                value={kind}
+                value={choice}
                 onValueChange={(value) =>
-                    setKind(ANSWER_KINDS.find((item) => item.value === value)?.value ?? kind)
+                    setChoice(ANSWER_CHOICES.find((item) => item.value === value)?.value ?? choice)
                 }
                 className="flex flex-col gap-3"
             >
-                {ANSWER_KINDS.map((item) => (
+                {ANSWER_CHOICES.map((item) => (
                     <Label key={item.value} className="flex items-start gap-2 font-normal">
                         <RadioGroupItem value={item.value} className="mt-0.5" />
                         <span className="flex flex-col">
@@ -187,12 +209,13 @@ function ContractEditor({ detail, onDone }: { detail: ModelDetail; onDone: () =>
                     error={problem}
                     hint="Every answer is decoded to match it. Adding optional fields later is free."
                 >
-                    <Textarea
+                    <JsonEditor
                         id="contract-schema"
-                        className="min-h-40 font-mono"
-                        spellCheck={false}
+                        aria-invalid={problem ? true : undefined}
                         value={schema}
-                        onChange={(event) => setSchema(event.target.value)}
+                        onValueChange={setSchema}
+                        minLines={8}
+                        maxLines={18}
                     />
                 </Field>
             )}
@@ -203,10 +226,8 @@ function ContractEditor({ detail, onDone }: { detail: ModelDetail; onDone: () =>
             </p>
             <Actions>
                 <Button
-                    disabled={
-                        !next || JSON.stringify(next) === JSON.stringify(initial) || changer.pending
-                    }
-                    onClick={() => next && changer.change(next)}
+                    disabled={!next || unchanged || changer.pending}
+                    onClick={() => next && changer.change(next, option.preset)}
                 >
                     Save
                 </Button>
@@ -311,6 +332,7 @@ export function AnswersRow({ detail }: { detail: ModelDetail }) {
                 detail.contract,
                 detail.contract_number,
                 detail.preset === "general",
+                detail.preset === "extract",
             )}
             open={open}
             editable={can.build}

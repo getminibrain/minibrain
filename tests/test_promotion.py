@@ -48,7 +48,7 @@ def test_beating_the_live_version_compares_the_main_metric() -> None:
 
 
 def test_presets_are_definition_files() -> None:
-    assert list(presets()) == ["general", "classify", "custom"]
+    assert list(presets()) == ["general", "classify", "extract", "custom"]
     classify = preset("classify")
     labels = label_set(["billing", "bug"])
     assert classify.labels_from_data
@@ -66,7 +66,12 @@ def test_presets_are_definition_files() -> None:
     assert [item["name"] for item in custom.default_graders(schema)] == ["json_valid", "json_field_match"]
     assert [item["name"] for item in custom.default_graders(FREE_TEXT)] == ["exact_match", "text_similarity"]
     assert custom.view is None
-    assert {item.key for item in PLANNED} == {"extract", "rewrite", "sql"}
+    assert (custom.view_for(schema), custom.view_for(FREE_TEXT), custom.view_for(labels)) == (
+        "extract",
+        "free_text",
+        "classify",
+    )
+    assert {item.key for item in PLANNED} == {"rewrite", "sql"}
     general = preset("general")
     assert (general.label, general.noun, general.free_text, general.expected) == (
         "Chat assistant",

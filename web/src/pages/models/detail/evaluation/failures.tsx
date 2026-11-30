@@ -17,11 +17,20 @@ import { ErrorLine, PanelSection } from "~/components/Section";
 import { count, percent } from "~/lib/format";
 import { isDeployed } from "../header";
 import { liveOf, versionLabel } from "../makeLive";
-import { LabelBar, inputOf, useAnswers, verdictOf, worstLabels } from "../versionChanges";
+import {
+    LabelBar,
+    type LabelChange,
+    inputOf,
+    useAnswers,
+    verdictOf,
+    worstLabels,
+} from "../versionChanges";
 import { AnswerSheet, type Change, type FailureRow, rightOf } from "./answerSheet";
 import { scoredVersions } from "./scores";
 
-type Mode = "wrong" | "changed" | "labels";
+type Mode = "wrong" | "changed" | "labels" | "fields";
+
+type Breakdown = "labels" | "fields" | null;
 
 const HEIGHT = "h-112";
 
@@ -80,11 +89,33 @@ const CHANGE_RANK: Record<Change, number> = {
     "newly right": 3,
 };
 
+function wrongFieldsOf(answer: ExampleAnswer): string[] {
+    return (answer.version.fields ?? []).filter((item) => !item.right).map((item) => item.field);
+}
+
+function wrongValues(answer: ExampleAnswer, side: "expected" | "answer"): string {
+    return (answer.version.fields ?? [])
+        .filter((item) => !item.right)
+        .map((item) => `${item.field}: ${item[side] ?? "–"}`)
+        .join("; ");
+}
+
+function breakdownOf(version: VersionInfo | undefined): Breakdown {
+    if (!version) {
+        return null;
+    }
+    if (version.contract.labels) {
+        return "labels";
+    }
+    return (version.held_out?.fields ?? []).length > 0 ? "fields" : null;
+}
+
 function columnsFor(
     metric: string | null | undefined,
     mode: Mode,
     picked: number,
     against: number | null,
+    withFields: boolean,
 ): ColumnDef<FailureRow, unknown>[] {
     const input: ColumnDef<FailureRow, unknown> = {
         id: "input",
@@ -105,6 +136,28 @@ function columnsFor(
         header: mode === "changed" ? `v${picked}` : "Answer",
         accessorFn: (item) => item.answer.version.answer,
         cell: ({ row }) => <Clipped text={row.original.answer.version.answer} />,
+    };
+    const wrongFields: ColumnDef<FailureRow, unknown> = {
+        id: "wrong-fields",
+        header: "Wrong fields",
+        accessorFn: (item) => wrongFieldsOf(item.answer).length,
+        cell: ({ row }) => (
+            <Clipped text={wrongFieldsOf(row.original.answer).join(", ")} tone="font-mono" />
+        ),
+    };
+    const expectedFields: ColumnDef<FailureRow, unknown> = {
+        id: "expected",
+        header: "Expected",
+        accessorFn: (item) => wrongValues(item.answer, "expected"),
+        cell: ({ row }) => <Clipped text={wrongValues(row.original.answer, "expected")} />,
+    };
+    const actualFields: ColumnDef<FailureRow, unknown> = {
+        id: "actual",
+        header: "Answer",
+        accessorFn: (item) => wrongValues(item.answer, "answer"),
+        cell: ({ row }) => (
+            <Clipped text={wrongValues(row.original.answer, "answer")} tone="text-destructive" />
+        ),
     };
     if (mode === "changed") {
         return [
@@ -133,8 +186,7 @@ function columnsFor(
     }
     return [
         input,
-        expected,
-        actual,
+        ...(withFields ? [wrongFields, expectedFields, actualFields] : [expected, actual]),
         {
             id: "verdict",
             header: "Verdict",
@@ -232,12 +284,49 @@ function ByLabel({ version, reference }: { version: VersionInfo; reference: Vers
     );
 }
 
+function fieldChanges(version: VersionInfo, reference: VersionInfo | null): LabelChange[] {
+    const theirs = new Map((reference?.held_out?.fields ?? []).map((item) => [item.field, item]));
+    return (version.held_out?.fields ?? [])
+        .map((item) => ({
+            label: item.field,
+            mine: item.accuracy,
+            theirs: theirs.get(item.field)?.accuracy ?? null,
+            moved: 0,
+        }))
+        .sort((left, right) => left.mine - right.mine || left.label.localeCompare(right.label));
+}
+
+function ByField({ version, reference }: { version: VersionInfo; reference: VersionInfo | null }) {
+    const fields = fieldChanges(version, reference);
+    return (
+        <ul
+            className={cn(
+                HEIGHT,
+                "flex flex-col gap-1 overflow-auto rounded-md border px-3 py-2.5",
+            )}
+            aria-label={`Accuracy by field for v${version.number}, worst first`}
+        >
+            {fields.map((change) => (
+                <LabelBar
+                    key={change.label}
+                    change={change}
+                    mine={`v${version.number}`}
+                    theirs={reference ? `deployed v${reference.number}` : null}
+                />
+            ))}
+        </ul>
+    );
+}
+
 function tipFor(mode: Mode, picked: VersionInfo | undefined, shown: number, total: number) {
     if (!picked) {
         return "Held-out rows the latest scored version gets wrong.";
     }
     if (mode === "labels") {
         return `Recall per label for v${picked.number} on held-out rows, worst first.`;
+    }
+    if (mode === "fields") {
+        return `Share of held-out rows v${picked.number} gets each field right on, worst first.`;
     }
     const counted = total > 0 ? `: ${count(shown)} of ${count(total)}` : "";
     return `Held-out rows v${picked.number} does not get fully right${counted}. Open a row for the whole conversation and the grader's reason.`;
@@ -255,7 +344,9 @@ export function FailuresPanel({ row, versions }: { row: ModelRow; versions: Vers
         deployed !== undefined &&
         deployed.score !== null &&
         deployed.number !== picked.number;
-    const mode: Mode = comparable || wanted !== "changed" ? wanted : "wrong";
+    const breakdown = breakdownOf(picked);
+    const allowed = wanted === "changed" ? comparable : wanted === "wrong" || wanted === breakdown;
+    const mode: Mode = allowed ? wanted : "wrong";
     const against = mode === "changed" && deployed ? deployed.number : null;
     const answers = useAnswers(row.key, picked?.number ?? 0, against, picked !== undefined);
     const metric = answers.data?.metric;
@@ -265,7 +356,8 @@ export function FailuresPanel({ row, versions }: { row: ModelRow; versions: Vers
     const tabs = [
         { key: "wrong", label: "Wrong" },
         ...(comparable ? [{ key: "changed", label: `Changed vs v${deployed.number}` }] : []),
-        { key: "labels", label: "By label" },
+        ...(breakdown === "labels" ? [{ key: "labels", label: "By label" }] : []),
+        ...(breakdown === "fields" ? [{ key: "fields", label: "By field" }] : []),
     ];
     return (
         <PanelSection
@@ -280,7 +372,11 @@ export function FailuresPanel({ row, versions }: { row: ModelRow; versions: Vers
                             tabs={tabs}
                             active={mode}
                             onSelect={(next) =>
-                                setWanted(next === "changed" || next === "labels" ? next : "wrong")
+                                setWanted(
+                                    next === "changed" || next === "labels" || next === "fields"
+                                        ? next
+                                        : "wrong",
+                                )
                             }
                         />
                         <VersionPicker
@@ -300,10 +396,21 @@ export function FailuresPanel({ row, versions }: { row: ModelRow; versions: Vers
                         version={picked}
                         reference={comparable && deployed ? deployed : null}
                     />
+                ) : mode === "fields" && picked ? (
+                    <ByField
+                        version={picked}
+                        reference={comparable && deployed ? deployed : null}
+                    />
                 ) : (
                     <DataGrid
                         className={HEIGHT}
-                        columns={columnsFor(metric, mode, picked?.number ?? 0, against)}
+                        columns={columnsFor(
+                            metric,
+                            mode,
+                            picked?.number ?? 0,
+                            against,
+                            breakdown === "fields",
+                        )}
                         rows={rows}
                         loading={answers.isLoading}
                         getRowId={(item) => item.id}
@@ -321,7 +428,7 @@ export function FailuresPanel({ row, versions }: { row: ModelRow; versions: Vers
                         }
                     />
                 )}
-                {mode !== "labels" && rows.length > 0 && (
+                {mode !== "labels" && mode !== "fields" && rows.length > 0 && (
                     <ErrorLine error={answers.error} onRetry={answers.refetch} />
                 )}
             </div>

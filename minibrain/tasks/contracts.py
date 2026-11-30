@@ -13,6 +13,7 @@ DESCRIPTIVE = frozenset({"title", "description", "examples", "default", "$commen
 STRUCTURAL = frozenset({"type", "properties", "required", "enum", "items", "additionalProperties"})
 
 ContractKind = Literal["text", "json"]
+SuggestedPreset = Literal["general", "classify", "extract"]
 
 
 class ContractError(ValueError):
@@ -227,6 +228,7 @@ PYTHON_TYPES: tuple[tuple[type, str], ...] = (
 class Suggestion:
     contract: Contract
     basis: str
+    preset: SuggestedPreset
 
 
 def json_type(value: Any) -> str:
@@ -258,12 +260,22 @@ def object_schema(objects: Sequence[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
-def suggested_contract(labels: Sequence[str], answers: Sequence[str]) -> Suggestion:
-    if len(labels) >= 2:
-        return Suggestion(label_set(labels), f"{len(labels)} distinct answers in the data")
+def proposed_schema(answers: Sequence[str]) -> Contract | None:
     texts = [answer for answer in answers if answer.strip()]
     parsed = (parse_json(text) for text in texts)
     objects = [value for ok, value in parsed if ok and isinstance(value, dict)]
-    if objects and len(objects) >= JSON_SHARE * len(texts):
-        return Suggestion(json_contract(object_schema(objects)), "the answers in the data are JSON objects")
-    return Suggestion(FREE_TEXT, "the answers in the data are free text")
+    if not objects or len(objects) < JSON_SHARE * len(texts):
+        return None
+    try:
+        return json_contract(object_schema(objects))
+    except ContractError:
+        return None
+
+
+def suggested_contract(labels: Sequence[str], answers: Sequence[str]) -> Suggestion:
+    if len(labels) >= 2:
+        return Suggestion(label_set(labels), f"{len(labels)} distinct answers in the data", "classify")
+    proposed = proposed_schema(answers)
+    if proposed is not None:
+        return Suggestion(proposed, "the answers in the data are JSON objects", "extract")
+    return Suggestion(FREE_TEXT, "the answers in the data are free text", "general")

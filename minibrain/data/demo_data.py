@@ -25,6 +25,7 @@ class DemoData:
     description: str
     credit: str
     large: bool = False
+    task: str = "Classify"
 
     @property
     def path(self) -> Path:
@@ -61,6 +62,16 @@ DEMO_DATA = (
         labels=151,
         description="150 intents plus out of scope. The hard one.",
         credit="Larson et al., EMNLP 2019, CC BY 3.0.",
+    ),
+    DemoData(
+        file="demo_invoice_fields.jsonl",
+        name="Demo invoice fields",
+        format="JSON Lines",
+        rows=300,
+        labels=0,
+        description="Pull the vendor, number, total, currency, due date and PO out of invoice emails and notes.",
+        credit="Invented for minibrain: every company, invoice and amount is fictional.",
+        task="Extract",
     ),
     DemoData(
         file="demo_dbpedia14.parquet",

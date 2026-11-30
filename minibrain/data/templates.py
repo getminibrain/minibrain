@@ -5,6 +5,7 @@ from minibrain.data.cleanup import CLEANUP_KEYS, checked_cleanup, cleaned_sql
 from minibrain.data.sources import SourceError, filled, quote_identifier, quote_literal, select_from
 
 PLACEHOLDER = re.compile(r"\{([^{}\n]+)\}")
+NESTED_TYPE = re.compile(r"^(STRUCT|MAP|UNION)\(|\[\d*\]$")
 MESSAGES = "messages"
 USER = "user"
 ASSISTANT = "assistant"
@@ -92,13 +93,18 @@ def text_sql(text: str) -> str:
     return " || ".join(parts) if len(parts) > 1 else parts[0]
 
 
-def plain_sql(column: str) -> str:
-    return f"CAST({quote_identifier(column)} AS VARCHAR)"
+def nested_columns(columns: Sequence[tuple[str, str]]) -> frozenset[str]:
+    return frozenset(name for name, kind in columns if NESTED_TYPE.search(kind))
 
 
-def slot_sql(text: str) -> str:
+def plain_sql(column: str, nested: frozenset[str] = frozenset()) -> str:
+    value = f"to_json({quote_identifier(column)})" if column in nested else quote_identifier(column)
+    return f"CAST({value} AS VARCHAR)"
+
+
+def slot_sql(text: str, nested: frozenset[str] = frozenset()) -> str:
     column = single_column(text)
-    return plain_sql(column) if column is not None and text.strip() == text else text_sql(text)
+    return plain_sql(column, nested) if column is not None and text.strip() == text else text_sql(text)
 
 
 def checked(template: Template) -> Template:
@@ -118,13 +124,13 @@ def checked(template: Template) -> Template:
     return cleaning(skipping_empty(template, skips_empty(template)), cleanup_of(template))
 
 
-def template_sql(template: Template, tables: Sequence[str]) -> str:
+def template_sql(template: Template, tables: Sequence[str], nested: frozenset[str] = frozenset()) -> str:
     found = checked(template)
     if is_chat(found):
         return select_from([(quote_identifier(found[MESSAGES]), MESSAGES)], tables)
     pair = is_pair(found)
-    text = plain_sql(found[INPUT_COLUMN]) if pair else slot_sql(found[USER])
-    label = plain_sql(found[LABEL_COLUMN]) if pair else slot_sql(found[ASSISTANT])
+    text = plain_sql(found[INPUT_COLUMN], nested) if pair else slot_sql(found[USER], nested)
+    label = plain_sql(found[LABEL_COLUMN], nested) if pair else slot_sql(found[ASSISTANT], nested)
     where = filled(label) if skips_empty(found) else None
     sql = select_from([(text, "input"), (label, "label")], tables, where)
     return cleaned_sql(sql, cleanup_of(found))

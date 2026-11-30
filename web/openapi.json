@@ -1261,6 +1261,49 @@
         }
       }
     },
+    "/api/models/{name}/answer-checks": {
+      "get": {
+        "tags": [
+          "Models"
+        ],
+        "summary": "Check a custom model's expected answers against its contract",
+        "description": "Runs the preset's checks, such as Extract's schema and field checks, over the expected answers of the model's latest dataset version.",
+        "operationId": "answer_checks_api_models__name__answer_checks_get",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnswerChecks"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/models/{name}/contract/check": {
       "post": {
         "tags": [
@@ -12304,6 +12347,42 @@
         ],
         "title": "AddedInfo"
       },
+      "AnswerChecks": {
+        "properties": {
+          "dataset_version_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dataset Version Number",
+            "description": "The dataset version checked, the model's latest."
+          },
+          "rows": {
+            "type": "integer",
+            "title": "Rows",
+            "description": "Rows whose expected answers were checked."
+          },
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/CheckInfo"
+            },
+            "type": "array",
+            "title": "Checks",
+            "description": "What the preset checks in the expected answers, for its contract."
+          }
+        },
+        "type": "object",
+        "required": [
+          "dataset_version_number",
+          "rows",
+          "checks"
+        ],
+        "title": "AnswerChecks"
+      },
       "AnswerMessage": {
         "properties": {
           "role": {
@@ -12393,6 +12472,14 @@
               }
             ],
             "title": "Reason"
+          },
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/FieldAnswer"
+            },
+            "type": "array",
+            "title": "Fields",
+            "description": "Per field, for a JSON answer."
           }
         },
         "type": "object",
@@ -17391,6 +17478,24 @@
             "type": "boolean",
             "title": "Breaking",
             "default": false
+          },
+          "preset": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "general",
+                  "classify",
+                  "extract",
+                  "custom"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preset",
+            "description": "The preset to move to; it must fit the contract. Left out, the same kind of answer keeps the model's preset and a new kind moves it to that kind's preset."
           }
         },
         "type": "object",
@@ -18486,6 +18591,11 @@
             "type": "integer",
             "title": "Labels"
           },
+          "task": {
+            "type": "string",
+            "title": "Task",
+            "description": "The preset a model on it uses."
+          },
           "description": {
             "type": "string",
             "title": "Description"
@@ -18506,6 +18616,7 @@
           "format",
           "rows",
           "labels",
+          "task",
           "description",
           "credit",
           "large"
@@ -20894,6 +21005,50 @@
           "rows"
         ],
         "title": "FeedbackTrainingRows"
+      },
+      "FieldAnswer": {
+        "properties": {
+          "field": {
+            "type": "string",
+            "title": "Field"
+          },
+          "expected": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected",
+            "description": "The expected value as JSON text; null when it is missing or null."
+          },
+          "answer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answer",
+            "description": "The answer's value as JSON text; null when it is missing or null."
+          },
+          "right": {
+            "type": "boolean",
+            "title": "Right"
+          }
+        },
+        "type": "object",
+        "required": [
+          "field",
+          "expected",
+          "answer",
+          "right"
+        ],
+        "title": "FieldAnswer"
       },
       "FieldScoreInfo": {
         "properties": {
@@ -25369,6 +25524,7 @@
             "enum": [
               "general",
               "classify",
+              "extract",
               "custom"
             ],
             "title": "Preset",
@@ -27302,12 +27458,24 @@
             "type": "string",
             "title": "Basis",
             "description": "Why this output fits the dataset's answers."
+          },
+          "preset": {
+            "type": "string",
+            "enum": [
+              "general",
+              "classify",
+              "extract",
+              "custom"
+            ],
+            "title": "Preset",
+            "description": "The preset that gives this output."
           }
         },
         "type": "object",
         "required": [
           "contract",
-          "basis"
+          "basis",
+          "preset"
         ],
         "title": "OutputSuggestion"
       },
@@ -28690,6 +28858,7 @@
             "enum": [
               "general",
               "classify",
+              "extract",
               "custom"
             ],
             "title": "Key"
@@ -28711,7 +28880,8 @@
             "enum": [
               "labels",
               "choose",
-              "text"
+              "text",
+              "json"
             ],
             "title": "Contract"
           },
@@ -32099,6 +32269,18 @@
             },
             "type": "array",
             "title": "Fields"
+          },
+          "fields_all_right": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fields All Right",
+            "description": "Share of rows with every field right."
           },
           "judge_pending": {
             "type": "integer",
