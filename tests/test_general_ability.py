@@ -327,3 +327,18 @@ def test_the_general_job_answers_every_suite_and_refuses_another_release(
     assert graded(found["answers"])["suites"]["knowledge"]["score"] > 0
     with pytest.raises(FinalError):
         general_job.main(JobSpec(raw={"suite": "other"}, result_path=tmp_path / "other.json"))
+
+
+def test_a_copied_version_keeps_its_general_ability(harness: Harness) -> None:
+    trained(harness)
+    complete_general(harness, maths=180, knowledge=180)
+    complete_general(harness, maths=150, knowledge=150)
+    copied = harness.client.post(f"/api/models/{SLUG}/duplicate", json={"name": "Support Triage copy"})
+    assert copied.status_code == 201, copied.text
+    found = {
+        item["number"]: item for item in harness.client.get(f"/api/models/{copied.json()['slug']}/versions").json()
+    }
+    general = [item["general"] for item in found.values() if item["kind"] == "lora"]
+    assert [(item["state"], item["score"]) for item in general] == [
+        ("scored", versions(harness)[1]["general"]["score"])
+    ]

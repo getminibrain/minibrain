@@ -243,7 +243,9 @@ def live_report(session: Session, model: Model, days: int, moment: datetime | No
     moment = moment or now()
     live, metric = live_metric(model)
     reference = comparable(live, metric) if live is not None else None
-    held = HeldOut(version=live.number, metric=metric, score=reference) if live and metric and reference else None
+    held = None
+    if live is not None and metric is not None and reference is not None:
+        held = HeldOut(version=live.number, metric=metric, score=reference)
     recent, counted = recent_of(session, model, moment)
     gap = None if held is None or recent is None else held.score - recent
     waiting = select(func.count()).where(LiveScore.model_id == model.id, LiveScore.state.in_(("pending", "judging")))
