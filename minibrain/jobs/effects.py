@@ -225,6 +225,7 @@ class DomainEffects:
         answers = (source.result or {}).get("answers") or {}
         version.metrics = dict(version.metrics or {}) | graded(session, store_for(self.settings), version, answers)
         self.judge_or_ready(session, version, answers, source, RESCORE in job.params)
+
     def judge_done(self, session: Session, job: Job) -> None:
         if job.params.get(LIVE):
             apply_live_judge(session, job)
