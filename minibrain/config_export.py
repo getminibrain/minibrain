@@ -6,12 +6,12 @@ from typing import Any
 import yaml
 from sqlalchemy.orm import Session
 
-from minibrain import policy, provision
+from minibrain import policy, provision, shared_secrets
 from minibrain.connections.spec import S3
 from minibrain.connections.store import config_of, list_connections, reference
 from minibrain.data.limits import load_limits
 from minibrain.models.catalog import daily_sync
-from minibrain.object_store import CREDENTIAL_ENV, load_config, secret_path
+from minibrain.object_store import CREDENTIAL_ENV, CREDENTIAL_FILE, load_config, secret_path
 from minibrain.registry.models import Connection
 from minibrain.registry.prices import load_prices
 from minibrain.settings import Settings
@@ -73,6 +73,9 @@ def exported_storage(session: Session, settings: Settings, notes: list[str]) -> 
         found["secret_env" if kind == "env" else "secret_file"] = where
     elif os.environ.get(CREDENTIAL_ENV, "").strip():
         notes.append(f"storage: keep {CREDENTIAL_ENV} set to the secret key")
+    elif shared_secrets.held(session, CREDENTIAL_FILE):
+        found["secret_env"] = CREDENTIAL_ENV
+        notes.append(f"storage: set {CREDENTIAL_ENV} to the secret key, which the database holds encrypted")
     elif secret_path(settings).is_file():
         found["secret_file"] = str(secret_path(settings))
         notes.append(f"storage: copy {secret_path(settings)} with the secret key, or change storage.secret_file")

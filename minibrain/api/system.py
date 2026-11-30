@@ -32,7 +32,16 @@ from minibrain.models.bucket import WEIGHTS, writes_bucket
 from minibrain.models.copies import BUCKET
 from minibrain.models.hardware import LOCAL_POOL, NodeReport
 from minibrain.models.registry import models_dir
-from minibrain.object_store import CREDENTIAL_ENV, KEY, S3, StorageConfig, StorageError, load_config, read_secret
+from minibrain.object_store import (
+    CREDENTIAL_ENV,
+    KEY,
+    S3,
+    StorageConfig,
+    StorageError,
+    load_config,
+    read_secret,
+    secret_saved,
+)
 from minibrain.object_store import apply as apply_storage
 from minibrain.object_store import check as check_storage
 from minibrain.object_store import clean as clean_storage
@@ -189,7 +198,7 @@ def storage_settings(session: Session, settings: Settings, store: ArtifactStore)
         prefix=config.prefix,
         region=config.region,
         access_key=config.access_key,
-        secret_set=bool(read_secret(settings)),
+        secret_set=secret_saved(session, settings),
         secret_from_environment=bool(os.environ.get(CREDENTIAL_ENV, "").strip()),
         secret_reference=secret_reference(found),
         locked=found.locked_by(),
@@ -234,7 +243,7 @@ def saved_secret_for(session: Session, settings: Settings, draft: StorageConfig)
         raise StorageError(NO_SAVED_BUCKET.format(draft=storage_target(draft)))
     if (draft.endpoint, draft.region) != (saved.endpoint, saved.region):
         raise StorageError(ONLY_SAVED_ENDPOINT.format(saved=storage_target(saved), draft=storage_target(draft)))
-    return read_secret(settings)
+    return read_secret(session, settings)
 
 
 def storage_check(session: Session, settings: Settings, config: StorageConfig, secret: str) -> StorageCheck:

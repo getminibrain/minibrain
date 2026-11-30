@@ -115,6 +115,7 @@ from minibrain.registry.service import ConflictError, ModelNameError, NameTakenE
 from minibrain.serve.backend import EngineUnavailableError, ServingBackend
 from minibrain.serve.engines import EngineBackend, EngineManager, ManagedEngineBackend
 from minibrain.settings import Settings, load_settings
+from minibrain.shared_secrets import adopt as adopt_secrets
 from minibrain.siem import Forwarder
 from minibrain.tags import TagError
 from minibrain.teardown import JobsRunningError, Teardowns
@@ -271,6 +272,8 @@ def create_app(
     with sessions() as session:
         ensure_master_key(session, keys_for(settings), SYSTEM_ACTOR)
         session.commit()
+    adopt_secrets(settings, sessions)
+    with sessions() as session:
         seed(session)
         sync_declared(session)
         csrf_key = ensure_csrf_key(session)

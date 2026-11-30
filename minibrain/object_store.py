@@ -8,7 +8,7 @@ from urllib.parse import urlparse
 
 from sqlalchemy.orm import Session
 
-from minibrain import provision
+from minibrain import provision, shared_secrets
 from minibrain.artifacts import ArtifactStore, is_artifact_id
 from minibrain.encryption.envelope import HEADER
 from minibrain.registry.models import AuditEvent
@@ -18,7 +18,7 @@ from minibrain.settings import Settings
 KEY = "storage"
 FIRST_PART = 5 * 1024 * 1024
 COPY_PART = 5 * 1024 * 1024 * 1024
-CREDENTIAL_FILE = "storage_s3_secret"
+CREDENTIAL_FILE = shared_secrets.BUCKET_KEY
 CREDENTIAL_ENV = "MINIBRAIN_STORAGE_S3_SECRET"
 LOCAL = "local"
 S3 = "s3"
@@ -51,26 +51,39 @@ def load_config(session: Session) -> StorageConfig:
 
 
 def secret_path(settings: Settings) -> Path:
-    return settings.home / "secrets" / CREDENTIAL_FILE
+    return settings.secrets_dir() / CREDENTIAL_FILE
 
 
-def read_secret(settings: Settings) -> str:
+def outside_secret() -> str | None:
     named = provision.read_storage_secret(provision.provided("storage"))
     if named is not None:
         return named
-    override = os.environ.get(CREDENTIAL_ENV, "").strip()
-    if override:
-        return override
-    path = secret_path(settings)
-    return path.read_text().strip() if path.is_file() else ""
+    return os.environ.get(CREDENTIAL_ENV, "").strip() or None
 
 
-def write_secret(settings: Settings, value: str) -> None:
-    path = secret_path(settings)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.touch(mode=0o600, exist_ok=True)
-    path.chmod(0o600)
-    path.write_text(value)
+def read_secret(session: Session, settings: Settings) -> str:
+    found = outside_secret()
+    if found is not None:
+        return found
+    try:
+        held = shared_secrets.stored(session, settings, CREDENTIAL_FILE)
+    except shared_secrets.UNREADABLE as error:
+        raise StorageError(f"the bucket's secret key cannot be decrypted: {error}") from error
+    if held is not None:
+        return held
+    return shared_secrets.file_value(settings, CREDENTIAL_FILE)
+
+
+def secret_saved(session: Session, settings: Settings) -> bool:
+    found = outside_secret()
+    if found is not None:
+        return bool(found)
+    return shared_secrets.held(session, CREDENTIAL_FILE) or bool(shared_secrets.file_value(settings, CREDENTIAL_FILE))
+
+
+def write_secret(session: Session, settings: Settings, value: str) -> None:
+    shared_secrets.store(session, settings, CREDENTIAL_FILE, value)
+    secret_path(settings).unlink(missing_ok=True)
 
 
 def clean(config: StorageConfig) -> StorageConfig:
@@ -218,7 +231,7 @@ def bucket_for(config: StorageConfig, secret: str) -> BucketBlobs | None:
 
 def apply(store: ArtifactStore, session: Session, settings: Settings) -> None:
     config = load_config(session)
-    store.use(bucket_for(config, read_secret(settings)), writes=config.kind == S3)
+    store.use(bucket_for(config, read_secret(session, settings)), writes=config.kind == S3)
 
 
 def check(config: StorageConfig, secret: str) -> None:
@@ -246,9 +259,9 @@ def save(session: Session, settings: Settings, update: StorageConfig, secret: st
     if config.kind not in (LOCAL, S3):
         raise StorageError("storage is either a local folder or S3-compatible")
     if config.kind == S3:
-        check(config, secret or read_secret(settings))
+        check(config, secret or read_secret(session, settings))
     if secret:
-        write_secret(settings, secret)
+        write_secret(session, settings, secret)
     before = load_config(session)
     write(session, KEY, asdict(config))
     session.add(

@@ -649,8 +649,8 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   Run main, a gateway and a GPU worker apart on one host.
   Config: MINIBRAIN_GATEWAY_TOKEN, MINIBRAIN_JOIN_TOKEN · Roadmap: v1 scope
 - **Highly available main** · shipped · admin
-  Run several mains on Postgres, with a leader for background work.
-  Config: MINIBRAIN_DATABASE_URL
+  Run several mains on Postgres, sharing tokens, with one leader.
+  Config: MINIBRAIN_DATABASE_URL, MINIBRAIN_GATEWAY_TOKEN, MINIBRAIN_WORKER_TOKEN
 - **Slurm and cloud launchers** · planned · admin
   Run jobs on Slurm or on cloud VMs started for the run.
   Roadmap: v2

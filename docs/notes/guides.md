@@ -127,7 +127,7 @@ From `docs/serving.md` › Deployments on a pool (verbatim where quoted):
 - Each worker in a pool other than `local` asks `main` every 10 s which engines to run (`POST
   /internal/worker/engines`, with its pool token or approval) and starts or stops children to match. The answer carries
   an engine token for that pool (`engine.<t|m><id>.<pool>.<HMAC-SHA256 of both>`, `t` for a pool token and `m` for an
-  approval, keyed by `<home>/secrets/engine_token` on main), handed to the engines as `MINIBRAIN_ENGINE_TOKEN`, so a
+  approval, keyed by the shared engine token key on main), handed to the engines as `MINIBRAIN_ENGINE_TOKEN`, so a
   worker needs only its own credential and never sees the gateway token. The engine token lives as long as that
   credential: once the pool token is rotated or the approved machine removed, its engines get 401. An engine token
   reaches only what an engine needs: announcing engines in its own pool, base weights and the adapters of versions on

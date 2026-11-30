@@ -66,14 +66,19 @@ def desktop_session() -> bool:
 def first_start(settings: "Settings") -> "FirstRun":
     from minibrain.auth.config import load_auth
     from minibrain.auth.first_run import FirstRunError, prepare
-    from minibrain.registry.db import make_sessions, migrate
+    from minibrain.registry.db import close_sessions, make_sessions, migrate
+    from minibrain.shared_secrets import adopt
 
     migrate(settings.database_url)
-    with make_sessions(settings.database_url)() as session:
-        try:
+    sessions = make_sessions(settings.database_url)
+    try:
+        adopt(settings, sessions)
+        with sessions() as session:
             return prepare(session, load_auth(), os.environ)
-        except FirstRunError as error:
-            raise SystemExit(str(error)) from error
+    except FirstRunError as error:
+        raise SystemExit(str(error)) from error
+    finally:
+        close_sessions(sessions)
 
 
 def announce(server: uvicorn.Server, found: "FirstRun", base: str, browser: bool) -> None:

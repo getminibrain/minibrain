@@ -1,6 +1,5 @@
 import hashlib
 import io
-import stat
 from collections.abc import Iterator
 from datetime import timedelta
 from pathlib import Path
@@ -9,10 +8,11 @@ from typing import Any
 import pytest
 from fsspec.implementations.memory import MemoryFileSystem
 
-from minibrain import object_store
+from minibrain import object_store, shared_secrets
 from minibrain.artifacts import INCOMING
 from minibrain.encryption import keys, rekey
 from minibrain.registry.files import register, store_for
+from minibrain.registry.models import Setting
 from tests.conftest import Harness, stored_bytes, tickets_csv
 from tests.fake_s3 import ACCESS_KEY, SECRET_KEY, FakeS3
 
@@ -130,9 +130,11 @@ def test_artifacts_go_to_the_bucket_and_the_secret_never_comes_back(harness: Har
     assert BUCKET_KEY not in saved.text
     assert BUCKET_KEY not in harness.client.get("/api/settings/storage").text
     assert BUCKET_KEY not in harness.client.get("/api/audit").text
-    secret_file = object_store.secret_path(harness.settings)
-    assert secret_file.read_text() == BUCKET_KEY
-    assert stat.S_IMODE(secret_file.stat().st_mode) == 0o600
+    assert not object_store.secret_path(harness.settings).exists()
+    with harness.sessions() as session:
+        sealed = session.get(Setting, shared_secrets.setting_key(object_store.CREDENTIAL_FILE))
+        assert sealed is not None and BUCKET_KEY not in str(sealed.value)
+        assert object_store.read_secret(session, harness.settings) == BUCKET_KEY
     other = harness.client.post("/api/sources", files={"file": ("more.csv", tickets_csv(120), "text/csv")}).json()
     store = store_for(harness.settings)
     artifact_id = other_artifact(harness, other)

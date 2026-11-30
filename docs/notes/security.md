@@ -31,8 +31,9 @@ Unpublished. Details from the old `docs/security.md` that are true but too inter
 - Either credential reaches `/internal/worker/*` and what engines need on `/internal/gateway/*`, for its pool only.
 - Refusals are `join_token.refused` events, one per target, pool and address in 10 minutes (downloads: one per
   credential, reason and address; the first asked id is in the event).
-- The worker main starts on its own machine uses `<home>/secrets/worker_token`.
-- Engine tokens are signed with `<home>/secrets/engine_token` over the pool and the pool token or approval that
+- The worker main starts on its own machine uses the worker token (`secret.worker_token` in the database, copied to
+  `<home>/secrets/worker_token`).
+- Engine tokens are signed with the engine token key (`secret.engine_token`, shared by every main) over the pool and the pool token or approval that
   admitted the worker; main checks that credential on every use. Each refusal is a `join_token.refused` event on the
   credential, rate-limited like the others.
 - Lease-bound downloads: `/internal/worker/artifacts/<id>`, `/internal/worker/bases/<key>`, its files and `/stored`

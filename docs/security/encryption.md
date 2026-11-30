@@ -21,6 +21,7 @@ admin-only and audited, and locked when `minibrain.yaml` (`policy:`) or `MINIBRA
 | Staging databases built from uploads (`<home>/staging`) | Yes | Built in a private temporary folder, encrypted, and the plaintext removed straight away |
 | Base model files in an S3 bucket | Yes | Each file is encrypted like any other artifact |
 | Connection secrets, OpenTelemetry collector headers, saved Playground chats | Yes, with the same master key | Encrypted one value at a time, each bound to its row |
+| Gateway and worker tokens, the engine token key, a bucket's secret key saved in the UI | Yes, in the database, with the same master key | Every main on the database reads the same ones. main keeps copies of the tokens in `<home>/secrets`, mode 0600, for a gateway or worker on its machine |
 | The database (SQLite or Postgres) | No | It holds the request inputs and answers kept for the models you choose: put SQLite on an encrypted volume, or use Postgres with storage encryption |
 | Base model files on main's disk (`<home>/models`, when Storage is the folder) | No | Public weights; imported private weights are not encrypted by minibrain either |
 

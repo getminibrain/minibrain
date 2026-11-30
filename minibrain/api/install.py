@@ -15,6 +15,7 @@ from fastapi.responses import Response
 from sqlalchemy import func, make_url, select
 from sqlalchemy.orm import Session
 
+from minibrain import shared_secrets
 from minibrain.api.access import admin
 from minibrain.api.deps import LocalNodeDep, SessionDep, SettingsDep, StoreDep
 from minibrain.api.system import database_store, install_settings, storage_settings
@@ -329,9 +330,10 @@ def jobs_summary(session: Session) -> dict[str, Any]:
     }
 
 
-def known_secrets(settings: Settings) -> list[str]:
+def known_secrets(session: Session, settings: Settings) -> list[str]:
     found = [value for name, value in os.environ.items() if secret_name(name)]
-    folder = settings.home / "secrets"
+    found += shared_secrets.known_values(session, settings)
+    folder = settings.secrets_dir()
     if folder.is_dir():
         found += [path.read_text().strip() for path in folder.iterdir() if path.is_file()]
     password = make_url(settings.database_url).password
@@ -367,7 +369,7 @@ def diagnostics_files(session: Session, settings: Settings, store: ArtifactStore
 def diagnostics(session: SessionDep, settings: SettingsDep, store: StoreDep, node: LocalNodeDep) -> Response:
     stamp = now().strftime("%Y%m%d-%H%M%S")
     folder = f"minibrain-diagnostics-{stamp}"
-    secrets = known_secrets(settings)
+    secrets = known_secrets(session, settings)
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
         for name, text in diagnostics_files(session, settings, store, node).items():

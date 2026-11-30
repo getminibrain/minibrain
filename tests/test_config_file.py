@@ -63,7 +63,8 @@ def test_settings_from_the_file_are_used_and_locked(
         "config file",
     )
     assert storage["secret_set"] is True and storage["secret_reference"] == f"the file {secret}"
-    assert read_secret(harness.settings) == "from-a-file"
+    with harness.sessions() as session:
+        assert read_secret(session, harness.settings) == "from-a-file"
     assert client.put("/api/settings/storage", json={"kind": "local"}).status_code == 409
     data = client.get("/api/settings/data").json()
     assert (data["row_limit"], data["checks_off"]) == (5000, ["personal_data"])

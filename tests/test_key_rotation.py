@@ -7,15 +7,15 @@ from pathlib import Path
 
 import pytest
 from fsspec.implementations.memory import MemoryFileSystem
-from sqlalchemy import select
+from sqlalchemy import delete, select
 
-from minibrain import object_store
+from minibrain import object_store, shared_secrets
 from minibrain.artifacts import ArtifactStore
 from minibrain.encryption import envelope, keys, rekey
 from minibrain.encryption.envelope import HEADER
 from minibrain.encryption.providers import LocalKeys
 from minibrain.registry.files import store_for
-from minibrain.registry.models import AuditEvent
+from minibrain.registry.models import AuditEvent, Setting
 from minibrain.registry.settings_store import read
 from tests.conftest import Harness, stored_bytes, tickets_csv
 
@@ -157,6 +157,9 @@ def test_a_mounted_key_rotates_by_adding_a_line(
     first_key = base64.b64encode(os.urandom(32)).decode()
     mounted.write_text(first_key + "\n")
     monkeypatch.setenv(keys.KEY_ENV, str(mounted))
+    with harness.sessions() as session:
+        session.execute(delete(Setting).where(Setting.key.startswith(shared_secrets.PREFIX)))
+        session.commit()
     service = keys.Keys(harness.settings)
     service.attach(harness.sessions)
     store = ArtifactStore(harness.settings.home / "mounted", harness.settings.home / "mounted-cache", service)
@@ -241,5 +244,6 @@ def test_settings_show_the_key_counts_and_queue_passes(harness: Harness) -> None
     assert (status["provider"], status["task"]["state"]) == ("local", rekey.DONE)
     assert (status["last"]["counts"]["encrypted"], status["last"]["counts"]["plain"]) == (1, 0)
     current = [key for key in status["keys"] if key["current"]]
-    assert len(current) == 1 and current[0]["files"] == 1 and current[0]["key"] == status["key"]
+    assert len(current) == 1 and current[0]["files"] == 1 + len(shared_secrets.TOKENS)
+    assert current[0]["key"] == status["key"]
     assert status["fields"][0]["name"] == "encryption"

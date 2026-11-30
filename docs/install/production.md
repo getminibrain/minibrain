@@ -121,7 +121,7 @@ folder.
 ### 6. Start the gateways
 
 On each gateway machine, install the same release and start a gateway with main's address and the gateway token.
-The token is the contents of `secrets/gateway_token` in main's home folder:
+The token is the contents of `secrets/gateway_token` in the home folder of any main, which writes it there on start:
 
 ```sh
 MINIBRAIN_GATEWAY_TOKEN=<token> minibrain gateway --main-url https://minibrain.example.com --host 0.0.0.0
@@ -193,10 +193,12 @@ the others stand by; if it stops, another takes over.
   a folder on one main's disk is not on the others.
 - Every main needs the same master key: mount one key file and set `MINIBRAIN_MASTER_KEY_FILE`, or use Vault, an HSM
   or KMS ([Local key file](../security/key-providers.md#local-key-file)).
-- Every main needs the same tokens. Each main makes its own gateway and worker tokens on first use, so set
-  `MINIBRAIN_GATEWAY_TOKEN` and `MINIBRAIN_WORKER_TOKEN` to the same values on every main, or copy the first main's
-  `secrets/` folder into the home folder of each other main before it starts. Give the bucket's secret key through
-  `secret_file` in `minibrain.yaml` (step 4), not in the UI: a key saved in the UI is stored on one main only.
+- The mains share their tokens through the database. The first main to start makes the gateway and worker tokens and
+  the engine token key, and keeps them in the database, encrypted under the master key; the others read the same
+  ones, so a gateway or worker works with any main. A bucket key saved in the UI is kept there too.
+  `MINIBRAIN_GATEWAY_TOKEN` and `MINIBRAIN_WORKER_TOKEN` still take precedence on a main that sets them. Tokens an
+  install already had stay as they were: the first main to start moves the ones in its `secrets/` folder, or the
+  values of those variables, into the database.
 - For an upgrade, stop every main, then start one and wait until `/readyz` answers before you start the others
   ([Upgrades](upgrades.md#upgrade-main)).
 

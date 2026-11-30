@@ -100,3 +100,11 @@ Audit actions: `machine.drain`, `machine.undrain`, `machine.remove`.
   CLI page tells users to copy main's file into the variable on another machine; the old docs never said how a remote
   gateway authenticates.
 - Any `<home>/secrets/<name>` can be overridden with `MINIBRAIN_<NAME>` (for example `MINIBRAIN_WORKER_TOKEN`).
+- On main, `gateway_token`, `worker_token` and `engine_token` live in `app_settings` rows `secret.<name>`, sealed
+  under the master key with the row key as context (`minibrain/shared_secrets.py`), so `rekey` reseals them like other
+  sealed settings. main adopts them at start (`create_app` and `serve`'s first start): a missing row is created from
+  `MINIBRAIN_<NAME>`, else `<home>/secrets/<name>`, else a new random value, with an insert that retries when another
+  main wins the race. main then rewrites `<home>/secrets/<name>` from the database (not for names set in the
+  environment), for processes without the database on that machine. A master key it cannot use logs an error and
+  leaves main on its own files. The bucket's secret key saved in the UI is row `secret.storage_s3_secret`; an old
+  `<home>/secrets/storage_s3_secret` is moved into it and removed.

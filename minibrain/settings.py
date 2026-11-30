@@ -1,7 +1,7 @@
 import contextlib
 import os
 import secrets
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -20,6 +20,7 @@ class Settings:
     database: str | None = None
     ui_url: str | None = None
     gateway_concurrency: int = GATEWAY_CONCURRENCY
+    shared: dict[str, str] = field(default_factory=dict, compare=False, repr=False)
 
     @property
     def database_url(self) -> str:
@@ -34,14 +35,23 @@ class Settings:
     def work_dir(self) -> Path:
         return self.home / "work"
 
+    def secrets_dir(self) -> Path:
+        return self.home / "secrets"
+
     def secret(self, name: str) -> str:
-        override = os.environ.get(f"MINIBRAIN_{name.upper()}")
+        override = secret_override(name)
         if override:
             return override
-        path = self.home / "secrets" / name
+        if name in self.shared:
+            return self.shared[name]
+        path = self.secrets_dir() / name
         if not path.exists():
             place_once(path, secrets.token_urlsafe(32))
         return path.read_text().strip()
+
+
+def secret_override(name: str) -> str | None:
+    return os.environ.get(f"MINIBRAIN_{name.upper()}") or None
 
 
 def private_folder(path: Path) -> None:
@@ -50,7 +60,7 @@ def private_folder(path: Path) -> None:
         path.chmod(PRIVATE_FOLDER)
 
 
-def place_once(path: Path, text: str) -> None:
+def private_draft(path: Path, text: str) -> Path:
     private_folder(path.parent)
     draft = path.with_name(f".{path.name}.{secrets.token_hex(8)}")
     descriptor = os.open(draft, os.O_WRONLY | os.O_CREAT | os.O_EXCL, PRIVATE_FILE)
@@ -59,10 +69,27 @@ def place_once(path: Path, text: str) -> None:
             stream.write(text)
             stream.flush()
             os.fsync(stream.fileno())
+    except BaseException:
+        draft.unlink(missing_ok=True)
+        raise
+    return draft
+
+
+def place_once(path: Path, text: str) -> None:
+    draft = private_draft(path, text)
+    try:
         with contextlib.suppress(FileExistsError):
             os.link(draft, path)
     finally:
         draft.unlink()
+
+
+def place(path: Path, text: str) -> None:
+    draft = private_draft(path, text)
+    try:
+        os.replace(draft, path)
+    finally:
+        draft.unlink(missing_ok=True)
 
 
 def secure_home(home: Path, database: str | None) -> None:
