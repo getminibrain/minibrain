@@ -74,6 +74,16 @@ DEMO_DATA = (
         task="Extract",
     ),
     DemoData(
+        file="demo_reply_drafts.jsonl",
+        name="Demo reply drafts",
+        format="JSON Lines",
+        rows=240,
+        labels=0,
+        description="Turn support agents' rough drafts into replies in a bookshop's house style.",
+        credit="Invented for minibrain: the shop, every customer and every order are fictional.",
+        task="Rewrite",
+    ),
+    DemoData(
         file="demo_dbpedia14.parquet",
         name="Demo DBpedia-14",
         format="Parquet",

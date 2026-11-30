@@ -328,12 +328,7 @@ export function AnswersRow({ detail }: { detail: ModelDetail }) {
         <JudgedRow
             part="answer"
             label="Answers"
-            summary={contractSentence(
-                detail.contract,
-                detail.contract_number,
-                detail.preset === "general",
-                detail.preset === "extract",
-            )}
+            summary={contractSentence(detail.contract, detail.contract_number, detail.preset)}
             open={open}
             editable={can.build}
             onToggle={() => setOpen(!open)}

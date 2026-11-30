@@ -10,7 +10,7 @@ from minibrain.models.rules import LicenceUse
 
 TrainingMethod = Literal["sft", "full", "dpo", "grpo"]
 
-PresetKey = Literal["general", "classify", "extract", "custom"]
+PresetKey = Literal["general", "classify", "extract", "rewrite", "custom"]
 JudgeSource = Literal["model", "install", "base"]
 NOTE_LENGTH = 200
 MetricName = Annotated[str, StringConstraints(pattern=r"^[A-Za-z_][\w.]*$", max_length=80)]

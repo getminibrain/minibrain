@@ -264,9 +264,9 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 - **Extract preset** · shipped · product, ml
   Pull JSON fields out of text against a schema, scored per field.
   UI: Models › Add model › Output, Models › model › Evaluation › How it's scored, Evaluations › version · API: GET /api/presets, POST /api/models, PUT /api/models/{name}/contract
-- **Rewrite preset** · planned · product
+- **Rewrite preset** · partial · product
   Rewrite drafts in house style, from pairs or documents.
-  Roadmap: Task types
+  UI: Models › Add model › Output, Models › model › Evaluation › How it's scored, Evaluations › version · API: GET /api/presets, POST /api/models, PUT /api/models/{name}/contract · Roadmap: Task types
 - **General preset** · partial · product, ml
   A chat assistant in the organisation's language, formats and policies.
   UI: Models › Add model, Models › model › Evaluation › How it's scored, Evaluations › version, Playground · API: GET /api/presets, POST /api/models · Roadmap: Task types
@@ -407,8 +407,11 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   Read held-out mistakes and compare answers with the base.
   UI: Evaluations › version
 - **Expected answer checks** · shipped · product, ml
-  Find expected answers that break the schema and fields never filled.
+  Find expected answers that break the schema, empty fields or copied rewrites.
   UI: Models › model › Evaluation › What it's tested on · API: GET /api/models/{name}/answer-checks
+- **Rewrite results** · shipped · product, ml
+  Read each original, expected and model rewrite side by side.
+  UI: Evaluations › version › Rewrites · API: GET /api/models/{name}/versions/{number}/answers
 - **Field results** · shipped · product, ml
   Read accuracy per field and each wrong field beside the expected.
   UI: Evaluations › version › Fields, Models › model › Evaluation › Where it fails · API: GET /api/models/{name}/versions/{number}/answers
@@ -876,10 +879,10 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 - **Trade break triage** · partial · uses: Classify preset, Dataset versions, Scores
 - **Term sheet extraction** · partial · uses: Extract preset, Structured output
 - **Communications surveillance** · partial · uses: Classify preset, Deploy rule, Review queue
-- **Research notes in house style** · planned · uses: General preset, Graders
+- **Research notes in house style** · partial · uses: Rewrite preset, Graders
 - **Trade requests from chat** · partial · uses: Extract preset, Structured output, Feedback API
 - **Complaint responses** · planned · uses: General preset, Graders, Review queue
-- **Call notes in your format** · planned · uses: General preset, Graders, Train with feedback
+- **Call notes in your format** · partial · uses: Rewrite preset, Graders, Train with feedback
 - **Claims triage** · partial · uses: Classify preset, Dataset versions
 - **Contract clause extraction** · partial · uses: Extract preset, Structured output
 - **Clinical note coding** · planned · uses: Extract preset, Air-gapped bundle

@@ -80,7 +80,7 @@ def test_extract_is_a_preset_with_a_schema_in_both_prompts() -> None:
     assert extract.fits(contract)
     assert not extract.fits(label_set(["a", "b"]))
     assert extract.checks == ("answers_match_schema", "fields_filled")
-    assert "extract" not in {item.key for item in PLANNED}
+    assert {item.key for item in PLANNED} == {"sql"}
     assert preset("custom").view_for(contract) == "extract"
 
 

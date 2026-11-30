@@ -1267,7 +1267,7 @@
           "Models"
         ],
         "summary": "Check a custom model's expected answers against its contract",
-        "description": "Runs the preset's checks, such as Extract's schema and field checks, over the expected answers of the model's latest dataset version.",
+        "description": "Runs the preset's checks, Extract's schema and field checks or Rewrite's check for copied inputs, over the expected answers of the model's latest dataset version.",
         "operationId": "answer_checks_api_models__name__answer_checks_get",
         "parameters": [
           {
@@ -17487,6 +17487,7 @@
                   "general",
                   "classify",
                   "extract",
+                  "rewrite",
                   "custom"
                 ]
               },
@@ -25525,6 +25526,7 @@
               "general",
               "classify",
               "extract",
+              "rewrite",
               "custom"
             ],
             "title": "Preset",
@@ -27465,6 +27467,7 @@
               "general",
               "classify",
               "extract",
+              "rewrite",
               "custom"
             ],
             "title": "Preset",
@@ -28859,6 +28862,7 @@
               "general",
               "classify",
               "extract",
+              "rewrite",
               "custom"
             ],
             "title": "Key"

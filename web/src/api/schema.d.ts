@@ -471,7 +471,7 @@ export interface paths {
         };
         /**
          * Check a custom model's expected answers against its contract
-         * @description Runs the preset's checks, such as Extract's schema and field checks, over the expected answers of the model's latest dataset version.
+         * @description Runs the preset's checks, Extract's schema and field checks or Rewrite's check for copied inputs, over the expected answers of the model's latest dataset version.
          */
         get: operations["answer_checks_api_models__name__answer_checks_get"];
         put?: never;
@@ -5297,7 +5297,7 @@ export interface components {
              * Preset
              * @description The preset to move to; it must fit the contract. Left out, the same kind of answer keeps the model's preset and a new kind moves it to that kind's preset.
              */
-            preset?: ("general" | "classify" | "extract" | "custom") | null;
+            preset?: ("general" | "classify" | "extract" | "rewrite" | "custom") | null;
         };
         /** CountedMetrics */
         CountedMetrics: {
@@ -7986,7 +7986,7 @@ export interface components {
              * @default general
              * @enum {string}
              */
-            preset?: "general" | "classify" | "extract" | "custom";
+            preset?: "general" | "classify" | "extract" | "rewrite" | "custom";
             /** Labels */
             labels?: string[];
             contract?: components["schemas"]["ContractInfo"] | null;
@@ -8603,7 +8603,7 @@ export interface components {
              * @description The preset that gives this output.
              * @enum {string}
              */
-            preset: "general" | "classify" | "extract" | "custom";
+            preset: "general" | "classify" | "extract" | "rewrite" | "custom";
         };
         /** OverLimitInfo */
         OverLimitInfo: {
@@ -9120,7 +9120,7 @@ export interface components {
              * Key
              * @enum {string}
              */
-            key: "general" | "classify" | "extract" | "custom";
+            key: "general" | "classify" | "extract" | "rewrite" | "custom";
             /** Label */
             label: string;
             /** Noun */

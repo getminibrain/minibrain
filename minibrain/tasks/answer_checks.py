@@ -3,10 +3,10 @@ from collections.abc import Callable, Sequence
 from functools import lru_cache
 from typing import Any
 
-from minibrain.data.checks import EXAMPLES, TABLE_ROWS, Finding, agree, clip, plural
+from minibrain.data.checks import EXAMPLES, TABLE_ROWS, Finding, agree, clip, normalized, plural
 from minibrain.data.splits import read_split
 from minibrain.serve.structured import violation
-from minibrain.tasks.contracts import JSON, Contract, parse_json
+from minibrain.tasks.contracts import JSON, TEXT, Contract, parse_json
 from minibrain.tasks.examples import Example
 from minibrain.tasks.graders import json_object, schema_fields
 
@@ -106,9 +106,33 @@ def fields_filled(contract: Contract, examples: Sequence[Example]) -> Finding:
     )
 
 
+def rewrites_differ(contract: Contract, examples: Sequence[Example]) -> Finding:
+    title = "Rewrites differ from their inputs"
+    if contract.kind != TEXT:
+        return Finding("rewrites_differ", "skipped", title, "Not checked: the answers are not free text.")
+    same = [example for example in examples if normalized(example.input) == normalized(example.expected)]
+    if not same:
+        return Finding("rewrites_differ", "ok", title, "Every expected answer changes its input.")
+    count = len(same)
+    return Finding(
+        "rewrites_differ",
+        "warning",
+        "Rewrites that copy their input",
+        f"{plural(count, 'row')} {agree(count, 'expects', 'expect')} the input back unchanged, apart from case, "
+        "spacing and punctuation. They teach the model to copy rather than rewrite; drop them, or rewrite them in "
+        "the house style.",
+        count=count,
+        examples=tuple(clip(example.input) for example in same[:EXAMPLES]),
+        rows=count,
+        columns=("Input",),
+        table=tuple((clip(example.input),) for example in same[:TABLE_ROWS]),
+    )
+
+
 CHECKS: dict[str, Check] = {
     "answers_match_schema": answers_match_schema,
     "fields_filled": fields_filled,
+    "rewrites_differ": rewrites_differ,
 }
 
 

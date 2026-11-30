@@ -141,13 +141,145 @@ def invoices(rows: int) -> list[dict[str, Any]]:
     return found
 
 
+DRAFTS = 240
+SHOP = "Brightwater Books"
+CUSTOMERS = (
+    "Amira",
+    "Bastian",
+    "Chiara",
+    "Dmitri",
+    "Elif",
+    "Femi",
+    "Greta",
+    "Hamza",
+    "Isla",
+    "Joaquin",
+    "Keiko",
+    "Lorcan",
+    "Maren",
+    "Nikhil",
+    "Odile",
+    "Priya",
+)
+ITEMS = (
+    "the hardback atlas",
+    "the boxed poetry set",
+    "the cookbook bundle",
+    "the children's encyclopedia",
+    "the travel journal",
+    "the reading lamp",
+    "the oak bookends",
+    "the illustrated field guide",
+)
+DAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday")
+SIGN_OFF = f"Kind regards,\nThe {SHOP} team"
+
+Case = dict[str, Any]
+Scenario = Callable[[Case], tuple[str, str]]
+
+
+def late(case: Case) -> tuple[str, str]:
+    draft = (
+        f"hi {case['name'].lower()} - order {case['order']} ({case['item']}) is late, courier lost it i think. "
+        f"sending a new one {case['day']}, no charge. tracking by email"
+    )
+    reply = (
+        f"Hello {case['name']},\n\nI'm sorry that order {case['order']}, {case['item']}, has not arrived. Our "
+        f"courier appears to have lost it, so we are sending a replacement on {case['day']} at no charge. You will "
+        f"receive the tracking number by email.\n\n{SIGN_OFF}"
+    )
+    return draft, reply
+
+
+def refund(case: Case) -> tuple[str, str]:
+    draft = (
+        f"{case['name'].lower()}, refunded {case['amount']} for {case['order']}, takes {case['days']} days to show "
+        "on card. sorry again"
+    )
+    reply = (
+        f"Hello {case['name']},\n\nWe have refunded £{case['amount']} for order {case['order']}. It can take up "
+        f"to {case['days']} working days to appear on your card. I'm sorry again for the trouble.\n\n{SIGN_OFF}"
+    )
+    return draft, reply
+
+
+def wrong_item(case: Case) -> tuple[str, str]:
+    draft = (
+        f"hey {case['name'].lower()} we sent the wrong thing on {case['order']}, you should have got "
+        f"{case['item']}. return label attached, right one goes out {case['day']}"
+    )
+    reply = (
+        f"Hello {case['name']},\n\nI'm sorry we sent the wrong item on order {case['order']}; you should have "
+        f"received {case['item']}. A prepaid return label is attached, and the right item leaves us on "
+        f"{case['day']}.\n\n{SIGN_OFF}"
+    )
+    return draft, reply
+
+
+def address(case: Case) -> tuple[str, str]:
+    draft = (
+        f"done - changed delivery address on {case['order']} to the new one. ships {case['day']}. thx {case['name']}"
+    )
+    reply = (
+        f"Hello {case['name']},\n\nThank you for letting us know. We have changed the delivery address on order "
+        f"{case['order']} to your new one, and it ships on {case['day']}.\n\n{SIGN_OFF}"
+    )
+    return draft, reply
+
+
+def stock(case: Case) -> tuple[str, str]:
+    draft = (
+        f"{case['item']} out of stock sorry, back around {case['day']}. can cancel {case['order']} if u want, "
+        "just reply"
+    )
+    reply = (
+        f"Hello {case['name']},\n\nI'm sorry, {case['item']} is out of stock. We expect it back around "
+        f"{case['day']}. If you would rather not wait, reply to this email and we will cancel order "
+        f"{case['order']}.\n\n{SIGN_OFF}"
+    )
+    return draft, reply
+
+
+def damaged(case: Case) -> tuple[str, str]:
+    draft = (
+        f"sorry {case['item']} came damaged ({case['order']}). pls send a photo and we'll replace or refund, "
+        "whichever u prefer"
+    )
+    reply = (
+        f"Hello {case['name']},\n\nI'm sorry {case['item']} arrived damaged on order {case['order']}. Please "
+        f"send us a photo of it, and we will replace it or refund you, whichever you prefer.\n\n{SIGN_OFF}"
+    )
+    return draft, reply
+
+
+SCENARIOS: tuple[Scenario, ...] = (late, refund, wrong_item, address, stock, damaged)
+
+
+def drafts(rows: int) -> list[dict[str, Any]]:
+    chance = random.Random(SEED)
+    found = []
+    for _ in range(rows):
+        case = {
+            "name": chance.choice(CUSTOMERS),
+            "order": f"BW-{chance.randrange(10000, 99999)}",
+            "item": chance.choice(ITEMS),
+            "day": chance.choice(DAYS),
+            "amount": f"{chance.uniform(6, 140):.2f}",
+            "days": chance.choice((3, 5, 7)),
+        }
+        draft, reply = chance.choice(SCENARIOS)(case)
+        found.append({"draft": draft, "reply": reply})
+    return found
+
+
 def write_jsonl(path: Path, rows: list[dict[str, Any]]) -> None:
     path.write_text("".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows))
 
 
 def main() -> None:
     write_jsonl(OUT / "demo_invoice_fields.jsonl", invoices(INVOICES))
-    print(f"invoice_fields={INVOICES}")
+    write_jsonl(OUT / "demo_reply_drafts.jsonl", drafts(DRAFTS))
+    print(f"invoice_fields={INVOICES} reply_drafts={DRAFTS}")
 
 
 if __name__ == "__main__":

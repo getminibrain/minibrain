@@ -40,10 +40,7 @@ class Planned:
     hint: str
 
 
-PLANNED = (
-    Planned("rewrite", "Rewrite", "Text → text in your style"),
-    Planned("sql", "Text-to-SQL", "Question → SQL"),
-)
+PLANNED = (Planned("sql", "Text-to-SQL", "Question → SQL"),)
 
 
 def kind_of(contract: Contract) -> str:

@@ -48,7 +48,7 @@ def test_beating_the_live_version_compares_the_main_metric() -> None:
 
 
 def test_presets_are_definition_files() -> None:
-    assert list(presets()) == ["general", "classify", "extract", "custom"]
+    assert list(presets()) == ["general", "classify", "extract", "rewrite", "custom"]
     classify = preset("classify")
     labels = label_set(["billing", "bug"])
     assert classify.labels_from_data
@@ -71,7 +71,7 @@ def test_presets_are_definition_files() -> None:
         "free_text",
         "classify",
     )
-    assert {item.key for item in PLANNED} == {"rewrite", "sql"}
+    assert {item.key for item in PLANNED} == {"sql"}
     general = preset("general")
     assert (general.label, general.noun, general.free_text, general.expected) == (
         "Chat assistant",

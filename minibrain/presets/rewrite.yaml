@@ -1,0 +1,25 @@
+key: rewrite
+label: Rewrite
+noun: Rewriter
+order: 4
+hint: Text → text in your style
+contract: text
+mapping:
+  user: "{input}"
+  assistant: "{output}"
+prompt: |-
+  Rewrite the input in the house style the examples show. Keep every fact, name, number and date it gives, add none, and change only the wording, order and format. Answer with the rewritten text only.
+trained_prompt: Rewrite the input in the house style. Keep every fact. Answer with the rewritten text only.
+answer_tokens: 1024
+graders:
+  - name: text_similarity
+rubric: |-
+  Grade the rewrite of the original in the conversation on three things, equally:
+  - Keeps the facts: every fact, name, number and date in the original is there, and nothing is added or changed.
+  - Follows the style: it reads like the reference answer in tone, structure and format.
+  - Concise: no padding, repetition or detail the original does not have.
+checks: [rewrites_differ]
+promotion:
+  thresholds: []
+  beats_live: true
+view: rewrite

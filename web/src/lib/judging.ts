@@ -66,12 +66,7 @@ export function ruleSentence(rule: PromotionInfo, main: string | null | undefine
     return parts.length === 0 ? "Any ready version can go live." : sentence(joined(parts));
 }
 
-export function contractSentence(
-    contract: ContractInfo,
-    number: number,
-    conversation: boolean,
-    extracted = false,
-): string {
+export function contractSentence(contract: ContractInfo, number: number, preset: string): string {
     if (contract.labels) {
         const shown = contract.labels.slice(0, SHOWN_LABELS).join(", ");
         const more = contract.labels.length > SHOWN_LABELS ? ", …" : "";
@@ -81,12 +76,15 @@ export function contractSentence(
         const fields = Object.keys(
             (contract.json_schema?.properties as Record<string, unknown> | undefined) ?? {},
         );
-        if (extracted && fields.length > 0) {
+        if (preset === "extract" && fields.length > 0) {
             return `Fields pulled out of the text as JSON: ${joined(fields)}. Contract ${number}.`;
         }
         return `JSON that fits a schema${fields.length > 0 ? ` with ${joined(fields)}` : ""}. Contract ${number}.`;
     }
-    return conversation ? "Free text, over a conversation." : "Free text.";
+    if (preset === "rewrite") {
+        return "The input rewritten in your house style, as free text.";
+    }
+    return preset === "general" ? "Free text, over a conversation." : "Free text.";
 }
 
 export function judgeSentence(judge: JudgeInfo): string {

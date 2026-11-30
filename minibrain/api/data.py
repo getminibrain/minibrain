@@ -148,6 +148,8 @@ from minibrain.settings import Settings
 from minibrain.tags import merged_tags, user_tags
 from minibrain.tasks.contracts import FREE_TEXT, MAX_LABELS, suggested_contract
 from minibrain.tasks.examples import turns_of
+from minibrain.tasks.rewrites import BASIS as REWRITE_BASIS
+from minibrain.tasks.rewrites import rewrites_inputs
 
 router = APIRouter(prefix="/api")
 
@@ -807,15 +809,18 @@ def dataset_preview(
     return dataset_preview_of(settings, store, get_dataset(session, slug), rows)
 
 
-def dataset_answers(settings: Settings, store: ArtifactStore, dataset: Dataset) -> list[str]:
+def dataset_rows(settings: Settings, store: ArtifactStore, dataset: Dataset) -> list[ExampleRow]:
     if not dataset.sql or not dataset.sources:
         return []
     try:
         tables, aliases = dataset_tables(settings, store, dataset)
-        rows = example_rows(tables, dataset_sql(dataset), aliases, OUTPUT_ROWS)
+        return example_rows(tables, dataset_sql(dataset), aliases, OUTPUT_ROWS)
     except (SourceError, ConnectionProblem, PolicyError):
         return []
-    return [expected for _, _, expected in rows if expected]
+
+
+def dataset_answers(settings: Settings, store: ArtifactStore, dataset: Dataset) -> list[str]:
+    return [expected for _, _, expected in dataset_rows(settings, store, dataset) if expected]
 
 
 @router.get(
@@ -826,7 +831,11 @@ def dataset_output(slug: str, session: SessionDep, settings: SettingsDep, store:
     if not dataset.sql:
         return OutputSuggestion(contract=contract_info(FREE_TEXT), basis=NO_ANSWER_COLUMN, preset="general")
     latest = latest_of(dataset)
-    found = suggested_contract(latest.labels if latest else [], dataset_answers(settings, store, dataset))
+    rows = dataset_rows(settings, store, dataset)
+    found = suggested_contract(latest.labels if latest else [], [expected for _, _, expected in rows if expected])
+    pairs = [(text, expected) for _, text, expected in rows if text and expected]
+    if found.contract == FREE_TEXT and rewrites_inputs(pairs):
+        return OutputSuggestion(contract=contract_info(FREE_TEXT), basis=REWRITE_BASIS, preset="rewrite")
     return OutputSuggestion(contract=contract_info(found.contract), basis=found.basis, preset=found.preset)
 
 

@@ -62,7 +62,7 @@ export type AnswerKind = "text" | "labels" | "json";
 
 export type PresetKey = PresetInfo["key"];
 
-export type AnswerChoice = "labels" | "extract" | "text" | "json";
+export type AnswerChoice = "labels" | "extract" | "rewrite" | "text" | "json";
 
 export type AnswerOption = {
     value: AnswerChoice;
@@ -97,6 +97,17 @@ export const ANSWER_CHOICES: AnswerOption[] = [
         noun: "an extractor",
     },
     {
+        value: "rewrite",
+        kind: "text",
+        preset: "rewrite",
+        label: "The input rewritten in your style",
+        short: "Rewritten text",
+        meta: "Rewrite",
+        description:
+            "The input's facts in your house style, scored against your rewrites. A rewriter.",
+        noun: "a rewriter",
+    },
+    {
         value: "text",
         kind: "text",
         preset: "general",
@@ -119,8 +130,18 @@ export const ANSWER_CHOICES: AnswerOption[] = [
     },
 ];
 
+const KIND_CHOICES: Record<AnswerKind, AnswerChoice> = {
+    labels: "labels",
+    json: "extract",
+    text: "text",
+};
+
 export function answerOption(choice: AnswerChoice): AnswerOption {
-    return ANSWER_CHOICES.find((item) => item.value === choice) ?? ANSWER_CHOICES[2];
+    const found = ANSWER_CHOICES.find((item) => item.value === choice);
+    if (!found) {
+        throw new Error(`No answer choice called ${choice}`);
+    }
+    return found;
 }
 
 export function answerKind(contract: ContractInfo): AnswerKind {
@@ -133,7 +154,7 @@ export function answerKind(contract: ContractInfo): AnswerKind {
 export function answerChoice(contract: ContractInfo, preset: string): AnswerChoice {
     const kind = answerKind(contract);
     const exact = ANSWER_CHOICES.find((item) => item.kind === kind && item.preset === preset);
-    return exact?.value ?? ANSWER_CHOICES.find((item) => item.kind === kind)?.value ?? "text";
+    return exact?.value ?? KIND_CHOICES[kind];
 }
 
 export function startingSchema(contract: ContractInfo): string {

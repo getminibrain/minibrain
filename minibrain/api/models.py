@@ -480,8 +480,8 @@ def golden(name: str, session: SessionDep, store: StoreDep) -> list[ExampleInfo]
     "/{name}/answer-checks",
     dependencies=[Depends(builder)],
     summary="Check a custom model's expected answers against its contract",
-    description="Runs the preset's checks, such as Extract's schema and field checks, over the expected answers of "
-    "the model's latest dataset version.",
+    description="Runs the preset's checks, Extract's schema and field checks or Rewrite's check for copied inputs, "
+    "over the expected answers of the model's latest dataset version.",
 )
 def answer_checks(name: str, session: SessionDep, store: StoreDep) -> AnswerChecks:
     model = get_model(session, name)
