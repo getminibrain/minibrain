@@ -7,7 +7,7 @@ from dataclasses import dataclass
 WORD = re.compile(r"[^\W\d_]+(?:'[^\W\d_]+)?")
 JOIN = 0.3
 MIN_SIZE = 2
-REASON_WEIGHT = 2.0
+REASON_WEIGHT = 2
 NAME_WORDS = 3
 FALLBACK_NAME = "Low scores"
 STOP_WORDS = frozenset(

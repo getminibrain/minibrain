@@ -165,14 +165,15 @@ def points(value: float) -> str:
 
 def general_check(drop: float, general: General | None) -> Check:
     name = f"general ability at most {points(drop)} points below v0"
-    facts = {"metric": GENERAL_ABILITY, "op": ">="}
     if general is None or general.score is None:
-        return Check(name, False, "general ability not scored yet", **facts)
+        return Check(name, False, "general ability not scored yet", metric=GENERAL_ABILITY, op=">=")
     if general.base is None:
-        return Check(name, False, "v0's general ability is not scored yet", general.score, **facts)
+        detail = "v0's general ability is not scored yet"
+        return Check(name, False, detail, general.score, metric=GENERAL_ABILITY, op=">=")
     target = general.base - drop
     detail = f"general ability {points(general.score)} against {points(general.base)} for v0"
-    return Check(name, general.score >= target - 1e-9, detail, general.score, target=target, **facts)
+    passed = general.score >= target - 1e-9
+    return Check(name, passed, detail, general.score, metric=GENERAL_ABILITY, op=">=", target=target)
 
 
 def decide(

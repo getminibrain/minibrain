@@ -11,6 +11,7 @@ from minibrain.registry.models import (
     Feedback,
     Job,
     JobKind,
+    JobStatus,
     LiveScore,
     Model,
     RequestLog,
@@ -227,7 +228,7 @@ def test_a_failed_judge_job_leaves_no_score_and_no_kept_content(harness: Harness
     with harness.sessions() as session:
         found = session.get(Job, job.id)
         assert found is not None
-        harness.queue.finish(session, found, "failed", "the judge ran out of memory")
+        harness.queue.finish(session, found, JobStatus.FAILED, "the judge ran out of memory")
         session.commit()
     [live] = live_rows(harness)
     assert (live.state, live.score) == ("skipped", None)
