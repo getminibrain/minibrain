@@ -129,12 +129,16 @@ Every machine must reach main. Nothing connects to a worker; gateways connect to
 |---|---|---|
 | Workers, engines | main | 8000, or 443 through a TLS proxy |
 | Workers, engines | The bucket endpoint, when Storage is S3 | 443 |
-| Gateways (inside main, or `minibrain gateway`) | Engines on other machines | A free port per engine on the `--advertise` address; 8200 for `minibrain engine` |
+| Gateways (inside main, or `minibrain gateway`) | Engines on other machines, over TLS | A free port per engine on the `--advertise` address; 8200 for `minibrain engine` |
 
 - `minibrain serve` listens on `127.0.0.1` by default. Start it with `--host 0.0.0.0`, publish the Docker port on an
   address other machines reach, or put a proxy in front.
 - main serves plain HTTP, and this channel carries tokens, data and adapters. Put a TLS reverse proxy in front of main
-  and give workers its `https://` address. Engines answer gateways over plain HTTP: keep them on a private network.
+  and give workers its `https://` address.
+- Engines answer gateways over TLS with a certificate main issues for the `--advertise` address when each engine
+  starts, so there is nothing to set up. Gateways check it before they send a prompt, and removing the machine revokes
+  it. Advertise the name or address gateways connect to: a certificate for `gpu-01` does not cover `10.0.0.5`. Details
+  and the setting that turns it off: [Engine TLS](../security/network.md#engine-tls).
 - Machines need no internet access. Trust zones and ports: [Network and ports](../security/network.md).
 
 Status, drain and remove, and troubleshooting: [Machine health](machine-health.md).

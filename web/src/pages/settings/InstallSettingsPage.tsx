@@ -365,6 +365,64 @@ function Compute({ info }: { info: InstallInfo }) {
     );
 }
 
+const SHORT_FINGERPRINT = 23;
+
+function fingerprintText(value: string): string {
+    return (value.match(/.{2}/g) ?? [value]).join(":").toUpperCase();
+}
+
+function EngineTlsRows({ tls }: { tls: Network["engine_tls"] }) {
+    const lock = LOCK_SOURCES[tls.source];
+    const certificates = `${count(tls.certificates)} live engine ${tls.certificates === 1 ? "certificate" : "certificates"}`;
+    return (
+        <>
+            <Row
+                text={NETWORK.engineTls}
+                description={
+                    tls.on
+                        ? "Gateways reach engines on other machines over TLS 1.2 or later and check each engine's certificate. Engines on localhost use plain HTTP."
+                        : "Off: gateways reach engines on other machines over plain HTTP. Keep it off only where the network encrypts traffic itself."
+                }
+            >
+                <div className="flex items-center gap-2">
+                    {tls.locked && lock && <Badge variant="neutral">{lock}</Badge>}
+                    {tls.on ? <Text>On</Text> : <Badge variant="warning">Off</Badge>}
+                </div>
+            </Row>
+            {tls.authority && (
+                <SettingsRow
+                    label="Engine CA"
+                    description={
+                        <>
+                            {`SHA-256 fingerprint. ${certificates}. Expires `}
+                            <When value={tls.authority_expires_at} />
+                            {"."}
+                        </>
+                    }
+                    control={
+                        <div className="flex min-w-0 items-center gap-1">
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <span className="font-mono">
+                                        {`${fingerprintText(tls.authority).slice(0, SHORT_FINGERPRINT)}…`}
+                                    </span>
+                                </TooltipTrigger>
+                                <TooltipContent className="max-w-md break-all font-mono">
+                                    {fingerprintText(tls.authority)}
+                                </TooltipContent>
+                            </Tooltip>
+                            <CopyButton
+                                value={fingerprintText(tls.authority)}
+                                label="Copy engine CA fingerprint"
+                            />
+                        </div>
+                    }
+                />
+            )}
+        </>
+    );
+}
+
 function NetworkSection({ info }: { info: InstallInfo }) {
     const network = info.network;
     const [mode, explanation] = NETWORK_MODES[network.mode];
@@ -400,6 +458,7 @@ function NetworkSection({ info }: { info: InstallInfo }) {
                         )}
                     </Row>
                 )}
+                <EngineTlsRows tls={network.engine_tls} />
                 {network.endpoints.map((endpoint) => (
                     <SettingsRow
                         key={endpoint.name}

@@ -764,6 +764,9 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 - **Gateway-only engines** · shipped · admin
   Engines refuse any call without their pool's call token.
   CLI: minibrain engine, minibrain gateway · Config: MINIBRAIN_GATEWAY_TOKEN
+- **Engine TLS** · shipped · admin
+  Encrypted, certificate-checked gateway calls to engines on other machines.
+  UI: Settings › Security › Network, Settings › This install › Network · API: GET /api/system/install · CLI: minibrain engine, minibrain worker · Policy: engine_tls · Config: policy.engine_tls, MINIBRAIN_POLICY_ENGINE_TLS
 - **AI bill of materials** · shipped · admin
   Download a CycloneDX ML-BOM for each version.
   UI: Models › model › Versions › Model card · API: GET /api/models/{name}/versions/{number}/aibom.json

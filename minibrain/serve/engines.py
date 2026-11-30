@@ -21,12 +21,14 @@ from minibrain.models.gpus import Grant, NoGpuError
 from minibrain.models.hardware import LOCAL_POOL
 from minibrain.serve.backend import CompletionRequest, EngineUnavailableError, Event, OutputFormatError
 from minibrain.serve.sampling import UnsupportedParameterError
+from minibrain.serve.tls import EngineTrust, TrustedClient, untrusted_reason
 from minibrain.settings import Settings
 from minibrain.supervise import Supervisor
 from minibrain.telemetry.trace import forwarded
 from minibrain.worker import HttpClient
 
 GENERATE_TIMEOUT = httpx.Timeout(300.0, connect=5.0)
+PROBE_TIMEOUT = httpx.Timeout(1.0)
 STARTUP_SECONDS = 600.0
 START_RETRY_SECONDS = 10
 START_WAIT: ContextVar[float | None] = ContextVar("engine_start_wait", default=None)
@@ -187,6 +189,7 @@ class EngineManager:
 
 Engines = Callable[[], dict[str, list[dict[str, str]]]]
 Placements = Callable[[], dict[str, dict[str, int]]]
+Trust = Callable[[], dict[str, Any]]
 DRAIN_TIMEOUT = httpx.Timeout(10.0, connect=3.0)
 
 
@@ -204,15 +207,36 @@ def nothing_serves(base: str, pool: str | None) -> str:
     return f"no engine serves {base} in pool {pool} yet; it starts on a machine in that pool"
 
 
+def where_of(replicas: list[dict[str, str]]) -> str:
+    pools = sorted({pool_of(entry) for entry in replicas})
+    return f"pool {pools[0]}" if len(pools) == 1 else f"pools {', '.join(pools)}"
+
+
 def unreachable(base: str, replicas: list[dict[str, str]], unreached: set[str]) -> str | None:
     if not replicas or any(entry.get("state") != "ready" or entry["url"] not in unreached for entry in replicas):
         return None
-    pools = sorted({entry.get("pool", LOCAL_POOL) for entry in replicas})
     urls = ", ".join(sorted(entry["url"] for entry in replicas))
-    where = f"pool {pools[0]}" if len(pools) == 1 else f"pools {', '.join(pools)}"
     return (
-        f"the engine for {base} in {where} reports ready but this gateway cannot reach it at {urls}; check the "
-        "address the engine advertises and any firewall between them"
+        f"the engine for {base} in {where_of(replicas)} reports ready but this gateway cannot reach it at {urls}; "
+        "check the address the engine advertises and any firewall between them"
+    )
+
+
+def plain_refused(base: str, replicas: list[dict[str, str]]) -> str:
+    urls = ", ".join(sorted(entry["url"] for entry in replicas))
+    return (
+        f"the engine for {base} in {where_of(replicas)} serves plain HTTP at {urls} while engine TLS is on; it "
+        "restarts with TLS when it next hears from main"
+    )
+
+
+def distrusted(base: str, replicas: list[dict[str, str]], refused: dict[str, str]) -> str | None:
+    if not replicas or any(entry["url"] not in refused for entry in replicas):
+        return None
+    reasons = "; ".join(f"{url}: {refused[url]}" for url in sorted({entry["url"] for entry in replicas}))
+    return (
+        f"the engine for {base} in {where_of(replicas)} failed this gateway's TLS check ({reasons}); its certificate "
+        "is not one main issued for that address, or main revoked it"
     )
 
 
@@ -268,17 +292,44 @@ def refusal(response: Any) -> Exception:
 
 class EngineBackend:
     def __init__(
-        self, engines: Engines, gateway_token: str, http: HttpClient | None = None, balancer: Balancer | None = None
+        self,
+        engines: Engines,
+        gateway_token: str,
+        http: HttpClient | None = None,
+        balancer: Balancer | None = None,
+        trust: Trust = dict,
     ) -> None:
         self.engines = engines
         self.gateway_token = gateway_token
-        self.http: HttpClient = http or httpx.Client(timeout=GENERATE_TIMEOUT)
-        self.probe: HttpClient = httpx.Client(timeout=httpx.Timeout(1.0))
+        self.trust_source = trust
+        self.trust = EngineTrust()
+        self.calls = TrustedClient(GENERATE_TIMEOUT)
+        self.checks = TrustedClient(PROBE_TIMEOUT)
+        self.http: HttpClient = http or self.calls.client
+        self.probe: HttpClient = self.checks.client
         self.balancer = balancer or Balancer()
+
+    def refresh(self) -> EngineTrust:
+        trust = EngineTrust.from_dict(self.trust_source())
+        if self.http is self.calls.client:
+            self.http = self.calls.follow(trust)
+        if self.probe is self.checks.client:
+            self.probe = self.checks.follow(trust)
+        self.trust = trust
+        return trust
 
     def replicas(self, base: str, pool: str | None = None) -> list[dict[str, str]]:
         found = self.engines().get(base, [])
         return found if pool is None else [entry for entry in found if in_pool(entry, pool)]
+
+    def usable(self, base: str, pool: str | None, trust: EngineTrust) -> list[dict[str, str]]:
+        found = self.replicas(base, pool)
+        if not found:
+            raise EngineUnavailableError(nothing_serves(base, pool))
+        allowed = [entry for entry in found if not trust.refuses(entry["url"])]
+        if not allowed:
+            raise EngineUnavailableError(plain_refused(base, found))
+        return allowed
 
     def headers_for(self, pool: str) -> dict[str, str]:
         return call_headers(self.gateway_token, pool)
@@ -324,6 +375,7 @@ class EngineBackend:
 
     def opened(self, request: CompletionRequest, stream: bool) -> tuple[Any, ExitStack]:
         base = request.base.key
+        trust = self.refresh()
         body = self.body_of(request)
         history = request.messages or [{"role": "user", "content": request.prompt or ""}]
         key = sticky_key(base, request.adapter.name if request.adapter else None, history)
@@ -332,13 +384,15 @@ class EngineBackend:
         patience = START_WAIT.get()
         tried: set[str] = set()
         unreached: set[str] = set()
+        refused: dict[str, str] = {}
         waiting: str | None = None
         while True:
-            replicas = self.replicas(base, request.pool)
-            if not replicas:
-                raise EngineUnavailableError(nothing_serves(base, request.pool))
+            replicas = self.usable(base, request.pool, trust)
             url = self.balancer.choose(replicas, key, tried)
             if url is None:
+                untrusted = distrusted(base, replicas, refused)
+                if untrusted is not None:
+                    raise EngineUnavailableError(untrusted)
                 if waiting is not None and time.monotonic() - started > FETCH_WAIT_SECONDS:
                     raise EngineUnavailableError(waiting)
                 stranded = unreachable(base, replicas, unreached)
@@ -359,7 +413,10 @@ class EngineBackend:
                 self.balancer.release(url)
                 self.balancer.mark(url, "down")
                 tried.add(url)
-                if isinstance(error, UNREACHED):
+                reason = untrusted_reason(error)
+                if reason is not None:
+                    refused[url] = reason
+                elif isinstance(error, UNREACHED):
                     unreached.add(url)
                 continue
             unreached.discard(url)
@@ -407,9 +464,10 @@ class EngineBackend:
         return "ready" if response.status_code == 200 else "loading" if response.status_code == 503 else "down"
 
     def check_all(self) -> None:
+        trust = self.refresh()
         pools = {entry["url"]: pool_of(entry) for entries in self.engines().values() for entry in entries}
         for url in sorted(pools):
-            self.balancer.mark(url, self.check(url, pools[url]))
+            self.balancer.mark(url, "down" if trust.refuses(url) else self.check(url, pools[url]))
 
     def probe_forever(self, stop: threading.Event) -> None:
         while not stop.wait(PROBE_SECONDS):
@@ -429,8 +487,9 @@ class ManagedEngineBackend(EngineBackend):
         engines: Engines,
         http: HttpClient | None = None,
         placements: Placements = dict,
+        trust: Trust = dict,
     ) -> None:
-        super().__init__(engines, manager.settings.secret("gateway_token"), http)
+        super().__init__(engines, manager.settings.secret("gateway_token"), http, trust=trust)
         self.manager = manager
         self.placements = placements
 

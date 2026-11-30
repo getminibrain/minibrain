@@ -38,7 +38,7 @@ pytestmark = pytest.mark.both_stores
 BASE = "tiny"
 WEIGHTS = {"config.json": b'{"architectures": ["Qwen3ForCausalLM"]}', "model.safetensors": b"weights" * 300}
 CHAT = {"messages": [{"role": "user", "content": "I was charged twice"}]}
-ENGINE = {"id": "e-1", "host": "gpu-1", "url": "http://gpu-1:8300", "engine": "transformers", "state": "ready"}
+ENGINE = {"id": "e-1", "host": "gpu-1", "url": "https://gpu-1:8300", "engine": "transformers", "state": "ready"}
 
 
 class FakeEngines:
@@ -233,7 +233,7 @@ def test_undeploy_shows_stopping_until_every_gateway_and_engine_confirms(harness
     found = shown(harness, SLUG)
     assert found["teardown"] is None and found["deployment"]["state"] == "not_deployed"
     routes = [SLUG, f"{SLUG}@0", f"{SLUG}@1"]
-    assert engines.calls[0] == ("http://gpu-1:8300/drain", {"routes": routes, "adapters": [f"{SLUG}-v1"]})
+    assert engines.calls[0] == ("https://gpu-1:8300/drain", {"routes": routes, "adapters": [f"{SLUG}-v1"]})
     [done] = events(harness, "model.undeploy_finished")
     assert done.detail["outcome"] == "done" and done.detail["stopped"]["adapters"] == [f"{SLUG}-v1"]
 
@@ -448,7 +448,7 @@ def test_teardowns_drain_engines_with_the_call_token_of_their_pool(harness: Harn
     app = create_engine_app(
         base_model("qwen3-0.6b"), "http://main", "t", tmp_path, backend=backend, call_token=expected
     )
-    body = ENGINE | {"url": "http://testserver", "base_model": "qwen3-0.6b"}
+    body = ENGINE | {"url": "https://testserver", "base_model": "qwen3-0.6b"}
     assert (
         harness.client.post("/internal/gateway/engines", json=body, headers=harness.gateway_headers).status_code == 200
     )

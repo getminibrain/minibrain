@@ -7,11 +7,11 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-import httpx
 from sqlalchemy import ColumnElement, select, update
 from sqlalchemy.orm import Session, sessionmaker
 
 from minibrain.auth.engine_calls import call_headers
+from minibrain.auth.engine_certificates import engine_trust
 from minibrain.data.dataset_versions import cleanup
 from minibrain.gateway.config import LocalConfig, served_bases
 from minibrain.jobs.removal import Leftovers, remove_job
@@ -20,6 +20,7 @@ from minibrain.leader import Leader
 from minibrain.models.bucket import drop_weights, sweep_weights
 from minibrain.models.deployments import engine_key, is_deployed, live_version, remove_deployment, serving_base
 from minibrain.models.registry import model_dir
+from minibrain.policy import load as load_policy
 from minibrain.registry.compute import live_engines, live_gateways
 from minibrain.registry.files import store_for
 from minibrain.registry.models import (
@@ -44,6 +45,7 @@ from minibrain.registry.models import (
 )
 from minibrain.registry.service import ConflictError, adapter_name, reserve_name
 from minibrain.serve.engines import DRAIN_TIMEOUT, drain_engine
+from minibrain.serve.tls import TrustedClient
 from minibrain.settings import Settings
 from minibrain.tasks.exports import export_artifacts
 from minibrain.worker import HttpClient
@@ -541,7 +543,8 @@ class Teardowns:
         self.sessions = sessions
         self.settings = settings
         self.config = config
-        self.http: HttpClient = http or httpx.Client(timeout=DRAIN_TIMEOUT)
+        self.drains = TrustedClient(DRAIN_TIMEOUT)
+        self.http: HttpClient = http or self.drains.client
         self.woken = threading.Event()
 
     def wake(self) -> None:
@@ -700,11 +703,17 @@ class Teardowns:
             if still:
                 waiting.append(f"the gateway on {gateway.host} to stop routing {names(still)}")
         released: set[str] = set()
+        trust = engine_trust(session, load_policy(session))
+        if self.http is self.drains.client:
+            self.http = self.drains.follow(trust)
         for replica in live_engines(session):
             if replica.base_model not in bases:
                 continue
             needed = self.needed(replica.base_model)
             host = f"pool {replica.pool} ({host_of(replica.node_id)})"
+            if trust.refuses(replica.url):
+                waiting.append(f"the engine in {host} to restart with TLS")
+                continue
             try:
                 headers = call_headers(self.settings.secret("gateway_token"), replica.pool)
                 report = drain_engine(self.http, replica.url, headers, routes, adapters)

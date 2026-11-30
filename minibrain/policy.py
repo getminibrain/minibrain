@@ -68,6 +68,19 @@ FIELDS: tuple[Field, ...] = (
         detail="Such as your Hugging Face mirror or bucket.",
     ),
     Field(
+        "engine_tls",
+        "Engine TLS",
+        "Encrypt and check gateway calls to engines on other machines.",
+        "bool",
+        True,
+        detail=(
+            "On by default: main issues each engine on another machine a certificate, and gateways check it before "
+            "they send a prompt. Turn it off only where the network already encrypts traffic, such as a service "
+            "mesh. Engines that listen on localhost use plain HTTP either way. Changing it restarts the engines on "
+            "other machines."
+        ),
+    ),
+    Field(
         "reference_models",
         "Reference models",
         "Score OpenAI, Anthropic or Google models on held-out rows.",

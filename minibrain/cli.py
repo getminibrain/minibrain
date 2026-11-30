@@ -8,6 +8,7 @@ import socket
 import sys
 import threading
 import time
+import uuid
 import webbrowser
 from collections.abc import Callable
 from dataclasses import asdict
@@ -201,8 +202,10 @@ def engine(args: argparse.Namespace) -> None:
 
     from minibrain.base_models import BaseModelSpec
     from minibrain.joining import saved
+    from minibrain.models.hardware import report
     from minibrain.models.machine_metrics import Sampler
-    from minibrain.serve.engine import create_engine_app, local_copy, prune_engines, remote_base
+    from minibrain.serve.engine import create_engine_app, engine_tls, local_copy, prune_engines, remote_base
+    from minibrain.serve.tls import engine_server
     from minibrain.settings import load_settings
 
     settings = load_settings()
@@ -211,6 +214,7 @@ def engine(args: argparse.Namespace) -> None:
     given = given or (held.credential if held is not None else None) or os.environ.get("MINIBRAIN_GATEWAY_TOKEN")
     token = given or settings.secret("gateway_token")
     client = httpx.Client(base_url=args.main_url, timeout=httpx.Timeout(120.0, connect=10.0))
+    threading.Thread(target=watch_parent, args=(args.parent, threading.Event(), terminate_self), daemon=True).start()
     if args.spec:
         spec = BaseModelSpec.from_dict(json.loads(args.spec))
         fetch = partial(local_copy, client, token, spec)
@@ -222,21 +226,29 @@ def engine(args: argparse.Namespace) -> None:
         spec, fetch = remote_base(client, token, args.model, settings.home / "engines" / args.model / "weights")
     else:
         raise SystemExit("minibrain engine needs --model")
+    hardware = report()
+    identity = uuid.uuid4().hex
+    url = advertised_url(args.host, args.port, args.url)
+    secured = engine_tls(client, token, url, args.pool, hardware.host, identity, spec.key)
     app = create_engine_app(
         spec,
         args.main_url,
         token,
         settings.home / "engines" / spec.key,
         http=client,
-        url=advertised_url(args.host, args.port, args.url),
+        url=secured.url,
         pool=args.pool,
+        node=hardware,
         requested=args.engine,
         managed=args.parent is not None,
         fetch=fetch,
         sampler=Sampler(settings.home),
+        identity=identity,
+        tls=secured.serving,
+        restart=terminate_self,
+        refused=secured.refused,
     )
-    threading.Thread(target=watch_parent, args=(args.parent, threading.Event(), terminate_self), daemon=True).start()
-    uvicorn.run(app, host=args.host, port=args.port, log_level="warning")
+    engine_server(app, args.host, args.port, secured.serving).run()
 
 
 def gateway(main_url: str, host: str, port: int) -> None:

@@ -158,7 +158,11 @@ sequenceDiagram
     participant EN as Engine
     participant MA as main
     participant GW as Gateway
-    EN->>MA: Announce pool, hardware, engine, models
+    opt On another machine
+        EN->>MA: Signing request for its address (key stays on the engine)
+        MA-->>EN: Certificate from main's engine CA, valid 90 days
+    end
+    EN->>MA: Announce pool, hardware, engine, models, https:// address
     MA-->>EN: Call token for its pool
     MA-->>GW: Snapshot with the new engine
     EN->>EN: Fetch base weights from the bucket or main, check SHA-256
@@ -174,3 +178,9 @@ themselves and an engine learns it from main's answer to its announcement. A cal
 pool's, gets 401 and runs nothing; an engine that has not heard from main yet answers 503. The token is not the
 gateway token, so a machine that holds it can call the engines of its own pool but cannot read main's configuration
 or another pool's engines.
+
+Engines on other machines answer over TLS. Each one makes its own key, gets a certificate for the address it
+advertises from main's engine CA, and renews it 30 days before it expires. Gateways hold the CA certificate and the
+revoked list from their configuration, and send a prompt only to an engine whose certificate checks out for the address
+they connect to. Removing a machine or rotating its pool's join token revokes its engines' certificates. Engines that
+listen on localhost, as on main's own machine, stay on plain HTTP. Details: [Engine TLS](../security/network.md#engine-tls).

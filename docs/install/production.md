@@ -30,8 +30,9 @@ You start and supervise each process yourself, with systemd, containers or your 
 - **Postgres.** A database and a user for minibrain, reachable from main only. Main's availability depends on it.
 - **A bucket.** S3-compatible storage (AWS S3, MinIO, Ceph), with an access key and secret for main, and versioning
   on so a restore can find objects deleted after a backup.
-- **TLS.** Certificates and a reverse proxy or load balancer for main's address and for the gateways' address. main,
-  gateways and engines serve plain HTTP themselves.
+- **TLS.** Certificates and a reverse proxy or load balancer for main's address and for the gateways' address. main
+  and gateways serve plain HTTP themselves. Engines on GPU machines serve TLS with certificates main issues, so they
+  need none from you ([Engine TLS](../security/network.md#engine-tls)).
 - **Network.** Workers and engines reach main, and the bucket; gateways reach main and the engines; nothing else
   reaches the GPU machines. Zones and ports: [Network and ports](../security/network.md#trust-zones).
 - **Secrets.** A place for the admin password, the bucket's secret key and a copy of the master key: files such as
@@ -130,7 +131,9 @@ MINIBRAIN_GATEWAY_TOKEN=<token> minibrain gateway --main-url https://minibrain.e
 - Put a load balancer with TLS in front of the gateways' port 8100, with `/readyz` as its health check. Apps use its
   address followed by `/v1` as their base URL ([API overview](../api/overview.md#base-url)).
 - A gateway keeps the last configuration it received on disk and answers from it while main restarts.
-- Gateways call engines over plain HTTP, so keep gateways and GPU machines on one private network.
+- Gateways call engines on GPU machines over TLS and check each engine's certificate, issued by main's engine CA. The
+  CA certificate and the revoked list come with the configuration, so a gateway needs nothing more. Keep gateways and
+  GPU machines on one private network all the same ([Engine TLS](../security/network.md#engine-tls)).
 - Each gateway answers up to 64 calls at once; `MINIBRAIN_GATEWAY_CONCURRENCY` changes that.
 - A gateway has no database. It reads its logging, metrics and OpenTelemetry settings from its own environment and
   `minibrain.yaml`.
@@ -151,6 +154,7 @@ MINIBRAIN_JOIN_TOKEN=mbj_… minibrain worker --main https://minibrain.example.c
 - A pool can be used for any work, serving only or training only: the pool row's **…** menu › **Pool settings** ›
   **Used for** ([Pool use](../guides/deployments.md#pool-use)).
 - `--advertise` sets the address gateways reach the machine's engines at, when its name does not resolve for them.
+  Each engine's TLS certificate names that address.
 - Workers keep plain working copies of the models they run: put their home folder on an encrypted volume
   ([Workers, engines and gateways](../security/encryption.md#workers-engines-and-gateways)).
 - main's own machine is the `local` pool, and **Automatic** places a model there when it fits. Name the GPU pool in

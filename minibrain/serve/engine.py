@@ -1,11 +1,12 @@
 import json
 import logging
 import threading
+import time
 import uuid
 from collections import Counter
 from collections.abc import AsyncIterator, Callable, Iterator
 from contextlib import asynccontextmanager, contextmanager
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Annotated, Any
 
@@ -37,6 +38,15 @@ from minibrain.serve.dialects import ToolUse
 from minibrain.serve.sampling import Sampling, UnsupportedParameterError
 from minibrain.serve.select import NoEngineError, choose_engine
 from minibrain.serve.structured import Constraint
+from minibrain.serve.tls import (
+    HTTPS,
+    CertificateRefusedError,
+    ServingCertificate,
+    asker,
+    obtain,
+    stays_plain,
+    with_scheme,
+)
 from minibrain.telemetry.context import RequestContext
 from minibrain.telemetry.logs import configure_logging
 from minibrain.worker import HttpClient
@@ -205,6 +215,7 @@ def unsupported_detail(error: UnsupportedParameterError) -> dict[str, str]:
 
 
 ANNOUNCE_SECONDS = 10.0
+RETRY_REFUSED_AFTER = 6
 PRUNE_EVERY = 60
 
 log = logging.getLogger("minibrain.engine")
@@ -382,6 +393,36 @@ def prune_engines(client: HttpClient, token: str, root: Path) -> list[str]:
     return prune(root, dict(response.json()["bases"]), lambda entry: entry / "weights")
 
 
+@dataclass(frozen=True)
+class Secured:
+    url: str
+    serving: ServingCertificate | None = None
+    refused: dict[str, str] | None = None
+
+
+def engine_tls(
+    client: HttpClient,
+    token: str,
+    url: str,
+    pool: str,
+    host: str,
+    identity: str,
+    base: str,
+    sleep: Callable[[float], None] = time.sleep,
+) -> Secured:
+    if stays_plain(url):
+        return Secured(url)
+    address = with_scheme(url, HTTPS)
+    serving = ServingCertificate(asker(client, token, {"id": identity, "host": host, "pool": pool, "url": address}))
+    try:
+        if obtain(serving, sleep):
+            return Secured(address, serving)
+    except CertificateRefusedError as error:
+        message = f"Cannot serve {base} in {place_of(pool, host)} over TLS: {error}."
+        return Secured(url, refused={"code": CANT_RUN, "error": message})
+    return Secured(url)
+
+
 def create_engine_app(
     spec: BaseModelSpec,
     main_url: str,
@@ -397,6 +438,10 @@ def create_engine_app(
     fetch: Fetch | None = None,
     sampler: Sampler | None = None,
     call_token: str | None = None,
+    identity: str | None = None,
+    tls: ServingCertificate | None = None,
+    restart: Callable[[], None] | None = None,
+    refused: dict[str, str] | None = None,
 ) -> FastAPI:
     base = spec.key
     store = ArtifactStore(home / "artifacts", home / "cache")
@@ -415,10 +460,38 @@ def create_engine_app(
         "failure": None,
         "host": f"pool {pool}",
         "call_token": call_token,
+        "replies": 0,
     }
 
     def learn(reply: dict[str, Any]) -> None:
         current["call_token"] = reply.get("call_token") or current["call_token"]
+        current["replies"] += 1
+        if refused is not None and current["replies"] >= RETRY_REFUSED_AFTER:
+            log.warning("asking main for this engine's certificate again")
+            if restart is not None:
+                restart()
+            return
+        if "tls" in reply and current["failure"] is None and wrong_mode(bool(reply["tls"])):
+            log.warning("engine TLS is now %s; restarting this engine", "on" if reply["tls"] else "off")
+            if restart is not None:
+                restart()
+            return
+        if tls is not None and tls.due():
+            renew()
+
+    def wrong_mode(required: bool) -> bool:
+        return url is not None and (required and not stays_plain(url)) != (tls is not None)
+
+    def renew() -> None:
+        try:
+            renewed = tls is not None and tls.renew()
+        except Exception as error:
+            log.warning("could not renew this engine's certificate (%s); trying again", error)
+            return
+        if renewed:
+            log.info("renewed this engine's certificate")
+        elif restart is not None:
+            restart()
 
     def gateways_only(authorization: Annotated[str, Header()] = "") -> None:
         expected: str | None = current["call_token"]
@@ -473,8 +546,10 @@ def create_engine_app(
         if current["backend"] is None:
             current["engine"] = choose_engine(hardware, spec.format, requested)
         announcer: Announcer | None = None
+        if refused is not None:
+            fail(refused)
         if url is not None:
-            body = {"id": uuid.uuid4().hex, "host": hardware.host, "url": url, "base_model": base}
+            body = {"id": identity or uuid.uuid4().hex, "host": hardware.host, "url": url, "base_model": base}
             body |= {"pool": pool, "hardware": {} if ran_granted() else hardware.as_dict(), "managed": managed}
             announcer = Announcer(
                 client,
@@ -485,9 +560,9 @@ def create_engine_app(
                 learn,
             )
             threading.Thread(target=announcer.forever, args=(ready, stop, failed), daemon=True).start()
-        if fetch is None and current["backend"] is not None:
+        if refused is None and fetch is None and current["backend"] is not None:
             ready.set()
-        else:
+        elif refused is None:
             threading.Thread(target=prepare, args=(hardware,), daemon=True).start()
         yield
         stop.set()

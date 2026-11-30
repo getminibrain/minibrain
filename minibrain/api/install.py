@@ -20,6 +20,7 @@ from minibrain.api.access import admin
 from minibrain.api.deps import LocalNodeDep, SessionDep, SettingsDep, StoreDep
 from minibrain.api.system import database_store, install_settings, storage_settings
 from minibrain.artifacts import ArtifactStore
+from minibrain.auth.engine_certificates import summary as authority_summary
 from minibrain.data.limits import load_limits
 from minibrain.models import hub
 from minibrain.models.catalog import SNAPSHOT_KEY, bundled, catalog_url, daily_sync
@@ -100,12 +101,22 @@ class InstallEndpoint(pydantic.BaseModel):
     by_policy: bool
 
 
+class InstallEngineTls(pydantic.BaseModel):
+    on: bool = pydantic.Field(description="Whether gateways reach engines on other machines only over TLS.")
+    locked: bool
+    source: str
+    authority: str | None = pydantic.Field(description="SHA-256 fingerprint of this install's engine CA certificate.")
+    authority_expires_at: datetime | None
+    certificates: int = pydantic.Field(description="Engine certificates that are neither expired nor revoked.")
+
+
 class InstallNetwork(pydantic.BaseModel):
     mode: Literal["open", "allowlist", "offline"]
     locked: bool
     source: str
     allowed_hosts: list[str]
     endpoints: list[InstallEndpoint]
+    engine_tls: InstallEngineTls
 
 
 class InstallObservability(pydantic.BaseModel):
@@ -233,9 +244,22 @@ def compute(session: Session, node: NodeReport) -> InstallCompute:
     )
 
 
+def engine_tls(session: Session, described: dict[str, Any]) -> InstallEngineTls:
+    found = authority_summary(session)
+    return InstallEngineTls(
+        on=bool(described["value"]),
+        locked=bool(described["locked"]),
+        source=str(described["source"]),
+        authority=found.fingerprint,
+        authority_expires_at=found.expires_at,
+        certificates=found.live,
+    )
+
+
 def network(session: Session, settings: Settings, store: ArtifactStore) -> InstallNetwork:
     policy = load_policy(session)
-    described = next(item for item in describe(session) if item["name"] == "network")
+    policies = {item["name"]: item for item in describe(session)}
+    described = policies["network"]
     governed = [("Hugging Face", hub.endpoint()), ("Model imports from S3", s3_endpoint())]
     if catalog_url():
         governed.append(("Catalogue updates", str(catalog_url())))
@@ -262,6 +286,7 @@ def network(session: Session, settings: Settings, store: ArtifactStore) -> Insta
         source=str(described["source"]),
         allowed_hosts=list(policy["allowed_hosts"]),
         endpoints=endpoints,
+        engine_tls=engine_tls(session, policies["engine_tls"]),
     )
 
 

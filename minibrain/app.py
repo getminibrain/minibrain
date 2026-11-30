@@ -320,6 +320,7 @@ def create_app(
             engines,
             lambda: app.state.gateway_config.current().engines,
             placements=lambda: app.state.gateway_config.current().placements,
+            trust=lambda: app.state.gateway_config.current().engine_tls,
         )
     app.state.engines = engines
     app.state.backend = backend

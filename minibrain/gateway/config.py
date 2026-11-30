@@ -17,6 +17,7 @@ from sqlalchemy import Select, or_, select
 from sqlalchemy.orm import Session, sessionmaker
 
 from minibrain.artifacts import ArtifactStore
+from minibrain.auth.engine_certificates import engine_trust
 from minibrain.base_models import BaseModelSpec
 from minibrain.models.deployments import (
     deployed_base,
@@ -122,6 +123,7 @@ class GatewayConfig:
     deleted: dict[str, str] = field(default_factory=dict)
     placements: dict[str, dict[str, int]] = field(default_factory=dict)
     stopping: dict[str, str] = field(default_factory=dict)
+    engine_tls: dict[str, Any] = field(default_factory=dict)
 
     def to_json(self) -> str:
         return json.dumps(asdict(self), sort_keys=True)
@@ -141,6 +143,7 @@ class GatewayConfig:
             deleted=dict(data.get("deleted", {})),
             placements={base: dict(found) for base, found in data.get("placements", {}).items()},
             stopping=dict(data.get("stopping", {})),
+            engine_tls=dict(data.get("engine_tls", {})),
         )
 
 
@@ -301,6 +304,7 @@ def build_config(session: Session, store: ArtifactStore, settings: Settings, eng
         deleted={reserved.name: deleted_on(reserved) for reserved in session.scalars(select(ReservedName))},
         placements=placements,
         stopping=stopping,
+        engine_tls=engine_trust(session, policy).as_dict(),
     )
     return replace(config, version=hash_of(config.to_json()))
 

@@ -38,6 +38,9 @@ when a worker or engine pulls it, and the machine keeps plain working copies of 
 - Put those folders on an encrypted volume, or tmpfs, on GPU machines. They are caches and can be wiped at any time.
 - A worker's outputs are encrypted the moment main stores them.
 - Run the channel to main over HTTPS ([TLS](network.md#tls)).
+- Prompts and answers between gateways and engines on other machines travel over TLS, with certificates from main's
+  engine CA ([Engine TLS](network.md#engine-tls)). The CA's private key is kept in the database, encrypted under the
+  master key like the shared tokens; each engine's key stays in its own memory.
 
 ### Base weights from a bucket
 

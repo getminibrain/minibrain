@@ -8,8 +8,9 @@ from sqlalchemy.orm import Session
 
 from minibrain import provision
 from minibrain.api.access import admin, viewer
-from minibrain.api.deps import LocalNodeDep, MetricsDep, SessionDep
+from minibrain.api.deps import LocalNodeDep, MetricsDep, SessionDep, SettingsDep
 from minibrain.api.job_facts import TRAIN_START
+from minibrain.auth.engine_certificates import revoke_machine as revoke_certificates
 from minibrain.auth.identity import current_actor
 from minibrain.auth.join_requests import approved_machines, revoke_machine
 from minibrain.jobs.metrics import latest_data
@@ -572,11 +573,14 @@ def undrain_machine(pool: str, host: str, session: SessionDep, node: LocalNodeDe
 
 
 @router.delete(MACHINE, status_code=204, dependencies=[Depends(admin)], summary="Remove a machine from its pool")
-def remove_machine(pool: str, host: str, session: SessionDep, node: LocalNodeDep, metrics: MetricsDep) -> Response:
+def remove_machine(
+    pool: str, host: str, session: SessionDep, node: LocalNodeDep, metrics: MetricsDep, settings: SettingsDep
+) -> Response:
     machine = machine_of(session, node.host, pool, host)
     remove(session, machine)
     audit_machine(session, "machine.remove", machine)
     revoke_machine(session, machine.pool, machine.host, current_actor())
+    revoke_certificates(session, settings, machine.pool, machine.host, current_actor())
     session.commit()
     metrics.forget(machine.id)
     return Response(status_code=204)

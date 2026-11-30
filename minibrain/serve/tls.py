@@ -1,0 +1,232 @@
+import ipaddress
+import logging
+import os
+import secrets
+import ssl
+import tempfile
+import time
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from typing import Any
+from urllib.parse import urlsplit, urlunsplit
+
+import httpx
+import uvicorn
+from cryptography import x509
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import ec
+
+HTTPS = "https"
+MINIMUM_VERSION = ssl.TLSVersion.TLSv1_2
+RENEW_BEFORE = timedelta(days=30)
+CERTIFICATES_PATH = "/internal/gateway/certificates"
+MAX_WAIT_SECONDS = 30.0
+
+log = logging.getLogger("minibrain.tls")
+
+Ask = Callable[[str], str | None]
+
+
+class CertificateRefusedError(Exception):
+    pass
+
+
+def host_of(url: str) -> str:
+    return (urlsplit(url).hostname or "").lower()
+
+
+def loopback_host(host: str) -> bool:
+    if host == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(host.split("%", 1)[0]).is_loopback
+    except ValueError:
+        return False
+
+
+def stays_plain(url: str) -> bool:
+    return loopback_host(host_of(url))
+
+
+def secure(url: str) -> bool:
+    return urlsplit(url).scheme == HTTPS
+
+
+def with_scheme(url: str, scheme: str) -> str:
+    return urlunsplit(urlsplit(url)._replace(scheme=scheme))
+
+
+def general_name(host: str) -> x509.GeneralName:
+    try:
+        return x509.IPAddress(ipaddress.ip_address(host))
+    except ValueError:
+        return x509.DNSName(host)
+
+
+def fingerprint(certificate: x509.Certificate) -> str:
+    return certificate.fingerprint(hashes.SHA256()).hex()
+
+
+def new_key() -> ec.EllipticCurvePrivateKey:
+    return ec.generate_private_key(ec.SECP256R1())
+
+
+def signing_request(key: ec.EllipticCurvePrivateKey) -> str:
+    request = x509.CertificateSigningRequestBuilder().subject_name(x509.Name([])).sign(key, hashes.SHA256())
+    return request.public_bytes(serialization.Encoding.PEM).decode()
+
+
+def write_private(path: Path, data: bytes) -> None:
+    descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(descriptor, "wb") as file:
+        file.write(data)
+
+
+def server_context(key: ec.EllipticCurvePrivateKey, certificate: str) -> ssl.SSLContext:
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    context.minimum_version = MINIMUM_VERSION
+    password = secrets.token_bytes(32)
+    sealed = key.private_bytes(
+        serialization.Encoding.PEM,
+        serialization.PrivateFormat.PKCS8,
+        serialization.BestAvailableEncryption(password),
+    )
+    with tempfile.TemporaryDirectory(prefix="minibrain-tls-") as folder:
+        key_path, chain_path = Path(folder) / "engine.key", Path(folder) / "engine.pem"
+        write_private(key_path, sealed)
+        write_private(chain_path, certificate.encode())
+        context.load_cert_chain(chain_path, key_path, password=password)
+    return context
+
+
+def expiry_of(certificate: str) -> datetime:
+    return x509.load_pem_x509_certificate(certificate.encode()).not_valid_after_utc
+
+
+class ServingCertificate:
+    def __init__(self, ask: Ask) -> None:
+        self.ask = ask
+        self.current: ssl.SSLContext | None = None
+        self.expires: datetime | None = None
+        self.listening = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        self.listening.minimum_version = MINIMUM_VERSION
+        self.listening.sni_callback = self.choose
+
+    def choose(self, connection: ssl.SSLObject | ssl.SSLSocket, _name: str | None, _context: ssl.SSLContext) -> None:
+        if self.current is not None:
+            connection.context = self.current
+
+    def renew(self) -> bool:
+        key = new_key()
+        issued = self.ask(signing_request(key))
+        if issued is None:
+            return False
+        self.current = server_context(key, issued)
+        self.expires = expiry_of(issued)
+        return True
+
+    def due(self, moment: datetime | None = None) -> bool:
+        return self.expires is None or self.expires - (moment or datetime.now(UTC)) < RENEW_BEFORE
+
+
+def refusal_text(response: httpx.Response) -> str:
+    try:
+        return str(response.json().get("detail") or response.text)
+    except ValueError:
+        return response.text
+
+
+def asker(client: Any, token: str, body: dict[str, Any]) -> Ask:
+    headers = {"Authorization": f"Bearer {token}"}
+
+    def ask(request: str) -> str | None:
+        response = client.request("POST", CERTIFICATES_PATH, json=body | {"csr": request}, headers=headers)
+        if 400 <= response.status_code < 500:
+            raise CertificateRefusedError(refusal_text(response))
+        response.raise_for_status()
+        found = response.json().get("certificate")
+        return str(found) if found else None
+
+    return ask
+
+
+def obtain(serving: ServingCertificate, sleep: Callable[[float], None] = time.sleep) -> bool:
+    delay = 1.0
+    while True:
+        try:
+            return serving.renew()
+        except CertificateRefusedError:
+            raise
+        except (httpx.HTTPError, OSError) as error:
+            log.warning("could not get this engine's certificate from main (%s); trying again in %.0f s", error, delay)
+        sleep(delay)
+        delay = min(delay * 2, MAX_WAIT_SECONDS)
+
+
+def engine_server(app: Any, host: str, port: int, serving: ServingCertificate | None) -> uvicorn.Server:
+    config = uvicorn.Config(app, host=host, port=port, log_level="warning")
+    if serving is not None:
+        config.load()
+        config.ssl = serving.listening
+    return uvicorn.Server(config)
+
+
+@dataclass(frozen=True)
+class EngineTrust:
+    required: bool = False
+    authority: str = ""
+    revoked: str = ""
+
+    @staticmethod
+    def from_dict(found: dict[str, Any]) -> "EngineTrust":
+        return EngineTrust(
+            required=bool(found.get("required", False)),
+            authority=str(found.get("authority") or ""),
+            revoked=str(found.get("revoked") or ""),
+        )
+
+    def as_dict(self) -> dict[str, Any]:
+        return {"required": self.required, "authority": self.authority, "revoked": self.revoked}
+
+    def refuses(self, url: str) -> bool:
+        return self.required and not secure(url) and not stays_plain(url)
+
+    def context(self) -> ssl.SSLContext:
+        context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+        context.minimum_version = MINIMUM_VERSION
+        if not self.authority:
+            return context
+        with tempfile.TemporaryDirectory(prefix="minibrain-tls-") as folder:
+            bundle = Path(folder) / "engines.pem"
+            bundle.write_text(self.authority + self.revoked)
+            context.load_verify_locations(cafile=bundle)
+        context.verify_flags |= ssl.VERIFY_X509_STRICT
+        if self.revoked:
+            context.verify_flags |= ssl.VERIFY_CRL_CHECK_LEAF
+        return context
+
+
+class TrustedClient:
+    def __init__(self, timeout: httpx.Timeout) -> None:
+        self.timeout = timeout
+        self.trust = EngineTrust()
+        self.client = httpx.Client(timeout=timeout, verify=self.trust.context())
+
+    def follow(self, trust: EngineTrust) -> httpx.Client:
+        if trust != self.trust:
+            self.trust = trust
+            self.client = httpx.Client(timeout=self.timeout, verify=trust.context())
+        return self.client
+
+
+def untrusted_reason(error: BaseException) -> str | None:
+    found: BaseException | None = error
+    seen: set[int] = set()
+    while found is not None and id(found) not in seen:
+        if isinstance(found, ssl.SSLCertVerificationError):
+            return str(found.verify_message or found.reason or found)
+        seen.add(id(found))
+        found = found.__cause__ or found.__context__
+    return None

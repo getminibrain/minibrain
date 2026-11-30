@@ -5,8 +5,9 @@ sidebar:
   order: 3
 ---
 
-main, gateways, workers and engines talk to each other over HTTP. This page shows which zone each belongs in, which
-ports to open, how other machines prove who they are, where to add TLS, and what minibrain sends outside your network.
+main, gateways, workers and engines talk to each other over HTTP, and gateways reach engines on other machines over
+TLS. This page shows which zone each belongs in, which ports to open, how other machines prove who they are, where to
+add TLS, and what minibrain sends outside your network.
 
 ## Trust zones
 
@@ -22,19 +23,21 @@ ports to open, how other machines prove who they are, where to add TLS, and what
 
 - GPU machines need no internet access. Workers and engines pull dataset versions, adapters and base weights from
   main or, when Storage is S3, from the bucket on short-lived links main signs. They never hold bucket keys.
-- Gateways reach engines on a free port per engine at the worker's `--advertise` address, or 8200 for
-  `minibrain engine`.
+- Gateways reach engines over TLS on a free port per engine at the worker's `--advertise` address, or 8200 for
+  `minibrain engine` ([Engine TLS](#engine-tls)).
 - `minibrain serve` listens on `127.0.0.1:8000` unless `--host` or `--port` change it, and serves `/v1` on the same
   port.
 
 ## TLS
 
-main, gateways and engines serve plain HTTP. Put TLS in front:
+main and gateways serve plain HTTP: put TLS in front of them. Engines on other machines serve TLS themselves, with
+certificates main issues.
 
 - A TLS reverse proxy or load balancer in front of main and gateways. Give workers main's `https://` address: that
-  channel carries tokens, data, adapters and data keys.
-- Engines answer gateways over plain HTTP: keep them on a private network. They refuse calls without their pool's call
-  token, but that token, prompts and answers cross the network in the clear.
+  channel carries tokens, data, adapters and data keys, and the certificates below.
+- Gateways reach engines on other machines over TLS 1.2 or later and check each engine's certificate before they send
+  a prompt ([Engine TLS](#engine-tls)). Engines that listen on localhost, such as those main starts on its own
+  machine, use plain HTTP.
 - Sign-in needs HTTPS anywhere but localhost ([Sessions](accounts.md#sessions)).
 
 For the TLS connections minibrain makes itself, these settings trust an internal CA; empty trusts the system's CAs:
@@ -45,8 +48,60 @@ For the TLS connections minibrain makes itself, these settings trust an internal
 | SIEM | `siem_ca_bundle` |
 | OpenTelemetry collector | `otel_ca_bundle` |
 | HashiCorp Vault | `vault_ca_bundle` |
+| Engines on other machines | None: gateways trust only main's own engine CA ([Engine TLS](#engine-tls)) |
 
 Content hashes and signatures use SHA-256 through OpenSSL or the `cryptography` library, never MD5 or SHA-1.
+
+### Engine TLS
+
+main is a small certificate authority for engines: there are no certificates for you to make, copy or renew.
+
+1. The first time an engine on another machine starts, main makes its engine CA: a P-256 key, kept in the database
+   encrypted under the master key like the other shared secrets, and a certificate valid for 10 years.
+2. Each engine makes its own P-256 key when it starts and keeps it in memory: it never leaves the engine's process and
+   is never written to disk unencrypted. It sends main a signing request over its authenticated channel, with the
+   address gateways reach it at (`--advertise` on the worker, `--url` on `minibrain engine`).
+3. main checks the engine's token or approval, as for every other engine call, and issues a certificate for that one
+   address, a host name or an IP address, valid for 90 days and signed with SHA-256. The engine then serves HTTPS and
+   announces its `https://` address.
+4. Gateways get the CA certificate and the list of revoked certificates with their configuration from main. They check
+   that the engine's certificate chains to the CA, names the address they connect to, has not expired and has not
+   been revoked. A gateway that cannot check an engine sends it nothing and says why: "the engine for qwen3-8b in pool
+   gpu-a10 failed this gateway's TLS check (https://gpu-01:41234: certificate revoked)".
+5. An engine renews its certificate 30 days before it expires, while it keeps serving.
+
+An address serves one pool at a time. While an engine in one pool is live at an address, main refuses (409) a
+certificate for that address to a machine in any other pool, and that engine reports why on its model: "main
+certified gpu-01 for a live engine on gpu-01 in pool gpu-a10, and an address serves one pool at a time; stop that
+engine or advertise another address for this machine". So a machine in one pool cannot obtain a certificate to pose as
+another pool's live engine. Machines in the same pool share its call token already, so the address can move between
+them, as pod addresses do on Kubernetes. A refused engine asks again every minute.
+
+| When | Certificates |
+|---|---|
+| A worker or an engine restarts | Each new engine gets a new key and certificate. The old keys ended with their processes, so the old certificates are never presented again |
+| An admin removes a machine | Every certificate of that machine is revoked at once |
+| An admin rotates a pool's join token | Every certificate issued through the old token is revoked at once |
+
+Gateways pick up a revocation with their next configuration, within a few seconds. Issuing, refusing and revoking
+certificates are audit events (`engine_certificate.*`). **Settings › This install › Network** shows whether engine TLS
+is on, the CA's SHA-256 fingerprint and how many engine certificates are live.
+
+TLS runs in the engine's own process, whatever serves the model behind it: SGLang and vLLM run as child processes
+that listen on `127.0.0.1` only, and MLX, `transformers` and llama.cpp run inside the engine.
+
+#### Turning it off
+
+**Engine TLS** under **Settings › Security › Network** is on by default. Turn it off only where the network between
+gateways and GPU machines already encrypts traffic, such as a service mesh with mutual TLS. Then engines serve plain
+HTTP, and prompts, answers and the engine call token cross that network in the clear.
+
+- The change is audited (`policy.update`), and the Security page and This install show it as off.
+- Engines on other machines restart to switch within about 10 seconds, and load their model again. A
+  `minibrain engine` you started yourself stops, so run it under systemd or another supervisor.
+- `policy.engine_tls: false` in `minibrain.yaml` or `MINIBRAIN_POLICY_ENGINE_TLS=false` sets it and locks it in the
+  UI ([Policies](policies.md)).
+- While it is on, a gateway sends nothing to an engine on another machine that still serves plain HTTP.
 
 ## How machines join
 
@@ -75,7 +130,8 @@ database credentials, and there is no switch that lets machines join unchecked. 
   an engine learns it from main when it announces. Without it, or with another pool's, an engine answers 401 and runs
   nothing: no generation, drain, adapter unload or health detail. So nobody on the GPU network can skip API keys,
   safety models and request logs by calling an engine directly, and a machine in one pool cannot call another pool's
-  engines. The token is checked in constant time.
+  engines. The token is checked in constant time. With [engine TLS](#engine-tls), the token and every prompt travel
+  encrypted, to an engine whose certificate main issued for that address.
 - A worker downloads only what the jobs it holds need: main serves only the dataset version, adapter and base model
   named in a running job leased to a worker of the same pool. Anything else, including another pool's dataset or the
   same job's inputs after its lease ends, answers 403. An engine gets an adapter only when a version on a base model
@@ -85,6 +141,8 @@ database credentials, and there is no switch that lets machines join unchecked. 
 - Making and rotating tokens, first joins, requests, approvals, denials, revocations and every refusal (wrong pool or
   host, revoked, too many requests) are audit events (`join_token.*`, `join_request.*`), refusals at most one per
   credential, reason and address in 10 minutes.
+- A machine's engines get their TLS certificates through the same credentials, so removing the machine or rotating
+  its pool's join token revokes them too ([Engine TLS](#engine-tls)).
 
 ## What leaves your network
 

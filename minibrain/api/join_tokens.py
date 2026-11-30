@@ -5,7 +5,8 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 
 from minibrain.api.access import admin
-from minibrain.api.deps import SessionDep
+from minibrain.api.deps import SessionDep, SettingsDep
+from minibrain.auth.engine_certificates import revoke_issued_by
 from minibrain.auth.identity import current_actor
 from minibrain.auth.join_tokens import JOIN_KEY_ENV, issue, pool_problem
 from minibrain.registry.models import AuditEvent, JoinToken
@@ -55,10 +56,11 @@ def list_join_tokens(session: SessionDep) -> list[PoolToken]:
     summary="Make or rotate a pool's join token",
     description=(
         "A pool has one join token. This makes it, or replaces it and revokes the old one at once: machines and "
-        "engines that joined with the old token are cut off. The answer is the only time the token is shown."
+        "engines that joined with the old token are cut off, and their engines' certificates revoked. The answer "
+        "is the only time the token is shown."
     ),
 )
-def issue_join_token(body: JoinTokenIssue, session: SessionDep) -> PoolTokenIssued:
+def issue_join_token(body: JoinTokenIssue, session: SessionDep, settings: SettingsDep) -> PoolTokenIssued:
     problem = pool_problem(body.pool)
     if problem is not None:
         raise HTTPException(status_code=422, detail=problem)
@@ -66,5 +68,7 @@ def issue_join_token(body: JoinTokenIssue, session: SessionDep) -> PoolTokenIssu
     action = "join_token.rotate" if old is not None else "join_token.create"
     detail = {"pool": token.pool, "replaced": old.prefix if old is not None else None}
     session.add(AuditEvent(actor=current_actor(), action=action, target=token.prefix, detail=detail))
+    if old is not None:
+        revoke_issued_by(session, settings, old.prefix, current_actor())
     session.commit()
     return PoolTokenIssued(secret=raw, replaced=detail["replaced"], **info(token).model_dump())

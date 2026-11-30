@@ -343,6 +343,17 @@ export const SECURITY = {
             "mirror",
             "egress",
         ]),
+        engineTls: policy("engine_tls", [
+            "tls",
+            "https",
+            "encryption in transit",
+            "certificate",
+            "ca",
+            "engines",
+            "gpu",
+            "service mesh",
+            "mtls",
+        ]),
     }),
     references: section("Reference models", {
         referenceModels: policy("reference_models", [
@@ -968,6 +979,19 @@ export const INSTALL = {
             "allowlist",
             "whitelist",
         ]),
+        engineTls: setting(
+            "Engine TLS",
+            "Whether gateways reach engines on other machines over TLS, and this install's engine CA.",
+            [
+                "tls",
+                "https",
+                "certificate",
+                "ca",
+                "fingerprint",
+                "engines",
+                "encryption in transit",
+            ],
+        ),
         telemetry: aka(
             ["analytics"],
             setting(

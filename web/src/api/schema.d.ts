@@ -2215,7 +2215,7 @@ export interface paths {
         put?: never;
         /**
          * Make or rotate a pool's join token
-         * @description A pool has one join token. This makes it, or replaces it and revokes the old one at once: machines and engines that joined with the old token are cut off. The answer is the only time the token is shown.
+         * @description A pool has one join token. This makes it, or replaces it and revokes the old one at once: machines and engines that joined with the old token are cut off, and their engines' certificates revoked. The answer is the only time the token is shown.
          */
         post: operations["issue_join_token_api_compute_join_tokens_post"];
         delete?: never;
@@ -7673,6 +7673,30 @@ export interface components {
             /** By Policy */
             by_policy: boolean;
         };
+        /** InstallEngineTls */
+        InstallEngineTls: {
+            /**
+             * On
+             * @description Whether gateways reach engines on other machines only over TLS.
+             */
+            on: boolean;
+            /** Locked */
+            locked: boolean;
+            /** Source */
+            source: string;
+            /**
+             * Authority
+             * @description SHA-256 fingerprint of this install's engine CA certificate.
+             */
+            authority: string | null;
+            /** Authority Expires At */
+            authority_expires_at: string | null;
+            /**
+             * Certificates
+             * @description Engine certificates that are neither expired nor revoked.
+             */
+            certificates: number;
+        };
         /** InstallInfo */
         InstallInfo: {
             software: components["schemas"]["InstallSoftware"];
@@ -7697,6 +7721,7 @@ export interface components {
             allowed_hosts: string[];
             /** Endpoints */
             endpoints: components["schemas"]["InstallEndpoint"][];
+            engine_tls: components["schemas"]["InstallEngineTls"];
         };
         /** InstallObservability */
         InstallObservability: {

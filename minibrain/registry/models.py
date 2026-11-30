@@ -1069,6 +1069,28 @@ class JoinRequest(Base):
     revoked_at: Mapped[datetime | None] = mapped_column(UtcDateTime, default=None)
 
 
+class EngineCertificate(Base):
+    __tablename__ = "engine_certificates"
+    __table_args__ = (
+        Index("ix_engine_certificates_name", "name"),
+        Index("ix_engine_certificates_machine", "pool", "host"),
+        {"sqlite_autoincrement": True},
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    serial: Mapped[str] = mapped_column(unique=True)
+    fingerprint: Mapped[str]
+    pool: Mapped[str]
+    host: Mapped[str]
+    name: Mapped[str]
+    engine_id: Mapped[str]
+    source: Mapped[str]
+    issued_at: Mapped[datetime] = mapped_column(UtcDateTime, default=now)
+    expires_at: Mapped[datetime] = mapped_column(UtcDateTime)
+    revoked_at: Mapped[datetime | None] = mapped_column(UtcDateTime, default=None)
+    revoked_reason: Mapped[str | None] = mapped_column(default=None)
+
+
 class ReferenceModel(Base):
     __tablename__ = "reference_models"
     __table_args__ = ({"sqlite_autoincrement": True},)

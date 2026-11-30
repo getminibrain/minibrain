@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response
 from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from minibrain.api.bases import BaseWeights, LiveBases, live
@@ -14,6 +15,7 @@ from minibrain.api.bases import base_weights as weights_of
 from minibrain.api.deps import MetricsDep, SessionDep, SettingsDep, StoreDep
 from minibrain.artifacts import is_artifact_id
 from minibrain.auth.engine_calls import call_token
+from minibrain.auth.engine_certificates import GATEWAY_SOURCE, CertificateAsk, CertificateProblem, issue
 from minibrain.auth.engine_tokens import engine_caller as derived_caller
 from minibrain.auth.join_requests import credential_caller
 from minibrain.auth.join_tokens import ENGINE, Caller, address_of, admit, bearer, refuse
@@ -26,6 +28,7 @@ from minibrain.models.health import record_load_failure, record_loaded
 from minibrain.models.machine_metrics import MachineSample
 from minibrain.models.placement import deployments
 from minibrain.models.usage import touch
+from minibrain.policy import load as load_policy
 from minibrain.registry.compute import (
     EngineReport,
     GatewayReport,
@@ -129,6 +132,19 @@ class EngineBody(BaseModel):
 
 class EngineRegistered(BaseModel):
     call_token: str
+    tls: bool
+
+
+class CertificateBody(BaseModel):
+    id: str = Field(max_length=64)
+    host: str = Field(max_length=253)
+    pool: str = LOCAL_POOL
+    url: str = Field(max_length=300)
+    csr: str = Field(max_length=4096)
+
+
+class CertificateIssued(BaseModel):
+    certificate: str | None
 
 
 class GatewayBody(BaseModel):
@@ -160,7 +176,31 @@ def register_engine(
         touch(session, body.base_model)
     session.commit()
     pool = caller.pool if caller is not None else body.pool
-    return EngineRegistered(call_token=call_token(settings.secret("gateway_token"), pool))
+    tls = bool(load_policy(session)["engine_tls"])
+    return EngineRegistered(call_token=call_token(settings.secret("gateway_token"), pool), tls=tls)
+
+
+@router.post("/certificates")
+def engine_certificate(
+    body: CertificateBody, request: Request, session: SessionDep, caller: EngineCaller, settings: SettingsDep
+) -> CertificateIssued:
+    address = address_of(request)
+    if caller is not None:
+        admit(session, caller, body.pool, body.host, ENGINE, address)
+    if not load_policy(session)["engine_tls"]:
+        session.commit()
+        return CertificateIssued(certificate=None)
+    asked = CertificateAsk(engine_id=body.id, pool=body.pool, host=body.host, url=body.url, csr=body.csr)
+    source = caller.target if caller is not None else GATEWAY_SOURCE
+    try:
+        issued = issue(session, settings, asked, source, address)
+        session.commit()
+    except CertificateProblem as error:
+        raise HTTPException(status_code=error.status, detail=str(error)) from error
+    except IntegrityError as error:
+        session.rollback()
+        raise HTTPException(status_code=503, detail="main was making its engine CA; ask again") from error
+    return CertificateIssued(certificate=issued)
 
 
 @router.post("/gateways", status_code=204, dependencies=GatewayOnly)

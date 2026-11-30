@@ -67,7 +67,7 @@ already approved for the same main.
 | `--pool` | `local` | The pool this machine joins |
 | `--host` | `127.0.0.1` | The interface to listen on; `0.0.0.0` for gateways on other machines |
 | `--port` | `8200` | The port to listen on |
-| `--url` | `http://<host>:<port>`, with the machine's name for `0.0.0.0` | The address gateways use to reach this engine |
+| `--url` | `http://<host>:<port>`, with the machine's name for `0.0.0.0` | The address gateways use to reach this engine. Unless it is on localhost, the engine serves HTTPS on it with a certificate from main ([Engine TLS](../security/network.md#engine-tls)) |
 | `--engine` | `auto` | `auto`, `sglang`, `vllm`, `mlx`, `transformers` or `llamacpp` ([Engines](how-serving-works.md#engines)) |
 
 ## minibrain gateway

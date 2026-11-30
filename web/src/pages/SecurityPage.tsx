@@ -345,9 +345,15 @@ function NumberRow({ policy }: { policy: PolicyInfo }) {
     );
 }
 
+const OFF_WARNINGS: Record<string, string> = {
+    engine_tls:
+        "Prompts, answers and engine call tokens now cross the network in the clear to engines on other machines.",
+};
+
 function SwitchRow({ policy }: { policy: PolicyInfo }) {
     const change = useChange(policy.name);
     const id = policyId(policy);
+    const warning = policy.value === false ? OFF_WARNINGS[policy.name] : undefined;
     return (
         <SettingsRow
             id={id}
@@ -364,7 +370,9 @@ function SwitchRow({ policy }: { policy: PolicyInfo }) {
                     onCheckedChange={(checked) => change.mutate(checked)}
                 />
             }
-        />
+        >
+            {warning && <p className="pb-2.5 text-warning">{warning}</p>}
+        </SettingsRow>
     );
 }
 

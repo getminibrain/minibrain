@@ -6735,7 +6735,7 @@
           "Infrastructure"
         ],
         "summary": "Make or rotate a pool's join token",
-        "description": "A pool has one join token. This makes it, or replaces it and revokes the old one at once: machines and engines that joined with the old token are cut off. The answer is the only time the token is shown.",
+        "description": "A pool has one join token. This makes it, or replaces it and revokes the old one at once: machines and engines that joined with the old token are cut off, and their engines' certificates revoked. The answer is the only time the token is shown.",
         "operationId": "issue_join_token_api_compute_join_tokens_post",
         "requestBody": {
           "content": {
@@ -24598,6 +24598,62 @@
         ],
         "title": "InstallEndpoint"
       },
+      "InstallEngineTls": {
+        "properties": {
+          "on": {
+            "type": "boolean",
+            "title": "On",
+            "description": "Whether gateways reach engines on other machines only over TLS."
+          },
+          "locked": {
+            "type": "boolean",
+            "title": "Locked"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "authority": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Authority",
+            "description": "SHA-256 fingerprint of this install's engine CA certificate."
+          },
+          "authority_expires_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Authority Expires At"
+          },
+          "certificates": {
+            "type": "integer",
+            "title": "Certificates",
+            "description": "Engine certificates that are neither expired nor revoked."
+          }
+        },
+        "type": "object",
+        "required": [
+          "on",
+          "locked",
+          "source",
+          "authority",
+          "authority_expires_at",
+          "certificates"
+        ],
+        "title": "InstallEngineTls"
+      },
       "InstallInfo": {
         "properties": {
           "software": {
@@ -24662,6 +24718,9 @@
             },
             "type": "array",
             "title": "Endpoints"
+          },
+          "engine_tls": {
+            "$ref": "#/components/schemas/InstallEngineTls"
           }
         },
         "type": "object",
@@ -24670,7 +24729,8 @@
           "locked",
           "source",
           "allowed_hosts",
-          "endpoints"
+          "endpoints",
+          "engine_tls"
         ],
         "title": "InstallNetwork"
       },
