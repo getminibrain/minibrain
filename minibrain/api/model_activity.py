@@ -130,6 +130,9 @@ def version_said(owner: Owner, event: AuditEvent) -> Said:
     name = f"v{number}"
     link = version_link(owner, number)
     if event.action == "version.create":
+        if (event.detail or {}).get("rebase") is not None:
+            base = detail_text(event, "base_name") or "a new base"
+            return Said(f"started rebuilding {name} on {base} (rebase #{event.detail['rebase']})", link)
         if (event.detail or {}).get("duplicated_from"):
             return Said(f"copied {name} from another model", link)
         if detail_text(event, "kind") == "prompt" and detail_text(event, "dataset_version") is None:
@@ -372,6 +375,8 @@ def outcome_of(owner: Owner, job: Job, started: AuditEvent | None, names: Names)
     actor = SYSTEM_ACTOR if failed or started is None else started.actor
     actor_id = None if failed or started is None else started.actor_id
     verb = "trained" if job.kind == JobKind.TRAIN else "scored"
+    if started is not None and (started.detail or {}).get("rebase") is not None:
+        verb = "rebuilt"
     if failed:
         text = f"{name} failed{failure_reason(job)}"
     else:

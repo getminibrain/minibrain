@@ -70,6 +70,7 @@ from minibrain.tasks.contracts import answer_of
 from minibrain.tasks.examples import Example, turns_of
 from minibrain.tasks.graders import GraderError
 from minibrain.tasks.rebase import other_base
+from minibrain.tasks.rebasing import adopt_rebuilt
 from minibrain.tasks.rescore import RESCORE
 from minibrain.tasks.service import decision, graders_of, new_version, version_contract
 from minibrain.tasks.training_methods import MethodInputs, kind_for, require_runnable
@@ -106,8 +107,10 @@ def start_version(
     pool: str | None = None,
     from_version: int | None = None,
     inputs: MethodInputs | None = None,
+    base_model: str | None = None,
+    origin: dict[str, Any] | None = None,
 ) -> Version:
-    version = new_version(session, store, model, kind, dataset_version, recipe, breaking)
+    version = new_version(session, store, model, kind, dataset_version, recipe, breaking, base_model)
     version.from_version = from_version
     version.method = method_of(recipe) if version.trained else None
     audit_version(
@@ -120,6 +123,7 @@ def start_version(
         recipe=dict(version.recipe),
         contract=version.contract_number,
         **({"from_version": from_version} if from_version is not None else {}),
+        **(origin or {}),
     )
     if version.trained:
         version.base_hash = base_hash(session, version.base_model)
@@ -433,6 +437,8 @@ def promote_version(
             raise ConflictError(f"{name}@{number} does not meet the deploy rule: {found.reason()}")
     previous, was_deployed = model.current_version, is_deployed(model)
     cancel_stop(session, model.teardown, model.name)
+    if (previous, was_deployed) != (number, True):
+        adopt_rebuilt(session, model, version, current_actor(), previous if was_deployed else None)
     model.current_version = version.number
     asked = Asked(body.pool, body.replicas) if body is not None else Asked()
     facts = place_custom(session, model, node, asked)

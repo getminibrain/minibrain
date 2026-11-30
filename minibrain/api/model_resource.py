@@ -172,12 +172,13 @@ def deploy_model(
     "/{name}/placement",
     dependencies=[Depends(viewer)],
     summary="Where a model can run",
-    description="Each compute pool with how the model fits there, and the pool auto would pick. " + NAME_HELP,
+    description="Each compute pool with how the model fits there, and the pool auto would pick. "
+    "base asks how it fits on another base, such as the base of a rebuilt version about to go live. " + NAME_HELP,
 )
-def placement(name: str, session: SessionDep, node: LocalNodeDep) -> Placement:
+def placement(name: str, session: SessionDep, node: LocalNodeDep, base: str | None = None) -> Placement:
     model = find(session, name)
     deployment = model.deployment
-    options = pool_options(session, node, served_base(model), owner_key(model))
+    options = pool_options(session, node, base or served_base(model), owner_key(model))
     chosen = automatic(options)
     return Placement(
         pool=deployment.pool if deployment is not None else None,

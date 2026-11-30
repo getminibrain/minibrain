@@ -20,6 +20,7 @@ import { type ReactNode, useEffect, useState } from "react";
 import { type JobDetail, api, unwrap } from "~/api/client";
 import { useJobMetrics } from "~/api/jobPageQueries";
 import { isActiveJob, useJob } from "~/api/queries";
+import { rebaseHref } from "~/api/rebaseQueries";
 import { DeleteJobsDialog, deleteRefusal, deleteSummary } from "~/components/DeleteJobs";
 import { NotFoundState, QueryError } from "~/components/ErrorState";
 import { Facts } from "~/components/Facts";
@@ -152,6 +153,14 @@ function Context({ job }: { job: JobDetail }) {
         <span>
             {`${kindVerb(job.kind)} `}
             <Subject job={job} />
+            {job.rebase !== null && job.rebase !== undefined && (
+                <>
+                    {" · part of "}
+                    <Link href={rebaseHref(job.rebase)} className={LINK}>
+                        {`rebase #${job.rebase}`}
+                    </Link>
+                </>
+            )}
         </span>
     );
 }

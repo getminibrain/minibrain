@@ -29,8 +29,9 @@ MODELS = Section(
 )
 VERSIONS = Section(
     "Versions",
-    "A custom model's versions: add, promote, test, delete, their files, merged exports and model cards.",
-    (f"{MODEL}/versions",),
+    "A custom model's versions: add, promote, test, delete, their files, merged exports and model cards, and "
+    "rebases that rebuild models on a new base.",
+    (f"{MODEL}/versions", "/api/rebases"),
 )
 DATA = Section(
     "Data",

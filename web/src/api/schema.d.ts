@@ -658,6 +658,87 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rebases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List rebases
+         * @description Newest first, each with how many of its models are rebuilding, pass the deploy rule or are live.
+         */
+        get: operations["list_rebases_api_rebases_get"];
+        put?: never;
+        /**
+         * Rebuild custom models on a new base
+         * @description Rebuilds each model's live version (else its newest ready one) on the base with the same data and settings, as one training or scoring job per model, and scores it on the same held-out rows. Models that can't be rebuilt there are skipped with the reason. Nothing goes live until a version is promoted.
+         */
+        post: operations["start_rebase_api_rebases_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rebases/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Preview a rebase
+         * @description What a rebase onto the base would do for each custom model: the version it rebuilds and how, or why the model would be skipped. Nothing is started.
+         */
+        get: operations["plan_rebase_api_rebases_plan_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rebases/{rebase_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read a rebase */
+        get: operations["read_rebase_api_rebases__rebase_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rebases/{rebase_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel a rebase's rebuilds
+         * @description Cancels the running and queued jobs of the models named, or of every model in the rebase.
+         */
+        post: operations["cancel_rebase_api_rebases__rebase_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/models/{name}/overview": {
         parameters: {
             query?: never;
@@ -1631,7 +1712,7 @@ export interface paths {
         };
         /**
          * Where a model can run
-         * @description Each compute pool with how the model fits there, and the pool auto would pick. Custom and base models share one namespace of API names, so a name finds either kind.
+         * @description Each compute pool with how the model fits there, and the pool auto would pick. base asks how it fits on another base, such as the base of a rebuilt version about to go live. Custom and base models share one namespace of API names, so a name finds either kind.
          */
         get: operations["placement_api_models__name__placement_get"];
         put?: never;
@@ -3928,7 +4009,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "model" | "version" | "key" | "account" | "job" | "dataset" | "dataset_folder" | "feedback" | "connection" | "policy";
+            kind: "model" | "version" | "key" | "account" | "job" | "dataset" | "dataset_folder" | "feedback" | "connection" | "policy" | "rebase";
             /** Key */
             key: string;
             /** Live */
@@ -7255,6 +7336,11 @@ export interface components {
              */
             live?: boolean;
             setup?: components["schemas"]["JobSetup"] | null;
+            /**
+             * Rebase
+             * @description The rebase whose rebuild this job is part of.
+             */
+            rebase?: number | null;
         };
         /** JobFacets */
         JobFacets: {
@@ -9513,6 +9599,216 @@ export interface components {
             status: string;
             /** Progress */
             progress: number;
+        };
+        /** RebaseCancel */
+        RebaseCancel: {
+            /**
+             * Models
+             * @description API names whose rebuilds to cancel; all of them when left out.
+             */
+            models?: string[] | null;
+        };
+        /** RebaseCounts */
+        RebaseCounts: {
+            /** Models */
+            models: number;
+            /** Rebuilding */
+            rebuilding: number;
+            /** Passes */
+            passes: number;
+            /** Live */
+            live: number;
+            /** Failed */
+            failed: number;
+            /** Skipped */
+            skipped: number;
+        };
+        /** RebaseDetail */
+        RebaseDetail: {
+            /** Id */
+            id: number;
+            /**
+             * Base Model
+             * @description Key of the base the models are rebuilt on.
+             */
+            base_model: string;
+            /** Base Name */
+            base_name: string;
+            /** Created By */
+            created_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            counts: components["schemas"]["RebaseCounts"];
+            /** Models */
+            models: components["schemas"]["RebaseModelInfo"][];
+        };
+        /** RebaseInfo */
+        RebaseInfo: {
+            /** Id */
+            id: number;
+            /**
+             * Base Model
+             * @description Key of the base the models are rebuilt on.
+             */
+            base_model: string;
+            /** Base Name */
+            base_name: string;
+            /** Created By */
+            created_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            counts: components["schemas"]["RebaseCounts"];
+        };
+        /** RebaseModelInfo */
+        RebaseModelInfo: {
+            /**
+             * Model
+             * @description API name of the custom model.
+             */
+            model: string;
+            /** Model Name */
+            model_name: string;
+            /** Model Deleted */
+            model_deleted: boolean;
+            /**
+             * From Base
+             * @description Base the rebuilt version was made on.
+             */
+            from_base: string;
+            /** From Base Name */
+            from_base_name: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "skipped" | "queued" | "training" | "scoring" | "cancelling" | "passes" | "below_rule" | "live" | "failed" | "cancelled" | "removed";
+            /**
+             * Reason
+             * @description Why it was skipped, failed or is below the deploy rule.
+             */
+            reason: string | null;
+            /**
+             * Progress
+             * @description Share done of the running job, 0 to 1.
+             */
+            progress: number | null;
+            /**
+             * Job Id
+             * @description The rebuild's latest training, scoring or judging job.
+             */
+            job_id: number | null;
+            /** Job Kind */
+            job_kind: string | null;
+            /** @description The version rebuilt: the live one, else the newest ready one. */
+            source: components["schemas"]["RebaseSide"] | null;
+            /** @description The version made on the new base. */
+            version: components["schemas"]["RebaseSide"] | null;
+            /**
+             * Delta
+             * @description Main score of the new version minus the rebuilt one's.
+             */
+            delta: number | null;
+            /** @description The deploy rule's checks on the new version once it is ready. */
+            promotion: components["schemas"]["DecisionInfo"] | null;
+            /**
+             * Promote Refusal
+             * @description Why the new version can't be made live now, if it can't.
+             */
+            promote_refusal: string | null;
+            /** Promoted At */
+            promoted_at: string | null;
+            /** Promoted By */
+            promoted_by: string | null;
+        };
+        /** RebasePlan */
+        RebasePlan: {
+            /** Base Model */
+            base_model: string;
+            /** Base Name */
+            base_name: string;
+            /** Models */
+            models: components["schemas"]["RebasePlanModel"][];
+        };
+        /** RebasePlanModel */
+        RebasePlanModel: {
+            /** Model */
+            model: string;
+            /** Model Name */
+            model_name: string;
+            /** From Base */
+            from_base: string;
+            /** From Base Name */
+            from_base_name: string;
+            /**
+             * Source
+             * @description The version that would be rebuilt.
+             */
+            source: number | null;
+            /** Source Live */
+            source_live: boolean;
+            /**
+             * Kind
+             * @description prompt, lora or full: the version the rebuild makes.
+             */
+            kind: string | null;
+            /** Method Label */
+            method_label: string | null;
+            /**
+             * Skip
+             * @description Why the model would be skipped, if it would.
+             */
+            skip: string | null;
+        };
+        /** RebaseSide */
+        RebaseSide: {
+            /** Number */
+            number: number;
+            /** Kind */
+            kind: string;
+            /**
+             * Method Label
+             * @description Training method, or None for a prompt-only version.
+             */
+            method_label: string | null;
+            /** Base Model */
+            base_model: string;
+            /** Base Name */
+            base_name: string;
+            /** Status */
+            status: string;
+            /**
+             * Score
+             * @description Main held-out score.
+             */
+            score: number | null;
+            /** Metric */
+            metric: string | null;
+            /** Latency P50 Ms */
+            latency_p50_ms: number | null;
+            /** Latency P95 Ms */
+            latency_p95_ms: number | null;
+            cost: components["schemas"]["EvalCost"] | null;
+            /** Live */
+            live: boolean;
+        };
+        /** RebaseStart */
+        RebaseStart: {
+            /**
+             * Base Model
+             * @description Key of an installed base to rebuild on.
+             */
+            base_model: string;
+            /**
+             * Models
+             * @description API names of the custom models to rebuild; every custom model when left out.
+             */
+            models?: string[] | null;
         };
         /** RecentJob */
         RecentJob: {
@@ -13274,6 +13570,168 @@ export interface operations {
             };
         };
     };
+    list_rebases_api_rebases_get: {
+        parameters: {
+            query?: {
+                base?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RebaseInfo"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_rebase_api_rebases_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RebaseStart"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RebaseDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    plan_rebase_api_rebases_plan_get: {
+        parameters: {
+            query: {
+                base: string;
+                model?: string[] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RebasePlan"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_rebase_api_rebases__rebase_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rebase_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RebaseDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_rebase_api_rebases__rebase_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rebase_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["RebaseCancel"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RebaseDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     read_model_page_api_models__name__overview_get: {
         parameters: {
             query?: never;
@@ -15564,7 +16022,9 @@ export interface operations {
     };
     placement_api_models__name__placement_get: {
         parameters: {
-            query?: never;
+            query?: {
+                base?: string | null;
+            };
             header?: never;
             path: {
                 name: string;

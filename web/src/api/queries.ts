@@ -386,10 +386,15 @@ export function useVersionFiles(slug: string, number: number | null | undefined)
     });
 }
 
-export function usePlacement(name: string, enabled: boolean) {
+export function usePlacement(name: string, enabled: boolean, base: string | null = null) {
     return useQuery({
-        queryKey: keys.placement(name),
-        queryFn: () => unwrap(api.GET("/api/models/{name}/placement", modelPath(name))),
+        queryKey: [...keys.placement(name), base ?? ""],
+        queryFn: () =>
+            unwrap(
+                api.GET("/api/models/{name}/placement", {
+                    params: { path: { name }, query: { base: base ?? undefined } },
+                }),
+            ),
         enabled,
         refetchInterval: enabled ? 10000 : false,
     });

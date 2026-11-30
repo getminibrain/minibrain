@@ -18,13 +18,24 @@ from minibrain.registry.models import (
     Feedback,
     Job,
     Model,
+    Rebase,
     User,
     Version,
 )
 from minibrain.registry.models import BaseModel as BaseRow
 
 TargetKind = Literal[
-    "model", "version", "key", "account", "job", "dataset", "dataset_folder", "feedback", "connection", "policy"
+    "model",
+    "version",
+    "key",
+    "account",
+    "job",
+    "dataset",
+    "dataset_folder",
+    "feedback",
+    "connection",
+    "policy",
+    "rebase",
 ]
 ActorKind = Literal["user", "api_key", "command_line", "system"]
 
@@ -35,6 +46,7 @@ PREFIXED: dict[str, TargetKind] = {
     "dataset": "dataset",
     "dataset_folder": "dataset_folder",
     "connection": "connection",
+    "rebase": "rebase",
 }
 BY_CATEGORY: dict[str, TargetKind] = {
     "model": "model",
@@ -153,6 +165,7 @@ LIVE: dict[TargetKind, Callable[[Session, set[str]], set[str]]] = {
     "feedback": feedback_live,
     "connection": by_id(Connection.id),
     "policy": everything,
+    "rebase": by_id(Rebase.id),
 }
 
 

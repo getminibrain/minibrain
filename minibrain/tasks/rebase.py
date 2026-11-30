@@ -11,6 +11,7 @@ from minibrain.registry.models import (
     CatalogModel,
     CatalogVariant,
     Model,
+    RebaseModel,
     TeardownKind,
     Version,
     VersionStatus,
@@ -105,8 +106,13 @@ def serve_only(session: Session, settings: Settings, key: str) -> ServeOnly | No
     )
 
 
+def rebuilt(session: Session, version: Version) -> bool:
+    query = select(RebaseModel.id).where(RebaseModel.version_id == version.id).limit(1)
+    return session.scalar(query) is not None
+
+
 def other_base(session: Session, model: Model, version: Version) -> str | None:
-    if version.base_model == model.base_model:
+    if version.base_model == model.base_model or rebuilt(session, version):
         return None
     made_on = base_name(session, version.base_model)
     now_on = base_name(session, model.base_model)

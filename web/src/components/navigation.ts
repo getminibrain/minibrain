@@ -26,7 +26,13 @@ import type { IconComponent } from "obp-ui/shell";
 import type { Role } from "~/api/authQueries";
 import { allows } from "~/lib/access";
 
-export type NavEntry = { label: string; path: string; icon: IconComponent; role?: Role };
+export type NavEntry = {
+    label: string;
+    path: string;
+    icon: IconComponent;
+    role?: Role;
+    also?: string[];
+};
 
 export type NavSection = { label: string | null; items: NavEntry[] };
 
@@ -35,7 +41,7 @@ export const SECTIONS: NavSection[] = [
     {
         label: "Explore",
         items: [
-            { label: "Models", path: "/models", icon: IconCube },
+            { label: "Models", path: "/models", icon: IconCube, also: ["/rebases"] },
             { label: "Discover", path: "/discover", icon: IconCompass, role: "builder" },
             { label: "Playground", path: "/playground", icon: IconPlayerPlay },
         ],
@@ -118,7 +124,11 @@ function under(pathname: string, path: string): boolean {
     return pathname === path || (path !== "/" && pathname.startsWith(`${path}/`));
 }
 
+export function isUnder(pathname: string, entry: NavEntry): boolean {
+    return [entry.path, ...(entry.also ?? [])].some((path) => under(pathname, path));
+}
+
 export function navEntryFor(pathname: string): NavMatch | undefined {
-    const matching = GROUPED.filter((entry) => under(pathname, entry.path));
+    const matching = GROUPED.filter((entry) => isUnder(pathname, entry));
     return matching.sort((left, right) => right.path.length - left.path.length)[0];
 }

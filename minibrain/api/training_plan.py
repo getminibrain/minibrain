@@ -91,16 +91,16 @@ def planner_settings(body: TrainingSettings, inputs: MethodInputs | None = None)
     )
 
 
-def model_base(session: Session, settings: InstallSettings, model: Model) -> Base:
-    return base_facts(session, settings, model.base_model)
+def model_base(session: Session, settings: InstallSettings, model: Model, base: str | None = None) -> Base:
+    return base_facts(session, settings, base or model.base_model)
 
 
-def require_trainable(session: Session, settings: InstallSettings, model: Model) -> None:
-    limit = serve_only(session, settings, model.base_model)
+def require_trainable(session: Session, settings: InstallSettings, model: Model, base: str | None = None) -> None:
+    limit = serve_only(session, settings, base or model.base_model)
     if limit is not None:
         raise ConflictError(limit.reason)
     try:
-        validate(model_base(session, settings, model), Settings())
+        validate(model_base(session, settings, model, base), Settings())
     except PlanError as error:
         raise ConflictError(str(error)) from error
 
@@ -128,9 +128,10 @@ def training_plan(
     model: Model,
     dataset_version: DatasetVersion,
     body: TrainingSettings,
+    base: str | None = None,
 ) -> TrainingPlan:
     require_splits(dataset_version)
-    require_trainable(session, settings, model)
+    require_trainable(session, settings, model, base)
     max_rows = body.max_rows or Settings().max_rows
     inputs = method_inputs(session, settings, model, body.method, body.start_version, max_rows)
     chosen = planner_settings(body, inputs)
@@ -139,7 +140,9 @@ def training_plan(
         require(session, body.pool, TRAINING)
     machines = trainer_machines(training_pools(session, pools(session, node)))
     try:
-        found = plan(model_base(session, settings, model), machines, chosen, longest, rows, body.machine, body.pool)
+        found = plan(
+            model_base(session, settings, model, base), machines, chosen, longest, rows, body.machine, body.pool
+        )
         return TrainingPlan(found, longest, inputs)
     except PlanError as error:
         raise ConflictError(str(error)) from error

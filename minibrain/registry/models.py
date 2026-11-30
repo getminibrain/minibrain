@@ -1071,6 +1071,48 @@ class ReferenceRun(Base):
     job: Mapped[Job | None] = relationship()
 
 
+class Rebase(Base):
+    __tablename__ = "rebases"
+    __table_args__ = (Index("ix_rebases_base", "base_model", "id"), {"sqlite_autoincrement": True})
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    base_model: Mapped[str]
+    base_name: Mapped[str]
+    created_by: Mapped[str]
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=now)
+
+    models: Mapped[list["RebaseModel"]] = relationship(
+        back_populates="rebase", cascade="all, delete-orphan", order_by="RebaseModel.id"
+    )
+
+
+class RebaseModel(Base):
+    __tablename__ = "rebase_models"
+    __table_args__ = (
+        Index("ix_rebase_models_rebase", "rebase_id"),
+        Index("ix_rebase_models_model", "model_id"),
+        Index("ix_rebase_models_version", "version_id"),
+        {"sqlite_autoincrement": True},
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    rebase_id: Mapped[int] = mapped_column(ForeignKey("rebases.id", ondelete="CASCADE"))
+    model_id: Mapped[int | None] = mapped_column(ForeignKey("models.id", ondelete="SET NULL"), default=None)
+    model_slug: Mapped[str]
+    model_name: Mapped[str]
+    from_base: Mapped[str]
+    source_number: Mapped[int | None] = mapped_column(default=None)
+    version_id: Mapped[int | None] = mapped_column(ForeignKey("versions.id", ondelete="SET NULL"), default=None)
+    version_number: Mapped[int | None] = mapped_column(default=None)
+    skipped: Mapped[str | None] = mapped_column(default=None)
+    promoted_at: Mapped[datetime | None] = mapped_column(UtcDateTime, default=None)
+    promoted_by: Mapped[str | None] = mapped_column(default=None)
+
+    rebase: Mapped[Rebase] = relationship(back_populates="models")
+    model: Mapped[Model | None] = relationship(viewonly=True)
+    version: Mapped[Version | None] = relationship(viewonly=True)
+
+
 @event.listens_for(Version, "before_insert")
 @event.listens_for(Version, "before_update")
 def keep_score(_mapper: Any, _connection: Any, target: Version) -> None:

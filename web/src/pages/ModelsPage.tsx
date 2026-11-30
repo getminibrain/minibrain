@@ -7,6 +7,7 @@ import { useCan } from "~/lib/access";
 import { useModelsSearch } from "~/lib/modelsSearch";
 import { Discover } from "./models/Discover";
 import { ModelsList, ModelsSearchBox } from "./models/list/ModelsList";
+import { RebaseModelsButton } from "./rebases/RebaseButton";
 
 export function ModelsPage() {
     const can = useCan();
@@ -18,6 +19,7 @@ export function ModelsPage() {
                 actions={
                     <>
                         <ModelsSearchBox />
+                        {can.build && <RebaseModelsButton />}
                         {can.build && (
                             <Button asChild>
                                 <Link href="/models/new">

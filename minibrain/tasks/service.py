@@ -197,6 +197,7 @@ def new_version(
     dataset_version: DatasetVersion | None,
     recipe: dict[str, Any] | None = None,
     breaking: bool = False,
+    base_model: str | None = None,
 ) -> Version:
     contract = contract_with_data(session, store, model, dataset_version)
     number = checked_contract(model, contract, breaking)
@@ -217,7 +218,7 @@ def new_version(
         instructions=instructions,
         shots=[] if kind in TRAINED_KINDS else shots_of(session, store, dataset_version),
         graders=graders,
-        base_model=model.base_model,
+        base_model=base_model or model.base_model,
     )
     if kind == VersionKind.PROMPT and not scored:
         version.status = VersionStatus.READY

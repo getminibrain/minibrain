@@ -1,3 +1,4 @@
+import { rebaseHref } from "~/api/rebaseQueries";
 import type { components } from "~/api/schema";
 import { AVATAR_STYLES } from "~/components/avatar/avatarStyles";
 import { TONE_LABELS, type ToneName } from "~/components/avatar/tones";
@@ -129,6 +130,9 @@ const ACTIONS: Record<string, string> = {
     "reference_model.send": "Rows sent to a reference model",
     "reference_model.test": "Reference model tested",
     "reference_model.update": "Reference model changed",
+    "rebase.cancel": "Rebase cancelled",
+    "rebase.promote": "Rebuilt version deployed",
+    "rebase.start": "Rebase started",
     "safety.block": "Blocked by the safety model",
     "settings.safety": "Safety model setting changed",
     "storage.test": "Storage tested",
@@ -331,6 +335,7 @@ export function targetHref(event: AuditEvent): string | undefined {
         feedback: () => listHref("/feedback", { item: ref.key.split("/").at(-1) }),
         connection: () => "/settings/connections",
         policy: () => "/settings/security",
+        rebase: () => rebaseHref(Number(ref.key)),
     };
     return links[ref.kind]();
 }
@@ -481,6 +486,10 @@ function usedFor(value: unknown): string {
     return found.includes("serving") ? "serving" : "training";
 }
 
+function listLength(value: unknown): number {
+    return Array.isArray(value) ? value.length : 0;
+}
+
 const SUMMARIES: Record<string, (detail: Detail) => string> = {
     "account.create": (detail) => `Role ${plainValue(detail.role, undefined, "role")}`,
     "account.password": (detail) =>
@@ -533,6 +542,12 @@ const SUMMARIES: Record<string, (detail: Detail) => string> = {
         typeof detail.size_bytes === "number" ? `Freed ${bytes(detail.size_bytes)}` : "Deleted",
     "model.avatar": (detail) => avatarText(detail.to),
     "model.base_change": (detail) => `${plainValue(detail.from)} → ${plainValue(detail.to)}`,
+    "rebase.start": (detail) =>
+        `${listLength(detail.models)} models onto ${plainValue(detail.base_name)}, ${listLength(detail.skipped)} skipped`,
+    "rebase.cancel": (detail) =>
+        `${listLength(detail.jobs)} jobs of ${listLength(detail.models)} models`,
+    "rebase.promote": (detail) =>
+        `${plainValue(detail.model_name)} v${plainValue(detail.version)} on ${plainValue(detail.base_name)}`,
     "model.duplicate": (detail) =>
         typeof detail.version === "number"
             ? `From ${plainValue(detail.source)} v${detail.version}`

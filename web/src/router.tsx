@@ -43,6 +43,8 @@ import {
     OldModelLink,
 } from "./pages/models/detail/ModelPage";
 import { TrainPage } from "./pages/models/detail/train/TrainPage";
+import { RebasePage } from "./pages/rebases/RebasePage";
+import { RebasesPage } from "./pages/rebases/RebasesPage";
 import { AccountsSettingsPage } from "./pages/settings/AccountsSettingsPage";
 import { AuditLogPage } from "./pages/settings/AuditLogPage";
 import { ConnectionsSettingsPage } from "./pages/settings/ConnectionsSettingsPage";
@@ -90,6 +92,8 @@ const routeTree = rootRoute.addChildren([
     globalPage("/models/$name/versions/$number", ModelVersionPage),
     globalPage("/models/$name/versions/$number/card", ModelCardPage),
     globalPage("/models/$name/$tab", ModelPage),
+    globalPage("/rebases", RebasesPage),
+    globalPage("/rebases/$id", RebasePage),
     globalPage("/playground", PlaygroundPage),
     globalPage("/data", guarded("builder", DataPage)),
     globalPage("/data/$", guarded("builder", DataPage)),

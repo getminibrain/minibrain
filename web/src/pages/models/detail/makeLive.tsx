@@ -12,14 +12,14 @@ import {
 import { useState } from "react";
 import type { ModelRow, VersionInfo } from "~/api/client";
 import { api, unwrap } from "~/api/client";
-import { usePlacement } from "~/api/queries";
+import { useAllModels, usePlacement } from "~/api/queries";
 import { FormRow, FormRows } from "~/components/FormRows";
 import { type PickOption, PickSelect } from "~/components/PickSelect";
 import { ErrorLine } from "~/components/Section";
 import { useCan } from "~/lib/access";
 import { deployReady } from "~/lib/deployReady";
 import { percent, points } from "~/lib/format";
-import { ModelAvatar, isDeployed } from "./header";
+import { ModelAvatar, baseNameOf, isDeployed } from "./header";
 import {
     PoolRow,
     ReplicasRow,
@@ -147,9 +147,12 @@ export function DeployVersionDialog({
     const client = useQueryClient();
     const toast = useToast();
     const can = useCan();
+    const models = useAllModels();
     const open = number !== null && can.build;
-    const placement = usePlacement(row.key, open);
     const [picked, setPicked] = useState<number | null>(null);
+    const movingTo = versions.find((item) => item.number === (picked ?? number))?.base_model;
+    const rebased = Boolean(movingTo && movingTo !== row.base_model);
+    const placement = usePlacement(row.key, open, rebased ? (movingTo ?? null) : null);
     const [pool, setPool] = useState<string | null>(null);
     const [replicas, setReplicas] = useState<number | null>(null);
     const chosen = picked ?? number;
@@ -219,6 +222,9 @@ export function DeployVersionDialog({
                                 `Requests to ${row.key} are answered by v${version.number} from now on.`,
                                 replacing
                                     ? `v${live.number} stays callable as ${row.key}@${live.number}, and you can deploy it again at any time.`
+                                    : "",
+                                rebased && version
+                                    ? `${row.name} moves onto ${baseNameOf(models.data, version.base_model)}: new versions are made there, and versions made on its old base stay as history.`
                                     : "",
                             ]
                                 .filter(Boolean)

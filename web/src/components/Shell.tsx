@@ -32,6 +32,7 @@ import {
     SETTINGS_PAGES,
     changelogUrl,
     isSettingsPath,
+    isUnder,
     sectionsFor,
     visibleTo,
 } from "~/components/navigation";
@@ -76,9 +77,7 @@ function Navigation({ pathname }: { pathname: string }) {
                             icon={entry.icon}
                             label={entry.label}
                             href={entry.path}
-                            active={
-                                pathname === entry.path || pathname.startsWith(`${entry.path}/`)
-                            }
+                            active={isUnder(pathname, entry)}
                             iconStyle="plain"
                         />
                     ))}

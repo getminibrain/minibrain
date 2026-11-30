@@ -107,3 +107,69 @@ Network policy.
 - An admin can delete a base with its files. The dialog offers to delete the models built on it too, and asks to
   undeploy live ones and cancel running jobs first.
 - To move a custom model to another base: [Train on a new base](training.md#train-on-a-new-base).
+
+## Rebase onto a newer base
+
+When a newer open model comes out, a rebase rebuilds your custom models on it with the same data and settings, scores
+each rebuilt version on the same rows as the one it replaces, and lets you move only the models that get better.
+Nothing goes live on its own. Starting a rebase needs the Builder role; anyone can follow one.
+
+1. Download or import the new base ([Download a catalogue model](#download-a-catalogue-model)).
+2. Open the new base's page and click **Rebase models**, or click **Rebase models** on **Models** and pick the base.
+3. The dialog lists every custom model with what will happen to it, such as "Rebuilds v4 (live) from Qwen3 8B ·
+   Supervised fine-tuning (SFT)", or why it would be skipped. Untick the models to leave as they are, then click
+   **Rebase N models**.
+
+For each model, the rebase takes its live version, or its newest ready version when nothing is live, and rebuilds it
+on the new base as a new version noted "Rebuilt on <base> from v4 (rebase #N)":
+
+- A trained version trains again from the same dataset version, with the same method and training settings: rank,
+  alpha, learning rate, epochs, warmup, schedule, dropout, weight decay, rows and seed. How the run fits in memory is
+  planned again for the new base ([Recipes and memory](training-recipes.md)).
+- A prompt-only version becomes a prompt-only version on the new base with the model's instructions.
+
+Each rebuild is one training or scoring job, listed on **Jobs** and **Training** like any other run. The new version
+is scored on the held-out rows of the version it was rebuilt from, with the model's own graders and judge
+([Evaluation](evaluation.md)).
+
+### Follow and compare
+
+The rebase opens on its own page, also listed under **Rebases** on the new base's page and at **Models › Rebases**.
+One row per model shows:
+
+- **Rebuilt from** and **New version**: the version rebuilt, its base, and the new one with its method.
+- **Status**: Queued, Training (with its progress), Scoring, Passes the rule, Below the rule, Live, Failed, Cancelled
+  or Skipped. A status links to its job, and a failure or skip shows its reason on hover.
+- **Score**, **p50** and **Cost per 1M tokens**: the new version's beside the rebuilt one's, measured the same way.
+- **Deploy rule**: whether the new version passes the model's deploy rule against its live version.
+
+**Cancel** on a row, or **Cancel all rebuilds** in the header, cancels the running and queued jobs. A failed or
+cancelled rebuild has **Retry**.
+
+### Make the winners live
+
+**Make vN live** on a row deploys the rebuilt version, the same way as from the model's page
+([Deployments](deployments.md)). It is enabled only when the version passes the model's deploy rule; otherwise its
+tooltip says which check failed. Making it live moves the model onto the new base: new versions are made there, and versions made on the old base stay as history
+and can no longer be deployed. Models whose rebuilt version scores lower keep serving as before.
+
+### Skipped models
+
+A model is skipped, with the reason, when:
+
+- the version to rebuild already runs on the new base, or the model has no ready version;
+- the model is being deleted, or one of its versions is still being rebuilt in another rebase;
+- the new base serves only (GGUF, AWQ or FP8) and the version is trained;
+- the training run does not fit any machine that trains, or the new base fits no pool that serves;
+- the version continued another one with DPO or GRPO: rebuild the version it started from, then continue it on the
+  new base by hand.
+
+### Audit and API
+
+Every start, cancel and promotion is in the audit log as `rebase.start`, `rebase.cancel` and `rebase.promote`, beside
+each new version's `version.create`, each cancelled job's `job.cancel` and the model's `model.base_change`.
+
+From the Management API: `GET /api/rebases/plan?base=<base>` previews a rebase, `POST /api/rebases` with
+`{"base_model": "<base>", "models": ["support-triage"]}` starts one (every custom model when `models` is left out),
+`GET /api/rebases/{id}` reads it, `POST /api/rebases/{id}/cancel` cancels its rebuilds, and
+`POST /api/models/{name}/versions/{number}/promote` makes a rebuilt version live.

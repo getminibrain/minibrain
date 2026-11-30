@@ -362,8 +362,11 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 - **Serve full fine-tuned versions** · partial · ml, admin
   Each full version serves from its own engine, SGLang and vLLM included.
   UI: Playground, Models › model › Deploy · API: POST /v1/chat/completions · Roadmap: Serving
-- **Rebase** · planned · product, ml
-  Rebuild every model on a new base and compare with live.
+- **Rebase** · shipped · product, ml
+  Rebuild models on a new base, compare with live, promote winners.
+  UI: Models › Rebase, Models › model › Rebase models, Models › model › Overview › Rebases, Models › Rebases › rebase · API: GET /api/rebases, GET /api/rebases/plan, POST /api/rebases, GET /api/rebases/{rebase_id}, POST /api/rebases/{rebase_id}/cancel, POST /api/models/{name}/versions/{number}/promote
+- **Rebase from the CLI** · planned · ml, engineer
+  Start a rebase from a script or CI with one command.
   CLI: minibrain rebase · Roadmap: Rebase
 - **Models as code** · planned · ml, engineer
   Keep each model in a minibrain.yaml and rerun it from CI.

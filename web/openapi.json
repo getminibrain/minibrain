@@ -1806,6 +1806,264 @@
         }
       }
     },
+    "/api/rebases": {
+      "get": {
+        "tags": [
+          "Versions"
+        ],
+        "summary": "List rebases",
+        "description": "Newest first, each with how many of its models are rebuilding, pass the deploy rule or are live.",
+        "operationId": "list_rebases_api_rebases_get",
+        "parameters": [
+          {
+            "name": "base",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Base"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RebaseInfo"
+                  },
+                  "title": "Response List Rebases Api Rebases Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Versions"
+        ],
+        "summary": "Rebuild custom models on a new base",
+        "description": "Rebuilds each model's live version (else its newest ready one) on the base with the same data and settings, as one training or scoring job per model, and scores it on the same held-out rows. Models that can't be rebuilt there are skipped with the reason. Nothing goes live until a version is promoted.",
+        "operationId": "start_rebase_api_rebases_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RebaseStart"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RebaseDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/rebases/plan": {
+      "get": {
+        "tags": [
+          "Versions"
+        ],
+        "summary": "Preview a rebase",
+        "description": "What a rebase onto the base would do for each custom model: the version it rebuilds and how, or why the model would be skipped. Nothing is started.",
+        "operationId": "plan_rebase_api_rebases_plan_get",
+        "parameters": [
+          {
+            "name": "base",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Base"
+            }
+          },
+          {
+            "name": "model",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Model"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RebasePlan"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/rebases/{rebase_id}": {
+      "get": {
+        "tags": [
+          "Versions"
+        ],
+        "summary": "Read a rebase",
+        "operationId": "read_rebase_api_rebases__rebase_id__get",
+        "parameters": [
+          {
+            "name": "rebase_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Rebase Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RebaseDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/rebases/{rebase_id}/cancel": {
+      "post": {
+        "tags": [
+          "Versions"
+        ],
+        "summary": "Cancel a rebase's rebuilds",
+        "description": "Cancels the running and queued jobs of the models named, or of every model in the rebase.",
+        "operationId": "cancel_rebase_api_rebases__rebase_id__cancel_post",
+        "parameters": [
+          {
+            "name": "rebase_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Rebase Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/RebaseCancel"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RebaseDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/models/{name}/overview": {
       "get": {
         "tags": [
@@ -5017,7 +5275,7 @@
           "Models"
         ],
         "summary": "Where a model can run",
-        "description": "Each compute pool with how the model fits there, and the pool auto would pick. Custom and base models share one namespace of API names, so a name finds either kind.",
+        "description": "Each compute pool with how the model fits there, and the pool auto would pick. base asks how it fits on another base, such as the base of a rebuilt version about to go live. Custom and base models share one namespace of API names, so a name finds either kind.",
         "operationId": "placement_api_models__name__placement_get",
         "parameters": [
           {
@@ -5027,6 +5285,22 @@
             "schema": {
               "type": "string",
               "title": "Name"
+            }
+          },
+          {
+            "name": "base",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Base"
             }
           }
         ],
@@ -13340,7 +13614,8 @@
               "dataset_folder",
               "feedback",
               "connection",
-              "policy"
+              "policy",
+              "rebase"
             ],
             "title": "Kind"
           },
@@ -23435,6 +23710,18 @@
                 "type": "null"
               }
             ]
+          },
+          "rebase": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rebase",
+            "description": "The rebase whose rebuild this job is part of."
           }
         },
         "type": "object",
@@ -30070,6 +30357,596 @@
           "progress"
         ],
         "title": "QueuedJobInfo"
+      },
+      "RebaseCancel": {
+        "properties": {
+          "models": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "maxItems": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Models",
+            "description": "API names whose rebuilds to cancel; all of them when left out."
+          }
+        },
+        "type": "object",
+        "title": "RebaseCancel"
+      },
+      "RebaseCounts": {
+        "properties": {
+          "models": {
+            "type": "integer",
+            "title": "Models"
+          },
+          "rebuilding": {
+            "type": "integer",
+            "title": "Rebuilding"
+          },
+          "passes": {
+            "type": "integer",
+            "title": "Passes"
+          },
+          "live": {
+            "type": "integer",
+            "title": "Live"
+          },
+          "failed": {
+            "type": "integer",
+            "title": "Failed"
+          },
+          "skipped": {
+            "type": "integer",
+            "title": "Skipped"
+          }
+        },
+        "type": "object",
+        "required": [
+          "models",
+          "rebuilding",
+          "passes",
+          "live",
+          "failed",
+          "skipped"
+        ],
+        "title": "RebaseCounts"
+      },
+      "RebaseDetail": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "base_model": {
+            "type": "string",
+            "title": "Base Model",
+            "description": "Key of the base the models are rebuilt on."
+          },
+          "base_name": {
+            "type": "string",
+            "title": "Base Name"
+          },
+          "created_by": {
+            "type": "string",
+            "title": "Created By"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/RebaseCounts"
+          },
+          "models": {
+            "items": {
+              "$ref": "#/components/schemas/RebaseModelInfo"
+            },
+            "type": "array",
+            "title": "Models"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "base_model",
+          "base_name",
+          "created_by",
+          "created_at",
+          "counts",
+          "models"
+        ],
+        "title": "RebaseDetail"
+      },
+      "RebaseInfo": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "base_model": {
+            "type": "string",
+            "title": "Base Model",
+            "description": "Key of the base the models are rebuilt on."
+          },
+          "base_name": {
+            "type": "string",
+            "title": "Base Name"
+          },
+          "created_by": {
+            "type": "string",
+            "title": "Created By"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/RebaseCounts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "base_model",
+          "base_name",
+          "created_by",
+          "created_at",
+          "counts"
+        ],
+        "title": "RebaseInfo"
+      },
+      "RebaseModelInfo": {
+        "properties": {
+          "model": {
+            "type": "string",
+            "title": "Model",
+            "description": "API name of the custom model."
+          },
+          "model_name": {
+            "type": "string",
+            "title": "Model Name"
+          },
+          "model_deleted": {
+            "type": "boolean",
+            "title": "Model Deleted"
+          },
+          "from_base": {
+            "type": "string",
+            "title": "From Base",
+            "description": "Base the rebuilt version was made on."
+          },
+          "from_base_name": {
+            "type": "string",
+            "title": "From Base Name"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "skipped",
+              "queued",
+              "training",
+              "scoring",
+              "cancelling",
+              "passes",
+              "below_rule",
+              "live",
+              "failed",
+              "cancelled",
+              "removed"
+            ],
+            "title": "State"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason",
+            "description": "Why it was skipped, failed or is below the deploy rule."
+          },
+          "progress": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Progress",
+            "description": "Share done of the running job, 0 to 1."
+          },
+          "job_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Id",
+            "description": "The rebuild's latest training, scoring or judging job."
+          },
+          "job_kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Kind"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RebaseSide"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The version rebuilt: the live one, else the newest ready one."
+          },
+          "version": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RebaseSide"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The version made on the new base."
+          },
+          "delta": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delta",
+            "description": "Main score of the new version minus the rebuilt one's."
+          },
+          "promotion": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DecisionInfo"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The deploy rule's checks on the new version once it is ready."
+          },
+          "promote_refusal": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Promote Refusal",
+            "description": "Why the new version can't be made live now, if it can't."
+          },
+          "promoted_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Promoted At"
+          },
+          "promoted_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Promoted By"
+          }
+        },
+        "type": "object",
+        "required": [
+          "model",
+          "model_name",
+          "model_deleted",
+          "from_base",
+          "from_base_name",
+          "state",
+          "reason",
+          "progress",
+          "job_id",
+          "job_kind",
+          "source",
+          "version",
+          "delta",
+          "promotion",
+          "promote_refusal",
+          "promoted_at",
+          "promoted_by"
+        ],
+        "title": "RebaseModelInfo"
+      },
+      "RebasePlan": {
+        "properties": {
+          "base_model": {
+            "type": "string",
+            "title": "Base Model"
+          },
+          "base_name": {
+            "type": "string",
+            "title": "Base Name"
+          },
+          "models": {
+            "items": {
+              "$ref": "#/components/schemas/RebasePlanModel"
+            },
+            "type": "array",
+            "title": "Models"
+          }
+        },
+        "type": "object",
+        "required": [
+          "base_model",
+          "base_name",
+          "models"
+        ],
+        "title": "RebasePlan"
+      },
+      "RebasePlanModel": {
+        "properties": {
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "model_name": {
+            "type": "string",
+            "title": "Model Name"
+          },
+          "from_base": {
+            "type": "string",
+            "title": "From Base"
+          },
+          "from_base_name": {
+            "type": "string",
+            "title": "From Base Name"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source",
+            "description": "The version that would be rebuilt."
+          },
+          "source_live": {
+            "type": "boolean",
+            "title": "Source Live"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind",
+            "description": "prompt, lora or full: the version the rebuild makes."
+          },
+          "method_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Method Label"
+          },
+          "skip": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skip",
+            "description": "Why the model would be skipped, if it would."
+          }
+        },
+        "type": "object",
+        "required": [
+          "model",
+          "model_name",
+          "from_base",
+          "from_base_name",
+          "source",
+          "source_live",
+          "kind",
+          "method_label",
+          "skip"
+        ],
+        "title": "RebasePlanModel"
+      },
+      "RebaseSide": {
+        "properties": {
+          "number": {
+            "type": "integer",
+            "title": "Number"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "method_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Method Label",
+            "description": "Training method, or None for a prompt-only version."
+          },
+          "base_model": {
+            "type": "string",
+            "title": "Base Model"
+          },
+          "base_name": {
+            "type": "string",
+            "title": "Base Name"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score",
+            "description": "Main held-out score."
+          },
+          "metric": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Metric"
+          },
+          "latency_p50_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latency P50 Ms"
+          },
+          "latency_p95_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latency P95 Ms"
+          },
+          "cost": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EvalCost"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "live": {
+            "type": "boolean",
+            "title": "Live"
+          }
+        },
+        "type": "object",
+        "required": [
+          "number",
+          "kind",
+          "method_label",
+          "base_model",
+          "base_name",
+          "status",
+          "score",
+          "metric",
+          "latency_p50_ms",
+          "latency_p95_ms",
+          "cost",
+          "live"
+        ],
+        "title": "RebaseSide"
+      },
+      "RebaseStart": {
+        "properties": {
+          "base_model": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Base Model",
+            "description": "Key of an installed base to rebuild on."
+          },
+          "models": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "maxItems": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Models",
+            "description": "API names of the custom models to rebuild; every custom model when left out."
+          }
+        },
+        "type": "object",
+        "required": [
+          "base_model"
+        ],
+        "title": "RebaseStart"
       },
       "RecentJob": {
         "properties": {

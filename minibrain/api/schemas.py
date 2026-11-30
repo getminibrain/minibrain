@@ -732,6 +732,7 @@ class JobDetail(JobInfo):
     host: str | None = None
     live: bool = False
     setup: JobSetup | None = None
+    rebase: int | None = Field(default=None, description="The rebase whose rebuild this job is part of.")
 
 
 class JobEventInfo(BaseModel):

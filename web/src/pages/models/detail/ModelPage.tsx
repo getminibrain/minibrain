@@ -14,6 +14,7 @@ import { modelPageHref } from "~/lib/modelLinks";
 import { modelsHref } from "~/lib/modelsSearch";
 import { useScrollToHash } from "~/lib/scrollToHash";
 import { deleteModel, rowId } from "~/lib/teardown";
+import { BaseRebases } from "../../rebases/RebaseButton";
 import { DeleteModelsDialog } from "../DeleteModelsDialog";
 import { ConfirmAction, type Confirmation, useModelsRefresh } from "../dialogs";
 import type { Entry } from "../entries";
@@ -185,6 +186,7 @@ function Overview({
                         <>
                             <BaseAbout row={row} base={base} />
                             <BaseDetails row={row} base={base} />
+                            <BaseRebases base={row.key} />
                         </>
                     ) : (
                         <>

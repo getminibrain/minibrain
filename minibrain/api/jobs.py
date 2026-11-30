@@ -60,6 +60,7 @@ from minibrain.registry.models import (
 )
 from minibrain.registry.service import NotFoundError
 from minibrain.settings import Settings
+from minibrain.tasks.rebasing import rebase_of_job
 
 router = APIRouter(prefix="/api")
 
@@ -240,6 +241,7 @@ def read_job(job_id: int, session: SessionDep) -> JobDetail:
         **worker_place(session, job),
         "live": serving(job),
         "setup": job_setup(session, job),
+        "rebase": rebase_of_job(session, job),
     }
     found = job_detail(job).model_copy(update=context)
     return found if sees_rows() else found.model_copy(update={"result": None, "outputs": {}})

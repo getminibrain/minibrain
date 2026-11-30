@@ -32,6 +32,7 @@ import { ErrorLine } from "~/components/Section";
 import { useCan } from "~/lib/access";
 import { modelPageHref, playgroundHref, trainHref } from "~/lib/modelLinks";
 import { busyTearingDown, setDeployed } from "~/lib/teardown";
+import { RebaseButton } from "../../rebases/RebaseButton";
 import { ConfirmAction, type Confirmation, useModelsRefresh } from "../dialogs";
 import { ConnectDialog } from "./connect";
 import {
@@ -370,12 +371,15 @@ export function ModelActions({
             {row.kind === "custom" ? (
                 <TrainButton row={row} detail={detail} base={base} />
             ) : (
-                <Button variant="outline" asChild>
-                    <Link href={`/models/new?base=${encodeURIComponent(row.key)}`}>
-                        <IconSquarePlus />
-                        Create custom model
-                    </Link>
-                </Button>
+                <>
+                    <Button variant="outline" asChild>
+                        <Link href={`/models/new?base=${encodeURIComponent(row.key)}`}>
+                            <IconSquarePlus />
+                            Create custom model
+                        </Link>
+                    </Button>
+                    <RebaseButton row={row} base={base} />
+                </>
             )}
             <DeployButton row={row} base={base} versions={versions} />
             {isDeployed(row) && <UndeployButton row={row} />}
