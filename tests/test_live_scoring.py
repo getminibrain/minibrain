@@ -400,3 +400,20 @@ def test_a_mode_the_judge_could_not_name_keeps_its_words_and_is_not_asked_again(
     assert harness.claim([JobKind.JUDGE]) is None
     report = harness.client.get(f"/api/models/{ASSISTANT}/failure-modes").json()
     assert report["modes"][0]["named_by"] == "words"
+
+
+def test_answers_waiting_on_a_judge_the_version_no_longer_has_are_skipped(harness: Harness) -> None:
+    judged_assistant(harness)
+    add_logs(harness, ASSISTANT, [("Where is my refund", "Soon.")])
+    with harness.sessions() as session:
+        model = session.scalar(select(Model).where(Model.slug == ASSISTANT))
+        assert model is not None
+        version = next(item for item in model.versions if item.number == 1)
+        version.graders = [{"name": "text_similarity"}]
+        log = session.scalars(select(RequestLog).where(RequestLog.model_id == model.id)).one()
+        session.add(LiveScore(request_log_id=log.id, model_id=model.id, version=1, at=log.at, state=JUDGING))
+        model.live_cursor = log.id
+        session.commit()
+    assert ticked(harness, ASSISTANT).job is None
+    [live] = live_rows(harness)
+    assert (live.state, live.score) == ("skipped", None)

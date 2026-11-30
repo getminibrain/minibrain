@@ -257,9 +257,13 @@ def queue_judge(session: Session, settings: Settings, model: Model) -> Job | Non
         return None
     version = version_of(model, waiting[0].version)
     judge = live_graders(version).judge if version is not None else None
-    if version is None or judge is None or base_readiness(session, judge.model) != "ready":
+    batch = [live for live in waiting if live.version == waiting[0].version]
+    if version is None or judge is None:
+        for live in batch:
+            finish(live, now())
         return None
-    batch = [live for live in waiting if live.version == version.number]
+    if base_readiness(session, judge.model) != "ready":
+        return None
     items: list[Item] = []
     for live in batch:
         log = session.get(RequestLog, live.request_log_id)
