@@ -15,6 +15,7 @@ covers what to watch in the UI. To send the same figures to your own tools, see
 | How much traffic, how fast, how many errors, across models? | **Monitoring** › **Overview** |
 | What happened to one call? | **Monitoring** › **Requests** |
 | How does one model behave, version by version? | The model's **Monitoring** tab |
+| Are live answers as good as the held-out scores said? | The model's **Monitoring** tab › **Live score** |
 
 **Monitoring** is in the sidebar for every role. The pages update on their own; **Pause** in the header holds them
 still and **Resume** starts them again.
@@ -54,6 +55,8 @@ Open a model and its **Monitoring** tab for that model alone, over 24 hours, 7 d
 | Section | Shows |
 |---|---|
 | **Traffic** | Requests, latency p95 and p99, error rate and cost per 1M tokens, each with its change against the period before, then four charts: requests, p95 latency, errors and cost. A custom model's charts are drawn by version, with a mark where a version was deployed |
+| **Live score** | For a custom model: live answers scored by day against the live version's held-out score ([Live scoring](#live-scoring)) |
+| **Failure modes** | Low-scoring live answers in groups, while live scoring is on ([Failure modes](#failure-modes)) |
 | **Recent requests** | The last 20 calls; **All requests** opens them under **Monitoring** › **Requests** |
 | **Latency** | p50, p95 and p99 over time |
 | **Errors** | The error rate against the model's usual rate, and each failing status with its count, when it was last seen and a link to those calls in the log |
@@ -71,6 +74,7 @@ response ID. The request's last user message and the model's answer are kept onl
 **Keep request inputs and answers** switch is on. It is off by default.
 
 - Turn it on, as a Builder, on the model's **Settings** tab under **Request content**.
+- [Live scoring](#live-scoring) reads them, and needs them on.
 - Read them by clicking a request: **Input, the last user message** and **Answer**. A request that got no answer, or
   that came before the switch was on, has none.
 - Builders and Admins see them. A Viewer sees that they are kept, not what they hold.
@@ -80,6 +84,42 @@ response ID. The request's last user message and the model's answer are kept onl
 - They are stored in the database next to the request log, and minibrain does not encrypt the database.
 
 What they are used for, and the lock in detail: [Request logs](../security/policies.md#request-logs).
+
+## Live scoring
+
+Held-out scores say how a version did before it went live; live scoring says how it does now. It is off by default.
+On the model's **Monitoring** tab, **Live score** has a menu (Builder role) to score 1%, 5%, 10%, 25% or every live
+answer, or none.
+
+- It needs **Keep request inputs and answers**, since nothing else holds the answers: it cannot be turned on without
+  it, and it stops sampling while the switch is off.
+- Answers are picked by their response ID, at most 200 an hour per model, from chat calls that answered. Only calls
+  after it was turned on are picked.
+- The live version's graders that need no expected answer score them: the judge with the model's rubric, JSON valid
+  for a JSON schema, or in the label set for labels. A free-text model needs a judge
+  ([How it's scored](evaluation.md#how-its-scored)).
+- Scoring runs in the background on main, and the judge as its own job on a worker, a batch of at most 50 answers at a
+  time. Nothing is added to the `/v1` path. The judge's job keeps the answers only until it ends.
+- The section shows the live score over the last 7 days, the live version's held-out score on the same metric, the
+  gap between them and the answers waiting, then the live score by day against a line at the held-out score.
+- A live score more than 10 points under held out, over at least 20 answers in 7 days, is a Health problem.
+
+Scores are kept with their request logs and deleted with them. Turning it on or off, and the share, is audited as
+`model.live_scoring`.
+
+### Failure modes
+
+Live answers that scored below 50% in the last 30 days are grouped by how alike their inputs and reasons are: the
+judge's reason, the schema field that broke, or "not one of the labels". Each group needs two answers at least.
+
+- A group is named by the judge when the model has one, from up to five of its answers, otherwise by its most common
+  words, such as "refund · amount · order".
+- **Failure modes** lists each group with its answers, the last 14 days and when it was last seen. Click a name for
+  its newest answers, each with its input, answer, score and reason.
+- **Send to review** puts the group's answers in the review queue as thumbs-down from **Live scoring**, skipping
+  those already there; an accepted answer becomes a training row ([Feedback](feedback.md)). **Save as test example**
+  turns one answer into a test example with the answer it should give.
+- Names and answers come from kept content, so Viewers see the groups' sizes only.
 
 ## Health
 
@@ -107,6 +147,7 @@ problem.
 | "gpu-01 runs other library versions than main: …" | Warning | [Version drift](../install/machine-health.md#version-drift) |
 | "Training Support triage v3 failed" | Warning | Open the run, read its logs and retry; shown for 24 hours unless a later run started |
 | "gpu-01 is offline" | Warning | Check its worker; after a day admins get **Remove** |
+| "Support triage scores 18 points lower live than v4 held out" | Warning | Open its **Failure modes** and send them to review ([Live scoring](#live-scoring)) |
 
 Fixes for the machine problems: [Machine health](../install/machine-health.md#troubleshooting). A model's
 **Overview** has its own **Health**, with the problems of that model only, or "All healthy".

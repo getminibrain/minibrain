@@ -62,6 +62,8 @@ A version can be deployed only when every part of its model's deploy rule holds 
   scored version passes.
 - **Add threshold**: a metric, a comparison and a value, such as Label accuracy at least 85%. There are none by
   default.
+- **General ability at most N points below v0**: off by default. When on, a version passes only once its
+  [general ability](#general-ability) is scored and has not dropped more than N points below its base's.
 
 Changing the rule does not re-score. A version that was live before can always be deployed again, whatever the rule
 says, so a rollback is never blocked ([Deployments](deployments.md#roll-back)). **Deploy vN** stays greyed out on a
@@ -108,10 +110,34 @@ Latency is measured on the test set, one request at a time. GPU time per 1M toke
 in batches, on the machine that scored them; an admin sets each pool's price per hour under Settings › General ›
 Compute prices to turn it into a cost.
 
+## General ability
+
+Training on one task can cost general skills an app still relies on: following instructions, reasoning, formats.
+So every version is also scored on a small fixed set that ships with the release and runs offline:
+
+| Set | From | Rows | Right when |
+|---|---|---|---|
+| Instruction following | IFEval (Apache-2.0) | 200 | Every instruction in the prompt is followed, checked the IFEval way |
+| Maths word problems | GSM8K test split (MIT) | 200 | The final number matches |
+| General knowledge | MMLU test split (MIT) | 200 | The letter of the right option, answered held to A to D |
+
+General ability is the mean of the three. The version answers without the model's instructions, with its adapter or
+weights loaded, so the score shows what training did to the model itself. The base is scored once, on v0 or another
+prompt-only version on it, and shared with every model on the same base; each trained version is scored as its own
+`general` job after its task scores. Both run on any worker that scores, and never change what is live.
+
+- A version's page shows **General ability** beside the main score in its summary, with the change against its base,
+  and a **General ability** section with each set, the base's score and the job.
+- A drop of more than 2 points against the base, or more than the deploy rule allows when it includes general
+  ability, shows **Dropped over N pts** on the version, in **Compare** and on the model card.
+- A version made before this feature, or whose run failed, has **Score general ability** (Builder role).
+- The set is chosen by `scripts/build_general_suite.py` and listed, with its licences, in `THIRD_PARTY_NOTICES.md`.
+  A new release that changes it marks earlier scores as scored on an earlier set.
+
 ## Compare two versions
 
 On the model's **Versions** tab, tick two versions and click **Compare vA and vB**, or use **Compare with…** in a
-version's menu. The page shows both versions' scores on the held-out rows, their data, settings and recipe, the
+version's menu. The page shows both versions' scores on the held-out rows, their general ability against each one's base, their data, settings and recipe, the
 held-out answers that differ, and the rows added, removed or relabelled between their data. **Try name@N** opens the
 Playground on a version, and **Deploy vN** deploys it.
 
@@ -121,3 +147,5 @@ Test examples are inputs with the answer they should get. Add one under **What i
 (a message and the expected answer), or with **Save as test example** on an answer in the Playground. Each joins the
 held-out rows of the next version's data, so the next version is scored on it and never trains on it. The dataset's
 **Used by** list shows how many each model adds.
+
+Low-scoring live answers can become test examples too: see [Failure modes](monitoring.md#failure-modes).
