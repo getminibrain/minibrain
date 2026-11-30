@@ -11,7 +11,13 @@ import httpx
 
 from minibrain.base_models import BaseModelSpec
 from minibrain.ml.completion import Completion, Piece, ToolCall
-from minibrain.serve.backend import CompletionRequest, EngineUnavailableError, Event, OutputFormatError
+from minibrain.serve.backend import (
+    CompletionRequest,
+    EngineUnavailableError,
+    Event,
+    OutputFormatError,
+    full_weights_refused,
+)
 from minibrain.serve.dialects import EFFORT, EFFORTS
 from minibrain.serve.sampling import UnsupportedParameterError
 from minibrain.supervise import Supervisor
@@ -182,6 +188,8 @@ class OpenAIServerBackend:
                 raise UnsupportedParameterError(name, f"the {self.engine} engine refused {name} ({message})")
 
     def prepared(self, request: CompletionRequest) -> tuple[str, dict[str, Any]]:
+        if request.adapter is not None and request.adapter.full:
+            raise full_weights_refused(self.engine, request.adapter)
         url = self.load(request.base)
         body = self.body(request)
         if request.adapter is not None:

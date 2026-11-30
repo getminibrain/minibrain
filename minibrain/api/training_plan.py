@@ -1,3 +1,4 @@
+from dataclasses import dataclass
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query
@@ -9,7 +10,10 @@ from minibrain.api.deps import LocalNodeDep, SessionDep, SettingsDep
 from minibrain.api.schemas import (
     ClosedPoolInfo,
     MachinePlanInfo,
+    MethodFacts,
+    PreferencePairs,
     QueuedJobInfo,
+    StartOption,
     TrainFitInfo,
     TrainingDefaults,
     TrainingOptionInfo,
@@ -19,6 +23,8 @@ from minibrain.api.schemas import (
     TrainingSettings,
 )
 from minibrain.data.dataset_versions import chosen_dataset_version, require_splits
+from minibrain.data.preferences import pairs_refusal, preference_pairs, reviewed_feedback
+from minibrain.ml.methods import DPO, GRPO, GRPO_GENERATIONS, LEARNING_RATES, MIN_PAIRS, label_of
 from minibrain.ml.planner import (
     REFERENCE_SEQ,
     Base,
@@ -46,11 +52,13 @@ from minibrain.registry.models import (
     JobKind,
     JobStatus,
     Model,
+    Version,
 )
 from minibrain.registry.pool_settings import ANY, TRAINING, all_descriptions, all_workloads, refusal, require
 from minibrain.registry.service import ConflictError, get_model
 from minibrain.settings import Settings as InstallSettings
 from minibrain.tasks.rebase import serve_only
+from minibrain.tasks.training_methods import MethodInputs, method_inputs
 
 router = APIRouter(prefix="/api")
 PlanLevel = Literal["fits", "insufficient", "unknown"]
@@ -58,15 +66,18 @@ QUEUE_SHOWN = 10
 HELD_OUT_SPLIT = "eval"
 
 
-def planner_settings(body: TrainingSettings) -> Settings:
-    defaults = Settings()
+def planner_settings(body: TrainingSettings, inputs: MethodInputs | None = None) -> Settings:
+    defaults = Settings.defaults_for(body.method)
     return Settings(
+        method=body.method,
+        generations=body.generations or GRPO_GENERATIONS,
+        judge_params=inputs.judge_params if inputs is not None else 0.0,
         strategy=body.strategy,
         checkpointing=body.checkpointing,
         micro_batch=body.micro_batch,
         seq_len=body.seq_len,
         rank=body.rank or defaults.rank,
-        learning_rate=body.learning_rate or defaults.learning_rate,
+        learning_rate=body.learning_rate or LEARNING_RATES[body.method],
         warmup=defaults.warmup if body.warmup is None else body.warmup,
         scheduler=body.scheduler or defaults.scheduler,
         dropout=defaults.dropout if body.dropout is None else body.dropout,
@@ -94,6 +105,22 @@ def require_trainable(session: Session, settings: InstallSettings, model: Model)
         raise ConflictError(str(error)) from error
 
 
+@dataclass(frozen=True)
+class TrainingPlan:
+    plan: Plan
+    longest: int
+    inputs: MethodInputs
+
+
+def training_rows(
+    session: Session, settings: InstallSettings, dataset_version: DatasetVersion, chosen: Settings, inputs: MethodInputs
+) -> tuple[int, int]:
+    if inputs.method == DPO:
+        return inputs.pair_rows
+    location = dataset_version_location(session, store_for(settings), dataset_version)
+    return longest_example(location, chosen.max_rows)
+
+
 def training_plan(
     session: Session,
     settings: InstallSettings,
@@ -101,18 +128,19 @@ def training_plan(
     model: Model,
     dataset_version: DatasetVersion,
     body: TrainingSettings,
-) -> tuple[Plan, int]:
+) -> TrainingPlan:
     require_splits(dataset_version)
     require_trainable(session, settings, model)
-    chosen = planner_settings(body)
-    location = dataset_version_location(session, store_for(settings), dataset_version)
-    rows, longest = longest_example(location, chosen.max_rows)
+    max_rows = body.max_rows or Settings().max_rows
+    inputs = method_inputs(session, settings, model, body.method, body.start_version, max_rows)
+    chosen = planner_settings(body, inputs)
+    rows, longest = training_rows(session, settings, dataset_version, chosen, inputs)
     if body.pool is not None:
         require(session, body.pool, TRAINING)
     machines = trainer_machines(training_pools(session, pools(session, node)))
     try:
         found = plan(model_base(session, settings, model), machines, chosen, longest, rows, body.machine, body.pool)
-        return found, longest
+        return TrainingPlan(found, longest, inputs)
     except PlanError as error:
         raise ConflictError(str(error)) from error
 
@@ -247,6 +275,30 @@ def held_out_rows(dataset_version: DatasetVersion) -> int:
     return int((dataset_version.counts or {}).get(HELD_OUT_SPLIT, 0))
 
 
+def start_option(version: Version) -> StartOption:
+    return StartOption(number=version.number, method=version.method or "sft", label=label_of(version.method))
+
+
+def method_facts(inputs: MethodInputs, generations: int) -> MethodFacts | None:
+    if inputs.method not in (DPO, GRPO):
+        return None
+    starts = [start_option(version) for version in inputs.starts]
+    start = inputs.start.number if inputs.start is not None else None
+    if inputs.method == DPO:
+        return MethodFacts(
+            pairs=len(inputs.pairs), min_pairs=MIN_PAIRS, starts=starts, start_version=start, refusal=inputs.refusal
+        )
+    return MethodFacts(
+        rewards=inputs.rewards,
+        generations=generations,
+        completion_tokens=inputs.completion_tokens,
+        judge=inputs.judge,
+        starts=starts,
+        start_version=start,
+        refusal=inputs.refusal,
+    )
+
+
 def plan_info(
     found: Plan,
     default: Plan,
@@ -255,6 +307,7 @@ def plan_info(
     queue: TrainingQueueInfo,
     closed: list[ClosedPoolInfo],
     described: dict[str, str],
+    inputs: MethodInputs,
 ) -> TrainingPlanInfo:
     machines = [machine_info(item, found.machine, held_out, described) for item in found.machines]
     return TrainingPlanInfo(
@@ -280,6 +333,8 @@ def plan_info(
         machines=[item for item in machines if item is not None],
         closed_pools=closed,
         queue=queue,
+        method=inputs.method,
+        method_facts=method_facts(inputs, found.settings.generations),
     )
 
 
@@ -293,14 +348,44 @@ def get_training_plan(
 ) -> TrainingPlanInfo:
     model = get_model(session, name)
     dataset_version = chosen_dataset_version(session, model, query.dataset_version_id)
-    found, longest = training_plan(session, settings, node, model, dataset_version, query)
+    planned = training_plan(session, settings, node, model, dataset_version, query)
+    found = planned.plan
     default = found
     if found.settings.overrides():
-        plain = TrainingSettings(machine=query.machine, pool=query.pool)
-        default, _ = training_plan(session, settings, node, model, dataset_version, plain)
+        plain = TrainingSettings(
+            method=query.method,
+            start_version=query.start_version,
+            generations=query.generations,
+            machine=query.machine,
+            pool=query.pool,
+        )
+        default = training_plan(session, settings, node, model, dataset_version, plain).plan
     held_out = held_out_rows(dataset_version)
     closed = closed_pools(session, node)
-    return plan_info(found, default, longest, held_out, queue_info(session), closed, all_descriptions(session))
+    queue = queue_info(session)
+    return plan_info(
+        found, default, planned.longest, held_out, queue, closed, all_descriptions(session), planned.inputs
+    )
+
+
+@router.get(
+    "/models/{name}/feedback/pairs",
+    dependencies=[Depends(viewer)],
+    summary="Count the preference pairs a DPO run trains on",
+    description=(
+        "A pair is accepted feedback whose right answer differs from the model's answer: the right answer is "
+        "preferred over the model's. Test examples are left out, since they stay unseen for scoring."
+    ),
+)
+def preference_pair_count(name: str, session: SessionDep) -> PreferencePairs:
+    model = get_model(session, name)
+    found = len(preference_pairs(session, model))
+    return PreferencePairs(
+        pairs=found,
+        min_pairs=MIN_PAIRS,
+        feedback=len(reviewed_feedback(session, model)),
+        refusal=pairs_refusal(model, found),
+    )
 
 
 def train_fit(entry: CatalogModel, variant: CatalogVariant, machines: list[Machine]) -> TrainFitInfo:

@@ -217,7 +217,7 @@ def neutral(text: str, action: StatusAction | None) -> ModelStatus:
 
 
 def trained(model: Model) -> bool:
-    return any(v.kind == VersionKind.LORA and v.status == VersionStatus.READY for v in model.versions)
+    return any(v.trained and v.status == VersionStatus.READY for v in model.versions)
 
 
 def settled(session: Session, model: Model, found: Deployment) -> ModelStatus:

@@ -52,6 +52,7 @@ from minibrain.data.shared import table_of
 from minibrain.data.sources import SourceError, describe
 from minibrain.data.templates import cleanup_of, plain_columns, skips_empty
 from minibrain.jobs.removal import kept_by
+from minibrain.ml.methods import label_of
 from minibrain.models.deployments import is_deployed
 from minibrain.models.safety import model_safety
 from minibrain.policy import bodies_choice
@@ -379,6 +380,8 @@ def version_info(model: Model, version: Version, prices: DevicePrices | None = N
         base_model=version.base_model,
         base_refusal=refusal_of(model, version),
         note=version.note,
+        method=version.method if version.trained else None,
+        method_label=label_of(version.method) if version.trained else None,
     )
 
 

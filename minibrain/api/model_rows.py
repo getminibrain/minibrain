@@ -52,7 +52,6 @@ from minibrain.registry.models import (
     TeardownStatus,
     TeardownStep,
     Version,
-    VersionKind,
     VersionStatus,
     now,
 )
@@ -280,6 +279,7 @@ def version_rows(
                 latency_p95_ms=latency.get("p95_ms"),
                 cost=cost_info(version.metrics, prices or DevicePrices()),
                 dataset_version=version.dataset_version.number if version.dataset_version else None,
+                method=version.method if version.trained else None,
             )
         )
     return rows
@@ -301,7 +301,7 @@ def dataset_ref(model: Model) -> ModelDatasetRef | None:
 
 
 def custom_availability(model: Model, store: ArtifactStore) -> Availability:
-    trained = [v for v in model.versions if v.kind == VersionKind.LORA and v.adapter_artifact_id is not None]
+    trained = [v for v in model.versions if v.trained and v.adapter_artifact_id is not None]
     if not trained:
         return Availability(state="none")
     present = all(store.has(v.adapter_artifact_id or "") for v in trained if v.status == VersionStatus.READY)

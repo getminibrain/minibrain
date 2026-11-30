@@ -1,4 +1,4 @@
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
@@ -59,6 +59,14 @@ QWEN3_0_6B = BaseModelSpec(
 )
 
 BASE_MODELS = {spec.key: spec for spec in (QWEN3_0_6B,)}
+
+
+def trained_spec(base: BaseModelSpec, weights: Path, key: str | None = None) -> BaseModelSpec:
+    return replace(
+        base, key=key or base.key, path=str(weights), weights_file=None, content_hash=None, format="safetensors"
+    )
+
+
 DEFAULT_BASE_MODEL = QWEN3_0_6B.key
 
 

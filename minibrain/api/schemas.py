@@ -8,6 +8,8 @@ from minibrain.data.checks import CHARS_PER_TOKEN, LONG_TOKENS
 from minibrain.ml.planner import MAX_RANK
 from minibrain.models.rules import LicenceUse
 
+TrainingMethod = Literal["sft", "full", "dpo", "grpo"]
+
 PresetKey = Literal["general", "classify", "custom"]
 JudgeSource = Literal["model", "install", "base"]
 NOTE_LENGTH = 200
@@ -939,6 +941,10 @@ class VersionInfo(BaseModel):
         default=None, description="Why the version can't be deployed: it was made on a base the model has left."
     )
     note: str | None = Field(default=None, description="One line on why this version exists.")
+    method: str | None = Field(
+        default=None, description="How a trained version learned; null for a prompt-only version."
+    )
+    method_label: str | None = Field(default=None, description="The method in words, as the UI shows it.")
 
 
 TeardownKindName = Literal["delete", "undeploy"]
@@ -1140,7 +1146,23 @@ class ExampleInfo(BaseModel):
 
 
 class TrainingSettings(BaseModel):
-    strategy: Literal["lora", "qlora"] | None = None
+    method: TrainingMethod = Field(
+        default="sft",
+        description=(
+            "How the version learns: sft trains a LoRA adapter on the examples, full updates every weight, dpo "
+            "learns from preference pairs out of accepted feedback, grpo samples answers and rewards them with the "
+            "model's graders."
+        ),
+    )
+    start_version: int | None = Field(
+        default=None,
+        ge=1,
+        description="DPO and GRPO only: a trained adapter version to continue from instead of the base.",
+    )
+    generations: int | None = Field(
+        default=None, ge=2, le=16, description="GRPO only: answers sampled per prompt (2, 4, 8 or 16)."
+    )
+    strategy: Literal["lora", "qlora", "full"] | None = None
     checkpointing: bool | None = None
     micro_batch: int | None = Field(default=None, ge=1, le=64)
     seq_len: int | None = Field(default=None, ge=32, le=1_048_576)
@@ -1286,6 +1308,35 @@ class TrainingPlanInfo(BaseModel):
         default=[], description="Pools with training machines that are not used for training, and why."
     )
     queue: TrainingQueueInfo
+    method: str = "sft"
+    method_facts: "MethodFacts | None" = Field(
+        default=None, description="What the method trains on and what it costs, beyond the memory plan."
+    )
+
+
+class StartOption(BaseModel):
+    number: int
+    method: str
+    label: str
+
+
+class MethodFacts(BaseModel):
+    pairs: int | None = Field(default=None, description="DPO: preference pairs from accepted feedback.")
+    min_pairs: int | None = Field(default=None, description="DPO: the fewest pairs a run takes.")
+    rewards: list[str] = Field(default=[], description="GRPO: the graders that score each sampled answer.")
+    generations: int | None = Field(default=None, description="GRPO: answers sampled per prompt.")
+    completion_tokens: int | None = Field(default=None, description="GRPO: the longest sampled answer, in tokens.")
+    judge: str | None = Field(default=None, description="GRPO: the judge model loaded beside the model, if any.")
+    starts: list[StartOption] = Field(default=[], description="DPO and GRPO: trained versions a run can continue.")
+    start_version: int | None = None
+    refusal: str | None = Field(default=None, description="Why this method cannot run on this model now.")
+
+
+class PreferencePairs(BaseModel):
+    pairs: int
+    min_pairs: int
+    feedback: int = Field(description="Accepted feedback rows on training inputs.")
+    refusal: str | None
 
 
 class VersionTest(BaseModel):
@@ -1694,6 +1745,7 @@ class VersionRow(BaseModel):
     base_model: str = ""
     base_refusal: str | None = None
     dataset_version: int | None = Field(default=None, description="The dataset version this version trained on.")
+    method: str | None = Field(default=None, description="How a trained version learned: sft, full, dpo or grpo.")
 
 
 class ModelDatasetRef(BaseModel):

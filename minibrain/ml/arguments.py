@@ -1,0 +1,70 @@
+from pathlib import Path
+from typing import Any
+
+import torch
+from peft import LoraConfig
+
+from minibrain.ml.devices import half_dtype, kind_of
+from minibrain.ml.planner import DEFAULT_SEED, EVAL_SHARE, scheduler_type, train_steps, warmup_steps
+from minibrain.ml.strategies import lora_settings, trainer_settings
+
+CHECKPOINT_STEPS = 50
+
+
+def micro_batches(recipe: dict[str, Any], device: str) -> tuple[int, int]:
+    batch, accumulate = int(recipe["micro_batch"]), int(recipe["grad_accum"])
+    return (1, batch * accumulate) if kind_of(device) == "mps" else (batch, accumulate)
+
+
+def eval_steps(recipe: dict[str, Any], evaluate: bool) -> float | int | None:
+    if not evaluate:
+        return None
+    every = recipe.get("eval_every")
+    return int(every) if every else EVAL_SHARE
+
+
+def shared_arguments(
+    checkpoints: Path, recipe: dict[str, Any], device: str, rows: int, evaluate: bool = False
+) -> dict[str, Any]:
+    batch, accumulate = micro_batches(recipe, device)
+    settings = trainer_settings(recipe)
+    steps = train_steps(rows, settings.epochs, settings.micro_batch, settings.grad_accum)
+    warmup = warmup_steps(settings.warmup, steps)
+    return {
+        "output_dir": str(checkpoints),
+        "num_train_epochs": settings.epochs,
+        "per_device_train_batch_size": batch,
+        "gradient_accumulation_steps": accumulate,
+        "learning_rate": settings.learning_rate,
+        "gradient_checkpointing": settings.checkpointing,
+        "gradient_checkpointing_kwargs": {"use_reentrant": False} if settings.checkpointing else None,
+        "optim": settings.optimizer,
+        "lr_scheduler_type": scheduler_type(settings.scheduler, warmup),
+        "warmup_steps": warmup,
+        "weight_decay": settings.weight_decay,
+        "logging_steps": 1,
+        "eval_strategy": "steps" if evaluate else "no",
+        "eval_steps": eval_steps(recipe, evaluate),
+        "per_device_eval_batch_size": batch,
+        "save_strategy": "steps",
+        "save_steps": CHECKPOINT_STEPS,
+        "save_total_limit": 1,
+        "report_to": "none",
+        "disable_tqdm": True,
+        "dataloader_pin_memory": False,
+        "use_cpu": device == "cpu",
+        "bf16": half_dtype(device) == torch.bfloat16,
+        "fp16": half_dtype(device) == torch.float16,
+        "seed": int(recipe.get("seed", DEFAULT_SEED)),
+    }
+
+
+def lora_config(recipe: dict[str, Any]) -> LoraConfig:
+    settings = lora_settings(recipe)
+    return LoraConfig(
+        r=settings.rank,
+        lora_alpha=settings.alpha,
+        lora_dropout=settings.dropout,
+        target_modules="all-linear",
+        task_type="CAUSAL_LM",
+    )

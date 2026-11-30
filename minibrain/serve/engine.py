@@ -62,6 +62,7 @@ class AdapterBody(BaseModel):
     name: str
     artifact: dict[str, Any]
     base_hash: str | None = None
+    full: bool = False
 
 
 class GenerateBody(BaseModel):
@@ -506,7 +507,7 @@ def create_engine_app(
             mismatch = base_changed(body.adapter.name, base, body.adapter.base_hash, spec.content_hash)
             if mismatch is not None:
                 raise HTTPException(status_code=409, detail=mismatch)
-        adapter = AdapterRef(body.adapter.name, body.adapter.artifact) if body.adapter else None
+        adapter = AdapterRef(body.adapter.name, body.adapter.artifact, full=body.adapter.full) if body.adapter else None
         try:
             if body.stream:
                 events = flown(body, serving, adapter)

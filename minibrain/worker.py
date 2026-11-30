@@ -25,6 +25,7 @@ from minibrain.jobs.device_time import device_time
 from minibrain.jobs.output import OutputParser, structured
 from minibrain.jobs.retention import JOB_FOLDER
 from minibrain.ml.context import FINAL_EXIT
+from minibrain.ml.methods import FULL, method_of
 from minibrain.models.copies import BUCKET, bucket_client, ensure, matches, opener_for, prune
 from minibrain.models.gpus import Grant
 from minibrain.models.hardware import LOCAL_POOL
@@ -49,6 +50,7 @@ TRANSFER_KINDS = (JobKind.DOWNLOAD, JobKind.IMPORT, JobKind.REPAIR)
 LEASE_HEADER = "X-Job-Lease"
 WEIGHTS = "weights"
 EXPORTED = "export"
+TRAINED_OUTPUT = {FULL: "trained_weights"}
 PRUNE_SECONDS = 600.0
 REMOTE_KINDS = [JobKind.TRAIN, JobKind.EVAL, JobKind.JUDGE, JobKind.EXPORT]
 LOCAL_KINDS = list(MODULES)
@@ -524,6 +526,7 @@ class Worker:
                 "adapter_out": str(attempt_dir / "out"),
                 "checkpoints": str(workdir / "checkpoints"),
             }
+            spec |= self.method_spec(params)
         if claim["kind"] == JobKind.EVAL:
             spec |= {
                 "version_kind": params["version_kind"],
@@ -537,12 +540,22 @@ class Worker:
             spec["instructions"] = params.get("instructions") or ""
         if claim["kind"] == JobKind.EXPORT:
             spec |= {"adapter": self.material(params["adapter"]), "out": str(attempt_dir / "out")}
+            spec["version_kind"] = params.get("version_kind")
         return spec
+
+    def method_spec(self, params: dict[str, Any]) -> dict[str, Any]:
+        found = {key: params[key] for key in ("pairs", "graders") if key in params}
+        if params.get("judge_spec"):
+            found["judge_spec"] = self.base_copy(params["judge_spec"])
+        if params.get("start_adapter"):
+            found["start_adapter"] = self.material(params["start_adapter"])
+        return found
 
     def outputs(self, claim: dict[str, Any], attempt_dir: Path) -> dict[str, str]:
         if claim["kind"] == JobKind.TRAIN:
+            kind = TRAINED_OUTPUT.get(method_of(claim["params"].get("recipe")), "adapter")
             adapter = self.store.put_dir(attempt_dir / "out")
-            return {"adapter": self.hand_over(adapter, "adapter", Packing.TAR, "adapter")}
+            return {"adapter": self.hand_over(adapter, kind, Packing.TAR, kind)}
         if claim["kind"] == JobKind.EXPORT:
             return {EXPORTED: self.export(attempt_dir / "out", str(claim["params"]["name"]))}
         return {}

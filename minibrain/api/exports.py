@@ -58,12 +58,13 @@ def export_info(session: Session, store: ArtifactStore, export: VersionExport) -
 
 def exportable(session: Session, settings: Settings, model: Model, version: Version) -> str:
     target = f"{model.slug}@{version.number}"
-    if version.kind != VersionKind.LORA:
+    if not version.trained:
         raise ConflictError(f"{target} is prompt-only; it has no weights of its own to merge")
     if version.status != VersionStatus.READY:
         raise ConflictError(f"{target} is {version.status}; export it once it is ready")
     if version.adapter_artifact_id is None:
-        raise ConflictError(f"{target} has no adapter to merge")
+        missing = "weights to pack" if version.kind == VersionKind.FULL else "adapter to merge"
+        raise ConflictError(f"{target} has no {missing}")
     if base_readiness(session, version.base_model) != "ready":
         raise ConflictError(f"{version.base_model} is not on this install; the adapter has nothing to merge onto")
     require_usable(session, settings, version.base_model)

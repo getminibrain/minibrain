@@ -293,7 +293,7 @@ def checked_base(config: GatewayConfig, route: Route) -> tuple[BaseModelSpec, Ad
     mismatch = base_changed(f"{route.slug}@{route.version}", route.base_model, trained, base.content_hash)
     if mismatch is not None:
         raise HTTPException(status_code=409, detail=mismatch)
-    return base, AdapterRef(route.adapter["name"], route.adapter["artifact"], trained)
+    return base, AdapterRef(route.adapter["name"], route.adapter["artifact"], trained, bool(route.adapter.get("full")))
 
 
 @dataclass(frozen=True)

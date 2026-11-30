@@ -3,6 +3,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from typing import Any
 
+from minibrain.base_models import BaseModelSpec, trained_spec
 from minibrain.data.splits import read_split
 from minibrain.ml.completion import Completion
 from minibrain.ml.context import JobSpec, emit, run_child, write_result
@@ -102,11 +103,18 @@ class Evaluation:
         return Pass(completions, batch_size, seconds)
 
 
+def scored_spec(spec: JobSpec) -> BaseModelSpec:
+    weights = spec.optional_path("adapter")
+    if spec.raw["version_kind"] != VersionKind.FULL or weights is None:
+        return spec.base
+    return trained_spec(spec.base, weights)
+
+
 def main(spec: JobSpec) -> None:
     dataset_version = spec.path("dataset_version")
     golden = read_split(dataset_version, "golden")
     held_out = read_split(dataset_version, "eval")
-    runtime = Runtime(spec.base)
+    runtime = Runtime(scored_spec(spec))
     evaluation = Evaluation(spec, runtime, len(golden) + len(held_out))
     evaluation.generate(evaluation.prompts(golden[:1]))
     golden_pass = evaluation.run(golden, batch_size=1)

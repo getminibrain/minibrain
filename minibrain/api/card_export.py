@@ -17,7 +17,7 @@ from minibrain.api.card_schemas import (
 )
 from minibrain.api.numbers import percent_number, percent_text, points_text
 
-KINDS = {"lora": "Trained (LoRA)", "prompt": "Prompt-only"}
+KINDS = {"lora": "Trained (LoRA)", "full": "Trained (full weights)", "prompt": "Prompt-only"}
 USE_GROUPS = {
     "commercial": "Commercial use allowed",
     "restricted": "Commercial use with conditions",
@@ -300,7 +300,7 @@ def training_section(card: ModelCard) -> list[str]:
     recipe = training.recipe
     origin = origin_text(training.duplicated_from)
     started = f"v{training.started_from}" if training.started_from is not None else None
-    if training.method != "lora" or recipe is None:
+    if training.method == "prompt" or recipe is None:
         text = (
             "Prompt-only: no weights were trained. The base model answers with the task prompt, the label list and "
             f"{training.few_shot_examples or 0} few-shot examples from the training split."
@@ -310,7 +310,11 @@ def training_section(card: ModelCard) -> list[str]:
     rows: Facts = [
         *([("Duplicated from", origin)] if origin else []),
         *([("Started from", started)] if started else []),
-        ("Method", "LoRA adapter"),
+        ("Method", training.method_label),
+        ("Weights", "Full weights" if training.weights == "full" else "LoRA adapter"),
+        ("Continued from", f"v{training.continued_from}" if training.continued_from is not None else None),
+        ("Preference pairs", training.preference_pairs),
+        ("Rewards", ", ".join(training.rewards) if training.rewards else None),
         ("Strategy", recipe.strategy),
         ("Rows trained on", training.examples),
         ("Row limit", recipe.max_rows),

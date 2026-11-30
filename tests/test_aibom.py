@@ -68,7 +68,8 @@ def test_trained_version_is_a_valid_cyclonedx_ml_bom(harness: Harness) -> None:
     model = bom["metadata"]["component"]
     assert (model["type"], model["name"], model["version"]) == ("machine-learning-model", SLUG, "1")
     facts = props(model)
-    assert facts["minibrain:training:method"] == "lora"
+    assert facts["minibrain:training:method"] == "sft"
+    assert facts["minibrain:training:weights"] == "adapter"
     assert facts["minibrain:recipe:epochs"] == "2"
     assert facts["minibrain:recipe:learning_rate"] == "0.0002"
     assert facts["minibrain:recipe:warmup"] == "0.05"
@@ -82,7 +83,7 @@ def test_trained_version_is_a_valid_cyclonedx_ml_bom(harness: Harness) -> None:
     dataset_version = by_type(bom, "data")[0]
     assert parameters["datasets"] == [{"ref": dataset_version["bom-ref"]}]
     assert parameters["approach"] == {"type": "supervised"}
-    assert parameters["modelArchitecture"] == "LoRA adapter on Qwen/Qwen3-0.6B"
+    assert parameters["modelArchitecture"] == "LoRA adapter on Qwen/Qwen3-0.6B (Supervised fine-tuning (SFT))"
     assert sorted(entry["value"] for entry in model["modelCard"]["properties"]) == sorted(LABELS)
     measured = model["modelCard"]["quantitativeAnalysis"]["performanceMetrics"]
     metrics = {(m["type"], m["slice"]): m["value"] for m in measured}

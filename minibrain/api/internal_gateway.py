@@ -222,7 +222,7 @@ def pool_bases(session: Session, pool: str) -> set[str]:
 
 def served_in(session: Session, pool: str, artifact_id: str) -> bool:
     found = session.get(Artifact, artifact_id)
-    if found is None or found.kind != ArtifactKind.ADAPTER:
+    if found is None or found.kind not in (ArtifactKind.ADAPTER, ArtifactKind.TRAINED_WEIGHTS):
         return False
     query = select(Version.id).where(Version.adapter_artifact_id == artifact_id)
     return session.scalar(query.where(Version.base_model.in_(pool_bases(session, pool))).limit(1)) is not None

@@ -8,9 +8,17 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from minibrain.base_models import BaseModelSpec
+from minibrain.base_models import BaseModelSpec, trained_spec
 from minibrain.ml.completion import Completion
-from minibrain.serve.backend import MAX_ADAPTERS, CompletionRequest, Event, parsed, streamed
+from minibrain.serve.backend import (
+    MAX_ADAPTERS,
+    MAX_FULL_MODELS,
+    AdapterRef,
+    CompletionRequest,
+    Event,
+    parsed,
+    streamed,
+)
 from minibrain.serve.sampling import GREEDY_SAMPLING, Sampling, StopCutter
 from minibrain.serve.structured import TokenTrie
 from minibrain.serve.weights import local_dir
@@ -292,7 +300,29 @@ class MlxBackend:
     def __init__(self, materialize: Callable[[dict[str, Any]], Path]) -> None:
         self.materialize = materialize
         self.runtimes: dict[str, MlxRuntime] = {}
+        self.full: OrderedDict[str, MlxRuntime] = OrderedDict()
         self.lock = threading.Lock()
+
+    def full_runtime(self, base: BaseModelSpec, adapter: AdapterRef) -> MlxRuntime:
+        if adapter.name not in self.full:
+            while len(self.full) >= MAX_FULL_MODELS:
+                self.full.popitem(last=False)
+            weights = self.materialize(adapter.artifact)
+            self.full[adapter.name] = MlxRuntime(trained_spec(base, weights, adapter.name))
+        self.full.move_to_end(adapter.name)
+        return self.full[adapter.name]
+
+    def ready(self, request: CompletionRequest) -> MlxRuntime:
+        adapter = request.adapter
+        if adapter is not None and adapter.full:
+            runtime = self.full_runtime(request.base, adapter)
+            runtime.activate(None)
+            return runtime
+        runtime = self.runtime(request.base)
+        if adapter is not None:
+            runtime.ensure_adapter(adapter.name, self.materialize(adapter.artifact))
+        runtime.activate(adapter.name if adapter else None)
+        return runtime
 
     def load(self, spec: BaseModelSpec) -> None:
         self.runtime(spec)
@@ -304,31 +334,26 @@ class MlxBackend:
 
     def unload_adapter(self, name: str) -> None:
         with self.lock:
+            self.full.pop(name, None)
             for runtime in self.runtimes.values():
                 runtime.drop_adapter(name)
 
     def complete(self, request: CompletionRequest) -> Completion:
         with self.lock:
-            runtime = self.runtime(request.base)
-            if request.adapter is not None:
-                runtime.ensure_adapter(request.adapter.name, self.materialize(request.adapter.artifact))
-            runtime.activate(request.adapter.name if request.adapter else None)
+            runtime = self.ready(request)
             prompt = runtime.render(request)
             raw = runtime.generate(prompt, request.max_tokens, request.decoding_choices(), request.sampling)
             return parsed(request, raw)
 
     def stream(self, request: CompletionRequest) -> Iterator[Event]:
         with self.lock:
-            runtime = self.runtime(request.base)
-            if request.adapter is not None:
-                runtime.ensure_adapter(request.adapter.name, self.materialize(request.adapter.artifact))
-            runtime.activate(request.adapter.name if request.adapter else None)
+            runtime = self.ready(request)
             prompt = runtime.render(request)
             raw = runtime.stream(prompt, request.max_tokens, request.decoding_choices(), request.sampling)
             yield from streamed(request, raw)
 
     def status(self) -> list[dict[str, Any]]:
         return [
-            {"base_model": key, "device": "mlx", "adapters": sorted(runtime.adapters)}
+            {"base_model": key, "device": "mlx", "adapters": sorted([*runtime.adapters, *self.full])}
             for key, runtime in self.runtimes.items()
         ]

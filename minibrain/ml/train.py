@@ -4,34 +4,40 @@ import sys
 import threading
 import time
 from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, NoReturn, Protocol
 
-import torch
 from datasets import Dataset
-from peft import LoraConfig
-from transformers import PrinterCallback, TrainerCallback, TrainerControl, TrainerState, TrainingArguments
+from peft import PeftModel
+from transformers import (
+    PreTrainedModel,
+    PreTrainedTokenizerBase,
+    PrinterCallback,
+    TrainerCallback,
+    TrainerControl,
+    TrainerState,
+    TrainingArguments,
+)
 from trl.trainer.sft_config import SFTConfig
 from trl.trainer.sft_trainer import SFTTrainer
 
+from minibrain.data.preferences import Pair
 from minibrain.data.splits import read_split
+from minibrain.ml.arguments import lora_config, shared_arguments
 from minibrain.ml.context import JobSpec, emit, run_child, write_result
-from minibrain.ml.devices import cap_to_grant, forced_training_device, half_dtype, kind_of, training_device
-from minibrain.ml.examples import encode_all
-from minibrain.ml.planner import DEFAULT_SEED, EVAL_ROWS, EVAL_SHARE, scheduler_type, train_steps, warmup_steps
+from minibrain.ml.devices import cap_to_grant, forced_training_device, kind_of, training_device
+from minibrain.ml.examples import Encoded, encode_all
+from minibrain.ml.methods import DPO, FULL, GRPO, SFT, label_of, method_of
+from minibrain.ml.planner import EVAL_ROWS
+from minibrain.ml.preference import dpo_config, dpo_trainer, encoded_pairs, pair_rows, stored_pairs, without_reference
+from minibrain.ml.rewards import grpo_config, grpo_trainer, judge_verdicts, prompt_rows, rewards_of
 from minibrain.ml.runtime import load_tokenizer
-from minibrain.ml.strategies import (
-    fitted_recipe,
-    load_training_model,
-    lora_settings,
-    peak_memory,
-    trainer_settings,
-)
+from minibrain.ml.strategies import fitted_recipe, load_training_model, peak_memory, trainer_settings
 from minibrain.recipes import DEFAULT_RECIPE
 from minibrain.tasks.examples import Example, assistant_turns
 from minibrain.tasks.prompting import Prompting
 
-CHECKPOINT_STEPS = 50
 DEVICE_MARK = "training-device"
 FIRST_STEP_SECONDS = 900.0
 STALL_SECONDS = 180.0
@@ -92,6 +98,7 @@ class MetricsCallback(TrainerCallback):
             learning_rate=rounded(logs.get("learning_rate"), 10),
             grad_norm=rounded(logs.get("grad_norm")),
             token_accuracy=rounded(logs.get("mean_token_accuracy")),
+            reward=rounded(logs.get("reward")),
             tokens_per_second=self.throughput(moment, logs.get("num_tokens")),
             memory_bytes=self.memory(),
             eta_seconds=self.eta(moment, step, total),
@@ -179,64 +186,110 @@ def held_out_rows(spec: JobSpec, prompting: Prompting) -> Dataset | None:
     return training_rows(spec, prompting, examples) if examples else None
 
 
-def micro_batches(recipe: dict[str, Any], device: str) -> tuple[int, int]:
-    batch, accumulate = int(recipe["micro_batch"]), int(recipe["grad_accum"])
-    return (1, batch * accumulate) if kind_of(device) == "mps" else (batch, accumulate)
-
-
-def eval_steps(recipe: dict[str, Any], evaluate: bool) -> float | int | None:
-    if not evaluate:
-        return None
-    every = recipe.get("eval_every")
-    return int(every) if every else EVAL_SHARE
-
-
 def sft_config(checkpoints: Path, recipe: dict[str, Any], device: str, rows: int, evaluate: bool = False) -> SFTConfig:
-    batch, accumulate = micro_batches(recipe, device)
-    settings = trainer_settings(recipe)
-    steps = train_steps(rows, settings.epochs, settings.micro_batch, settings.grad_accum)
-    warmup = warmup_steps(settings.warmup, steps)
-    return SFTConfig(
-        output_dir=str(checkpoints),
-        num_train_epochs=settings.epochs,
-        per_device_train_batch_size=batch,
-        gradient_accumulation_steps=accumulate,
-        learning_rate=settings.learning_rate,
-        max_length=settings.max_length,
-        gradient_checkpointing=settings.checkpointing,
-        gradient_checkpointing_kwargs={"use_reentrant": False} if settings.checkpointing else None,
-        optim=settings.optimizer,
-        lr_scheduler_type=scheduler_type(settings.scheduler, warmup),
-        warmup_steps=warmup,
-        weight_decay=settings.weight_decay,
-        logging_steps=1,
-        eval_strategy="steps" if evaluate else "no",
-        eval_steps=eval_steps(recipe, evaluate),
-        per_device_eval_batch_size=batch,
-        prediction_loss_only=True,
-        save_strategy="steps",
-        save_steps=CHECKPOINT_STEPS,
-        save_total_limit=1,
-        report_to="none",
-        disable_tqdm=True,
-        completion_only_loss=True,
-        dataloader_pin_memory=False,
-        use_cpu=device == "cpu",
-        bf16=half_dtype(device) == torch.bfloat16,
-        fp16=half_dtype(device) == torch.float16,
-        seed=int(recipe.get("seed", DEFAULT_SEED)),
-    )
+    arguments = shared_arguments(checkpoints, recipe, device, rows, evaluate)
+    arguments |= {
+        "max_length": trainer_settings(recipe).max_length,
+        "prediction_loss_only": True,
+        "completion_only_loss": True,
+    }
+    return SFTConfig(**arguments)
 
 
-def lora_config(recipe: dict[str, Any]) -> LoraConfig:
-    settings = lora_settings(recipe)
-    return LoraConfig(
-        r=settings.rank,
-        lora_alpha=settings.alpha,
-        lora_dropout=settings.dropout,
-        target_modules="all-linear",
-        task_type="CAUSAL_LM",
+@dataclass(frozen=True)
+class Run:
+    trainer: Any
+    rows: int
+    held_out: int
+
+
+@dataclass(frozen=True)
+class Inputs:
+    spec: JobSpec
+    method: str
+    prompting: Prompting
+    tokenizer: PreTrainedTokenizerBase
+    examples: list[Example]
+    pairs: list[Pair]
+
+
+def starting_model(spec: JobSpec, device: str, recipe: dict[str, Any]) -> PreTrainedModel | PeftModel:
+    model = load_training_model(spec.base, device, recipe)
+    start = spec.optional_path("start_adapter")
+    if start is None:
+        return model
+    return PeftModel.from_pretrained(model, str(start), is_trainable=True)
+
+
+def callbacks_for(device: str, stall: "StallWatch | None") -> list[TrainerCallback]:
+    return [MetricsCallback(lambda: peak_memory(device)), *([stall] if stall else [])]
+
+
+def supervised_run(
+    inputs: Inputs, recipe: dict[str, Any], device: str, checkpoints: Path, callbacks: list[TrainerCallback]
+) -> Run:
+    spec, prompting = inputs.spec, inputs.prompting
+    rows = training_rows(spec, prompting, inputs.examples)
+    held_out = held_out_rows(spec, prompting)
+    trainer = SFTTrainer(
+        model=load_training_model(spec.base, device, recipe),
+        args=sft_config(checkpoints, recipe, device, len(rows), evaluate=held_out is not None),
+        train_dataset=rows,
+        eval_dataset=held_out,
+        processing_class=inputs.tokenizer,
+        peft_config=None if inputs.method == FULL else lora_config(recipe),
+        callbacks=callbacks,
     )
+    return Run(trainer, len(rows), len(held_out) if held_out is not None else 0)
+
+
+def preference_run(
+    inputs: Inputs, recipe: dict[str, Any], device: str, checkpoints: Path, callbacks: list[TrainerCallback]
+) -> Run:
+    rows = pair_rows(inputs.spec, inputs.prompting, inputs.pairs)
+    config = dpo_config(checkpoints, recipe, device, len(rows))
+    model = starting_model(inputs.spec, device, recipe)
+    return Run(dpo_trainer(model, inputs.tokenizer, rows, config, recipe, callbacks), len(rows), 0)
+
+
+def reward_run(
+    inputs: Inputs, recipe: dict[str, Any], device: str, checkpoints: Path, callbacks: list[TrainerCallback]
+) -> Run:
+    spec = inputs.spec
+    graders = spec.raw.get("graders") or []
+    rewards = rewards_of(graders, inputs.prompting.contract, spec.base, judge_verdicts(spec, device))
+    rows = prompt_rows(inputs.prompting, inputs.examples)
+    config = grpo_config(checkpoints, recipe, device, len(rows), spec)
+    model = starting_model(spec, device, recipe)
+    return Run(grpo_trainer(model, inputs.tokenizer, rows, rewards, config, recipe, callbacks), len(rows), 0)
+
+
+RUNS = {SFT: supervised_run, FULL: supervised_run, DPO: preference_run, GRPO: reward_run}
+
+
+def planned_rows(inputs: Inputs) -> list[Encoded]:
+    template = inputs.spec.base.template_kwargs
+    if inputs.method == DPO:
+        return encoded_pairs(inputs.tokenizer, inputs.prompting, inputs.pairs, template)
+    return encode_all(inputs.tokenizer, inputs.prompting, inputs.examples, template)
+
+
+def method_inputs(spec: JobSpec, method: str, recipe: dict[str, Any], prompting: Prompting) -> Inputs:
+    padding = "left" if method == GRPO else "right"
+    tokenizer = load_tokenizer(spec.base, padding_side=padding)
+    max_rows = int(recipe["max_rows"])
+    pairs = stored_pairs(spec, max_rows) if method == DPO else []
+    examples = [] if method == DPO else training_examples(spec, max_rows)
+    return Inputs(spec, method, prompting, tokenizer, examples, pairs)
+
+
+def save_trained(trainer: Any, method: str, out: Path) -> None:
+    if method == FULL:
+        trainer.save_model(str(out))
+        trainer.processing_class.save_pretrained(str(out))
+        return
+    without_reference(trainer.model)
+    trainer.save_model(str(out))
 
 
 def train(trainer: Trainer, resume: bool, stall: StallWatch | None) -> Any:
@@ -254,43 +307,35 @@ def train(trainer: Trainer, resume: bool, stall: StallWatch | None) -> Any:
 
 def main(spec: JobSpec) -> None:
     stored = DEFAULT_RECIPE | spec.raw["recipe"]
+    method = method_of(stored)
     checkpoints = spec.path("checkpoints")
     device = chosen_device(checkpoints.with_name(DEVICE_MARK), checkpoints)
-    examples = training_examples(spec, stored["max_rows"])
     prompting = Prompting.from_dict(spec.raw["prompting"])
-    tokenizer = load_tokenizer(spec.base, padding_side="right")
-    encoded = encode_all(tokenizer, prompting, examples, spec.base.template_kwargs)
-    recipe = fitted_recipe(spec, stored, encoded, device)
-    rows = training_rows(spec, prompting, examples)
-    held_out = held_out_rows(spec, prompting)
+    inputs = method_inputs(spec, method, stored, prompting)
+    recipe = fitted_recipe(spec, stored, planned_rows(inputs), device)
+    stall = StallWatch() if kind_of(device) == "mps" and not forced_training_device() else None
+    run = RUNS[method](inputs, recipe, device, checkpoints, callbacks_for(device, stall))
     resume = checkpoints.is_dir() and any(checkpoints.glob("checkpoint-*"))
     start = "Resuming training" if resume else "Training"
     emit(
         "train.start",
-        f"{start} on {len(rows)} rows on {device}",
+        f"{start} on {run.rows} rows on {device} with {label_of(method)}",
         device=device,
-        examples=len(rows),
-        held_out=len(held_out) if held_out is not None else 0,
+        examples=run.rows,
+        held_out=run.held_out,
         recipe=recipe,
         resume=resume,
+        method=method,
     )
-    stall = StallWatch() if kind_of(device) == "mps" and not forced_training_device() else None
-    trainer = SFTTrainer(
-        model=load_training_model(spec.base, device, recipe),
-        args=sft_config(checkpoints, recipe, device, len(rows), evaluate=held_out is not None),
-        train_dataset=rows,
-        eval_dataset=held_out,
-        processing_class=tokenizer,
-        peft_config=lora_config(recipe),
-        callbacks=[MetricsCallback(lambda: peak_memory(device)), *([stall] if stall else [])],
-    )
+    trainer = run.trainer
     trainer.remove_callback(PrinterCallback)
     output = train(trainer, resume, stall)
-    trainer.save_model(str(spec.path("adapter_out")))
+    save_trained(trainer, method, spec.path("adapter_out"))
     summary = recipe | {
+        "method": method,
         "device": device,
         "devices": trainer.args.n_gpu if kind_of(device) in ("cuda", "xpu") else 1,
-        "examples": len(rows),
+        "examples": run.rows,
         "train_seconds": output.metrics.get("train_runtime"),
         "train_loss": output.metrics.get("train_loss"),
         "peak_bytes": peak_memory(device),

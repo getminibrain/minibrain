@@ -203,6 +203,7 @@ ROUTE_ROLES = {
     ("POST", "/api/models/{name}/feedback"): "viewer",
     ("GET", "/api/models/{name}/feedback/summary"): "viewer",
     ("GET", "/api/models/{name}/feedback/training-rows"): "viewer",
+    ("GET", "/api/models/{name}/feedback/pairs"): "viewer",
     ("POST", "/api/models/{name}/test-examples"): "builder",
     ("GET", "/api/models/{name}/test-examples"): "builder",
     ("DELETE", "/api/models/{name}/test-examples/{feedback_id}"): "builder",

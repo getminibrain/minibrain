@@ -21,6 +21,7 @@ class ArtifactKind(StrEnum):
     SOURCE = "source"
     DATASET_VERSION = "dataset_version"
     ADAPTER = "adapter"
+    TRAINED_WEIGHTS = "trained_weights"
     LOG = "log"
 
 

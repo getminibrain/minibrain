@@ -38,6 +38,10 @@ def peer_address() -> str | None:
 class VersionKind(StrEnum):
     PROMPT = "prompt"
     LORA = "lora"
+    FULL = "full"
+
+
+TRAINED_KINDS = (VersionKind.LORA, VersionKind.FULL)
 
 
 class VersionStatus(StrEnum):
@@ -317,6 +321,11 @@ class Version(Base):
     device_time: Mapped[dict[str, Any] | None] = mapped_column(JSON, default=None)
     note: Mapped[str | None] = mapped_column(default=None)
     score: Mapped[float | None] = mapped_column(default=None)
+    method: Mapped[str | None] = mapped_column(default=None)
+
+    @property
+    def trained(self) -> bool:
+        return self.kind in TRAINED_KINDS
 
     model: Mapped[Model] = relationship(back_populates="versions")
     dataset_version: Mapped[DatasetVersion | None] = relationship(back_populates="model_versions")

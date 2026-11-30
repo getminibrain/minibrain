@@ -334,10 +334,15 @@ def performance(evaluation: CardEvaluation) -> list[dict[str, str]]:
     return scores + label_metrics(evaluation) + timed
 
 
+APPROACHES = {"grpo": "reinforcement-learning"}
+
+
 def architecture(card: ModelCard) -> str:
     base = card.base_model.repo or card.base_model.key
-    if card.training.method == "lora":
-        return f"LoRA adapter on {base}"
+    if card.training.weights == "full":
+        return f"{base} with every weight fine-tuned ({card.training.method_label})"
+    if card.training.method != "prompt":
+        return f"LoRA adapter on {base} ({card.training.method_label})"
     return f"{base} with the task prompt and {card.training.few_shot_examples or 0} few-shot examples"
 
 
@@ -350,10 +355,11 @@ def considerations(card: ModelCard) -> dict[str, Any] | None:
 
 
 def model_card(card: ModelCard, refs: Refs) -> dict[str, Any]:
-    trained = card.training.method == "lora"
+    trained = card.training.method != "prompt"
+    approach = APPROACHES.get(card.training.method, "supervised")
     parameters = kept(
         {
-            "approach": {"type": "supervised"} if trained else None,
+            "approach": {"type": approach} if trained else None,
             "task": TASKS.get(card.purpose.task, card.purpose.task),
             "modelArchitecture": architecture(card),
             "datasets": [{"ref": refs.dataset_version}] if refs.dataset_version else [],
@@ -389,6 +395,11 @@ def run_values(prefix: str, run: CardRun | None) -> Values:
 def training_values(training: CardTraining) -> Values:
     found: Values = [
         ("training:method", training.method),
+        ("training:weights", training.weights),
+        ("training:preference_pairs", training.preference_pairs),
+        ("training:preference_pairs_sha256", training.preference_pairs_sha256),
+        ("training:rewards", ", ".join(training.rewards) if training.rewards else None),
+        ("training:continued_from", f"v{training.continued_from}" if training.continued_from is not None else None),
         ("training:examples", training.examples),
         ("training:few_shot_examples", training.few_shot_examples),
         ("training:train_loss", training.train_loss),

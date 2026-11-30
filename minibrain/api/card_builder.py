@@ -38,6 +38,7 @@ from minibrain.artifacts import ArtifactError
 from minibrain.base_models import BASE_MODELS
 from minibrain.data.dataset_versions import version_number
 from minibrain.data.splits import SPLITS, DatasetVersionError, read_split
+from minibrain.ml.methods import label_of, method_of
 from minibrain.models.deployments import live_version
 from minibrain.models.health import content_hash
 from minibrain.models.rules import LICENCES, licence_use, publisher_of
@@ -326,7 +327,7 @@ def training_job(session: Session, model: Model, version: Version) -> Job | None
 
 def training_card(session: Session, model: Model, version: Version) -> CardTraining:
     origin = origin_card(version)
-    if version.kind != VersionKind.LORA:
+    if not version.trained:
         shots = len(version.shots or [])
         return CardTraining(
             method="prompt",
@@ -340,8 +341,15 @@ def training_card(session: Session, model: Model, version: Version) -> CardTrain
         )
     job = training_job(session, model, version)
     recipe = dict((job.params.get("recipe") if job is not None else None) or {}) | dict(version.recipe or {})
+    method = version.method or method_of(recipe)
     return CardTraining(
-        method="lora",
+        method=method,
+        method_label=label_of(method),
+        weights="full" if version.kind == VersionKind.FULL else "adapter",
+        preference_pairs=whole(recipe.get("pairs")),
+        preference_pairs_sha256=str(recipe["pairs_sha256"]) if recipe.get("pairs_sha256") else None,
+        rewards=[str(name) for name in recipe.get("rewards") or []],
+        continued_from=whole(recipe.get("start_version")),
         recipe=recipe_card(recipe),
         examples=whole(recipe.get("examples")),
         few_shot_examples=None,

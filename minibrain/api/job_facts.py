@@ -6,13 +6,14 @@ from minibrain.api.schemas import JobSetup, TrainingSetup
 from minibrain.api.training_plan import held_out_rows
 from minibrain.data.dataset_versions import version_number
 from minibrain.jobs.metrics import latest_data
+from minibrain.ml.methods import METHODS
+from minibrain.ml.methods import method_of as recipe_method
 from minibrain.ml.planner import Settings, loss_rows
 from minibrain.models.registry import base_publisher
 from minibrain.registry.models import BaseModel, DatasetVersion, Job, JobKind, JobStatus
 from minibrain.tasks.service import held_out_score
 
-SFT = "sft"
-TRAINING_METHODS = (SFT,)
+TRAINING_METHODS = METHODS
 SCORED_KINDS = (JobKind.TRAIN, JobKind.EVAL)
 TRAIN_START = "train.start"
 
@@ -37,7 +38,7 @@ def mapping(value: Any) -> dict[str, Any]:
 
 
 def method_of(job: Job) -> str | None:
-    return SFT if job.kind == JobKind.TRAIN else None
+    return recipe_method(requested_recipe(job)) if job.kind == JobKind.TRAIN else None
 
 
 def requested_recipe(job: Job) -> dict[str, Any]:
@@ -99,7 +100,7 @@ def training_setup(session: Session, job: Job) -> TrainingSetup:
     recipe = fitted or requested
     changed = recipe.get("overrides") or requested.get("overrides") or []
     return TrainingSetup(
-        method=SFT,
+        method=recipe_method(recipe or requested),
         planned=bool(fitted),
         strategy=text(recipe, "strategy"),
         precision=text(recipe, "precision"),

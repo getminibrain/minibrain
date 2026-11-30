@@ -1,7 +1,8 @@
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from sqlalchemy.orm import Session
 
+from minibrain.ml.methods import DPO, GRPO
 from minibrain.models.registry import resolve_spec
 from minibrain.models.train_facts import base_facts
 from minibrain.models.usage import touch
@@ -13,6 +14,9 @@ from minibrain.settings import Settings
 from minibrain.tasks.graders import Judge
 from minibrain.tasks.judge import Item
 from minibrain.tasks.service import prompting_of
+
+if TYPE_CHECKING:
+    from minibrain.tasks.training_methods import MethodInputs
 
 
 def dataset_version_ref(session: Session, version: Version) -> dict[str, Any]:
@@ -29,8 +33,24 @@ def base_spec(session: Session, settings: Settings, version: Version) -> dict[st
     return resolve_spec(session, settings, version.base_model).as_dict()
 
 
-def train_params(session: Session, settings: Settings, version: Version) -> dict[str, Any]:
-    return {
+def method_params(session: Session, settings: Settings, version: Version, inputs: "MethodInputs") -> dict[str, Any]:
+    found: dict[str, Any] = {}
+    if inputs.method == DPO:
+        found["pairs"] = [pair.as_dict() for pair in inputs.pairs]
+    if inputs.method == GRPO:
+        found["graders"] = list(version.graders)
+        if inputs.judge is not None:
+            touch(session, inputs.judge)
+            found["judge_spec"] = resolve_spec(session, settings, inputs.judge).as_dict()
+    if inputs.start is not None:
+        found["start_adapter"] = ref(session, inputs.start.adapter_artifact_id)
+    return found
+
+
+def train_params(
+    session: Session, settings: Settings, version: Version, inputs: "MethodInputs | None" = None
+) -> dict[str, Any]:
+    params = {
         "slug": version.model.slug,
         "number": version.number,
         "base_model": version.base_model,
@@ -40,6 +60,7 @@ def train_params(session: Session, settings: Settings, version: Version) -> dict
         "plan_base": base_facts(session, settings, version.base_model).as_dict(),
         "prompting": prompting_of(version).as_dict(),
     }
+    return params | (method_params(session, settings, version, inputs) if inputs is not None else {})
 
 
 def eval_params(session: Session, settings: Settings, version: Version) -> dict[str, Any]:

@@ -333,7 +333,7 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   Every version and its run; retry failures, deploy better ones in place.
   UI: Models › model › Versions, Models › model › Versions › version, Evaluations · API: GET /api/models/{name}/versions, DELETE /api/models/{name}/versions/{number}, POST /api/models/{name}/versions/{number}/retry
 - **Training memory planner** · shipped · ml, admin
-  Pick LoRA or QLoRA, checkpointing and batch to fit the worker's memory.
+  Fit LoRA, QLoRA or full weights, checkpointing and batch to the memory.
   UI: Models › model › Train › Pool · API: GET /api/models/{name}/training-plan
 - **Training pool** · shipped · ml, admin
   Train on a pool used for training; only its workers claim it.
@@ -347,9 +347,21 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 - **Training devices** · shipped · ml, admin
   Train on CUDA, ROCm, Intel XPU, Apple GPU or CPU, picked automatically.
   Config: MINIBRAIN_TRAIN_DEVICE
-- **Training methods** · planned · ml
-  Full fine-tuning, DPO from feedback and GRPO with graders.
-  Roadmap: Task types
+- **Training methods** · shipped · product, ml
+  Pick SFT, full fine-tuning, DPO or GRPO; versions record their method.
+  UI: Models › model › Train › Method, Models › model › Versions › version, Evaluations, Training · API: POST /api/models/{name}/versions, GET /api/models/{name}/training-plan, GET /api/jobs
+- **Full fine-tuning** · partial · ml, admin
+  Train every weight; new weights stored with a SHA-256 per version.
+  UI: Models › model › Train › Method › Full fine-tuning · API: POST /api/models/{name}/versions, GET /api/models/{name}/training-plan · Roadmap: Large datasets
+- **Preference tuning (DPO)** · partial · ml
+  Learn from corrected answers in feedback, preferred over the model's own.
+  UI: Models › model › Train › Method › Preference tuning (DPO) · API: GET /api/models/{name}/feedback/pairs, POST /api/models/{name}/versions · Roadmap: Feedback loop
+- **Reinforcement fine-tuning (GRPO)** · partial · ml
+  Reward sampled answers with the model's graders, the judge included.
+  UI: Models › model › Train › Method › Reinforcement fine-tuning (GRPO) · API: GET /api/models/{name}/training-plan, POST /api/models/{name}/versions · Roadmap: Task types
+- **Serve full fine-tuned versions** · partial · ml, admin
+  Full weights serve on the transformers and MLX engines.
+  UI: Playground, Models › model › Deploy · API: POST /v1/chat/completions · Roadmap: Serving
 - **Rebase** · planned · product, ml
   Rebuild every model on a new base and compare with live.
   CLI: minibrain rebase · Roadmap: Rebase
@@ -357,7 +369,7 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   Keep each model in a minibrain.yaml and rerun it from CI.
   CLI: minibrain run · Roadmap: Config as code
 - **Exports** · shipped · ml
-  Download a version's adapter or the base with it merged, as safetensors.
+  Download a version's adapter, merged model or full weights, as safetensors.
   UI: Models › model › version › Export · API: POST /api/models/{name}/versions/{number}/exports, GET /api/models/{name}/versions/{number}/exports, GET /api/artifacts/{artifact_id}
 - **GGUF export** · planned · ml
   Download a version merged and quantised as GGUF for llama.cpp.

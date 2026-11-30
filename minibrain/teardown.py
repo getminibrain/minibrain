@@ -37,7 +37,6 @@ from minibrain.registry.models import (
     TeardownStep,
     Version,
     VersionExport,
-    VersionKind,
     VersionStatus,
     now,
 )
@@ -120,7 +119,7 @@ def lora_adapters(model: Model) -> list[str]:
     return [
         adapter_name(model.slug, version.number)
         for version in model.versions
-        if version.kind == VersionKind.LORA and version.adapter_artifact_id is not None
+        if version.trained and version.adapter_artifact_id is not None
     ]
 
 

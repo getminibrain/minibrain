@@ -15,6 +15,7 @@ from minibrain.registry.models import (
     JobStatus,
     Version,
     VersionExport,
+    VersionKind,
     now,
 )
 from minibrain.settings import Settings
@@ -24,7 +25,8 @@ EXPORTED = "export"
 
 
 def export_name(version: Version, format_name: str) -> str:
-    return f"{version.model.slug}-v{version.number}-merged-{format_name}"
+    made = "full" if version.kind == VersionKind.FULL else "merged"
+    return f"{version.model.slug}-v{version.number}-{made}-{format_name}"
 
 
 def find_export(session: Session, version: Version, format_name: str, base_hash: str) -> VersionExport | None:
@@ -57,6 +59,8 @@ def export_params(session: Session, settings: Settings, version: Version, export
         "base_model": version.base_model,
         "base_spec": base_spec(session, settings, version),
         "adapter": adapter,
+        "version_kind": version.kind,
+        "method": version.method,
         "format": export.format,
         "name": export_name(version, export.format),
         "export": export.id,

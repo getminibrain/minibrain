@@ -156,12 +156,14 @@ def model_routes(session: Session, model: Model, bodies: bool) -> list[Route]:
     deployment = model.deployment
     for version in ready:
         adapter = None
-        if version.kind == VersionKind.LORA and version.adapter_artifact_id is not None:
+        if version.trained and version.adapter_artifact_id is not None:
             adapter = {
                 "name": adapter_name(model.slug, version.number),
                 "artifact": ref(session, version.adapter_artifact_id),
                 "base_hash": version.base_hash,
             }
+            if version.kind == VersionKind.FULL:
+                adapter["full"] = True
         route = Route(
             name=f"{model.slug}@{version.number}",
             owner=owner_of(model.id, None),

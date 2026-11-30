@@ -2,8 +2,21 @@ import math
 from dataclasses import asdict, dataclass, field, replace
 from typing import Any
 
+from minibrain.ml.methods import (
+    DPO,
+    FULL,
+    GENERATION_CHOICES,
+    GRPO,
+    GRPO_GENERATIONS,
+    LEARNING_RATES,
+    METHODS,
+    SFT,
+    label_of,
+)
+
 GIB = 1024**3
 HEADROOM = 0.85
+TIGHT_SHARE = 0.9
 EFFECTIVE_BATCH = 16
 MICRO_BATCHES = (8, 4, 2, 1)
 MPS_MICRO_BATCHES = (1,)
@@ -26,6 +39,7 @@ EVAL_MINUTES = 4e-4
 LORA = "lora"
 QLORA = "qlora"
 STRATEGIES = (LORA, QLORA)
+ALL_STRATEGIES = (LORA, QLORA, FULL)
 QUANTIZER = "bitsandbytes"
 QLORA_EXTRA = "minibrain[qlora]"
 GPU_KINDS = ("cuda", "rocm", "xpu")
@@ -44,7 +58,10 @@ FIXED_OVERHEAD = {"cuda": 1.0 * GIB, "xpu": 1.0 * GIB, "mps": 0.5 * GIB, "cpu": 
 FRAGMENTATION = 1.1
 
 DEVICE_SPEED = {"cuda": 1.0, "xpu": 0.5, "mps": 0.15, "cpu": 0.05}
-STRATEGY_SPEED = {LORA: 1.0, QLORA: 0.7}
+STRATEGY_SPEED = {LORA: 1.0, QLORA: 0.7, FULL: 0.75}
+METHOD_WORK = {SFT: 1.0, FULL: 1.3, DPO: 3.0}
+GRPO_WORK_PER_ANSWER = 3.0
+PLANNING_INPUTS = ("method", "judge_params")
 CHECKPOINT_SPEED = 0.75
 BATCH_SPEED = {1: 0.55, 2: 0.75, 4: 0.9, 8: 1.0}
 
@@ -209,10 +226,21 @@ class Settings:
     grad_accum: int | None = None
     eval_every: int | None = None
     seed: int = DEFAULT_SEED
+    method: str = SFT
+    generations: int = GRPO_GENERATIONS
+    judge_params: float = 0.0
+
+    @staticmethod
+    def defaults_for(method: str) -> "Settings":
+        return Settings(method=method, learning_rate=LEARNING_RATES.get(method, LEARNING_RATES[SFT]))
 
     def overrides(self) -> list[str]:
-        defaults = Settings()
-        return [name for name, value in asdict(self).items() if value != getattr(defaults, name)]
+        defaults = Settings.defaults_for(self.method)
+        return [
+            name
+            for name, value in asdict(self).items()
+            if name not in PLANNING_INPUTS and value != getattr(defaults, name)
+        ]
 
     @property
     def lora_alpha(self) -> int:
@@ -256,8 +284,15 @@ class Option:
 
     @property
     def label(self) -> str:
-        name = "QLoRA 4-bit" if self.strategy == QLORA else f"LoRA {self.precision}"
-        return f"{name}{' with checkpointing' if self.checkpointing else ''}"
+        return f"{strategy_name(self.strategy, self.precision)}{' with checkpointing' if self.checkpointing else ''}"
+
+
+def strategy_name(strategy: str, precision: str) -> str:
+    if strategy == QLORA:
+        return "QLoRA 4-bit"
+    if strategy == FULL:
+        return f"Full weights {precision}"
+    return f"LoRA {precision}"
 
 
 @dataclass(frozen=True)
@@ -298,6 +333,7 @@ class Plan:
             self.seq_len,
             held_out_rows,
             settings.eval_every,
+            settings,
         )
 
     @property
@@ -325,9 +361,12 @@ class Plan:
             "seq_len": self.seq_len,
             "seed": settings.seed,
             "overrides": settings.overrides(),
+            "method": settings.method,
         }
         if settings.eval_every is not None:
             found["eval_every"] = settings.eval_every
+        if settings.method == GRPO:
+            found["generations"] = settings.generations
         if chosen is None:
             return found
         return found | {
@@ -387,6 +426,14 @@ def eval_checks(steps: int, eval_every: int | None) -> int:
     return max(1, steps // math.ceil(steps * EVAL_SHARE))
 
 
+def method_work(settings: "Settings | None") -> float:
+    if settings is None:
+        return 1.0
+    if settings.method == GRPO:
+        return settings.generations * GRPO_WORK_PER_ANSWER
+    return METHOD_WORK.get(settings.method, 1.0)
+
+
 def train_minutes(
     base: Base,
     option: Option,
@@ -396,9 +443,11 @@ def train_minutes(
     seq: int,
     held_out_rows: int,
     eval_every: int | None = None,
+    settings: "Settings | None" = None,
 ) -> float:
     billions = base.params / 1e9
-    work = rows * epochs * billions * (seq / REFERENCE_SEQ) * (1 + rank / 32) * WORK_MINUTES
+    adapter = 1.0 if option.strategy == FULL else 1 + rank / 32
+    work = rows * epochs * billions * (seq / REFERENCE_SEQ) * adapter * WORK_MINUTES * method_work(settings)
     scored = loss_rows(held_out_rows)
     if scored <= 0:
         return SETUP_MINUTES + work / option.speed
@@ -423,7 +472,7 @@ def optimizer_of(machine: Machine) -> str:
 
 
 def weights_bytes(base: Base, strategy: str, element: int) -> int:
-    if strategy == LORA:
+    if strategy in (LORA, FULL):
         return int(base.params * element)
     embeddings = min(base.shape.embedding_params, base.params)
     return int((base.params - embeddings) * NF4_BYTES + embeddings * 2)
@@ -434,6 +483,39 @@ def adapter_bytes(base: Base, strategy: str, rank: int, optimizer: str) -> int:
     states = 2 if "8bit" in optimizer else (4 if strategy == QLORA else 8)
     weights_and_grads = 4 if strategy == QLORA else 8
     return count * (weights_and_grads + states)
+
+
+def full_update_bytes(base: Base, optimizer: str, element: int) -> dict[str, int]:
+    states = 2 if "8bit" in optimizer else 2 * element
+    return {"gradients": int(base.params * element), "optimizer": int(base.params * states)}
+
+
+def generation_bytes(base: Base, seq: int, element: int) -> int:
+    shape = base.shape
+    cache = EFFECTIVE_BATCH * seq * shape.layers * 2 * shape.kv_dim * element
+    return int((cache + EFFECTIVE_BATCH * shape.vocab * 4) * FRAGMENTATION)
+
+
+def trainable_parts(base: Base, strategy: str, settings: "Settings", optimizer: str, element: int) -> dict[str, int]:
+    if strategy == FULL:
+        return full_update_bytes(base, optimizer, element)
+    parts = {"adapter": adapter_bytes(base, strategy, settings.rank, optimizer)}
+    if settings.method == DPO:
+        parts["reference"] = lora_params(base.shape, settings.rank) * 4
+    return parts
+
+
+def method_parts(base: Base, settings: "Settings", seq: int, element: int) -> dict[str, int]:
+    if settings.method != GRPO:
+        return {}
+    parts = {"generation": generation_bytes(base, seq, element)}
+    if settings.judge_params > 0:
+        parts["judge"] = int(settings.judge_params * element)
+    return parts
+
+
+def sequences_per_row(settings: "Settings") -> int:
+    return 2 if settings.method == DPO else 1
 
 
 def activation_bytes(base: Base, machine: Machine, checkpointing: bool, tokens: int, seq: int, element: int) -> int:
@@ -455,21 +537,28 @@ def support(machine: Machine, strategy: str) -> tuple[bool, str | None]:
 
 
 def estimate(
-    base: Base, machine: Machine, strategy: str, checkpointing: bool, micro_batch: int, seq: int, rank: int
+    base: Base,
+    machine: Machine,
+    strategy: str,
+    checkpointing: bool,
+    micro_batch: int,
+    seq: int,
+    rank: int,
+    settings: "Settings | None" = None,
 ) -> Option:
+    chosen = replace(settings, rank=rank) if settings is not None else Settings(rank=rank)
     precision = precision_of(machine)
     element = 2 if precision == "bf16" else 4
     optimizer = optimizer_of(machine)
-    tokens = micro_batch * seq
+    tokens = micro_batch * seq * sequences_per_row(chosen)
     dequantize = base.shape.hidden * max(base.shape.intermediate, base.shape.q_dim) * 2 if strategy == QLORA else 0
     dynamic = activation_bytes(base, machine, checkpointing, tokens, seq, element) + dequantize
-    parts = {
-        "weights": weights_bytes(base, strategy, element),
-        "adapter": adapter_bytes(base, strategy, rank, optimizer),
-        "activations": int(dynamic * FRAGMENTATION),
-        "logits": int(tokens * base.shape.vocab * LOGIT_BYTES * FRAGMENTATION),
-        "overhead": int(FIXED_OVERHEAD.get(machine.device, GIB)),
-    }
+    parts = {"weights": weights_bytes(base, strategy, element)}
+    parts.update(trainable_parts(base, strategy, chosen, optimizer, element))
+    parts["activations"] = int(dynamic * FRAGMENTATION)
+    parts["logits"] = int(tokens * base.shape.vocab * LOGIT_BYTES * FRAGMENTATION)
+    parts.update(method_parts(base, chosen, seq, element))
+    parts["overhead"] = int(FIXED_OVERHEAD.get(machine.device, GIB))
     supported, reason = support(machine, strategy)
     return Option(
         strategy=strategy,
@@ -516,16 +605,25 @@ def settings_of(recipe: dict[str, Any], keep: tuple[str, ...]) -> Settings:
         grad_accum=int(recipe["grad_accum"]) if "grad_accum" in overrides else None,
         eval_every=int(recipe["eval_every"]) if recipe.get("eval_every") else None,
         seed=int(recipe.get("seed", DEFAULT_SEED)),
+        method=str(recipe.get("method") or SFT),
+        generations=int(recipe.get("generations") or GRPO_GENERATIONS),
+        judge_params=float(recipe.get("judge_params") or 0.0),
     )
 
 
+def strategies_for(settings: Settings) -> list[str]:
+    if settings.strategy:
+        return [settings.strategy]
+    return [FULL] if settings.method == FULL else list(STRATEGIES)
+
+
 def candidates(base: Base, machine: Machine, settings: Settings, seq: int, rows: int) -> list[Option]:
-    strategies = [settings.strategy] if settings.strategy else list(STRATEGIES)
+    strategies = strategies_for(settings)
     checkpoints = [settings.checkpointing] if settings.checkpointing is not None else [False, True]
     allowed = [size for size in machine.micro_batches if size <= max(rows, 1)] or [1]
     batches = [settings.micro_batch] if settings.micro_batch else allowed
     found = [
-        estimate(base, machine, strategy, checkpointing, batch, seq, settings.rank)
+        estimate(base, machine, strategy, checkpointing, batch, seq, settings.rank, settings)
         for strategy in strategies
         for checkpointing in checkpoints
         for batch in batches
@@ -554,7 +652,7 @@ def best(options: list[Option]) -> Option | None:
 
 def shown(options: list[Option]) -> list[Option]:
     found: list[Option] = []
-    for strategy in STRATEGIES:
+    for strategy in ALL_STRATEGIES:
         for checkpointing in (False, True):
             group = [o for o in options if o.strategy == strategy and o.checkpointing == checkpointing]
             if group:
@@ -580,8 +678,14 @@ def refusal(base: Base, machine: Machine, options: list[Option], settings: Setti
     fix = "Use a smaller base, shorter examples, or a machine with more memory."
     if settings.overrides():
         fix = "Change the settings back to the defaults, or use a smaller base or a machine with more memory."
+    if settings.method == FULL:
+        fix = (
+            "Train with LoRA instead (Supervised fine-tuning), which keeps the base frozen, or use a smaller base "
+            "or a machine with more memory."
+        )
+    method = "" if settings.method == SFT else f" with {label_of(settings.method)}"
     return (
-        f"{base.name} does not fit for training on {machine.place}: the smallest plan, {smallest.label} at "
+        f"{base.name} does not fit for training{method} on {machine.place}: the smallest plan, {smallest.label} at "
         f"{rows} of {seq:,} tokens, needs about {gigabytes(smallest.peak_bytes)}, and {machine.name} has "
         f"{gigabytes(available)} of {machine.memory_label} ({gigabytes(available * HEADROOM)} after "
         f"{round((1 - HEADROOM) * 100)}% headroom). {f'{note} ' if note else ''}{fix}"
@@ -599,8 +703,25 @@ def plan_machine(base: Base, machine: Machine, settings: Settings, seq: int, row
     if chosen is None:
         reason = refusal(base, machine, options, settings, seq)
         return Plan(base, machine, settings, seq, rows, None, shown(options), reason, smallest=small)
-    note = missed(options, chosen)
+    note = " ".join(found for found in (missed(options, chosen), full_note(base, chosen)) if found) or None
     return Plan(base, machine, settings, seq, rows, chosen, shown(options), None, note, smallest=small)
+
+
+def full_note(base: Base, chosen: Option) -> str | None:
+    if chosen.strategy != FULL:
+        return None
+    usable = chosen.usable_bytes
+    disk = gigabytes(base.params * (2 if chosen.precision == "bf16" else 4))
+    note = (
+        f"Full fine-tuning writes a new copy of every weight ({disk}) for this version, served on its own rather "
+        "than as an adapter beside the other versions."
+    )
+    if usable is not None and chosen.peak_bytes > usable * TIGHT_SHARE:
+        note += (
+            f" It needs {gigabytes(chosen.peak_bytes)} of the {gigabytes(usable)} usable, so longer examples or "
+            "another job on the machine can push it over."
+        )
+    return note
 
 
 def validate(base: Base, settings: Settings) -> None:
@@ -609,10 +730,19 @@ def validate(base: Base, settings: Settings) -> None:
             f"{base.name} has {base.quantized.upper()} weights, which can be served but not fine-tuned; "
             "train on its full-precision format"
         )
+    if settings.method not in METHODS:
+        raise PlanError(f"Unknown method {settings.method}; use one of {', '.join(METHODS)}")
     if settings.rank > MAX_RANK:
         raise PlanError(f"LoRA rank {settings.rank} is above {MAX_RANK}, the largest rank the serving engines load")
-    if settings.strategy is not None and settings.strategy not in STRATEGIES:
-        raise PlanError(f"Unknown strategy {settings.strategy}; use one of {', '.join(STRATEGIES)}")
+    if settings.strategy is not None and settings.strategy not in ALL_STRATEGIES:
+        raise PlanError(f"Unknown strategy {settings.strategy}; use one of {', '.join(ALL_STRATEGIES)}")
+    if settings.method == FULL and settings.strategy not in (None, FULL):
+        raise PlanError("Full fine-tuning trains every weight, so it takes no LoRA or QLoRA strategy")
+    if settings.method != FULL and settings.strategy == FULL:
+        raise PlanError(f"{label_of(settings.method)} trains an adapter; pick Full fine-tuning to train every weight")
+    if settings.method == GRPO and settings.generations not in GENERATION_CHOICES:
+        choices = ", ".join(str(choice) for choice in GENERATION_CHOICES)
+        raise PlanError(f"Reinforcement fine-tuning samples {choices} answers per prompt, not {settings.generations}")
 
 
 def plan_of(base: Base, machine: Machine, settings: Settings, seq: int, rows: int) -> Plan:

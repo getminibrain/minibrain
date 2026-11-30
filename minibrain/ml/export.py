@@ -1,4 +1,5 @@
 import hashlib
+import shutil
 from pathlib import Path
 from typing import Any
 
@@ -9,6 +10,7 @@ from minibrain.artifacts import CHUNK
 from minibrain.base_models import BaseModelSpec
 from minibrain.ml.context import FinalError, JobSpec, emit, run_child, write_result
 from minibrain.ml.devices import cap_to_grant, device_name, training_device, weights_dtype
+from minibrain.ml.methods import FULL
 from minibrain.ml.runtime import load_base_model, load_tokenizer
 
 CHECKSUMS = "SHA256SUMS"
@@ -52,12 +54,7 @@ def generation_config(spec: BaseModelSpec, model: PreTrainedModel) -> Generation
         return model.generation_config
 
 
-def main(spec: JobSpec) -> None:
-    base = spec.base
-    adapter = spec.path("adapter")
-    out = spec.path("out")
-    device = training_device()
-    precision = str(weights_dtype(device)).removeprefix("torch.")
+def merge_into(base: BaseModelSpec, adapter: Path, out: Path, device: str, precision: str) -> None:
     emit("export.load", f"Loading {base.repo or base.key} in {precision} on {device}", progress=0.05)
     model = merged(base, adapter, device)
     emit("export.merge", "Merged the adapter into the base weights", progress=0.5)
@@ -67,6 +64,24 @@ def main(spec: JobSpec) -> None:
     if found is not None:
         found.save_pretrained(str(out))
     emit("export.save", "Saved safetensors, the tokenizer and the generation config", progress=0.8)
+
+
+def copy_weights(weights: Path, out: Path) -> None:
+    shutil.copytree(weights, out, dirs_exist_ok=True)
+    (out / CHECKSUMS).unlink(missing_ok=True)
+    emit("export.copy", "Copied the full fine-tuned weights, its tokenizer and generation config", progress=0.8)
+
+
+def main(spec: JobSpec) -> None:
+    base = spec.base
+    adapter = spec.path("adapter")
+    out = spec.path("out")
+    device = training_device()
+    precision = str(weights_dtype(device)).removeprefix("torch.")
+    if spec.raw.get("version_kind") == FULL:
+        copy_weights(adapter, out)
+    else:
+        merge_into(base, adapter, out, device, precision)
     files = listed(out)
     write_checksums(out, files)
     size = sum(int(item["size"]) for item in files)

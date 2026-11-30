@@ -9,7 +9,15 @@ from minibrain.data.splits import DatasetVersionError, read_split
 from minibrain.models.deployments import live_version
 from minibrain.presets import Preset, preset, render
 from minibrain.registry.files import dataset_version_location
-from minibrain.registry.models import DatasetVersion, JudgeScore, Model, Version, VersionKind, VersionStatus
+from minibrain.registry.models import (
+    TRAINED_KINDS,
+    DatasetVersion,
+    JudgeScore,
+    Model,
+    Version,
+    VersionKind,
+    VersionStatus,
+)
 from minibrain.registry.service import ConflictError
 from minibrain.tasks.contracts import (
     FREE_TEXT,
@@ -157,7 +165,7 @@ def shown_graders(session: Session, model: Model) -> list[dict[str, Any]]:
 
 def instructions_for(model: Model, contract: Contract, kind: VersionKind) -> str:
     chosen = preset_of(model)
-    trained = kind == VersionKind.LORA
+    trained = kind in TRAINED_KINDS
     if trained and chosen.trained_prompts != chosen.prompts:
         return chosen.instructions(contract, trained=True)
     if model.instructions:
@@ -202,12 +210,12 @@ def new_version(
         dataset_version=dataset_version,
         number=next_version_number(model),
         kind=kind,
-        status=VersionStatus.TRAINING if kind == VersionKind.LORA else VersionStatus.EVALUATING,
+        status=VersionStatus.TRAINING if kind in TRAINED_KINDS else VersionStatus.EVALUATING,
         recipe=dict(recipe or {}),
         contract=contract.as_dict(),
         contract_number=number,
         instructions=instructions,
-        shots=[] if kind == VersionKind.LORA else shots_of(session, store, dataset_version),
+        shots=[] if kind in TRAINED_KINDS else shots_of(session, store, dataset_version),
         graders=graders,
         base_model=model.base_model,
     )
@@ -224,7 +232,7 @@ def prompting_of(version: Version) -> Prompting:
             "instructions": version.instructions,
             "contract": version.contract,
             "shots": version.shots,
-            "trained": version.kind == VersionKind.LORA,
+            "trained": version.trained,
         }
     )
 

@@ -26,7 +26,6 @@ from minibrain.registry.models import (
     Model,
     RequestLog,
     Version,
-    VersionKind,
     VersionStatus,
     now,
 )
@@ -135,7 +134,7 @@ def undeployed_next(model: Model, limit: ServeOnly | None) -> NextAction | None:
 
 
 def newest_trained(model: Model) -> Version | None:
-    ready = [item for item in model.versions if item.kind == VersionKind.LORA and item.status == VersionStatus.READY]
+    ready = [item for item in model.versions if item.trained and item.status == VersionStatus.READY]
     return max(ready, key=lambda item: item.number, default=None)
 
 

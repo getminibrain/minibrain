@@ -130,7 +130,13 @@ class CardOrigin(BaseModel):
 
 
 class CardTraining(BaseModel):
-    method: str
+    method: str = Field(description="prompt, or how the version trained: sft, full, dpo or grpo.")
+    method_label: str | None = None
+    weights: str | None = Field(default=None, description="adapter (LoRA or QLoRA) or full: what the run made.")
+    preference_pairs: int | None = Field(default=None, description="DPO: the preference pairs it trained on.")
+    preference_pairs_sha256: str | None = None
+    rewards: list[str] = Field(default=[], description="GRPO: the graders that rewarded its answers.")
+    continued_from: int | None = Field(default=None, description="The version whose adapter this run continued.")
     recipe: CardRecipe | None
     examples: int | None
     few_shot_examples: int | None

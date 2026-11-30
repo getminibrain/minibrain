@@ -37,6 +37,7 @@ from minibrain.gateway.errors import OpenAIError
 from minibrain.jobs.queue import enqueue
 from minibrain.jobs.specs import eval_params, train_params
 from minibrain.ml.completion import Completion
+from minibrain.ml.methods import method_of
 from minibrain.ml.planner import Plan
 from minibrain.models.deployments import current_pool, is_deployed
 from minibrain.models.health import base_changed
@@ -69,6 +70,7 @@ from minibrain.tasks.graders import GraderError
 from minibrain.tasks.rebase import other_base
 from minibrain.tasks.rescore import RESCORE
 from minibrain.tasks.service import decision, graders_of, new_version, version_contract
+from minibrain.tasks.training_methods import MethodInputs, kind_for, require_runnable
 from minibrain.teardown import (
     a_job_running,
     cancel_stop,
@@ -101,9 +103,11 @@ def start_version(
     breaking: bool = False,
     pool: str | None = None,
     from_version: int | None = None,
+    inputs: MethodInputs | None = None,
 ) -> Version:
     version = new_version(session, store, model, kind, dataset_version, recipe, breaking)
     version.from_version = from_version
+    version.method = method_of(recipe) if version.trained else None
     audit_version(
         session,
         model,
@@ -115,9 +119,9 @@ def start_version(
         contract=version.contract_number,
         **({"from_version": from_version} if from_version is not None else {}),
     )
-    if kind == VersionKind.LORA:
+    if version.trained:
         version.base_hash = base_hash(session, version.base_model)
-        params = train_params(session, settings, version)
+        params = train_params(session, settings, version, inputs)
         enqueue(session, JobKind.TRAIN, params, model.id, version.id, f"train:{version.id}", pool=pool)
     elif version.status == VersionStatus.EVALUATING:
         if base_readiness(session, version.base_model) != "ready":
@@ -233,9 +237,9 @@ def add_version(
     base = session.get(BaseModel, model.base_model)
     if base is not None:
         require_idle(base.teardown, base.name)
-    kind = VersionKind(body.kind)
+    kind = VersionKind.PROMPT if body.kind == VersionKind.PROMPT else kind_for(body.method)
     require_base_present(session, settings, model.base_model)
-    if kind == VersionKind.LORA:
+    if kind != VersionKind.PROMPT:
         require_trainable(session, settings, model)
     if body.from_version is not None:
         get_version(model, body.from_version)
@@ -248,13 +252,16 @@ def add_version(
     require_splits(dataset_version)
     recipe: dict[str, Any] = {}
     pool: str | None = None
-    if kind == VersionKind.LORA:
-        found, _ = training_plan(session, settings, node, model, dataset_version, body)
-        refuse(found)
-        recipe = found.recipe()
-        pool = job_pool(body, found)
+    inputs: MethodInputs | None = None
+    if kind != VersionKind.PROMPT:
+        planned = training_plan(session, settings, node, model, dataset_version, body)
+        require_runnable(planned.inputs)
+        refuse(planned.plan)
+        inputs = planned.inputs
+        recipe = planned.plan.recipe() | inputs.recipe()
+        pool = job_pool(body, planned.plan)
     version = start_version(
-        session, settings, store, model, kind, dataset_version, recipe, body.breaking, pool, body.from_version
+        session, settings, store, model, kind, dataset_version, recipe, body.breaking, pool, body.from_version, inputs
     )
     session.commit()
     return version_info(model, version)
@@ -309,7 +316,7 @@ def delete_version(
 
 
 def failed_step(version: Version) -> JobKind:
-    untrained = version.kind == VersionKind.LORA and version.adapter_artifact_id is None
+    untrained = version.trained and version.adapter_artifact_id is None
     return JobKind.TRAIN if untrained else JobKind.EVAL
 
 

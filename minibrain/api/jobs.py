@@ -8,7 +8,7 @@ from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Query, Request, Response
 from fastapi.responses import JSONResponse, StreamingResponse
-from sqlalchemy import ColumnElement, false, func, or_, select
+from sqlalchemy import ColumnElement, and_, false, func, or_, select
 from sqlalchemy.orm import Session, joinedload
 from starlette.concurrency import run_in_threadpool
 
@@ -38,6 +38,7 @@ from minibrain.jobs.metrics import device_of
 from minibrain.jobs.output import SOURCES, level_of
 from minibrain.jobs.queue import JobStateError, SqlJobQueue, add_state, refuse_orphan
 from minibrain.jobs.removal import DeleteRefused, Leftovers, active_refusal, kept_by, remove_job
+from minibrain.ml.methods import SFT
 from minibrain.models.deployments import is_deployed
 from minibrain.registry.compute import pool_of_host
 from minibrain.registry.models import (
@@ -133,7 +134,11 @@ def text_match(text: str) -> ColumnElement[bool]:
 
 def method_match(methods: list[str]) -> ColumnElement[bool]:
     known = [method for method in methods if method in TRAINING_METHODS]
-    return Job.kind == JobKind.TRAIN if known else false()
+    if not known:
+        return false()
+    stored = Job.params["recipe"]["method"].as_string()
+    picked = or_(stored.in_(known), stored.is_(None)) if SFT in known else stored.in_(known)
+    return and_(Job.kind == JobKind.TRAIN, picked)
 
 
 def conditions(filters: JobFilter, skip: Facet | None = None) -> list[ColumnElement[bool]]:
