@@ -221,7 +221,7 @@ export function DeployVersionDialog({
                                 direction(version, live),
                                 `Requests to ${row.key} are answered by v${version.number} from now on.`,
                                 replacing
-                                    ? `v${live.number} stays callable as ${row.key}@${live.number}, and you can deploy it again at any time.`
+                                    ? `v${live.number} stays callable as ${row.key}@${live.number}${rebased ? "." : ", and you can deploy it again at any time."}`
                                     : "",
                                 rebased && version
                                     ? `${row.name} moves onto ${baseNameOf(models.data, version.base_model)}: new versions are made there, and versions made on its old base stay as history.`
