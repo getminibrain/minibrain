@@ -2095,7 +2095,7 @@ Order: 1 and 2 together, then 5 and 6, then 3 and 4.
       Ubuntu 24.04 against dry-run files; not yet against a tagged release)
 - [x] Python 3.13: allowed in `requires-python`; CI tests 3.12 and 3.13
 - [x] Switch base: per model, live traffic stays on its own base until a version on the new one is deployed
-- [ ] Rebase: rebuild every model on a new base model, compare, promote
+- [x] Rebase: rebuild every model on a new base model, compare, promote
 - [x] Feedback endpoint (`POST /v1/feedback`, scoped keys, input required unless kept), thumbs and "Correct it"
       in the playground → review queue; accepted rows join the next version's training data; "Train with feedback";
       Save as test example in the Playground → held-out rows of the next version's data

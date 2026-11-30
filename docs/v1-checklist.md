@@ -125,3 +125,22 @@ Docs: `docs/guides/reference-models.md`.
 - [ ] Change the graders and re-score. Reference scores update with no new calls to the provider.
 - [ ] Restart with `MINIBRAIN_OFFLINE=1`. The policy shows as locked off and the Evaluation panel says the install is
   offline.
+
+## Rebase
+
+Docs: `docs/guides/models.md` › Rebase.
+
+- [ ] Have three models: one trained and live, one trained but not deployed, one prompt-only.
+- [ ] Download a second base (for example Qwen3 1.7B) and open its page. "Rebase models" sits next to "Create custom
+  model".
+- [ ] **[GPU]** Click it. The dialog lists each model with what happens to it, such as "Rebuilds v1 (live) from Qwen3
+  0.6B · Supervised fine-tuning (SFT)". Click "Rebase 3 models": you land on the rebase page with each model Queued,
+  Training or Scoring.
+- [ ] Cancel a row: it shows Cancelled. Retry requeues it.
+- [ ] **[GPU]** When it finishes, each row shows score, p50 latency and cost against the old version, with "Passes" or
+  "Below rule".
+- [ ] **[GPU]** On a passing row, "Make vN live". The dialog says the model moves onto the new base; afterwards its
+  earlier versions cannot be deployed. A row below the deploy rule has the button disabled, with the reason.
+- [ ] Settings › Audit log shows Rebase started, Rebuilt version deployed and Model base switched, each linking to the
+  rebase.
+- [ ] Rebase onto a base no machine can train. Trained models show as Skipped with "does not fit for training…".
