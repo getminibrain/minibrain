@@ -20,6 +20,7 @@ class BaseModelSpec:
     tools: str | None = None
     reasoning: str | None = None
     guard: str | None = None
+    artifact: dict[str, Any] | None = None
 
     def source(self) -> tuple[str, str | None]:
         if self.path and (Path(self.path) / "config.json").is_file():
@@ -45,6 +46,7 @@ class BaseModelSpec:
             tools=data.get("tools"),
             reasoning=data.get("reasoning"),
             guard=data.get("guard"),
+            artifact=dict(data["artifact"]) if data.get("artifact") else None,
         )
 
 
@@ -63,7 +65,13 @@ BASE_MODELS = {spec.key: spec for spec in (QWEN3_0_6B,)}
 
 def trained_spec(base: BaseModelSpec, weights: Path, key: str | None = None) -> BaseModelSpec:
     return replace(
-        base, key=key or base.key, path=str(weights), weights_file=None, content_hash=None, format="safetensors"
+        base,
+        key=key or base.key,
+        path=str(weights),
+        weights_file=None,
+        content_hash=None,
+        format="safetensors",
+        artifact=None,
     )
 
 

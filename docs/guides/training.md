@@ -152,10 +152,12 @@ PEFT, or the merged full model, the base with the adapter folded in, as safetens
 its own weights as they are. Every export carries its SHA-256, and the model card and AI bill of materials say which
 method made the version.
 
-A full fine-tuned version serves on the `transformers` engine, and on MLX on a Mac: the engine for its base loads the
-version's weights as a second model, at most two such versions at a time. SGLang and vLLM serve adapters on their base
-only, so a request to a full fine-tuned version there answers with an error that says so; serve that model on an
-engine started with `--engine transformers` ([Engines](../reference/how-serving-works.md#engines)).
+A full fine-tuned version serves as its own engine on its own weights, on any engine a base runs on (SGLang, vLLM,
+MLX or `transformers`), the way a different base model does: deploying it places that engine on a pool by the memory
+its base needs, and calling `name@N` starts it when it is not deployed. Each full version holds a GPU's worth of
+memory of its own, where LoRA versions share their base's engine, so keep the full versions you call to the few you
+need. Deploying a LoRA version, or rolling back to one, moves the model back to its base's engine
+([Engines](../reference/how-serving-works.md#engines)).
 
 ## Train on a new base
 

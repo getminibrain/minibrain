@@ -18,11 +18,20 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from minibrain.artifacts import ArtifactStore
 from minibrain.base_models import BaseModelSpec
-from minibrain.models.deployments import deployed_base, deployed_bases, moving_to, owner_row, served_name, serving_pool
+from minibrain.models.deployments import (
+    deployed_base,
+    deployed_bases,
+    engine_key,
+    moving_to,
+    owner_row,
+    served_name,
+    serving_pool,
+)
+from minibrain.models.full_versions import engine_spec
 from minibrain.models.handover import advance_moves
 from minibrain.models.hardware import LOCAL_POOL
 from minibrain.models.health import problem_of
-from minibrain.models.registry import missing_files, resolve_spec
+from minibrain.models.registry import missing_files
 from minibrain.models.safety import guard_specs, install_safety, model_safety
 from minibrain.policy import load as load_policy
 from minibrain.registry.compute import GatewayReport, live_engines, record_gateway
@@ -156,14 +165,12 @@ def model_routes(session: Session, model: Model, bodies: bool) -> list[Route]:
     deployment = model.deployment
     for version in ready:
         adapter = None
-        if version.trained and version.adapter_artifact_id is not None:
+        if version.kind == VersionKind.LORA and version.adapter_artifact_id is not None:
             adapter = {
                 "name": adapter_name(model.slug, version.number),
                 "artifact": ref(session, version.adapter_artifact_id),
                 "base_hash": version.base_hash,
             }
-            if version.kind == VersionKind.FULL:
-                adapter["full"] = True
         route = Route(
             name=f"{model.slug}@{version.number}",
             owner=owner_of(model.id, None),
@@ -172,7 +179,7 @@ def model_routes(session: Session, model: Model, bodies: bool) -> list[Route]:
             slug=model.slug,
             version=version.number,
             kind=version.kind,
-            base_model=version.base_model,
+            base_model=engine_key(model, version),
             adapter=adapter,
             prompting=prompting_of(version).as_dict(),
             contract=version.contract_number,
@@ -255,7 +262,7 @@ def build_config(session: Session, store: ArtifactStore, settings: Settings, eng
     for key in sorted({route.base_model for route in routes.values()} | guards):
         base = session.get(BaseModel, key)
         try:
-            bases[key] = resolve_spec(session, settings, key).as_dict()
+            bases[key] = engine_spec(session, settings, key).as_dict()
         except NotFoundError:
             routes = {name: route for name, route in routes.items() if route.base_model != key}
             continue

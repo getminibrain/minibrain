@@ -108,8 +108,8 @@ def test_a_full_fine_tune_stores_new_weights_and_serves_them_instead_of_an_adapt
     reply = harness.client.post("/v1/chat/completions", headers=bearer(harness), json=body)
     assert reply.status_code == 200, reply.text
     served = harness.backend.requests[-1]
-    assert served.adapter is not None and served.adapter.full is True
-    assert served.adapter.artifact["id"] == files["artifact_id"]
+    assert served.adapter is None and served.base.key == f"{SLUG}@2"
+    assert served.base.artifact is not None and served.base.artifact["id"] == files["artifact_id"]
     card = harness.client.get(f"/api/models/{SLUG}/versions/2/card").json()["card"]
     assert (card["training"]["method"], card["training"]["weights"]) == ("full", "full")
     exported = harness.client.post(f"{VERSIONS}/2/exports", json={})

@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from minibrain.artifacts import ArtifactStore
 from minibrain.models.bucket import BucketError, live_bases, signed_files
 from minibrain.models.copies import BUCKET, FOLDER
+from minibrain.models.full_versions import full_version, version_engine_spec
 from minibrain.models.health import content_hash
 from minibrain.models.registry import resolve_spec
 from minibrain.registry.models import BaseModel, BaseModelStatus
@@ -72,6 +73,9 @@ def in_bucket(session: Session, key: str) -> BaseModel | None:
 def base_weights(
     session: Session, settings: Settings, store: ArtifactStore, key: str, response: Response
 ) -> BaseWeights:
+    full = full_version(session, key)
+    if full is not None:
+        return BaseWeights(spec=version_engine_spec(session, settings, full).as_dict(), files=[])
     model = in_bucket(session, key)
     if model is None:
         spec, folder = weights_folder(session, settings, key)

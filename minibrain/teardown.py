@@ -17,7 +17,7 @@ from minibrain.gateway.config import LocalConfig, served_bases
 from minibrain.jobs.removal import Leftovers, remove_job
 from minibrain.leader import Leader
 from minibrain.models.bucket import drop_weights, sweep_weights
-from minibrain.models.deployments import is_deployed, remove_deployment, serving_base
+from minibrain.models.deployments import engine_key, is_deployed, live_version, remove_deployment, serving_base
 from minibrain.models.registry import model_dir
 from minibrain.registry.compute import live_engines, live_gateways
 from minibrain.registry.files import store_for
@@ -37,6 +37,7 @@ from minibrain.registry.models import (
     TeardownStep,
     Version,
     VersionExport,
+    VersionKind,
     VersionStatus,
     now,
 )
@@ -119,8 +120,12 @@ def lora_adapters(model: Model) -> list[str]:
     return [
         adapter_name(model.slug, version.number)
         for version in model.versions
-        if version.trained and version.adapter_artifact_id is not None
+        if version.kind == VersionKind.LORA and version.adapter_artifact_id is not None
     ]
+
+
+def served_on(model: Model) -> set[str]:
+    return {version.base_model for version in model.versions}
 
 
 def custom_targets(model: Model) -> dict[str, Any]:
@@ -128,7 +133,7 @@ def custom_targets(model: Model) -> dict[str, Any]:
     serving = serving_base(model)
     routes = [model.slug, *(f"{model.slug}@{version.number}" for version in model.versions)]
     adapters = lora_adapters(model)
-    bases = sorted({serving, *(version.base_model for version in model.versions)})
+    bases = sorted({serving, *(engine_key(model, version) for version in model.versions)} | served_on(model))
     return {
         "custom": True,
         "slug": model.slug,
@@ -377,9 +382,14 @@ def delete_custom(
 
 def dependents_of(session: Session, base: BaseModel) -> list[Model]:
     models = session.scalars(select(Model).order_by(Model.name))
-    return [
-        model for model in models if base.id in (model.base_model, serving_base(model) if is_deployed(model) else "")
-    ]
+    return [model for model in models if base.id in (model.base_model, *live_bases(model))]
+
+
+def live_bases(model: Model) -> tuple[str, ...]:
+    live = live_version(model)
+    if not is_deployed(model):
+        return ()
+    return (serving_base(model), live.base_model) if live is not None else (serving_base(model),)
 
 
 class NewDependentsError(ConflictError):

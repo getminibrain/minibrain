@@ -7,6 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
 from minibrain.ml.planner import HEADROOM, REFERENCE_SEQ, Base, Machine, settings_of, smallest_peak, smallest_run
+from minibrain.models.full_versions import base_key_of
 from minibrain.models.gpus import (
     GRANT_NODE,
     Grant,
@@ -101,7 +102,8 @@ def reserve_base(session: Session, settings: Settings, key: str, weights: int) -
 
 
 def training_reserve(session: Session, settings: Settings, key: str, weights: int, report: NodeReport) -> int:
-    peak = smallest_run(reserve_base(session, settings, key, weights), Machine.from_report(report))
+    base = reserve_base(session, settings, base_key_of(session, key), weights)
+    peak = smallest_run(base, Machine.from_report(report))
     return 0 if peak is None else int(peak / HEADROOM)
 
 

@@ -62,7 +62,6 @@ class AdapterBody(BaseModel):
     name: str
     artifact: dict[str, Any]
     base_hash: str | None = None
-    full: bool = False
 
 
 class GenerateBody(BaseModel):
@@ -308,6 +307,26 @@ def load_backend(
     return engine, backend
 
 
+def with_weights(spec: BaseModelSpec, materialize: Callable[[dict[str, Any]], Path]) -> BaseModelSpec:
+    if spec.artifact is None:
+        return spec
+    return replace(spec, path=str(materialize(spec.artifact)), artifact=None)
+
+
+def weights_first(
+    fetch: Fetch | None, materialize: Callable[[dict[str, Any]], Path], held: dict[str, BaseModelSpec]
+) -> Fetch | None:
+    if held["spec"].artifact is None:
+        return fetch
+
+    def fetched(progress: Progress) -> None:
+        if fetch is not None:
+            fetch(progress)
+        held["spec"] = with_weights(held["spec"], materialize)
+
+    return fetched
+
+
 def listing_of(client: HttpClient, token: str, key: str) -> dict[str, Any]:
     response = client.request("GET", f"/internal/gateway/bases/{key}", headers={"Authorization": f"Bearer {token}"})
     response.raise_for_status()
@@ -371,6 +390,8 @@ def create_engine_app(
     store = ArtifactStore(home / "artifacts", home / "cache")
     client: HttpClient = http or httpx.Client(base_url=main_url, timeout=httpx.Timeout(120.0, connect=10.0))
     materialize = artifact_fetcher(store, client, token)
+    held = {"spec": spec}
+    fetch = weights_first(fetch, materialize, held)
     ready = threading.Event()
     failed = threading.Event()
     flights = Flights()
@@ -424,7 +445,7 @@ def create_engine_app(
         phase["now"] = LOADING
         if current["backend"] is None:
             try:
-                current["engine"], current["backend"] = load_backend(spec, hardware, requested, materialize)
+                current["engine"], current["backend"] = load_backend(held["spec"], hardware, requested, materialize)
             except Exception as error:
                 log.exception("could not load %s", spec.key)
                 fail(load_failure(error, spec, place_of(pool, hardware.host)))
@@ -507,7 +528,7 @@ def create_engine_app(
             mismatch = base_changed(body.adapter.name, base, body.adapter.base_hash, spec.content_hash)
             if mismatch is not None:
                 raise HTTPException(status_code=409, detail=mismatch)
-        adapter = AdapterRef(body.adapter.name, body.adapter.artifact, full=body.adapter.full) if body.adapter else None
+        adapter = AdapterRef(body.adapter.name, body.adapter.artifact) if body.adapter else None
         try:
             if body.stream:
                 events = flown(body, serving, adapter)

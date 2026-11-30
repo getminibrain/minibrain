@@ -360,7 +360,7 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   Reward sampled answers with the model's graders, the judge included.
   UI: Models › model › Train › Method › Reinforcement fine-tuning (GRPO) · API: GET /api/models/{name}/training-plan, POST /api/models/{name}/versions · Roadmap: Task types
 - **Serve full fine-tuned versions** · partial · ml, admin
-  Full weights serve on the transformers and MLX engines.
+  Each full version serves from its own engine, SGLang and vLLM included.
   UI: Playground, Models › model › Deploy · API: POST /v1/chat/completions · Roadmap: Serving
 - **Rebase** · planned · product, ml
   Rebuild every model on a new base and compare with live.

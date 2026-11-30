@@ -20,6 +20,7 @@ from minibrain.auth.join_tokens import ENGINE, Caller, address_of, admit, bearer
 from minibrain.data.feedback import Submission, record
 from minibrain.gateway.config import LocalConfig
 from minibrain.gateway.logs import CHAT_KIND, LogEntry, database_sink
+from minibrain.models.deployments import engine_key
 from minibrain.models.hardware import LOCAL_POOL
 from minibrain.models.health import record_load_failure, record_loaded
 from minibrain.models.machine_metrics import MachineSample
@@ -224,8 +225,9 @@ def served_in(session: Session, pool: str, artifact_id: str) -> bool:
     found = session.get(Artifact, artifact_id)
     if found is None or found.kind not in (ArtifactKind.ADAPTER, ArtifactKind.TRAINED_WEIGHTS):
         return False
-    query = select(Version.id).where(Version.adapter_artifact_id == artifact_id)
-    return session.scalar(query.where(Version.base_model.in_(pool_bases(session, pool))).limit(1)) is not None
+    placed = pool_bases(session, pool)
+    versions = session.scalars(select(Version).where(Version.adapter_artifact_id == artifact_id))
+    return any(version.base_model in placed or engine_key(version.model, version) in placed for version in versions)
 
 
 @router.get("/artifacts/{artifact_id}")

@@ -5,7 +5,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Protocol
 
-from minibrain.base_models import BaseModelSpec, trained_spec
+from minibrain.base_models import BaseModelSpec
 from minibrain.ml.completion import Completion, Piece
 from minibrain.serve.dialects import (
     Reader,
@@ -26,7 +26,6 @@ if TYPE_CHECKING:
 Message = dict[str, Any]
 TemplateTools = list[dict[Any, Any] | Callable[..., Any]] | None
 MAX_ADAPTERS = 32
-MAX_FULL_MODELS = 2
 
 
 class EngineUnavailableError(Exception):
@@ -48,14 +47,6 @@ class AdapterRef:
     name: str
     artifact: dict[str, Any]
     base_hash: str | None = None
-    full: bool = False
-
-
-def full_weights_refused(engine: str, adapter: AdapterRef) -> AdapterNotSupportedError:
-    return AdapterNotSupportedError(
-        f"{adapter.name} is a full fine-tuned version with weights of its own, and the {engine} engine serves "
-        "adapters on its base only; serve this model on the transformers engine (or MLX on a Mac) to run it"
-    )
 
 
 @dataclass(frozen=True)
@@ -158,26 +149,11 @@ class EngineRuntime(ServingBackend, Protocol):
     def load(self, spec: BaseModelSpec) -> Any: ...
 
 
-def new_runtime(spec: BaseModelSpec) -> "Runtime":
-    from minibrain.ml.runtime import Runtime
-
-    return Runtime(spec)
-
-
 class TransformersBackend:
-    def __init__(
-        self,
-        materialize: Callable[[dict[str, Any]], Path],
-        max_adapters: int = MAX_ADAPTERS,
-        make_runtime: Callable[[BaseModelSpec], "Runtime"] = new_runtime,
-        max_full: int = MAX_FULL_MODELS,
-    ) -> None:
+    def __init__(self, materialize: Callable[[dict[str, Any]], Path], max_adapters: int = MAX_ADAPTERS) -> None:
         self.materialize = materialize
         self.max_adapters = max_adapters
-        self.make_runtime = make_runtime
-        self.max_full = max_full
         self.runtimes: dict[str, Runtime] = {}
-        self.full: OrderedDict[str, tuple[str, Runtime]] = OrderedDict()
         self.recent: OrderedDict[tuple[str, str], None] = OrderedDict()
         self.lock = threading.Lock()
 
@@ -185,26 +161,11 @@ class TransformersBackend:
         self.runtime(spec)
 
     def runtime(self, spec: BaseModelSpec) -> "Runtime":
+        from minibrain.ml.runtime import Runtime
+
         if spec.key not in self.runtimes:
-            self.runtimes[spec.key] = self.make_runtime(spec)
+            self.runtimes[spec.key] = Runtime(spec)
         return self.runtimes[spec.key]
-
-    def full_runtime(self, base: BaseModelSpec, adapter: AdapterRef) -> "Runtime":
-        if adapter.name not in self.full:
-            while len(self.full) >= self.max_full:
-                self.full.popitem(last=False)
-            weights = self.materialize(adapter.artifact)
-            self.full[adapter.name] = (base.key, self.make_runtime(trained_spec(base, weights, adapter.name)))
-        self.full.move_to_end(adapter.name)
-        return self.full[adapter.name][1]
-
-    def runtime_for(self, request: CompletionRequest) -> "Runtime":
-        if request.adapter is not None and request.adapter.full:
-            return self.full_runtime(request.base, request.adapter)
-        return self.runtime(request.base)
-
-    def full_names(self, key: str) -> list[str]:
-        return [name for name, (base, _) in self.full.items() if base == key]
 
     def use_adapter(self, runtime: "Runtime", adapter: AdapterRef) -> None:
         runtime.ensure_adapter(adapter.name, self.materialize(adapter.artifact))
@@ -217,46 +178,38 @@ class TransformersBackend:
 
     def unload_adapter(self, name: str) -> None:
         with self.lock:
-            self.full.pop(name, None)
             for key, runtime in self.runtimes.items():
                 runtime.drop_adapter(name)
                 self.recent.pop((key, name), None)
 
     def prompt(self, runtime: "Runtime", request: CompletionRequest) -> str:
-        if request.adapter is not None and not request.adapter.full:
+        if request.adapter is not None:
             self.use_adapter(runtime, request.adapter)
         if request.prompt is not None:
             return with_bos(runtime.tokenizer.bos_token, request.prompt)
         messages, tools, kwargs = request.template_messages(), request.template_tools(), request.template_kwargs()
         return runtime.render(messages, tools, kwargs) + request.prefill()
 
-    def adapter_of(self, request: CompletionRequest) -> str | None:
-        return request.adapter.name if request.adapter and not request.adapter.full else None
-
     def complete(self, request: CompletionRequest) -> Completion:
         with self.lock:
-            runtime = self.runtime_for(request)
+            runtime = self.runtime(request.base)
             prompt = self.prompt(runtime, request)
-            adapter = self.adapter_of(request)
+            adapter = request.adapter.name if request.adapter else None
             choices = request.decoding_choices()
             raw = runtime.generate([prompt], adapter, request.max_tokens, choices, request.sampling)[0]
             return parsed(request, raw)
 
     def stream(self, request: CompletionRequest) -> Iterator[Event]:
         with self.lock:
-            runtime = self.runtime_for(request)
+            runtime = self.runtime(request.base)
             prompt = self.prompt(runtime, request)
-            adapter = self.adapter_of(request)
+            adapter = request.adapter.name if request.adapter else None
             choices = request.decoding_choices()
             raw = runtime.stream(prompt, adapter, request.max_tokens, choices, request.sampling)
             yield from streamed(request, raw)
 
     def status(self) -> list[dict[str, Any]]:
         return [
-            {
-                "base_model": key,
-                "device": runtime.device,
-                "adapters": sorted([*runtime.adapters, *self.full_names(key)]),
-            }
+            {"base_model": key, "device": runtime.device, "adapters": sorted(runtime.adapters)}
             for key, runtime in self.runtimes.items()
         ]

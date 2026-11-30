@@ -8,6 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from minibrain.models.deployments import owner_key, owner_row, pools_of, served_base
+from minibrain.models.full_versions import base_key_of
 from minibrain.models.hardware import LOCAL_POOL, NodeReport, fit, needed_bytes, pool_fit
 from minibrain.registry.compute import DRAINING, Pool, held_hosts, live_engines, node_id, node_state, pools
 from minibrain.registry.models import BaseModel, CatalogVariant, Deployment, Node, Worker, now
@@ -39,7 +40,8 @@ class PoolOption:
         return self.fit["level"] in RUNS and self.refused is None
 
 
-def weights_of(session: Session, key: str) -> tuple[int, dict[str, Any]]:
+def weights_of(session: Session, engine: str) -> tuple[int, dict[str, Any]]:
+    key = base_key_of(session, engine)
     base = session.get(BaseModel, key)
     if base is not None:
         weights = sum(int(entry["size"]) for entry in base.files if str(entry["path"]).endswith(WEIGHT_SUFFIXES))

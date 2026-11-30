@@ -284,12 +284,7 @@ class EngineBackend:
 
     def body_of(self, request: CompletionRequest) -> dict[str, Any]:
         adapter = (
-            {
-                "name": request.adapter.name,
-                "artifact": request.adapter.artifact,
-                "base_hash": request.adapter.base_hash,
-                "full": request.adapter.full,
-            }
+            {"name": request.adapter.name, "artifact": request.adapter.artifact, "base_hash": request.adapter.base_hash}
             if request.adapter
             else None
         )

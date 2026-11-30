@@ -2,7 +2,7 @@ from sqlalchemy import ColumnElement, Select, select
 from sqlalchemy.orm import Session
 
 from minibrain.models.hardware import LOCAL_POOL
-from minibrain.registry.models import BaseModel, Deployment, Model, Version, now
+from minibrain.registry.models import BaseModel, Deployment, Model, Version, VersionKind, now
 
 Owner = Model | BaseModel
 
@@ -37,10 +37,18 @@ def live_version(model: Model) -> Version | None:
     return next((item for item in model.versions if item.number == model.current_version), None)
 
 
+def full_key(slug: str, number: int) -> str:
+    return f"{slug}@{number}"
+
+
+def engine_key(model: Model, version: Version) -> str:
+    return full_key(model.slug, version.number) if version.kind == VersionKind.FULL else version.base_model
+
+
 def serving_base(model: Model) -> str:
     live = live_version(model)
     if live is not None:
-        return live.base_model
+        return engine_key(model, live)
     return deployed_base(model)
 
 
