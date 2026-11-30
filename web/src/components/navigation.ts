@@ -12,6 +12,7 @@ import {
     IconListCheck,
     IconPlayerPlay,
     IconPlugConnected,
+    IconScale,
     IconSchool,
     IconScript,
     IconServer,
@@ -80,6 +81,12 @@ export const SETTINGS_PAGES: NavEntry[] = [
     { label: "Data", path: "/settings/data", icon: IconTable, role: "admin" },
     { label: "Storage", path: "/settings/storage", icon: IconCylinder, role: "admin" },
     { label: "Connections", path: "/settings/connections", icon: IconPlugConnected, role: "admin" },
+    {
+        label: "Reference models",
+        path: "/settings/reference-models",
+        icon: IconScale,
+        role: "admin",
+    },
     { label: "This install", path: "/settings/install", icon: IconInfoCircle, role: "admin" },
 ];
 

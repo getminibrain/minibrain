@@ -7,6 +7,7 @@ from minibrain.models.catalog import apply_sync
 from minibrain.models.copies import FOLDER
 from minibrain.models.health import apply_check, apply_repair, set_health
 from minibrain.models.registry import apply_catalogue
+from minibrain.references import runs as references
 from minibrain.registry.files import MissingArtifactError, store_for
 from minibrain.registry.models import (
     BaseModel,
@@ -52,8 +53,12 @@ class DomainEffects:
             self.repaired(session, job)
         elif job.kind == JobKind.EXPORT:
             exported(session, store_for(self.settings), job)
+        elif job.kind == JobKind.REFERENCE:
+            references.scored(session, self.settings, job)
 
     def on_failure(self, session: Session, job: Job) -> None:
+        if references.RUN in job.params:
+            references.failed(session, job)
         version = job.version if job.version is not None and job.version.status != VersionStatus.DELETING else None
         if version is not None and job.kind in (JobKind.TRAIN, JobKind.EVAL) and RESCORE not in job.params:
             version.status = VersionStatus.FAILED
@@ -69,6 +74,8 @@ class DomainEffects:
             model.updated_at = now()
 
     def on_retry(self, session: Session, job: Job) -> None:
+        if references.RUN in job.params:
+            references.retried(session, job)
         model = session.get(BaseModel, job.base_model_id) if job.base_model_id else None
         if model is not None and job.kind in TRANSFERS:
             model.status = BaseModelStatus.DOWNLOADING if job.kind == JobKind.DOWNLOAD else BaseModelStatus.IMPORTING
@@ -186,7 +193,20 @@ class DomainEffects:
         enqueue(session, JobKind.JUDGE, params, version.model_id, version.id, f"judge:{version.id}:{job.id}")
 
     def judged(self, session: Session, job: Job) -> None:
+        if references.RUN in job.params:
+            self.scores_kept(session, job)
+            references.judged(session, self.settings, job)
+            return
         version = job.version
+        self.scores_kept(session, job)
+        source = session.get(Job, job.params.get("eval_job"))
+        if version is None or source is None:
+            return
+        answers = (source.result or {}).get("answers") or {}
+        version.metrics = dict(version.metrics or {}) | graded(session, store_for(self.settings), version, answers)
+        version.status = VersionStatus.READY
+
+    def scores_kept(self, session: Session, job: Job) -> None:
         scores = dict((job.result or {}).get("scores") or {})
         reasons = dict((job.result or {}).get("reasons") or {})
         judge, revision = str(job.params.get("judge")), str(job.params.get("judge_version") or "")
@@ -195,9 +215,3 @@ class DomainEffects:
                 reason = str(reasons[key])[:REASON_CHARACTERS] if reasons.get(key) else None
                 session.add(JudgeScore(key=key, score=float(value), judge=judge, judge_version=revision, reason=reason))
         session.flush()
-        source = session.get(Job, job.params.get("eval_job"))
-        if version is None or source is None:
-            return
-        answers = (source.result or {}).get("answers") or {}
-        version.metrics = dict(version.metrics or {}) | graded(session, store_for(self.settings), version, answers)
-        version.status = VersionStatus.READY

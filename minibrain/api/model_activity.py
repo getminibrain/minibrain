@@ -260,6 +260,16 @@ def updated(owner: Owner, event: AuditEvent) -> Said:
     return update_said(event)
 
 
+def reference_scored(owner: Owner, event: AuditEvent) -> Said:
+    name = detail_text(event, "reference") or "a reference model"
+    rows = detail_text(event, "rows") or "the held-out"
+    return Said(f"sent {rows} rows to {name} to compare with v0")
+
+
+def reference_removed(owner: Owner, event: AuditEvent) -> Said:
+    return Said(f"removed the score of {detail_text(event, 'reference') or 'a reference model'}")
+
+
 SENTENCES: dict[str, Callable[[Owner, AuditEvent], Said]] = {
     "model.create": created,
     "model.duplicate": duplicated,
@@ -284,6 +294,8 @@ SENTENCES: dict[str, Callable[[Owner, AuditEvent], Said]] = {
     "model.repair": fixed("started repairing the files"),
     "model.reimport": fixed("started importing the files again"),
     "model.relocate": fixed("started moving the files"),
+    "model.reference_score": reference_scored,
+    "model.reference_remove": reference_removed,
 }
 
 

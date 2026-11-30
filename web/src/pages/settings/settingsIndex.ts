@@ -9,6 +9,7 @@ export type SettingsPath =
     | "/settings/data"
     | "/settings/storage"
     | "/settings/connections"
+    | "/settings/reference-models"
     | "/settings/install";
 
 type Words = readonly string[];
@@ -340,6 +341,20 @@ export const SECURITY = {
             "whitelist",
             "domains",
             "mirror",
+            "egress",
+        ]),
+    }),
+    references: section("Reference models", {
+        referenceModels: policy("reference_models", [
+            "openai",
+            "anthropic",
+            "google",
+            "gemini",
+            "gpt",
+            "claude",
+            "api",
+            "compare",
+            "baseline",
             "egress",
         ]),
     }),
@@ -739,6 +754,39 @@ export const STORAGE = {
     }),
 };
 
+export const REFERENCE_MODELS = {
+    models: section(
+        "Reference models",
+        {
+            add: onSection(
+                setting(
+                    "Add reference model",
+                    "Adds a provider's model with its write-only key and its list price per 1M tokens.",
+                    ["new reference model", "api key", "price", "openai", "anthropic", "google"],
+                ),
+            ),
+        },
+        {
+            role: "admin",
+            description:
+                "GPT, Claude, Gemini or any OpenAI-compatible model that your own models are scored against on the same held-out rows.",
+            keywords: [
+                "openai",
+                "anthropic",
+                "google",
+                "gemini",
+                "gpt",
+                "claude",
+                "compare",
+                "benchmark",
+                "list price",
+                "api key",
+                "baseline",
+            ],
+        },
+    ),
+};
+
 export const CONNECTIONS = {
     connections: section(
         "Buckets and databases",
@@ -956,6 +1004,7 @@ const PAGES: [SettingsPath, Record<string, SettingsSection>][] = [
     ["/settings/data", DATA],
     ["/settings/storage", STORAGE],
     ["/settings/connections", CONNECTIONS],
+    ["/settings/reference-models", REFERENCE_MODELS],
     ["/settings/install", INSTALL],
 ];
 

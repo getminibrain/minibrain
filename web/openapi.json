@@ -11249,6 +11249,374 @@
         }
       }
     },
+    "/api/reference-models": {
+      "get": {
+        "tags": [
+          "Settings"
+        ],
+        "summary": "List reference models",
+        "operationId": "read_references_api_reference_models_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReferenceModels"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Settings"
+        ],
+        "summary": "Add a reference model",
+        "operationId": "add_reference_api_reference_models_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReferenceModelBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReferenceModelInfo"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/reference-models/{reference_id}": {
+      "put": {
+        "tags": [
+          "Settings"
+        ],
+        "summary": "Change a reference model",
+        "operationId": "change_reference_api_reference_models__reference_id__put",
+        "parameters": [
+          {
+            "name": "reference_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Reference Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReferenceModelBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReferenceModelInfo"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Settings"
+        ],
+        "summary": "Remove a reference model",
+        "operationId": "remove_reference_api_reference_models__reference_id__delete",
+        "parameters": [
+          {
+            "name": "reference_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Reference Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/reference-models/test": {
+      "post": {
+        "tags": [
+          "Settings"
+        ],
+        "summary": "Test reference model settings",
+        "operationId": "test_reference_api_reference_models_test_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReferenceModelTest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReferenceCheck"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/reference-models/{reference_id}/test": {
+      "post": {
+        "tags": [
+          "Settings"
+        ],
+        "summary": "Test a saved reference model",
+        "operationId": "test_saved_reference_api_reference_models__reference_id__test_post",
+        "parameters": [
+          {
+            "name": "reference_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Reference Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReferenceCheck"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/models/{name}/reference-runs": {
+      "get": {
+        "tags": [
+          "Evaluations"
+        ],
+        "summary": "List a model's reference model scores",
+        "operationId": "read_runs_api_models__name__reference_runs_get",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReferenceRuns"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Evaluations"
+        ],
+        "summary": "Score reference models on a model's held-out rows",
+        "operationId": "add_runs_api_models__name__reference_runs_post",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReferenceRunStart"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ReferenceRunInfo"
+                  },
+                  "title": "Response Add Runs Api Models  Name  Reference Runs Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/models/{name}/reference-runs/{run_id}": {
+      "delete": {
+        "tags": [
+          "Evaluations"
+        ],
+        "summary": "Remove a reference model's score",
+        "operationId": "remove_run_api_models__name__reference_runs__run_id__delete",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          },
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/system/install": {
       "get": {
         "tags": [
@@ -29768,6 +30136,689 @@
           "finished_at"
         ],
         "title": "RecentJob"
+      },
+      "ReferenceCheck": {
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "title": "Ok"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ok",
+          "message"
+        ],
+        "title": "ReferenceCheck"
+      },
+      "ReferenceCost": {
+        "properties": {
+          "source": {
+            "type": "string",
+            "const": "list_price",
+            "title": "Source",
+            "default": "list_price"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "input_price": {
+            "type": "number",
+            "title": "Input Price"
+          },
+          "output_price": {
+            "type": "number",
+            "title": "Output Price"
+          },
+          "requests": {
+            "type": "integer",
+            "title": "Requests"
+          },
+          "prompt_tokens": {
+            "type": "integer",
+            "title": "Prompt Tokens"
+          },
+          "completion_tokens": {
+            "type": "integer",
+            "title": "Completion Tokens"
+          },
+          "total": {
+            "type": "number",
+            "title": "Total",
+            "description": "What this run cost at list price."
+          },
+          "per_1m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Per 1M",
+            "description": "List price per 1M tokens, prompt and output, on this run's mix."
+          }
+        },
+        "type": "object",
+        "required": [
+          "currency",
+          "input_price",
+          "output_price",
+          "requests",
+          "prompt_tokens",
+          "completion_tokens",
+          "total",
+          "per_1m"
+        ],
+        "title": "ReferenceCost"
+      },
+      "ReferenceModelBody": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "openai",
+              "anthropic",
+              "google",
+              "openai_compatible"
+            ],
+            "title": "Provider"
+          },
+          "base_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Url",
+            "description": "Empty for the provider's own API; required otherwise."
+          },
+          "model": {
+            "type": "string",
+            "title": "Model",
+            "description": "The provider's model ID, such as gpt-5-mini."
+          },
+          "input_price": {
+            "type": "number",
+            "title": "Input Price",
+            "description": "List price per 1M input tokens, in the install's currency.",
+            "default": 0.0
+          },
+          "output_price": {
+            "type": "number",
+            "title": "Output Price",
+            "description": "List price per 1M output tokens.",
+            "default": 0.0
+          },
+          "key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Key",
+            "description": "Write-only. Empty keeps the saved key."
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "provider",
+          "model"
+        ],
+        "title": "ReferenceModelBody"
+      },
+      "ReferenceModelInfo": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "openai",
+              "anthropic",
+              "google",
+              "openai_compatible"
+            ],
+            "title": "Provider"
+          },
+          "provider_label": {
+            "type": "string",
+            "title": "Provider Label"
+          },
+          "base_url": {
+            "type": "string",
+            "title": "Base Url"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "input_price": {
+            "type": "number",
+            "title": "Input Price"
+          },
+          "output_price": {
+            "type": "number",
+            "title": "Output Price"
+          },
+          "key_set": {
+            "type": "boolean",
+            "title": "Key Set"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem"
+          },
+          "runs": {
+            "type": "integer",
+            "title": "Runs"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "provider",
+          "provider_label",
+          "base_url",
+          "model",
+          "input_price",
+          "output_price",
+          "key_set",
+          "problem",
+          "runs",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "ReferenceModelInfo"
+      },
+      "ReferenceModelTest": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "openai",
+              "anthropic",
+              "google",
+              "openai_compatible"
+            ],
+            "title": "Provider"
+          },
+          "base_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Url",
+            "description": "Empty for the provider's own API; required otherwise."
+          },
+          "model": {
+            "type": "string",
+            "title": "Model",
+            "description": "The provider's model ID, such as gpt-5-mini."
+          },
+          "input_price": {
+            "type": "number",
+            "title": "Input Price",
+            "description": "List price per 1M input tokens, in the install's currency.",
+            "default": 0.0
+          },
+          "output_price": {
+            "type": "number",
+            "title": "Output Price",
+            "description": "List price per 1M output tokens.",
+            "default": 0.0
+          },
+          "key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Key",
+            "description": "Write-only. Empty keeps the saved key."
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id",
+            "description": "A saved reference model whose key to test with."
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "provider",
+          "model"
+        ],
+        "title": "ReferenceModelTest"
+      },
+      "ReferenceModels": {
+        "properties": {
+          "allowed": {
+            "type": "boolean",
+            "title": "Allowed",
+            "description": "Whether the reference models policy is on."
+          },
+          "refusal": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refusal",
+            "description": "Why reference models are off, when they are."
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "models": {
+            "items": {
+              "$ref": "#/components/schemas/ReferenceModelInfo"
+            },
+            "type": "array",
+            "title": "Models"
+          }
+        },
+        "type": "object",
+        "required": [
+          "allowed",
+          "refusal",
+          "currency",
+          "models"
+        ],
+        "title": "ReferenceModels"
+      },
+      "ReferencePlan": {
+        "properties": {
+          "baseline": {
+            "type": "integer",
+            "title": "Baseline"
+          },
+          "dataset_version_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dataset Version Number"
+          },
+          "test_rows": {
+            "type": "integer",
+            "title": "Test Rows"
+          },
+          "held_out_rows": {
+            "type": "integer",
+            "title": "Held Out Rows"
+          },
+          "rows": {
+            "type": "integer",
+            "title": "Rows"
+          },
+          "examples": {
+            "type": "integer",
+            "title": "Examples",
+            "description": "Few-shot examples from v0's prompt, sent with every row."
+          }
+        },
+        "type": "object",
+        "required": [
+          "baseline",
+          "dataset_version_number",
+          "test_rows",
+          "held_out_rows",
+          "rows",
+          "examples"
+        ],
+        "title": "ReferencePlan"
+      },
+      "ReferenceRunInfo": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "reference_model_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference Model Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "openai",
+              "anthropic",
+              "google",
+              "openai_compatible"
+            ],
+            "title": "Provider"
+          },
+          "provider_label": {
+            "type": "string",
+            "title": "Provider Label"
+          },
+          "provider_model": {
+            "type": "string",
+            "title": "Provider Model"
+          },
+          "base_url": {
+            "type": "string",
+            "title": "Base Url"
+          },
+          "baseline": {
+            "type": "integer",
+            "title": "Baseline"
+          },
+          "rows": {
+            "type": "integer",
+            "title": "Rows"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "scoring",
+              "judging",
+              "ready",
+              "failed"
+            ],
+            "title": "Status"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "job_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Id"
+          },
+          "main_metric": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Main Metric"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "golden": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SplitScore"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "held_out": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SplitScore"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cost": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReferenceCost"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "latency_p50_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latency P50 Ms"
+          },
+          "latency_p95_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latency P95 Ms"
+          },
+          "failed_rows": {
+            "type": "integer",
+            "title": "Failed Rows"
+          },
+          "requested_by": {
+            "type": "string",
+            "title": "Requested By"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "reference_model_id",
+          "name",
+          "provider",
+          "provider_label",
+          "provider_model",
+          "base_url",
+          "baseline",
+          "rows",
+          "status",
+          "error",
+          "job_id",
+          "main_metric",
+          "score",
+          "golden",
+          "held_out",
+          "cost",
+          "latency_p50_ms",
+          "latency_p95_ms",
+          "failed_rows",
+          "requested_by",
+          "created_at",
+          "finished_at"
+        ],
+        "title": "ReferenceRunInfo"
+      },
+      "ReferenceRunStart": {
+        "properties": {
+          "reference_model_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Reference Model Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reference_model_ids"
+        ],
+        "title": "ReferenceRunStart"
+      },
+      "ReferenceRuns": {
+        "properties": {
+          "allowed": {
+            "type": "boolean",
+            "title": "Allowed"
+          },
+          "refusal": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refusal"
+          },
+          "plan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReferencePlan"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "plan_refusal": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Refusal"
+          },
+          "runs": {
+            "items": {
+              "$ref": "#/components/schemas/ReferenceRunInfo"
+            },
+            "type": "array",
+            "title": "Runs"
+          }
+        },
+        "type": "object",
+        "required": [
+          "allowed",
+          "refusal",
+          "plan",
+          "plan_refusal",
+          "runs"
+        ],
+        "title": "ReferenceRuns"
       },
       "RelabelInfo": {
         "properties": {

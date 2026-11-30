@@ -27,6 +27,7 @@ POLICIES: dict[str, KindPolicy] = {
     JobKind.VERIFY: KindPolicy(max_attempts=2, max_runtime=timedelta(hours=6), needs_gpu=False),
     JobKind.REPAIR: KindPolicy(max_attempts=3, max_runtime=timedelta(hours=12), needs_gpu=False),
     JobKind.EXPORT: KindPolicy(max_attempts=2, max_runtime=timedelta(hours=6), needs_gpu=True),
+    JobKind.REFERENCE: KindPolicy(max_attempts=2, max_runtime=timedelta(hours=6), needs_gpu=False),
 }
 
 

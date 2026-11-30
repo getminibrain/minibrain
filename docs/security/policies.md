@@ -25,7 +25,8 @@ policy:
   audit_retention_days: 365
 ```
 
-`MINIBRAIN_OFFLINE=1` forces the Network policy to Offline, and `auth.default_role` locks Role for new people.
+`MINIBRAIN_OFFLINE=1` forces the Network policy to Offline and Reference models to off, and `auth.default_role` locks
+Role for new people.
 `minibrain config export` prints the effective settings as `minibrain.yaml`, with secrets named but never included.
 More on the file: [Configuration](../install/configuration.md).
 
@@ -37,6 +38,7 @@ In the order Settings › Security shows them:
 |---|---|---|
 | Network (`network`) | Open (default), Allowlist or Offline | Model downloads and retries, S3 imports, catalogue updates, Add from Hugging Face, connections to buckets and databases, DuckDB extension installs from a URL ([what leaves your network](network.md#what-leaves-your-network)) |
 | Allowed hosts (`allowed_hosts`) | Host names, such as your Hugging Face mirror | The same, when Network is Allowlist |
+| Reference models (`reference_models`) | Off (default) or on; `MINIBRAIN_OFFLINE=1` forces it off | Adding, changing and testing reference models, and every reference scoring run when it is queued and again when its key is handed to the job ([Reference models](../guides/reference-models.md)) |
 | Model sources (`model_sources`) | Approved publishers (default), Any model or Imports only | Download and retry; Add from Hugging Face is offered only with Any model |
 | Allowed licences (`licence_mode`, `licences`) | Only selected licences (default: those reviewed for commercial use), or Any licence, including unreviewed ones | Download, retry, Add from Hugging Face |
 | Safetensors weights only (`safetensors_only`) | Always on | The download file filter: pickle weights, which can run code, are never loaded |

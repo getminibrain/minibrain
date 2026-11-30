@@ -433,9 +433,9 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 - **Target score** · planned · product
   Say when the prompt-only version is good enough to skip training.
   Roadmap: Eval and promote
-- **Reference models** · planned · product, ml
+- **Reference models** · shipped · product, ml
   Score GPT, Claude or Gemini on the same rows, opt-in.
-  Roadmap: Reference models
+  UI: Models › model › Evaluation › Reference models, Models › model › Evaluation › Scores · API: GET /api/models/{name}/reference-runs, POST /api/models/{name}/reference-runs, DELETE /api/models/{name}/reference-runs/{run_id} · Policy: reference_models
 - **General ability** · planned · ml
   Catch general skills lost in training with a standard suite.
   Roadmap: General ability
@@ -713,6 +713,9 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 - **Network policy** · shipped · admin
   Run open, allowlisted or fully offline.
   UI: Settings › Security › Network · Policy: network, allowed_hosts · Config: MINIBRAIN_OFFLINE
+- **Reference model keys** · shipped · admin
+  Add OpenAI, Anthropic, Google or compatible models with write-only keys.
+  UI: Settings › Reference models, Settings › Security › Reference models, Settings › This install › Network · API: GET /api/reference-models, POST /api/reference-models, PUT /api/reference-models/{reference_id}, DELETE /api/reference-models/{reference_id}, POST /api/reference-models/test, POST /api/reference-models/{reference_id}/test · Policy: reference_models · Config: policy.reference_models, MINIBRAIN_POLICY_REFERENCE_MODELS, MINIBRAIN_OFFLINE
 - **Model policy** · shipped · admin
   Limit models by publisher, licence and safe weight format.
   UI: Settings › Security › Models · Policy: model_sources, licence_mode, licences, safetensors_only

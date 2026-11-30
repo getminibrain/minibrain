@@ -68,6 +68,7 @@ class JobKind(StrEnum):
     REPAIR = "repair"
     JUDGE = "judge"
     EXPORT = "export"
+    REFERENCE = "reference"
 
 
 class ExportFormat(StrEnum):
@@ -1014,6 +1015,60 @@ class JoinRequest(Base):
     collected_at: Mapped[datetime | None] = mapped_column(UtcDateTime, default=None)
     last_used_at: Mapped[datetime | None] = mapped_column(UtcDateTime, default=None)
     revoked_at: Mapped[datetime | None] = mapped_column(UtcDateTime, default=None)
+
+
+class ReferenceModel(Base):
+    __tablename__ = "reference_models"
+    __table_args__ = ({"sqlite_autoincrement": True},)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(unique=True)
+    provider: Mapped[str]
+    base_url: Mapped[str]
+    model: Mapped[str]
+    input_price: Mapped[float] = mapped_column(default=0.0)
+    output_price: Mapped[float] = mapped_column(default=0.0)
+    secret: Mapped[str | None] = mapped_column(default=None)
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=now)
+    updated_at: Mapped[datetime] = mapped_column(UtcDateTime, default=now)
+
+
+class ReferenceRun(Base):
+    __tablename__ = "reference_runs"
+    __table_args__ = (Index("ix_reference_runs_model", "model_id", "id"), {"sqlite_autoincrement": True})
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    model_id: Mapped[int] = mapped_column(ForeignKey("models.id", ondelete="CASCADE"))
+    reference_model_id: Mapped[int | None] = mapped_column(
+        ForeignKey("reference_models.id", ondelete="SET NULL"), default=None
+    )
+    dataset_version_id: Mapped[int | None] = mapped_column(
+        ForeignKey("dataset_versions.id", ondelete="SET NULL"), default=None
+    )
+    job_id: Mapped[int | None] = mapped_column(ForeignKey("jobs.id", ondelete="SET NULL"), default=None)
+    baseline: Mapped[int]
+    name: Mapped[str]
+    provider: Mapped[str]
+    provider_model: Mapped[str]
+    base_url: Mapped[str]
+    input_price: Mapped[float]
+    output_price: Mapped[float]
+    currency: Mapped[str]
+    contract: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    instructions: Mapped[str] = mapped_column(default="")
+    graders: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list)
+    rows: Mapped[int] = mapped_column(default=0)
+    status: Mapped[str]
+    error: Mapped[str | None] = mapped_column(default=None)
+    metrics: Mapped[dict[str, Any] | None] = mapped_column(JSON, default=None)
+    answers: Mapped[dict[str, list[str]] | None] = mapped_column(JSON, default=None)
+    requested_by: Mapped[str]
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=now)
+    finished_at: Mapped[datetime | None] = mapped_column(UtcDateTime, default=None)
+
+    model: Mapped[Model] = relationship()
+    dataset_version: Mapped[DatasetVersion | None] = relationship()
+    job: Mapped[Job | None] = relationship()
 
 
 @event.listens_for(Version, "before_insert")

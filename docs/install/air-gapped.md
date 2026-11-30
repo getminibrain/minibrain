@@ -13,7 +13,7 @@ the DuckDB extensions.
 
 | Variable | Effect |
 |---|---|
-| `MINIBRAIN_OFFLINE=1` | minibrain makes no outbound calls, and the network policy is locked to Offline |
+| `MINIBRAIN_OFFLINE=1` | minibrain makes no outbound calls, the network policy is locked to Offline and reference models are off |
 | `HF_HUB_OFFLINE=1`, `HF_DATASETS_OFFLINE=1` | Hugging Face libraries read local files only and never try to fetch weights |
 
 Set them in the environment that runs minibrain:

@@ -35,6 +35,8 @@ from minibrain.models.machine_metrics import MachineSample, MetricsHistory
 from minibrain.models.placement import desired_engines
 from minibrain.models.registry import check_job
 from minibrain.policy import PolicyError
+from minibrain.references.claims import claim_env
+from minibrain.references.store import ReferenceProblem
 from minibrain.registry.compute import DRAINING, node_id, record_node
 from minibrain.registry.files import register
 from minibrain.registry.models import Artifact, BaseModel, Job, JobKind, JobStatus, Worker
@@ -221,6 +223,8 @@ def policy_refusal(session: SessionDep, job_id: int) -> str | None:
 
 def job_secrets(session: SessionDep, settings: Settings, job_id: int) -> dict[str, str]:
     job = session.get(Job, job_id)
+    if job is not None and job.kind == JobKind.REFERENCE:
+        return claim_env(session, settings, job)
     connection_id = job.params.get("connection_id") if job is not None else None
     if job is None or job.kind not in (JobKind.IMPORT, JobKind.REPAIR) or connection_id is None:
         return {}
@@ -284,7 +288,7 @@ def claim_once(session: Session, queue: SqlJobQueue, settings: Settings, worker:
         if refusal is None:
             try:
                 env = job_secrets(session, settings, claimed.job_id)
-            except (ConnectionProblem, PolicyError, NotFoundError) as error:
+            except (ConnectionProblem, ReferenceProblem, PolicyError, NotFoundError) as error:
                 refusal = str(error)
             else:
                 return ClaimResponse(**claimed.__dict__, env=env)

@@ -3227,6 +3227,111 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/reference-models": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List reference models */
+        get: operations["read_references_api_reference_models_get"];
+        put?: never;
+        /** Add a reference model */
+        post: operations["add_reference_api_reference_models_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reference-models/{reference_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change a reference model */
+        put: operations["change_reference_api_reference_models__reference_id__put"];
+        post?: never;
+        /** Remove a reference model */
+        delete: operations["remove_reference_api_reference_models__reference_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reference-models/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Test reference model settings */
+        post: operations["test_reference_api_reference_models_test_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reference-models/{reference_id}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Test a saved reference model */
+        post: operations["test_saved_reference_api_reference_models__reference_id__test_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/models/{name}/reference-runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List a model's reference model scores */
+        get: operations["read_runs_api_models__name__reference_runs_get"];
+        put?: never;
+        /** Score reference models on a model's held-out rows */
+        post: operations["add_runs_api_models__name__reference_runs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/models/{name}/reference-runs/{run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a reference model's score */
+        delete: operations["remove_run_api_models__name__reference_runs__run_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/system/install": {
         parameters: {
             query?: never;
@@ -9431,6 +9536,268 @@ export interface components {
              * Format: date-time
              */
             finished_at: string;
+        };
+        /** ReferenceCheck */
+        ReferenceCheck: {
+            /** Ok */
+            ok: boolean;
+            /** Message */
+            message: string;
+        };
+        /** ReferenceCost */
+        ReferenceCost: {
+            /**
+             * Source
+             * @default list_price
+             * @constant
+             */
+            source?: "list_price";
+            /** Currency */
+            currency: string;
+            /** Input Price */
+            input_price: number;
+            /** Output Price */
+            output_price: number;
+            /** Requests */
+            requests: number;
+            /** Prompt Tokens */
+            prompt_tokens: number;
+            /** Completion Tokens */
+            completion_tokens: number;
+            /**
+             * Total
+             * @description What this run cost at list price.
+             */
+            total: number;
+            /**
+             * Per 1M
+             * @description List price per 1M tokens, prompt and output, on this run's mix.
+             */
+            per_1m: number | null;
+        };
+        /** ReferenceModelBody */
+        ReferenceModelBody: {
+            /** Name */
+            name: string;
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "openai" | "anthropic" | "google" | "openai_compatible";
+            /**
+             * Base Url
+             * @description Empty for the provider's own API; required otherwise.
+             */
+            base_url?: string | null;
+            /**
+             * Model
+             * @description The provider's model ID, such as gpt-5-mini.
+             */
+            model: string;
+            /**
+             * Input Price
+             * @description List price per 1M input tokens, in the install's currency.
+             * @default 0
+             */
+            input_price?: number;
+            /**
+             * Output Price
+             * @description List price per 1M output tokens.
+             * @default 0
+             */
+            output_price?: number;
+            /**
+             * Key
+             * @description Write-only. Empty keeps the saved key.
+             */
+            key?: string | null;
+        };
+        /** ReferenceModelInfo */
+        ReferenceModelInfo: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "openai" | "anthropic" | "google" | "openai_compatible";
+            /** Provider Label */
+            provider_label: string;
+            /** Base Url */
+            base_url: string;
+            /** Model */
+            model: string;
+            /** Input Price */
+            input_price: number;
+            /** Output Price */
+            output_price: number;
+            /** Key Set */
+            key_set: boolean;
+            /** Problem */
+            problem: string | null;
+            /** Runs */
+            runs: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** ReferenceModelTest */
+        ReferenceModelTest: {
+            /** Name */
+            name: string;
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "openai" | "anthropic" | "google" | "openai_compatible";
+            /**
+             * Base Url
+             * @description Empty for the provider's own API; required otherwise.
+             */
+            base_url?: string | null;
+            /**
+             * Model
+             * @description The provider's model ID, such as gpt-5-mini.
+             */
+            model: string;
+            /**
+             * Input Price
+             * @description List price per 1M input tokens, in the install's currency.
+             * @default 0
+             */
+            input_price?: number;
+            /**
+             * Output Price
+             * @description List price per 1M output tokens.
+             * @default 0
+             */
+            output_price?: number;
+            /**
+             * Key
+             * @description Write-only. Empty keeps the saved key.
+             */
+            key?: string | null;
+            /**
+             * Id
+             * @description A saved reference model whose key to test with.
+             */
+            id?: number | null;
+        };
+        /** ReferenceModels */
+        ReferenceModels: {
+            /**
+             * Allowed
+             * @description Whether the reference models policy is on.
+             */
+            allowed: boolean;
+            /**
+             * Refusal
+             * @description Why reference models are off, when they are.
+             */
+            refusal: string | null;
+            /** Currency */
+            currency: string;
+            /** Models */
+            models: components["schemas"]["ReferenceModelInfo"][];
+        };
+        /** ReferencePlan */
+        ReferencePlan: {
+            /** Baseline */
+            baseline: number;
+            /** Dataset Version Number */
+            dataset_version_number: number | null;
+            /** Test Rows */
+            test_rows: number;
+            /** Held Out Rows */
+            held_out_rows: number;
+            /** Rows */
+            rows: number;
+            /**
+             * Examples
+             * @description Few-shot examples from v0's prompt, sent with every row.
+             */
+            examples: number;
+        };
+        /** ReferenceRunInfo */
+        ReferenceRunInfo: {
+            /** Id */
+            id: number;
+            /** Reference Model Id */
+            reference_model_id: number | null;
+            /** Name */
+            name: string;
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "openai" | "anthropic" | "google" | "openai_compatible";
+            /** Provider Label */
+            provider_label: string;
+            /** Provider Model */
+            provider_model: string;
+            /** Base Url */
+            base_url: string;
+            /** Baseline */
+            baseline: number;
+            /** Rows */
+            rows: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "scoring" | "judging" | "ready" | "failed";
+            /** Error */
+            error: string | null;
+            /** Job Id */
+            job_id: number | null;
+            /** Main Metric */
+            main_metric: string | null;
+            /** Score */
+            score: number | null;
+            golden: components["schemas"]["SplitScore"] | null;
+            held_out: components["schemas"]["SplitScore"] | null;
+            cost: components["schemas"]["ReferenceCost"] | null;
+            /** Latency P50 Ms */
+            latency_p50_ms: number | null;
+            /** Latency P95 Ms */
+            latency_p95_ms: number | null;
+            /** Failed Rows */
+            failed_rows: number;
+            /** Requested By */
+            requested_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Finished At */
+            finished_at: string | null;
+        };
+        /** ReferenceRunStart */
+        ReferenceRunStart: {
+            /** Reference Model Ids */
+            reference_model_ids: number[];
+        };
+        /** ReferenceRuns */
+        ReferenceRuns: {
+            /** Allowed */
+            allowed: boolean;
+            /** Refusal */
+            refusal: string | null;
+            plan: components["schemas"]["ReferencePlan"] | null;
+            /** Plan Refusal */
+            plan_refusal: string | null;
+            /** Runs */
+            runs: components["schemas"]["ReferenceRunInfo"][];
         };
         /** RelabelInfo */
         RelabelInfo: {
@@ -18584,6 +18951,283 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    read_references_api_reference_models_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferenceModels"];
+                };
+            };
+        };
+    };
+    add_reference_api_reference_models_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReferenceModelBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferenceModelInfo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_reference_api_reference_models__reference_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reference_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReferenceModelBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferenceModelInfo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_reference_api_reference_models__reference_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reference_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    test_reference_api_reference_models_test_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReferenceModelTest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferenceCheck"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    test_saved_reference_api_reference_models__reference_id__test_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reference_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferenceCheck"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_runs_api_models__name__reference_runs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferenceRuns"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_runs_api_models__name__reference_runs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReferenceRunStart"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferenceRunInfo"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_run_api_models__name__reference_runs__run_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+                run_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

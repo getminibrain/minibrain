@@ -29,6 +29,7 @@ from minibrain.policy import describe
 from minibrain.policy import load as load_policy
 from minibrain.recent_logs import RECENT
 from minibrain.redaction import redact, scrub, secret_name
+from minibrain.references.store import reference_destinations, reference_label
 from minibrain.registry.compute import NODE_FRESH, pools
 from minibrain.registry.models import BaseModel, CatalogModel, Job, JobStatus, Node, now
 from minibrain.registry.settings_store import read
@@ -241,6 +242,10 @@ def network(session: Session, settings: Settings, store: ArtifactStore) -> Insta
     endpoints = [
         InstallEndpoint(name=name, url=url, allowed=policy.outbound_allowed(url), by_policy=True)
         for name, url in governed
+    ]
+    endpoints += [
+        InstallEndpoint(name=reference_label(reference), url=reference.base_url, allowed=allowed, by_policy=True)
+        for reference, allowed in reference_destinations(session)
     ]
     storage = storage_settings(session, settings, store)
     if storage.kind == "s3" and storage.endpoint:

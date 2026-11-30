@@ -68,6 +68,18 @@ FIELDS: tuple[Field, ...] = (
         detail="Such as your Hugging Face mirror or bucket.",
     ),
     Field(
+        "reference_models",
+        "Reference models",
+        "Score OpenAI, Anthropic or Google models on held-out rows.",
+        "bool",
+        False,
+        detail=(
+            "Off by default. When on, admins add reference models with their keys and Builders score them on a "
+            "model's held-out rows, which are sent to that provider. Every run is audited. MINIBRAIN_OFFLINE=1 "
+            "turns it off."
+        ),
+    ),
+    Field(
         "model_sources",
         "Model sources",
         "Approved publishers only, any model, or imported files only.",
@@ -582,6 +594,10 @@ def from_config(field: Field, value: Any) -> Any:
     return coerce(field, referenced_secret(field, value) if field.kind == "headers" else value)
 
 
+def offline_install() -> bool:
+    return os.environ.get("MINIBRAIN_OFFLINE", "").strip().lower() in {"1", "true", "yes"}
+
+
 def locked_sources() -> dict[str, tuple[str, Any]]:
     found: dict[str, tuple[str, Any]] = {}
     for name, value in from_file().items():
@@ -594,8 +610,9 @@ def locked_sources() -> dict[str, tuple[str, Any]]:
     for name, variable in ENV.items():
         if os.environ.get(variable):
             found[name] = ("environment", coerce(BY_NAME[name], os.environ[variable]))
-    if os.environ.get("MINIBRAIN_OFFLINE", "").strip().lower() in {"1", "true", "yes"}:
+    if offline_install():
         found["network"] = ("environment", "offline")
+        found["reference_models"] = ("environment", False)
     return found | implied_locks(found)
 
 

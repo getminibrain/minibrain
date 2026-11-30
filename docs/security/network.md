@@ -89,11 +89,16 @@ database credentials, and there is no switch that lets machines join unchecked. 
 ## What leaves your network
 
 - Governed by the Network policy (Open, Allowlist or Offline; [Policies](policies.md)): Hugging Face downloads, model
-  imports from S3, catalogue updates, connections to buckets and databases, and DuckDB extension installs from a URL.
+  imports from S3, catalogue updates, connections to buckets and databases, DuckDB extension installs from a URL, and
+  reference models.
+- Reference models also need the Reference models policy, off by default and off with `MINIBRAIN_OFFLINE=1`. When a
+  Builder scores one, a model's test set and held-out rows, with v0's instructions and few-shot examples, go to that
+  provider (OpenAI, Anthropic, Google or the OpenAI-compatible URL an admin set), from the worker on main's machine
+  only. Each run is audited; Test sends one short message and no data ([Reference models](../guides/reference-models.md)).
 - Always used, because an admin configured them: artifact storage in a bucket, the SIEM, the OpenTelemetry collector,
   Vault or AWS KMS holding the master key, and the OIDC provider.
 
-With Offline, nothing leaves the install except to that second list. **Settings › This install › Network** lists each
+With Offline, nothing leaves the install except to the last list. **Settings › This install › Network** lists each
 destination and whether it is allowed; Settings › Security shows the key service. The OpenTelemetry exporter ignores
 proxy variables and does not follow redirects. Installs with no outside access: [Air-gapped installs](../install/air-gapped.md).
 

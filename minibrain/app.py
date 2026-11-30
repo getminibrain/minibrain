@@ -48,6 +48,7 @@ from minibrain.api import (
     problems,
     rebase,
     reference,
+    reference_models,
     request_logs,
     reserved_names,
     safety,
@@ -106,6 +107,7 @@ from minibrain.policy import LockedError, PolicyError
 from minibrain.policy import load as load_policy
 from minibrain.provision import check_config
 from minibrain.recent_logs import capture
+from minibrain.references.store import ReferenceProblem
 from minibrain.registry.compute import MachineRemovedError, forget_gateway, main_node_id
 from minibrain.registry.db import close_sessions, make_sessions, migrate
 from minibrain.registry.files import MissingArtifactError, store_for
@@ -153,6 +155,7 @@ ERROR_STATUS: dict[type[Exception], int] = {
     MachineRemovedError: 410,
     LockedError: 409,
     ConnectionProblem: 422,
+    ReferenceProblem: 422,
     AccountError: 422,
     PasswordError: 422,
     SignInError: 401,
@@ -377,6 +380,7 @@ def create_app(
         request_logs,
         reserved_names,
         reference,
+        reference_models,
         install,
         system,
         gateway,

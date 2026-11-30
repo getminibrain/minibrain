@@ -4,6 +4,7 @@ import {
     IconKey,
     IconLogin,
     IconRadar,
+    IconScale,
     IconScript,
     IconShieldCheck,
     IconStopwatch,
@@ -69,6 +70,21 @@ const GROUPS: Group[] = [
         icon: IconWorld,
         section: SECURITY.network,
         description: "Which outside hosts this install may reach.",
+    },
+    {
+        icon: IconScale,
+        section: SECURITY.references,
+        description: (
+            <>
+                {
+                    "Whether held-out rows may go to OpenAI, Anthropic, Google or another API to compare. The models and their keys are under "
+                }
+                <Link href="/settings/reference-models" className="text-primary hover:underline">
+                    Reference models
+                </Link>
+                {"."}
+            </>
+        ),
     },
     {
         icon: IconCube,

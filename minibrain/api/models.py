@@ -63,6 +63,7 @@ from minibrain.models.placement import Asked
 from minibrain.models.registry import ACTIVE_STATUSES, base_readiness, start_download
 from minibrain.policy import LockedError, PolicyError, bodies_choice
 from minibrain.presets import KIND_NAMES, Preset, kind_of, preset, preset_for
+from minibrain.references.runs import regrade
 from minibrain.registry.files import dataset_version_location
 from minibrain.registry.models import (
     AuditEvent,
@@ -592,6 +593,7 @@ def update_graders(name: str, body: GradersUpdate, session: SessionDep, settings
 def rescore_versions(name: str, session: SessionDep, settings: SettingsDep, queue: QueueDep) -> RescoreResult:
     model = get_model(session, name)
     jobs = rescore(session, settings, model, lambda job: cancel(session, queue, job, reason="rescore"))
+    regrade(session, settings, model)
     numbers = [job.version.number for job in jobs if job.version is not None]
     facts = {"name": model.name, "versions": numbers}
     session.add(AuditEvent(actor=current_actor(), action="model.rescore", target=name, detail=facts))

@@ -48,6 +48,7 @@ import { AuditLogPage } from "./pages/settings/AuditLogPage";
 import { ConnectionsSettingsPage } from "./pages/settings/ConnectionsSettingsPage";
 import { DataSettingsPage } from "./pages/settings/DataSettingsPage";
 import { InstallSettingsPage } from "./pages/settings/InstallSettingsPage";
+import { ReferenceModelsSettingsPage } from "./pages/settings/ReferenceModelsSettingsPage";
 import { StorageSettingsPage } from "./pages/settings/StorageSettingsPage";
 import { YourAccountPage } from "./pages/settings/YourAccountPage";
 import { TrainingItemPage, TrainingListPage } from "./pages/training/TrainingPages";
@@ -131,6 +132,7 @@ const routeTree = rootRoute.addChildren([
     globalPage("/settings/data", guarded("admin", DataSettingsPage)),
     globalPage("/settings/storage", guarded("admin", StorageSettingsPage)),
     globalPage("/settings/connections", guarded("admin", ConnectionsSettingsPage)),
+    globalPage("/settings/reference-models", guarded("admin", ReferenceModelsSettingsPage)),
     globalPage("/settings/install", guarded("admin", InstallSettingsPage)),
 ]);
 

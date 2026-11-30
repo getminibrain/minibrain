@@ -60,7 +60,8 @@ TRAINING = Section(
 )
 EVALUATIONS = Section(
     "Evaluations",
-    "A custom model's contract, graders, judge and deploy rule, and the answers a version was scored on.",
+    "A custom model's contract, graders, judge and deploy rule, the answers a version was scored on, and "
+    "reference models scored on the same rows.",
     (
         f"{MODEL}/contract",
         f"{MODEL}/graders",
@@ -68,6 +69,7 @@ EVALUATIONS = Section(
         f"{MODEL}/promotion",
         f"{MODEL}/label-proposal",
         f"{MODEL}/versions/{{number}}/answers",
+        f"{MODEL}/reference-runs",
     ),
 )
 FEEDBACK = Section(
@@ -93,8 +95,8 @@ INFRASTRUCTURE = Section(
 )
 SETTINGS = Section(
     "Settings",
-    "Install-wide settings: storage, data, judge, safety, catalogue, policies and encryption.",
-    ("/api/settings", "/api/policies", "/api/catalog/settings"),
+    "Install-wide settings: storage, data, judge, safety, catalogue, policies, encryption and reference models.",
+    ("/api/settings", "/api/policies", "/api/catalog/settings", "/api/reference-models"),
 )
 ACCOUNTS = Section(
     "Accounts",

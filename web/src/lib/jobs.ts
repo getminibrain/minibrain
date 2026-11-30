@@ -17,6 +17,7 @@ const KIND_NAMES: Record<string, string> = {
     repair: "Repair",
     catalog_sync: "Catalogue sync",
     export: "Export",
+    reference: "Reference score",
 };
 
 const KIND_NOUNS: Record<string, string> = {
@@ -29,6 +30,7 @@ const KIND_NOUNS: Record<string, string> = {
     repair: "Repair",
     catalog_sync: "Catalogue sync",
     export: "Export",
+    reference: "Reference scoring",
 };
 
 const KIND_GROUPS: Record<string, string> = {
@@ -41,6 +43,7 @@ const KIND_GROUPS: Record<string, string> = {
     repair: "Repair",
     catalog_sync: "Catalogue sync",
     export: "Exports",
+    reference: "Reference scores",
 };
 
 const KIND_VERBS: Record<string, string> = {
@@ -53,6 +56,7 @@ const KIND_VERBS: Record<string, string> = {
     repair: "Repairs",
     catalog_sync: "Syncs",
     export: "Exports",
+    reference: "Scores a reference model",
 };
 
 export const JOB_KINDS = Object.keys(KIND_NAMES);

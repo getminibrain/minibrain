@@ -1,9 +1,11 @@
 import { IconChartLine } from "@tabler/icons-react";
 import type { ModelDetail, ModelRow, VersionInfo } from "~/api/client";
+import { type ReferenceRunInfo, useReferenceRuns } from "~/api/referenceQueries";
 import { PanelSection } from "~/components/Section";
 import { LineChart, type LineMarker, SERIES_COLORS } from "~/components/charts/LineChart";
 import { percent } from "~/lib/format";
 import { metricName } from "~/lib/metrics";
+import { comparison, scoredRuns } from "~/lib/references";
 import { isDeployed } from "../header";
 import { liveOf, versionLabel } from "../makeLive";
 
@@ -37,6 +39,23 @@ function ruleLevel(detail: ModelDetail | undefined, metric: string | null): Line
 function lowerBound(values: number[]): number {
     const lowest = Math.min(...values);
     return Math.max(0, Math.floor((lowest - 5) / 10) * 10);
+}
+
+const SHOWN_REFERENCES = 3;
+
+function referenceLevels(runs: ReferenceRunInfo[], metric: string | null): LineMarker[] {
+    const byScore = new Map<string, ReferenceRunInfo[]>();
+    for (const run of runs) {
+        if (run.main_metric === metric && run.score !== null) {
+            const key = percent(run.score);
+            byScore.set(key, [...(byScore.get(key) ?? []), run]);
+        }
+    }
+    return [...byScore.entries()].slice(0, SHOWN_REFERENCES).map(([shown, same]) => ({
+        at: (same[0].score ?? 0) * 100,
+        label: `${same.map((run) => run.name).join(", ")} ${shown}`,
+        above: true,
+    }));
 }
 
 function ruleText(version: VersionInfo): { text: string; tone: string } | null {
@@ -113,17 +132,24 @@ export function ScoresPanel({
         [SCORE]: (version.score ?? 0) * 100,
     }));
     const level = ruleLevel(detail, metric);
+    const references = scoredRuns(useReferenceRuns(row.key).data?.runs ?? []);
+    const shownReferences = referenceLevels(references, metric);
+    const best = references.find((run) => run.main_metric === metric);
     const empty = rows.length === 0;
     const first = scored[0]?.number ?? 0;
     const last = latest?.number ?? 0;
-    const values = [...rows.map((item) => item[SCORE]), ...(level ? [level.at] : [])];
+    const values = [
+        ...rows.map((item) => item[SCORE]),
+        ...(level ? [level.at] : []),
+        ...shownReferences.map((item) => item.at),
+    ];
     const deployedScored = deployed && byNumber.has(deployed.number) ? deployed : undefined;
     return (
         <PanelSection
             icon={IconChartLine}
             anchor="scores"
             title="Scores"
-            tip={`${metricName(metric)} of each ready version on the held-out rows it never trained on. A hollow dot doesn't meet your deploy rule.`}
+            tip={`${metricName(metric)} of each ready version on the held-out rows it never trained on. A hollow dot doesn't meet your deploy rule; a dashed line with a name is a reference model.`}
         >
             <div className="flex flex-col gap-3">
                 <Headline
@@ -131,6 +157,9 @@ export function ScoresPanel({
                     deployed={deployed}
                     scoring={versions.find((version) => version.status === "evaluating")}
                 />
+                {latest && best && (
+                    <p className="text-muted-foreground tabular-nums">{comparison(latest, best)}</p>
+                )}
                 <LineChart
                     rows={rows}
                     series={[
@@ -169,7 +198,7 @@ export function ScoresPanel({
                             ? [{ at: deployedScored.number, label: "Deployed" }]
                             : undefined
                     }
-                    levels={level && !empty ? [level] : undefined}
+                    levels={empty ? undefined : [...(level ? [level] : []), ...shownReferences]}
                     empty={empty ? { title: "No scores yet" } : null}
                 />
             </div>

@@ -18,7 +18,7 @@ export type StepSeries = {
     width?: number;
 };
 export type StepRow = { step: number; [series: string]: number | null };
-export type StepMarker = { at: number; label: string };
+export type StepMarker = { at: number; label: string; above?: boolean };
 
 const AXIS_WIDTH = 56;
 const TICK = { fill: "var(--muted-foreground)", fontSize: "var(--type-sm)" };
@@ -229,7 +229,7 @@ export function StepChart({
                             ifOverflow="extendDomain"
                             label={{
                                 value: item.label,
-                                position: "insideTopLeft",
+                                position: item.above ? "insideBottomLeft" : "insideTopLeft",
                                 fill: "var(--muted-foreground)",
                                 fontSize: "var(--type-sm)",
                             }}

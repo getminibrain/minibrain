@@ -68,6 +68,8 @@ version that fails the rule, and its tooltip names the check that failed.
 
 - **Scores**: the main metric of each ready version, with the deploy rule as a line and the deployed version marked.
   A hollow dot does not meet the rule.
+- **Reference models**: GPT, Claude, Gemini or another API scored on the same rows, when an admin has turned them on
+  ([Reference models](reference-models.md)).
 - **Where it fails**: pick a version, then **Wrong** (held-out rows it does not get fully right), **Changed vs vN**
   (rows whose answer changed against the deployed version), and **By label** for a classifier (recall per label, worst
   first) or **By field** for an extractor (each field's share right, worst first). Open a row for the whole
