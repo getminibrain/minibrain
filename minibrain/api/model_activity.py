@@ -150,6 +150,8 @@ def version_said(owner: Owner, event: AuditEvent) -> Said:
         return Said(f"edited the {name} model card", link)
     if event.action == "version.note":
         return Said(f"edited the {name} note", link)
+    if event.action == "version.general":
+        return Said(f"started scoring the general ability of {name}", link)
     return Said(f"{humanised(event.action)} {name}", link)
 
 
@@ -186,6 +188,7 @@ def feedback_said(event: AuditEvent) -> Said:
         "feedback.example_remove": f"removed {row} from the examples",
         "feedback.assign": f"assigned {row}",
         "feedback.unassign": f"unassigned {row}",
+        "feedback.failure_mode": f"sent {(event.detail or {}).get('sent', 0)} live answers of a failure mode to review",
     }
     return Said(verbs.get(event.action, f"{humanised(event.action)} {row}"))
 
@@ -254,6 +257,13 @@ def kept(owner: Owner, event: AuditEvent) -> Said:
     return Said(f"turned keeping inputs and answers {'on' if (event.detail or {}).get('to') else 'off'}")
 
 
+def live_scoring(owner: Owner, event: AuditEvent) -> Said:
+    after = (event.detail or {}).get("to") or {}
+    if not after.get("enabled"):
+        return Said("turned live scoring off")
+    return Said(f"turned live scoring on for {round(float(after.get('share') or 0) * 100)}% of answers")
+
+
 def rescored(owner: Owner, event: AuditEvent) -> Said:
     count = len((event.detail or {}).get("versions") or [])
     return Said(f"started re-scoring {count} version{'' if count == 1 else 's'}")
@@ -292,6 +302,7 @@ SENTENCES: dict[str, Callable[[Owner, AuditEvent], Said]] = {
     "model.safety": fixed("changed the safety model"),
     "model.labels_dismiss": fixed("dismissed the proposed labels"),
     "model.request_bodies": kept,
+    "model.live_scoring": live_scoring,
     "model.update": updated,
     "model.avatar": fixed("changed the avatar"),
     "model.verify": fixed("started checking the files"),

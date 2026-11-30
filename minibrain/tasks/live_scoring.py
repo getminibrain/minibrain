@@ -53,6 +53,7 @@ JSON_VALID = "json_valid"
 IN_LABEL_SET = "in_label_set"
 JUDGE = "judge"
 WORDS = "words"
+UNNAMED = "unnamed"
 
 log = logging.getLogger("minibrain")
 
@@ -362,7 +363,7 @@ def regroup(session: Session, model: Model, moment: datetime) -> list[FailureMod
         if mode is None:
             mode = FailureMode(model_id=model.id, name=words_name(words), named_by=WORDS, created_at=moment)
             session.add(mode)
-        if mode.named_by == WORDS:
+        if mode.named_by in (WORDS, UNNAMED):
             mode.name = words_name(words)
         if mode.size != len(group) or list(mode.terms) != words:
             mode.updated_at = moment
@@ -422,17 +423,27 @@ def queue_naming(session: Session, settings: Settings, model: Model, modes: Sequ
     return enqueue(session, JobKind.JUDGE, params, model.id, None, f"live-naming:{model.id}:{waiting[0].id}")
 
 
+def asked_modes(session: Session, job: Job) -> list[FailureMode]:
+    found = [session.get(FailureMode, int(group["mode"])) for group in job.params.get(NAMING) or []]
+    return [mode for mode in found if mode is not None and mode.model_id == job.model_id]
+
+
 def apply_names(session: Session, job: Job) -> None:
-    names = dict((job.result or {}).get("names") or {})
-    for key, name in names.items():
-        mode = session.get(FailureMode, int(key))
-        if mode is not None and mode.model_id == job.model_id and str(name).strip():
-            mode.name = str(name).strip()
+    names = {str(key): str(name).strip() for key, name in dict((job.result or {}).get("names") or {}).items()}
+    for mode in asked_modes(session, job):
+        name = names.get(str(mode.id))
+        if name:
+            mode.name = name
             mode.named_by = JUDGE
+        elif mode.named_by == WORDS:
+            mode.named_by = UNNAMED
     job.params = stripped(job.params)
 
 
-def naming_failed(job: Job) -> None:
+def naming_failed(session: Session, job: Job) -> None:
+    for mode in asked_modes(session, job):
+        if mode.named_by == WORDS:
+            mode.named_by = UNNAMED
     job.params = stripped(job.params)
 
 

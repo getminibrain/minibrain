@@ -76,7 +76,7 @@ class DomainEffects:
         if job.kind == JobKind.JUDGE and job.params.get(LIVE):
             live_judge_failed(session, job)
         if job.kind == JobKind.JUDGE and job.params.get(NAMING):
-            naming_failed(job)
+            naming_failed(session, job)
         model = session.get(BaseModel, job.base_model_id) if job.base_model_id else None
         if model is not None and job.kind in TRANSFERS:
             model.status = BaseModelStatus.CANCELLED if job.status == JobStatus.CANCELLED else BaseModelStatus.FAILED

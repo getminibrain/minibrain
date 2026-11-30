@@ -383,3 +383,20 @@ def test_a_live_score_far_below_held_out_is_a_problem(harness: Harness) -> None:
     assert not [
         problem for problem in harness.client.get("/api/problems").json() if problem["kind"] == "live_score_gap"
     ]
+
+
+def test_a_mode_the_judge_could_not_name_keeps_its_words_and_is_not_asked_again(harness: Harness) -> None:
+    judged_assistant(harness)
+    add_lows(harness, ASSISTANT, REFUNDS)
+    grouped(harness, ASSISTANT)
+    ticked(harness, ASSISTANT)
+    claim = harness.claim([JobKind.JUDGE])
+    assert claim is not None and claim["params"]["naming"]
+    body = {"token": claim["token"], "result": {"names": {}}}
+    assert harness.internal(f"/jobs/{claim['job_id']}/complete", body).status_code == 204
+    [mode] = grouped(harness, ASSISTANT)
+    assert (mode.name, mode.named_by) == ("refund · amount · left", "unnamed")
+    ticked(harness, ASSISTANT)
+    assert harness.claim([JobKind.JUDGE]) is None
+    report = harness.client.get(f"/api/models/{ASSISTANT}/failure-modes").json()
+    assert report["modes"][0]["named_by"] == "words"

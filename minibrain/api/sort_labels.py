@@ -55,6 +55,7 @@ ACTION_LABELS = {
     "feedback.assign": "Feedback assigned",
     "feedback.example": "Feedback added to test examples",
     "feedback.example_remove": "Test example removed",
+    "feedback.failure_mode": "Failure mode sent to review",
     "feedback.fix": "Feedback fixed and accepted",
     "feedback.reject": "Feedback rejected",
     "feedback.unassign": "Feedback unassigned",
@@ -94,6 +95,7 @@ ACTION_LABELS = {
     "model.judge": "Judge changed",
     "model.database": "Database changed",
     "model.labels_dismiss": "Label suggestions dismissed",
+    "model.live_scoring": "Live scoring changed",
     "model.name_release": "API name released",
     "model.promotion": "Deploy rule changed",
     "model.reference_remove": "Reference score removed",
@@ -131,6 +133,7 @@ ACTION_LABELS = {
     "version.delete_finished": "Version delete finished",
     "version.export": "Version export started",
     "version.export_download": "Version export downloaded",
+    "version.general": "General ability scoring started",
     "version.note": "Version note edited",
     "version.promote": "Version deployed",
 }
