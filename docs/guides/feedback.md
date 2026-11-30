@@ -12,6 +12,7 @@ the model's next version. Feedback is collected for custom models, not for base 
 | Step | Where | Who |
 |---|---|---|
 | Rate or correct an answer | **Playground**, or `POST /v1/feedback` from an app | Any role; an API key that covers the model |
+| Label rows without answers | **Feedback › Label rows**, with a reference model ([Labelling](labelling.md)) | Builder |
 | Review it | **Feedback** in the sidebar | Builder |
 | Save a test example | **Playground**, or the model's **Evaluation** tab | Builder |
 | Train with accepted feedback | The model's **Train** page | Builder |
@@ -52,6 +53,7 @@ inputs, answers and comments, or filter by **Model** and **Assigned to**. Each r
 | Status note | Means |
 |---|---|
 | People disagree | Feedback on the same input points to different answers |
+| Answers disagree | A reference model labelled the row and its answers differed when asked again ([Labelling](labelling.md)) |
 | No right answer given | The answer was marked wrong without a correction |
 
 Click a row, or **Review next**, to open **Review feedback**. It shows the input, the model's answer with

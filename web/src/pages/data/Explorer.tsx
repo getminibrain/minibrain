@@ -70,6 +70,7 @@ import { DatasetVersionDetail } from "./DatasetVersionDetail";
 import { FileDetail } from "./FileDetail";
 import { AddFolderDialog, FoldersGroup } from "./Folders";
 import { AddLakehouseDialog, LakehouseGroup } from "./Lakehouse";
+import { AddRouteCallsDialog, RouteCallsGroup } from "./RouteCalls";
 import { SourceTable } from "./SourceTable";
 import { SourcesOverview } from "./Sources";
 import { type TreeAction, TreeActionDialogs, useRemoveItem } from "./TreeActions";
@@ -220,6 +221,7 @@ const GROUP_ADD: Record<SourceGroupId, string> = {
     s3: "Add bucket path",
     database: "Add database table",
     lakehouse: "Add lakehouse table",
+    route: "Add route calls",
 };
 
 function GroupAddButton({
@@ -314,6 +316,8 @@ function GroupDetail({
                     <FoldersGroup sources={sources} datasets={datasets} action={action} />
                 ) : kind === "lakehouse" ? (
                     <LakehouseGroup sources={sources} datasets={datasets} action={action} />
+                ) : kind === "route" ? (
+                    <RouteCallsGroup sources={sources} datasets={datasets} action={action} />
                 ) : (
                     <ConnectedGroup
                         kind={kind}
@@ -1035,6 +1039,11 @@ export function DataExplorer() {
                 open={adding === "lakehouse"}
                 roots={roots.data?.roots ?? []}
                 onOpenChange={(open) => setAdding(open ? "lakehouse" : null)}
+                onAdded={onUploaded}
+            />
+            <AddRouteCallsDialog
+                open={adding === "route"}
+                onOpenChange={(open) => setAdding(open ? "route" : null)}
                 onAdded={onUploaded}
             />
         </div>

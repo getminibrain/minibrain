@@ -28,6 +28,7 @@ from minibrain.telemetry.logs import configure_logging
 from minibrain.telemetry.prometheus import load_metrics_access, metrics_response
 from minibrain.telemetry.setup import gateway_telemetry
 from minibrain.telemetry.trace import forwarded
+from minibrain.upstream.forward import RemoteForwarder
 from minibrain.worker import HttpClient
 
 log = logging.getLogger("minibrain.gateway")
@@ -103,6 +104,7 @@ def create_gateway_app(
     app.state.request_logs = logs
     app.state.generations = Generations(concurrency)
     app.state.feedback = send_feedback
+    app.state.upstream = RemoteForwarder(client)
     serving = backend or EngineBackend(
         lambda: source.current().engines, token, trust=lambda: source.current().engine_tls
     )

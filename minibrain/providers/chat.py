@@ -68,6 +68,7 @@ class ChatRequest:
     messages: tuple[Message, ...]
     max_tokens: int
     schema: dict[str, Any] | None = None
+    temperature: float | None = None
 
     @property
     def system(self) -> str:

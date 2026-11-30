@@ -217,7 +217,7 @@ def test_the_migration_reserves_names_that_history_still_mentions(tmp_path: Path
                 done | {"model_id": kept, "model_slug": "kept", "model_name": "Kept"},
             ],
         )
-        logged = {"at": seen, "status": 200, "latency_ms": 1.0, "kind": "chat"}
+        logged = {"at": seen, "status": 200, "latency_ms": 1.0, "kind": "chat", "model_slug": None, "model_name": None}
         session.execute(
             insert(RequestLog),
             [

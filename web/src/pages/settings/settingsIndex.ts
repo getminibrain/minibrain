@@ -801,6 +801,32 @@ export const REFERENCE_MODELS = {
             ],
         },
     ),
+    routes: section(
+        "Upstream routes",
+        {
+            add: onSection(
+                setting(
+                    "Add route",
+                    "Gives a reference model an API name, so apps call it through minibrain and their calls are logged.",
+                    ["new route", "forward", "proxy", "distillation", "model name"],
+                ),
+            ),
+        },
+        {
+            role: "admin",
+            description:
+                "API names that forward apps' OpenAI-style calls to a reference model and log them, so they can become training data.",
+            keywords: [
+                "upstream",
+                "route",
+                "forward",
+                "proxy",
+                "distillation",
+                "teacher",
+                "gateway",
+            ],
+        },
+    ),
 };
 
 export const CONNECTIONS = {

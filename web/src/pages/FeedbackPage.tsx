@@ -40,6 +40,7 @@ import {
 import { listHref, splitList, useListSearch } from "~/lib/listSearch";
 import { DiffText, answerDiff } from "./feedback/AnswerDiff";
 import { FeedbackReview } from "./feedback/FeedbackReview";
+import { LabelRowsButton, LabellingRuns } from "./feedback/LabelRows";
 import { TrainingNudges } from "./feedback/TrainingNudges";
 import { Updated } from "./models/MyModels";
 
@@ -50,6 +51,7 @@ const ASSIGNEES = [
 ];
 
 const STATUS_WIDTH = 264;
+const LABELLING = "labelling";
 const NEXT = "next";
 
 const EMPTY: Record<FeedbackTab, string> = {
@@ -107,7 +109,7 @@ export function FeedbackStatusBadge({ item }: { item: FeedbackInfo }) {
 }
 
 function StatusCell({ item }: { item: FeedbackInfo }) {
-    const signal = signalLabel(item.signal);
+    const signal = signalLabel(item);
     return (
         <span className="flex min-w-0 items-center gap-2" title={signal ?? undefined}>
             <FeedbackStatusBadge item={item} />
@@ -123,6 +125,9 @@ function StatusCell({ item }: { item: FeedbackInfo }) {
 }
 
 function AnswerCell({ item }: { item: FeedbackInfo }) {
+    if (item.origin === LABELLING) {
+        return <Muted>Not asked</Muted>;
+    }
     if (!item.output) {
         return <Muted>Not sent</Muted>;
     }
@@ -333,14 +338,18 @@ export function FeedbackPage() {
         <Page wide>
             <PageHeader
                 title="Feedback"
-                caption="Answers people marked right or wrong, from the playground and the API. Accepted answers join the model's next training data."
+                caption="Answers people marked right or wrong, from the playground and the API, and rows a reference model labelled. Accepted answers join the model's next training data."
                 actions={
-                    <Button onClick={reviewNext} disabled={pending === 0}>
-                        <IconPlayerPlay aria-hidden="true" />
-                        Review next
-                    </Button>
+                    <>
+                        <LabelRowsButton />
+                        <Button onClick={reviewNext} disabled={pending === 0}>
+                            <IconPlayerPlay aria-hidden="true" />
+                            Review next
+                        </Button>
+                    </>
                 }
             />
+            <LabellingRuns />
             <TrainingNudges models={models} />
             <StatusTabs
                 value={tab}

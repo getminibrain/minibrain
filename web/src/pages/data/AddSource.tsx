@@ -37,6 +37,7 @@ export const SOURCE_CHOICES: { group: SourceGroupId; label: string; detail: stri
     { group: "s3", label: "Object storage", detail: "S3, MinIO, Ceph" },
     { group: "database", label: "Database", detail: "PostgreSQL or MySQL table or query" },
     { group: "lakehouse", label: "Lakehouse table", detail: "Iceberg, Delta Lake" },
+    { group: "route", label: "Upstream route calls", detail: "A reference model's logged answers" },
 ];
 
 export type SourceAdder = {
@@ -238,6 +239,7 @@ const ALREADY: Record<SourceSummary["kind"], string> = {
     database: "This table is already added",
     iceberg: "This Iceberg table is already added",
     delta: "This Delta table is already added",
+    route: "These calls are already added",
 };
 
 export function alreadyText(source: SourceSummary): string {

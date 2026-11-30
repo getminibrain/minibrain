@@ -26,6 +26,7 @@ import { type Dispatch, type SetStateAction, useEffect, useState } from "react";
 import { useConnections } from "~/api/connectionQueries";
 import { useFolderRoots } from "~/api/dataQueries";
 import { useDemoData } from "~/api/queries";
+import { useUpstreamRoutes } from "~/api/upstreamQueries";
 import { useCan } from "~/lib/access";
 import { demoTask } from "~/lib/demoData";
 import { count } from "~/lib/format";
@@ -34,7 +35,7 @@ import { usable } from "./Connected";
 import { type SourceGroupId, plural } from "./catalogue";
 import { GroupIcon } from "./icons";
 
-type Fix = "connections" | "security";
+type Fix = "connections" | "security" | "routes";
 
 type Block = { short: string; why: string; fixes: Fix[] };
 
@@ -43,6 +44,7 @@ export type SourceBlocks = Partial<Record<SourceGroupId, Block>>;
 const FIXES: Record<Fix, { label: string; href: string }> = {
     connections: { label: "Open connections", href: "/settings/connections" },
     security: { label: "Open security settings", href: "/settings/security" },
+    routes: { label: "Open reference models", href: "/settings/reference-models#upstream-routes" },
 };
 
 const OWN_KEYS =
@@ -51,6 +53,7 @@ const OWN_KEYS =
 export function useSourceBlocks(): SourceBlocks {
     const connections = useConnections();
     const roots = useFolderRoots();
+    const routes = useUpstreamRoutes();
     const noFolders = roots.data !== undefined && roots.data.roots.length === 0;
     const noS3 = connections.data !== undefined && usable(connections.data, "s3").length === 0;
     const noDatabase =
@@ -82,6 +85,13 @@ export function useSourceBlocks(): SourceBlocks {
             short: "No S3 connection or allowed folder yet",
             why: "Iceberg tables are read through an S3 connection and Delta Lake tables from an allowed folder, and there is neither yet. An admin sets them up under Settings, Connections and Settings, Security.",
             fixes: ["connections", "security"],
+        };
+    }
+    if (routes.data !== undefined && routes.data.routes.length === 0) {
+        blocks.route = {
+            short: "No upstream route yet",
+            why: "Route calls come from an upstream route that forwards apps' calls to a reference model. An admin adds one under Settings, Reference models.",
+            fixes: ["routes"],
         };
     }
     return blocks;

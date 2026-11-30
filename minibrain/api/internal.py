@@ -224,7 +224,7 @@ def policy_refusal(session: SessionDep, job_id: int) -> str | None:
 
 def job_secrets(session: SessionDep, settings: Settings, job_id: int) -> dict[str, str]:
     job = session.get(Job, job_id)
-    if job is not None and job.kind == JobKind.REFERENCE:
+    if job is not None and job.kind in (JobKind.REFERENCE, JobKind.LABEL):
         return claim_env(session, settings, job)
     connection_id = job.params.get("connection_id") if job is not None else None
     if job is None or job.kind not in (JobKind.IMPORT, JobKind.REPAIR, JobKind.SQL) or connection_id is None:

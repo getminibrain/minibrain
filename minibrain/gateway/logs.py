@@ -8,7 +8,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
-from minibrain.registry.models import ApiKey, AuditEvent, Model, RequestLog
+from minibrain.registry.models import ApiKey, AuditEvent, Model, RequestLog, UpstreamRoute
 
 FLUSH_SECONDS = 2.0
 MAX_BUFFERED = 10_000
@@ -38,6 +38,7 @@ class LogEntry:
     safety: dict[str, Any] | None = None
     kind: str = CHAT_KIND
     trace_id: str | None = None
+    upstream_route_id: int | None = None
 
     def as_json(self) -> dict:
         return asdict(self) | {"at": self.at.isoformat()}
@@ -87,11 +88,13 @@ class LogBuffer:
 class Known:
     keys: set[int]
     models: dict[int, tuple[str, str]]
+    routes: set[int]
 
     def keep(self, entry: LogEntry) -> LogEntry:
         key_id = entry.key_id if entry.key_id in self.keys else None
         model_id = entry.model_id if entry.model_id in self.models else None
-        return replace(entry, key_id=key_id, model_id=model_id)
+        route_id = entry.upstream_route_id if entry.upstream_route_id in self.routes else None
+        return replace(entry, key_id=key_id, model_id=model_id, upstream_route_id=route_id)
 
     def row(self, entry: LogEntry) -> RequestLog:
         slug, name = self.models[entry.model_id] if entry.model_id is not None else (None, None)
@@ -102,7 +105,9 @@ def existing(session: Session, batch: list[LogEntry]) -> Known:
     keys = set(session.scalars(select(ApiKey.id).where(ApiKey.id.in_({e.key_id for e in batch if e.key_id}))))
     wanted = {entry.model_id for entry in batch if entry.model_id}
     found = session.execute(select(Model.id, Model.slug, Model.name).where(Model.id.in_(wanted)))
-    return Known(keys=keys, models={row.id: (row.slug, row.name) for row in found})
+    routes = {entry.upstream_route_id for entry in batch if entry.upstream_route_id}
+    known = set(session.scalars(select(UpstreamRoute.id).where(UpstreamRoute.id.in_(routes)))) if routes else set()
+    return Known(keys=keys, models={row.id: (row.slug, row.name) for row in found}, routes=known)
 
 
 def key_actor(key_id: int | None) -> str:

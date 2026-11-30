@@ -33,6 +33,7 @@ from minibrain.api import (
     join_requests,
     join_tokens,
     keys,
+    labelling,
     live_scoring,
     me,
     model_activity,
@@ -57,6 +58,7 @@ from minibrain.api import (
     safety,
     system,
     training_plan,
+    upstream_routes,
     versions,
 )
 from minibrain.api.access import Identify, SecurityHeaders, TrustedProxy
@@ -128,6 +130,7 @@ from minibrain.telemetry.context import RequestContext
 from minibrain.telemetry.logs import configure_logging
 from minibrain.telemetry.prometheus import load_metrics_access
 from minibrain.telemetry.setup import main_telemetry
+from minibrain.upstream.forward import LocalForwarder
 from minibrain.versions import library_version
 
 EXPIRY_SECONDS = 5.0
@@ -331,6 +334,7 @@ def create_app(
     app.state.request_logs = LogBuffer(database_sink(sessions))
     app.state.generations = Generations(settings.gateway_concurrency)
     app.state.feedback = database_feedback(sessions)
+    app.state.upstream = LocalForwarder(sessions, settings)
     app.state.siem = Forwarder(sessions)
     app.state.background = background
     app.state.machine_metrics = MetricsHistory()
@@ -389,6 +393,8 @@ def create_app(
         reserved_names,
         reference,
         reference_models,
+        upstream_routes,
+        labelling,
         install,
         system,
         gateway,

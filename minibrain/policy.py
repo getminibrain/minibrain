@@ -83,13 +83,14 @@ FIELDS: tuple[Field, ...] = (
     Field(
         "reference_models",
         "Reference models",
-        "Score OpenAI, Anthropic or Google models on held-out rows.",
+        "Score, label and route calls with OpenAI, Anthropic or Google.",
         "bool",
         False,
         detail=(
-            "Off by default. When on, admins add reference models with their keys and Builders score them on a "
-            "model's held-out rows, which are sent to that provider. Every run is audited. MINIBRAIN_OFFLINE=1 "
-            "turns it off."
+            "Off by default. When on, admins add reference models with their keys and upstream routes that forward "
+            "apps' calls to them, and Builders score them on a model's held-out rows or have them label rows "
+            "without answers; those rows and calls are sent to that provider. Every run and every route change is "
+            "audited. MINIBRAIN_OFFLINE=1 turns it off."
         ),
     ),
     Field(

@@ -33,6 +33,7 @@ const ORIGINS: Record<string, string> = {
     api: "API",
     playground: "Playground",
     live: "Live scoring",
+    labelling: "Labelling by a reference model",
 };
 
 export function feedbackStatusLabel(status: FeedbackStatus): string {
@@ -43,8 +44,11 @@ export function feedbackStatusVariant(status: FeedbackStatus): Variant {
     return STATUS[status].variant;
 }
 
-export function signalLabel(signal: FeedbackInfo["signal"]): string | null {
-    return SIGNALS[signal];
+export function signalLabel(item: Pick<FeedbackInfo, "signal" | "agreement">): string | null {
+    if (item.signal === "conflict" && (item.agreement ?? 1) < 1) {
+        return "Answers disagree";
+    }
+    return SIGNALS[item.signal];
 }
 
 export function originLabel(origin: string): string {

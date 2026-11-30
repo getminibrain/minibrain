@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 
 from minibrain.jobs.queue import enqueue
 from minibrain.jobs.specs import eval_params, judge_params
+from minibrain.labelling import runs as labelling
 from minibrain.models.catalog import apply_sync
 from minibrain.models.copies import FOLDER
 from minibrain.models.health import apply_check, apply_repair, set_health
@@ -64,10 +65,14 @@ class DomainEffects:
             exported(session, store_for(self.settings), job)
         elif job.kind == JobKind.REFERENCE:
             references.scored(session, self.settings, job)
+        elif job.kind == JobKind.LABEL:
+            labelling.labelled(session, job)
 
     def on_failure(self, session: Session, job: Job) -> None:
         if references.RUN in job.params:
             references.failed(session, job)
+        if labelling.RUN in job.params:
+            labelling.failed(session, job)
         version = job.version if job.version is not None and job.version.status != VersionStatus.DELETING else None
         if version is not None and job.kind in (JobKind.TRAIN, JobKind.EVAL) and RESCORE not in job.params:
             version.status = VersionStatus.FAILED
@@ -89,6 +94,8 @@ class DomainEffects:
     def on_retry(self, session: Session, job: Job) -> None:
         if references.RUN in job.params:
             references.retried(session, job)
+        if labelling.RUN in job.params:
+            labelling.retried(session, job)
         model = session.get(BaseModel, job.base_model_id) if job.base_model_id else None
         if model is not None and job.kind in TRANSFERS:
             model.status = BaseModelStatus.DOWNLOADING if job.kind == JobKind.DOWNLOAD else BaseModelStatus.IMPORTING

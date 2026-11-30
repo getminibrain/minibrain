@@ -337,7 +337,7 @@ class MappingInfo(BaseModel):
     sql: str | None
 
 
-SourceKind = Literal["upload", "folder", "s3", "database", "iceberg", "delta"]
+SourceKind = Literal["upload", "folder", "s3", "database", "iceberg", "delta", "route"]
 FileFormat = Literal[".csv", ".tsv", ".json", ".jsonl", ".parquet"]
 
 
@@ -358,6 +358,15 @@ class SourceRef(BaseModel):
     name: str
     table: str
     kind: SourceKind
+
+
+class RouteCallsOrigin(BaseModel):
+    route_id: int
+    route: str = Field(description="The upstream route whose calls were copied.")
+    reference: str | None = Field(description="The reference model that answered them.")
+    since: datetime | None
+    until: datetime
+    rows: int
 
 
 class SourceSummary(BaseModel):
@@ -390,6 +399,9 @@ class SourceSummary(BaseModel):
             "How the text files are read: utf-8, utf-16le or utf-16be when they start with a UTF-16 byte order "
             "mark, or windows-1252 when they are not valid UTF-8."
         ),
+    )
+    upstream: RouteCallsOrigin | None = Field(
+        default=None, description="For a source copied from an upstream route's calls: which route and range."
     )
 
 
@@ -1672,7 +1684,9 @@ class AnswerChecks(BaseModel):
 
 
 class ModelRef(BaseModel):
-    kind: Literal["custom", "base"]
+    kind: Literal["custom", "base", "route"] = Field(
+        description="custom or base for a model, route for an upstream route."
+    )
     key: str
 
 

@@ -38,6 +38,8 @@ class AnthropicClient(ProviderClient):
         }
         if request.system:
             body["system"] = request.system
+        if request.temperature is not None:
+            body["temperature"] = request.temperature
         if request.schema is not None:
             body["output_config"] = {"format": {"type": "json_schema", "schema": closed(request.schema)}}
         return body

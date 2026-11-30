@@ -49,6 +49,7 @@ MODULES: dict[str, str] = {
     JobKind.REFERENCE: "minibrain.references.job",
     JobKind.SQL: "minibrain.sql.job",
     JobKind.GENERAL: "minibrain.ml.general",
+    JobKind.LABEL: "minibrain.labelling.job",
 }
 PASSTHROUGH_KINDS = (
     JobKind.DOWNLOAD,
@@ -60,6 +61,7 @@ PASSTHROUGH_KINDS = (
 )
 TRANSFER_KINDS = (JobKind.DOWNLOAD, JobKind.IMPORT, JobKind.REPAIR)
 REFERENCE_FIELDS = ("provider", "base_url", "provider_model", "prompting", "answer_tokens")
+LABEL_FIELDS = (*REFERENCE_FIELDS, "inputs", "samples", "per_minute")
 LEASE_HEADER = "X-Job-Lease"
 WEIGHTS = "weights"
 EXPORTED = "export"
@@ -563,6 +565,8 @@ class Worker:
             spec["version_kind"] = params.get("version_kind")
         if claim["kind"] == JobKind.REFERENCE:
             spec |= {key: params[key] for key in REFERENCE_FIELDS}
+        if claim["kind"] == JobKind.LABEL:
+            spec |= {key: params[key] for key in LABEL_FIELDS}
         return spec
 
     def method_spec(self, params: dict[str, Any]) -> dict[str, Any]:

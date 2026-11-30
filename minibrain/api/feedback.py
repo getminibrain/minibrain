@@ -62,6 +62,10 @@ class FeedbackInfo(BaseModel):
     messages: list[ExampleTurn] | None = Field(
         default=None, description="A test example's turns before the expected answer."
     )
+    agreement: float | None = Field(
+        default=None,
+        description="For a row labelled by a reference model: the share of its answers that matched the suggestion.",
+    )
 
 
 class FeedbackPage(BaseModel):
@@ -171,6 +175,7 @@ def feedback_info(item: Feedback) -> FeedbackInfo:
         created_at=item.created_at,
         held_out=item.split == HELD_OUT,
         messages=[ExampleTurn.model_validate(turn) for turn in item.messages] if item.messages else None,
+        agreement=item.agreement,
     )
 
 

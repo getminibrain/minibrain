@@ -92,6 +92,7 @@ class LogBody(BaseModel):
     safety: dict[str, Any] | None = None
     kind: str = CHAT_KIND
     trace_id: str | None = Field(default=None, max_length=32)
+    upstream_route_id: int | None = None
 
 
 class LogsBody(BaseModel):

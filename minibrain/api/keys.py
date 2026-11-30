@@ -1,3 +1,5 @@
+from dataclasses import dataclass
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import Select, select
 from sqlalchemy.orm import Session
@@ -8,7 +10,7 @@ from minibrain.api.schemas import KeyCreate, KeyCreated, KeyExpiry, KeyInfo, Key
 from minibrain.api.views import key_info
 from minibrain.auth.identity import current_account, current_actor, current_role
 from minibrain.auth.roles import LABELS, Role, allows
-from minibrain.registry.models import ApiKey, AuditEvent, BaseModel, Model
+from minibrain.registry.models import ApiKey, AuditEvent, BaseModel, Model, UpstreamRoute
 from minibrain.registry.service import (
     ConflictError,
     NotFoundError,
@@ -18,6 +20,7 @@ from minibrain.registry.service import (
     no_model,
     set_scopes,
 )
+from minibrain.upstream.store import route_named
 
 router = APIRouter(prefix="/api/keys")
 
@@ -26,24 +29,37 @@ MCP_NEEDS_ADMIN = f"A key with MCP access needs the {LABELS[Role.ADMIN]} role"
 OWNER_TURNED_OFF = "its creator's account was turned off"
 
 
-def resolve(session: Session, refs: list[ModelRef]) -> tuple[list[Model], list[str]]:
+@dataclass(frozen=True)
+class Scope:
+    models: list[Model]
+    model_ids: list[str]
+    routes: list[UpstreamRoute]
+
+
+def resolve(session: Session, refs: list[ModelRef]) -> Scope:
     models: dict[int, Model] = {}
     model_ids: list[str] = []
+    routes: dict[int, UpstreamRoute] = {}
     for ref in refs:
         if ref.kind == "custom":
             model = get_model(session, ref.key)
             models[model.id] = model
+        elif ref.kind == "route":
+            route = route_named(session, ref.key)
+            if route is None:
+                raise NotFoundError(f"no upstream route called {ref.key}")
+            routes[route.id] = route
         elif session.get(BaseModel, ref.key) is None:
             raise no_model(session, ref.key)
         else:
             model_ids.append(ref.key)
-    return list(models.values()), model_ids
+    return Scope(list(models.values()), model_ids, list(routes.values()))
 
 
-def name_clash(
-    session: Session, name: str, models: list[Model], model_ids: list[str], all_models: bool = False
-) -> str | None:
+def name_clash(session: Session, name: str, chosen: Scope, all_models: bool = False) -> str | None:
     wanted = name.strip().casefold()
+    models, model_ids = chosen.models, chosen.model_ids
+    routes = {route.id: route.name for route in chosen.routes}
     custom = {model.id: model.name for model in models}
     for key in session.scalars(select(ApiKey)):
         if key.name.strip().casefold() != wanted:
@@ -58,6 +74,8 @@ def name_clash(
             if scope.base_model_id is not None and scope.base_model_id in model_ids:
                 base = session.get(BaseModel, scope.base_model_id)
                 return base.name if base is not None else scope.base_model_id
+            if scope.upstream_route_id is not None and scope.upstream_route_id in routes:
+                return routes[scope.upstream_route_id]
     return None
 
 
@@ -131,12 +149,20 @@ def add_key(body: KeyCreate, session: SessionDep) -> KeyCreated:
     require_admin_for(body.all_models)
     if body.role is not None and not is_admin():
         raise HTTPException(status_code=403, detail=MCP_NEEDS_ADMIN)
-    models, model_ids = resolve(session, body.models)
-    taken = name_clash(session, body.name, models, model_ids, body.all_models)
+    scope = resolve(session, body.models)
+    taken = name_clash(session, body.name, scope, body.all_models)
     if taken is not None:
         raise ConflictError(f"A key called {body.name} already calls {taken}.")
     days = expiry_days(session, body.expires_in_days)
-    key, secret = create_key(session, body.name, models, model_ids, all_models=body.all_models, days=days)
+    key, secret = create_key(
+        session,
+        body.name,
+        scope.models,
+        scope.model_ids,
+        all_models=body.all_models,
+        days=days,
+        routes=scope.routes,
+    )
     key.role = body.role
     key.created_by = current_actor()
     key.created_by_id = current_account()
@@ -149,8 +175,8 @@ def add_key(body: KeyCreate, session: SessionDep) -> KeyCreated:
 def update_models(key_id: int, body: KeyScopeUpdate, session: SessionDep) -> KeyInfo:
     key = get_key(session, key_id)
     require_admin_for(body.all_models or key.all_models)
-    models, model_ids = resolve(session, body.models)
-    set_scopes(session, key, models, model_ids, all_models=body.all_models)
+    scope = resolve(session, body.models)
+    set_scopes(session, key, scope.models, scope.model_ids, all_models=body.all_models, routes=scope.routes)
     audit(session, "key.update", key)
     session.commit()
     return key_info(session, key)

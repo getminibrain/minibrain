@@ -600,6 +600,8 @@ def key_models(session: Session, key: ApiKey) -> list[KeyModel]:
             found.append(
                 KeyModel(kind="base", key=scope.base_model_id, name=model.name if model else scope.base_model_id)
             )
+        elif scope.upstream_route is not None:
+            found.append(KeyModel(kind="route", key=scope.upstream_route.name, name=scope.upstream_route.name))
     return found
 
 

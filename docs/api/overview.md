@@ -21,8 +21,8 @@ An API key names the models it may call. Builders and Admins create them.
 
 1. Open **API keys** in the sidebar and click **Create key**.
 2. **Name** it after the app that will use it. The name shows in the key list and the request log.
-3. Under **Models**, pick the models it may call. Admins also see **Scope**, where **All models** covers every model
-   on the install, including models added later.
+3. Under **Models**, pick the models it may call; upstream routes are listed with them. Admins also see **Scope**,
+   where **All models** covers every model and upstream route on the install, including ones added later.
 4. Admins also see **MCP access**: Viewer or Builder lets agents such as Claude and Cursor use the key through the
    [MCP server](mcp.md). Leave it at **None** for an app.
 5. **Expires**: **Install default**, 30, 90 or 180 days, or 1 year. An admin can cap expiry for every new key with
@@ -47,6 +47,7 @@ export MINIBRAIN_API_KEY=mb_…
 | `support-triage` | A custom model's live version. When you deploy another version, the same name answers with it. |
 | `support-triage@2` | Version 2 of that model, whether it is deployed or not. |
 | `qwen3-0.6b` | A base model deployed on its own, by its key ([Deployments](../guides/deployments.md)). |
+| `support-gpt` | An upstream route: the call is forwarded to a reference model such as GPT, Claude or Gemini, and its answer comes back unchanged ([Upstream routes](../guides/reference-models.md#upstream-routes)). |
 
 A custom model's API name never changes and is never reused. `GET /v1/models` lists every name the key can call:
 

@@ -40,6 +40,7 @@ from minibrain.telemetry.logs import log_format
 from minibrain.telemetry.prometheus import load_metrics_access
 from minibrain.telemetry.target import OtlpTarget, TargetError
 from minibrain.telemetry.target import target_of as otlp_target_of
+from minibrain.upstream.store import route_destinations, route_label
 from minibrain.versions import library_version
 
 router = APIRouter(prefix="/api/system")
@@ -270,6 +271,11 @@ def network(session: Session, settings: Settings, store: ArtifactStore) -> Insta
     endpoints += [
         InstallEndpoint(name=reference_label(reference), url=reference.base_url, allowed=allowed, by_policy=True)
         for reference, allowed in reference_destinations(session)
+    ]
+    endpoints += [
+        InstallEndpoint(name=route_label(route), url=route.reference_model.base_url, allowed=allowed, by_policy=True)
+        for route, allowed in route_destinations(session)
+        if route.reference_model is not None
     ]
     storage = storage_settings(session, settings, store)
     if storage.kind == "s3" and storage.endpoint:

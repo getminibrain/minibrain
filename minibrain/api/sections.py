@@ -75,8 +75,8 @@ EVALUATIONS = Section(
 )
 FEEDBACK = Section(
     "Feedback",
-    "Ratings and corrections on answers, the review queue and saved test examples.",
-    ("/api/feedback", f"{MODEL}/feedback", f"{MODEL}/test-examples"),
+    "Ratings and corrections on answers, the review queue, saved test examples and labelling by a reference model.",
+    ("/api/feedback", "/api/labelling-runs", f"{MODEL}/feedback", f"{MODEL}/test-examples", f"{MODEL}/labelling"),
 )
 PLAYGROUND = Section(
     "Playground",
@@ -96,8 +96,9 @@ INFRASTRUCTURE = Section(
 )
 SETTINGS = Section(
     "Settings",
-    "Install-wide settings: storage, data, judge, safety, catalogue, policies, encryption and reference models.",
-    ("/api/settings", "/api/policies", "/api/catalog/settings", "/api/reference-models"),
+    "Install-wide settings: storage, data, judge, safety, catalogue, policies, encryption, reference models and "
+    "upstream routes.",
+    ("/api/settings", "/api/policies", "/api/catalog/settings", "/api/reference-models", "/api/upstream-routes"),
 )
 ACCOUNTS = Section(
     "Accounts",

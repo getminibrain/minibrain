@@ -1,38 +1,54 @@
-import { IconWorld } from "@tabler/icons-react";
+import { IconRoute, IconWorld } from "@tabler/icons-react";
 import { Checkbox, Label, SearchInput } from "obp-ui";
 import { useMemo, useState } from "react";
 import type { KeyInfo, ModelAvatar, ModelRef } from "~/api/client";
 import { useAllModels } from "~/api/queries";
+import type { ReferenceProvider } from "~/api/referenceQueries";
+import { useUpstreamRoutes } from "~/api/upstreamQueries";
 import { PublisherLogo } from "~/components/PublisherLogo";
+import { useCan } from "~/lib/access";
+import { ProviderMark } from "~/pages/models/detail/evaluation/references";
 
 export type Choice = ModelRef & {
     name: string;
     avatar?: ModelAvatar | null;
     publisher?: string | null;
+    provider?: ReferenceProvider | null;
 };
+
+const KINDS: ModelRef["kind"][] = ["custom", "base", "route"];
 
 export const idOf = (ref: ModelRef) => `${ref.kind}:${ref.key}`;
 
 export function refOf(id: string): ModelRef {
     const [kind, ...rest] = id.split(":");
-    return { kind: kind === "base" ? "base" : "custom", key: rest.join(":") };
+    return { kind: KINDS.find((item) => item === kind) ?? "custom", key: rest.join(":") };
 }
 
 export function useChoices(): Choice[] {
     const { data } = useAllModels();
+    const can = useCan();
+    const routes = useUpstreamRoutes(can.build);
     return useMemo(
         () =>
-            (data ?? [])
-                .filter((row) => !row.teardown)
-                .map((row) => ({
-                    kind: row.kind,
-                    key: row.key,
-                    name: row.name,
-                    avatar: row.avatar,
-                    publisher: row.publisher,
-                }))
-                .sort((a, b) => a.name.localeCompare(b.name)),
-        [data],
+            [
+                ...(data ?? [])
+                    .filter((row) => !row.teardown)
+                    .map((row) => ({
+                        kind: row.kind,
+                        key: row.key,
+                        name: row.name,
+                        avatar: row.avatar,
+                        publisher: row.publisher,
+                    })),
+                ...(routes.data?.routes ?? []).map((route) => ({
+                    kind: "route" as const,
+                    key: route.name,
+                    name: route.name,
+                    provider: route.provider,
+                })),
+            ].sort((a, b) => a.name.localeCompare(b.name)),
+        [data, routes.data],
     );
 }
 
@@ -49,6 +65,13 @@ export function keyCovers(key: KeyInfo, scope: ModelRef): boolean {
 }
 
 export function ModelMark({ choice }: { choice: Choice }) {
+    if (choice.kind === "route") {
+        return choice.provider ? (
+            <ProviderMark provider={choice.provider} />
+        ) : (
+            <IconRoute aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+        );
+    }
     return (
         <PublisherLogo
             publisher={choice.publisher}

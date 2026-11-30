@@ -4,6 +4,7 @@ import {
     IconDatabase,
     IconFolder,
     IconFolderUp,
+    IconRoute,
     type TablerIcon,
 } from "@tabler/icons-react";
 import { FileTypeIcon } from "obp-ui";
@@ -16,6 +17,7 @@ export const GROUP_ICONS: Record<SourceGroupId, TablerIcon> = {
     s3: IconCloud,
     database: IconDatabase,
     lakehouse: IconBuildingWarehouse,
+    route: IconRoute,
 };
 
 export function GroupIcon({ group, className }: { group: SourceGroupId; className?: string }) {

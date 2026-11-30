@@ -46,12 +46,16 @@ def answer_text(contract: Contract, text: str) -> str:
     return label if isinstance(label, str) else text
 
 
-def request_for(prompting: Prompting, example: Example, max_tokens: int) -> ChatRequest:
+def request_for(
+    prompting: Prompting, example: Example, max_tokens: int, temperature: float | None = None
+) -> ChatRequest:
     messages = tuple(
         {"role": str(message["role"]), "content": str(message.get("content") or "")}
         for message in prompting.messages(example.messages())
     )
-    return ChatRequest(messages=messages, max_tokens=max_tokens, schema=prompting.contract.schema)
+    return ChatRequest(
+        messages=messages, max_tokens=max_tokens, schema=prompting.contract.schema, temperature=temperature
+    )
 
 
 @dataclass
@@ -85,6 +89,10 @@ class Tally:
 
 
 class Answering:
+    event = "score.progress"
+    noun = "rows"
+    temperature: float | None = None
+
     def __init__(self, client: ChatClient, prompting: Prompting, max_tokens: int, total: int) -> None:
         self.client = client
         self.prompting = prompting
@@ -114,8 +122,8 @@ class Answering:
                     self.stopped(error)
             if tally.done % REPORT_EVERY == 0 or tally.done == tally.total:
                 emit(
-                    "score.progress",
-                    f"Answered {tally.done} of {tally.total} rows",
+                    self.event,
+                    f"Answered {tally.done} of {tally.total} {self.noun}",
                     progress=tally.done / tally.total,
                     done=tally.done,
                     total=tally.total,
@@ -130,7 +138,8 @@ class Answering:
     def one(self, example: Example) -> str:
         if self.stop.is_set():
             return ""
-        request = request_for(self.prompting, example, self.max_tokens)
+        request = request_for(self.prompting, example, self.max_tokens, self.temperature)
+        self.paced()
         try:
             answer = with_retries(lambda: self.client.chat(request))
         except ProviderError as error:
@@ -141,6 +150,9 @@ class Answering:
             return ""
         self.counted(answer, None)
         return answer_text(self.prompting.contract, answer.text)
+
+    def paced(self) -> None:
+        return
 
     def all(self, examples: list[Example]) -> list[str]:
         with ThreadPoolExecutor(max_workers=PARALLEL) as pool:

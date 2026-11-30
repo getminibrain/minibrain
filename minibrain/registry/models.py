@@ -71,6 +71,7 @@ class JobKind(StrEnum):
     REFERENCE = "reference"
     SQL = "sql"
     GENERAL = "general"
+    LABEL = "label"
 
 
 class ExportFormat(StrEnum):
@@ -160,6 +161,7 @@ class Source(Base):
     tags: Mapped[list[str] | None] = mapped_column(JSON, default=None)
     created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=now)
     encoding: Mapped[str | None] = mapped_column(default=None)
+    origin: Mapped[dict[str, Any] | None] = mapped_column(JSON, default=None)
 
     connection: Mapped["Connection | None"] = relationship(back_populates="sources")
     datasets: Mapped[list["Dataset"]] = relationship(
@@ -518,9 +520,13 @@ class KeyScope(Base):
     key_id: Mapped[int] = mapped_column(ForeignKey("api_keys.id", ondelete="CASCADE"))
     model_id: Mapped[int | None] = mapped_column(ForeignKey("models.id", ondelete="CASCADE"), default=None)
     base_model_id: Mapped[str | None] = mapped_column(ForeignKey("base_models.id", ondelete="CASCADE"), default=None)
+    upstream_route_id: Mapped[int | None] = mapped_column(
+        ForeignKey("upstream_routes.id", ondelete="CASCADE", name="fk_api_key_scopes_upstream_route"), default=None
+    )
 
     key: Mapped[ApiKey] = relationship(back_populates="scopes")
     model: Mapped[Model | None] = relationship(back_populates="key_scopes")
+    upstream_route: Mapped["UpstreamRoute | None"] = relationship()
 
 
 class RequestLog(Base):
@@ -534,6 +540,7 @@ class RequestLog(Base):
         Index("ix_request_logs_latency", "latency_ms", "id"),
         Index("ix_request_logs_status", "status", "id"),
         Index("ix_request_logs_trace", "trace_id"),
+        Index("ix_request_logs_route", "upstream_route_id", "id"),
         {"sqlite_autoincrement": True},
     )
 
@@ -557,6 +564,9 @@ class RequestLog(Base):
     model_name: Mapped[str | None] = mapped_column(default=None)
     kind: Mapped[str] = mapped_column(default="chat", server_default="chat")
     trace_id: Mapped[str | None] = mapped_column(default=None)
+    upstream_route_id: Mapped[int | None] = mapped_column(
+        ForeignKey("upstream_routes.id", ondelete="SET NULL", name="fk_request_logs_upstream_route"), default=None
+    )
 
 
 class Feedback(Base):
@@ -591,6 +601,7 @@ class Feedback(Base):
     messages: Mapped[list[dict[str, str]] | None] = mapped_column(JSON, default=None)
     split: Mapped[str | None] = mapped_column(default=None)
     sent_by: Mapped[str | None] = mapped_column(default=None)
+    agreement: Mapped[float | None] = mapped_column(default=None)
 
     model: Mapped[Model] = relationship()
 
@@ -1185,6 +1196,56 @@ class RebaseModel(Base):
     rebase: Mapped[Rebase] = relationship(back_populates="models")
     model: Mapped[Model | None] = relationship(viewonly=True)
     version: Mapped[Version | None] = relationship(viewonly=True)
+
+
+class UpstreamRoute(Base):
+    __tablename__ = "upstream_routes"
+    __table_args__ = ({"sqlite_autoincrement": True},)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(unique=True)
+    reference_model_id: Mapped[int | None] = mapped_column(
+        ForeignKey("reference_models.id", ondelete="SET NULL"), default=None
+    )
+    request_bodies: Mapped[bool] = mapped_column(default=False)
+    created_by: Mapped[str | None] = mapped_column(default=None)
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=now)
+    updated_at: Mapped[datetime] = mapped_column(UtcDateTime, default=now)
+
+    reference_model: Mapped[ReferenceModel | None] = relationship()
+
+
+class LabellingRun(Base):
+    __tablename__ = "labelling_runs"
+    __table_args__ = (Index("ix_labelling_runs_model", "model_id", "id"), {"sqlite_autoincrement": True})
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    model_id: Mapped[int] = mapped_column(ForeignKey("models.id", ondelete="CASCADE"))
+    reference_model_id: Mapped[int | None] = mapped_column(
+        ForeignKey("reference_models.id", ondelete="SET NULL"), default=None
+    )
+    job_id: Mapped[int | None] = mapped_column(ForeignKey("jobs.id", ondelete="SET NULL"), default=None)
+    name: Mapped[str]
+    provider: Mapped[str]
+    provider_model: Mapped[str]
+    base_url: Mapped[str]
+    input_price: Mapped[float]
+    output_price: Mapped[float]
+    currency: Mapped[str]
+    dataset: Mapped[str]
+    rows: Mapped[int] = mapped_column(default=0)
+    samples: Mapped[int] = mapped_column(default=1)
+    estimate: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    status: Mapped[str]
+    error: Mapped[str | None] = mapped_column(default=None)
+    usage: Mapped[dict[str, Any] | None] = mapped_column(JSON, default=None)
+    outcome: Mapped[dict[str, Any] | None] = mapped_column(JSON, default=None)
+    requested_by: Mapped[str]
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=now)
+    finished_at: Mapped[datetime | None] = mapped_column(UtcDateTime, default=None)
+
+    model: Mapped[Model] = relationship()
+    job: Mapped[Job | None] = relationship()
 
 
 @event.listens_for(Version, "before_insert")

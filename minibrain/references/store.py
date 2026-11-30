@@ -10,7 +10,7 @@ from minibrain.connections.vault import VaultError, seal, unseal
 from minibrain.policy import PolicyError, locked_sources, offline_install
 from minibrain.policy import load as load_policy
 from minibrain.providers.chat import DEFAULT_URLS, PROVIDER_LABELS, PROVIDERS, Endpoint
-from minibrain.registry.models import AuditEvent, ReferenceModel, ReferenceRun, now
+from minibrain.registry.models import AuditEvent, ReferenceModel, ReferenceRun, UpstreamRoute, now
 from minibrain.registry.service import ConflictError, NotFoundError
 from minibrain.settings import Settings
 
@@ -234,6 +234,13 @@ def update_reference(
 
 
 def delete_reference(session: Session, reference: ReferenceModel, actor: str) -> None:
+    query = select(UpstreamRoute.name).where(UpstreamRoute.reference_model_id == reference.id)
+    routes = list(session.scalars(query.order_by(UpstreamRoute.name)))
+    if routes:
+        raise ConflictError(
+            f"the upstream routes {', '.join(routes)} forward to {reference.name}; "
+            "point them at another reference model or delete them first"
+        )
     audit(session, actor, "reference_model.delete", reference, runs=runs_of(session, reference))
     session.delete(reference)
 

@@ -15,6 +15,7 @@ UP = "up"
 DOWN = "down"
 ORIGIN_API = "api"
 ORIGIN_PLAYGROUND = "playground"
+ORIGIN_LABELLING = "labelling"
 REVIEWED_PRIORITY = 0
 CONFLICT = 2
 UNSURE = 1
@@ -90,7 +91,7 @@ def verdict(item: Feedback) -> Verdict:
 
 
 def signal(item: Feedback, verdicts: set[Verdict]) -> int:
-    if len(verdicts) > 1:
+    if len(verdicts) > 1 or (item.agreement is not None and item.agreement < 1):
         return CONFLICT
     return UNSURE if item.rating == DOWN and not item.correction else 0
 

@@ -29,8 +29,8 @@ def error_of(data: Any) -> dict[str, Any]:
 class OpenAIClient(ProviderClient):
     limit_field = "max_completion_tokens"
 
-    def sampling(self) -> dict[str, Any]:
-        return {}
+    def sampling(self, request: ChatRequest) -> dict[str, Any]:
+        return {} if request.temperature is None else {"temperature": request.temperature}
 
     def url(self) -> str:
         return f"{self.endpoint.base_url}/chat/completions"
@@ -49,7 +49,7 @@ class OpenAIClient(ProviderClient):
                 "type": "json_schema",
                 "json_schema": {"name": SCHEMA_NAME, "schema": request.schema, "strict": strict_ready(request.schema)},
             }
-        return body | self.sampling()
+        return body | self.sampling(request)
 
     def answer(self, data: dict[str, Any]) -> ChatAnswer:
         choices = data.get("choices") or []
@@ -76,5 +76,5 @@ class OpenAIClient(ProviderClient):
 class CompatibleClient(OpenAIClient):
     limit_field = "max_tokens"
 
-    def sampling(self) -> dict[str, Any]:
-        return {"temperature": 0}
+    def sampling(self, request: ChatRequest) -> dict[str, Any]:
+        return {"temperature": 0 if request.temperature is None else request.temperature}

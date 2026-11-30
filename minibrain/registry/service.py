@@ -16,6 +16,7 @@ from minibrain.registry.models import (
     KeyScope,
     Model,
     ReservedName,
+    UpstreamRoute,
     Version,
     now,
 )
@@ -87,7 +88,8 @@ def taken_names(session: Session) -> tuple[set[str], set[str]]:
     bases = session.execute(select(BaseModel.name, BaseModel.id)).all()
     names = {name.strip().lower() for name, _ in [*custom, *bases]}
     slugs = {slug for _, slug in custom} | {slugify(key) for _, key in bases} | {key for _, key in bases}
-    return names, slugs | RESERVED_ADDRESSES | set(session.scalars(select(ReservedName.name)))
+    routes = set(session.scalars(select(UpstreamRoute.name)))
+    return names, slugs | routes | RESERVED_ADDRESSES | set(session.scalars(select(ReservedName.name)))
 
 
 def address_taken(session: Session, address: str) -> bool:
@@ -213,10 +215,14 @@ def key_digest(raw: str) -> str:
     return hashlib.sha256(raw.encode()).hexdigest()
 
 
-def scopes_of(models: Sequence[Model] = (), model_ids: Sequence[str] = ()) -> list[KeyScope]:
-    return [KeyScope(model=model) for model in models] + [
-        KeyScope(base_model_id=base_model_id) for base_model_id in dict.fromkeys(model_ids)
-    ]
+def scopes_of(
+    models: Sequence[Model] = (), model_ids: Sequence[str] = (), routes: Sequence[UpstreamRoute] = ()
+) -> list[KeyScope]:
+    return (
+        [KeyScope(model=model) for model in models]
+        + [KeyScope(base_model_id=base_model_id) for base_model_id in dict.fromkeys(model_ids)]
+        + [KeyScope(upstream_route=route) for route in routes]
+    )
 
 
 def key_expiry_limit(session: Session) -> int:
@@ -232,6 +238,7 @@ def create_key(
     model_ids: Sequence[str] = (),
     all_models: bool = False,
     days: int | None = None,
+    routes: Sequence[UpstreamRoute] = (),
 ) -> tuple[ApiKey, str]:
     raw = KEY_PREFIX + secrets.token_urlsafe(32)
     lasts = days or key_expiry_limit(session)
@@ -241,7 +248,7 @@ def create_key(
         digest=key_digest(raw),
         expires_at=now() + timedelta(days=lasts) if lasts else None,
         all_models=all_models,
-        scopes=[] if all_models else scopes_of(models, model_ids),
+        scopes=[] if all_models else scopes_of(models, model_ids, routes),
     )
     session.add(key)
     session.commit()
@@ -254,11 +261,12 @@ def set_scopes(
     models: Sequence[Model] = (),
     model_ids: Sequence[str] = (),
     all_models: bool = False,
+    routes: Sequence[UpstreamRoute] = (),
 ) -> None:
     key.scopes.clear()
     session.flush()
     key.all_models = all_models
-    key.scopes.extend([] if all_models else scopes_of(models, model_ids))
+    key.scopes.extend([] if all_models else scopes_of(models, model_ids, routes))
     session.commit()
 
 

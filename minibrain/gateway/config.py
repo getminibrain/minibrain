@@ -10,6 +10,7 @@ from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Protocol
+from urllib.parse import urlparse
 
 import anyio
 from anyio import to_thread
@@ -34,6 +35,7 @@ from minibrain.models.hardware import LOCAL_POOL
 from minibrain.models.health import problem_of
 from minibrain.models.registry import missing_files
 from minibrain.models.safety import guard_specs, install_safety, model_safety
+from minibrain.policy import Policy
 from minibrain.policy import load as load_policy
 from minibrain.registry.compute import GatewayReport, live_engines, record_gateway
 from minibrain.registry.files import ref
@@ -42,10 +44,12 @@ from minibrain.registry.models import (
     BaseModel,
     BaseModelStatus,
     Deployment,
+    KeyScope,
     Model,
     ReservedName,
     Teardown,
     TeardownKind,
+    UpstreamRoute,
     User,
     VersionKind,
     VersionStatus,
@@ -53,6 +57,7 @@ from minibrain.registry.models import (
 from minibrain.registry.service import NotFoundError, adapter_name, deleted_on
 from minibrain.settings import Settings
 from minibrain.tasks.service import prompting_of
+from minibrain.upstream.store import owner_of as route_owner
 
 log = logging.getLogger("minibrain.gateway")
 
@@ -110,6 +115,24 @@ def owner_of(model_id: int | None, base_model_id: str | None) -> str:
     return f"model:{model_id}" if model_id is not None else f"base:{base_model_id}"
 
 
+def scope_owner(scope: KeyScope) -> str:
+    if scope.upstream_route_id is not None:
+        return route_owner(scope.upstream_route_id)
+    return owner_of(scope.model_id, scope.base_model_id)
+
+
+@dataclass(frozen=True)
+class Upstream:
+    name: str
+    owner: str
+    route_id: int
+    reference: str
+    provider: str
+    provider_model: str
+    host: str
+    request_bodies: bool = False
+
+
 @dataclass(frozen=True)
 class GatewayConfig:
     version: str
@@ -124,6 +147,7 @@ class GatewayConfig:
     placements: dict[str, dict[str, int]] = field(default_factory=dict)
     stopping: dict[str, str] = field(default_factory=dict)
     engine_tls: dict[str, Any] = field(default_factory=dict)
+    upstream: dict[str, Upstream] = field(default_factory=dict)
 
     def to_json(self) -> str:
         return json.dumps(asdict(self), sort_keys=True)
@@ -144,6 +168,7 @@ class GatewayConfig:
             placements={base: dict(found) for base, found in data.get("placements", {}).items()},
             stopping=dict(data.get("stopping", {})),
             engine_tls=dict(data.get("engine_tls", {})),
+            upstream={name: Upstream(**found) for name, found in data.get("upstream", {}).items()},
         )
 
 
@@ -279,14 +304,17 @@ def build_config(session: Session, store: ArtifactStore, settings: Settings, eng
             pools_of = placements.setdefault(route.base_model, {})
             for pool in {route.pool, target or route.pool}:
                 pools_of[pool] = max(pools_of.get(pool, 0), count)
+    upstream = upstream_routes(session, policy, set(routes))
     models: dict[str, list[str]] = {}
     for route in routes.values():
         models.setdefault(route.owner, []).append(route.name)
+    for forward in upstream.values():
+        models.setdefault(forward.owner, []).append(forward.name)
     models = {owner: sorted(names, key=lambda name: ("@" in name, name)) for owner, names in models.items()}
     keys = {
         key.digest: Grant(
             key_id=key.id,
-            owners=tuple(owner_of(scope.model_id, scope.base_model_id) for scope in key.scopes),
+            owners=tuple(scope_owner(scope) for scope in key.scopes),
             expires_at=key.expires_at.isoformat() if key.expires_at else None,
             all_models=key.all_models,
         )
@@ -305,8 +333,28 @@ def build_config(session: Session, store: ArtifactStore, settings: Settings, eng
         placements=placements,
         stopping=stopping,
         engine_tls=engine_trust(session, policy).as_dict(),
+        upstream=upstream,
     )
     return replace(config, version=hash_of(config.to_json()))
+
+
+def upstream_routes(session: Session, policy: Policy, taken: set[str]) -> dict[str, Upstream]:
+    found: dict[str, Upstream] = {}
+    for route in session.scalars(select(UpstreamRoute).order_by(UpstreamRoute.id)):
+        if route.name in taken:
+            continue
+        reference = route.reference_model
+        found[route.name] = Upstream(
+            name=route.name,
+            owner=route_owner(route.id),
+            route_id=route.id,
+            reference=reference.name if reference is not None else "",
+            provider=reference.provider if reference is not None else "",
+            provider_model=reference.model if reference is not None else "",
+            host=(urlparse(reference.base_url).hostname or "") if reference is not None else "",
+            request_bodies=policy.keeps_bodies(route.request_bodies),
+        )
+    return found
 
 
 def live_keys() -> Select[ApiKey]:

@@ -101,6 +101,9 @@ function senderText(item: FeedbackDetail): string {
     if (item.held_out) {
         return `${item.sent_by ?? "Someone"} saved it as a test example in the Playground`;
     }
+    if (item.origin === "labelling") {
+        return `Suggested by ${item.sent_by ?? "a reference model"}, which labelled this row`;
+    }
     if (item.sent_by) {
         return `${item.sent_by}, from the ${originLabel(item.origin)}`;
     }
@@ -172,6 +175,13 @@ function RatingBadge({ item }: { item: FeedbackDetail }) {
 
 function ModelAnswer({ item }: { item: FeedbackDetail }) {
     const parts = answerDiff(item);
+    if (item.origin === "labelling") {
+        return (
+            <Column label="Model's answer">
+                <Pane muted>Not asked. A reference model labelled this row of the dataset.</Pane>
+            </Column>
+        );
+    }
     return (
         <Column label="Model's answer" aside={<RatingBadge item={item} />}>
             {item.output ? (
@@ -363,7 +373,7 @@ function Review({ item, ids, total, hasMore, loadMore, onOpen }: Props & { item:
         window.addEventListener("keydown", onKey);
         return () => window.removeEventListener("keydown", onKey);
     }, []);
-    const signal = signalLabel(item.signal);
+    const signal = signalLabel(item);
     const reviewed = reviewedText(item);
     const left = leftText(index, total);
     return (

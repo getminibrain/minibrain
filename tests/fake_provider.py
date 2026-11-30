@@ -12,6 +12,8 @@ ANTHROPIC_PATH = "/anthropic/v1"
 GOOGLE_PATH = "/google/v1beta"
 COMPATIBLE_PATH = "/compatible/v1"
 ABOUT = re.compile(r"about (\w+)")
+RESPONSE_ID = "chatcmpl-fake"
+CHAT_PATH = "/chat/completions"
 GOOGLE_MODEL = re.compile(r"/models/([^/:]+):generateContent$")
 ERROR_TYPES = {
     400: ("invalid_request_error", "INVALID_ARGUMENT"),
@@ -117,7 +119,21 @@ def success_body(provider: str, body: dict[str, Any], text: str) -> dict[str, An
         return {"candidates": [candidate], "usageMetadata": usage}
     message = {"role": "assistant", "content": text}
     usage = {"prompt_tokens": prompt, "completion_tokens": completion, "total_tokens": prompt + completion}
-    return {"choices": [{"index": 0, "message": message, "finish_reason": "stop"}], "usage": usage}
+    choices = [{"index": 0, "message": message, "finish_reason": "stop"}]
+    return {"id": RESPONSE_ID, "object": "chat.completion", "model": body.get("model"), "choices": choices} | {
+        "usage": usage
+    }
+
+
+def stream_events(body: dict[str, Any], text: str) -> list[dict[str, Any]]:
+    head = {"id": RESPONSE_ID, "object": "chat.completion.chunk", "model": body.get("model")}
+    pieces = [{"role": "assistant", "content": ""}, *({"content": f"{word} "} for word in text.split())]
+    events = [head | {"choices": [{"index": 0, "delta": piece, "finish_reason": None}]} for piece in pieces]
+    events.append(head | {"choices": [{"index": 0, "delta": {}, "finish_reason": "stop"}]})
+    if (body.get("stream_options") or {}).get("include_usage"):
+        usage = {"prompt_tokens": words(body), "completion_tokens": len(text.split())}
+        events.append(head | {"choices": [], "usage": usage})
+    return events
 
 
 def provider_of(path: str) -> str | None:
@@ -157,12 +173,27 @@ def handler_for(fake: FakeProvider) -> type[BaseHTTPRequestHandler]:
             headers = {name.lower(): value for name, value in self.headers.items()}
             with fake.lock:
                 fake.seen.append(Seen(provider, self.path, headers, body))
+            wire = "openai" if self.path.endswith(CHAT_PATH) else provider
             failure = fake.next_failure()
             if failure is not None:
                 extra = {"retry-after": failure.retry_after} if failure.retry_after is not None else {}
-                self.send_json(failure.status, error_body(provider, failure), extra)
+                self.send_json(failure.status, error_body(wire, failure), extra)
                 return
-            self.send_json(200, success_body(provider, body, fake.reply_text(provider, body)))
+            text = fake.reply_text(wire, body)
+            if body.get("stream"):
+                self.send_stream(stream_events(body, text))
+                return
+            self.send_json(200, success_body(wire, body, text))
+
+        def send_stream(self, events: list[dict[str, Any]]) -> None:
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream")
+            self.end_headers()
+            for event in events:
+                self.wfile.write(f"data: {json.dumps(event)}\n\n".encode())
+                self.wfile.flush()
+            self.wfile.write(b"data: [DONE]\n\n")
+            self.wfile.flush()
 
     return Handler
 

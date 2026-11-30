@@ -42,6 +42,8 @@ class GoogleClient(ProviderClient):
 
     def body(self, request: ChatRequest) -> dict[str, Any]:
         config: dict[str, Any] = {"maxOutputTokens": request.max_tokens}
+        if request.temperature is not None:
+            config["temperature"] = request.temperature
         if request.schema is not None:
             config |= {"responseMimeType": JSON_TYPE, "responseJsonSchema": request.schema}
         body: dict[str, Any] = {

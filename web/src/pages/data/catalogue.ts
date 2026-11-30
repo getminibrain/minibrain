@@ -5,7 +5,7 @@ export type SourceKind = SourceSummary["kind"];
 
 export type TableFormat = Extract<SourceKind, "iceberg" | "delta">;
 
-export type SourceGroupId = "upload" | "folder" | "s3" | "database" | "lakehouse";
+export type SourceGroupId = "upload" | "folder" | "s3" | "database" | "lakehouse" | "route";
 
 export type GroupId = SourceGroupId | "datasets" | "sources";
 
@@ -41,6 +41,7 @@ export const SOURCE_GROUPS: SourceGroup[] = [
         noun: "table",
         kinds: ["iceberg", "delta"],
     },
+    { id: "route", path: "routes", label: "Upstream routes", noun: "range", kinds: ["route"] },
 ];
 
 export const TABLE_FORMATS: Record<TableFormat, { label: string; short: string }> = {

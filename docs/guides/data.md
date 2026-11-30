@@ -44,6 +44,7 @@ Open **Data** and click **Add** (the + button, or press N). Each source becomes 
 A database connection is also what a Text-to-SQL model queries ([Text-to-SQL](text-to-sql.md)); a connection a
 source or a model uses cannot be deleted.
 | Lakehouse table | An Iceberg table on S3, or a Delta Lake table in a server folder | An S3 connection, or an allowed folder |
+| Upstream route calls | The kept inputs and answers of the calls through an upstream route, in a range of time ([Distillation](distillation.md)) | An upstream route that keeps request inputs and answers |
 
 - An uploaded file opens **New dataset** with the file as its source. You can also drop files on **Uploads**. A file
   is stored once; a different file with a name already taken asks whether to **Replace** it or **Keep both**.

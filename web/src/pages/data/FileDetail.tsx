@@ -27,6 +27,7 @@ import { fileSize, relativeTime } from "~/lib/time";
 import { ConnectedFacts } from "./Connected";
 import { FORMAT_LABELS } from "./Folders";
 import { LakehouseFacts } from "./Lakehouse";
+import { callsText } from "./RouteCalls";
 import { RowsPreview } from "./RowsPreview";
 import {
     type ItemRef,
@@ -245,10 +246,18 @@ function SourceStats({ source, datasets }: { source: SourceSummary; datasets: nu
         <Facts>
             <Fact label="Rows" value={count(source.rows)} />
             <Fact label="Columns" value={count(source.columns.length)} />
-            {(source.kind === "upload" || source.kind === "folder" || source.kind === "s3") && (
-                <Fact label="Size" value={fileSize(source.size)} />
-            )}
+            {(source.kind === "upload" ||
+                source.kind === "folder" ||
+                source.kind === "s3" ||
+                source.kind === "route") && <Fact label="Size" value={fileSize(source.size)} />}
             <Fact label="Datasets" value={count(datasets)} />
+            {source.upstream && (
+                <>
+                    <Fact label="Route" value={source.upstream.route} />
+                    <Fact label="Answered by" value={source.upstream.reference ?? "–"} />
+                    <Fact label="Range" value={callsText(source) ?? "–"} />
+                </>
+            )}
             {(source.kind === "folder" || source.kind === "s3") && (
                 <Fact
                     label={source.kind === "s3" ? "Objects" : "Files"}
@@ -296,7 +305,11 @@ export function FileDetail({
             title={source.kind === "upload" ? <FileName name={source.name} /> : source.name}
             described={source}
             icon={source.kind === "upload" || format ? <SourceIcon source={source} /> : undefined}
-            detail={`Added ${relativeTime(source.created_at)}`}
+            detail={
+                source.upstream
+                    ? `Copied ${relativeTime(source.created_at)} from the upstream route ${source.upstream.route}`
+                    : `Added ${relativeTime(source.created_at)}`
+            }
             actions={
                 <>
                     <Button asChild>

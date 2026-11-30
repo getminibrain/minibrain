@@ -279,6 +279,12 @@ def reference_scored(owner: Owner, event: AuditEvent) -> Said:
     return Said(f"sent {rows} rows to {name} to compare with v0")
 
 
+def labelled(owner: Owner, event: AuditEvent) -> Said:
+    name = detail_text(event, "reference") or "a reference model"
+    rows = detail_text(event, "rows") or "its"
+    return Said(f"sent {rows} rows without answers to {name} for labelling")
+
+
 def reference_removed(owner: Owner, event: AuditEvent) -> Said:
     return Said(f"removed the score of {detail_text(event, 'reference') or 'a reference model'}")
 
@@ -311,6 +317,7 @@ SENTENCES: dict[str, Callable[[Owner, AuditEvent], Said]] = {
     "model.relocate": fixed("started moving the files"),
     "model.reference_score": reference_scored,
     "model.reference_remove": reference_removed,
+    "model.label": labelled,
 }
 
 

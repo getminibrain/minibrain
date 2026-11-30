@@ -3669,6 +3669,143 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/upstream-routes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List upstream routes */
+        get: operations["read_routes_api_upstream_routes_get"];
+        put?: never;
+        /** Add an upstream route */
+        post: operations["add_route_api_upstream_routes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/upstream-routes/{route_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change an upstream route */
+        put: operations["change_route_api_upstream_routes__route_id__put"];
+        post?: never;
+        /** Delete an upstream route */
+        delete: operations["remove_route_api_upstream_routes__route_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/upstream-routes/{route_id}/calls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Count an upstream route's logged calls
+         * @description How many answered calls fall in the range, and how many kept their input and answer.
+         */
+        get: operations["route_calls_api_upstream_routes__route_id__calls_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sources/upstream-route": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add an upstream route's calls as a source
+         * @description Copies the kept inputs and answers of the route's calls in the range into a JSON Lines source with input, output, at and response_id columns.
+         */
+        post: operations["add_calls_source_api_sources_upstream_route_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/models/{name}/labelling": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read a model's labelling */
+        get: operations["read_labelling_api_models__name__labelling_get"];
+        put?: never;
+        /**
+         * Label a model's rows without answers with a reference model
+         * @description Sends the rows of the model's dataset that have no answer to the reference model, with the model's instructions and answer format, in a background job. The answers wait in the review queue.
+         */
+        post: operations["add_labelling_api_models__name__labelling_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/models/{name}/labelling/estimate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Estimate a labelling run
+         * @description What a run would send and cost at list price, before anything is sent.
+         */
+        post: operations["estimate_labelling_api_models__name__labelling_estimate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/labelling-runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List recent labelling runs
+         * @description The newest labelling runs across models, running ones included.
+         */
+        get: operations["read_recent_runs_api_labelling_runs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/system/install": {
         parameters: {
             query?: never;
@@ -6967,6 +7104,11 @@ export interface components {
              * @description A test example's turns before the expected answer.
              */
             messages?: components["schemas"]["ExampleTurn"][] | null;
+            /**
+             * Agreement
+             * @description For a row labelled by a reference model: the share of its answers that matched the suggestion.
+             */
+            agreement?: number | null;
             /** Related */
             related: components["schemas"]["FeedbackInfo"][];
             /** Labels */
@@ -7058,6 +7200,11 @@ export interface components {
              * @description A test example's turns before the expected answer.
              */
             messages?: components["schemas"]["ExampleTurn"][] | null;
+            /**
+             * Agreement
+             * @description For a row labelled by a reference model: the share of its answers that matched the suggestion.
+             */
+            agreement?: number | null;
         };
         /** FeedbackPage */
         FeedbackPage: {
@@ -8411,9 +8558,10 @@ export interface components {
         KeyModel: {
             /**
              * Kind
+             * @description custom or base for a model, route for an upstream route.
              * @enum {string}
              */
-            kind: "custom" | "base";
+            kind: "custom" | "base" | "route";
             /** Key */
             key: string;
             /** Name */
@@ -8479,6 +8627,181 @@ export interface components {
             before: number;
             /** After */
             after: number;
+        };
+        /** Labelling */
+        Labelling: {
+            /** Allowed */
+            allowed: boolean;
+            /** Refusal */
+            refusal: string | null;
+            plan: components["schemas"]["LabellingPlan"] | null;
+            /** Plan Refusal */
+            plan_refusal: string | null;
+            /** Runs */
+            runs: components["schemas"]["LabellingRunInfo"][];
+        };
+        /** LabellingCost */
+        LabellingCost: {
+            /** Currency */
+            currency: string;
+            /** Prompt Tokens */
+            prompt_tokens: number;
+            /** Completion Tokens */
+            completion_tokens: number;
+            /** Total */
+            total: number;
+        };
+        /** LabellingEstimate */
+        LabellingEstimate: {
+            /** Reference */
+            reference: string;
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "openai" | "anthropic" | "google" | "openai_compatible";
+            /** Provider Label */
+            provider_label: string;
+            /** Provider Model */
+            provider_model: string;
+            /** Host */
+            host: string;
+            /** Rows */
+            rows: number;
+            /** Samples */
+            samples: number;
+            /** Requests */
+            requests: number;
+            /** Prompt Tokens */
+            prompt_tokens: number;
+            /** Completion Tokens */
+            completion_tokens: number;
+            /** Currency */
+            currency: string;
+            /** Input Price */
+            input_price: number;
+            /** Output Price */
+            output_price: number;
+            /**
+             * Total
+             * @description The estimated cost at list price.
+             */
+            total: number;
+        };
+        /** LabellingPlan */
+        LabellingPlan: {
+            /** Dataset */
+            dataset: string;
+            /**
+             * Unanswered
+             * @description Distinct inputs in the dataset without an answer.
+             */
+            unanswered: number;
+            /**
+             * Waiting
+             * @description Of those, inputs already in the review queue or accepted.
+             */
+            waiting: number;
+            /**
+             * Ready
+             * @description Inputs a run would send now.
+             */
+            ready: number;
+            /**
+             * Most Rows
+             * @description The most rows one run sends.
+             */
+            most_rows: number;
+            /**
+             * Samples
+             * @description How many times a row can be asked.
+             */
+            samples: number[];
+            /**
+             * Output
+             * @enum {string}
+             */
+            output: "labels" | "json" | "text";
+        };
+        /** LabellingRequest */
+        LabellingRequest: {
+            /** Reference Model Id */
+            reference_model_id: number;
+            /**
+             * Samples
+             * @description 1, or 3 to find the rows the reference model is unsure about.
+             * @default 1
+             */
+            samples?: number;
+            /**
+             * Rows
+             * @description Send at most this many rows; unset sends up to 2000.
+             */
+            rows?: number | null;
+        };
+        /** LabellingRunInfo */
+        LabellingRunInfo: {
+            /** Id */
+            id: number;
+            /** Model */
+            model: string;
+            /** Model Name */
+            model_name: string;
+            /** Reference Model Id */
+            reference_model_id: number | null;
+            /** Name */
+            name: string;
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "openai" | "anthropic" | "google" | "openai_compatible";
+            /** Provider Label */
+            provider_label: string;
+            /** Provider Model */
+            provider_model: string;
+            /** Base Url */
+            base_url: string;
+            /** Dataset */
+            dataset: string;
+            /** Rows */
+            rows: number;
+            /** Samples */
+            samples: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "labelling" | "ready" | "failed";
+            /** Error */
+            error: string | null;
+            /** Job Id */
+            job_id: number | null;
+            /**
+             * Estimate
+             * @description The cost estimated before the run, at list price.
+             */
+            estimate: number;
+            /** @description What the run cost at list price, from the tokens used. */
+            cost: components["schemas"]["LabellingCost"] | null;
+            /** Labelled */
+            labelled: number | null;
+            /**
+             * Uncertain
+             * @description Rows whose answers disagreed, first in the review queue.
+             */
+            uncertain: number | null;
+            /** Failed */
+            failed: number | null;
+            /** Requested By */
+            requested_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Finished At */
+            finished_at: string | null;
         };
         /** LiveDay */
         LiveDay: {
@@ -9147,9 +9470,10 @@ export interface components {
         ModelRef: {
             /**
              * Kind
+             * @description custom or base for a model, route for an upstream route.
              * @enum {string}
              */
-            kind: "custom" | "base";
+            kind: "custom" | "base" | "route";
             /** Key */
             key: string;
         };
@@ -11389,6 +11713,64 @@ export interface components {
             group: string;
             role: components["schemas"]["Role"];
         };
+        /** RouteCallCounts */
+        RouteCallCounts: {
+            /**
+             * Calls
+             * @description Answered calls in the range.
+             */
+            calls: number;
+            /**
+             * Kept
+             * @description Of those, calls that kept their input and answer.
+             */
+            kept: number;
+            /** First */
+            first: string | null;
+            /** Last */
+            last: string | null;
+        };
+        /** RouteCallsOrigin */
+        RouteCallsOrigin: {
+            /** Route Id */
+            route_id: number;
+            /**
+             * Route
+             * @description The upstream route whose calls were copied.
+             */
+            route: string;
+            /**
+             * Reference
+             * @description The reference model that answered them.
+             */
+            reference: string | null;
+            /** Since */
+            since: string | null;
+            /**
+             * Until
+             * Format: date-time
+             */
+            until: string;
+            /** Rows */
+            rows: number;
+        };
+        /** RouteCallsSource */
+        RouteCallsSource: {
+            /** Route Id */
+            route_id: number;
+            /**
+             * Since
+             * @description The first call to include; unset for the first one.
+             */
+            since?: string | null;
+            /**
+             * Until
+             * @description Calls before this moment; unset for now.
+             */
+            until?: string | null;
+            /** Name */
+            name?: string | null;
+        };
         /** RuleCheckInfo */
         RuleCheckInfo: {
             /** Name */
@@ -11770,7 +12152,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "upload" | "folder" | "s3" | "database" | "iceberg" | "delta";
+            kind: "upload" | "folder" | "s3" | "database" | "iceberg" | "delta" | "route";
             /** Name */
             name: string;
             /** Filename */
@@ -11821,6 +12203,8 @@ export interface components {
              * @description How the text files are read: utf-8, utf-16le or utf-16be when they start with a UTF-16 byte order mark, or windows-1252 when they are not valid UTF-8.
              */
             encoding?: string | null;
+            /** @description For a source copied from an upstream route's calls: which route and range. */
+            upstream?: components["schemas"]["RouteCallsOrigin"] | null;
             /**
              * Outcome
              * @enum {string}
@@ -11848,7 +12232,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "upload" | "folder" | "s3" | "database" | "iceberg" | "delta";
+            kind: "upload" | "folder" | "s3" | "database" | "iceberg" | "delta" | "route";
         };
         /** SourceSpec */
         SourceSpec: {
@@ -11901,7 +12285,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "upload" | "folder" | "s3" | "database" | "iceberg" | "delta";
+            kind: "upload" | "folder" | "s3" | "database" | "iceberg" | "delta" | "route";
             /** Name */
             name: string;
             /** Filename */
@@ -11952,6 +12336,8 @@ export interface components {
              * @description How the text files are read: utf-8, utf-16le or utf-16be when they start with a UTF-16 byte order mark, or windows-1252 when they are not valid UTF-8.
              */
             encoding?: string | null;
+            /** @description For a source copied from an upstream route's calls: which route and range. */
+            upstream?: components["schemas"]["RouteCallsOrigin"] | null;
         };
         /** SplitScore */
         SplitScore: {
@@ -13039,6 +13425,101 @@ export interface components {
             accepted: number;
             /** Next Version */
             next_version: number;
+        };
+        /** UpstreamRouteBody */
+        UpstreamRouteBody: {
+            /**
+             * Name
+             * @description The model name apps send, such as support-gpt. Shares the API names of models.
+             */
+            name: string;
+            /**
+             * Reference Model Id
+             * @description The reference model the calls go to.
+             */
+            reference_model_id: number;
+            /**
+             * Request Bodies
+             * @description Keep each call's last user message and answer. Unset on create follows the install's default.
+             */
+            request_bodies?: boolean | null;
+        };
+        /** UpstreamRouteInfo */
+        UpstreamRouteInfo: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Reference Model Id */
+            reference_model_id: number | null;
+            /** Reference */
+            reference: string | null;
+            /** Provider */
+            provider: ("openai" | "anthropic" | "google" | "openai_compatible") | null;
+            /** Provider Label */
+            provider_label: string | null;
+            /** Provider Model */
+            provider_model: string | null;
+            /** Base Url */
+            base_url: string | null;
+            /**
+             * Request Bodies
+             * @description Whether calls keep their input and answer, the lock applied.
+             */
+            request_bodies: boolean;
+            /**
+             * Request Bodies Chosen
+             * @description The route's own switch, before an admin's lock.
+             */
+            request_bodies_chosen: boolean;
+            /** Request Bodies Locked */
+            request_bodies_locked: boolean;
+            /**
+             * Problem
+             * @description Why calls would be refused now, if they would.
+             */
+            problem: string | null;
+            /** Calls */
+            calls: number;
+            /**
+             * Keys
+             * @description API keys that name this route; keys for all models reach it too.
+             */
+            keys: number;
+            /** Created By */
+            created_by: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** UpstreamRoutes */
+        UpstreamRoutes: {
+            /**
+             * Allowed
+             * @description Whether the reference models policy is on.
+             */
+            allowed: boolean;
+            /** Refusal */
+            refusal: string | null;
+            /**
+             * Request Bodies Default
+             * @description The install's default for keeping request inputs and answers.
+             */
+            request_bodies_default: boolean;
+            /**
+             * Request Bodies Locked
+             * @description Whether an admin locked that default for every model and route.
+             */
+            request_bodies_locked: boolean;
+            /** Routes */
+            routes: components["schemas"]["UpstreamRouteInfo"][];
         };
         /** Usage */
         Usage: {
@@ -21390,6 +21871,329 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_routes_api_upstream_routes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpstreamRoutes"];
+                };
+            };
+        };
+    };
+    add_route_api_upstream_routes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpstreamRouteBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpstreamRouteInfo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_route_api_upstream_routes__route_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                route_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpstreamRouteBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpstreamRouteInfo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_route_api_upstream_routes__route_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                route_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    route_calls_api_upstream_routes__route_id__calls_get: {
+        parameters: {
+            query?: {
+                since?: string | null;
+                until?: string | null;
+            };
+            header?: never;
+            path: {
+                route_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RouteCallCounts"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_calls_source_api_sources_upstream_route_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RouteCallsSource"];
+            };
+        };
+        responses: {
+            /** @description Already added, so nothing new was stored; or replaced */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceAdded"];
+                };
+            };
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceAdded"];
+                };
+            };
+            /** @description The name is taken */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NameTakenInfo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_labelling_api_models__name__labelling_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Labelling"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_labelling_api_models__name__labelling_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LabellingRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabellingRunInfo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    estimate_labelling_api_models__name__labelling_estimate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LabellingRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabellingEstimate"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_recent_runs_api_labelling_runs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabellingRunInfo"][];
                 };
             };
         };

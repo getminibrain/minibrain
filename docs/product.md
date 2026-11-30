@@ -121,18 +121,18 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 - **Near duplicates** · shipped · ml
   Flag inputs 90% alike with MinHash; drop them with a step.
   UI: Data › dataset › Data quality, Settings › Data › Version checks · API: PUT /api/datasets/{slug}/mapping, PUT /api/settings/data · Config: data.checks_off
-- **Teacher labelling** · planned · product, ml
-  Label unlabelled rows with a reference model, then review uncertain ones first.
-  Roadmap: Labelling
+- **Teacher labelling** · shipped · product, ml
+  Label rows without answers with a reference model; uncertain rows reviewed first.
+  UI: Feedback › Label rows · API: GET /api/models/{name}/labelling, POST /api/models/{name}/labelling/estimate, POST /api/models/{name}/labelling, GET /api/labelling-runs · Policy: reference_models · Config: MINIBRAIN_OFFLINE
 - **Generated Q&A** · planned · product, ml
   Turn documents into checked question and answer pairs.
   Roadmap: v2
 - **Synthetic data** · planned · ml
   Generate checked examples aimed at failure modes, tool use included.
   Roadmap: v2
-- **Distillation data** · planned · ml
-  Use a teacher's logged answers as training examples.
-  Roadmap: Labelling
+- **Distillation data** · shipped · ml
+  Turn an upstream route's logged calls into a source for any preset.
+  UI: Data › Add › Upstream route calls · API: GET /api/upstream-routes/{route_id}/calls, POST /api/sources/upstream-route
 - **Zero-copy lakehouse versions** · planned · ml
   Pin Iceberg and Delta snapshot ids instead of copying rows.
   Roadmap: Dataset versions
@@ -560,9 +560,9 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 - **Private frontier endpoint** · planned · engineer, admin
   Offer the large teacher model privately, with scoped keys.
   Roadmap: v2
-- **Upstream routes** · planned · engineer
-  Forward calls to a teacher and log them for distillation.
-  Roadmap: API and access
+- **Upstream routes** · shipped · engineer, admin
+  Forward apps' OpenAI calls to a reference model and log them.
+  UI: Settings › Reference models › Upstream routes, Settings › This install › Network, API keys › Create key · API: GET /api/upstream-routes, POST /api/upstream-routes, PUT /api/upstream-routes/{route_id}, DELETE /api/upstream-routes/{route_id} · Policy: reference_models · Config: MINIBRAIN_OFFLINE
 - **Retrieval index** · planned · product, engineer
   Answer from a synced per-model index, with citations and access filters.
   Roadmap: Retrieval
@@ -908,4 +908,4 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 - **Contract clause extraction** · partial · uses: Extract preset, Structured output
 - **Clinical note coding** · planned · uses: Extract preset, Air-gapped bundle
 - **Ticket and request routing** · partial · uses: Classify preset, Feedback API, Train with feedback
-- **Distil an assistant** · planned · uses: Distillation data, Upstream routes, General preset
+- **Distil an assistant** · partial · uses: Distillation data, Upstream routes, General preset

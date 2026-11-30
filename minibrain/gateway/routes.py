@@ -45,6 +45,7 @@ from minibrain.gateway.schema import (
     TextCompletionRequest,
 )
 from minibrain.gateway.text import kept_prompt, text_body, text_id, text_plan, text_sse
+from minibrain.gateway.upstream import forwarded, refuse_text
 from minibrain.ml.completion import Completion
 from minibrain.registry.models import now
 from minibrain.registry.service import KEY_PREFIX, key_digest
@@ -252,6 +253,9 @@ async def generated(
 async def chat_completions(
     body: ChatCompletionRequest, grant: GrantDep, config: ConfigDep, request: Request
 ) -> dict[str, Any] | StreamingResponse:
+    upstream = config.upstream.get(body.model)
+    if upstream is not None:
+        return await forwarded(upstream, grant, request)
     return await generated(CHAT, body, grant, config, request)
 
 
@@ -266,6 +270,9 @@ async def chat_completions(
 async def completions(
     body: TextCompletionRequest, grant: GrantDep, config: ConfigDep, request: Request
 ) -> dict[str, Any] | StreamingResponse:
+    upstream = config.upstream.get(body.model)
+    if upstream is not None:
+        raise refuse_text(request.app.state.request_logs, upstream, grant, time.monotonic())
     return await generated(TEXT, body, grant, config, request)
 
 
@@ -365,6 +372,8 @@ class FeedbackReceipt(BaseModel):
     responses=FEEDBACK_RESPONSES,
 )
 def feedback(body: FeedbackRequest, grant: GrantDep, config: ConfigDep, request: Request) -> FeedbackReceipt:
+    if body.model in config.upstream:
+        raise HTTPException(status_code=422, detail="feedback is collected for custom models only")
     route = routed(config, grant, body.model)
     if route.model_id is None:
         raise HTTPException(status_code=422, detail="feedback is collected for custom models only")

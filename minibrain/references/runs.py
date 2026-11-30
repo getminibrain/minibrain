@@ -450,7 +450,8 @@ def delete_run(session: Session, model: Model, run: ReferenceRun, actor: str) ->
 def sent(session: Session, job: Job, reference: ReferenceModel) -> None:
     detail = {
         "model": job.params.get("slug"),
-        "run": job.params.get(RUN),
+        "purpose": job.kind,
+        "run": job.params.get(RUN) or job.params.get("labelling_run"),
         "job": job.id,
         "attempt": job.attempt,
         "rows": job.params.get("rows"),

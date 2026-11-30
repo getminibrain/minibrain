@@ -50,6 +50,7 @@ import { StatusText } from "~/components/models/StatusText";
 import { listPrices } from "~/lib/references";
 import { ProviderMark } from "~/pages/models/detail/evaluation/references";
 import { REFERENCE_MODELS } from "~/pages/settings/settingsIndex";
+import { UpstreamRoutesSection } from "./UpstreamRoutes";
 
 const SECURITY_PATH = "/settings/security#reference-models";
 const PROVIDERS = Object.keys(PROVIDER_LABELS) as ReferenceProvider[];
@@ -454,7 +455,7 @@ export function ReferenceModelsSettingsPage() {
     return (
         <SettingsLayout
             title="Reference models"
-            caption="Models from OpenAI, Anthropic, Google or any OpenAI-compatible API that your own models are scored against. Off unless the Reference models policy is on."
+            caption="Models from OpenAI, Anthropic, Google or any OpenAI-compatible API that your own models are scored against, that answer apps through upstream routes and that label rows. Off unless the Reference models policy is on."
             actions={
                 data && !data.allowed ? (
                     <Button variant="outline" asChild>
@@ -515,6 +516,13 @@ export function ReferenceModelsSettingsPage() {
                         )}
                     </div>
                 </SettingsSection>
+                {data && (
+                    <UpstreamRoutesSection
+                        references={list}
+                        allowed={data.allowed}
+                        refusal={data.refusal}
+                    />
+                )}
             </SettingsSections>
             <Dialog open={editing !== null} onOpenChange={(open) => !open && setEditing(null)}>
                 <DialogContent className="sm:max-w-2xl">

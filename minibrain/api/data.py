@@ -53,6 +53,7 @@ from minibrain.api.schemas import (
     QueryShapeRequest,
     RecogniserInfo,
     RelabelInfo,
+    RouteCallsOrigin,
     SourceAdded,
     SourceKind,
     SourceRef,
@@ -163,6 +164,7 @@ from minibrain.tasks.contracts import FREE_TEXT, MAX_LABELS, suggested_contract
 from minibrain.tasks.examples import turns_of
 from minibrain.tasks.rewrites import BASIS as REWRITE_BASIS
 from minibrain.tasks.rewrites import rewrites_inputs
+from minibrain.upstream.calls import ROUTE_SOURCE
 
 router = APIRouter(prefix="/api")
 
@@ -203,7 +205,7 @@ def cached_describe(table: Table) -> tuple[tuple[ColumnInfo, ...], int]:
 
 
 def source_kind(source: Source) -> SourceKind:
-    if source.kind in REMOTE_KINDS or source.kind == DELTA:
+    if source.kind in REMOTE_KINDS or source.kind in (DELTA, ROUTE_SOURCE):
         return cast(SourceKind, source.kind)
     return "folder" if source.kind == FOLDER else "upload"
 
@@ -292,6 +294,9 @@ def source_summary(settings: Settings, store: ArtifactStore, source: Source) -> 
         datasets=[dataset.slug for dataset in source.datasets],
         created_at=source.created_at,
         encoding=source.encoding,
+        upstream=RouteCallsOrigin.model_validate(source.origin)
+        if source.kind == ROUTE_SOURCE and source.origin
+        else None,
         **fields,
     )
 
