@@ -58,6 +58,9 @@ machine's hardware and the model's weight format:
 
 - `minibrain engine --engine` overrides the choice. An automatic choice that fails to load falls back to
   `transformers`.
+- A full fine-tuned version has weights of its own rather than an adapter. The `transformers` and MLX engines load
+  them beside the base, at most two such versions at a time; SGLang, vLLM and llama.cpp answer a request to one with
+  an error that names the engine ([Train a version](../guides/training.md)).
 - Engines of different kinds serve side by side: an engine on MLX on a Mac and one on SGLang on a rack can be replicas
   of the same model.
 - SGLang and vLLM pin their own torch and CUDA, so each runs from its own environment: point

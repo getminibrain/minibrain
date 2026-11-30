@@ -1,13 +1,14 @@
 ---
 title: Train a version
-description: Fine-tune a LoRA adapter on a model's dataset, follow the run and read what the new version keeps.
+description: Pick a training method, fine-tune a version on a model's data or feedback, follow the run and read what the new version keeps.
 sidebar:
   order: 3
 ---
 
-Training makes a new version of a custom model by fitting a LoRA adapter to its dataset on one of your machines. The
-new version is then scored the way v0 was, so you can see whether training was worth it. Nothing that is live
-changes until you deploy it. This page starts where [Your first model](../get-started/first-model.md) ends: a custom
+Training makes a new version of a custom model on one of your machines: usually a LoRA adapter fitted to its
+dataset, or with the other methods new full weights, an adapter tuned on corrected answers, or an adapter rewarded by
+the model's graders. The new version is then scored the way v0 was, so you can see whether training was worth it.
+Nothing that is live changes until you deploy it. This page starts where [Your first model](../get-started/first-model.md) ends: a custom
 model with a dataset and a scored v0.
 
 ## When to train
@@ -27,6 +28,34 @@ is compared with it.
 A run trains on the training split of the dataset version you pick, plus the model's accepted feedback. Held-out and
 test rows are never trained on.
 
+## Pick a method
+
+| Method | What it is for | Learns from | Makes |
+|---|---|---|---|
+| Supervised fine-tuning (SFT) | The usual first step: answer like your examples | The dataset's training rows and accepted feedback | A LoRA adapter on the base |
+| Full fine-tuning | Large datasets where an adapter learns too little | The same rows as SFT | New full weights for the version |
+| Preference tuning (DPO) | Fixing the kind of answer reviewers keep correcting | Preference pairs from accepted feedback | A LoRA adapter on the base |
+| Reinforcement fine-tuning (GRPO) | Raising the score the graders give, when they say what a good answer is | The dataset's prompts, scored by the graders | A LoRA adapter on the base |
+
+- **SFT** shows the model the right answer for each example and trains a small adapter on top of the frozen base. It
+  is fast, needs little memory, and every version shares one loaded base when it serves.
+- **Full fine-tuning** changes every weight of the base instead. It can learn more from a large dataset, but it needs
+  several times the memory of LoRA (the planner counts a gradient and optimiser states for every weight, and refuses
+  when the machine cannot hold them), each version stores a full copy of the weights, and it serves on its own
+  rather than beside the other versions.
+- **DPO** learns from pairs: the answer a reviewer accepted is preferred over the answer the model gave. A pair is
+  accepted feedback whose right answer differs from the model's answer, such as a thumbs-down with a correction or a
+  thumbs-up fixed in review ([Feedback](feedback.md)). Test examples are left out, so they stay unseen for scoring.
+  A run needs at least 20 pairs.
+- **GRPO** samples several answers per prompt, scores every answer with the model's graders (label accuracy, JSON
+  field match, text similarity, and the judge where one is set) and learns from the better ones. It needs no
+  corrected answers, only graders that reward what you want, and it is the slowest method: each step generates and
+  scores 2, 4, 8 or 16 answers per prompt.
+
+DPO and GRPO can **Start from** the base or a ready LoRA version, such as the SFT version that is live: the run keeps
+training that version's adapter, and the result is still one adapter on the base. Every method is scored on the same
+held-out rows and goes live only through the same [deploy rule](evaluation.md#the-deploy-rule).
+
 ## Start a run
 
 Training needs the Builder role.
@@ -34,7 +63,10 @@ Training needs the Builder role.
 1. Open the model and click **Train** in its header. **Training › Train a model** asks "Train which model?" instead.
    **Train again** in a version's menu on **Versions** starts from that version's settings and data, and **Train from
    vN** on a dataset version starts from that data.
-2. **Method**: **Supervised fine-tuning (SFT)**.
+2. **Method**: **Supervised fine-tuning (SFT)**, **Full fine-tuning**, **Preference tuning (DPO)** or
+   **Reinforcement fine-tuning (GRPO)**, with a line on what it is for. DPO shows how many **Preference pairs** the
+   feedback holds and the minimum; GRPO shows its **Rewards** (the graders) and **Answers per prompt** with what they
+   cost. Both have **Start from**.
 3. **Data**: a version of the model's dataset, latest first. With accepted feedback, the row says "This run adds N
    accepted feedback rows to" that version.
 4. **Pool**: **Automatic** lets any machine in a pool used for training take the job. A named pool holds the job to
@@ -61,12 +93,18 @@ and scoring jobs ([Pool use](deployments.md#pool-use)).
 1. **Train vN** creates version N and a training job. The model's dataset cannot change or be deleted while the run
    lasts.
 2. A worker takes the job, fetches the dataset version and the base, plans how the run fits its memory and trains.
-3. Supervised fine-tuning with TRL and PEFT: each answer in an example becomes one training row, with the conversation
-   before it as the prompt, and the loss is computed on the answer only. The prompt is built from the model's
-   instructions and the base's chat template, the same way the API builds it.
-4. The adapter, LoRA on every linear layer, is stored with the version, which moves to scoring: it answers the
-   held-out rows and the test set on the full-precision base, decoding the way serving does
-   ([Evaluation](evaluation.md)).
+3. It trains with TRL and PEFT. The prompt is built from the model's instructions and the base's chat template, the
+   same way the API builds it.
+   - SFT and full fine-tuning (`SFTTrainer`): each answer in an example becomes one training row, with the
+     conversation before it as the prompt, and the loss is computed on the answer only.
+   - DPO (`DPOTrainer`): each pair is the prompt, the accepted answer and the model's answer. The reference is the
+     base, or the version the run started from.
+   - GRPO (`GRPOTrainer`): each prompt is answered several times at temperature 1, each grader turns every answer into
+     a reward, and a judge model, when it is one of the graders, is loaded beside the model to score.
+4. The result is stored with the version: a LoRA adapter on every linear layer, or for full fine-tuning the full
+   weights with the tokenizer, each file hashed with SHA-256. The version moves to scoring: it answers the held-out
+   rows and the test set, an adapter on the full-precision base and full weights on their own, decoding the way
+   serving does ([Evaluation](evaluation.md)).
 5. The version is ready. Deploying it is a separate step ([Deployments](deployments.md)).
 
 ## Follow the run
@@ -97,10 +135,11 @@ it runs, or "Waiting for a worker" while the job is queued.
 
 | Part | Contents |
 |---|---|
+| Method | SFT, full fine-tuning, DPO or GRPO, with the pairs count and their SHA-256 (DPO), the rewards (GRPO) and the version it continued |
 | Recipe | Adapter type, checkpointing, batch, accumulation, sequence length, rank, alpha, learning rate, warmup, schedule, dropout, weight decay, epochs, max rows, seed, optimiser, precision, device, your overrides, and the planned peak memory against the machine's |
 | Run | Rows trained on, time, final training loss, measured peak memory, how many rows were longer than the sequence length, and whether the worker planned again |
 | Lineage | Dataset version, base and its content hash, and the version the settings started from |
-| Adapter | Its files with their SHA-256 |
+| Adapter or weights | Its files with their SHA-256 |
 | Cost | GPU-hours: wall time × the accelerators used |
 | Scores | Held-out and test set scores per grader, p50 and p95 latency, GPU time per 1M tokens |
 
@@ -109,7 +148,14 @@ the previous version. It downloads as Markdown or JSON, and each version also ha
 ([Supply chain](../security/supply-chain.md)).
 
 **Export…** in the version's menu downloads the adapter only, which loads on the same base in minibrain, vLLM or
-PEFT, or the merged full model, the base with the adapter folded in, as safetensors. Both carry their SHA-256.
+PEFT, or the merged full model, the base with the adapter folded in, as safetensors. A full fine-tuned version exports
+its own weights as they are. Every export carries its SHA-256, and the model card and AI bill of materials say which
+method made the version.
+
+A full fine-tuned version serves on the `transformers` engine, and on MLX on a Mac: the engine for its base loads the
+version's weights as a second model, at most two such versions at a time. SGLang and vLLM serve adapters on their base
+only, so a request to a full fine-tuned version there answers with an error that says so; serve that model on an
+engine started with `--engine transformers` ([Engines](../reference/how-serving-works.md#engines)).
 
 ## Train on a new base
 
