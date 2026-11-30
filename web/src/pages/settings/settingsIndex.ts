@@ -683,9 +683,14 @@ export const DATA = {
             ["pii"],
             setting(
                 "Personal data",
-                "Emails, phone numbers, card numbers and IBANs, found by pattern. It can miss names and addresses.",
-                ["pii", "gdpr", "privacy", "email", "phone"],
+                "Emails, phone numbers, card numbers, IBANs and your own patterns; names and places too when Presidio is installed. Detection reduces risk and is not a guarantee.",
+                ["pii", "gdpr", "privacy", "email", "phone", "presidio", "names"],
             ),
+        ),
+        nearDuplicates: setting(
+            "Near-duplicate inputs",
+            "Inputs 90% alike or more to an earlier one, once case and punctuation are ignored.",
+            ["near duplicates", "minhash", "dedupe", "similar"],
         ),
         majorityShare: setting("Warn when one label holds more than", "Default 90%.", [
             "majority",

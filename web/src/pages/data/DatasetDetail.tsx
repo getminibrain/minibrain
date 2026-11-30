@@ -13,7 +13,6 @@ import {
     TooltipContent,
     TooltipTrigger,
 } from "obp-ui";
-import { ChatBubble, type ChatRole } from "obp-ui/chat";
 import { type ReactNode, useState } from "react";
 import {
     type DatasetSummary,
@@ -33,7 +32,7 @@ import { BlockedButton } from "~/components/BlockedButton";
 import { PublisherLogo } from "~/components/PublisherLogo";
 import { ErrorLine } from "~/components/Section";
 import { datasetDeleteNote } from "~/lib/datasetUse";
-import { asCode, count } from "~/lib/format";
+import { count } from "~/lib/format";
 import { modelVersionHref } from "~/lib/modelLinks";
 import { relativeTime } from "~/lib/time";
 import { ChecksList, checksCaption } from "./Checks";
@@ -51,6 +50,7 @@ import {
 } from "./DatasetVersions";
 import { Clamp, QUERY_HELP } from "./QueryEditor";
 import { RowsPreview } from "./RowsPreview";
+import { DEFAULT_VIEW, TranscriptsView, type Viewpoint, useQueryTranscripts } from "./Transcripts";
 import { type FolderIndex, type ItemRef, datasetEditHref, itemHref, sourceRef } from "./catalogue";
 import {
     AboutPart,
@@ -67,6 +67,7 @@ import {
     useModelNames,
 } from "./parts";
 import { naturalSort } from "./resultColumns";
+import { stepSummary, stepsOf } from "./steps";
 
 const SPLITS: [string, string][] = [
     ["train", "Training"],
@@ -124,6 +125,41 @@ function cleanupSteps(mapping: DatasetSummary["mapping"]): string[] {
         steps.push(`Keep at most ${rowsText(per_label)} a label`);
     }
     return steps;
+}
+
+function StepsPart({ dataset, onEdit }: { dataset: DatasetSummary; onEdit: () => void }) {
+    const { steps, recognisers } = stepsOf(dataset);
+    return (
+        <AboutPart
+            title="Steps"
+            tip="Built-in steps run on the query's rows, in this order, when a version is saved."
+            action={
+                <PartAction label="Edit steps" onClick={onEdit}>
+                    <IconPencil />
+                </PartAction>
+            }
+        >
+            {steps.length === 0 && recognisers.length === 0 ? (
+                <p className="text-muted-foreground">
+                    None. The rows are saved as the query returns them.
+                </p>
+            ) : (
+                <ul className="flex flex-col gap-1.5 tabular-nums">
+                    {steps.map((step) => (
+                        <li key={step.step}>{stepSummary(step, recognisers)}</li>
+                    ))}
+                    {recognisers.length > 0 && (
+                        <li className="text-muted-foreground">
+                            {"Your patterns: "}
+                            <span className="font-mono">
+                                {recognisers.map((item) => item.name).join(", ")}
+                            </span>
+                        </li>
+                    )}
+                </ul>
+            )}
+        </AboutPart>
+    );
 }
 
 function QueryPart({
@@ -296,7 +332,9 @@ function splitsNote(dataset: DatasetSummary): string | null {
 function liveRowsNote(dataset: DatasetSummary): string | null {
     const live = dataset.rows ?? null;
     const latest = dataset.dataset_version;
-    const saved = latest ? (latest.sample?.total ?? latest.rows) : null;
+    const saved = latest
+        ? (latest.sample?.total ?? latest.steps?.[0]?.rows_in ?? latest.rows)
+        : null;
     if (live === null || live === saved) {
         return null;
     }
@@ -390,28 +428,30 @@ export function rowSummary(record: unknown): ReactNode {
     );
 }
 
-const CHAT_ROLES = new Set(["user", "assistant"]);
-
-export function TrainingExample({ data }: { data: Pick<PreviewResponse, "example"> | undefined }) {
-    if (!data || data.example.length === 0) {
-        return <p className="px-3 py-2 text-muted-foreground">No example yet.</p>;
-    }
+function DatasetTranscripts({ dataset }: { dataset: DatasetSummary }) {
+    const [view, setView] = useState<Viewpoint>(DEFAULT_VIEW);
+    const [run] = useState(() => `dataset-${Math.random().toString(36).slice(2, 12)}.transcripts`);
+    const found = useQueryTranscripts({
+        dataset: dataset.slug,
+        sql: dataset.mapping.sql ?? null,
+        steps: stepsOf(dataset),
+        view,
+        run,
+        enabled: true,
+    });
     return (
-        <div className="flex max-w-2xl flex-col gap-5 p-panel">
-            <h3 className="font-semibold">One training example</h3>
-            {data.example.map((message, index) => {
-                const role = CHAT_ROLES.has(message.role) ? message.role : "system";
-                return (
-                    <ChatBubble
-                        key={`${index}:${message.role}`}
-                        variant="plain"
-                        role={role as ChatRole}
-                        text={role === "assistant" ? asCode(message.content) : message.content}
-                    />
-                );
-            })}
-        </div>
+        <TranscriptsView
+            data={found.data}
+            loading={found.isFetching}
+            error={found.error}
+            models={modelsOf(dataset)}
+            onView={setView}
+        />
     );
+}
+
+export function modelsOf(dataset: DatasetSummary): { slug: string; name: string }[] {
+    return dataset.models.map((slug, at) => ({ slug, name: dataset.model_names?.[at] ?? slug }));
 }
 
 function DatasetPreview({ dataset }: { dataset: DatasetSummary }) {
@@ -445,7 +485,7 @@ function DatasetPreview({ dataset }: { dataset: DatasetSummary }) {
                     empty={empty}
                 />
             }
-            example={<TrainingExample data={preview.data} />}
+            example={mapped ? <DatasetTranscripts dataset={dataset} /> : undefined}
         />
     );
 }
@@ -571,6 +611,7 @@ export function DatasetDetail({
                 <ChecksList datasetVersion={dataset.dataset_version} dataset={dataset.slug} />
             </AboutPart>
             <QueryPart dataset={dataset} sources={sources} onEdit={editQuery} />
+            {mapped && <StepsPart dataset={dataset} onEdit={editQuery} />}
             {mapped && (
                 <AboutPart title="Label balance" tip={LABEL_BALANCE_TIP}>
                     <SavedLabelBalance saved={Boolean(dataset.dataset_version)} stats={stats} />

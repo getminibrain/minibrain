@@ -106,15 +106,21 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 - **Mapping editor** · planned · product, ml
   Edit message templates in the UI, proposed by a model.
   Roadmap: Transforms
-- **Built-in steps** · planned · product, ml
-  Clean rows with strip_html, chunk, pii_scrub and dedupe_near.
-  Roadmap: Transforms
-- **PII report** · planned · product, admin
-  Keep, mask, fake or drop personal data per entity type.
-  Roadmap: PII
-- **Near duplicates** · planned · ml
-  Flag near-duplicate rows with MinHash before training.
-  Roadmap: Quality score
+- **Built-in steps** · shipped · product, ml
+  Strip HTML, chunk, scrub personal data and drop near duplicates on save.
+  UI: Data › Add › New dataset › Steps, Data › dataset › … › Edit dataset › Steps, Data › dataset › Steps, Data › dataset › version › Steps · API: POST /api/datasets, PUT /api/datasets/{slug}/mapping, GET /api/datasets/{slug}, GET /api/datasets/{slug}/versions
+- **Training transcripts** · shipped · product, ml
+  Preview ten examples as the chats a model trains on.
+  UI: Data › Add › New dataset › Preview › Transcripts, Data › dataset › … › Edit dataset › Preview › Transcripts, Data › dataset › Transcripts, Data › dataset › version › Transcripts · API: POST /api/query/transcripts, POST /api/datasets/{slug}/query/transcripts, GET /api/dataset-versions/{dataset_version_id}/transcripts
+- **PII report** · shipped · product, admin
+  Count personal data per kind, highlighted; keep, mask, fake or drop it.
+  UI: Data › dataset › Data quality, Data › dataset › … › Edit dataset › Preview › Quality, Data › dataset › … › Edit dataset › Steps › Personal data · API: POST /api/query/shape, POST /api/datasets/{slug}/query/shape, GET /api/settings/data · Config: MINIBRAIN_PII_MODEL
+- **Custom PII patterns** · shipped · product, ml
+  Find internal IDs such as customer numbers with your own regular expressions.
+  UI: Data › dataset › … › Edit dataset › Steps › Your patterns · API: PUT /api/datasets/{slug}/mapping, POST /api/query/shape
+- **Near duplicates** · shipped · ml
+  Flag inputs 90% alike with MinHash; drop them with a step.
+  UI: Data › dataset › Data quality, Settings › Data › Version checks · API: PUT /api/datasets/{slug}/mapping, PUT /api/settings/data · Config: data.checks_off
 - **Teacher labelling** · planned · product, ml
   Label unlabelled rows with a reference model, then review uncertain ones first.
   Roadmap: Labelling

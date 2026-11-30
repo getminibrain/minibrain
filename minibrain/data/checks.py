@@ -1,14 +1,15 @@
 import hashlib
 import json
-import re
 from collections import Counter, defaultdict
-from collections.abc import Callable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import asdict, dataclass
 
+from minibrain.data.near import DEFAULT_THRESHOLD, normalized, repeats
+from minibrain.data.personal import Part, Scanner, counted, highlighted, label_of, masked_text, within
 from minibrain.data.splits import MIN_ROWS, STEADY_ROWS
 from minibrain.tasks.examples import Example
 
-CHECKS = ("duplicates", "conflicts", "balance", "leakage", "length", "personal_data")
+CHECKS = ("duplicates", "conflicts", "balance", "leakage", "length", "personal_data", "near_duplicates")
 QUICK_CHECKS = ("duplicates", "conflicts", "balance", "length", "personal_data")
 HARD_STOPS = ("empty", "single_label")
 LONG_TOKENS = 2048
@@ -16,6 +17,11 @@ CHARS_PER_TOKEN = 4
 EXAMPLES = 5
 TABLE_ROWS = 8
 QUICK_TEXT_CHARS = 10_000_000
+NAME_CHARS = 200_000
+HIGHLIGHTS = 8
+SAMPLES_PER_KIND = 2
+NEAR_THRESHOLD = DEFAULT_THRESHOLD
+NOT_A_GUARANTEE = "Detection reduces risk and is not a guarantee."
 
 Rows = Sequence[tuple[str | None, str | None]]
 
@@ -39,6 +45,8 @@ class Finding:
     handled: bool = False
     columns: tuple[str, ...] = ()
     table: tuple[tuple[str, ...], ...] = ()
+    entities: tuple[tuple[str, int, int], ...] = ()
+    highlights: tuple[tuple[Part, ...], ...] = ()
 
     @property
     def signature(self) -> str:
@@ -50,6 +58,11 @@ class Finding:
             "examples": list(self.examples),
             "columns": list(self.columns),
             "table": [list(row) for row in self.table],
+            "entities": [
+                {"entity": entity, "label": label_of(entity), "rows": rows, "values": values}
+                for entity, rows, values in self.entities
+            ],
+            "highlights": [[asdict(part) for part in parts] for parts in self.highlights],
             "signature": self.signature,
         }
 
@@ -61,10 +74,6 @@ def clip(text: str, limit: int = 120) -> str:
 
 def usable(rows: Rows) -> list[tuple[str, str]]:
     return [(text.strip(), label.strip()) for text, label in rows if text and label and text.strip() and label.strip()]
-
-
-def normalized(text: str) -> str:
-    return " ".join(re.sub(r"[^\w\s]", " ", text.lower()).split())
 
 
 def sentence(text: str) -> str:
@@ -277,139 +286,111 @@ def length(rows: list[tuple[str, str]], _limits: CheckLimits, _splits: object, r
     )
 
 
-def luhn(digits: str) -> bool:
-    total = 0
-    for index, char in enumerate(reversed(digits)):
-        value = int(char)
-        if index % 2:
-            value = value * 2 - 9 if value > 4 else value * 2
-        total += value
-    return total % 10 == 0
+def scanned_with(scan: Scanner, named: int, total: int, later: bool) -> str:
+    patterns = "emails, phone numbers, card numbers and IBANs"
+    if scan.model is not None:
+        where = "every row" if named >= total else f"the first {named:,} of {total:,} rows"
+        found = f"Names and places found with Presidio ({scan.model}) in {where}; {patterns} by pattern in every row."
+    elif later:
+        found = f"Pattern-based as you type: it finds {patterns}; names and places are looked for when it is saved."
+    else:
+        found = f"Pattern-based: it finds {patterns}, and can miss names and addresses."
+    custom = f" Your patterns: {', '.join(item.name for item in scan.recognisers)}." if scan.recognisers else ""
+    return f"{found}{custom} {NOT_A_GUARANTEE}"
 
 
-def iban_valid(text: str) -> bool:
-    compact = text.replace(" ", "")
-    if not 15 <= len(compact) <= 34:
-        return False
-    moved = compact[4:] + compact[:4]
-    number = "".join(str(int(char, 36)) for char in moved)
-    return int(number) % 97 == 1
+def fakes_note(found: Sequence[str], faked: Sequence[str]) -> str:
+    kinds = [kind for kind in found if kind in faked]
+    if not kinds:
+        return ""
+    names = [counted(2, kind).split(" ", 1)[1] for kind in kinds]
+    listed = names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}"
+    return f" The {listed} are fakes the scrub step put in; the check cannot tell them from real ones."
 
 
-def is_card(found: str) -> bool:
-    digits = re.sub(r"\D", "", found)
-    return 13 <= len(digits) <= 19 and luhn(digits)
-
-
-def is_phone(found: str) -> bool:
-    digits = len(re.sub(r"\D", "", found))
-    least = 8 if found.startswith("+") else 10
-    return least <= digits <= 15 and not is_card(found)
-
-
-def lengths(pattern: str, low: int, high: int) -> tuple[re.Pattern[str], ...]:
-    return tuple(re.compile(pattern.replace("{n}", f"{{{n}}}")) for n in range(high, low - 1, -1))
-
-
-def ranged(pattern: str, low: int, high: int) -> re.Pattern[str]:
-    return re.compile(pattern.replace("{n}", f"{{{low},{high}}}"))
-
-
-EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}")
-PHONE = re.compile(r"(?<![\w+])(?:\+\d{1,3}[\s.-]?)?(?:\(\d{1,4}\)[\s.-]?)?\d{2,4}(?:[\s.-]\d{2,4}){2,4}(?!\w)")
-CARD = r"(?<!\d)\d(?:[ -]?\d){n}(?!\d)"
-IBAN = r"\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]){n}\b"
-CARD_DIGITS = (12, 18)
-IBAN_CHARACTERS = (11, 30)
-
-
-@dataclass(frozen=True)
-class Detector:
-    name: str
-    search: re.Pattern[str]
-    valid: Callable[[str], bool]
-    shorter: tuple[re.Pattern[str], ...] = ()
-
-    def candidates(self, text: str, hit: re.Match[str]) -> Iterator[re.Match[str]]:
-        tried = (pattern.match(text, hit.start()) for pattern in self.shorter) if self.shorter else iter((hit,))
-        return (found for found in tried if found is not None and self.valid(found.group()))
-
-    def resume(self, hit: re.Match[str]) -> int:
-        return hit.start() + 1 if self.shorter else hit.end()
-
-
-DETECTORS = (
-    Detector("email address", EMAIL, bool),
-    Detector("card number", ranged(CARD, *CARD_DIGITS), is_card, lengths(CARD, *CARD_DIGITS)),
-    Detector("IBAN", ranged(IBAN, *IBAN_CHARACTERS), iban_valid, lengths(IBAN, *IBAN_CHARACTERS)),
-    Detector("phone number", PHONE, is_phone),
-)
-
-Found = list[tuple[str, re.Match[str]]]
-
-
-def overlapping(match: re.Match[str], found: Found) -> bool:
-    return any(match.start() < other.end() and other.start() < match.end() for _, other in found)
-
-
-def matches(text: str) -> Found:
-    found: Found = []
-    for detector in DETECTORS:
-        position = 0
-        while (hit := detector.search.search(text, position)) is not None:
-            chosen = next((one for one in detector.candidates(text, hit) if not overlapping(one, found)), None)
-            if chosen is None:
-                position = detector.resume(hit)
-                continue
-            found.append((detector.name, chosen))
-            position = chosen.end()
-    return found
-
-
-def masked(text: str, found: Found) -> str:
-    for name, match in sorted(found, key=lambda item: item[1].start(), reverse=True):
-        text = f"{text[: match.start()]}[{name}]{text[match.end() :]}"
-    return text
-
-
-def has_personal_data(text: str) -> bool:
-    return bool(matches(text))
-
-
-def personal_data_masked(text: str) -> str:
-    return masked(text, matches(text))
-
-
-def personal_data(rows: list[tuple[str, str]], _limits: CheckLimits, _splits: object) -> Finding:
-    kinds: Counter[str] = Counter()
+def personal_data(
+    rows: list[tuple[str, str]],
+    _limits: CheckLimits,
+    _splits: object,
+    scan: Scanner | None = None,
+    later: bool = False,
+    faked: Sequence[str] = (),
+) -> Finding:
+    scan = scan or Scanner()
+    texts = [text for text, _ in rows]
+    found = scan.scan(texts, name_chars=NAME_CHARS)
+    entity_rows: Counter[str] = Counter()
+    entity_values: Counter[str] = Counter()
+    sampled: Counter[str] = Counter()
     hits: list[str] = []
     table: list[tuple[str, str]] = []
+    highlights: list[tuple[Part, ...]] = []
     rows_hit = 0
-    for text, _ in rows:
-        found = matches(text)
-        if not found:
+    for text, spans in zip(texts, found.spans, strict=True):
+        if not spans:
             continue
         rows_hit += 1
-        names = sorted({name for name, _ in found})
-        kinds.update(names)
+        kinds = sorted({span.entity for span in spans}, key=label_of)
+        entity_rows.update(kinds)
+        entity_values.update(span.entity for span in spans)
         if len(hits) < EXAMPLES:
-            hits.append(clip(masked(text, found)))
+            hits.append(clip(masked_text(text, spans)))
         if len(table) < TABLE_ROWS:
-            table.append((clip(masked(text, found)), ", ".join(names)))
-    caveat = "Pattern-based: it finds emails, phone numbers, card numbers and IBANs, and can miss names and addresses."
+            table.append((clip(masked_text(text, spans)), ", ".join(label_of(kind) for kind in kinds)))
+        if len(highlights) < HIGHLIGHTS and any(sampled[kind] < SAMPLES_PER_KIND for kind in kinds):
+            highlights.append(highlighted(text, spans))
+            sampled.update(kinds)
+    caveat = scanned_with(scan, found.named, len(texts), later)
     if not rows_hit:
         return Finding("personal_data", "ok", "No personal data found", caveat)
-    summary = ", ".join(plural(count, name) for name, count in kinds.most_common())
+    ordered = sorted(entity_rows, key=lambda kind: (-entity_rows[kind], label_of(kind)))
+    summary = ", ".join(counted(entity_rows[kind], kind) for kind in ordered)
     return Finding(
         "personal_data",
         "warning",
         "Possible personal data",
-        f"{plural(rows_hit, 'row')} {agree(rows_hit, 'contains', 'contain')} {summary}. {caveat}",
+        f"{plural(rows_hit, 'row')} {agree(rows_hit, 'contains', 'contain')} {summary}."
+        f"{fakes_note(ordered, faked)} {caveat}",
         count=rows_hit,
         examples=tuple(hits),
         rows=rows_hit,
         columns=("Input", "Found"),
         table=tuple(table),
+        entities=tuple((kind, entity_rows[kind], entity_values[kind]) for kind in ordered),
+        highlights=tuple(highlights),
+    )
+
+
+def near_duplicates(rows: list[tuple[str, str]], _limits: CheckLimits, _splits: object) -> Finding:
+    texts = [text for text, _ in rows]
+    taken = within(texts, QUICK_TEXT_CHARS)
+    matched = repeats(texts[:taken], NEAR_THRESHOLD)
+    pairs = [
+        (texts[index], texts[other])
+        for index, other in enumerate(matched)
+        if other is not None and normalized(texts[index]) != normalized(texts[other])
+    ]
+    partial = f" Checked on the first {taken:,} of {len(texts):,} rows." if taken < len(texts) else ""
+    if not pairs:
+        return Finding(
+            "near_duplicates",
+            "ok",
+            "No near-duplicate inputs",
+            f"No input is {NEAR_THRESHOLD:.0%} alike or more to an earlier one.{partial}",
+        )
+    return Finding(
+        "near_duplicates",
+        "warning",
+        "Near-duplicate inputs",
+        f"{plural(len(pairs), 'row')} nearly {agree(len(pairs), 'repeats', 'repeat')} an earlier input, "
+        f"{NEAR_THRESHOLD:.0%} alike or more once case and punctuation are ignored. Near copies add little to "
+        "training and can land on both sides of the training and test split; Remove near duplicates in the "
+        f"dataset's steps drops them.{partial}",
+        count=len(pairs),
+        examples=tuple(f"{clip(text)} ≈ {clip(other)}" for text, other in pairs[:EXAMPLES]),
+        rows=len(pairs),
+        columns=("Input", "Nearly repeats"),
+        table=tuple((clip(text), clip(other)) for text, other in pairs[:TABLE_ROWS]),
     )
 
 
@@ -420,6 +401,7 @@ RUNNERS: dict[str, Callable[..., Finding]] = {
     "leakage": leakage,
     "length": length,
     "personal_data": personal_data,
+    "near_duplicates": near_duplicates,
 }
 
 TITLES = {
@@ -429,6 +411,7 @@ TITLES = {
     "leakage": "Train and test overlap",
     "length": "Empty or long inputs",
     "personal_data": "Personal data",
+    "near_duplicates": "Near-duplicate inputs",
 }
 
 
@@ -444,6 +427,9 @@ def run_checks(
     only: Sequence[str] = CHECKS,
     text_budget: int | None = None,
     label_counts: Mapping[str, int] | None = None,
+    scan: Scanner | None = None,
+    names_later: bool = False,
+    faked: Sequence[str] = (),
 ) -> list[Finding]:
     rows = usable(raw)
     kept = examples if examples is not None else len({text for text, _ in rows})
@@ -460,6 +446,8 @@ def run_checks(
             findings.append(length(rows, limits, splits, raw))
         elif name == "balance":
             findings.append(balance(rows, limits, splits, labelled, label_counts))
+        elif name == "personal_data":
+            findings.append(personal_data(rows, limits, splits, scan, names_later, faked))
         else:
             findings.append(RUNNERS[name](rows, limits, splits))
     return findings

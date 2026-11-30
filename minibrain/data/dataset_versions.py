@@ -2,19 +2,32 @@ import secrets
 import shutil
 import tempfile
 from collections import defaultdict
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
+from typing import Any
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from minibrain.auth.identity import current_actor
 from minibrain.data.checks import Finding, blocking, plural, run_checks
+from minibrain.data.fakes import KEY_NAME as FAKE_KEY
+from minibrain.data.fakes import Faker
 from minibrain.data.feedback import FeedbackRow, training_rows
 from minibrain.data.limits import load_limits
+from minibrain.data.personal import Recogniser, recognisers_of, scanner
 from minibrain.data.shared import dataset_sql, dataset_tables, fingerprint
-from minibrain.data.sources import FeedbackTuple, copy_rows, count_feedback_changes, count_rows, merge_rows, sampled
+from minibrain.data.sources import (
+    FeedbackTuple,
+    copy_rows,
+    count_feedback_changes,
+    count_rows,
+    merge_rows,
+    sampled,
+    write_rows,
+)
 from minibrain.data.splits import (
     MIN_ROWS,
     SPLITS,
@@ -27,6 +40,7 @@ from minibrain.data.splits import (
     read_rows,
     split,
 )
+from minibrain.data.steps import FAKE, PII_SCRUB, Context, apply_steps, config_of
 from minibrain.registry.files import ArtifactKind, dataset_version_location, store_file, store_for
 from minibrain.registry.models import Artifact, AuditEvent, Dataset, DatasetVersion, Model, Version, now
 from minibrain.registry.service import ConflictError, latest_dataset_version, latest_version
@@ -89,11 +103,23 @@ class Taken:
     findings: list[Finding]
 
 
-def checked(session: Session, settings: Settings, target: Path) -> Taken:
+def checked(
+    session: Session,
+    settings: Settings,
+    target: Path,
+    recognisers: tuple[Recogniser, ...] = (),
+    faked: Sequence[str] = (),
+) -> Taken:
     rows_read = read_rows(target)
     counts, labels, splits, examples = split_summary(rows_read, held_out_inputs(target))
     findings = run_checks(
-        pairs(rows_read), splits, load_limits(session).checks(), labelled=bool(labels), examples=examples
+        pairs(rows_read),
+        splits,
+        load_limits(session).checks(),
+        labelled=bool(labels),
+        examples=examples,
+        scan=scanner(recognisers),
+        faked=faked,
     )
     stop = blocking(findings)
     if stop is not None:
@@ -148,6 +174,32 @@ def audit_full(session: Session, dataset: Dataset, found: DatasetVersion) -> Non
     )
 
 
+def faked_kinds(steps: list[dict[str, Any]] | None) -> list[str]:
+    scrub = next((step for step in steps or [] if step.get("step") == PII_SCRUB), None)
+    actions = (scrub or {}).get("actions") or {}
+    return [kind for kind, action in actions.items() if action == FAKE]
+
+
+def step_context(settings: Settings, recognisers: list[dict[str, str]] | None) -> Context:
+    return Context(faker=Faker(settings.secret(FAKE_KEY)), recognisers=recognisers_of(recognisers))
+
+
+def stepped(settings: Settings, dataset: Dataset, target: Path, limit: int) -> list[dict[str, Any]] | None:
+    steps = dataset.steps or []
+    if not steps:
+        return None
+    applied = apply_steps(read_rows(target), steps, step_context(settings, dataset.recognisers))
+    if len(applied.rows) > limit:
+        raise ConflictError(
+            f"The steps make {len(applied.rows):,} rows; the limit is {limit:,}. Chunk into larger pieces, filter "
+            "the query, or raise the limit under Settings, Data."
+        )
+    if not applied.rows:
+        raise ConflictError("The steps leave no rows, so there is no version to save.")
+    write_rows(target, applied.rows)
+    return applied.recorded(steps)
+
+
 def take_version(
     session: Session, settings: Settings, dataset: Dataset, sample: Sample | None = None
 ) -> DatasetVersion:
@@ -167,7 +219,8 @@ def take_version(
             raise OverLimitError(count_rows(tables, sql, aliases), limit)
         if rows == 0:
             raise ConflictError("The query returns no rows, so there is no version to save.")
-        result = checked(session, settings, target)
+        applied = stepped(settings, dataset, target, limit)
+        result = checked(session, settings, target, recognisers_of(dataset.recognisers), faked_kinds(dataset.steps))
     moment = now()
     found = latest_version(dataset)
     was_sampled = found is not None and found.sample is not None
@@ -179,6 +232,8 @@ def take_version(
     found.fingerprints = prints
     found.checks = [finding.as_dict() for finding in result.findings]
     found.sql = sql
+    found.steps = applied
+    found.recognisers = dataset.recognisers
     found.sample = {"rows": rows, "seed": taken[1], "total": total} if taken is not None else None
     found.taken_at = moment
     session.flush()
@@ -224,7 +279,7 @@ def with_feedback(session: Session, settings: Settings, model: Model, version: D
         _, added = merge_rows(target, feedback_tuples(extra))
         if added == 0:
             return version
-        result = checked(session, settings, target)
+        result = checked(session, settings, target, recognisers_of(version.recognisers), faked_kinds(version.steps))
     moment = now()
     found = next((copy for copy in version.copies if copy.hash == result.artifact.id), None)
     if found is None:
@@ -234,6 +289,8 @@ def with_feedback(session: Session, settings: Settings, model: Model, version: D
     found.fingerprints = version.fingerprints
     found.checks = [finding.as_dict() for finding in result.findings]
     found.sql = version.sql
+    found.steps = version.steps
+    found.recognisers = version.recognisers
     found.sample = version.sample
     found.feedback_rows = added
     found.taken_at = moment
@@ -314,7 +371,12 @@ def changes_since(settings: Settings, dataset: Dataset, dataset_version: Dataset
     if dataset_version.dataset_id != dataset.id:
         return Changes(data=False, query=False, dataset=True)
     changed = current_prints(settings, dataset) != (dataset_version.fingerprints or {})
-    return Changes(data=changed, query=dataset.sql != dataset_version.sql)
+    return Changes(data=changed, query=dataset.sql != dataset_version.sql or steps_changed(dataset, dataset_version))
+
+
+def steps_changed(dataset: Dataset, dataset_version: DatasetVersion) -> bool:
+    recorded = [config_of(item) for item in dataset_version.steps or []]
+    return recorded != (dataset.steps or []) or (dataset_version.recognisers or []) != (dataset.recognisers or [])
 
 
 def latest_ids(session: Session) -> set[int]:

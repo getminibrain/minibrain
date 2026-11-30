@@ -1,7 +1,7 @@
 import pytest
 
-from minibrain.data.checks import matches
 from minibrain.data.cleanup import cleaned_sql
+from minibrain.data.patterns import matches
 from minibrain.data.sources import SourceError, connect
 from minibrain.data.templates import cleanup_of, pair_template, template_sql
 from tests.conftest import Harness

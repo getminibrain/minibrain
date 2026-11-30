@@ -27,6 +27,7 @@ const CHECKS: { name: CheckName; text: Setting }[] = [
     { name: "leakage", text: TEXT.leakage },
     { name: "length", text: TEXT.length },
     { name: "personal_data", text: TEXT.personalData },
+    { name: "near_duplicates", text: TEXT.nearDuplicates },
 ];
 
 function useSaveSettings() {
@@ -92,6 +93,15 @@ function MajorityShare({ value, locked }: { value: number | undefined; locked?: 
     );
 }
 
+function namesLine(data: DataSettings | undefined): string {
+    if (!data) {
+        return "";
+    }
+    return data.names_model
+        ? `Names and places: Presidio with ${data.names_model}.`
+        : "Names and places are not looked for: install the pii extra and a spaCy model.";
+}
+
 function ChecksSettings({ data }: { data: DataSettings | undefined }) {
     const save = useSaveSettings();
     const [changed, setChanged] = useState<CheckName | null>(null);
@@ -123,7 +133,11 @@ function ChecksSettings({ data }: { data: DataSettings | undefined }) {
                         toggle
                         disabled={Boolean(locked)}
                         label={check.text.label}
-                        description={check.text.description}
+                        description={
+                            check.name === "personal_data"
+                                ? `${check.text.description} ${namesLine(data)}`
+                                : check.text.description
+                        }
                         error={changed === check.name ? errorMessage(save.error) : undefined}
                         control={
                             <>

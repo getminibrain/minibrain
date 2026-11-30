@@ -8,7 +8,7 @@ export type View = "records" | "table" | "example" | "quality";
 const VIEWS: { key: View; label: string }[] = [
     { key: "records", label: "Records" },
     { key: "table", label: "Table" },
-    { key: "example", label: "Example" },
+    { key: "example", label: "Transcripts" },
     { key: "quality", label: "Quality" },
 ];
 

@@ -249,6 +249,84 @@ class Cleanup(BaseModel):
 
 CLEANUP_HELP = "Clean-up steps compiled into the query, when columns are picked."
 
+StepName = Literal["strip_html", "chunk", "pii_scrub", "dedupe_near"]
+PiiAction = Literal["keep", "mask", "fake", "drop"]
+
+
+class StripHtmlStep(BaseModel):
+    step: Literal["strip_html"]
+
+
+class ChunkStep(BaseModel):
+    step: Literal["chunk"]
+    size: int = Field(default=2_000, ge=200, le=100_000, description="The most characters in one piece of an input.")
+    overlap: int = Field(
+        default=200,
+        ge=0,
+        le=50_000,
+        description="Characters a piece repeats from the one before; at most half the size.",
+    )
+
+
+class PiiScrubStep(BaseModel):
+    step: Literal["pii_scrub"]
+    actions: dict[str, PiiAction] = Field(
+        default_factory=dict,
+        description="What to do with each kind of personal data (PERSON, LOCATION, EMAIL_ADDRESS, PHONE_NUMBER, "
+        "CREDIT_CARD, IBAN_CODE or the name of one of the dataset's patterns): keep it, mask it, replace it with a "
+        "consistent fake, or drop the row. Kinds left out are kept.",
+    )
+
+
+class DedupeNearStep(BaseModel):
+    step: Literal["dedupe_near"]
+    threshold: float = Field(
+        default=0.9,
+        ge=0.5,
+        le=1.0,
+        description="How alike two inputs are, as the share of five-character pieces they share once case and "
+        "punctuation are ignored, for the later one to be dropped.",
+    )
+
+
+DatasetStep = Annotated[StripHtmlStep | ChunkStep | PiiScrubStep | DedupeNearStep, Field(discriminator="step")]
+
+STEPS_HELP = (
+    "Built-in steps run on the query's rows when a version is saved, in the order strip_html, chunk, pii_scrub, "
+    "dedupe_near. Send an empty list to remove them; leave it out to keep the current ones."
+)
+
+
+class RecogniserInfo(BaseModel):
+    name: str = Field(min_length=1, max_length=40, description="The kind of data it finds, such as CUSTOMER_ID.")
+    pattern: str = Field(min_length=1, max_length=500, description="A regular expression for one value.")
+
+
+RECOGNISERS_HELP = (
+    "Patterns for internal IDs the personal-data check looks for and pii_scrub can act on. Send an empty list to "
+    "remove them; leave it out to keep the current ones."
+)
+
+
+class AppliedStepInfo(BaseModel):
+    step: StepName
+    rows_in: int
+    rows_out: int
+    changed: int = Field(description="Rows the step changed or made.")
+    detail: str
+
+
+class EntityCount(BaseModel):
+    entity: str
+    label: str
+    rows: int
+    values: int
+
+
+class HighlightPart(BaseModel):
+    text: str
+    entity: str | None = None
+
 
 class MappingInfo(BaseModel):
     input_column: str | None
@@ -376,6 +454,14 @@ class CheckInfo(BaseModel):
     handled: bool = Field(default=False, description="Training already handles it: repeated or empty inputs.")
     columns: list[str] = Field(default_factory=list, description="Headings of the examples table.")
     table: list[list[str]] = Field(default_factory=list, description="Examples, one list of cells per row.")
+    entities: list[EntityCount] = Field(
+        default_factory=list, description="Personal data found, per kind: rows that hold it and values found."
+    )
+    highlights: list[list[HighlightPart]] = Field(
+        default_factory=list,
+        description="Rows with personal data, split into plain text and the values found; on the dataset routes only, "
+        "which need the Builder role.",
+    )
 
 
 class SampleInfo(BaseModel):
@@ -421,6 +507,8 @@ class DatasetVersionInfo(BaseModel):
     )
     sql: str | None = Field(default=None, description="The query the version was saved with.")
     sources: int = Field(default=0, description="How many sources the query read.")
+    steps: list[AppliedStepInfo] = Field(default_factory=list, description="The built-in steps the rows went through.")
+    recognisers: list[RecogniserInfo] = Field(default_factory=list, description="The patterns the checks used.")
 
 
 class DismissRequest(BaseModel):
@@ -490,6 +578,10 @@ class DatasetSummary(BaseModel):
     row_limit: int = 0
     folder_id: int | None = None
     updated_at: datetime
+    steps: list[DatasetStep] = Field(default_factory=list, description="Built-in steps run when a version is saved.")
+    recognisers: list[RecogniserInfo] = Field(
+        default_factory=list, description="Patterns for internal IDs, found as personal data."
+    )
 
 
 class DatasetCreate(BaseModel):
@@ -512,6 +604,8 @@ class DatasetCreate(BaseModel):
     sample: SampleRequest | None = None
     description: str | None = Field(default=None, max_length=1000)
     tags: list[str] | None = Field(default=None, max_length=20)
+    steps: list[DatasetStep] | None = Field(default=None, max_length=4, description=STEPS_HELP)
+    recognisers: list[RecogniserInfo] | None = Field(default=None, max_length=20, description=RECOGNISERS_HELP)
 
 
 FolderName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
@@ -588,9 +682,11 @@ class MappingUpdate(BaseModel):
     cleanup: Cleanup | None = Field(default=None, description=CLEANUP_HELP)
     sql: str | None = None
     sample: SampleRequest | None = None
+    steps: list[DatasetStep] | None = Field(default=None, max_length=4, description=STEPS_HELP)
+    recognisers: list[RecogniserInfo] | None = Field(default=None, max_length=20, description=RECOGNISERS_HELP)
 
 
-CheckName = Literal["duplicates", "conflicts", "balance", "leakage", "length", "personal_data"]
+CheckName = Literal["duplicates", "conflicts", "balance", "leakage", "length", "personal_data", "near_duplicates"]
 
 
 class DataSettings(BaseModel):
@@ -602,6 +698,11 @@ class DataSettings(BaseModel):
     locked: dict[str, str] = Field(default_factory=dict)
     long_tokens: int = Field(default=LONG_TOKENS, description="Inputs past this many tokens are long; not editable.")
     chars_per_token: int = Field(default=CHARS_PER_TOKEN, description="Characters a token, to estimate input length.")
+    names_model: str | None = Field(
+        default=None,
+        description="The spaCy model Presidio finds names and places with; null when the pii extra or a model is "
+        "not installed, and then personal data is found by pattern only.",
+    )
 
 
 class DataSettingsUpdate(BaseModel):
@@ -1136,7 +1237,7 @@ class DemoModelDetail(ModelDetail):
 RUN_NAME = r"^[A-Za-z0-9_.:-]+$"
 
 
-class QueryShapeRequest(BaseModel):
+class QueryRun(BaseModel):
     sql: str = Field(min_length=1)
     run: str | None = Field(
         default=None,
@@ -1146,8 +1247,23 @@ class QueryShapeRequest(BaseModel):
     )
 
 
-class QueryRequest(QueryShapeRequest):
+class QueryShapeRequest(QueryRun):
+    recognisers: list[RecogniserInfo] = Field(
+        default_factory=list, max_length=20, description="Patterns for internal IDs the personal-data check finds."
+    )
+
+
+class QueryRequest(QueryRun):
     rows: int = Field(default=50, ge=1, le=500, description="The most rows to return.")
+
+
+class TranscriptsRequest(QueryRun):
+    steps: list[DatasetStep] = Field(default_factory=list, max_length=4, description=STEPS_HELP)
+    recognisers: list[RecogniserInfo] = Field(default_factory=list, max_length=20)
+    preset: str | None = Field(default=None, description="Show the system prompt this preset trains with.")
+    model: str | None = Field(
+        default=None, description="Show the system prompt this model trains with; wins over preset."
+    )
 
 
 class QueryResponse(BaseModel):
@@ -1179,6 +1295,20 @@ class PreviewRow(BaseModel):
 class LabelCount(BaseModel):
     label: str
     rows: int
+
+
+class TranscriptInfo(BaseModel):
+    messages: list[ChatMessage]
+    changed_by: list[StepName] = Field(default_factory=list, description="The built-in steps that changed it.")
+
+
+class TranscriptsInfo(BaseModel):
+    rows: int = Field(description="Rows read from the start of the query or version.")
+    preset: str
+    model: str | None = None
+    system: str = Field(description="The system prompt training puts first.")
+    steps: list[AppliedStepInfo] = Field(default_factory=list, description="What each step did to the rows read.")
+    transcripts: list[TranscriptInfo]
 
 
 class PreviewResponse(BaseModel):

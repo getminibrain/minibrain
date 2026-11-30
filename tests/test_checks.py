@@ -1,4 +1,7 @@
-from minibrain.data.checks import TOO_MUCH_TEXT, CheckLimits, Finding, blocking, masked, matches, run_checks
+import hashlib
+
+from minibrain.data.checks import TOO_MUCH_TEXT, CheckLimits, Finding, blocking, run_checks
+from minibrain.data.patterns import masked, matches
 from minibrain.data.splits import Row, clean, split
 from minibrain.tasks.examples import Example, Turn, encode_turns, single
 from tests.conftest import Harness, tickets_csv
@@ -16,8 +19,14 @@ def examples_of(rows: list[tuple[str | None, str | None]]) -> list[Row]:
     return [(encode_turns(single(text, label).turns), text, label) for text, label in rows if text and label]
 
 
+def distinct(count: int) -> list[tuple[str | None, str | None]]:
+    return [
+        (f"case {hashlib.sha256(str(index).encode()).hexdigest()[:24]}", f"label {index % 4}") for index in range(count)
+    ]
+
+
 def test_clean_rows_pass_every_check() -> None:
-    rows = labelled(200)
+    rows = distinct(200)
     found = by_check(run_checks(rows, split(clean(examples_of(rows))), CheckLimits()))
     assert {name: finding.status for name, finding in found.items()} == {
         "empty": "ok",
@@ -28,6 +37,7 @@ def test_clean_rows_pass_every_check() -> None:
         "leakage": "ok",
         "length": "ok",
         "personal_data": "ok",
+        "near_duplicates": "ok",
     }
     assert "can miss names and addresses" in found["personal_data"].detail
 

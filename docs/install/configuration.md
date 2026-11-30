@@ -149,6 +149,7 @@ such as `MINIBRAIN_POLICY_LOG_RETENTION_DAYS=30`. The UI shows **Set by environm
 | `MINIBRAIN_LOG_FORMAT` | `json` for one JSON object per log line ([Logs](../observability/logs.md)) |
 | `MINIBRAIN_METRICS_TOKEN`, `MINIBRAIN_METRICS_ADDRESSES` | Turn on `/metrics` for Prometheus ([Metrics](../observability/metrics.md)) |
 | `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_HEADERS`, `OTEL_SERVICE_NAME` | Export to your OpenTelemetry collector ([OpenTelemetry](../observability/opentelemetry.md)) |
+| `MINIBRAIN_PII_MODEL` | The spaCy model Presidio finds names and places with, such as `en_core_web_sm`; `none` turns names off ([Personal data](../guides/data.md#personal-data)) |
 | `MINIBRAIN_OFFLINE`, `HF_HUB_OFFLINE`, `HF_DATASETS_OFFLINE` | `1` turns off every outbound call ([Air-gapped installs](air-gapped.md)) |
 
 Encryption keys and their providers have their own variables: [Key providers](../security/key-providers.md).

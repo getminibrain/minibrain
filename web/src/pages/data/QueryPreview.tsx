@@ -15,7 +15,7 @@ import type { components } from "~/api/schema";
 import { StatusText } from "~/components/models/StatusText";
 import { count, errorText } from "~/lib/format";
 import { sqlMessage } from "~/lib/sqlError";
-import { TrainingExample, rowSummary } from "./DatasetDetail";
+import { rowSummary } from "./DatasetDetail";
 import {
     type Finding,
     type Fix,
@@ -26,7 +26,9 @@ import {
     verdictOf,
 } from "./QualityTab";
 import { RowsPreview, type View } from "./RowsPreview";
+import { DEFAULT_VIEW, TranscriptsView, type Viewpoint, useQueryTranscripts } from "./Transcripts";
 import { resultColumns } from "./resultColumns";
+import type { Recogniser, Steps } from "./steps";
 
 export type QueryShape = components["schemas"]["QueryShapeInfo"];
 type PairColumn = QueryShape["missing"][number];
@@ -89,9 +91,15 @@ async function fetchCount(dataset: string | null, sql: string, run: string, sign
     return Number.isFinite(total) ? total : null;
 }
 
-function fetchShape(dataset: string | null, sql: string, run: string, signal: AbortSignal) {
+function fetchShape(
+    dataset: string | null,
+    sql: string,
+    run: string,
+    signal: AbortSignal,
+    recognisers: Recogniser[],
+) {
     stopOnAbort(run, signal);
-    const body = { sql, run };
+    const body = { sql, run, recognisers };
     return unwrap(
         dataset
             ? api.POST("/api/datasets/{slug}/query/shape", {
@@ -140,6 +148,7 @@ export function useLivePreview(
     sql: string | null,
     dataset: string | null,
     filtered: string | null = null,
+    recognisers: Recogniser[] = [],
 ) {
     const [run] = useState(runName);
     const rowsRun = `${run}.rows`;
@@ -156,8 +165,8 @@ export function useLivePreview(
         gcTime: 60_000,
     });
     const shape = useQuery({
-        queryKey: ["query-preview", dataset, sql, "shape"],
-        queryFn: ({ signal }) => fetchShape(dataset, sql ?? "", shapeRun, signal),
+        queryKey: ["query-preview", dataset, sql, "shape", recognisers],
+        queryFn: ({ signal }) => fetchShape(dataset, sql ?? "", shapeRun, signal, recognisers),
         enabled: sql !== null,
         placeholderData: keepPreviousData,
         retry: false,
@@ -192,6 +201,7 @@ export function useLivePreview(
     const counted = current && !shape.isPlaceholderData ? shape.data : undefined;
     return {
         sql,
+        run,
         filtered: current && filtered !== null,
         filteredRows: current && filtered !== null ? (focused.data ?? undefined) : undefined,
         filteredCounting: current && filtered !== null && focused.isFetching,
@@ -367,6 +377,42 @@ function FocusBar({
     );
 }
 
+export type TranscriptProps = {
+    dataset: string | null;
+    steps: Steps;
+    models: { slug: string; name: string }[];
+};
+
+function EditorTranscripts({
+    preview,
+    transcripts,
+}: {
+    preview: LivePreview;
+    transcripts: TranscriptProps;
+}) {
+    const [view, setView] = useState<Viewpoint>(DEFAULT_VIEW);
+    const found = useQueryTranscripts({
+        dataset: transcripts.dataset,
+        sql: preview.missing.length > 0 ? null : preview.sql,
+        steps: transcripts.steps,
+        view,
+        run: `${preview.run}.transcripts`,
+        enabled: true,
+    });
+    if (preview.sql === null) {
+        return <p className="px-3 py-2 text-muted-foreground">No query to run yet.</p>;
+    }
+    return (
+        <TranscriptsView
+            data={found.data}
+            loading={found.isFetching}
+            error={found.error}
+            models={transcripts.models}
+            onView={setView}
+        />
+    );
+}
+
 export function QueryPreviewPanel({
     preview,
     idle,
@@ -374,6 +420,7 @@ export function QueryPreviewPanel({
     pickable,
     onPick,
     quality,
+    transcripts,
 }: {
     preview: LivePreview;
     idle: string;
@@ -381,6 +428,7 @@ export function QueryPreviewPanel({
     pickable?: string[];
     onPick?: (column: string, role: Role) => void;
     quality: QualityProps;
+    transcripts: TranscriptProps;
 }) {
     const [view, setView] = useState<View>("records");
     const [rowsView, setRowsView] = useState<View>("records");
@@ -464,7 +512,7 @@ export function QueryPreviewPanel({
                     </p>
                 )
             }
-            example={<TrainingExample data={preview.shape} />}
+            example={<EditorTranscripts preview={preview} transcripts={transcripts} />}
         />
     );
 }

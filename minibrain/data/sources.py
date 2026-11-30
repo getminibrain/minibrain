@@ -9,10 +9,11 @@ from pathlib import Path
 from typing import Any, Literal, Protocol
 
 import duckdb
+import pyarrow as pa
 from duckdb.sqltypes import BOOLEAN, VARCHAR
 
-from minibrain.data.checks import has_personal_data, personal_data_masked
 from minibrain.data.extensions import ExtensionMissingError, load, offline_config
+from minibrain.data.patterns import has_personal_data, personal_data_masked
 from minibrain.data.runs import QueryCancelled, cancelled, cap, previewing, spill_space, watched
 from minibrain.encryption.duck import register
 
@@ -711,6 +712,18 @@ def copy_rows(
     with duckdb.connect() as connection:
         found = connection.execute("SELECT count(*) FROM read_parquet(?)", [str(target)]).fetchone()
     return int(found[0]) if found else 0
+
+
+def write_rows(target: Path, rows: Sequence[ExampleRow]) -> None:
+    columns = {
+        name: pa.array([row[index] for row in rows], type=pa.string()) for index, name in enumerate(EXAMPLE_COLUMNS)
+    }
+    with duckdb.connect() as connection:
+        connection.register("stepped", pa.table(columns))
+        connection.execute(
+            f"COPY (SELECT * FROM stepped ORDER BY ALL) TO {quote_literal(str(target))} "
+            "(FORMAT parquet, COMPRESSION zstd, ROW_GROUP_SIZE 100000)"
+        )
 
 
 FEEDBACK_CHANGES = (

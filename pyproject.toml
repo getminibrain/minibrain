@@ -16,11 +16,14 @@ dependencies = [
     "httpx>=0.28.1",
     "httpx2>=2.16.0",
     "mcp>=2.3.0",
+    "numpy>=2.4",
     "opentelemetry-exporter-otlp-proto-http>=1.45.1",
     "opentelemetry-sdk>=1.45.1",
     "peft",
     "psutil",
+    "pyarrow>=26.0.0",
     "python-multipart>=0.0.32",
+    "regex>=2026.9.29",
     "s3fs>=2026.7.0",
     "sqlalchemy>=2.1.6",
     "torch",
@@ -47,6 +50,10 @@ qlora = [
 ]
 hsm = [
     "pykcs11>=1.5.20",
+]
+pii = [
+    "presidio-analyzer>=2.2.366",
+    "spacy>=3.8.17,<3.8.19",
 ]
 
 [build-system]
@@ -148,3 +155,6 @@ reportMissingImports = "warning"
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 markers = ["serial: measures wall-clock time, so it runs alone after the parallel run"]
+
+[tool.uv]
+constraint-dependencies = ["phonenumbers<9.0.44", "smart-open<9.0.5"]

@@ -16,6 +16,7 @@ import type { components } from "~/api/schema";
 import { ErrorLine } from "~/components/Section";
 import { StatusText, type Tone } from "~/components/models/StatusText";
 import { relativeTime } from "~/lib/time";
+import { PersonalDataReport, hasPersonalReport } from "./PersonalData";
 import { itemHref } from "./catalogue";
 
 type CheckInfo = components["schemas"]["CheckInfo"];
@@ -98,14 +99,18 @@ function Finding({
                 )}
             </div>
             <p className="text-sm text-muted-foreground">{check.detail}</p>
-            {check.examples.length > 0 && (
-                <ul className="flex flex-col gap-0.5">
-                    {keyedByText(check.examples, String).map(({ key, item: example }) => (
-                        <li key={key} className="truncate">
-                            {example}
-                        </li>
-                    ))}
-                </ul>
+            {hasPersonalReport(check) ? (
+                <PersonalDataReport check={check} />
+            ) : (
+                check.examples.length > 0 && (
+                    <ul className="flex flex-col gap-0.5">
+                        {keyedByText(check.examples, String).map(({ key, item: example }) => (
+                            <li key={key} className="truncate">
+                                {example}
+                            </li>
+                        ))}
+                    </ul>
+                )
             )}
         </li>
     );
@@ -213,14 +218,20 @@ function CompactFinding({
                 </div>
                 <CollapsibleContent className="flex flex-col gap-1 pb-1 pl-5">
                     <p className="text-sm text-muted-foreground">{check.detail}</p>
-                    {check.examples.length > 0 && (
-                        <ul className="flex flex-col gap-0.5">
-                            {keyedByText(check.examples, String).map(({ key, item: example }) => (
-                                <li key={key} className="truncate">
-                                    {example}
-                                </li>
-                            ))}
-                        </ul>
+                    {hasPersonalReport(check) ? (
+                        <PersonalDataReport check={check} />
+                    ) : (
+                        check.examples.length > 0 && (
+                            <ul className="flex flex-col gap-0.5">
+                                {keyedByText(check.examples, String).map(
+                                    ({ key, item: example }) => (
+                                        <li key={key} className="truncate">
+                                            {example}
+                                        </li>
+                                    ),
+                                )}
+                            </ul>
+                        )
                     )}
                 </CollapsibleContent>
             </Collapsible>

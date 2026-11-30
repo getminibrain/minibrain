@@ -1,4 +1,5 @@
 import {
+    IconAdjustmentsHorizontal,
     IconArrowLeft,
     IconDeviceFloppy,
     IconNotes,
@@ -60,6 +61,7 @@ import {
     useSettled,
 } from "./QueryPreview";
 import { SampleOffer, useOverLimit } from "./SampleOffer";
+import { StepsSheet, patternsProblem } from "./StepsSheet";
 import {
     DATASETS_GROUP,
     type FolderIndex,
@@ -75,6 +77,7 @@ import {
 import { NO_CLEANUP, affectedStep, wrappedSql } from "./cleanup";
 import { type Described, ResizeHandle, useDataRefresh } from "./parts";
 import { defaultName, mentions, sharedColumns, unionSql } from "./sql";
+import { NO_STEPS, type Steps, cleanSteps, sameSteps, stepsOf } from "./steps";
 
 const QUERY_WIDTH = { key: "minibrain.data.editorQueryWidth", initial: null, min: 416, max: 2400 };
 
@@ -377,6 +380,32 @@ function TitleField({
     );
 }
 
+function StepsButton({
+    steps,
+    problem,
+    onOpen,
+}: { steps: Steps; problem: boolean; onOpen: () => void }) {
+    const picked = steps.steps.length + (steps.recognisers.length > 0 ? 1 : 0);
+    return (
+        <Button
+            variant="ghost"
+            size="sm"
+            aria-invalid={problem ? true : undefined}
+            onClick={onOpen}
+        >
+            <IconAdjustmentsHorizontal />
+            Steps
+            {problem ? (
+                <span className="text-sm text-destructive">Check the patterns</span>
+            ) : (
+                picked > 0 && (
+                    <span className="text-sm text-muted-foreground tabular-nums">{picked}</span>
+                )
+            )}
+        </Button>
+    );
+}
+
 function DatasetWorkbench({
     title,
     detail,
@@ -384,6 +413,8 @@ function DatasetWorkbench({
     alias = null,
     initialDraft,
     initialDetails,
+    initialSteps = NO_STEPS,
+    models = [],
     creating,
     nameProblem,
     focusQuery = false,
@@ -398,6 +429,8 @@ function DatasetWorkbench({
     alias?: SourceSummary | null;
     initialDraft: Draft;
     initialDetails: Details;
+    initialSteps?: Steps;
+    models?: { slug: string; name: string }[];
     creating: boolean;
     nameProblem: (name: string) => string | null;
     focusQuery?: boolean;
@@ -410,7 +443,12 @@ function DatasetWorkbench({
     const [draft, setDraftState] = useState(initialDraft);
     const [baseline, setBaseline] = useState(initialDraft);
     const [details, setDetailsState] = useState(initialDetails);
-    const limits = limitsOf(useDataSettings().data);
+    const [steps, setStepsState] = useState(initialSteps);
+    const [stepsOpen, setStepsOpen] = useState(false);
+    const settings = useDataSettings().data;
+    const limits = limitsOf(settings);
+    const stepsProblem = patternsProblem(steps.recognisers);
+    const checkedPatterns = stepsProblem ? [] : steps.recognisers;
     const chars = limits?.charsPerToken ?? null;
     const sqlEditor = useRef<SqlEditorHandle>(null);
     const live = previewSql(draft, sources, chars);
@@ -427,7 +465,12 @@ function DatasetWorkbench({
     const focus = focusing && focusing.on === settled ? focusing.focus : null;
     const [fixed, setFixed] = useState<Fixed | null>(null);
     const applying = useRef(false);
-    const preview = useLivePreview(settled, dataset, focusedSql(focus, settled, limits));
+    const preview = useLivePreview(
+        settled,
+        dataset,
+        focusedSql(focus, settled, limits),
+        checkedPatterns,
+    );
     const waiting = pausing ? "Waiting for you to finish typing" : waitingText(settled, stale);
     const context = fixContext(preview.counted, limits);
     const effect =
@@ -477,9 +520,10 @@ function DatasetWorkbench({
         }
     };
     useRunKey(run);
-    const queryChanged = creating || !sameDraft(draft, initialDraft);
+    const stepsChanged = !sameSteps(steps, initialSteps);
+    const queryChanged = creating || stepsChanged || !sameDraft(draft, initialDraft);
     const detailsChanged = !sameDetails(details, initialDetails);
-    const guard = useLeaveGuard(detailsChanged || !sameDraft(draft, baseline));
+    const guard = useLeaveGuard(detailsChanged || stepsChanged || !sameDraft(draft, baseline));
     const queryBox = useFocusWithin(focusQuery);
     const split = useResizableWidth(QUERY_WIDTH);
     const save = useMutation({
@@ -502,6 +546,10 @@ function DatasetWorkbench({
         setDetailsState(next);
         freshen();
     };
+    const setSteps = (next: Steps) => {
+        setStepsState(next);
+        freshen();
+    };
     const suggest = (next: Draft) => {
         if (sameDraft(draft, baseline)) {
             setBaseline(next);
@@ -509,7 +557,11 @@ function DatasetWorkbench({
         setDraftState(next);
     };
     const over = useOverLimit(save.error, save.isPending && Boolean(save.variables?.body?.sample));
-    const body = queryChanged ? draftBody(draft, sources) : null;
+    const drafted = queryChanged ? draftBody(draft, sources) : null;
+    const cleaned = cleanSteps(steps);
+    const body = drafted
+        ? { ...drafted, steps: cleaned.steps, recognisers: cleaned.recognisers }
+        : null;
     const problem = details.name.trim() ? nameProblem(details.name) : null;
     const tagProblem = tagsProblem(details.tags);
     const current = live !== null && live === settled;
@@ -520,7 +572,8 @@ function DatasetWorkbench({
         (creating || details.name.trim() !== "") &&
         !missing &&
         problem === null &&
-        tagProblem === null;
+        tagProblem === null &&
+        stepsProblem === null;
     const runProblem = sqlProblem(preview.error, preview.sql ?? undefined, draft.sql);
     const saveProblem = over
         ? null
@@ -562,6 +615,11 @@ function DatasetWorkbench({
                 note={detail}
                 problem={tagProblem}
                 onChange={setDetails}
+            />
+            <StepsButton
+                steps={steps}
+                problem={stepsProblem !== null}
+                onOpen={() => setStepsOpen(true)}
             />
             <SegmentedTabs
                 size="sm"
@@ -682,8 +740,20 @@ function DatasetWorkbench({
                         onShowAll: () => setFocus(null),
                         onFix: (fix) => void applyFix(fix),
                     }}
+                    transcripts={{
+                        dataset,
+                        steps: { ...steps, recognisers: checkedPatterns },
+                        models,
+                    }}
                 />
             </div>
+            <StepsSheet
+                open={stepsOpen}
+                onOpenChange={setStepsOpen}
+                value={steps}
+                namesModel={settings?.names_model}
+                onChange={setSteps}
+            />
             {guard.dialog}
         </div>
     );
@@ -794,6 +864,7 @@ export function EditDatasetPage({
         ),
     );
     const [initialDetails] = useState(() => detailsOf(dataset));
+    const [initialSteps] = useState(() => stepsOf(dataset));
     const siblings = index.datasets.get(dataset.folder_id ?? null) ?? [];
     const path = { params: { path: { slug: dataset.slug } } };
     return (
@@ -809,6 +880,11 @@ export function EditDatasetPage({
             creating={false}
             initialDraft={initialDraft}
             initialDetails={initialDetails}
+            initialSteps={initialSteps}
+            models={dataset.models.map((slug, at) => ({
+                slug,
+                name: dataset.model_names?.[at] ?? slug,
+            }))}
             nameProblem={(name) => datasetNameProblem(siblings, name, dataset.slug)}
             focusQuery={focusQuery}
             sources={sources}

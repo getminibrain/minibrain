@@ -5,6 +5,7 @@ from functools import lru_cache
 from typing import Any, cast
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, Response, UploadFile
+from pydantic import TypeAdapter
 from sqlalchemy import select
 from sqlalchemy.orm import Session, object_session
 
@@ -13,6 +14,7 @@ from minibrain.api.access import admin, builder
 from minibrain.api.deps import SessionDep, SettingsDep, StoreDep
 from minibrain.api.schemas import (
     RUN_NAME,
+    AppliedStepInfo,
     CatalogueUpdate,
     ChangeInfo,
     ChatMessage,
@@ -21,6 +23,7 @@ from minibrain.api.schemas import (
     ColumnInfo,
     ColumnStats,
     DatasetCreate,
+    DatasetStep,
     DatasetSummary,
     DataSettings,
     DataSettingsUpdate,
@@ -48,12 +51,16 @@ from minibrain.api.schemas import (
     QueryResponse,
     QueryShapeInfo,
     QueryShapeRequest,
+    RecogniserInfo,
     RelabelInfo,
     SourceAdded,
     SourceKind,
     SourceRef,
     SourceStats,
     SourceSummary,
+    TranscriptInfo,
+    TranscriptsInfo,
+    TranscriptsRequest,
 )
 from minibrain.api.views import (
     change_info,
@@ -79,9 +86,12 @@ from minibrain.data.dataset_versions import (
 from minibrain.data.delta import DELTA
 from minibrain.data.demo_data import add_demo, available_demos
 from minibrain.data.diff import compare
+from minibrain.data.fakes import KEY_NAME as FAKE_KEY
+from minibrain.data.fakes import Faker
 from minibrain.data.feedback import example_counts
 from minibrain.data.folders import allowed_roots
 from minibrain.data.limits import DataLimits, load_limits, save_limits
+from minibrain.data.personal import checked_recognisers, installed_model, scanner, stored_recognisers
 from minibrain.data.remote import REMOTE_KINDS
 from minibrain.data.runs import PREVIEW_SLOTS, PREVIEW_WAIT_SECONDS, RUNS_PER_PAGE, PreviewsBusy, cancel, running
 from minibrain.data.shared import (
@@ -131,6 +141,7 @@ from minibrain.data.sources import (
     to_text,
 )
 from minibrain.data.splits import counted_labels
+from minibrain.data.steps import Context, apply_steps, checked_steps
 from minibrain.data.templates import (
     Template,
     cleaning,
@@ -140,10 +151,11 @@ from minibrain.data.templates import (
     template_sql,
 )
 from minibrain.data.transcoded import drop_fallbacks
+from minibrain.data.transcripts import SHOWN, Viewpoint, model_view, preset_view, suggested_preset, transcripts
 from minibrain.policy import PolicyError, locked_sources
 from minibrain.registry.files import dataset_version_location
 from minibrain.registry.models import AuditEvent, Dataset, DatasetVersion, Source, now
-from minibrain.registry.service import ConflictError, NotFoundError
+from minibrain.registry.service import ConflictError, NotFoundError, get_model
 from minibrain.settings import Settings
 from minibrain.sql.statements import SQL_BASIS, sql_answers
 from minibrain.tags import merged_tags, user_tags
@@ -164,6 +176,8 @@ LABEL_COUNTS = 200
 QUICK_CHECK_ROWS = 50_000
 SHAPE_LIMITS = ShapeLimits(rows=QUICK_CHECK_ROWS, chars=QUICK_TEXT_CHARS // 2, labels=MAX_LABELS + 1)
 NO_ANSWER_COLUMN = "no answer column is picked in the dataset yet"
+TRANSCRIPT_ROWS = 200
+STEP_LIST = TypeAdapter(list[DatasetStep])
 
 
 Aliases = tuple[tuple[str, str], ...]
@@ -331,11 +345,13 @@ def dataset_summary(settings: Settings, store: ArtifactStore, dataset: Dataset) 
         delete_lock=dataset_delete_lock(dataset),
         test_examples=example_counts(session, list(dataset.models)) if session is not None else {},
         splits=known_splits(latest, changed),
-        dataset_version=dataset_version_info(latest) if latest is not None else None,
+        dataset_version=dataset_version_info(latest, samples=True) if latest is not None else None,
         changed=changed,
         row_limit=load_limits(session).row_limit if session is not None else DataLimits().row_limit,
         folder_id=dataset.folder_id,
         updated_at=dataset.updated_at,
+        steps=STEP_LIST.validate_python(dataset.steps or []),
+        recognisers=[RecogniserInfo.model_validate(item) for item in dataset.recognisers or []],
     )
 
 
@@ -382,9 +398,27 @@ def requested_template(body: MappingUpdate) -> Template | None:
     return cleaning(found, {key: str(value) for key, value in steps.items()})
 
 
+def step_configs(steps: Sequence[DatasetStep]) -> list[dict[str, Any]]:
+    return checked_steps([step.model_dump() for step in steps])
+
+
+def recogniser_configs(recognisers: Sequence[RecogniserInfo]) -> list[dict[str, str]]:
+    return stored_recognisers([item.model_dump() for item in recognisers])
+
+
+def apply_step_choices(
+    dataset: Dataset, steps: Sequence[DatasetStep] | None, recognisers: Sequence[RecogniserInfo] | None
+) -> None:
+    if steps is not None:
+        dataset.steps = step_configs(steps) or None
+    if recognisers is not None:
+        dataset.recognisers = recogniser_configs(recognisers) or None
+
+
 def apply_mapping(
     session: Session, settings: Settings, store: ArtifactStore, dataset: Dataset, body: MappingUpdate
 ) -> None:
+    apply_step_choices(dataset, body.steps, body.recognisers)
     template = requested_template(body)
     if body.sql is not None:
         sources = sources_in(session, body.sql, dataset.sources)
@@ -423,7 +457,9 @@ def first_example(rows: Sequence[ExampleRow]) -> list[ChatMessage]:
     return chat_example(*found)
 
 
-def quick_checks(found: QueryShape, session: Session, dismissed: dict[str, str]) -> list[CheckInfo]:
+def quick_checks(
+    found: QueryShape, session: Session, dismissed: dict[str, str], recognisers: Sequence[RecogniserInfo] = ()
+) -> list[CheckInfo]:
     quality = found.quality
     kept = quality.rows - quality.empty - quality.duplicates if quality is not None else 0
     counts = dict(found.labels)
@@ -436,6 +472,8 @@ def quick_checks(found: QueryShape, session: Session, dismissed: dict[str, str])
         only=QUICK_CHECKS,
         text_budget=QUICK_TEXT_CHARS,
         label_counts=counts,
+        scan=scanner(checked_recognisers([item.model_dump() for item in recognisers]), names=False),
+        names_later=installed_model() is not None,
     )
     return [
         CheckInfo.model_validate(item | {"dismissed": dismissed.get(str(item["check"])) == item["signature"]})
@@ -449,6 +487,7 @@ def shape_of_query(
     sql: str,
     aliases: dict[str, str] | None = None,
     dismissed: dict[str, str] | None = None,
+    recognisers: Sequence[RecogniserInfo] = (),
 ) -> QueryShapeInfo:
     found = query_shape(tables, sql, SHAPE_LIMITS, aliases)
     quality = found.quality
@@ -462,7 +501,7 @@ def shape_of_query(
         missing=[],
         quality=QualityInfo.model_validate(quality, from_attributes=True),
         largest_share=quality.largest_label / usable if usable else None,
-        checks=quick_checks(found, session, dismissed or {}),
+        checks=quick_checks(found, session, dismissed or {}, recognisers),
         example=chat_example(*found.example),
         checked=len(found.checked),
     )
@@ -695,7 +734,7 @@ def any_query_shape(
 ) -> QueryShapeInfo:
     sources = sources_in(session, body.sql)
     with previewing(body.run):
-        return shape_of_query(session, tables_of(settings, store, sources), body.sql)
+        return shape_of_query(session, tables_of(settings, store, sources), body.sql, recognisers=body.recognisers)
 
 
 @router.delete(
@@ -757,7 +796,10 @@ def create_dataset(body: DatasetCreate, session: SessionDep, settings: SettingsD
         skip_empty=body.skip_empty,
         cleanup=body.cleanup,
         sql=body.sql,
+        steps=body.steps,
+        recognisers=body.recognisers,
     )
+    apply_step_choices(dataset, body.steps, body.recognisers)
     if mapping.sql is not None or requested_template(mapping) is not None:
         apply_mapping(session, settings, store, dataset, mapping)
     version_if_mapped(session, settings, dataset, sample_of(body.sample))
@@ -876,7 +918,87 @@ def dataset_query_shape(
             body.sql,
             aliases_for(dataset.sources),
             dataset.dismissed or {},
+            body.recognisers,
         )
+
+
+def viewpoint(
+    session: Session, rows: Sequence[ExampleRow], preset: str | None, model: str | None, dataset: Dataset | None
+) -> Viewpoint:
+    if model:
+        return model_view(get_model(session, model))
+    if preset:
+        return preset_view(preset, rows)
+    if dataset is not None and dataset.models:
+        return model_view(min(dataset.models, key=lambda item: item.name.casefold()))
+    return preset_view(suggested_preset(rows), rows)
+
+
+def transcripts_info(
+    session: Session,
+    settings: Settings,
+    raw: Sequence[ExampleRow],
+    body: TranscriptsRequest,
+    dataset: Dataset | None,
+) -> TranscriptsInfo:
+    steps = step_configs(body.steps)
+    context = Context(
+        faker=Faker(settings.secret(FAKE_KEY)),
+        recognisers=checked_recognisers([item.model_dump() for item in body.recognisers]),
+    )
+    applied = apply_steps(raw, steps, context)
+    view = viewpoint(session, applied.rows, body.preset, body.model, dataset)
+    return TranscriptsInfo(
+        rows=len(raw),
+        preset=view.preset,
+        model=view.model,
+        system=view.instructions,
+        steps=[AppliedStepInfo.model_validate(item.as_dict()) for item in applied.effects],
+        transcripts=[
+            TranscriptInfo.model_validate({"messages": item.messages, "changed_by": list(item.changed_by)})
+            for item in transcripts(applied.rows, view, applied.changed_by)
+        ],
+    )
+
+
+TRANSCRIPTS_DESCRIPTION = (
+    f"Runs the query on its first {TRANSCRIPT_ROWS} rows, applies the built-in steps sent, and returns the first "
+    f"{SHOWN} examples as the chat a model trains on: the system prompt of the model (or preset) first, then the "
+    "turns and the answer. With neither, the first model on the dataset or the preset its answers suggest. "
+    f"{RUN_DESCRIPTION}"
+)
+
+
+@router.post(
+    "/query/transcripts",
+    dependencies=[Depends(builder)],
+    summary="Preview a query's examples as training chats",
+    description=TRANSCRIPTS_DESCRIPTION,
+)
+def any_query_transcripts(
+    body: TranscriptsRequest, session: SessionDep, settings: SettingsDep, store: StoreDep
+) -> TranscriptsInfo:
+    sources = sources_in(session, body.sql)
+    with previewing(body.run):
+        raw = example_rows(tables_of(settings, store, sources), body.sql, limit=TRANSCRIPT_ROWS)
+    return transcripts_info(session, settings, raw, body, None)
+
+
+@router.post(
+    "/datasets/{slug}/query/transcripts",
+    dependencies=[Depends(builder)],
+    summary="Preview a dataset query's examples as training chats",
+    description=f"As POST /api/query/transcripts, reading the dataset's sources by their old names too. "
+    f"{TRANSCRIPTS_DESCRIPTION}",
+)
+def dataset_query_transcripts(
+    slug: str, body: TranscriptsRequest, session: SessionDep, settings: SettingsDep, store: StoreDep
+) -> TranscriptsInfo:
+    dataset = get_dataset(session, slug)
+    sources = sources_in(session, body.sql, dataset.sources)
+    with previewing(body.run):
+        raw = example_rows(tables_of(settings, store, sources), body.sql, aliases_for(dataset.sources), TRANSCRIPT_ROWS)
+    return transcripts_info(session, settings, raw, body, dataset)
 
 
 @router.delete(
@@ -912,7 +1034,10 @@ def delete_dataset(slug: str, session: SessionDep, settings: SettingsDep) -> Non
 
 @router.get("/datasets/{slug}/versions", dependencies=[Depends(builder)], summary="List a dataset's versions")
 def list_dataset_versions(slug: str, session: SessionDep) -> list[DatasetVersionInfo]:
-    return [dataset_version_info(dataset_version) for dataset_version in versions_of(get_dataset(session, slug))]
+    return [
+        dataset_version_info(dataset_version, samples=True)
+        for dataset_version in versions_of(get_dataset(session, slug))
+    ]
 
 
 @router.post(
@@ -932,7 +1057,7 @@ def save_dataset_version(
     dataset_version = take_version(session, settings, get_dataset(session, slug), sample_of(request.sample))
     cleanup(session, settings)
     session.commit()
-    return dataset_version_info(dataset_version)
+    return dataset_version_info(dataset_version, samples=True)
 
 
 def get_dataset_version(session: Session, dataset_version_id: int) -> DatasetVersion:
@@ -982,6 +1107,35 @@ def dataset_version_rows(
 
 
 @router.get(
+    "/dataset-versions/{dataset_version_id}/transcripts",
+    dependencies=[Depends(builder)],
+    summary="Show a dataset version's examples as training chats",
+    description=f"The first {SHOWN} saved examples as the chat a model trains on, after the version's built-in "
+    "steps: the system prompt of the model (or preset) first, then the turns and the answer.",
+)
+def dataset_version_transcripts(
+    dataset_version_id: int,
+    session: SessionDep,
+    store: StoreDep,
+    preset: str | None = Query(None, max_length=64),
+    model: str | None = Query(None, max_length=200),
+) -> TranscriptsInfo:
+    found = get_dataset_version(session, dataset_version_id)
+    saved = saved_rows(dataset_version_location(session, store, found), 0, TRANSCRIPT_ROWS)
+    view = viewpoint(session, saved.rows, preset, model, found.dataset)
+    return TranscriptsInfo(
+        rows=len(saved.rows),
+        preset=view.preset,
+        model=view.model,
+        system=view.instructions,
+        transcripts=[
+            TranscriptInfo.model_validate({"messages": item.messages, "changed_by": []})
+            for item in transcripts(saved.rows, view)
+        ],
+    )
+
+
+@router.get(
     "/dataset-versions/{dataset_version_id}/diff/{other_id}",
     dependencies=[Depends(builder)],
     summary="Compare two dataset versions",
@@ -1009,7 +1163,9 @@ def diff_dataset_versions(
 
 def data_settings(limits: DataLimits) -> DataSettings:
     locked = provision.provided("data").sources
-    return DataSettings.model_validate(asdict(limits) | {"checks_off": list(limits.checks_off), "locked": locked})
+    return DataSettings.model_validate(
+        asdict(limits) | {"checks_off": list(limits.checks_off), "locked": locked, "names_model": installed_model()}
+    )
 
 
 @router.put(

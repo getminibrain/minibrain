@@ -48,6 +48,7 @@ import {
     sharedColumns,
     starterSql,
 } from "./sql";
+import type { DatasetStep, Recogniser } from "./steps";
 
 export type MappingBody = {
     source_id?: number;
@@ -58,6 +59,8 @@ export type MappingBody = {
     cleanup?: Cleanup;
     sql?: string;
     sample?: SampleRequest;
+    steps?: DatasetStep[];
+    recognisers?: Recogniser[];
 };
 
 type Mode = DatasetSummary["mode"];

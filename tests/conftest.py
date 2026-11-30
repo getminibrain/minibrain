@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 os.environ["MINIBRAIN_HOME"] = tempfile.mkdtemp(prefix="minibrain-tests-")
+os.environ["MINIBRAIN_PII_MODEL"] = "none"
 
 import pytest
 from fastapi import FastAPI

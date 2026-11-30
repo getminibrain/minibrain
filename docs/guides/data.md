@@ -68,7 +68,8 @@ shared: several models can train on the same one. **New folder** groups them; dr
 2. Check **Text the model reads** and **Answer it should give**. Columns named like `text`, `input` or `question`, and
    `label`, `category`, `intent` or `answer`, are picked for you; change them in the column list under **Use as**.
 3. Keep **Skip rows with no answer** on unless the empty answers mean something.
-4. Optionally turn on **Clean up** steps, then check the preview's **Quality** findings.
+4. Optionally turn on **Clean up** steps and [built-in steps](#built-in-steps), then check the preview's **Quality**
+   findings and **Transcripts**.
 5. Name the dataset and click **Create dataset**. This saves version 1.
 
 | Clean-up step | What it does |
@@ -96,6 +97,39 @@ WHERE category IS NOT NULL
 ```
 
 The preview runs as you type on sources under a million rows; on larger ones, press **Run** (Cmd/Ctrl+Enter).
+
+### Built-in steps
+
+**Steps** in the editor's title bar picks steps that run on the query's rows when a version is saved, in both **Pick
+columns** and **Write SQL**. They always run in this order, and the version records each one with what it did.
+
+| Step | What it does |
+|---|---|
+| Strip HTML | Removes tags, scripts and styles and decodes entities such as `&amp;` in every message. Answers that are JSON stay as they are |
+| Chunk long inputs | Splits an input longer than the size (2,000 characters by default) into pieces, at a paragraph, line, sentence or word where it can, each repeating the last characters of the one before (200 by default). Each piece keeps the row's answer; in a conversation only the last user message is split |
+| Scrub personal data | For each kind of [personal data](#personal-data): keep it, mask it (`[email address]`), replace it with a fake, or drop the row |
+| Remove near duplicates | Drops a row whose input is 90% alike or more (you set the share) to an earlier one, once case and punctuation are ignored. Alike is the share of five-character pieces the two inputs have in common, found with MinHash |
+
+A fake is consistent: the same value always becomes the same fake (a name, an `example.com` address, or digits in the
+same shape, with valid check digits for card numbers and IBANs), so a model learns the shape of the data and never
+emits placeholder tags. Fakes are keyed by a secret kept in the minibrain home folder, so they cannot be reversed by
+trying likely values.
+
+The **Transcripts** tab shows the effect: what each step did to the first 200 rows, and the first 10 examples after
+the steps, marked with the steps that changed them. Steps that make more rows than the row limit, or leave none, stop
+the version with the reason. Changing the steps counts as a query change: the dataset says "Query changed since vN"
+until a version is saved with them.
+
+### Preview
+
+The preview beside the query has four tabs:
+
+- **Records** and **Table**: the query's first rows as it returns them, before the built-in steps.
+- **Transcripts**: the first 10 examples as a model trains on them, after the built-in steps: the system prompt, then
+  the user and assistant turns, then the answer. **Show as** picks whose system prompt to show: a model that trains
+  on the dataset (the first one by name is shown by default) or a new model of any preset. Without models, the preset
+  the answers suggest is shown. The same tab on a saved version shows its stored rows.
+- **Quality**: the [checks](#data-quality) on the query's rows.
 
 ## Dataset versions
 
@@ -132,12 +166,51 @@ splits are scored: [Evaluation](evaluation.md).
 
 ## Data quality
 
-Every version runs checks, shown under **Data quality** on the dataset and in the editor's **Quality** tab:
+Every version runs checks after its built-in steps, shown under **Data quality** on the dataset and on the Training
+page. The editor's **Quality** tab runs them as you type on the query's rows, before the steps, except train and test
+overlap and near duplicates, which need the saved version:
 
 - Stops the version: no row with both an input and an answer, or every row with the same label.
 - Stops training: fewer than 10 rows (**Train a model** is greyed out and says why).
 - Warns, never blocks: repeated inputs (training keeps the first), the same input with different labels, unbalanced
   labels (one label over 90% of rows, or a label under 10 rows), test or held-out inputs that also appear in training,
-  empty or long inputs, and possible personal data (found by pattern; it can miss names and addresses).
+  empty or long inputs, possible [personal data](#personal-data), and near-duplicate inputs (90% alike or more to an
+  earlier one, checked on the first 10 million characters of input). **Remove near duplicates** in the built-in steps
+  drops them.
 
 A warning can be dismissed for one dataset. An admin turns checks off or changes their limits under Settings › Data.
+
+## Personal data
+
+The personal-data check counts the rows with each kind it finds and shows a few rows with the values highlighted, so
+you can judge what it found before you choose what **Scrub personal data** does with each kind.
+
+| Kind | Found by |
+|---|---|
+| Email addresses, phone numbers, card numbers (Luhn-checked), IBANs (checksum-checked) | Patterns, always |
+| Your own patterns, such as `CUSTOMER_ID` | A regular expression you add under **Steps › Your patterns** |
+| Names and places | Presidio with a spaCy language model, when they are installed |
+
+- Your patterns belong to the dataset, so every model on it shares them. Each is a name (letters, digits and
+  underscores, such as `EMPLOYEE_ID`) and a regular expression for one value, such as `CUST-\d{6}`. A pattern that
+  takes too long on a row stops the version with its name.
+- Names and places need the `pii` extra, which adds Presidio and spaCy, and a spaCy English model. Neither is in the
+  Docker image or a plain install. On a connected machine, in the environment minibrain runs from:
+
+  ```sh
+  pip install 'minibrain[pii]'
+  python -m spacy download en_core_web_lg
+  ```
+
+  With `uv tool install`, add the model's wheel to the tool:
+  `uv tool install --python 3.12 'minibrain[pii]' --with https://github.com/explosion/spacy-models/releases/download/en_core_web_lg-3.8.0/en_core_web_lg-3.8.0-py3-none-any.whl`.
+
+  minibrain uses the first of `en_core_web_lg`, `en_core_web_md` and `en_core_web_sm` it finds, or the one
+  `MINIBRAIN_PII_MODEL` names (`none` turns names off). It never downloads a model itself, so it works offline once
+  the model is installed: on an [air-gapped install](../install/air-gapped.md), add the model's wheel to the wheels
+  you carry across. Settings › Data and the steps panel say which model is in use.
+- A version looks for names and places in its first 200,000 characters of input and says how many rows that covered;
+  the patterns read every row. Scrubbing names or places reads every row through the model, which takes minutes on
+  large datasets. The editor's **Quality** tab uses the patterns only.
+- Detection reduces risk and is not a guarantee: it can miss personal data or flag text that is not. Who can open the
+  dataset and its models stays the real control.

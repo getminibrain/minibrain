@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session, object_session
 from minibrain.api.general_info import general_info
 from minibrain.api.job_facts import job_facts
 from minibrain.api.schemas import (
+    AppliedStepInfo,
     AttemptInfo,
     BaseTargetInfo,
     ChangeInfo,
@@ -36,6 +37,7 @@ from minibrain.api.schemas import (
     ModelDetail,
     ModelSafety,
     PromotionInfo,
+    RecogniserInfo,
     RequestBodiesInfo,
     SampleInfo,
     SampleRequest,
@@ -191,7 +193,7 @@ def mapping_info(dataset: Dataset | None) -> MappingInfo:
     )
 
 
-def dataset_version_info(dataset_version: DatasetVersion) -> DatasetVersionInfo:
+def dataset_version_info(dataset_version: DatasetVersion, samples: bool = False) -> DatasetVersionInfo:
     users = [
         *dataset_version.model_versions,
         *(version for copy in dataset_version.copies for version in copy.model_versions),
@@ -210,12 +212,14 @@ def dataset_version_info(dataset_version: DatasetVersion) -> DatasetVersionInfo:
         versions=sorted({f"{version.model.slug}@{version.number}" for version in users}),
         created_at=dataset_version.created_at,
         taken_at=dataset_version.taken_at,
-        checks=check_infos(dataset_version),
+        checks=check_infos(dataset_version, samples),
         feedback_rows=dataset_version.feedback_rows,
         sample=SampleInfo.model_validate(dataset_version.sample) if dataset_version.sample else None,
         too_few_rows=too_few_rows(dataset_version),
         sql=dataset_version.sql,
         sources=len(dataset_version.fingerprints or {}),
+        steps=[AppliedStepInfo.model_validate(item) for item in dataset_version.steps or []],
+        recognisers=[RecogniserInfo.model_validate(item) for item in dataset_version.recognisers or []],
     )
 
 
@@ -223,10 +227,11 @@ def sample_of(request: SampleRequest | None) -> Sample | None:
     return Sample(rows=request.rows, seed=request.seed) if request is not None else None
 
 
-def check_infos(dataset_version: DatasetVersion) -> list[CheckInfo]:
+def check_infos(dataset_version: DatasetVersion, samples: bool = False) -> list[CheckInfo]:
     dismissed = (dataset_version.dataset.dismissed if dataset_version.dataset is not None else None) or {}
+    hidden = {} if samples else {"highlights": []}
     return [
-        CheckInfo.model_validate(item | {"dismissed": dismissed.get(str(item["check"])) == item["signature"]})
+        CheckInfo.model_validate(item | {"dismissed": dismissed.get(str(item["check"])) == item["signature"]} | hidden)
         for item in dataset_version.checks or []
     ]
 

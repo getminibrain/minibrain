@@ -32,13 +32,20 @@ import {
     PREVIEW_COLUMNS,
     SavedLabelBalance,
     SplitFacts,
-    TrainingExample,
+    modelsOf,
     rowSummary,
 } from "./DatasetDetail";
 import { PathLinks } from "./DatasetFolders";
 import { VersionPicker, takenAt, useCompareParam } from "./DatasetVersions";
 import { RowsPreview } from "./RowsPreview";
 import { sampleText } from "./SampleOffer";
+import {
+    DEFAULT_VIEW,
+    StepEffectList,
+    TranscriptsView,
+    type Viewpoint,
+    useVersionTranscripts,
+} from "./Transcripts";
 import { type FolderIndex, datasetHref } from "./catalogue";
 import {
     AboutPart,
@@ -216,7 +223,51 @@ function VersionUsedBy({ datasetVersion }: { datasetVersion: DatasetVersionInfo 
     );
 }
 
-function VersionPreview({ datasetVersion }: { datasetVersion: DatasetVersionInfo }) {
+function VersionTranscripts({
+    datasetVersion,
+    models,
+}: {
+    datasetVersion: DatasetVersionInfo;
+    models: { slug: string; name: string }[];
+}) {
+    const [view, setView] = useState<Viewpoint>(DEFAULT_VIEW);
+    const found = useVersionTranscripts(datasetVersion.id, view, true);
+    return (
+        <TranscriptsView
+            data={found.data}
+            loading={found.isFetching}
+            error={found.error}
+            models={models}
+            onView={setView}
+        />
+    );
+}
+
+function AppliedSteps({ datasetVersion }: { datasetVersion: DatasetVersionInfo }) {
+    const steps = datasetVersion.steps ?? [];
+    return (
+        <AboutPart
+            title="Steps"
+            tip="The built-in steps the rows went through when this version was saved."
+        >
+            {steps.length === 0 ? (
+                <p className="text-muted-foreground">
+                    None. The rows are as the query returned them.
+                </p>
+            ) : (
+                <StepEffectList steps={steps} />
+            )}
+        </AboutPart>
+    );
+}
+
+function VersionPreview({
+    datasetVersion,
+    models,
+}: {
+    datasetVersion: DatasetVersionInfo;
+    models: { slug: string; name: string }[];
+}) {
     const [limit, setLimit] = useState(20);
     const rows = useDatasetVersionRows(datasetVersion.id, limit);
     const records = rows.data?.rows ?? [];
@@ -247,7 +298,7 @@ function VersionPreview({ datasetVersion }: { datasetVersion: DatasetVersionInfo
                     empty={empty}
                 />
             }
-            example={<TrainingExample data={rows.data} />}
+            example={<VersionTranscripts datasetVersion={datasetVersion} models={models} />}
         />
     );
 }
@@ -320,6 +371,7 @@ function SavedVersion({
                 <ChecksList datasetVersion={datasetVersion} dataset={dataset.slug} readOnly />
             </AboutPart>
             <SavedQuery sql={datasetVersion.sql} />
+            <AppliedSteps datasetVersion={datasetVersion} />
             <AboutPart title="Label balance" tip={LABEL_BALANCE_TIP}>
                 <SavedLabelBalance saved stats={stats} />
             </AboutPart>
@@ -330,7 +382,7 @@ function SavedVersion({
         <SplitDetail
             header={header}
             about={about}
-            preview={<VersionPreview datasetVersion={datasetVersion} />}
+            preview={<VersionPreview datasetVersion={datasetVersion} models={modelsOf(dataset)} />}
         />
     );
 }

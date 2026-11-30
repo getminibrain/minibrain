@@ -25,6 +25,7 @@ import { StatusText, type Tone } from "~/components/models/StatusText";
 import { allows } from "~/lib/access";
 import { count } from "~/lib/format";
 import { keyedByText, useDismiss } from "./Checks";
+import { PersonalDataReport, hasPersonalReport } from "./PersonalData";
 import {
     type Cleanup,
     type Step,
@@ -395,7 +396,11 @@ function FindingRow({
                 {check.handled ? `${check.detail} Nothing to fix.` : check.detail}
             </p>
             <Threshold check={check} limits={context.limits} />
-            <Examples check={check} />
+            {hasPersonalReport(check) ? (
+                <PersonalDataReport check={check} />
+            ) : (
+                <Examples check={check} />
+            )}
             {fixes.length > 0 && (
                 <div className="flex flex-wrap items-center gap-2">
                     {fixes.map((fix) => (
@@ -573,7 +578,8 @@ export function QualityTab({
             )}
             <Settled checks={checks} dismiss={dismiss} />
             <p className="text-sm text-muted-foreground">
-                Train and test overlap is checked when the version is saved.
+                Train and test overlap and near duplicates are checked when the version is saved,
+                after its built-in steps.
             </p>
             <ErrorLine error={dismissing.dismiss.error ?? dismissing.restore.error} />
         </div>
