@@ -4,6 +4,7 @@ from typing import Any
 
 from sqlalchemy.orm import Session, object_session
 
+from minibrain.api.general_info import general_info
 from minibrain.api.job_facts import job_facts
 from minibrain.api.schemas import (
     AttemptInfo,
@@ -19,6 +20,7 @@ from minibrain.api.schemas import (
     DeviceTime,
     EvalCost,
     FieldScoreInfo,
+    GeneralAbilityInfo,
     GraderConfig,
     JobDetail,
     JobInfo,
@@ -54,6 +56,7 @@ from minibrain.data.shared import table_of
 from minibrain.data.sources import SourceError, describe
 from minibrain.data.templates import cleanup_of, plain_columns, skips_empty
 from minibrain.jobs.removal import kept_by
+from minibrain.jobs.side import is_side
 from minibrain.ml.methods import label_of
 from minibrain.models.deployments import is_deployed
 from minibrain.models.safety import model_safety
@@ -323,8 +326,11 @@ def split_score(metrics: dict | None, key: str) -> SplitScore | None:
     )
 
 
+SIDE_JOBS = (JobKind.EXPORT, JobKind.GENERAL)
+
+
 def latest_job(model: Model, version: Version) -> Job | None:
-    jobs = [job for job in model.jobs if job.version_id == version.id and job.kind != JobKind.EXPORT]
+    jobs = [job for job in model.jobs if job.version_id == version.id and job.kind not in SIDE_JOBS]
     return max(jobs, key=lambda job: job.id, default=None)
 
 
@@ -387,7 +393,13 @@ def version_info(model: Model, version: Version, prices: DevicePrices | None = N
         note=version.note,
         method=version.method if version.trained else None,
         method_label=label_of(version.method) if version.trained else None,
+        general=general_of(model, version),
     )
+
+
+def general_of(model: Model, version: Version) -> GeneralAbilityInfo | None:
+    session = object_session(model)
+    return general_info(session, model, version) if session is not None else None
 
 
 def target_info(target: Target | None) -> BaseTargetInfo | None:
@@ -544,7 +556,7 @@ def detail(settings: Settings, model: Model) -> ModelDetail:
         main_metric=model_metric(model),
         current_score=current_score(model),
         versions=len(model.versions),
-        active_jobs=sum(job.status in ACTIVE_JOB_STATUSES for job in model.jobs),
+        active_jobs=sum(job.status in ACTIVE_JOB_STATUSES and not is_side(job) for job in model.jobs),
         avatar=avatar_of(model),
         source=source_info(settings, model),
         mapping=mapping_info(model.dataset),

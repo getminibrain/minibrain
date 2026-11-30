@@ -25,6 +25,7 @@ import { metricName } from "~/lib/metrics";
 import { modelCompareHref, versionNumberOf, versionPlaygroundHref } from "~/lib/modelLinks";
 import { methodLabel } from "~/lib/trainingMethods";
 import { datasetVersionDiffHref } from "../../data/versionData";
+import { generalRows } from "./generalAbility";
 import { baseNameOf, isDeployed, modelCrumbs } from "./header";
 import { DeployVersionDialog, canGoLive, liveBlock, liveOf, versionLabel } from "./makeLive";
 import { SCHEDULERS } from "./train/recipe";
@@ -374,6 +375,11 @@ export function CompareView({ row }: { row: ModelRow }) {
                         id: "scores",
                         title: `Scores on ${count(b.held_out?.examples ?? a.held_out?.examples ?? 0)} held-out rows`,
                         rows: scoreRows(a, b),
+                    },
+                    {
+                        id: "general",
+                        title: "General ability, against each one's base",
+                        rows: generalRows(a, b),
                     },
                     { id: "data", title: "Data", rows: dataRows(a, b) },
                     {

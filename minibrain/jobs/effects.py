@@ -28,7 +28,9 @@ from minibrain.registry.models import (
 from minibrain.settings import Settings
 from minibrain.sql.scoring import eval_job_of, queue_sql
 from minibrain.tasks.exports import exported, retried
+from minibrain.tasks.general_jobs import apply_general, queue_general
 from minibrain.tasks.judge import REASON_CHARACTERS, judge_of, pending_items
+from minibrain.tasks.live_scoring import LIVE, NAMING, apply_live_judge, apply_names, live_judge_failed, naming_failed
 from minibrain.tasks.rescore import RESCORE
 from minibrain.tasks.service import graded, graders_of, judge_keys, judge_scores, split_examples
 
@@ -45,9 +47,11 @@ class DomainEffects:
         elif job.kind == JobKind.EVAL:
             self.evaluated(session, job)
         elif job.kind == JobKind.JUDGE:
-            self.judged(session, job)
+            self.judge_done(session, job)
         elif job.kind == JobKind.SQL:
             self.sql_ran(session, job)
+        elif job.kind == JobKind.GENERAL:
+            apply_general(session, job)
         elif job.kind in TRANSFERS:
             self.transferred(session, job)
         elif job.kind == JobKind.CATALOG_SYNC:
@@ -69,6 +73,10 @@ class DomainEffects:
             version.status = VersionStatus.FAILED
         if version is not None and job.kind in (JobKind.JUDGE, JobKind.SQL):
             version.status = VersionStatus.READY
+        if job.kind == JobKind.JUDGE and job.params.get(LIVE):
+            live_judge_failed(session, job)
+        if job.kind == JobKind.JUDGE and job.params.get(NAMING):
+            naming_failed(job)
         model = session.get(BaseModel, job.base_model_id) if job.base_model_id else None
         if model is not None and job.kind in TRANSFERS:
             model.status = BaseModelStatus.CANCELLED if job.status == JobStatus.CANCELLED else BaseModelStatus.FAILED
@@ -198,6 +206,7 @@ class DomainEffects:
         ]
         if judge is None or not items:
             version.status = VersionStatus.READY
+            queue_general(session, self.settings, version)
             return
         unique = list({item.key: item for item in items}.values())
         params = judge_params(session, self.settings, version, judge, unique) | {"eval_job": job.id}
@@ -216,6 +225,13 @@ class DomainEffects:
         answers = (source.result or {}).get("answers") or {}
         version.metrics = dict(version.metrics or {}) | graded(session, store_for(self.settings), version, answers)
         self.judge_or_ready(session, version, answers, source, RESCORE in job.params)
+    def judge_done(self, session: Session, job: Job) -> None:
+        if job.params.get(LIVE):
+            apply_live_judge(session, job)
+        elif job.params.get(NAMING):
+            apply_names(session, job)
+        else:
+            self.judged(session, job)
 
     def judged(self, session: Session, job: Job) -> None:
         if references.RUN in job.params:
@@ -230,6 +246,7 @@ class DomainEffects:
         answers = (source.result or {}).get("answers") or {}
         version.metrics = dict(version.metrics or {}) | graded(session, store_for(self.settings), version, answers)
         version.status = VersionStatus.READY
+        queue_general(session, self.settings, version)
 
     def scores_kept(self, session: Session, job: Job) -> None:
         scores = dict((job.result or {}).get("scores") or {})

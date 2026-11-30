@@ -71,6 +71,7 @@ from minibrain.sql.results import Outcome
 from minibrain.tasks.answers import Side, compared
 from minibrain.tasks.contracts import answer_of
 from minibrain.tasks.examples import Example, turns_of
+from minibrain.tasks.general_jobs import queue_general
 from minibrain.tasks.graders import GraderError
 from minibrain.tasks.rebase import other_base
 from minibrain.tasks.rebasing import adopt_rebuilt
@@ -399,6 +400,26 @@ def retry_version(name: str, number: int, session: SessionDep, settings: Setting
         audit_version(session, model, number=number, action="version.rescore", job=again.id)
     session.commit()
     return job_info(again)
+
+
+@router.post(
+    "/models/{name}/versions/{number}/general",
+    dependencies=[Depends(builder)],
+    summary="Score a version's general ability",
+    description="Runs the fixed general set on the version, and on its base when that has no score yet, each as its "
+    "own job. A version already scored on this release's set is left as it is.",
+)
+def score_general(name: str, number: int, session: SessionDep, settings: SettingsDep) -> VersionInfo:
+    model = get_model(session, name)
+    version = get_version(model, number)
+    if version.status != VersionStatus.READY:
+        raise ConflictError(f"{name}@{number} is {version.status}; score its general ability once it is ready")
+    if base_readiness(session, version.base_model) != "ready":
+        raise ConflictError(f"{version.base_model} is not ready on this install")
+    job = queue_general(session, settings, version)
+    audit_version(session, model, number=number, action="version.general", job=job.id if job is not None else None)
+    session.commit()
+    return version_info(model, version, load_prices(session))
 
 
 def one_line(text: str) -> str:

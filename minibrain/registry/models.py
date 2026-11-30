@@ -70,6 +70,7 @@ class JobKind(StrEnum):
     EXPORT = "export"
     REFERENCE = "reference"
     SQL = "sql"
+    GENERAL = "general"
 
 
 class ExportFormat(StrEnum):
@@ -249,6 +250,8 @@ class Model(Base):
     safety: Mapped[dict[str, Any] | None] = mapped_column(JSON, default=None)
     avatar: Mapped[dict[str, Any] | None] = mapped_column(JSON, default=None)
     database: Mapped[dict[str, Any] | None] = mapped_column(JSON, default=None)
+    live_scoring: Mapped[dict[str, Any] | None] = mapped_column(JSON, default=None)
+    live_cursor: Mapped[int] = mapped_column(default=0, server_default="0")
 
     dataset: Mapped["Dataset | None"] = relationship(back_populates="models")
     versions: Mapped[list["Version"]] = relationship(back_populates="model", cascade="all, delete-orphan")
@@ -325,6 +328,7 @@ class Version(Base):
     note: Mapped[str | None] = mapped_column(default=None)
     score: Mapped[float | None] = mapped_column(default=None)
     method: Mapped[str | None] = mapped_column(default=None)
+    general: Mapped[dict[str, Any] | None] = mapped_column(JSON, default=None)
 
     @property
     def trained(self) -> bool:
@@ -593,6 +597,45 @@ class JudgeScore(Base):
     judge_version: Mapped[str] = mapped_column(default="")
     created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=now)
     reason: Mapped[str | None] = mapped_column(default=None)
+
+
+class FailureMode(Base):
+    __tablename__ = "failure_modes"
+    __table_args__ = (Index("ix_failure_modes_model", "model_id"), {"sqlite_autoincrement": True})
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    model_id: Mapped[int] = mapped_column(ForeignKey("models.id", ondelete="CASCADE"))
+    name: Mapped[str]
+    named_by: Mapped[str] = mapped_column(default="words")
+    terms: Mapped[list[str]] = mapped_column(JSON, default=list)
+    size: Mapped[int] = mapped_column(default=0)
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=now)
+    updated_at: Mapped[datetime] = mapped_column(UtcDateTime, default=now)
+
+
+class LiveScore(Base):
+    __tablename__ = "live_scores"
+    __table_args__ = (
+        Index("ix_live_scores_model", "model_id", "at"),
+        Index("ix_live_scores_state", "model_id", "state"),
+        Index("ix_live_scores_mode", "failure_mode_id"),
+    )
+
+    request_log_id: Mapped[int] = mapped_column(ForeignKey("request_logs.id", ondelete="CASCADE"), primary_key=True)
+    model_id: Mapped[int] = mapped_column(ForeignKey("models.id", ondelete="CASCADE"))
+    version: Mapped[int | None] = mapped_column(default=None)
+    at: Mapped[datetime] = mapped_column(UtcDateTime)
+    state: Mapped[str] = mapped_column(default="pending")
+    metric: Mapped[str | None] = mapped_column(default=None)
+    score: Mapped[float | None] = mapped_column(default=None)
+    scores: Mapped[dict[str, float]] = mapped_column(JSON, default=dict)
+    reason: Mapped[str | None] = mapped_column(default=None)
+    job_id: Mapped[int | None] = mapped_column(ForeignKey("jobs.id", ondelete="SET NULL"), default=None)
+    failure_mode_id: Mapped[int | None] = mapped_column(
+        ForeignKey("failure_modes.id", ondelete="SET NULL"), default=None
+    )
+    sampled_at: Mapped[datetime] = mapped_column(UtcDateTime, default=now)
+    scored_at: Mapped[datetime | None] = mapped_column(UtcDateTime, default=None)
 
 
 class CatalogModel(Base):

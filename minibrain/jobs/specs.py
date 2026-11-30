@@ -11,6 +11,7 @@ from minibrain.recipes import DEFAULT_RECIPE
 from minibrain.registry.files import MissingArtifactError, ref
 from minibrain.registry.models import Version
 from minibrain.settings import Settings
+from minibrain.tasks.general_ability import suite_digest
 from minibrain.tasks.graders import EXECUTION, Judge
 from minibrain.tasks.judge import Item
 from minibrain.tasks.service import prompting_of
@@ -91,4 +92,16 @@ def judge_params(
         "judge_version": judge.model_version,
         "instructions": judge.instructions,
         "items": [item.as_dict() for item in items],
+    }
+
+
+def general_params(session: Session, settings: Settings, version: Version) -> dict[str, Any]:
+    return {
+        "slug": version.model.slug,
+        "number": version.number,
+        "base_model": version.base_model,
+        "base_spec": base_spec(session, settings, version),
+        "version_kind": version.kind,
+        "adapter": ref(session, version.adapter_artifact_id),
+        "suite": suite_digest(),
     }

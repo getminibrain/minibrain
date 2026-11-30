@@ -8,10 +8,17 @@ from minibrain.tasks.graders import Grader, Judge
 
 GRADES = ("1", "2", "3", "4", "5")
 REASON_CHARACTERS = 240
+NAME_CHARACTERS = 80
+EXAMPLE_CHARACTERS = 600
 SCALE = re.compile(r"^\s*(?:/\s*5|out of 5)?[\s.:,;)\-\u2013\u2014]*", re.IGNORECASE)
 SYSTEM_PROMPT = (
     "You grade one answer against a rubric. Reply with a digit from 1 to 5 first: 1 when the answer fails the "
     "rubric, 5 when it meets it fully. Then, on the same line, give the reason in one short sentence."
+)
+
+NAMING_PROMPT = (
+    "You read answers a model gave that scored low, with the reason each scored low. Name the failure they share "
+    'in at most six plain words, such as "Refund amounts left out". Reply with the name only.'
 )
 
 
@@ -32,11 +39,26 @@ class Item:
 
 def messages_for(rubric: str, item: Item, instructions: str = "") -> list[Message]:
     told = f"System prompt the answer had to follow:\n{instructions}\n\n" if instructions else ""
+    reference = f"Reference answer:\n{item.expected}\n\n" if item.expected else ""
     text = (
-        f"Rubric:\n{rubric}\n\n{told}Conversation:\n{item.conversation}\n\n"
-        f"Reference answer:\n{item.expected}\n\nAnswer to grade:\n{item.answer}"
+        f"Rubric:\n{rubric}\n\n{told}Conversation:\n{item.conversation}\n\n{reference}Answer to grade:\n{item.answer}"
     )
     return [{"role": SYSTEM, "content": SYSTEM_PROMPT}, {"role": USER, "content": text}]
+
+
+def naming_messages(examples: Sequence[dict[str, str]]) -> list[Message]:
+    shown = "\n\n".join(
+        f"Example {index}\nInput: {item.get('input', '')[:EXAMPLE_CHARACTERS]}\n"
+        f"Answer: {item.get('output', '')[:EXAMPLE_CHARACTERS]}\nWhy it scored low: {item.get('reason') or 'unknown'}"
+        for index, item in enumerate(examples, start=1)
+    )
+    return [{"role": SYSTEM, "content": NAMING_PROMPT}, {"role": USER, "content": shown}]
+
+
+def name_of(output: str) -> str | None:
+    line = next((line for line in output.strip().splitlines() if line.strip()), "")
+    cleaned = " ".join(line.strip().strip("\"'*#.:- ").split())
+    return cleaned[:NAME_CHARACTERS] or None
 
 
 def grade_value(output: str) -> float | None:

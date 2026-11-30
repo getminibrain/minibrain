@@ -27,6 +27,7 @@ from minibrain.api.schemas import (
 )
 from minibrain.api.views import avatar_of, cost_info, refusal_of, serve_only_info, teardown_info
 from minibrain.artifacts import ArtifactStore
+from minibrain.jobs.side import is_side
 from minibrain.models.deployments import is_deployed, moving_to, serving_base, serving_pool
 from minibrain.models.hardware import LOCAL_POOL, needed_bytes
 from minibrain.models.health import content_hash
@@ -532,7 +533,7 @@ def jobs_by(session: Session) -> tuple[dict[int, list[Job]], dict[str, Job]]:
     by_model: dict[int, list[Job]] = {}
     by_base: dict[str, Job] = {}
     for job in session.scalars(select(Job).order_by(Job.id.desc())):
-        if job.model_id is not None:
+        if job.model_id is not None and not is_side(job):
             by_model.setdefault(job.model_id, []).append(job)
         if job.base_model_id is not None and job.base_model_id not in by_base:
             by_base[job.base_model_id] = job

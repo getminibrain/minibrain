@@ -324,6 +324,49 @@ export function PromotionEditor({
                     At least as good as the deployed version on its main metric
                 </label>
             </div>
+            <GeneralDropRow
+                id={id}
+                value={value.general_drop ?? null}
+                onChange={(general_drop) => onChange({ ...value, general_drop })}
+            />
+        </div>
+    );
+}
+
+const GENERAL_DROP = 0.02;
+
+function GeneralDropRow({
+    id,
+    value,
+    onChange,
+}: {
+    id: string;
+    value: number | null;
+    onChange: (value: number | null) => void;
+}) {
+    return (
+        <div className="flex flex-wrap items-center gap-2">
+            <label htmlFor={`${id}-general`} className="flex items-center gap-2">
+                <Switch
+                    id={`${id}-general`}
+                    checked={value !== null}
+                    onCheckedChange={(checked) => onChange(checked ? GENERAL_DROP : null)}
+                />
+                General ability at most
+            </label>
+            <NumberField
+                aria-label="Points general ability may drop"
+                value={value === null ? GENERAL_DROP * 100 : value * 100}
+                min={0}
+                max={100}
+                step={1}
+                disabled={value === null}
+                onValueChange={(next) => onChange((next ?? 0) / 100)}
+                className="w-28"
+            />
+            <span className={value === null ? "text-muted-foreground" : undefined}>
+                points below v0
+            </span>
         </div>
     );
 }

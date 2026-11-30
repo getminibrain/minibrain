@@ -33,6 +33,7 @@ from minibrain.api import (
     join_requests,
     join_tokens,
     keys,
+    live_scoring,
     me,
     model_activity,
     model_page,
@@ -94,7 +95,7 @@ from minibrain.jobs.effects import DomainEffects
 from minibrain.jobs.queue import JobStateError, LeaseError, SqlJobQueue
 from minibrain.jobs.removal import DeleteRefused
 from minibrain.leader import Leader, leader_for
-from minibrain.maintenance import purge_forever, seal_forever
+from minibrain.maintenance import purge_forever, score_live_forever, seal_forever
 from minibrain.mcp.http import mcp_route
 from minibrain.models import hub
 from minibrain.models.catalog import seed
@@ -234,6 +235,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             (schedule_forever, (app.state.sessions, stop, leader)),
             (purge_forever, (app.state.sessions, app.state.settings, stop, leader)),
             (seal_forever, (app.state.sessions, stop, leader)),
+            (score_live_forever, (app.state.sessions, app.state.settings, stop, leader)),
             (rekey_forever, (app.state.sessions, app.state.store, keys_for(app.state.settings), stop, leader)),
             (app.state.siem.forever, (stop, leader)),
             (app.state.teardowns.forever, (stop, leader)),
@@ -353,6 +355,7 @@ def create_app(
         model_page,
         model_traffic,
         model_activity,
+        live_scoring,
         data,
         dataset_folders,
         connections,

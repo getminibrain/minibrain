@@ -33,6 +33,7 @@ JOB_NOUNS: dict[str, str] = {
     JobKind.TRAIN: "training",
     JobKind.EVAL: "scoring",
     JobKind.JUDGE: "judging",
+    JobKind.GENERAL: "general ability",
     JobKind.EXPORT: "export",
 }
 Placed = Grant | str | None

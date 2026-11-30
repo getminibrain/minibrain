@@ -11,6 +11,7 @@ const KIND_NAMES: Record<string, string> = {
     train: "Train",
     eval: "Score",
     judge: "Judge",
+    general: "General ability",
     download: "Download",
     import: "Import",
     verify: "Verify",
@@ -25,6 +26,7 @@ const KIND_NOUNS: Record<string, string> = {
     train: "Training",
     eval: "Scoring",
     judge: "Judging",
+    general: "General ability",
     download: "Download",
     import: "Import",
     verify: "Verify",
@@ -39,6 +41,7 @@ const KIND_GROUPS: Record<string, string> = {
     train: "Training",
     eval: "Scoring",
     judge: "Judging",
+    general: "General ability",
     download: "Downloads",
     import: "Imports",
     verify: "Verify",
@@ -53,6 +56,7 @@ const KIND_VERBS: Record<string, string> = {
     train: "Trains",
     eval: "Scores",
     judge: "Judges",
+    general: "Scores general ability",
     download: "Downloads",
     import: "Imports",
     verify: "Verifies",
@@ -65,7 +69,7 @@ const KIND_VERBS: Record<string, string> = {
 
 export const JOB_KINDS = Object.keys(KIND_NAMES);
 
-export const MODEL_JOB_KINDS = ["train", "eval", "judge", "sql"];
+export const MODEL_JOB_KINDS = ["train", "eval", "judge", "sql", "general"];
 
 export const TRAIN_KIND = "train";
 

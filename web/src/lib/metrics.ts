@@ -12,6 +12,7 @@ const NAMES: Record<string, string> = {
     judge: "Judge score",
     execution_match: "Execution match",
     sql_match: "SQL match",
+    in_label_set: "In the label set",
 };
 
 export function metricName(metric: string | null | undefined): string {

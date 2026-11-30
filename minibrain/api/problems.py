@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from minibrain.api.access import viewer
 from minibrain.api.compute import served_models
 from minibrain.api.deps import LocalNodeDep, MetricsDep, SessionDep, SettingsDep, StoreDep, local_node
+from minibrain.api.live_scoring import RECENT_DAYS, live_report
 from minibrain.api.schemas import StoreInfo
 from minibrain.api.system import main_stores
 from minibrain.auth.identity import current_role
@@ -36,6 +37,7 @@ from minibrain.registry.models import (
 )
 from minibrain.registry.models import BaseModel as BaseRow
 from minibrain.siem import target_of, waiting
+from minibrain.tasks.live_scoring import keeps_content, scoring_models
 
 router = APIRouter(prefix="/api")
 
@@ -50,6 +52,7 @@ Kind = Literal[
     "version_mismatch",
     "training_failed",
     "machine_offline",
+    "live_score_gap",
 ]
 View = Literal["infrastructure", "model"]
 Area = Literal["serving", "machines", "memory", "storage", "training", "audit"]
@@ -65,6 +68,7 @@ KIND_ORDER: dict[Kind, int] = {
     "version_mismatch": 5,
     "training_failed": 6,
     "machine_offline": 7,
+    "live_score_gap": 8,
 }
 VIEWS: dict[View, frozenset[Scope]] = {
     "infrastructure": frozenset({"machine", "pool", "engine", "storage", "model"}),
@@ -354,6 +358,31 @@ def failed_training(session: Session, moment: datetime) -> list[Problem]:
     return problems
 
 
+def live_gaps(session: Session, moment: datetime) -> list[Problem]:
+    problems = []
+    for model in scoring_models(session):
+        if not keeps_content(session, model):
+            continue
+        report = live_report(session, model, RECENT_DAYS, moment)
+        if not report.gap_warning or report.gap is None or report.held_out is None:
+            continue
+        points = round(report.gap * 100)
+        problems.append(
+            Problem(
+                id=f"live_score_gap:{model.slug}",
+                kind="live_score_gap",
+                severity="warning",
+                scope="model",
+                subject=model.name,
+                text=f"{model.name} scores {points} points lower live than v{report.held_out.version} held out",
+                href=f"{model_href(model.slug)}/monitoring",
+                since=None,
+                models=[model.slug],
+            )
+        )
+    return problems
+
+
 def broken_chain(session: Session) -> list[Problem]:
     query = select(AuditChainBreak).where(AuditChainBreak.acknowledged_at.is_(None))
     return [
@@ -425,6 +454,7 @@ def collect(
         + low_machine_disks(found, metrics)
         + mismatched(found, local.versions)
         + failed_training(session, moment)
+        + live_gaps(session, moment)
         + offline(found, admin, moment)
         + (audit_problems(session, moment) if admin else [])
     )

@@ -85,8 +85,8 @@ PLAYGROUND = Section(
 )
 MONITORING = Section(
     "Monitoring",
-    "Request logs, traffic and latency, across models or for one.",
-    ("/api/requests", f"{MODEL}/traffic"),
+    "Request logs, traffic and latency, across models or for one, and live scores with their failure modes.",
+    ("/api/requests", f"{MODEL}/traffic", f"{MODEL}/live-scoring", f"{MODEL}/live-scores", f"{MODEL}/failure-modes"),
 )
 KEYS = Section("Keys", "API keys for the OpenAI-compatible API and the models they cover.", ("/api/keys",))
 INFRASTRUCTURE = Section(

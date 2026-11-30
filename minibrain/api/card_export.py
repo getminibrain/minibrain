@@ -401,6 +401,24 @@ def confusion_lines(card: ModelCard) -> list[str]:
     return table(["Expected", "Answered", "Rows"], ([c.expected, c.predicted or "Not a label", c.count] for c in found))
 
 
+def points(value: float) -> str:
+    return f"{value * 100:.1f}".removesuffix(".0")
+
+
+def general_lines(card: ModelCard) -> list[str]:
+    found = card.evaluation.general
+    if found is None:
+        return []
+    note = f"Dropped more than {points(found.threshold)} points against its base." if found.warning else ""
+    rows = [
+        [item.label, f"{item.source} ({item.licence}), {item.rows} rows", percent(item.score), percent(item.base_score)]
+        for item in found.suites
+    ]
+    summary = ["General ability", "Mean of the three", percent(found.score), percent(found.base_score)]
+    lines = table(["Set", "Source", "This version", "Base"], [*rows, summary])
+    return [note, "", *lines] if note else lines
+
+
 def evaluation_section(card: ModelCard) -> list[str]:
     evaluation = card.evaluation
     held = evaluation.held_out
@@ -419,6 +437,7 @@ def evaluation_section(card: ModelCard) -> list[str]:
     unscored = "Not scored yet: no data yet." if card.training_data is None else "Not scored yet."
     intro = [] if evaluation.scored else [unscored, ""]
     lines = section("## Evaluation", intro + facts(rows + run_rows(evaluation.run)))
+    lines = lines + section("### General ability", general_lines(card))
     lines = lines + section("### Per label", label_lines(card))
     lines = lines + section("### Confusions", confusion_lines(card))
     return lines + section("### Comparison", compare_lines(card))

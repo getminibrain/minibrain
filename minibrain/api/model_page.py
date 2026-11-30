@@ -3,7 +3,7 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from minibrain.api.access import viewer
@@ -15,6 +15,7 @@ from minibrain.api.request_logs import model_match
 from minibrain.api.schemas import ModelAvatar
 from minibrain.api.views import avatar_of
 from minibrain.data import feedback as feedback_store
+from minibrain.jobs.side import is_side
 from minibrain.models.deployments import is_deployed, live_version
 from minibrain.registry.models import (
     ACTIVE_JOB_STATUSES,
@@ -112,8 +113,8 @@ def traffic(session: Session, name: str, identity: Identity) -> ModelTraffic:
 
 
 def busy(session: Session, model: Model) -> bool:
-    active = select(func.count()).select_from(Job).where(Job.model_id == model.id, Job.status.in_(ACTIVE_JOB_STATUSES))
-    return bool(session.scalar(active))
+    active = select(Job).where(Job.model_id == model.id, Job.status.in_(ACTIVE_JOB_STATUSES))
+    return any(not is_side(job) for job in session.scalars(active))
 
 
 def train_next(model: Model, limit: ServeOnly | None, reason: str = "") -> NextAction | None:

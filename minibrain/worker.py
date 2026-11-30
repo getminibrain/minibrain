@@ -46,6 +46,7 @@ MODULES: dict[str, str] = {
     JobKind.EXPORT: "minibrain.ml.export",
     JobKind.REFERENCE: "minibrain.references.job",
     JobKind.SQL: "minibrain.sql.job",
+    JobKind.GENERAL: "minibrain.ml.general",
 }
 PASSTHROUGH_KINDS = (
     JobKind.DOWNLOAD,
@@ -62,7 +63,7 @@ WEIGHTS = "weights"
 EXPORTED = "export"
 TRAINED_OUTPUT = {FULL: "trained_weights"}
 PRUNE_SECONDS = 600.0
-REMOTE_KINDS = [JobKind.TRAIN, JobKind.EVAL, JobKind.JUDGE, JobKind.EXPORT]
+REMOTE_KINDS = [JobKind.TRAIN, JobKind.EVAL, JobKind.JUDGE, JobKind.EXPORT, JobKind.GENERAL]
 LOCAL_KINDS = list(MODULES)
 HEARTBEAT_SECONDS = 15.0
 FLUSH_SECONDS = 1.0
@@ -548,6 +549,13 @@ class Worker:
         if claim["kind"] == JobKind.JUDGE:
             spec |= {key: params[key] for key in ("rubric", "items", "judge", "judge_version")}
             spec["instructions"] = params.get("instructions") or ""
+            spec["naming"] = params.get("naming") or []
+        if claim["kind"] == JobKind.GENERAL:
+            spec |= {
+                "version_kind": params["version_kind"],
+                "adapter": self.material(params.get("adapter")),
+                "suite": params["suite"],
+            }
         if claim["kind"] == JobKind.EXPORT:
             spec |= {"adapter": self.material(params["adapter"]), "out": str(attempt_dir / "out")}
             spec["version_kind"] = params.get("version_kind")

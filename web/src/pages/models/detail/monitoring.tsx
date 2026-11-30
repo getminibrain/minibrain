@@ -57,6 +57,7 @@ import {
 import { RequestDialog } from "~/pages/monitor/RequestDetail";
 import { REQUEST_COLUMNS } from "~/pages/monitor/RequestsTab";
 import { isDeployed } from "./header";
+import { FailureModesSection, LiveScoreSection } from "./liveScore";
 import { RangeSwitch, TrafficCharts, useTrafficRange } from "./usage";
 
 const RECENT_ROWS = 20;
@@ -534,6 +535,12 @@ export function MonitoringTab({ row, versions }: { row: ModelRow; versions: Vers
                         />
                     </div>
                 </PanelSection>
+                {row.kind === "custom" && (
+                    <>
+                        <LiveScoreSection row={row} />
+                        <FailureModesSection row={row} />
+                    </>
+                )}
                 <RecentRequests row={row} />
                 {report && !empty && (
                     <>

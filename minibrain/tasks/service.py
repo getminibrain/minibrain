@@ -2,7 +2,7 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, object_session
 
 from minibrain.artifacts import ArtifactStore
 from minibrain.data.splits import DatasetVersionError, read_split
@@ -31,6 +31,7 @@ from minibrain.tasks.contracts import (
     with_labels,
 )
 from minibrain.tasks.examples import Example, as_record
+from minibrain.tasks.general_runs import facts
 from minibrain.tasks.graders import (
     EXECUTION,
     Grader,
@@ -85,7 +86,10 @@ def held_out_score(version: Version) -> float | None:
 def decision(model: Model, version: Version) -> Decision:
     live = live_version(model)
     against = None if live is None or live.id == version.id else Live(live.number, held_out(live))
-    return decide(rule_of(model), held_out(version), version_metric(version), against)
+    rule = rule_of(model)
+    session = object_session(version)
+    general = facts(session, version).general() if session is not None and rule.general_drop is not None else None
+    return decide(rule, held_out(version), version_metric(version), against, general)
 
 
 def went_live(model: Model) -> bool:

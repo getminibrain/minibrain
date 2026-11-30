@@ -11,8 +11,8 @@ from minibrain.registry.models import Job, JobEvent, JobKind, JobStatus, Version
 STEP = "train.step"
 EVAL = "train.eval"
 TRANSFER = "transfer.progress"
-COUNTED = ("score.progress", "judge.progress")
-DEVICE_EVENTS = ("train.start", "train.device_fallback", "score.done", "judge.done")
+COUNTED = ("score.progress", "judge.progress", "general.progress", "naming.progress")
+DEVICE_EVENTS = ("train.start", "train.device_fallback", "score.done", "judge.done", "general.done")
 MAX_POINTS = 1000
 PREVIOUS_POINTS = 500
 RISE = 1.02

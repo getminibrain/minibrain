@@ -29,7 +29,11 @@ const SIGNALS: Record<FeedbackInfo["signal"], string | null> = {
     none: null,
 };
 
-const ORIGINS: Record<string, string> = { api: "API", playground: "Playground" };
+const ORIGINS: Record<string, string> = {
+    api: "API",
+    playground: "Playground",
+    live: "Live scoring",
+};
 
 export function feedbackStatusLabel(status: FeedbackStatus): string {
     return STATUS[status].label;

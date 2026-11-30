@@ -2273,6 +2273,248 @@
         }
       }
     },
+    "/api/models/{name}/live-scoring": {
+      "get": {
+        "tags": [
+          "Monitoring"
+        ],
+        "summary": "Read a custom model's live scoring",
+        "operationId": "read_live_scoring_api_models__name__live_scoring_get",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiveScoringInfo"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Monitoring"
+        ],
+        "summary": "Turn live scoring on or off",
+        "operationId": "update_live_scoring_api_models__name__live_scoring_put",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LiveScoringUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiveScoringInfo"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/models/{name}/live-scores": {
+      "get": {
+        "tags": [
+          "Monitoring"
+        ],
+        "summary": "Read a custom model's live scores by day",
+        "description": "The mean live score per day against the live version's held-out score on the same metric.",
+        "operationId": "read_live_scores_api_models__name__live_scores_get",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          },
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 90,
+              "minimum": 7,
+              "default": 30,
+              "title": "Days"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiveScoresReport"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/models/{name}/failure-modes": {
+      "get": {
+        "tags": [
+          "Monitoring"
+        ],
+        "summary": "List a custom model's failure modes",
+        "description": "Low-scoring live answers grouped by input and reason; names and examples need the Builder role.",
+        "operationId": "list_failure_modes_api_models__name__failure_modes_get",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FailureModesReport"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/models/{name}/failure-modes/{mode_id}/review": {
+      "post": {
+        "tags": [
+          "Monitoring"
+        ],
+        "summary": "Send a failure mode's examples to the review queue",
+        "description": "Each example becomes a thumbs-down in the review queue, where an accepted answer becomes a training row or a test example. Examples already in review are skipped.",
+        "operationId": "review_failure_mode_api_models__name__failure_modes__mode_id__review_post",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          },
+          {
+            "name": "mode_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Mode Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/sources": {
       "get": {
         "tags": [
@@ -7332,6 +7574,58 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/JobInfo"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/models/{name}/versions/{number}/general": {
+      "post": {
+        "tags": [
+          "Versions"
+        ],
+        "summary": "Score a version's general ability",
+        "description": "Runs the fixed general set on the version, and on its base when that has no score yet, each as its own job. A version already scored on this release's set is left as it is.",
+        "operationId": "score_general_api_models__name__versions__number__general_post",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          },
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VersionInfo"
                 }
               }
             }
@@ -15186,6 +15480,17 @@
                 "type": "null"
               }
             ]
+          },
+          "general": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CardGeneral"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "General ability against the base, once scored."
           }
         },
         "type": "object",
@@ -15245,6 +15550,128 @@
           "summary"
         ],
         "title": "CardEvent"
+      },
+      "CardGeneral": {
+        "properties": {
+          "score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score",
+            "description": "Share of the fixed general set it gets right."
+          },
+          "base_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Score",
+            "description": "The same for its base."
+          },
+          "change": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change"
+          },
+          "warning": {
+            "type": "boolean",
+            "title": "Warning",
+            "description": "True when it dropped past the threshold against its base."
+          },
+          "threshold": {
+            "type": "number",
+            "title": "Threshold"
+          },
+          "suites": {
+            "items": {
+              "$ref": "#/components/schemas/CardGeneralSuite"
+            },
+            "type": "array",
+            "title": "Suites"
+          }
+        },
+        "type": "object",
+        "required": [
+          "score",
+          "base_score",
+          "change",
+          "warning",
+          "threshold",
+          "suites"
+        ],
+        "title": "CardGeneral"
+      },
+      "CardGeneralSuite": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "licence": {
+            "type": "string",
+            "title": "Licence"
+          },
+          "rows": {
+            "type": "integer",
+            "title": "Rows"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "base_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Score"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "source",
+          "licence",
+          "rows",
+          "score",
+          "base_score"
+        ],
+        "title": "CardGeneralSuite"
       },
       "CardLabelRows": {
         "properties": {
@@ -21027,6 +21454,193 @@
         ],
         "title": "ExtensionsInfo"
       },
+      "FailureExample": {
+        "properties": {
+          "request_id": {
+            "type": "integer",
+            "title": "Request Id"
+          },
+          "response_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Response Id"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "input": {
+            "type": "string",
+            "title": "Input"
+          },
+          "output": {
+            "type": "string",
+            "title": "Output"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "in_review": {
+            "type": "boolean",
+            "title": "In Review"
+          }
+        },
+        "type": "object",
+        "required": [
+          "request_id",
+          "response_id",
+          "at",
+          "version",
+          "score",
+          "input",
+          "output",
+          "reason",
+          "in_review"
+        ],
+        "title": "FailureExample"
+      },
+      "FailureModeInfo": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name",
+            "description": "Null for Viewers: names come from kept inputs and answers."
+          },
+          "named_by": {
+            "type": "string",
+            "enum": [
+              "words",
+              "judge"
+            ],
+            "title": "Named By"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "last_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last At"
+          },
+          "trend": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Trend",
+            "description": "Low-scoring answers per day over the last 14 days, oldest first."
+          },
+          "examples": {
+            "items": {
+              "$ref": "#/components/schemas/FailureExample"
+            },
+            "type": "array",
+            "title": "Examples",
+            "description": "The newest examples, for Builders and Admins."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "named_by",
+          "count",
+          "last_at",
+          "trend",
+          "examples"
+        ],
+        "title": "FailureModeInfo"
+      },
+      "FailureModesReport": {
+        "properties": {
+          "modes": {
+            "items": {
+              "$ref": "#/components/schemas/FailureModeInfo"
+            },
+            "type": "array",
+            "title": "Modes"
+          },
+          "ungrouped": {
+            "type": "integer",
+            "title": "Ungrouped",
+            "description": "Low-scoring answers in no group yet."
+          },
+          "low": {
+            "type": "integer",
+            "title": "Low",
+            "description": "Low-scoring answers (below 0.5) in the last 30 days."
+          },
+          "content": {
+            "type": "boolean",
+            "title": "Content",
+            "description": "Whether this person may read kept inputs and answers."
+          }
+        },
+        "type": "object",
+        "required": [
+          "modes",
+          "ungrouped",
+          "low",
+          "content"
+        ],
+        "title": "FailureModesReport"
+      },
       "FeedbackDetail": {
         "properties": {
           "id": {
@@ -22053,6 +22667,160 @@
         ],
         "title": "FunctionSpec"
       },
+      "GeneralAbilityInfo": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "scored",
+              "queued",
+              "running",
+              "failed",
+              "none"
+            ],
+            "title": "State",
+            "description": "Where the version's general ability run stands."
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score",
+            "description": "Share of the general set it gets right, the mean of the three suites."
+          },
+          "base_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Score",
+            "description": "The same for its base, scored on v0 or another prompt-only version."
+          },
+          "change": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change",
+            "description": "score minus base_score."
+          },
+          "warning": {
+            "type": "boolean",
+            "title": "Warning",
+            "description": "True when the drop from the base is past the threshold."
+          },
+          "threshold": {
+            "type": "number",
+            "title": "Threshold",
+            "description": "The drop that warns: the deploy rule's, or 0.02 when the rule has none."
+          },
+          "stale": {
+            "type": "boolean",
+            "title": "Stale",
+            "description": "Scored on another release's general set; score it again to compare."
+          },
+          "job_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Id"
+          },
+          "suites": {
+            "items": {
+              "$ref": "#/components/schemas/GeneralSuiteScore"
+            },
+            "type": "array",
+            "title": "Suites"
+          }
+        },
+        "type": "object",
+        "required": [
+          "state",
+          "score",
+          "base_score",
+          "change",
+          "warning",
+          "threshold",
+          "stale",
+          "suites"
+        ],
+        "title": "GeneralAbilityInfo"
+      },
+      "GeneralSuiteScore": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "licence": {
+            "type": "string",
+            "title": "Licence"
+          },
+          "rows": {
+            "type": "integer",
+            "title": "Rows"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "base_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Score"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "source",
+          "licence",
+          "rows",
+          "score",
+          "base_score"
+        ],
+        "title": "GeneralSuiteScore"
+      },
       "GpuInfo": {
         "properties": {
           "name": {
@@ -22419,6 +23187,29 @@
           "label"
         ],
         "title": "HealthAction"
+      },
+      "HeldOut": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "metric": {
+            "type": "string",
+            "title": "Metric"
+          },
+          "score": {
+            "type": "number",
+            "title": "Score"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "metric",
+          "score"
+        ],
+        "title": "HeldOut"
       },
       "HubAddRequest": {
         "properties": {
@@ -25288,6 +26079,210 @@
           "after"
         ],
         "title": "LabelShiftInfo"
+      },
+      "LiveDay": {
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "scored": {
+            "type": "integer",
+            "title": "Scored"
+          },
+          "low": {
+            "type": "integer",
+            "title": "Low"
+          }
+        },
+        "type": "object",
+        "required": [
+          "at",
+          "score",
+          "scored",
+          "low"
+        ],
+        "title": "LiveDay"
+      },
+      "LiveScoresReport": {
+        "properties": {
+          "metric": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Metric"
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/LiveDay"
+            },
+            "type": "array",
+            "title": "Days"
+          },
+          "held_out": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HeldOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The live version's held-out score on the same metric."
+          },
+          "recent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recent",
+            "description": "Mean live score over the last 7 days."
+          },
+          "recent_scored": {
+            "type": "integer",
+            "title": "Recent Scored"
+          },
+          "gap": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gap",
+            "description": "Held-out minus the recent live score."
+          },
+          "gap_warning": {
+            "type": "boolean",
+            "title": "Gap Warning",
+            "description": "True when the gap is past 0.1 with at least 20 scored."
+          },
+          "waiting": {
+            "type": "integer",
+            "title": "Waiting",
+            "description": "Sampled answers not scored yet."
+          }
+        },
+        "type": "object",
+        "required": [
+          "metric",
+          "days",
+          "held_out",
+          "recent",
+          "recent_scored",
+          "gap",
+          "gap_warning",
+          "waiting"
+        ],
+        "title": "LiveScoresReport"
+      },
+      "LiveScoringInfo": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "share": {
+            "type": "number",
+            "title": "Share"
+          },
+          "active": {
+            "type": "boolean",
+            "title": "Active",
+            "description": "Whether answers are being sampled and scored now."
+          },
+          "blocked": {
+            "type": "string",
+            "enum": [
+              "off",
+              "content",
+              "graders",
+              "none"
+            ],
+            "title": "Blocked",
+            "description": "Why it is not scoring: off, content (inputs and answers are not kept), graders (none works without an expected answer), or none when it is scoring."
+          },
+          "graders": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Graders",
+            "description": "The graders that score live answers for the live version."
+          },
+          "metric": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Metric",
+            "description": "The main live metric: judge, or the contract check."
+          },
+          "hourly": {
+            "type": "integer",
+            "title": "Hourly",
+            "description": "At most this many answers are sampled per hour."
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled",
+          "share",
+          "active",
+          "blocked",
+          "graders",
+          "metric",
+          "hourly"
+        ],
+        "title": "LiveScoringInfo"
+      },
+      "LiveScoringUpdate": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "share": {
+            "type": "number",
+            "maximum": 1.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Share",
+            "description": "Share of live answers scored, 0.05 is 5%.",
+            "default": 0.05
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled"
+        ],
+        "title": "LiveScoringUpdate"
       },
       "LoadedModel": {
         "properties": {
@@ -29937,7 +30932,8 @@
               "disk_low",
               "version_mismatch",
               "training_failed",
-              "machine_offline"
+              "machine_offline",
+              "live_score_gap"
             ],
             "title": "Kind"
           },
@@ -30206,6 +31202,20 @@
             "type": "boolean",
             "title": "Beats Live",
             "default": true
+          },
+          "general_drop": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "General Drop",
+            "description": "When set, a version's general ability may be at most this much below v0's (0.02 is 2 points)."
           }
         },
         "type": "object",
@@ -32859,6 +33869,24 @@
           "decision"
         ],
         "title": "ReviewRequest"
+      },
+      "ReviewResult": {
+        "properties": {
+          "sent": {
+            "type": "integer",
+            "title": "Sent"
+          },
+          "skipped": {
+            "type": "integer",
+            "title": "Skipped"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sent",
+          "skipped"
+        ],
+        "title": "ReviewResult"
       },
       "Role": {
         "type": "string",
@@ -38218,6 +39246,17 @@
             ],
             "title": "Method Label",
             "description": "The method in words, as the UI shows it."
+          },
+          "general": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GeneralAbilityInfo"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "General ability on the fixed general set, against its base."
           }
         },
         "type": "object",

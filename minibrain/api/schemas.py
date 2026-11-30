@@ -38,6 +38,12 @@ class ThresholdInfo(BaseModel):
 class PromotionInfo(BaseModel):
     thresholds: list[ThresholdInfo] = Field(default_factory=list)
     beats_live: bool = True
+    general_drop: float | None = Field(
+        default=None,
+        ge=0,
+        le=1,
+        description="When set, a version's general ability may be at most this much below v0's (0.02 is 2 points).",
+    )
 
 
 class RuleCheckInfo(BaseModel):
@@ -941,6 +947,31 @@ class VersionOrigin(BaseModel):
     job: int | None = None
 
 
+GeneralState = Literal["scored", "queued", "running", "failed", "none"]
+
+
+class GeneralSuiteScore(BaseModel):
+    key: str
+    label: str
+    source: str
+    licence: str
+    rows: int
+    score: float | None
+    base_score: float | None
+
+
+class GeneralAbilityInfo(BaseModel):
+    state: GeneralState = Field(description="Where the version's general ability run stands.")
+    score: float | None = Field(description="Share of the general set it gets right, the mean of the three suites.")
+    base_score: float | None = Field(description="The same for its base, scored on v0 or another prompt-only version.")
+    change: float | None = Field(description="score minus base_score.")
+    warning: bool = Field(description="True when the drop from the base is past the threshold.")
+    threshold: float = Field(description="The drop that warns: the deploy rule's, or 0.02 when the rule has none.")
+    stale: bool = Field(description="Scored on another release's general set; score it again to compare.")
+    job_id: int | None = None
+    suites: list[GeneralSuiteScore]
+
+
 class VersionInfo(BaseModel):
     number: int
     kind: str
@@ -983,6 +1014,9 @@ class VersionInfo(BaseModel):
         default=None, description="How a trained version learned; null for a prompt-only version."
     )
     method_label: str | None = Field(default=None, description="The method in words, as the UI shows it.")
+    general: GeneralAbilityInfo | None = Field(
+        default=None, description="General ability on the fixed general set, against its base."
+    )
 
 
 TeardownKindName = Literal["delete", "undeploy"]

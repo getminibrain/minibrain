@@ -15,6 +15,8 @@ from minibrain.api.card_schemas import (
     CardData,
     CardEvaluation,
     CardEvent,
+    CardGeneral,
+    CardGeneralSuite,
     CardLabelRows,
     CardLabelScore,
     CardLimit,
@@ -33,6 +35,7 @@ from minibrain.api.card_schemas import (
     ModelCard,
     VersionState,
 )
+from minibrain.api.general_info import general_info
 from minibrain.api.numbers import half_up, percent_text
 from minibrain.artifacts import ArtifactError
 from minibrain.base_models import BASE_MODELS
@@ -452,6 +455,31 @@ def comparison(version: Version, other: Version, prices: DevicePrices) -> CardCo
     )
 
 
+def general_card(session: Session, model: Model, version: Version) -> CardGeneral | None:
+    found = general_info(session, model, version)
+    if found.score is None:
+        return None
+    return CardGeneral(
+        score=rounded(found.score, 4),
+        base_score=rounded(found.base_score, 4),
+        change=rounded(found.change, 4),
+        warning=found.warning,
+        threshold=found.threshold,
+        suites=[
+            CardGeneralSuite(
+                key=item.key,
+                label=item.label,
+                source=item.source,
+                licence=item.licence,
+                rows=item.rows,
+                score=rounded(item.score, 4),
+                base_score=rounded(item.base_score, 4),
+            )
+            for item in found.suites
+        ],
+    )
+
+
 def prompt_baseline(model: Model, version: Version) -> Version | None:
     if version.kind == VersionKind.PROMPT:
         return None
@@ -493,6 +521,7 @@ def evaluation_card(session: Session, model: Model, version: Version) -> CardEva
         prompt_only=comparison(version, baseline, prices) if baseline is not None else None,
         previous=comparison(version, previous, prices) if previous is not None else None,
         cost=cost_card(metrics, prices),
+        general=general_card(session, model, version),
     )
 
 

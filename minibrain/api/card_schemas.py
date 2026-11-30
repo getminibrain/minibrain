@@ -197,6 +197,25 @@ class CardComparison(BaseModel):
     cost: CardCost | None = None
 
 
+class CardGeneralSuite(BaseModel):
+    key: str
+    label: str
+    source: str
+    licence: str
+    rows: int
+    score: float | None
+    base_score: float | None
+
+
+class CardGeneral(BaseModel):
+    score: float | None = Field(description="Share of the fixed general set it gets right.")
+    base_score: float | None = Field(description="The same for its base.")
+    change: float | None
+    warning: bool = Field(description="True when it dropped past the threshold against its base.")
+    threshold: float
+    suites: list[CardGeneralSuite]
+
+
 class CardEvaluation(BaseModel):
     scored: bool
     metric: str | None = Field(default=None, description="The main metric that every accuracy on the card holds.")
@@ -210,6 +229,7 @@ class CardEvaluation(BaseModel):
     prompt_only: CardComparison | None
     previous: CardComparison | None
     cost: CardCost | None = None
+    general: CardGeneral | None = Field(default=None, description="General ability against the base, once scored.")
 
 
 class CardLimit(BaseModel):

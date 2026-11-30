@@ -26,7 +26,11 @@ if __name__ == "__main__":
         Path(out).mkdir(parents=True, exist_ok=True)
         (Path(out) / "adapter_config.json").write_text('{"r": 16}')
     answers = {}
-    if spec.get("version_kind"):
+    if spec.get("suite"):
+        from minibrain.tasks.general_ability import SUITES, suite_rows
+
+        answers = {suite.key: ["" for _ in suite_rows(suite.key)] for suite in SUITES}
+    elif spec.get("version_kind"):
         from minibrain.data.splits import read_split
 
         answers = {

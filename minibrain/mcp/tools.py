@@ -29,7 +29,9 @@ COSTLY = "Costly: "
 ModelName = Annotated[str, Field(pattern=NAME, description="The model's API name, such as support-triage.")]
 VersionNumber = Annotated[int, Field(ge=0, description="A version number; 0 is the untrained baseline.")]
 JobStatusName = Literal["queued", "running", "succeeded", "failed", "cancelled"]
-JobKindName = Literal["train", "eval", "judge", "download", "import", "verify", "repair", "export", "catalog_sync"]
+JobKindName = Literal[
+    "train", "eval", "judge", "general", "download", "import", "verify", "repair", "export", "catalog_sync"
+]
 
 
 class Arguments(BaseModel):

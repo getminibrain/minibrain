@@ -18,7 +18,7 @@ from tests.test_flow import SLUG, add_version, create_with_dataset
 
 pytestmark = pytest.mark.both_stores
 
-FAKE = {"train": "tests.fake_job", "eval": "tests.fake_job"}
+FAKE = {"train": "tests.fake_job", "eval": "tests.fake_job", "general": "tests.fake_job"}
 
 
 def queued_training(harness: Harness) -> None:
@@ -222,6 +222,9 @@ def test_a_worker_keeps_only_what_queued_or_running_jobs_still_need(
     assert leftovers and all(dataset in name or adapter in name for name in leftovers)
     assert any(name.startswith("cache/") for name in leftovers)
     assert harness.worker(kinds=["eval"], modules=FAKE).run_once()
+    assert worker_files(harness) and all(adapter in name for name in worker_files(harness))
+    while harness.worker(kinds=["general"], modules=FAKE).run_once():
+        pass
     assert worker_files(harness) == []
     monkeypatch.setenv("FAKE_JOB_EXIT", "2")
     add_version(harness, "lora")

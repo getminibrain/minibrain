@@ -145,6 +145,6 @@ def job_metrics(
     job = get_job(session, job_id)
     if job.kind == JobKind.TRAIN:
         return train_metrics(session, job, versus)
-    if job.kind in (JobKind.EVAL, JobKind.JUDGE, JobKind.SQL):
+    if job.kind in (JobKind.EVAL, JobKind.JUDGE, JobKind.SQL, JobKind.GENERAL):
         return JobMetrics(counted=counted(session, job))
     return JobMetrics(transfer=transfer(session, job))

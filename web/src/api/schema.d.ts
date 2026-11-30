@@ -819,6 +819,84 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/models/{name}/live-scoring": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read a custom model's live scoring */
+        get: operations["read_live_scoring_api_models__name__live_scoring_get"];
+        /** Turn live scoring on or off */
+        put: operations["update_live_scoring_api_models__name__live_scoring_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/models/{name}/live-scores": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read a custom model's live scores by day
+         * @description The mean live score per day against the live version's held-out score on the same metric.
+         */
+        get: operations["read_live_scores_api_models__name__live_scores_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/models/{name}/failure-modes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List a custom model's failure modes
+         * @description Low-scoring live answers grouped by input and reason; names and examples need the Builder role.
+         */
+        get: operations["list_failure_modes_api_models__name__failure_modes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/models/{name}/failure-modes/{mode_id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send a failure mode's examples to the review queue
+         * @description Each example becomes a thumbs-down in the review queue, where an accepted answer becomes a training row or a test example. Examples already in review are skipped.
+         */
+        post: operations["review_failure_mode_api_models__name__failure_modes__mode_id__review_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sources": {
         parameters: {
             query?: never;
@@ -2356,6 +2434,26 @@ export interface paths {
          * @description Trains it again when its training failed, otherwise scores it again.
          */
         post: operations["retry_version_api_models__name__versions__number__retry_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/models/{name}/versions/{number}/general": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Score a version's general ability
+         * @description Runs the fixed general set on the version, and on its base when that has no score yet, each as its own job. A version already scored on this release's set is left as it is.
+         */
+        post: operations["score_general_api_models__name__versions__number__general_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4447,6 +4545,8 @@ export interface components {
             prompt_only: components["schemas"]["CardComparison"] | null;
             previous: components["schemas"]["CardComparison"] | null;
             cost?: components["schemas"]["CardCost"] | null;
+            /** @description General ability against the base, once scored. */
+            general?: components["schemas"]["CardGeneral"] | null;
         };
         /** CardEvent */
         CardEvent: {
@@ -4465,6 +4565,47 @@ export interface components {
             kind: "deployed" | "replaced" | "undeployed";
             /** Summary */
             summary: string;
+        };
+        /** CardGeneral */
+        CardGeneral: {
+            /**
+             * Score
+             * @description Share of the fixed general set it gets right.
+             */
+            score: number | null;
+            /**
+             * Base Score
+             * @description The same for its base.
+             */
+            base_score: number | null;
+            /** Change */
+            change: number | null;
+            /**
+             * Warning
+             * @description True when it dropped past the threshold against its base.
+             */
+            warning: boolean;
+            /** Threshold */
+            threshold: number;
+            /** Suites */
+            suites: components["schemas"]["CardGeneralSuite"][];
+        };
+        /** CardGeneralSuite */
+        CardGeneralSuite: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Source */
+            source: string;
+            /** Licence */
+            licence: string;
+            /** Rows */
+            rows: number;
+            /** Score */
+            score: number | null;
+            /** Base Score */
+            base_score: number | null;
         };
         /** CardLabelRows */
         CardLabelRows: {
@@ -6450,6 +6591,79 @@ export interface components {
             /** Extensions */
             extensions: components["schemas"]["ExtensionInfo"][];
         };
+        /** FailureExample */
+        FailureExample: {
+            /** Request Id */
+            request_id: number;
+            /** Response Id */
+            response_id: string | null;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Version */
+            version: number | null;
+            /** Score */
+            score: number | null;
+            /** Input */
+            input: string;
+            /** Output */
+            output: string;
+            /** Reason */
+            reason: string | null;
+            /** In Review */
+            in_review: boolean;
+        };
+        /** FailureModeInfo */
+        FailureModeInfo: {
+            /** Id */
+            id: number;
+            /**
+             * Name
+             * @description Null for Viewers: names come from kept inputs and answers.
+             */
+            name: string | null;
+            /**
+             * Named By
+             * @enum {string}
+             */
+            named_by: "words" | "judge";
+            /** Count */
+            count: number;
+            /** Last At */
+            last_at: string | null;
+            /**
+             * Trend
+             * @description Low-scoring answers per day over the last 14 days, oldest first.
+             */
+            trend: number[];
+            /**
+             * Examples
+             * @description The newest examples, for Builders and Admins.
+             */
+            examples: components["schemas"]["FailureExample"][];
+        };
+        /** FailureModesReport */
+        FailureModesReport: {
+            /** Modes */
+            modes: components["schemas"]["FailureModeInfo"][];
+            /**
+             * Ungrouped
+             * @description Low-scoring answers in no group yet.
+             */
+            ungrouped: number;
+            /**
+             * Low
+             * @description Low-scoring answers (below 0.5) in the last 30 days.
+             */
+            low: number;
+            /**
+             * Content
+             * @description Whether this person may read kept inputs and answers.
+             */
+            content: boolean;
+        };
         /** FeedbackDetail */
         FeedbackDetail: {
             /** Id */
@@ -6818,6 +7032,66 @@ export interface components {
              */
             strict?: boolean | null;
         };
+        /** GeneralAbilityInfo */
+        GeneralAbilityInfo: {
+            /**
+             * State
+             * @description Where the version's general ability run stands.
+             * @enum {string}
+             */
+            state: "scored" | "queued" | "running" | "failed" | "none";
+            /**
+             * Score
+             * @description Share of the general set it gets right, the mean of the three suites.
+             */
+            score: number | null;
+            /**
+             * Base Score
+             * @description The same for its base, scored on v0 or another prompt-only version.
+             */
+            base_score: number | null;
+            /**
+             * Change
+             * @description score minus base_score.
+             */
+            change: number | null;
+            /**
+             * Warning
+             * @description True when the drop from the base is past the threshold.
+             */
+            warning: boolean;
+            /**
+             * Threshold
+             * @description The drop that warns: the deploy rule's, or 0.02 when the rule has none.
+             */
+            threshold: number;
+            /**
+             * Stale
+             * @description Scored on another release's general set; score it again to compare.
+             */
+            stale: boolean;
+            /** Job Id */
+            job_id?: number | null;
+            /** Suites */
+            suites: components["schemas"]["GeneralSuiteScore"][];
+        };
+        /** GeneralSuiteScore */
+        GeneralSuiteScore: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Source */
+            source: string;
+            /** Licence */
+            licence: string;
+            /** Rows */
+            rows: number;
+            /** Score */
+            score: number | null;
+            /** Base Score */
+            base_score: number | null;
+        };
         /** GpuInfo */
         GpuInfo: {
             /** Name */
@@ -6931,6 +7205,15 @@ export interface components {
             kind: "repair" | "reimport" | "relocate" | "remove" | "resume" | "storage" | "get_access" | "pick_variant" | "find_smaller" | "try_again" | "verify" | "open_base" | "retrain";
             /** Label */
             label: string;
+        };
+        /** HeldOut */
+        HeldOut: {
+            /** Version */
+            version: number;
+            /** Metric */
+            metric: string;
+            /** Score */
+            score: number;
         };
         /** HubAddRequest */
         HubAddRequest: {
@@ -7885,6 +8168,95 @@ export interface components {
             before: number;
             /** After */
             after: number;
+        };
+        /** LiveDay */
+        LiveDay: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Score */
+            score: number | null;
+            /** Scored */
+            scored: number;
+            /** Low */
+            low: number;
+        };
+        /** LiveScoresReport */
+        LiveScoresReport: {
+            /** Metric */
+            metric: string | null;
+            /** Days */
+            days: components["schemas"]["LiveDay"][];
+            /** @description The live version's held-out score on the same metric. */
+            held_out: components["schemas"]["HeldOut"] | null;
+            /**
+             * Recent
+             * @description Mean live score over the last 7 days.
+             */
+            recent: number | null;
+            /** Recent Scored */
+            recent_scored: number;
+            /**
+             * Gap
+             * @description Held-out minus the recent live score.
+             */
+            gap: number | null;
+            /**
+             * Gap Warning
+             * @description True when the gap is past 0.1 with at least 20 scored.
+             */
+            gap_warning: boolean;
+            /**
+             * Waiting
+             * @description Sampled answers not scored yet.
+             */
+            waiting: number;
+        };
+        /** LiveScoringInfo */
+        LiveScoringInfo: {
+            /** Enabled */
+            enabled: boolean;
+            /** Share */
+            share: number;
+            /**
+             * Active
+             * @description Whether answers are being sampled and scored now.
+             */
+            active: boolean;
+            /**
+             * Blocked
+             * @description Why it is not scoring: off, content (inputs and answers are not kept), graders (none works without an expected answer), or none when it is scoring.
+             * @enum {string}
+             */
+            blocked: "off" | "content" | "graders" | "none";
+            /**
+             * Graders
+             * @description The graders that score live answers for the live version.
+             */
+            graders: string[];
+            /**
+             * Metric
+             * @description The main live metric: judge, or the contract check.
+             */
+            metric: string | null;
+            /**
+             * Hourly
+             * @description At most this many answers are sampled per hour.
+             */
+            hourly: number;
+        };
+        /** LiveScoringUpdate */
+        LiveScoringUpdate: {
+            /** Enabled */
+            enabled: boolean;
+            /**
+             * Share
+             * @description Share of live answers scored, 0.05 is 5%.
+             * @default 0.05
+             */
+            share?: number;
         };
         /** LoadedModel */
         LoadedModel: {
@@ -9455,7 +9827,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "audit_chain_broken" | "model_down" | "engine_failed" | "siem_behind" | "disk_low" | "version_mismatch" | "training_failed" | "machine_offline";
+            kind: "audit_chain_broken" | "model_down" | "engine_failed" | "siem_behind" | "disk_low" | "version_mismatch" | "training_failed" | "machine_offline" | "live_score_gap";
             /**
              * Severity
              * @enum {string}
@@ -9566,6 +9938,11 @@ export interface components {
              * @default true
              */
             beats_live?: boolean;
+            /**
+             * General Drop
+             * @description When set, a version's general ability may be at most this much below v0's (0.02 is 2 points).
+             */
+            general_drop?: number | null;
         };
         /** QualityInfo */
         QualityInfo: {
@@ -10512,6 +10889,13 @@ export interface components {
             decision: "accept" | "reject";
             /** Label */
             label?: string | null;
+        };
+        /** ReviewResult */
+        ReviewResult: {
+            /** Sent */
+            sent: number;
+            /** Skipped */
+            skipped: number;
         };
         /**
          * Role
@@ -12299,6 +12683,8 @@ export interface components {
              * @description The method in words, as the UI shows it.
              */
             method_label?: string | null;
+            /** @description General ability on the fixed general set, against its base. */
+            general?: components["schemas"]["GeneralAbilityInfo"] | null;
         };
         /** VersionNoteEdit */
         VersionNoteEdit: {
@@ -13989,6 +14375,168 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ModelActivity"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_live_scoring_api_models__name__live_scoring_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveScoringInfo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_live_scoring_api_models__name__live_scoring_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LiveScoringUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveScoringInfo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_live_scores_api_models__name__live_scores_get: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveScoresReport"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_failure_modes_api_models__name__failure_modes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FailureModesReport"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    review_failure_mode_api_models__name__failure_modes__mode_id__review_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+                mode_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewResult"];
                 };
             };
             /** @description Validation Error */
@@ -17427,6 +17975,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["JobInfo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    score_general_api_models__name__versions__number__general_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VersionInfo"];
                 };
             };
             /** @description Validation Error */

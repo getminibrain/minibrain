@@ -15,6 +15,7 @@ from minibrain.auth.engine_calls import call_headers
 from minibrain.data.dataset_versions import cleanup
 from minibrain.gateway.config import LocalConfig, served_bases
 from minibrain.jobs.removal import Leftovers, remove_job
+from minibrain.jobs.side import blocking
 from minibrain.leader import Leader
 from minibrain.models.bucket import drop_weights, sweep_weights
 from minibrain.models.deployments import engine_key, is_deployed, live_version, remove_deployment, serving_base
@@ -65,6 +66,7 @@ KIND_NAMES = {
     "repair": "Repair",
     "catalog_sync": "Catalogue sync",
     "export": "Export",
+    "general": "General ability",
 }
 
 Cancel = Callable[[Job], None]
@@ -179,7 +181,7 @@ class JobsRunningError(ConflictError):
 
 def active_jobs(session: Session, owner: ColumnElement[bool]) -> list[Job]:
     query = select(Job).where(owner, Job.status.in_(ACTIVE_JOB_STATUSES)).order_by(Job.id)
-    return list(session.scalars(query))
+    return blocking(session, list(session.scalars(query)))
 
 
 def still_active(jobs: list[Job]) -> list[int]:

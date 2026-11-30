@@ -1,11 +1,32 @@
+from typing import Any
+
 from minibrain.ml.context import JobSpec, emit, run_child, write_result
 from minibrain.ml.devices import cap_to_grant
 from minibrain.ml.runtime import Runtime
 from minibrain.serve.dialects import answer_text
-from minibrain.tasks.judge import Item, grade_value, messages_for, reason_of
+from minibrain.tasks.judge import Item, grade_value, messages_for, name_of, naming_messages, reason_of
 
 BATCH_SIZE = 8
 VERDICT_TOKENS = 64
+NAME_TOKENS = 24
+
+
+def named(runtime: Runtime, groups: list[dict[str, Any]]) -> dict[str, str]:
+    names: dict[str, str] = {}
+    for index, group in enumerate(groups, start=1):
+        prompt = runtime.render(naming_messages(group.get("examples") or []))
+        completion = runtime.generate([prompt], None, NAME_TOKENS)[0]
+        found = name_of(answer_text(runtime.spec, completion.text))
+        if found:
+            names[str(group["mode"])] = found
+        emit(
+            "naming.progress",
+            f"Named {index} of {len(groups)} failure modes",
+            progress=index / max(len(groups), 1),
+            done=index,
+            total=len(groups),
+        )
+    return names
 
 
 def main(spec: JobSpec) -> None:
@@ -13,6 +34,11 @@ def main(spec: JobSpec) -> None:
     rubric = str(spec.raw["rubric"])
     instructions = str(spec.raw.get("instructions") or "")
     runtime = Runtime(spec.base)
+    groups = list(spec.raw.get("naming") or [])
+    if groups:
+        write_result(spec, {"names": named(runtime, groups)})
+        emit("judge.done", f"Named {len(groups)} failure modes", progress=1.0, device=runtime.device)
+        return
     scores: dict[str, float] = {}
     reasons: dict[str, str] = {}
     for start in range(0, len(items), BATCH_SIZE):

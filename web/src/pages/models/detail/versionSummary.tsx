@@ -12,6 +12,7 @@ import { jobHref, modelPageHref, modelVersionHref } from "~/lib/modelLinks";
 import { bytes } from "~/lib/time";
 import { methodShort } from "~/lib/trainingMethods";
 import { datasetHref } from "~/pages/data/catalogue";
+import { GeneralFigure } from "./generalAbility";
 import { Tip, baseNameOf, isDeployed } from "./header";
 import { VersionNote } from "./versionNote";
 import { presetText, ranOn, useAvailableRows } from "./versionRun";
@@ -121,7 +122,7 @@ function Headline({
         <div
             className={cn(
                 "grid h-18 divide-x border-b",
-                cost ? "grid-cols-[2fr_1fr_1fr_1fr]" : "grid-cols-[2fr_1fr_1fr]",
+                cost ? "grid-cols-[2fr_1.5fr_1fr_1fr_1fr]" : "grid-cols-[2fr_1.5fr_1fr_1fr]",
             )}
         >
             <Figure
@@ -131,6 +132,7 @@ function Headline({
                 peers={peers}
                 compared
             />
+            <GeneralFigure version={version} />
             {figures.map((measure) => (
                 <Figure
                     key={measure.id}

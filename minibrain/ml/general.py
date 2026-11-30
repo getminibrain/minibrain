@@ -1,0 +1,56 @@
+from minibrain.ml.context import FinalError, JobSpec, emit, run_child, write_result
+from minibrain.ml.devices import cap_to_grant
+from minibrain.ml.evaluate import scored_spec
+from minibrain.ml.runtime import Runtime
+from minibrain.registry.models import VersionKind
+from minibrain.registry.service import adapter_name
+from minibrain.serve.dialects import answer_text
+from minibrain.tasks.general_ability import SUITES, Suite, messages_of, suite_digest, suite_rows
+
+BATCH_SIZE = 8
+
+
+class Answering:
+    def __init__(self, spec: JobSpec, runtime: Runtime) -> None:
+        self.runtime = runtime
+        self.total = sum(len(suite_rows(suite.key)) for suite in SUITES)
+        self.done = 0
+        self.adapter: str | None = None
+        adapter_dir = spec.optional_path("adapter")
+        if spec.raw["version_kind"] == VersionKind.LORA and adapter_dir is not None:
+            self.adapter = adapter_name(spec.raw["slug"], int(spec.raw["number"]))
+            runtime.ensure_adapter(self.adapter, adapter_dir)
+
+    def suite(self, suite: Suite) -> list[str]:
+        rows = suite_rows(suite.key)
+        prompts = [self.runtime.render(messages_of(suite.key, row)) for row in rows]
+        answers: list[str] = []
+        for start in range(0, len(prompts), BATCH_SIZE):
+            batch = prompts[start : start + BATCH_SIZE]
+            found = self.runtime.generate(batch, self.adapter, suite.answer_tokens, suite.choices)
+            answers += [answer_text(self.runtime.spec, completion.text) for completion in found]
+            self.done += len(batch)
+            emit(
+                "general.progress",
+                f"{suite.label}: answered {self.done} of {self.total} rows",
+                progress=self.done / max(self.total, 1),
+                done=self.done,
+                total=self.total,
+            )
+        return answers
+
+
+def main(spec: JobSpec) -> None:
+    wanted = str(spec.raw.get("suite") or "")
+    if wanted != suite_digest():
+        raise FinalError("this worker carries another release's general set; update it to the main's release")
+    runtime = Runtime(scored_spec(spec))
+    answering = Answering(spec, runtime)
+    answers = {suite.key: answering.suite(suite) for suite in SUITES}
+    write_result(spec, {"answers": answers, "suite": wanted, "device": runtime.device})
+    emit("general.done", f"Answered {answering.done} rows on {runtime.device}", progress=1.0, device=runtime.device)
+
+
+if __name__ == "__main__":
+    cap_to_grant()
+    run_child(main)

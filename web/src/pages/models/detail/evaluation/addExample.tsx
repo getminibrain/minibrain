@@ -21,18 +21,27 @@ import type { ModelDetail } from "~/api/client";
 import { useSaveTestExample } from "~/api/feedbackQueries";
 import { ErrorLine } from "~/components/Section";
 
+export type FoundExample = {
+    input: string;
+    output: string;
+    version: number | null;
+    response_id: string | null;
+};
+
 export function AddExampleDialog({
     detail,
     open,
     onOpenChange,
+    found,
 }: {
     detail: ModelDetail;
     open: boolean;
     onOpenChange: (open: boolean) => void;
+    found?: FoundExample;
 }) {
     const toast = useToast();
     const save = useSaveTestExample(detail.slug);
-    const [input, setInput] = useState("");
+    const [input, setInput] = useState(found?.input ?? "");
     const [expected, setExpected] = useState("");
     const labels = detail.contract.labels ?? [];
     const close = () => {
@@ -50,9 +59,9 @@ export function AddExampleDialog({
             {
                 messages: [{ role: "user", content: input.trim() }],
                 expected: expected.trim(),
-                output: null,
-                version: null,
-                response_id: null,
+                output: found?.output ?? null,
+                version: found?.version ?? null,
+                response_id: found?.response_id ?? null,
             },
             {
                 onSuccess: () => {
@@ -73,7 +82,9 @@ export function AddExampleDialog({
                     <DialogHeader>
                         <DialogTitle>Add a test example</DialogTitle>
                         <DialogDescription>
-                            {`A message and the answer ${detail.name} should give. The next version is scored on it.`}
+                            {found
+                                ? `A live answer of ${detail.name} that scored low. Write the answer it should give; the next version is scored on it.`
+                                : `A message and the answer ${detail.name} should give. The next version is scored on it.`}
                         </DialogDescription>
                     </DialogHeader>
                     <FieldGroup>

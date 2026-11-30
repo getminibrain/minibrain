@@ -3,7 +3,7 @@
 Python and web dependencies are listed in the SBOMs ([supply chain](https://getminibrain.com/docs/security/supply-chain)); CI checks their
 licences against the project's policy, and `uv run python scripts/check_licences.py --list` prints each one with its
 licence ([supply chain](https://getminibrain.com/docs/security/supply-chain)). This file covers what those do not: the DuckDB extensions
-the Docker image carries.
+the Docker image carries, and the general ability set the wheel carries.
 
 ## DuckDB extensions
 
@@ -58,3 +58,35 @@ network I/O and cryptography, found in the v2.0.0 binaries:
 
 minibrain keeps that code off the network: Delta tables are read from folders on the server only
 ([network and ports](https://getminibrain.com/docs/security/network)).
+
+## General ability set
+
+`minibrain/tasks/general/` holds 200 rows from each of three public benchmarks, unchanged apart from the selection
+(`scripts/build_general_suite.py`: rows ordered by the SHA-256 of their key or question, the first 200 kept; IFEval rows
+that need language detection or more than 300 words are left out, and MMLU rows are taken in turn from each subject).
+Every version is scored on them offline for its general ability.
+
+| File | Benchmark | Source | Licence |
+|---|---|---|---|
+| `instructions.jsonl` | IFEval, instruction following | [google/IFEval](https://huggingface.co/datasets/google/IFEval), `ifeval_input_data.jsonl` | Apache-2.0 |
+| `maths.jsonl` | GSM8K, maths word problems | [openai/gsm8k](https://huggingface.co/datasets/openai/gsm8k), `main` test split | MIT |
+| `knowledge.jsonl` | MMLU, general knowledge | [cais/mmlu](https://huggingface.co/datasets/cais/mmlu), `all` test split | MIT |
+
+IFEval is by Jeffrey Zhou, Tianjian Lu, Swaroop Mishra, Siddhartha Brahma, Sujoy Basu, Yi Luan, Denny Zhou and Le Hou
+(Google), released under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0); its checks are
+reimplemented in `minibrain/tasks/instruction_checks.py`, with sentences counted by punctuation rather than NLTK.
+
+GSM8K is Copyright (c) 2021 OpenAI, and MMLU is Copyright (c) 2020 Dan Hendrycks, each under the MIT License:
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the Software without restriction, including without limitation the
+rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit
+persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the
+Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
+WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

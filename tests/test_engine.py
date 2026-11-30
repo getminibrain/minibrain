@@ -47,7 +47,7 @@ def test_a_new_model_starts_with_a_prompt_only_v0_ready_to_test(harness: Harness
     created = create_model(harness)
     assert (created["preset"], created["versions"], created["contract_number"]) == ("classify", 1, 1)
     assert created["contract"]["labels"] == list(LABELS)
-    assert created["promotion"] == {"thresholds": [], "beats_live": True}
+    assert created["promotion"] == {"thresholds": [], "beats_live": True, "general_drop": None}
     [v0] = versions(harness, "support-triage")
     assert (v0["number"], v0["kind"], v0["status"], v0["score"]) == (0, "prompt", "ready", None)
     assert v0["promotion"]["passed"] is True
@@ -296,7 +296,7 @@ def test_try_with_demo_data_is_a_chat_assistant_offered_the_travel_intents(harne
         "Demo travel intents",
     )
     assert found["contract"] == {"kind": "text", "json_schema": None, "labels": None}
-    assert found["promotion"] == {"thresholds": [], "beats_live": True}
+    assert found["promotion"] == {"thresholds": [], "beats_live": True, "general_drop": None}
     assert found["label_proposal"]["labels"] == [
         "book_flight",
         "book_hotel",

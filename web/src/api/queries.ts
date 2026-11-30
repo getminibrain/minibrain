@@ -89,6 +89,10 @@ export function isActiveVersion(version: VersionInfo): boolean {
     return ACTIVE_VERSION.has(version.status);
 }
 
+export function generalRunning(version: VersionInfo): boolean {
+    return ACTIVE_JOB.has(version.general?.state ?? "");
+}
+
 export function useModels() {
     return useQuery({
         queryKey: keys.models,
@@ -197,7 +201,10 @@ export function useVersions(slug: string) {
     return useQuery({
         queryKey: keys.versions(slug),
         queryFn: () => unwrap(api.GET("/api/models/{name}/versions", modelPath(slug))),
-        refetchInterval: (query) => (query.state.data?.some(isActiveVersion) ? POLL_MS : false),
+        refetchInterval: (query) =>
+            query.state.data?.some((version) => isActiveVersion(version) || generalRunning(version))
+                ? POLL_MS
+                : false,
         enabled: slug !== "",
     });
 }

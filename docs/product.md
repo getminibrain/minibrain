@@ -442,9 +442,9 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 - **Reference models** · shipped · product, ml
   Score GPT, Claude or Gemini on the same rows, opt-in.
   UI: Models › model › Evaluation › Reference models, Models › model › Evaluation › Scores · API: GET /api/models/{name}/reference-runs, POST /api/models/{name}/reference-runs, DELETE /api/models/{name}/reference-runs/{run_id} · Policy: reference_models
-- **General ability** · planned · ml
-  Catch general skills lost in training with a standard suite.
-  Roadmap: General ability
+- **General ability** · shipped · ml
+  Catch general skills lost in training with a fixed offline set.
+  UI: Models › model › version › General ability, Models › model › Versions › Compare, Models › model › Evaluation › How it's scored · API: POST /api/models/{name}/versions/{number}/general, GET /api/models/{name}/versions
 - **Agent evaluation** · planned · ml, engineer
   Score and train multi-turn tool-use conversations from your harness.
   Roadmap: v2
@@ -589,12 +589,12 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 - **Train with feedback** · shipped · product, ml
   Retrain with accepted feedback merged in; Train shows how many rows.
   UI: Models › model › Train › Data · API: GET /api/models/{name}/feedback/summary, GET /api/models/{name}/feedback/training-rows
-- **Live scoring** · planned · product, ml
+- **Live scoring** · shipped · product, ml
   Score a share of live answers and chart it against held-out.
-  Roadmap: Live scoring
-- **Failure modes** · planned · product, ml
+  UI: Models › model › Monitoring › Live score · API: GET /api/models/{name}/live-scoring, PUT /api/models/{name}/live-scoring, GET /api/models/{name}/live-scores
+- **Failure modes** · shipped · product, ml
   Group low-scoring live answers and send them to review.
-  Roadmap: Live scoring
+  UI: Models › model › Monitoring › Failure modes · API: GET /api/models/{name}/failure-modes, POST /api/models/{name}/failure-modes/{mode_id}/review
 - **Retrain on new data** · planned · product, ml
   Retrain in one click when sources change.
   Roadmap: v2

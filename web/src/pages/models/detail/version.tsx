@@ -45,6 +45,7 @@ import { relativeTime } from "~/lib/time";
 import { methodLabel } from "~/lib/trainingMethods";
 import { ConfirmAction, type Confirmation } from "../dialogs";
 import { ExportDialog } from "./exportDialog";
+import { GeneralAbilitySection } from "./generalAbility";
 import { Tip, isDeployed, modelCrumbs } from "./header";
 import { DeployVersionDialog, liveBlock, versionLabel } from "./makeLive";
 import { EvaluationSection } from "./versionEvaluation";
@@ -397,6 +398,7 @@ export function VersionView({ row, number }: { row: ModelRow; number: number | n
                     phase={phase}
                     peers={peers}
                 />
+                <GeneralAbilitySection slug={row.key} version={version} />
             </PanelSections>
         </Page>
     );

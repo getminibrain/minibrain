@@ -17,9 +17,11 @@ from minibrain.registry.files import store_for
 from minibrain.registry.models import SYSTEM_ACTOR, AuditEvent, RequestLog, now
 from minibrain.settings import Settings
 from minibrain.siem import target_of
+from minibrain.tasks.live_scoring import tick_all
 
 PURGE_SECONDS = 3600.0
 SEAL_SECONDS = 1.0
+LIVE_SECONDS = 60.0
 
 log = logging.getLogger("minibrain")
 
@@ -105,3 +107,15 @@ def check_audit_chain(sessions: sessionmaker[Session], leader: Leader) -> None:
                 check_on_schedule(session)
     except Exception:
         log.exception("audit chain check failed")
+
+
+def score_live_forever(
+    sessions: sessionmaker[Session], settings: Settings, stop: threading.Event, leader: Leader
+) -> None:
+    while not stop.wait(LIVE_SECONDS):
+        try:
+            if leader.held():
+                with sessions() as session:
+                    tick_all(session, settings)
+        except Exception:
+            log.exception("live scoring failed")
