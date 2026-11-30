@@ -19,7 +19,9 @@ Each step links to the page with the detail.
 | Database | Your Postgres | 5432 |
 | Files | Your S3-compatible bucket | 443 |
 
-You start and supervise each process yourself, with systemd, containers or your own tooling.
+You start and supervise each process yourself, with systemd, containers or your own tooling. The
+[Compose layout](compose.md#main-gateway-and-worker) runs main, a gateway and a GPU worker on one host, and the
+[Helm chart](kubernetes.md) runs them on Kubernetes, with the same tokens and addresses as below.
 
 ## Before you start
 
@@ -164,6 +166,8 @@ Joining by approval, join tokens and the Docker form: [Add machines](machines.md
 - Metrics, traces and JSON logs to your own tools, on main and on each gateway
   ([Metrics](../observability/metrics.md), [OpenTelemetry](../observability/opentelemetry.md),
   [Logs](../observability/logs.md)).
+- Prometheus alert rules, each with a runbook: main or a gateway down, a live model without a replica, errors and
+  latency, disks, offline machines, the job queue and the audit chain ([Alerts](../observability/alerts.md)).
 
 ### 9. Plan backups
 

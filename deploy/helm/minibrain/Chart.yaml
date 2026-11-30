@@ -1,0 +1,17 @@
+apiVersion: v2
+name: minibrain
+description: Train, evaluate and serve your own AI models on Kubernetes, with main, gateways and GPU workers by pool.
+type: application
+version: 0.1.2
+appVersion: "0.1.2"
+kubeVersion: ">=1.27.0-0"
+home: https://getminibrain.com
+sources:
+  - https://github.com/getminibrain/minibrain
+keywords:
+  - llm
+  - fine-tuning
+  - inference
+  - gpu
+annotations:
+  artifacthub.io/license: Apache-2.0

@@ -38,6 +38,13 @@ What changed in each minibrain release, newest first. To move to a new version, 
 - **Train** waits for its estimate before it can be clicked; a click while the estimate loaded used to do nothing.
 - **Create model** waits until the dataset's answers are read, so a quick click no longer makes a free-text model
   instead of one with the suggested labels.
+- A Compose layout for one GPU host runs main, a standalone gateway and a GPU worker in their own containers, with
+  Postgres as an option: `deploy/compose/compose.yaml`. The one-container `compose.yaml` stays as it was.
+- A Helm chart runs minibrain on Kubernetes: one main on SQLite or several on Postgres, gateways behind an Ingress,
+  and a worker StatefulSet with GPUs per pool, with example values for Postgres and for air-gapped clusters.
+- Prometheus alert rules, each with a runbook in the docs, for main or a gateway down, a live model without a
+  replica, errors, latency, disks, offline machines, the job queue and the audit chain. `/metrics` adds
+  `minibrain_problems`, which counts what Health shows.
 
 ## 0.1.2 - 2026-11-20
 

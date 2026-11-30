@@ -654,8 +654,11 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 - **Kubernetes launcher** · planned · admin
   Run training as Jobs and engines as autoscaled Deployments.
   Roadmap: v2
-- **Helm and OpenShift** · planned · admin
-  Install with a Helm chart or on OpenShift.
+- **Helm chart** · partial · admin
+  Run main, gateways and GPU workers by pool on Kubernetes.
+  Config: MINIBRAIN_GATEWAY_TOKEN, MINIBRAIN_WORKER_TOKEN, MINIBRAIN_MASTER_KEY_FILE · Roadmap: v1 scope
+- **OpenShift** · planned · admin
+  Install on OpenShift with its security constraints.
   Roadmap: v2
 - **Reference hardware** · planned · admin
   Tested server configs with exact driver and image versions.
@@ -779,6 +782,9 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 - **JSON logs** · shipped · admin
   Log JSON lines with request and response ids.
   Config: logging, MINIBRAIN_LOG_FORMAT
+- **Prometheus alert rules** · shipped · admin
+  Alert on outages, errors, latency, disks, machines, jobs and audit.
+  API: GET /metrics
 - **Grafana dashboard** · partial · admin
   Import a ready dashboard over the Prometheus metrics.
   Roadmap: Observability

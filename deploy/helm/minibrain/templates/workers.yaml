@@ -1,0 +1,121 @@
+{{- range $pool := include "minibrain.pools" . | fromJsonArray }}
+{{- $name := include "minibrain.poolResource" (dict "root" $ "pool" $pool) }}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "minibrain.labels" $ | nindent 4 }}
+    app.kubernetes.io/component: worker
+    getminibrain.com/pool: {{ $pool.name | quote }}
+spec:
+  serviceName: {{ $name }}
+  replicas: {{ $pool.replicas }}
+  podManagementPolicy: Parallel
+  selector:
+    matchLabels:
+      {{- include "minibrain.selectorLabels" $ | nindent 6 }}
+      app.kubernetes.io/component: worker
+      getminibrain.com/pool: {{ $pool.name | quote }}
+  template:
+    metadata:
+      labels:
+        {{- include "minibrain.selectorLabels" $ | nindent 8 }}
+        app.kubernetes.io/component: worker
+        getminibrain.com/pool: {{ $pool.name | quote }}
+      {{- with $pool.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+    spec:
+      {{- include "minibrain.podSpec" $ | nindent 6 }}
+      terminationGracePeriodSeconds: 60
+      containers:
+        - name: worker
+          image: {{ include "minibrain.image" $ }}
+          imagePullPolicy: {{ $.Values.image.pullPolicy }}
+          args:
+            - worker
+            - --main
+            - {{ include "minibrain.mainUrl" $ | quote }}
+            - --pool
+            - {{ $pool.name | quote }}
+            - --advertise
+            - $(POD_IP)
+            {{- if $pool.noServe }}
+            - --no-serve
+            {{- end }}
+            {{- range $pool.extraArgs }}
+            - {{ . | quote }}
+            {{- end }}
+          env:
+            {{- include "minibrain.workerEnv" (dict "root" $ "pool" $pool) | nindent 12 }}
+          {{- with $.Values.securityContext }}
+          securityContext:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- $resources := deepCopy $pool.resources }}
+          {{- if gt (int $pool.gpus) 0 }}
+          {{- $limits := merge (dict $pool.gpuResource (int $pool.gpus)) (get $resources "limits" | default dict) }}
+          {{- $_ := set $resources "limits" $limits }}
+          {{- end }}
+          {{- with $resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: shm
+              mountPath: /dev/shm
+      volumes:
+        - name: shm
+          emptyDir:
+            medium: Memory
+            sizeLimit: {{ $pool.shmSize }}
+      {{- with $pool.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $pool.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $pool.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+        labels:
+          {{- include "minibrain.selectorLabels" $ | nindent 10 }}
+          app.kubernetes.io/component: worker
+          getminibrain.com/pool: {{ $pool.name | quote }}
+      spec:
+        accessModes:
+          {{- toYaml $pool.persistence.accessModes | nindent 10 }}
+        {{- with $pool.persistence.storageClass }}
+        storageClassName: {{ . }}
+        {{- end }}
+        resources:
+          requests:
+            storage: {{ $pool.persistence.size }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "minibrain.labels" $ | nindent 4 }}
+    app.kubernetes.io/component: worker
+    getminibrain.com/pool: {{ $pool.name | quote }}
+spec:
+  clusterIP: None
+  publishNotReadyAddresses: true
+  selector:
+    {{- include "minibrain.selectorLabels" $ | nindent 4 }}
+    app.kubernetes.io/component: worker
+    getminibrain.com/pool: {{ $pool.name | quote }}
+{{- end }}

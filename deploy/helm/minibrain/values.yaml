@@ -1,0 +1,153 @@
+nameOverride: ""
+fullnameOverride: ""
+
+image:
+  registry: ghcr.io
+  repository: getminibrain/minibrain
+  tag: ""
+  variant: cuda
+  digest: ""
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+
+serviceAccount:
+  create: true
+  name: ""
+  annotations: {}
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  runAsGroup: 1000
+  fsGroup: 1000
+  fsGroupChangePolicy: OnRootMismatch
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop:
+      - ALL
+
+tokens:
+  existingSecret: ""
+
+database:
+  url: ""
+  existingSecret: ""
+  existingSecretKey: url
+
+masterKey:
+  existingSecret: ""
+  existingSecretKey: master.key
+
+admin:
+  email: ""
+  existingSecret: ""
+  existingSecretKey: password
+
+storage:
+  s3:
+    enabled: false
+    endpoint: ""
+    bucket: ""
+    prefix: minibrain
+    region: ""
+    accessKey: ""
+    existingSecret: ""
+    existingSecretKey: secret-key
+
+config: {}
+
+offline: false
+
+metrics:
+  enabled: false
+  serviceMonitor:
+    enabled: false
+    interval: 30s
+    labels: {}
+  prometheusRule:
+    enabled: false
+    labels: {}
+
+main:
+  replicas: 1
+  resources: {}
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+  podAnnotations: {}
+  extraEnv: []
+  persistence:
+    enabled: true
+    size: 100Gi
+    storageClass: ""
+    accessModes:
+      - ReadWriteOnce
+  models:
+    existingClaim: ""
+  service:
+    type: ClusterIP
+    port: 8000
+    annotations: {}
+  ingress:
+    enabled: false
+    className: ""
+    annotations: {}
+    host: ""
+    path: /
+    tls: []
+
+gateway:
+  replicas: 2
+  concurrency: ""
+  resources: {}
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+  podAnnotations: {}
+  extraEnv: []
+  podDisruptionBudget:
+    enabled: true
+    maxUnavailable: 1
+  service:
+    type: ClusterIP
+    port: 8100
+    annotations: {}
+  ingress:
+    enabled: false
+    className: ""
+    annotations: {}
+    host: ""
+    path: /v1
+    tls: []
+
+poolDefaults:
+  replicas: 1
+  gpus: 1
+  gpuResource: nvidia.com/gpu
+  joinTokenSecret: ""
+  joinTokenSecretKey: token
+  noServe: false
+  shmSize: 8Gi
+  resources: {}
+  nodeSelector: {}
+  tolerations:
+    - key: nvidia.com/gpu
+      operator: Exists
+      effect: NoSchedule
+  affinity: {}
+  podAnnotations: {}
+  extraArgs: []
+  extraEnv: []
+  persistence:
+    size: 200Gi
+    storageClass: ""
+    accessModes:
+      - ReadWriteOnce
+
+pools:
+  - name: gpu

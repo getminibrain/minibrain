@@ -1,0 +1,113 @@
+groups:
+  - name: minibrain
+    rules:
+      - alert: MinibrainMainDown
+        expr: max(up{job="minibrain"}) == 0 or absent(up{job="minibrain"})
+        for: 3m
+        labels:
+          severity: critical
+        annotations:
+          summary: No minibrain main answers
+          description: Prometheus has reached no main for 3 minutes. The UI, the API and new jobs wait; gateways keep answering from their last configuration.
+          runbook_url: https://getminibrain.com/docs/observability/alerts#minibrainmaindown
+      - alert: MinibrainMainDown
+        expr: up{job="minibrain"} == 0 and on () (max(up{job="minibrain"}) == 1)
+        for: 3m
+        labels:
+          severity: warning
+        annotations:
+          summary: A minibrain main is down
+          description: Main {{ $labels.instance }} has not answered for 3 minutes; the other mains carry on.
+          runbook_url: https://getminibrain.com/docs/observability/alerts#minibrainmaindown
+      - alert: MinibrainGatewayDown
+        expr: max(up{job="minibrain-gateways"}) == 0
+        for: 3m
+        labels:
+          severity: critical
+        annotations:
+          summary: No minibrain gateway answers
+          description: Prometheus has reached no standalone gateway for 3 minutes, so calls to /v1 through them fail.
+          runbook_url: https://getminibrain.com/docs/observability/alerts#minibraingatewaydown
+      - alert: MinibrainGatewayDown
+        expr: up{job="minibrain-gateways"} == 0 and on () (max(up{job="minibrain-gateways"}) == 1)
+        for: 3m
+        labels:
+          severity: warning
+        annotations:
+          summary: A minibrain gateway is down
+          description: Gateway {{ $labels.instance }} has not answered for 3 minutes; the other gateways carry on.
+          runbook_url: https://getminibrain.com/docs/observability/alerts#minibraingatewaydown
+      - alert: MinibrainModelWithoutReplica
+        expr: max(minibrain_problems{minibrain_problem_kind="model_down"}) > 0
+        for: 10m
+        labels:
+          severity: critical
+        annotations:
+          summary: A live model has no running replica
+          description: "{{ $value }} live model(s) have had no replica running for 10 minutes, so their calls fail."
+          runbook_url: https://getminibrain.com/docs/observability/alerts#minibrainmodelwithoutreplica
+      - alert: MinibrainHighErrorRate
+        expr: |
+          (
+            sum by (gen_ai_request_model) (rate(minibrain_gateway_requests_total{http_response_status_code=~"5.."}[5m]))
+            /
+            sum by (gen_ai_request_model) (rate(minibrain_gateway_requests_total[5m]))
+          ) > 0.05
+          and
+          sum by (gen_ai_request_model) (increase(minibrain_gateway_requests_total[5m])) >= 10
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: Model {{ $labels.gen_ai_request_model }} answers with server errors
+          description: "{{ $value | humanizePercentage }} of /v1 calls to {{ $labels.gen_ai_request_model }} ended in a 5xx over the last 5 minutes."
+          runbook_url: https://getminibrain.com/docs/observability/alerts#minibrainhigherrorrate
+      - alert: MinibrainHighLatency
+        expr: |
+          histogram_quantile(0.95,
+            sum by (le, gen_ai_request_model) (rate(gen_ai_client_operation_duration_seconds_bucket{error_type=""}[5m]))
+          ) > 30
+          and
+          sum by (gen_ai_request_model) (increase(gen_ai_client_operation_duration_seconds_count{error_type=""}[5m])) >= 10
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: Model {{ $labels.gen_ai_request_model }} answers slowly
+          description: "p95 latency of {{ $labels.gen_ai_request_model }} is {{ $value | humanizeDuration }}, over 30 seconds, for 10 minutes."
+          runbook_url: https://getminibrain.com/docs/observability/alerts#minibrainhighlatency
+      - alert: MinibrainDiskNearlyFull
+        expr: max(minibrain_problems{minibrain_problem_kind="disk_low"}) > 0
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: A disk minibrain uses is nearly full
+          description: "{{ $value }} disk(s) on main or on joined machines have under 10 GB or 10% free."
+          runbook_url: https://getminibrain.com/docs/observability/alerts#minibraindisknearlyfull
+      - alert: MinibrainMachineOffline
+        expr: max(minibrain_problems{minibrain_problem_kind="machine_offline"}) > 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: A joined machine is offline
+          description: "{{ $value }} machine(s) have not checked in with main for over 7 minutes and are not drained."
+          runbook_url: https://getminibrain.com/docs/observability/alerts#minibrainmachineoffline
+      - alert: MinibrainJobQueueBacklog
+        expr: max(minibrain_jobs_queued_oldest_age_seconds) > 1800
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: Jobs wait for a worker
+          description: "The oldest job that could run has waited {{ $value | humanizeDuration }}."
+          runbook_url: https://getminibrain.com/docs/observability/alerts#minibrainjobqueuebacklog
+      - alert: MinibrainAuditChainBroken
+        expr: max(minibrain_problems{minibrain_problem_kind="audit_chain_broken"}) > 0
+        labels:
+          severity: critical
+        annotations:
+          summary: The audit log's hash chain is broken
+          description: "{{ $value }} break(s) in the audit chain wait to be acknowledged: an event was edited, deleted or inserted."
+          runbook_url: https://getminibrain.com/docs/observability/alerts#minibrainauditchainbroken

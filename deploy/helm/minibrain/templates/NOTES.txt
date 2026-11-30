@@ -1,0 +1,22 @@
+{{- $fullname := include "minibrain.fullname" . -}}
+minibrain {{ .Chart.AppVersion }} is starting in namespace {{ .Release.Namespace }}.
+
+1. Wait for main:
+   kubectl -n {{ .Release.Namespace }} rollout status statefulset/{{ $fullname }}-main
+{{- if not .Values.admin.email }}
+
+2. Print the one-time setup link and open it to create the first admin:
+   kubectl -n {{ .Release.Namespace }} exec {{ $fullname }}-main-0 -- minibrain admin setup-link{{ if .Values.main.ingress.enabled }} --url https://{{ .Values.main.ingress.host }}{{ end }}
+{{- if not .Values.main.ingress.enabled }}
+   kubectl -n {{ .Release.Namespace }} port-forward service/{{ $fullname }}-main 8000:{{ .Values.main.service.port }}
+{{- end }}
+{{- end }}
+
+3. Let the workers in: Infrastructure > Machines > Waiting for approval, or put each pool's join token in its Secret.
+{{- range $pool := include "minibrain.pools" . | fromJsonArray }}
+   Pool {{ $pool.name }}: {{ $pool.replicas }} worker(s), {{ $pool.gpus }} GPU(s) each{{ if $pool.joinTokenSecret }}, join token from Secret {{ $pool.joinTokenSecret }}{{ end }}.
+{{- end }}
+
+4. Apps call the gateways at {{ if .Values.gateway.ingress.enabled }}https://{{ .Values.gateway.ingress.host }}/v1{{ else }}http://{{ $fullname }}-gateway:{{ .Values.gateway.service.port }}/v1 inside the cluster{{ end }}.
+
+Docs: https://getminibrain.com/docs/install/kubernetes

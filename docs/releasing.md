@@ -12,11 +12,14 @@ SLSA build provenance ([Signing and provenance](#signing-and-provenance)). After
    only one changes. Pre-releases use PEP 440 (`0.2.0rc1`, `0.2.0b1`). In [`CHANGELOG.md`](../CHANGELOG.md), rename
    `## Unreleased` to `## 0.1.0 - YYYY-MM-DD` with today's date and read it as a user would: a few plain sentences on
    what changed for them, not the commit list. A stable version without an entry fails the release's first job;
-   pre-releases may skip it.
+   pre-releases may skip it. Set the same version in the deployment files: `appVersion` and `version` in
+   `deploy/helm/minibrain/Chart.yaml` (`version` in SemVer form, `0.2.0-rc1` for `0.2.0rc1`), the default
+   `MINIBRAIN_IMAGE` in `deploy/compose/compose.yaml` and `deploy/compose/.env.example`, and `image.tag` in
+   `deploy/helm/minibrain/values-airgapped.yaml`. `tests/test_deploy.py` fails until they match.
 
    ```sh
    uv version 0.1.0
-   git commit -m "chore(release): v0.1.0" pyproject.toml uv.lock CHANGELOG.md
+   git commit -m "chore(release): v0.1.0" pyproject.toml uv.lock CHANGELOG.md deploy/
    git push origin main
    ```
 

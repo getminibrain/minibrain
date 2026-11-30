@@ -101,6 +101,9 @@ docker compose logs main | grep setup
    code, click **Approve**, keep the pool `gpu` and click **Approve**.
 4. `gpu-01` appears in the pool `gpu` with its GPUs. `docker compose ps` shows `main` and `gateway` as healthy.
 
+An approval is kept on the `worker-data` volume and reused on later starts. A request nobody answers ends after an
+hour; the worker then stops, Compose starts it again and it asks again with a new code.
+
 Apps call the gateway at `http://127.0.0.1:8100/v1` with an API key ([API overview](../api/overview.md)).
 
 ### What runs where
@@ -141,7 +144,8 @@ Apps call the gateway at `http://127.0.0.1:8100/v1` with an API key ([API overvi
 | `POSTGRES_PASSWORD`, `MINIBRAIN_DATABASE_URL` | Postgres's password and main's database ([below](#keep-metadata-in-postgres)) |
 
 For any other setting from [Configuration](configuration.md), add it under the service's `environment:` in
-`compose.yaml`, or put a `minibrain.yaml` in main's volume.
+`compose.yaml`, or copy a `minibrain.yaml` into main's volume with `docker compose cp minibrain.yaml main:/data/`
+and restart main.
 
 ### Join with a token instead
 
@@ -152,9 +156,7 @@ To join without the approval step, give the worker its pool's join token:
    `MINIBRAIN_POOL`.
 3. `docker compose up -d worker`. The dialog shows "gpu-01 joined pool gpu".
 
-An approval is kept on the `worker-data` volume and reused on later starts. A request nobody answers ends after an
-hour; the worker then stops, Compose starts it again and it asks again with a new code. Pools, tokens and approval:
-[Add machines](machines.md).
+Pools, tokens and approval: [Add machines](machines.md).
 
 ### Keep metadata in Postgres
 

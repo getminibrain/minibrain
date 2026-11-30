@@ -1,0 +1,82 @@
+database:
+  existingSecret: minibrain-database
+
+masterKey:
+  existingSecret: minibrain-master-key
+
+storage:
+  s3:
+    enabled: true
+    endpoint: https://minio.internal:9000
+    bucket: ml-artifacts
+    prefix: minibrain
+    accessKey: AKIAEXAMPLE
+    existingSecret: minibrain-s3
+
+config:
+  logging:
+    format: json
+  policy:
+    log_retention_days: 30
+
+metrics:
+  enabled: true
+  serviceMonitor:
+    enabled: true
+  prometheusRule:
+    enabled: true
+
+main:
+  replicas: 2
+  persistence:
+    size: 50Gi
+  resources:
+    requests:
+      cpu: "2"
+      memory: 8Gi
+  ingress:
+    enabled: true
+    host: minibrain.example.com
+    tls:
+      - secretName: minibrain-tls
+        hosts:
+          - minibrain.example.com
+
+gateway:
+  replicas: 3
+  resources:
+    requests:
+      cpu: "1"
+      memory: 2Gi
+  ingress:
+    enabled: true
+    host: minibrain.example.com
+    path: /v1
+    tls:
+      - secretName: minibrain-tls
+        hosts:
+          - minibrain.example.com
+
+pools:
+  - name: gpu-a10
+    replicas: 2
+    gpus: 1
+    joinTokenSecret: minibrain-join-gpu-a10
+    nodeSelector:
+      nvidia.com/gpu.product: NVIDIA-A10G
+    resources:
+      requests:
+        cpu: "4"
+        memory: 32Gi
+  - name: gpu-h100
+    replicas: 1
+    gpus: 2
+    joinTokenSecret: minibrain-join-gpu-h100
+    nodeSelector:
+      nvidia.com/gpu.product: NVIDIA-H100-80GB-HBM3
+    persistence:
+      size: 500Gi
+    resources:
+      requests:
+        cpu: "8"
+        memory: 128Gi

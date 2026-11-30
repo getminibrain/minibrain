@@ -1,0 +1,39 @@
+{{- $fullname := include "minibrain.fullname" . -}}
+{{- range $component := list "main" "gateway" }}
+{{- $values := index $.Values $component }}
+{{- with $values.ingress }}
+{{- if .enabled }}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ $fullname }}-{{ $component }}
+  labels:
+    {{- include "minibrain.labels" $ | nindent 4 }}
+    app.kubernetes.io/component: {{ $component }}
+  {{- with .annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  {{- with .className }}
+  ingressClassName: {{ . }}
+  {{- end }}
+  {{- with .tls }}
+  tls:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  rules:
+    - host: {{ required (printf "%s.ingress.host is required" $component) .host | quote }}
+      http:
+        paths:
+          - path: {{ .path }}
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ $fullname }}-{{ $component }}
+                port:
+                  name: http
+{{- end }}
+{{- end }}
+{{- end }}
