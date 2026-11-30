@@ -9,6 +9,10 @@ Everyone who opens the UI or calls `/api` signs in, on `localhost` too: accounts
 with API keys only, and workers and engines use their own machine credentials ([How machines join](network.md#how-machines-join)).
 Audit events name the person who acted.
 
+The one exception is a key an admin gives MCP access: agents use it on `/mcp` and `/api` as that admin, with the key's
+role (Viewer or Builder) or the admin's own when it is lower, and audit events name the person and the key
+([MCP server](../api/mcp.md#security-model)).
+
 The first account is the admin made at install: see [First admin](../install/first-admin.md).
 
 ## Ways to sign in

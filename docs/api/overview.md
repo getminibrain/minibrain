@@ -23,9 +23,11 @@ An API key names the models it may call. Builders and Admins create them.
 2. **Name** it after the app that will use it. The name shows in the key list and the request log.
 3. Under **Models**, pick the models it may call. Admins also see **Scope**, where **All models** covers every model
    on the install, including models added later.
-4. **Expires**: **Install default**, 30, 90 or 180 days, or 1 year. An admin can cap expiry for every new key with
+4. Admins also see **MCP access**: Viewer or Builder lets agents such as Claude and Cursor use the key through the
+   [MCP server](mcp.md). Leave it at **None** for an app.
+5. **Expires**: **Install default**, 30, 90 or 180 days, or 1 year. An admin can cap expiry for every new key with
    the API key expiry policy ([Policies](../security/policies.md)); with no cap, the install default never expires.
-5. Click **Create key**. The key starts with `mb_` and is shown once: copy it now.
+6. Click **Create key**. The key starts with `mb_` and is shown once: copy it now.
 
 **Use → API Connect** on a model creates a key for that model alone in one click, and the model's **API keys** tab
 lists the keys that can call it. **Edit scope** and **Revoke** are in each key's row menu; changes reach the gateways
@@ -110,6 +112,9 @@ Fields that are not in OpenAI's API, such as `top_k` or `safety`, go in `extra_b
 | `POST /v1/chat/completions` | Answers a conversation ([Chat completions](chat-completions.md)) |
 | `POST /v1/completions` | Continues a prompt without the chat template ([Text completions](text-completions.md)) |
 | `POST /v1/feedback` | Rates or corrects an answer ([Chat completions](chat-completions.md#send-feedback-on-an-answer)) |
+
+Agents such as Claude Code, Claude Desktop and Cursor work with your models through the [MCP server](mcp.md) at
+`/mcp`, with a key that has MCP access.
 
 Every field and response of these endpoints is in the [API reference](https://getminibrain.com/docs/api-reference).
 The full schema, with the `/api` routes the UI calls, is in minibrain: open the account menu, then **API reference**.

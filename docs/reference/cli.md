@@ -159,6 +159,16 @@ them with these commands.
 
 More: [Air-gapped installs](../install/air-gapped.md).
 
+## minibrain mcp
+
+```text
+minibrain mcp [--url URL]
+```
+
+Serves the [MCP server](../api/mcp.md) over stdio, for agents such as Claude Desktop that start a command. It reads
+an API key with MCP access from `MINIBRAIN_API_KEY` and calls main at `--url`, else `MINIBRAIN_URL`, else
+`http://127.0.0.1:8000`. It needs no `MINIBRAIN_HOME` and runs on any machine that reaches main.
+
 ## minibrain openapi
 
 ```text

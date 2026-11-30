@@ -112,7 +112,8 @@ Any OpenAI client works: chat and text completions, streaming,
 
 - `support-triage` follows the live version; `support-triage@2` pins one.
 - Keys start with `mb_` and name the models they may call.
-- An MCP server lets Claude, Cursor and other agents run minibrain with an API key.
+- An [MCP server](https://getminibrain.com/docs/api/mcp) at `/mcp`, or `minibrain mcp` over stdio, lets Claude,
+  Cursor and other agents run minibrain with an API key.
 
 Details: [API overview](https://getminibrain.com/docs/api/overview).
 

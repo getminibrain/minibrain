@@ -45,6 +45,9 @@ What changed in each minibrain release, newest first. To move to a new version, 
 - Prometheus alert rules, each with a runbook in the docs, for main or a gateway down, a live model without a
   replica, errors, latency, disks, offline machines, the job queue and the audit chain. `/metrics` adds
   `minibrain_problems`, which counts what Health shows.
+- An MCP server, at `/mcp` and as `minibrain mcp`, lets Claude Code, Claude Desktop, Cursor and other agents list,
+  add, train, compare, deploy and call your models with an API key that an admin gives MCP access; every change is
+  audited under the key ([MCP server](https://getminibrain.com/docs/api/mcp)).
 
 ## 0.1.2 - 2026-11-20
 

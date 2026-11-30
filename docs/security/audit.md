@@ -16,6 +16,10 @@ known, the action (such as `policy.update`), the target, and a detail object tha
 before and after. Deleting a model, for example, records who deleted what and its size. Detail values with secret
 names show as `[redacted]` everywhere: in the UI, the API and every export.
 
+A change made with a key that has MCP access names the person who created the key as the actor, and its detail adds
+`key` (the key's ID, as on the API keys page), `key_name` and `via` (`mcp` for the [MCP server](../api/mcp.md),
+`api` for direct `/api` calls), with `sign_in` set to `api_key`.
+
 Reading the audit log is recorded too (`audit.view`, at most once an hour per person), and so is every export
 (`audit.export`, with its filters).
 
