@@ -30,6 +30,15 @@ import { AllModelsLabel, type Choice, ModelPicker, idOf, refOf, useChoices } fro
 export type KeyEditing = { mode: "create"; models: ModelRef[] } | { mode: "edit"; key: KeyInfo };
 
 type Scope = "models" | "all";
+type Access = "none" | "viewer" | "builder";
+
+const ACCESS_OPTIONS: { value: Access; label: string }[] = [
+    { value: "none", label: "None" },
+    { value: "viewer", label: "Viewer" },
+    { value: "builder", label: "Builder" },
+];
+const ACCESS_HINT =
+    "Lets agents such as Claude Code and Cursor use minibrain through MCP as you, with this role, or yours if lower. Every change they make is in the audit log under the key.";
 
 const DEFAULT_EXPIRY = "default";
 const PRESET_DAYS = [30, 90, 180, 365];
@@ -121,6 +130,28 @@ function ScopeChoice({ value, onChange }: { value: Scope; onChange: (scope: Scop
     );
 }
 
+function AccessSelect({ value, onChange }: { value: Access; onChange: (value: Access) => void }) {
+    return (
+        <Select
+            value={value}
+            onValueChange={(next) =>
+                onChange(ACCESS_OPTIONS.find((option) => option.value === next)?.value ?? "none")
+            }
+        >
+            <SelectTrigger id="key-access" className="w-56">
+                <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+                {ACCESS_OPTIONS.map((option) => (
+                    <SelectItem key={option.value} value={option.value}>
+                        {option.label}
+                    </SelectItem>
+                ))}
+            </SelectContent>
+        </Select>
+    );
+}
+
 function ExpirySelect({
     value,
     maxDays,
@@ -165,6 +196,7 @@ export function KeyDialog({
     const [name, setName] = useState("");
     const [scope, setScope] = useState<Scope>("models");
     const [expiry, setExpiry] = useState(DEFAULT_EXPIRY);
+    const [access, setAccess] = useState<Access>("none");
     const [picked, setPicked] = useState<Set<string>>(new Set());
     useEffect(() => {
         if (editing?.mode === "edit") {
@@ -176,6 +208,7 @@ export function KeyDialog({
             setTouched(false);
             setScope("models");
             setExpiry(DEFAULT_EXPIRY);
+            setAccess("none");
             setPicked(new Set(editing.models.map(idOf)));
         }
     }, [editing]);
@@ -197,10 +230,11 @@ export function KeyDialog({
             }
             const within = maxDays === null || Number(expiry) < maxDays;
             const days = expiry === DEFAULT_EXPIRY || !within ? null : Number(expiry);
+            const role = can.admin && access !== "none" ? access : null;
             onCreated(
                 await unwrap(
                     api.POST("/api/keys", {
-                        body: { name: name.trim(), expires_in_days: days, ...scoped },
+                        body: { name: name.trim(), expires_in_days: days, role, ...scoped },
                     }),
                 ),
             );
@@ -283,6 +317,11 @@ export function KeyDialog({
                                 <span className="font-medium">Models</span>
                                 <ModelPicker choices={choices} picked={picked} onToggle={toggle} />
                             </div>
+                        )}
+                        {creating && can.admin && (
+                            <Field id="key-access" label="MCP access" hint={ACCESS_HINT}>
+                                <AccessSelect value={access} onChange={setAccess} />
+                            </Field>
                         )}
                         {creating && (
                             <Field id="key-expiry" label="Expires" hint={expiryHint(maxDays)}>

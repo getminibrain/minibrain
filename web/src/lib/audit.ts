@@ -156,6 +156,8 @@ const KEY_LABELS: Record<string, string> = {
     from: "Before",
     intended_use: "Intended use",
     job: "Job",
+    key: "API key",
+    key_name: "API key name",
     key_scopes: "API key scopes",
     kept: "Files kept at",
     kind: "Kind",
@@ -186,6 +188,7 @@ const KEY_LABELS: Record<string, string> = {
     undeploy: "Undeployed first",
     version: "Version",
     versions: "Versions",
+    via: "Through",
     with_base: "Deleted with base",
 };
 
@@ -202,9 +205,16 @@ const SIGN_INS: Record<string, string> = {
     local: "Password",
     oidc: "Single sign-on",
     proxy: "Proxy",
+    api_key: "API key",
 };
 const ROLES: Record<string, string> = { viewer: "Viewer", builder: "Builder", admin: "Admin" };
-const NAMED_VALUES: Record<string, Record<string, string>> = { sign_in: SIGN_INS, role: ROLES };
+const CLIENTS: Record<string, string> = { mcp: "MCP", api: "Management API" };
+const NAMED_VALUES: Record<string, Record<string, string>> = {
+    sign_in: SIGN_INS,
+    role: ROLES,
+    via: CLIENTS,
+};
+const UNSUMMARISED = new Set(["name", "sign_in", "key", "key_name", "via"]);
 const VERSION_KINDS: Record<string, string> = { lora: "LoRA version", prompt: "Prompt version" };
 
 const CATEGORIES: Record<string, string> = {
@@ -544,7 +554,14 @@ export function summaryOf(event: AuditEvent, policies: Map<string, PolicyInfo>):
     }
     if (event.action.startsWith("key.")) {
         const models = Array.isArray(detail.models) ? detail.models : [];
-        return models.length ? `For ${plainValue(models)}` : "For no models";
+        const scope =
+            detail.scope === "all"
+                ? "For all models"
+                : models.length
+                  ? `For ${plainValue(models)}`
+                  : "For no models";
+        const role = typeof detail.role === "string" ? ROLES[detail.role] : undefined;
+        return role ? `${scope}; MCP access ${role}` : scope;
     }
     if (Array.isArray(detail.from) && Array.isArray(detail.to)) {
         return listChange(detail.from, detail.to, policyFor(event, policies));
@@ -560,7 +577,7 @@ export function summaryOf(event: AuditEvent, policies: Map<string, PolicyInfo>):
             .join("; ");
     }
     return Object.entries(detail)
-        .filter(([name]) => name !== "name" && name !== "sign_in")
+        .filter(([name]) => !UNSUMMARISED.has(name))
         .slice(0, 3)
         .map(([name, value]) => `${keyLabel(name)}: ${plainValue(value, undefined, name)}`)
         .join("; ");

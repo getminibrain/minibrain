@@ -11,6 +11,7 @@ import {
 import type { ReactNode } from "react";
 import type { KeyCreated } from "~/api/client";
 import { HarnessConfigs } from "~/components/HarnessConfigs";
+import { McpConfigs } from "./McpConfigs";
 import { useChoices } from "./scope";
 
 const PLACEHOLDER_MODEL = "MODEL_NAME";
@@ -48,6 +49,12 @@ export function NewSecret({
                     copyLabel="Copy the key"
                     wrap
                 />
+                {created?.role && (
+                    <div className="flex min-w-0 flex-col gap-label">
+                        <span className="font-medium">Connect an agent</span>
+                        <McpConfigs origin={window.location.origin} keyValue={created.secret} />
+                    </div>
+                )}
                 <div className="flex min-w-0 flex-col gap-label">
                     <span className="font-medium">Use it</span>
                     <HarnessConfigs

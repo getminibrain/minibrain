@@ -14,7 +14,7 @@ import { type ReactNode, useState } from "react";
 import { usePerson } from "~/api/authQueries";
 import { type KeyCreated, type KeyInfo, type ModelRef, api, succeed } from "~/api/client";
 import { When } from "~/components/When";
-import { useCan } from "~/lib/access";
+import { ROLE_LABELS, useCan } from "~/lib/access";
 import { timeValue } from "~/lib/time";
 import { ConfirmAction, type Confirmation } from "~/pages/models/dialogs";
 import { KeyDialog, type KeyEditing, useRefreshKeys } from "./KeyDialog";
@@ -109,6 +109,20 @@ function columns(index: Map<string, Choice>, me: string | null): ColumnDef<KeyIn
             enableSorting: false,
             size: 300,
             cell: ({ row }) => <ScopeCell item={row.original} index={index} />,
+        },
+        {
+            header: "MCP access",
+            id: "role",
+            accessorFn: (key) => key.role ?? "",
+            size: 130,
+            cell: ({ row }) => {
+                const role = row.original.role;
+                return role ? (
+                    <span>{ROLE_LABELS[role]}</span>
+                ) : (
+                    <span className="text-muted-foreground">None</span>
+                );
+            },
         },
         {
             header: "Created by",

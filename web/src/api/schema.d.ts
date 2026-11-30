@@ -7376,6 +7376,11 @@ export interface components {
              * @description Days until the key expires; the install's policy when left out.
              */
             expires_in_days?: number | null;
+            /**
+             * Role
+             * @description MCP and management API access as the key's creator, with this role or the creator's own if lower. Admins only; null for a key that calls models on /v1 only.
+             */
+            role?: ("viewer" | "builder") | null;
         };
         /** KeyCreated */
         KeyCreated: {
@@ -7405,6 +7410,8 @@ export interface components {
              * @enum {string}
              */
             status: "active" | "expired" | "no_access";
+            /** @description MCP and management API access as the key's creator, with this role or the creator's own if lower. Admins only; null for a key that calls models on /v1 only. */
+            role?: components["schemas"]["Role"] | null;
             /** Secret */
             secret: string;
         };
@@ -7444,6 +7451,8 @@ export interface components {
              * @enum {string}
              */
             status: "active" | "expired" | "no_access";
+            /** @description MCP and management API access as the key's creator, with this role or the creator's own if lower. Admins only; null for a key that calls models on /v1 only. */
+            role?: components["schemas"]["Role"] | null;
         };
         /** KeyModel */
         KeyModel: {

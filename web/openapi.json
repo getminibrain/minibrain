@@ -23739,6 +23739,22 @@
             ],
             "title": "Expires In Days",
             "description": "Days until the key expires; the install's policy when left out."
+          },
+          "role": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "viewer",
+                  "builder"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role",
+            "description": "MCP and management API access as the key's creator, with this role or the creator's own if lower. Admins only; null for a key that calls models on /v1 only."
           }
         },
         "type": "object",
@@ -23820,6 +23836,17 @@
               "no_access"
             ],
             "title": "Status"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Role"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "MCP and management API access as the key's creator, with this role or the creator's own if lower. Admins only; null for a key that calls models on /v1 only."
           },
           "secret": {
             "type": "string",
@@ -23936,6 +23963,17 @@
               "no_access"
             ],
             "title": "Status"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Role"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "MCP and management API access as the key's creator, with this role or the creator's own if lower. Admins only; null for a key that calls models on /v1 only."
           }
         },
         "type": "object",
