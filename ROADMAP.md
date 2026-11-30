@@ -1996,8 +1996,8 @@ Order: 1 and 2 together, then 5 and 6, then 3 and 4.
 ## v1 scope
 
 - [x] models: create, list, select, delete
-- [ ] Task types: Classify, Extract, Rewrite, Text-to-SQL, Answer (the engine, General, Classify and Custom done;
-      the rest come as presets)
+- [ ] Task types: Classify, Extract, Rewrite, Text-to-SQL, Answer (the engine, General, Classify, Custom, Extract and
+      Rewrite done; Text-to-SQL and Answer left)
 - [ ] Index per model: chunks, local embeddings, hybrid search, incremental sync, per-user access filter,
       citations
 - [ ] Golden set authoring; eval-first flow
@@ -2162,7 +2162,7 @@ it finds:
       backend and a worker whose download, train and score jobs are `scripts/e2e_jobs.py` (placeholder weights, v0 at
       60% and trained versions at 90%), so it needs no model download and no GPU
 - [ ] A real GPU run: gpt-oss-20b serving and LoRA training on an NVIDIA box
-- [ ] Backup and restore, tested and documented
+- [x] Backup and restore, tested and documented
 - [ ] Licences: third-party notices, model licences shown before download, LICENSE and the CLA
 - [ ] Release process: versioning, changelog, signed artefacts
 - [x] Deployment manifests: docker-compose for one VM and a Helm chart for Kubernetes
@@ -2203,13 +2203,14 @@ From the project review of 2026-11-24. Most bugs it found are fixed (Fixes); the
 
 Gaps found against comparable platforms.
 
-- [ ] Training methods: full fine-tuning, DPO from feedback pairs, GRPO with the graders as rewards (Task types).
+- [x] Training methods: full fine-tuning, DPO from feedback pairs, GRPO with the graders as rewards (Task types).
+      Built 2026-11-30 and run on CPU with tiny models; GPU runs on the GPU day.
 - [ ] Models larger than one GPU (Review follow-ups) is v1, not v2: tensor-parallel serving and multi-GPU training on
       one machine. Multi-node stays v2.
 - [ ] Reference models: GPT, Claude or Gemini scored on the same held-out rows, opt-in (Reference models).
 - [ ] Live scoring and failure modes (Live scoring).
 - [ ] General ability per version (General ability).
-- [ ] MCP server (MCP server).
+- [x] MCP server (MCP server).
 
 ### Added to v1 (2026-11-27)
 
@@ -2224,7 +2225,7 @@ Moved back from v2: a team with no labelled data can still start, from the model
       like every use of a reference model; the page says those rows go to that provider, and each run is audited
       (Labelling).
 - [ ] Usage statistics, on by default with one setting to turn them off (Observability › Usage statistics).
-- [ ] Several mains share their tokens: today each main makes its own gateway and worker tokens in its home folder,
+- [x] Several mains share their tokens: today each main makes its own gateway and worker tokens in its home folder,
       so a second main needs `MINIBRAIN_GATEWAY_TOKEN` and `MINIBRAIN_WORKER_TOKEN` set by hand, and a bucket key
       saved in the UI lives on one main only. Keep them in the database, encrypted under the master key like
       connection secrets, so every main reads the same ones.
