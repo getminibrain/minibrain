@@ -23,9 +23,6 @@ import {
     SettingsGroup,
     SettingsRow,
     Switch,
-    Tooltip,
-    TooltipContent,
-    TooltipTrigger,
 } from "obp-ui";
 import { type FormEvent, type ReactNode, useState } from "react";
 import { api, succeed, unwrap } from "~/api/client";
@@ -38,6 +35,7 @@ import {
     useConnections,
     useExtensions,
 } from "~/api/connectionQueries";
+import { BlockedButton } from "~/components/BlockedButton";
 import { SectionError } from "~/components/ErrorState";
 import { ErrorLine } from "~/components/Section";
 import { SettingsLayout } from "~/components/SettingsLayout";
@@ -466,9 +464,9 @@ function ConnectionRow({
         onSuccess: refresh,
     });
     const deleteBlocked = connection.locked
-        ? "Set in minibrain.yaml: remove it there"
+        ? "Set in minibrain.yaml: remove it there."
         : connection.sources.length
-          ? `Used by ${connection.sources.map((source) => source.name).join(", ")}: delete those sources first`
+          ? `Used by ${connection.sources.map((source) => source.name).join(", ")}: delete those sources first.`
           : null;
     return (
         <li className="flex flex-col gap-2 px-4 py-3">
@@ -509,16 +507,9 @@ function ConnectionRow({
                         </Button>
                     )}
                     {deleteBlocked ? (
-                        <Tooltip>
-                            <TooltipTrigger asChild>
-                                <span>
-                                    <Button variant="outline" disabled>
-                                        Delete
-                                    </Button>
-                                </span>
-                            </TooltipTrigger>
-                            <TooltipContent>{deleteBlocked}</TooltipContent>
-                        </Tooltip>
+                        <BlockedButton reason={deleteBlocked} variant="outline">
+                            Delete
+                        </BlockedButton>
                     ) : (
                         <ConfirmDialog
                             trigger={<Button variant="outline">Delete</Button>}

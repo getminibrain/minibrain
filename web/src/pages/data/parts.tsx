@@ -1,4 +1,4 @@
-import { IconDots, IconTrash } from "@tabler/icons-react";
+import { IconDots } from "@tabler/icons-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
     Button,
@@ -10,8 +10,6 @@ import {
     DialogTitle,
     DropdownMenu,
     DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuSeparator,
     DropdownMenuTrigger,
     Field,
     FieldGroup,
@@ -23,7 +21,7 @@ import {
     TooltipTrigger,
     cn,
 } from "obp-ui";
-import { type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import type { LabelCount } from "~/api/client";
 import { dataKeys } from "~/api/dataQueries";
 import { keys, useAllModels, useSources } from "~/api/queries";
@@ -392,35 +390,6 @@ export function ItemMenu({ name, children }: { name: string; children: ReactNode
                 {children}
             </DropdownMenuContent>
         </DropdownMenu>
-    );
-}
-
-export function DeleteMenuItem({
-    blocked,
-    onSelect,
-}: {
-    blocked: string | null;
-    onSelect: () => void;
-}) {
-    const reason = useId();
-    return (
-        <>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem
-                variant="destructive"
-                disabled={blocked !== null}
-                aria-describedby={blocked ? reason : undefined}
-                onSelect={onSelect}
-            >
-                <IconTrash />
-                Delete
-            </DropdownMenuItem>
-            {blocked && (
-                <p id={reason} className="pr-2.5 pb-1.5 pl-9 text-sm text-muted-foreground">
-                    {blocked}
-                </p>
-            )}
-        </>
     );
 }
 

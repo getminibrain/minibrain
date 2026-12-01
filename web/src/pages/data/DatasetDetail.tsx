@@ -29,6 +29,7 @@ import {
 } from "~/api/dataQueries";
 import { keys, useAllModels, useDatasetPreview } from "~/api/queries";
 import { BlockedButton } from "~/components/BlockedButton";
+import { DeleteMenuItem } from "~/components/DeleteMenuItem";
 import { PublisherLogo } from "~/components/PublisherLogo";
 import { ErrorLine } from "~/components/Section";
 import { datasetDeleteNote } from "~/lib/datasetUse";
@@ -54,7 +55,6 @@ import { DEFAULT_VIEW, TranscriptsView, type Viewpoint, useQueryTranscripts } fr
 import { type FolderIndex, type ItemRef, datasetEditHref, itemHref, sourceRef } from "./catalogue";
 import {
     AboutPart,
-    DeleteMenuItem,
     Fact,
     Facts,
     ItemHeader,

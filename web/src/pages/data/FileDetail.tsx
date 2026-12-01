@@ -21,6 +21,7 @@ import {
     unwrap,
 } from "~/api/client";
 import { useSourceRows, useSourceStats } from "~/api/queries";
+import { DeleteMenuItem } from "~/components/DeleteMenuItem";
 import { ErrorLine } from "~/components/Section";
 import { count } from "~/lib/format";
 import { fileSize, relativeTime } from "~/lib/time";
@@ -42,7 +43,6 @@ import { isTextType, rowRecord, typeWord } from "./columnTypes";
 import { SourceIcon } from "./icons";
 import {
     AboutPart,
-    DeleteMenuItem,
     EditDialog,
     type EditFocus,
     Fact,

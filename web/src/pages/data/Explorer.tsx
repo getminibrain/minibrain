@@ -44,6 +44,7 @@ import type { DatasetSummary, SourceAdded, SourceSummary } from "~/api/client";
 import { type DatasetFolder, useDatasetFolders, useFolderRoots } from "~/api/dataQueries";
 import { useDatasets, useSources } from "~/api/queries";
 import { BlockedButton } from "~/components/BlockedButton";
+import { DeleteMenuItem } from "~/components/DeleteMenuItem";
 import { NotFoundState, QueryError } from "~/components/ErrorState";
 import { PageHeader } from "~/components/PageHeader";
 import { ErrorLine, Stat, pageFrame } from "~/components/Section";
@@ -97,6 +98,7 @@ import {
     newDatasetHref,
     newDatasetPrefill,
     parseItem,
+    plural,
     siblingNamed,
     sourceRef,
     sourceText,
@@ -370,18 +372,6 @@ function GroupDetail({
             />
             {table}
         </div>
-    );
-}
-
-function DeleteItem({ blocked, onSelect }: { blocked: string | null; onSelect: () => void }) {
-    return (
-        <DropdownMenuItem variant="destructive" disabled={blocked !== null} onSelect={onSelect}>
-            <IconTrash />
-            Delete
-            {blocked && (
-                <span className="ml-auto pl-3 text-sm text-muted-foreground">{blocked}</span>
-            )}
-        </DropdownMenuItem>
     );
 }
 
@@ -707,9 +697,8 @@ export function DataExplorer() {
                         <IconFolderDown />
                         Move to…
                     </DropdownMenuItem>
-                    <DropdownMenuSeparator />
-                    <DeleteItem
-                        blocked={dataset.delete_lock ? "A job uses it" : null}
+                    <DeleteMenuItem
+                        blocked={dataset.delete_lock ?? null}
                         onSelect={() => setAction({ kind: "delete-dataset", dataset })}
                     />
                 </TreeRowMenu>
@@ -731,9 +720,12 @@ export function DataExplorer() {
                     <IconPencil />
                     Rename
                 </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DeleteItem
-                    blocked={readers > 0 ? "Used by datasets" : null}
+                <DeleteMenuItem
+                    blocked={
+                        readers > 0
+                            ? `Used by ${plural(readers, "dataset")}: delete those first.`
+                            : null
+                    }
                     onSelect={() => setAction({ kind: "delete-source", source })}
                 />
             </TreeRowMenu>

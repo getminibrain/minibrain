@@ -32,6 +32,7 @@ import { Fragment, type ReactNode, useEffect, useState } from "react";
 import { type DatasetSummary, api, succeed, unwrap } from "~/api/client";
 import { type DatasetFolder, dataKeys } from "~/api/dataQueries";
 import { keys } from "~/api/queries";
+import { DeleteMenuItem } from "~/components/DeleteMenuItem";
 import { ErrorLine, Stat } from "~/components/Section";
 import { When } from "~/components/When";
 import { count } from "~/lib/format";
@@ -50,7 +51,7 @@ import {
     plural,
     siblingNamed,
 } from "./catalogue";
-import { DeleteMenuItem, FILL, FILL_GRID, ItemHeader, ItemMenu, useDataRefresh } from "./parts";
+import { FILL, FILL_GRID, ItemHeader, ItemMenu, useDataRefresh } from "./parts";
 
 export type Movable = { kind: "dataset"; id: string } | { kind: "folder"; id: number };
 

@@ -451,7 +451,16 @@ export function ReferencesPanel({ row, versions }: { row: ModelRow; versions: Ve
                 rowActions={
                     can.build
                         ? (run) =>
-                              isRunning(run) ? null : (
+                              isRunning(run) ? (
+                                  <BlockedButton
+                                      reason="It is still being scored: cancel its job first."
+                                      variant="ghost"
+                                      size="icon"
+                                      label={`Remove the score of ${run.name}`}
+                                  >
+                                      <IconTrash aria-hidden="true" />
+                                  </BlockedButton>
+                              ) : (
                                   <Tooltip>
                                       <TooltipTrigger asChild>
                                           <Button
