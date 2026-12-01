@@ -24,7 +24,7 @@ Prompts, answers, data, the names of models, datasets, machines or people, addre
 ## Where you see it
 
 - `minibrain serve` prints one line at every start while they are on, with how to turn them off.
-- The sign-in page says so under the form.
+- The sign-in page says so at its foot.
 - Settings › This install shows the last payload sent, in full, and the destination under Network.
 
 A send that fails is dropped. It never retries in a loop and never delays a start or a request.

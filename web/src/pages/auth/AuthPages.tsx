@@ -33,13 +33,25 @@ const FIRST_ADMIN_DOCS = `${DOCS_URL}/install/first-admin#use-the-setup-link`;
 const RECOVER_ACCESS_DOCS = `${DOCS_URL}/install/first-admin#recover-access`;
 const USAGE_STATISTICS_DOCS = `${DOCS_URL}/observability/usage-statistics`;
 
-function DocsLink({ href, children }: { href: string; children: ReactNode }) {
+function DocsLink({
+    href,
+    quiet,
+    children,
+}: {
+    href: string;
+    quiet?: boolean;
+    children: ReactNode;
+}) {
     return (
         <a
             href={href}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-primary hover:underline"
+            className={
+                quiet
+                    ? "underline-offset-2 hover:text-foreground hover:underline"
+                    : "text-primary hover:underline"
+            }
         >
             {children}
         </a>
@@ -60,25 +72,29 @@ function AuthFrame({
     note?: ReactNode;
 }) {
     return (
-        <main className="flex min-h-dvh flex-col items-center justify-center bg-background px-4 pt-8 pb-[10vh]">
-            <div className="flex w-full max-w-sm flex-col gap-panel">
-                <BrandLockup large className="self-center" />
-                <Card>
-                    <CardHeader>
-                        <CardTitle>
-                            <h1 className="text-xl font-semibold">{title}</h1>
-                        </CardTitle>
-                        {description && <CardDescription>{description}</CardDescription>}
-                    </CardHeader>
-                    <CardContent>{children}</CardContent>
-                    {footer && (
-                        <CardFooter className="border-t text-sm text-muted-foreground">
-                            {footer}
-                        </CardFooter>
-                    )}
-                </Card>
-                {note && <p className="text-center text-sm text-muted-foreground">{note}</p>}
+        <main className="flex min-h-dvh flex-col bg-background px-4">
+            <div className="flex flex-1 flex-col items-center justify-center pt-8 pb-[10vh]">
+                <div className="flex w-full max-w-sm flex-col gap-panel">
+                    <BrandLockup large className="self-center" />
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>
+                                <h1 className="text-xl font-semibold">{title}</h1>
+                            </CardTitle>
+                            {description && <CardDescription>{description}</CardDescription>}
+                        </CardHeader>
+                        <CardContent>{children}</CardContent>
+                        {footer && (
+                            <CardFooter className="border-t text-sm text-muted-foreground">
+                                {footer}
+                            </CardFooter>
+                        )}
+                    </Card>
+                </div>
             </div>
+            {note && (
+                <footer className="py-4 text-center text-sm text-muted-foreground">{note}</footer>
+            )}
         </main>
     );
 }
@@ -214,12 +230,10 @@ export function SignInPage({ session }: { session?: SessionInfo }) {
             note={
                 session?.usage_statistics && (
                     <>
-                        Anonymous usage counts help improve minibrain.{" "}
-                        <DocsLink href={USAGE_STATISTICS_DOCS}>See what's sent</DocsLink> or{" "}
-                        <DocsLink href={`${USAGE_STATISTICS_DOCS}#turn-them-off`}>
-                            turn them off
+                        minibrain sends anonymous usage counts.{" "}
+                        <DocsLink href={USAGE_STATISTICS_DOCS} quiet>
+                            Learn more
                         </DocsLink>
-                        .
                     </>
                 )
             }
