@@ -21,6 +21,9 @@ At most once a day, over HTTPS:
 
 Prompts, answers, data, the names of models, datasets, machines or people, addresses and keys.
 
+The server that receives the counts sees the address they come from and does not store it. The
+[privacy notice](https://getminibrain.com/privacy#software) covers what we do with them.
+
 ## Where you see it
 
 - `minibrain serve` prints one line at every start while they are on, with how to turn them off.
