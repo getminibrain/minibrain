@@ -2938,7 +2938,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Read the default judge */
+        /**
+         * Read the default judge
+         * @description The install's judge, and catalogue models suited to judging that are not downloaded yet.
+         */
         get: operations["read_judge_api_settings_judge_get"];
         /** Change the default judge */
         put: operations["update_judge_api_settings_judge_put"];
@@ -4259,23 +4262,6 @@ export interface paths {
          * @description Removes the logs and checkpoints of jobs that finished more than the given days ago. Queued and running jobs keep theirs.
          */
         post: operations["purge_old_job_logs_api_system_job_logs_purge_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/settings": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Read install settings */
-        get: operations["install_settings_api_settings_get"];
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -8755,17 +8741,6 @@ export interface components {
             /** Web Bundle */
             web_bundle: string | null;
         };
-        /** InstallSettings */
-        InstallSettings: {
-            /** Recipe */
-            recipe: {
-                [key: string]: unknown;
-            };
-            /** Splits */
-            splits: {
-                [key: string]: number;
-            };
-        };
         /** InstallSoftware */
         InstallSoftware: {
             /** Minibrain */
@@ -9307,6 +9282,11 @@ export interface components {
             model: string | null;
             /** Name */
             name: string | null;
+            /**
+             * Recommended
+             * @description Catalogue models suited to judging that are not on this install yet and fit one of its machines.
+             */
+            recommended?: components["schemas"]["RecommendedJudge"][];
         };
         /** JudgeUpdate */
         JudgeUpdate: {
@@ -12161,6 +12141,29 @@ export interface components {
              * @description A regular expression for one value.
              */
             pattern: string;
+        };
+        /** RecommendedJudge */
+        RecommendedJudge: {
+            /**
+             * Id
+             * @description The catalogue entry, downloaded from Discover.
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Params B */
+            params_b: number;
+            /**
+             * Fit
+             * @description How its best variant fits this install's machines.
+             * @enum {string}
+             */
+            fit: "fits" | "limited" | "unknown";
+            /**
+             * Downloading
+             * @description A download of it is under way.
+             */
+            downloading: boolean;
         };
         /** ReferenceCheck */
         ReferenceCheck: {
@@ -24116,26 +24119,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    install_settings_api_settings_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["InstallSettings"];
                 };
             };
         };

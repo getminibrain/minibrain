@@ -17,10 +17,11 @@ from sqlalchemy.orm import Session
 
 from minibrain.api.access import admin
 from minibrain.api.deps import LocalNodeDep, SessionDep, SettingsDep, StoreDep
-from minibrain.api.system import database_store, install_settings, storage_settings
+from minibrain.api.system import database_store, storage_settings
 from minibrain.artifacts import ArtifactStore
 from minibrain.auth.engine_certificates import summary as authority_summary
 from minibrain.data.limits import load_limits
+from minibrain.data.splits import EVAL_MAX, GOLDEN_MAX, MIN_ROWS, SHOTS_MAX
 from minibrain.known_secrets import known_secrets, scrubbed
 from minibrain.models import hub
 from minibrain.models.catalog import SNAPSHOT_KEY, bundled, catalog_url, daily_sync
@@ -29,6 +30,7 @@ from minibrain.models.sources import s3_endpoint
 from minibrain.policy import describe
 from minibrain.policy import load as load_policy
 from minibrain.recent_logs import RECENT
+from minibrain.recipes import DEFAULT_RECIPE
 from minibrain.redaction import redact
 from minibrain.references.store import reference_destinations, reference_label
 from minibrain.registry.compute import NODE_FRESH, pools
@@ -340,7 +342,10 @@ def settings_summary(session: Session, settings: Settings, store: ArtifactStore)
         "catalogue": {"url": catalog_url(), "daily_sync": daily_sync(session)},
         "hugging_face": {"endpoint": hub.endpoint(), "token_set": hub.token() is not None, "offline": hub.offline()},
         "data_limits": asdict(load_limits(session)),
-        "training": install_settings().model_dump(),
+        "training": {
+            "recipe": DEFAULT_RECIPE,
+            "splits": {"golden": GOLDEN_MAX, "eval": EVAL_MAX, "shots": SHOTS_MAX, "min_rows": MIN_ROWS},
+        },
         "environment_variables_set": sorted(name for name in os.environ if name.startswith(ENVIRONMENT_PREFIXES)),
     }
 

@@ -147,9 +147,21 @@ class JudgeInfo(BaseModel):
     default_rubric: str | None
 
 
+class RecommendedJudge(BaseModel):
+    id: str = Field(description="The catalogue entry, downloaded from Discover.")
+    name: str
+    params_b: float
+    fit: Literal["fits", "limited", "unknown"] = Field(description="How its best variant fits this install's machines.")
+    downloading: bool = Field(description="A download of it is under way.")
+
+
 class JudgeSetting(BaseModel):
     model: str | None
     name: str | None
+    recommended: list[RecommendedJudge] = Field(
+        default_factory=list,
+        description="Catalogue models suited to judging that are not on this install yet and fit one of its machines.",
+    )
 
 
 class GuardInfo(BaseModel):
@@ -1845,11 +1857,6 @@ class KeyCreated(KeyInfo):
 class SystemInfo(BaseModel):
     jobs: dict[str, int]
     loops: Literal["single", "leader", "standby"]
-
-
-class InstallSettings(BaseModel):
-    recipe: dict[str, Any]
-    splits: dict[str, int]
 
 
 class StorageSettings(BaseModel):

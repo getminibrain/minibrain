@@ -277,50 +277,6 @@ export const GENERAL = {
         },
         { role: "admin" },
     ),
-    recipe: section(
-        "Default training recipe",
-        {},
-        {
-            description:
-                "The epochs, learning rate, LoRA rank and other values new training runs start from.",
-            keywords: [
-                "epochs",
-                "learning rate",
-                "warmup",
-                "schedule",
-                "scheduler",
-                "cosine",
-                "dropout",
-                "weight decay",
-                "lora",
-                "rank",
-                "alpha",
-                "batch size",
-                "gradient accumulation",
-                "hyperparameters",
-                "max rows",
-            ],
-        },
-    ),
-    splits: section(
-        "Dataset splits",
-        {},
-        {
-            description:
-                "The most rows kept for the test set, held-out and few-shot examples, and the fewest rows to train on.",
-            keywords: [
-                "test set",
-                "golden",
-                "eval",
-                "held-out",
-                "holdout",
-                "few-shot",
-                "shots",
-                "validation",
-                "minimum rows",
-            ],
-        },
-    ),
 };
 
 const TLS_WORDS = ["certificate", "ca", "tls", "pem", "trust"];

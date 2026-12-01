@@ -7,11 +7,31 @@ import {
     type TablerIcon,
 } from "@tabler/icons-react";
 import { Card, Collapsible, CollapsibleContent, CollapsibleTrigger, cn } from "obp-ui";
+import type { ReactNode } from "react";
+import { NewTabIcon } from "~/components/NewTab";
 import { PickSelect } from "~/components/PickSelect";
+import { DOCS_URL } from "~/components/navigation";
 import { Advanced } from "./advanced";
 import { timeText } from "./parts";
 import { QUALITIES, presetText } from "./recipe";
 import type { TrainRun } from "./useTrainRun";
+
+const RECIPE_DOCS = `${DOCS_URL}/guides/training-recipes`;
+const SPLITS_DOCS = `${DOCS_URL}/guides/data#splits`;
+
+function DocsLink({ href, children }: { href: string; children: ReactNode }) {
+    return (
+        <a
+            href={href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-primary hover:underline"
+        >
+            {children}
+            <NewTabIcon force />
+        </a>
+    );
+}
 
 const PRESET_ICONS: Record<(typeof QUALITIES)[number]["id"], TablerIcon> = {
     fast: IconBolt,
@@ -121,6 +141,12 @@ export function TrainingCard({ run }: { run: TrainRun }) {
                             method={run.method}
                         />
                     </div>
+                    <p className="border-t px-panel py-3 text-sm text-muted-foreground">
+                        {"The defaults and what each setting does: "}
+                        <DocsLink href={RECIPE_DOCS}>Training recipes</DocsLink>
+                        {". Which rows train and which only score: "}
+                        <DocsLink href={SPLITS_DOCS}>Splits</DocsLink>.
+                    </p>
                 </CollapsibleContent>
             </Collapsible>
         </Card>

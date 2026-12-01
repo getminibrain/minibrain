@@ -297,7 +297,6 @@ ROUTE_ROLES = {
     ("POST", "/api/system/job-logs/purge"): "admin",
     ("GET", "/api/settings/job-logs"): "viewer",
     ("PUT", "/api/settings/job-logs"): "admin",
-    ("GET", "/api/settings"): "viewer",
     ("GET", "/api/openapi/v1.json"): "viewer",
     ("GET", "/api/openapi/api.json"): "viewer",
 }

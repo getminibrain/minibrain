@@ -1,7 +1,11 @@
+from typing import Literal
+
 from fastapi import APIRouter, Depends
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 from minibrain.api.access import admin, builder, viewer
-from minibrain.api.deps import SessionDep
+from minibrain.api.deps import LocalNodeDep, SessionDep
 from minibrain.api.schemas import (
     GraderKindInfo,
     JudgeSetting,
@@ -9,15 +13,19 @@ from minibrain.api.schemas import (
     PlannedPresetInfo,
     PresetInfo,
     PresetsResponse,
+    RecommendedJudge,
     SqlDatabaseOption,
 )
 from minibrain.api.views import base_name
 from minibrain.auth.identity import current_actor
+from minibrain.models.hardware import FIT_RANK, Hardware, NodeReport, pool_fit
+from minibrain.models.registry import base_readiness
 from minibrain.presets import PLANNED, Preset, presets
-from minibrain.registry.models import AuditEvent
+from minibrain.registry.compute import pools
+from minibrain.registry.models import AuditEvent, BaseModel, CatalogModel
 from minibrain.sql.choices import choices
 from minibrain.tasks.graders import CATALOGUE
-from minibrain.tasks.judges import install_judge, set_install_judge
+from minibrain.tasks.judges import RECOMMENDED, install_judge, set_install_judge
 
 router = APIRouter(prefix="/api")
 
@@ -81,21 +89,56 @@ def list_sql_databases(session: SessionDep) -> list[SqlDatabaseOption]:
     ]
 
 
-def judge_setting(session: SessionDep) -> JudgeSetting:
+FitLevel = Literal["fits", "limited", "unknown", "insufficient"]
+
+
+def best_fit(entry: CatalogModel, machines: list[Hardware]) -> FitLevel:
+    levels = [pool_fit(variant.weights_bytes, variant.requires, machines)["level"] for variant in entry.variants]
+    return min(levels, key=lambda level: FIT_RANK[level], default="unknown")
+
+
+def recommended_judge(session: Session, entry: CatalogModel, machines: list[Hardware]) -> RecommendedJudge | None:
+    added = session.scalars(select(BaseModel.id).where(BaseModel.catalog_id == entry.id))
+    states = {base_readiness(session, key) for key in added}
+    fit = best_fit(entry, machines)
+    if "ready" in states or fit == "insufficient":
+        return None
+    return RecommendedJudge(
+        id=entry.id, name=entry.name, params_b=entry.params_b, fit=fit, downloading="pending" in states
+    )
+
+
+def recommended_judges(session: Session, node: NodeReport) -> list[RecommendedJudge]:
+    machines = [machine for pool in pools(session, node) for machine in pool.machines()]
+    entries = (session.get(CatalogModel, key) for key in RECOMMENDED)
+    found = (recommended_judge(session, entry, machines) for entry in entries if entry is not None)
+    return [item for item in found if item is not None]
+
+
+def judge_setting(session: Session, node: NodeReport) -> JudgeSetting:
     found = install_judge(session)
-    return JudgeSetting(model=found, name=base_name(session, found) if found else None)
+    return JudgeSetting(
+        model=found,
+        name=base_name(session, found) if found else None,
+        recommended=recommended_judges(session, node),
+    )
 
 
-@router.get("/settings/judge", dependencies=[Depends(viewer)], summary="Read the default judge")
-def read_judge(session: SessionDep) -> JudgeSetting:
-    return judge_setting(session)
+@router.get(
+    "/settings/judge",
+    dependencies=[Depends(viewer)],
+    summary="Read the default judge",
+    description="The install's judge, and catalogue models suited to judging that are not downloaded yet.",
+)
+def read_judge(session: SessionDep, node: LocalNodeDep) -> JudgeSetting:
+    return judge_setting(session, node)
 
 
 @router.put("/settings/judge", dependencies=[Depends(admin)], summary="Change the default judge")
-def update_judge(body: JudgeUpdate, session: SessionDep) -> JudgeSetting:
+def update_judge(body: JudgeUpdate, session: SessionDep, node: LocalNodeDep) -> JudgeSetting:
     before = install_judge(session)
     set_install_judge(session, body.model)
     facts = {"from": before, "to": body.model or None}
     session.add(AuditEvent(actor=current_actor(), action="settings.judge", target="judge", detail=facts))
     session.commit()
-    return judge_setting(session)
+    return judge_setting(session, node)

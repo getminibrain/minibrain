@@ -24,7 +24,9 @@ import {
 } from "~/api/client";
 import { useAllModels, useJudgeSetting, usePresets } from "~/api/queries";
 import { FormRow, FormRows } from "~/components/FormRows";
+import { JudgeItems, judgeBases, useJudgePick } from "~/components/JudgeOptions";
 import { PanelSection, errorMessage } from "~/components/Section";
+import { useCan } from "~/lib/access";
 import { JOBS_PATH } from "~/lib/modelLinks";
 import { beingDeleted } from "~/lib/teardown";
 import { AnswersRow, RubricRow } from "../../JudgedRows";
@@ -101,6 +103,7 @@ export function ScoringPanel({
 }) {
     const toast = useToast();
     const router = useRouter();
+    const can = useCan();
     const reload = useReload(row);
     const presets = usePresets();
     const models = useAllModels();
@@ -121,11 +124,8 @@ export function ScoringPanel({
     const judgeShown =
         !detail.contract.labels &&
         (detail.judge.used || Boolean(preset?.rubric) || names.includes(JUDGE));
-    const bases = (models.data ?? []).filter(
-        (item) =>
-            item.kind === "base" &&
-            (item.availability.state === "available" || item.key === detail.judge.override),
-    );
+    const bases = judgeBases(models.data, detail.judge.override);
+    const pickJudge = useJudgePick(setJudge);
     const fallback = install.data?.name
         ? `Install default · ${install.data.name}`
         : `Install default · its base, ${baseNameOf(models.data, detail.base_model)}`;
@@ -237,18 +237,17 @@ export function ScoringPanel({
                     >
                         <Select
                             value={judge}
-                            onValueChange={(next) => setJudge(String(next ?? judge))}
+                            onValueChange={(next) => pickJudge(String(next ?? judge))}
                         >
                             <SelectTrigger id="scoring-judge" className="w-full max-w-64">
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
                                 <SelectItem value={INSTALL_JUDGE}>{fallback}</SelectItem>
-                                {bases.map((item) => (
-                                    <SelectItem key={item.key} value={item.key}>
-                                        {item.name}
-                                    </SelectItem>
-                                ))}
+                                <JudgeItems
+                                    bases={bases}
+                                    recommended={can.admin ? (install.data?.recommended ?? []) : []}
+                                />
                             </SelectContent>
                         </Select>
                     </FormRow>

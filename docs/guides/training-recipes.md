@@ -51,7 +51,8 @@ length when that is shorter.
 - A model's first run starts from Balanced. Later runs start from its last trained version with the same method: its
   preset when the values match one, otherwise Custom with its values.
 - **Show parameters** opens the groups Adapter, Optimisation, Sequence, Memory, Evaluation and Reproducibility. Fields
-  can be edited under Custom; the selector then shows "N changed · Reset".
+  can be edited under Custom; the selector then shows "N changed · Reset". Its last line links to this page and to
+  [Splits](data.md#splits).
 - Rank goes up to 64, the largest rank the serving engines load. The schedule is cosine, linear or constant.
 - The same seed, data and settings train the same weights.
 
@@ -139,8 +140,8 @@ to continue), `generations` (GRPO: 2, 4, 8 or 16), and the recipe fields `strate
 `full`, or none, with full fine-tuning), `checkpointing`, `micro_batch`, `grad_accum`, `seq_len`,
 `rank` (1 to 64), `alpha`, `learning_rate`, `warmup` (a share of the steps, 0 to 0.5), `scheduler` (`cosine`, `linear`
 or `constant`), `dropout`, `weight_decay`, `epochs`, `max_rows`, `eval_every` (steps), `seed`, `machine` and `pool`. A
-field left out takes Settings › General › Default training recipe: rank 16, learning rate 2e-4 (1e-5 for full
-fine-tuning and GRPO, 5e-6 for DPO), one epoch, at most 3,000 rows.
+field left out takes its default: rank 16, learning rate 2e-4 (1e-5 for full fine-tuning and GRPO, 5e-6 for DPO), one
+epoch, at most 3,000 rows, and the rest as in [Presets](#presets).
 
 `/api` takes a signed-in session, not an API key: sign in with a password account, then send the session cookie with
 every call and the returned `csrf_token` as `X-CSRF-Token` on every POST, PUT, PATCH and DELETE. The account needs the

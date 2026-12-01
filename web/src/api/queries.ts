@@ -294,13 +294,6 @@ export function useInfrastructure() {
     });
 }
 
-export function useInstallSettings() {
-    return useQuery({
-        queryKey: ["settings"] as const,
-        queryFn: () => unwrap(api.GET("/api/settings")),
-    });
-}
-
 export function useAllModels() {
     return useQuery({
         queryKey: keys.allModels,

@@ -80,7 +80,7 @@ export function changelogUrl(version?: string | null): string {
 
 export const SETTINGS_PAGES: NavEntry[] = [
     { label: "Your account", path: ACCOUNT_PATH, icon: IconUser },
-    { label: "General", path: "/settings", icon: IconAdjustmentsHorizontal, role: "viewer" },
+    { label: "General", path: "/settings", icon: IconAdjustmentsHorizontal, role: "admin" },
     { label: "Security", path: "/settings/security", icon: IconShieldCheck, role: "admin" },
     { label: "Accounts", path: "/settings/accounts", icon: IconUsers, role: "admin" },
     { label: "Audit log", path: "/settings/audit", icon: IconScript, role: "admin" },

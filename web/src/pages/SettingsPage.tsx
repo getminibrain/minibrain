@@ -1,4 +1,4 @@
-import { IconArrowsSplit, IconBook2, IconCoins, IconScale, IconSchool } from "@tabler/icons-react";
+import { IconBook2, IconCoins, IconScale } from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
     Button,
@@ -13,26 +13,18 @@ import {
 } from "obp-ui";
 import { useState } from "react";
 import { api, unwrap } from "~/api/client";
-import { keys, useAllModels, useCatalog, useInstallSettings, useJudgeSetting } from "~/api/queries";
+import { keys, useAllModels, useCatalog, useJudgeSetting } from "~/api/queries";
 import type { components } from "~/api/schema";
+import { JudgeItems, judgeBases, useJudgePick } from "~/components/JudgeOptions";
 import { NumberSettingRow } from "~/components/NumberSettingRow";
-import { ErrorLine, Stat, errorMessage } from "~/components/Section";
+import { ErrorLine, errorMessage } from "~/components/Section";
 import { SettingsLayout } from "~/components/SettingsLayout";
 import { SettingsSection, SettingsSections } from "~/components/SettingsSection";
 import { SourceBadge } from "~/components/SourceBadge";
-import { useCan } from "~/lib/access";
 import { CURRENCIES } from "~/lib/cost";
-import { count } from "~/lib/format";
 import { relativeTime } from "~/lib/time";
 import { useModelsRefresh } from "./models/dialogs";
 import { GENERAL } from "./settings/settingsIndex";
-
-const SPLIT_LABELS: Record<string, string> = {
-    golden: "Test set (max)",
-    eval: "Held-out (max)",
-    shots: "Few-shot (max)",
-    min_rows: "Minimum rows",
-};
 
 const CATALOGUE = GENERAL.catalogue;
 const PRICES = GENERAL.prices;
@@ -248,12 +240,9 @@ function JudgeModel() {
             await client.invalidateQueries({ predicate: (query) => query.queryKey[0] === "model" });
         },
     });
-    const chosen = setting.data?.model;
-    const bases = (models.data ?? []).filter(
-        (row) =>
-            row.kind === "base" && (row.availability.state === "available" || row.key === chosen),
-    );
+    const bases = judgeBases(models.data, setting.data?.model);
     const value = save.isPending ? (save.variables ?? OWN_BASE) : (setting.data?.model ?? OWN_BASE);
+    const pick = useJudgePick((next) => save.mutate(next === OWN_BASE ? null : next));
     return (
         <SettingsSection
             icon={IconScale}
@@ -271,9 +260,7 @@ function JudgeModel() {
                     control={
                         <Select
                             value={value}
-                            onValueChange={(next) =>
-                                save.mutate(!next || next === OWN_BASE ? null : String(next))
-                            }
+                            onValueChange={(next) => pick(String(next ?? OWN_BASE))}
                         >
                             <SelectTrigger id="judge-model-select" className="w-64">
                                 <SelectValue />
@@ -285,11 +272,10 @@ function JudgeModel() {
                                 >
                                     None chosen
                                 </SelectItem>
-                                {bases.map((row) => (
-                                    <SelectItem key={row.key} value={row.key}>
-                                        {row.name}
-                                    </SelectItem>
-                                ))}
+                                <JudgeItems
+                                    bases={bases}
+                                    recommended={setting.data?.recommended ?? []}
+                                />
                             </SelectContent>
                         </Select>
                     }
@@ -299,65 +285,16 @@ function JudgeModel() {
     );
 }
 
-const RECIPE_LABELS: Record<string, string> = {
-    max_rows: "Max rows",
-    epochs: "Epochs",
-    rank: "LoRA rank",
-    alpha: "LoRA alpha",
-    learning_rate: "Learning rate",
-    warmup: "Warmup",
-    scheduler: "Scheduler",
-    dropout: "Dropout",
-    weight_decay: "Weight decay",
-    batch: "Batch size",
-};
-
-function recipeLabel(key: string): string {
-    const words = key.replaceAll("_", " ");
-    return RECIPE_LABELS[key] ?? `${words.charAt(0).toUpperCase()}${words.slice(1)}`;
-}
-
 export function SettingsPage() {
-    const { data, error } = useInstallSettings();
-    const can = useCan();
     return (
         <SettingsLayout
             title="General"
-            caption="The model catalogue, compute prices and the defaults new models start from."
+            caption="The model catalogue, compute prices and the judge that scores free-text answers."
         >
-            <ErrorLine error={error} />
             <SettingsSections>
-                {can.admin && <ModelCatalogue />}
-                {can.admin && <ComputePrices />}
-                {can.admin && <JudgeModel />}
-                <SettingsSection
-                    icon={IconSchool}
-                    anchor={GENERAL.recipe.anchor}
-                    title={GENERAL.recipe.title}
-                    description={GENERAL.recipe.description}
-                >
-                    <div className="flex flex-wrap gap-8">
-                        {Object.entries(data?.recipe ?? {}).map(([key, value]) => (
-                            <Stat
-                                key={key}
-                                label={recipeLabel(key)}
-                                value={<span className="font-mono">{String(value)}</span>}
-                            />
-                        ))}
-                    </div>
-                </SettingsSection>
-                <SettingsSection
-                    icon={IconArrowsSplit}
-                    anchor={GENERAL.splits.anchor}
-                    title={GENERAL.splits.title}
-                    description={GENERAL.splits.description}
-                >
-                    <div className="flex flex-wrap gap-8">
-                        {Object.entries(data?.splits ?? {}).map(([key, value]) => (
-                            <Stat key={key} label={SPLIT_LABELS[key] ?? key} value={count(value)} />
-                        ))}
-                    </div>
-                </SettingsSection>
+                <ModelCatalogue />
+                <ComputePrices />
+                <JudgeModel />
             </SettingsSections>
         </SettingsLayout>
     );

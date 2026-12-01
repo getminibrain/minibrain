@@ -30,6 +30,13 @@ What changed in each minibrain release, newest first. To move to a new version, 
   version, before the run's own memory. When the run fits the GPU but not beside them, it says so before you start:
   "Waits until Fast Orchid v3 stops serving, or undeploy it", or that it runs a slower plan in the memory they leave.
   `GET /api/models/{name}/training-plan` returns them per machine as `live_models`.
+- The judge pickers, under Settings › General › Judge model and on a model's **How it's scored**, end with
+  **Recommended, not downloaded**: Qwen3.5 9B, Qwen3 14B, phi 4 and Qwen3 8B, those that fit a machine of the install
+  and are not on it yet. Picking one opens it in Discover to download. `GET /api/settings/judge` lists them as
+  `recommended`.
+- Settings › General no longer shows the default training recipe and dataset splits, which no setting changed, and
+  `GET /api/settings` is gone. The Train page's parameters link to the docs that list them, and General is for admins
+  only, as everything left on it is.
 - The dataset editor builds in three tabs beside the preview, in order: Query (Pick columns or Write SQL, the source,
   the columns, the rows to keep), Steps and Details. The title bar keeps only Run, Cancel and Save, and Steps no longer
   cover the preview.

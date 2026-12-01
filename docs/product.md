@@ -364,7 +364,7 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   UI: Models › model › Train · Roadmap: Training memory
 - **Training settings** · partial · ml
   Fast, Balanced, Best or Custom; tune warmup, schedule, dropout, weight decay.
-  UI: Models › model › Train › Training, Settings › General › Default training recipe · API: POST /api/models/{name}/versions, GET /api/settings · Roadmap: For ML engineers
+  UI: Models › model › Train › Training · API: POST /api/models/{name}/versions · Roadmap: For ML engineers
 - **Training devices** · shipped · ml, admin
   Train on CUDA, ROCm, Intel XPU, Apple GPU or CPU, picked automatically.
   Config: MINIBRAIN_TRAIN_DEVICE
@@ -479,7 +479,7 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   Score with exact match, labels, JSON, similarity, a judge, SQL, Python.
   UI: Models › model › Evaluation › How it's scored, Evaluations › version · Roadmap: Task types
 - **Judge model** · shipped · ml, admin
-  Pick the base that judges free-text answers, per install or model.
+  Pick the judge per install or model, or download a recommended one.
   UI: Settings › General › Judge model, Models › model › Evaluation › How it's scored · API: GET /api/settings/judge, PUT /api/settings/judge, PUT /api/models/{name}/judge
 - **Deploy rule** · shipped · ml, engineer
   Gate a version on thresholds over its grader scores, in CI.

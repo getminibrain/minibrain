@@ -224,6 +224,9 @@ same rows:
 | Few-shot | One row per label, up to 10 (3 for free text) | The examples in prompt-only versions such as v0 |
 | Training | The rest | What training fits the adapter to |
 
+A version needs at least 10 labelled rows after cleaning (empty and repeated inputs are dropped first). These sizes
+are fixed: no setting changes them.
+
 [Test examples](evaluation.md#test-examples) you add to a model join the held-out rows of its next version, and so do
 the [rows you hold out](#filters-and-held-out-rows) in the dataset. How the splits are scored:
 [Evaluation](evaluation.md).

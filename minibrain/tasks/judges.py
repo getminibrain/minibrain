@@ -10,6 +10,7 @@ from minibrain.registry.service import ConflictError
 
 SETTING = "judge"
 JUDGE = "judge"
+RECOMMENDED = ("qwen3.5-9b", "qwen3-14b", "phi-4", "qwen3-8b")
 
 Source = Literal["model", "install", "base"]
 

@@ -42,8 +42,8 @@ From `docs/models.md` › Catalogue:
 
 - Splits (`minibrain/data/splits.py`): rows are cleaned (empty and repeated inputs dropped), shuffled with seed 7, then
   test set (`golden`) = min(50, 10%), held-out (`eval`) = min(500, 15%) of the shuffled rows; few-shot (`shots`) is one
-  row per label up to 10 (3 for free text), taken from the rest and removed from the training rows. Settings › General
-  › Dataset splits shows these limits read-only.
+  row per label up to 10 (3 for free text), taken from the rest and removed from the training rows. The limits are
+  documented in `guides/data.md` › Splits; no setting shows or changes them.
 - Held-out rows are chosen per dataset version. A new dataset version is split again from scratch, so its held-out
   rows can differ from the previous version's; the Evaluations page's "Data vs live" flags this.
 - Rows whose `split` column is `eval` in the version's file are pinned into the held-out split on top of the 15%.

@@ -35,7 +35,7 @@ import {
     sectionsFor,
     visibleTo,
 } from "~/components/navigation";
-import { ROLE_LABELS, initialOf } from "~/lib/access";
+import { ROLE_LABELS, allows, initialOf } from "~/lib/access";
 import { appPageToReturnTo, rememberAppPage } from "~/lib/lastAppPage";
 import { API_REFERENCE_PATH } from "~/lib/modelLinks";
 import { NoAccessPage, SetPasswordPage, SetupPage, SignInPage } from "~/pages/auth/AuthPages";
@@ -129,7 +129,7 @@ function Account() {
         {
             icon: <IconSettings />,
             label: "Settings",
-            href: person?.role ? "/settings" : ACCOUNT_PATH,
+            href: allows(person?.role, "admin") ? "/settings" : ACCOUNT_PATH,
         },
         { kind: "theme", icon: <IconSunMoon />, label: "Theme" },
         ...(person?.role

@@ -130,7 +130,7 @@ const routeTree = rootRoute.addChildren([
     globalPage(API_REFERENCE_PATH, ApiReferencePage),
     globalPage(MANAGEMENT_REFERENCE_PATH, ApiReferencePage),
     globalPage(ACCOUNT_PATH, YourAccountPage),
-    globalPage("/settings", SettingsPage),
+    globalPage("/settings", guarded("admin", SettingsPage)),
     globalPage("/settings/security", guarded("admin", SecurityPage)),
     globalPage("/settings/accounts", guarded("admin", AccountsSettingsPage)),
     globalPage("/settings/audit", guarded("admin", AuditLogPage)),

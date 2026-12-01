@@ -9100,6 +9100,7 @@
           "Settings"
         ],
         "summary": "Read the default judge",
+        "description": "The install's judge, and catalogue models suited to judging that are not downloaded yet.",
         "operationId": "read_judge_api_settings_judge_get",
         "responses": {
           "200": {
@@ -14265,27 +14266,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/settings": {
-      "get": {
-        "tags": [
-          "Settings"
-        ],
-        "summary": "Read install settings",
-        "operationId": "install_settings_api_settings_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InstallSettings"
                 }
               }
             }
@@ -27508,28 +27488,6 @@
         ],
         "title": "InstallPlaces"
       },
-      "InstallSettings": {
-        "properties": {
-          "recipe": {
-            "additionalProperties": true,
-            "type": "object",
-            "title": "Recipe"
-          },
-          "splits": {
-            "additionalProperties": {
-              "type": "integer"
-            },
-            "type": "object",
-            "title": "Splits"
-          }
-        },
-        "type": "object",
-        "required": [
-          "recipe",
-          "splits"
-        ],
-        "title": "InstallSettings"
-      },
       "InstallSoftware": {
         "properties": {
           "minibrain": {
@@ -29115,6 +29073,14 @@
               }
             ],
             "title": "Name"
+          },
+          "recommended": {
+            "items": {
+              "$ref": "#/components/schemas/RecommendedJudge"
+            },
+            "type": "array",
+            "title": "Recommended",
+            "description": "Catalogue models suited to judging that are not on this install yet and fit one of its machines."
           }
         },
         "type": "object",
@@ -37275,6 +37241,47 @@
           "pattern"
         ],
         "title": "RecogniserInfo"
+      },
+      "RecommendedJudge": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "description": "The catalogue entry, downloaded from Discover."
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "params_b": {
+            "type": "number",
+            "title": "Params B"
+          },
+          "fit": {
+            "type": "string",
+            "enum": [
+              "fits",
+              "limited",
+              "unknown"
+            ],
+            "title": "Fit",
+            "description": "How its best variant fits this install's machines."
+          },
+          "downloading": {
+            "type": "boolean",
+            "title": "Downloading",
+            "description": "A download of it is under way."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "params_b",
+          "fit",
+          "downloading"
+        ],
+        "title": "RecommendedJudge"
       },
       "ReferenceCheck": {
         "properties": {

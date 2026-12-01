@@ -289,8 +289,7 @@ def test_recent_jobs_span_models(harness: Harness) -> None:
 
 def test_system_settings_and_ops(harness: Harness) -> None:
     assert harness.client.get("/api/system").json()["loops"] == "single"
-    settings = harness.client.get("/api/settings").json()
-    assert settings["splits"]["golden"] == 50
+    assert harness.client.get("/api/settings").status_code == 404
     assert harness.client.get("/healthz").json() == {"status": "ok"}
     assert harness.client.get("/readyz").json() == {"status": "ready"}
     assert harness.client.get("/metrics").status_code == 404

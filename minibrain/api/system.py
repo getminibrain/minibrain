@@ -11,7 +11,6 @@ from minibrain.api.access import admin, viewer
 from minibrain.api.deps import LocalNodeDep, SessionDep, SettingsDep, StoreDep
 from minibrain.api.schemas import (
     InfrastructureInfo,
-    InstallSettings,
     JobLogPurge,
     JobLogPurged,
     JobLogSettings,
@@ -24,7 +23,6 @@ from minibrain.api.schemas import (
 from minibrain.api.storage_usage import free_up, usage_groups
 from minibrain.artifacts import ArtifactStore
 from minibrain.auth.identity import current_actor
-from minibrain.data.splits import EVAL_MAX, GOLDEN_MAX, MIN_ROWS, SHOTS_MAX
 from minibrain.jobs.retention import log_days, purge_job_logs, save_log_days
 from minibrain.models.bucket import WEIGHTS, writes_bucket
 from minibrain.models.copies import BUCKET
@@ -44,7 +42,6 @@ from minibrain.object_store import apply as apply_storage
 from minibrain.object_store import check as check_storage
 from minibrain.object_store import clean as clean_storage
 from minibrain.object_store import save as save_storage
-from minibrain.recipes import DEFAULT_RECIPE
 from minibrain.registry.compute import pools
 from minibrain.registry.files import ArtifactKind
 from minibrain.registry.models import (
@@ -295,11 +292,3 @@ def update_job_logs(body: JobLogSettings, session: SessionDep) -> JobLogSettings
 def purge_old_job_logs(body: JobLogPurge, session: SessionDep, settings: SettingsDep, store: StoreDep) -> JobLogPurged:
     found = purge_job_logs(session, settings, store, body.older_than_days, current_actor())
     return JobLogPurged(jobs=len(found.jobs), size_bytes=found.size)
-
-
-@router.get("/settings", dependencies=[Depends(viewer)], summary="Read install settings")
-def install_settings() -> InstallSettings:
-    return InstallSettings(
-        recipe=DEFAULT_RECIPE,
-        splits={"golden": GOLDEN_MAX, "eval": EVAL_MAX, "shots": SHOTS_MAX, "min_rows": MIN_ROWS},
-    )

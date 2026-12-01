@@ -51,7 +51,10 @@ The model's **Evaluation** tab ends with **How it's scored** (Builder role):
 - **Graders**: tick the graders to run. The judge, when picked, gives the main score; otherwise the first grader does.
 - **Judge** and **Judge rubric**: any base on this install. It defaults to the install's judge model (Settings ›
   General › Judge model) or, when none is set, the model's own base. A larger base judges better. Judging runs as
-  its own job, and a score is cached per answer, so the same answer is not judged twice.
+  its own job, and a score is cached per answer, so the same answer is not judged twice. For an admin, both this
+  picker and Settings › General › Judge model end with **Recommended, not downloaded**: catalogue models suited to
+  judging (Qwen3.5 9B, Qwen3 14B, phi 4 and Qwen3 8B) that fit a machine of the install and are not on it yet.
+  Picking one opens it in Discover to download; once downloaded it is listed with the other bases.
 - **Deploy rule**: see below.
 
 Changing the graders or the judge offers **Save and re-score**: every scored version answers its held-out rows again,

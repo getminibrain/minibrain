@@ -1,10 +1,14 @@
 import json
 from typing import Any
 
+import pytest
+
+from minibrain.api import presets as presets_api
 from minibrain.data.splits import read_split
 from minibrain.registry.files import dataset_version_location
-from minibrain.registry.models import AuditEvent, Job, JobKind, JudgeScore, Model
+from minibrain.registry.models import AuditEvent, BaseModel, BaseModelStatus, Job, JobKind, JudgeScore, Model
 from minibrain.tasks.examples import Example
+from minibrain.tasks.judges import RECOMMENDED
 from tests.conftest import Harness, blank_dataset, fake_adapter
 from tests.test_flow import TIMING
 
@@ -186,7 +190,8 @@ def test_two_column_tables_map_to_one_turn_chats(harness: Harness) -> None:
 
 def test_the_judge_model_is_set_per_install_with_a_per_model_override(harness: Harness) -> None:
     create_assistant(harness)
-    assert harness.client.get("/api/settings/judge").json() == {"model": None, "name": None}
+    unset = harness.client.get("/api/settings/judge").json()
+    assert (unset["model"], unset["name"]) == (None, None)
     missing = harness.client.put("/api/settings/judge", json={"model": "nope"})
     assert missing.status_code == 409
     chosen = harness.client.put("/api/settings/judge", json={"model": JUDGE})
@@ -215,6 +220,36 @@ def test_the_judge_model_is_set_per_install_with_a_per_model_override(harness: H
     with harness.sessions() as session:
         actions = {event.action for event in session.query(AuditEvent)}
     assert {"settings.judge", "model.judge", "model.graders"} <= actions
+
+
+def test_the_judge_setting_recommends_catalogue_judges_that_are_not_downloaded(
+    harness: Harness, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def recommended() -> dict[str, dict[str, Any]]:
+        found = harness.client.get("/api/settings/judge").json()["recommended"]
+        return {item["id"]: item for item in found}
+
+    monkeypatch.setattr(presets_api, "pool_fit", lambda weights, requires, machines: {"level": "fits"})
+    first = recommended()
+    assert set(first) == set(RECOMMENDED)
+    assert {(item["fit"], item["downloading"]) for item in first.values()} == {("fits", False)}
+    assert first["qwen3.5-9b"]["name"] == "Qwen3.5 9B" and first["qwen3.5-9b"]["params_b"] > 7
+    with harness.sessions() as session:
+        session.add_all(
+            [
+                BaseModel(
+                    id="judge-a", source="download", name="A", catalog_id="qwen3-14b", status=BaseModelStatus.AVAILABLE
+                ),
+                BaseModel(
+                    id="judge-b", source="download", name="B", catalog_id="phi-4", status=BaseModelStatus.DOWNLOADING
+                ),
+            ]
+        )
+        session.commit()
+    second = recommended()
+    assert "qwen3-14b" not in second and second["phi-4"]["downloading"] is True
+    monkeypatch.setattr(presets_api, "pool_fit", lambda weights, requires, machines: {"level": "insufficient"})
+    assert recommended() == {}
 
 
 def test_a_chat_assistant_end_to_end(harness: Harness) -> None:
