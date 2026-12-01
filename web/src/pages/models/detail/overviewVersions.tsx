@@ -3,7 +3,7 @@ import { Link, cn } from "obp-ui";
 import type { ModelRow, VersionInfo } from "~/api/client";
 import { PanelSection } from "~/components/Section";
 import { percent, points } from "~/lib/format";
-import { modelPageHref, modelVersionHref } from "~/lib/modelLinks";
+import { modelCardHref, modelPageHref, modelVersionHref } from "~/lib/modelLinks";
 import { Tip, isDeployed } from "./header";
 import { SAME, deltaOf, liveOf, readyToDeploy, versionLabel } from "./makeLive";
 import { phaseOf } from "./versionState";
@@ -119,12 +119,22 @@ export function VersionsPanel({ row, versions }: { row: ModelRow; versions: Vers
             icon={IconHistory}
             title="Versions"
             actions={
-                <Link
-                    href={modelPageHref(row.key, "versions")}
-                    className="text-sm text-primary hover:underline"
-                >
-                    All versions
-                </Link>
+                <div className="flex items-center gap-4">
+                    {live && (
+                        <Link
+                            href={modelCardHref(row.key, live.number)}
+                            className="text-sm text-primary hover:underline"
+                        >
+                            Model card
+                        </Link>
+                    )}
+                    <Link
+                        href={modelPageHref(row.key, "versions")}
+                        className="text-sm text-primary hover:underline"
+                    >
+                        All versions
+                    </Link>
+                </div>
             }
             flush
         >
