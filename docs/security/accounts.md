@@ -29,7 +29,8 @@ server, so it cannot be changed there. Single sign-on and proxy accounts have no
 The sign-in page shows the install's name under the logo and in the browser tab when an admin sets one: **Install
 name** under **Settings › Security › Sign-in** (policy `install_name`, at most 60 characters), so people can tell
 production from staging before they sign in. Anyone who can reach the page sees it. **Forgot password?** beside the
-Password label says an admin can reset it ([below](#invite-people)).
+Password label opens a short note: an admin sends a new password link from **Settings › Accounts**
+([below](#invite-people)), and the only admin runs `minibrain admin reset-password` on the server.
 
 ## Invite people
 
