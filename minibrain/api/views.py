@@ -375,6 +375,7 @@ def version_info(model: Model, version: Version, prices: DevicePrices | None = N
         dataset_version_rows=(dataset_version.rows or sum(dataset_version.counts.values()))
         if dataset_version is not None
         else 0,
+        dataset_version_feedback_rows=dataset_version.feedback_rows if dataset_version is not None else 0,
         recipe=version.recipe,
         golden=split_score(metrics, "golden"),
         held_out=split_score(metrics, "eval"),

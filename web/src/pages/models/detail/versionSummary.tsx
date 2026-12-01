@@ -315,13 +315,12 @@ function DeviceFact({ version }: { version: VersionInfo }) {
         return <Muted />;
     }
     const devices = time.kind === "gpu" && time.devices > 1 ? ` on ${time.devices} GPUs` : "";
-    const unit = time.kind === "cpu" ? " CPU-hours" : "";
     return (
         <span
             className="tabular-nums"
             title={`${durationText(time.seconds)} of wall time${devices}`}
         >
-            {`${deviceHoursText(time)}${unit}`}
+            {deviceHoursText(time)}
         </span>
     );
 }
@@ -342,7 +341,9 @@ function AdapterFact({
     if (!sha) {
         return (
             <Muted>
-                {phase === "failed" || phase === "cancelled" ? "–" : "Once training finishes"}
+                {phase === "failed" || phase === "cancelled" || version.status === "ready"
+                    ? "–"
+                    : "Once training finishes"}
             </Muted>
         );
     }
@@ -399,7 +400,7 @@ export function SummarySection({
                     <Fact label="Job">
                         <JobFact version={version} job={job} detail={detail} />
                     </Fact>
-                    <Fact label="GPU-hours">
+                    <Fact label={version.device_time?.kind === "cpu" ? "CPU-hours" : "GPU-hours"}>
                         <DeviceFact version={version} />
                     </Fact>
                     <Fact label="API name">

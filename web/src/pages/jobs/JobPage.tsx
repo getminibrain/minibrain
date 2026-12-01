@@ -74,7 +74,7 @@ const SETTING_NAMES: Record<string, string> = {
     dropout: "dropout",
     weight_decay: "weight decay",
     epochs: "epochs",
-    max_rows: "rows per run",
+    max_rows: "row limit",
     seq_len: "sequence length",
     strategy: "strategy",
     checkpointing: "checkpointing",
@@ -376,7 +376,7 @@ const FITTED_LATER = "; the worker fits batch and memory when the run starts";
 function changeName(name: string, after: number | null): string {
     const label = SETTING_NAMES[name] ?? name;
     if (name === "max_rows" && after !== null) {
-        return `rows at most ${count(after)}`;
+        return `row limit ${count(after)}`;
     }
     return after === null ? label : `${label} ${after}`;
 }

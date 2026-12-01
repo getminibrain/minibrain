@@ -5,6 +5,9 @@ What changed in each minibrain release, newest first. To move to a new version, 
 
 ## Unreleased
 
+- A trained version's page lists what changed from the version it is compared with as the two biggest changes plus
+  **+N more**, which opens a table of every setting before and after. The method and the rows added from feedback
+  are named, and a version trained on the CPU says CPU-hours instead of GPU-hours.
 - When a model's engine fails, its page says why, in the header and above every tab: out of memory, stopped by the
   system, weights missing, could not fetch weights, port in use, can't run here, did not start in time or crashed,
   with what to do, the engine's last lines, **View engine log** and **Retry**. Health and the machine's sheet under

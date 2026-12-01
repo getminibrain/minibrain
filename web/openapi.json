@@ -45144,6 +45144,11 @@
             "title": "Dataset Version Rows",
             "default": 0
           },
+          "dataset_version_feedback_rows": {
+            "type": "integer",
+            "title": "Dataset Version Feedback Rows",
+            "default": 0
+          },
           "recipe": {
             "additionalProperties": true,
             "type": "object",

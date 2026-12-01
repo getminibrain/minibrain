@@ -14857,6 +14857,11 @@ export interface components {
              * @default 0
              */
             dataset_version_rows?: number;
+            /**
+             * Dataset Version Feedback Rows
+             * @default 0
+             */
+            dataset_version_feedback_rows?: number;
             /** Recipe */
             recipe: {
                 [key: string]: unknown;

@@ -1127,6 +1127,7 @@ class VersionInfo(BaseModel):
     dataset_slug: str | None = None
     dataset_version_number: int | None = None
     dataset_version_rows: int = 0
+    dataset_version_feedback_rows: int = 0
     recipe: dict[str, Any]
     golden: SplitScore | None
     held_out: SplitScore | None

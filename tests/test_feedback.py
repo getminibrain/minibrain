@@ -175,6 +175,7 @@ def test_accepted_feedback_joins_the_rows_a_new_version_trains_on(harness: Harne
     assert (detail["dataset_version"]["id"], detail["dataset_version"]["feedback_rows"]) == (before["id"], 0)
     version = add_version(harness, "prompt")
     assert (version["dataset_version_number"], version["dataset_version_rows"]) == (before["number"], 201)
+    assert version["dataset_version_feedback_rows"] == 2
     with harness.sessions() as session:
         copy = session.get(DatasetVersion, version["dataset_version_id"])
         assert copy is not None
