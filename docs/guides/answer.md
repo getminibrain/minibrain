@@ -1,0 +1,164 @@
+---
+title: Answer
+description: Answer questions from your own documents with citations, through a search index per model that syncs incrementally and filters what each caller may read.
+sidebar:
+  order: 12
+---
+
+Answer turns a question into an answer taken from your documents, with the passages it came from: "How many days of
+leave do I get?" into "Staff get 25 days of paid annual leave each year [1]", and `[1]` pointing at the leave policy.
+It is a preset, like Classify, Extract and Rewrite: it sets the instructions version 0 starts with, the graders and the
+rubric, and the results you read. The answer is free text.
+
+What makes it different is the model's **index**: the documents it answers from, split into chunks and searched for
+every question. A model learns behaviour and stable knowledge from training; facts that change, need a citation or sit
+behind access rules come from the index, which you sync when the documents change, without training again.
+
+## The data
+
+Each row is a question and the answer you expect, with its citations where you have them:
+
+- **Two columns**: the question and the answer. Column names such as `question`, `query` or `input` and `answer`,
+  `output` or `label` are picked up by themselves ([Data](data.md)).
+- **Chat JSON Lines** (`messages`): the last assistant message is the expected answer.
+
+The rows are the test questions every version is scored on, and what a trained version learns its answers' style
+from. Every row needs an answer: a dataset version is saved only from rows with both.
+
+## Add an answerer
+
+1. Open **Models** and click **Add model**, then pick the base and the dataset.
+2. **Output**: pick **Answers with citations** (Answer).
+3. Name the model and click **Create model**.
+
+The model gets an index with retrieval on. Version 0 waits until the index has synced once, then it is scored on the
+held-out rows. Through the API, `POST /api/models` with `"preset": "answer"`. Any custom model can have an index: its
+**Index** tab turns retrieval on.
+
+## The index
+
+The model's **Index** tab (`/models/<name>/index`) holds its sources, its status and its settings.
+
+**Add source** reads documents from:
+
+| Source | Reads |
+|---|---|
+| Upload files | Text, Markdown, reStructuredText or HTML files of up to 5 MB each, stored on this install |
+| Server folder | Every such file under a folder the Folder sources policy allows ([Policies](../security/policies.md)), read in place |
+| Object storage | Every such object under an `s3://` path, read through an S3 connection ([Data](data.md)) |
+| Table | One document a row from a data source: a text column, and optionally a title, a key and access labels |
+
+Hidden files are skipped, and a folder or bucket path holds at most 10,000 documents. A table reads at most the row
+limit (Settings › Data). PDF and Word files are not read; convert them to text or HTML first.
+
+**Sync** runs an `index_sync` job, which shows on the Jobs page with its progress and can be cancelled:
+
+1. Each source is read. A folder or bucket file whose size and modification time (or ETag) have not changed since the
+   last sync is not read again.
+2. A document is split into chunks of about 1,200 characters, on paragraph and sentence breaks, with about 200
+   characters shared between neighbouring chunks.
+3. Only documents whose text changed are embedded again. Documents that left their source leave the index; a source
+   that cannot be read keeps its documents and shows its problem.
+4. The tab shows the documents, the chunks, the last sync and anything that could not be read.
+
+An index holds at most 200,000 chunks. Nothing syncs on its own: press **Sync** when the documents change.
+
+### The embedding model
+
+Chunks and questions are embedded on this install's CPU by an embedding model from the catalogue, Granite Embedding
+30M English by default (Apache 2.0, 384 dimensions) or Granite Embedding 107M Multilingual for 12 languages. It is a
+base model like any other: downloaded from Discover, or imported with its files, and never at request time. When it is
+missing, an admin's **Sync** downloads it first and the sync starts once it is ready; a builder asks an admin.
+Embedding models are not chat bases: they cannot be deployed, picked for a model or chatted with in the Playground.
+
+With `MINIBRAIN_OFFLINE=1`, everything works once the embedding model's files are on the install
+([Air-gapped install](../install/air-gapped.md)).
+
+## How it answers
+
+For every call, the gateway searches the index with the last user message. The search is hybrid: by meaning, with
+the embedding model, and by words, with BM25, the two rankings fused so a chunk that ranks well on both comes first.
+The best chunks go into the model's instructions under `Sources:`, numbered `[1]`, `[2]`, and the answer comes back
+with them in `citations` ([Chat completions](../api/chat-completions.md#citations)).
+
+**How it answers** on the Index tab sets:
+
+- **Retrieval**: **On** adds the best chunks to every request; **Required** answers only when at least one chunk
+  matches the question's words or is close in meaning, and otherwise replies that the documents do not answer it,
+  without calling the model; **Off** answers without the index.
+- **Chunks**: the most chunks a request gets, 5 by default.
+- **Token budget**: the most tokens those chunks may take together, 2,000 by default. A chunk that does not fit is
+  skipped for a smaller one further down.
+- **Embedding model**: changing it embeds every document again on the next sync.
+
+**Try a search** shows the chunks a question gets, ranked, as anyone or as someone in given groups.
+
+A gateway on another machine asks main for the chunks. While main is unreachable, a model with retrieval **On** answers
+without them and one with retrieval **Required** answers 503.
+
+## Who sees which documents
+
+A source can carry **access labels**, such as `hr`; a table can also take each row's labels from a column, separated by
+commas. A document without labels is open to everyone who may call the model. A labelled document is searched only for
+callers that hold one of its labels:
+
+- **API keys**: the key's **Documents** field on the API keys page lists the labels it may read. An admin can let a key
+  read every document.
+- **Apps answering for people**: the request's `retrieval.groups` narrows the search to that person's groups. It never
+  widens what the key may read.
+- **Playground**: the signed-in person's groups from the identity provider; admins read every document.
+- **Scoring** searches every document, so scores do not depend on who runs them.
+
+Training data never holds the index's documents, so labelled documents stay in the index only.
+
+## Instructions
+
+Version 0 asks the base to answer from the sources in its instructions, to cite them after each sentence as `[1]` or
+`[1, 3]`, to say the documents do not say when they do not answer, and never to answer from memory. It gets no
+few-shot examples, so it is not shown answers without sources. A trained version keeps a short instruction.
+
+## How it's scored
+
+Scoring searches the index for every held-out question as it was at that moment, and keeps the chunks with the scoring
+job, so a later sync does not change a version's score. Score the version again after a sync that matters.
+
+| Grader | Scores |
+|---|---|
+| Judge model | Once a judge model is set: 1 to 5 against the groundedness rubric, seeing the chunks the answer had, with a one-sentence reason; the main score |
+| Text similarity | Word overlap with the expected answer (token F1); the main score while there is no judge |
+| Citations | `cited`: share of answers that cite at least one chunk they were given. `citation_support`: share of cited chunks that hold at least half of the words of the sentences citing them |
+
+The rubric asks three things of each answer, equally:
+
+- **Grounded**: every claim is backed by the sources and nothing comes from elsewhere; when the sources do not answer
+  the question, the answer says so.
+- **Correct**: it agrees with the reference answer on every fact that matters.
+- **Cites**: each claim names its source as `[n]`, and each cited source supports it.
+
+## Read the results
+
+**Evaluations › version** shows **Answers and their sources**: each held-out question, the chunks the index gave it,
+the version's answer with its scores and the judge's reason, and the expected answer, lowest scores first. A cited
+chunk is marked **supports** when it holds the words of the sentences citing it. `GET
+/api/models/<name>/versions/<n>/answers` returns the same, with `sources` on each answer.
+
+## Training
+
+A trained version learns from the questions and answers of the dataset, without the chunks; it is served and scored
+with them. Training teaches the answers' tone, length and format, and the index keeps supplying the facts.
+
+## API
+
+| Call | Does |
+|---|---|
+| `GET /api/models/<name>/index` | The index: retrieval, sources, documents, chunks, last sync, problems |
+| `PUT /api/models/<name>/index` | Retrieval, chunks, token budget and embedding model |
+| `POST /api/models/<name>/index/sources` | Add a folder, bucket or table source |
+| `POST /api/models/<name>/index/files` | Upload documents, with access labels |
+| `DELETE /api/models/<name>/index/sources/<id>` | Remove a source |
+| `POST /api/models/<name>/index/sync` | Sync the index |
+| `GET /api/models/<name>/index/documents` | The documents in the index |
+| `POST /api/models/<name>/index/search` | Try a search, as anyone or as some groups |
+| `PUT /api/keys/<id>/documents` | The access labels a key may read |
+
+Changes to the index and to a key's documents are in the audit log.

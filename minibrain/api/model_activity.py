@@ -318,6 +318,12 @@ SENTENCES: dict[str, Callable[[Owner, AuditEvent], Said]] = {
     "model.reference_score": reference_scored,
     "model.reference_remove": reference_removed,
     "model.label": labelled,
+    "index.update": fixed("changed retrieval"),
+    "index.source_add": fixed("added an index source"),
+    "index.source_remove": fixed("removed an index source"),
+    "index.file_add": fixed("uploaded a document to the index"),
+    "index.file_remove": fixed("removed a document from the index"),
+    "index.sync": fixed("started an index sync"),
 }
 
 

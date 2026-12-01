@@ -282,6 +282,9 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 - **Text-to-SQL preset** · shipped · product, ml
   Answer questions with SQL on your own schema, scored by running it.
   UI: Models › Add model › Output, Models › model › Evaluation › How it's scored, Evaluations › version · API: GET /api/presets, GET /api/sql-databases, POST /api/models, PUT /api/models/{name}/contract, PUT /api/models/{name}/database
+- **Answer preset** · partial · product, ml
+  Answer questions from your documents, grounded and cited, scored on citations.
+  UI: Models › Add model › Output, Models › model › Index, Models › model › Evaluation › How it's scored, Evaluations › version · API: GET /api/presets, POST /api/models, PUT /api/models/{name}/contract · Roadmap: Task types
 - **Custom preset** · shipped · ml
   Bring chat JSONL with your own contract and graders.
   UI: Models › model › Evaluation › How it's scored · API: PUT /api/models/{name}/graders
@@ -424,6 +427,9 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 - **Query results** · shipped · product, ml
   Read each question, expected and model query, row counts and errors.
   UI: Evaluations › version › Queries · API: GET /api/models/{name}/versions/{number}/answers
+- **Answer results** · shipped · product, ml
+  Read each question with its chunks, answer, citations and scores.
+  UI: Evaluations › version › Answers and their sources · API: GET /api/models/{name}/versions/{number}/answers
 - **Rewrite results** · shipped · product, ml
   Read each original, expected and model rewrite side by side.
   UI: Evaluations › version › Rewrites · API: GET /api/models/{name}/versions/{number}/answers
@@ -566,9 +572,24 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 - **Upstream routes** · shipped · engineer, admin
   Forward apps' OpenAI calls to a reference model and log them.
   UI: Settings › Reference models › Upstream routes, Settings › This install › Network, API keys › Create key · API: GET /api/upstream-routes, POST /api/upstream-routes, PUT /api/upstream-routes/{route_id}, DELETE /api/upstream-routes/{route_id} · Policy: reference_models · Config: MINIBRAIN_OFFLINE
-- **Retrieval index** · planned · product, engineer
-  Answer from a synced per-model index, with citations and access filters.
-  Roadmap: Retrieval
+- **Retrieval index** · shipped · product, engineer
+  Answer from a per-model index of files, folders, buckets or tables.
+  UI: Models › model › Index · API: GET /api/models/{name}/index, PUT /api/models/{name}/index, POST /api/models/{name}/index/sources, DELETE /api/models/{name}/index/sources/{source_id}, POST /api/models/{name}/index/files, DELETE /api/models/{name}/index/sources/{source_id}/files/{file_name}, GET /api/models/{name}/index/documents
+- **Index sync** · shipped · product, engineer
+  Sync as a job that re-embeds only changed documents.
+  UI: Models › model › Index › Sync, Jobs · API: POST /api/models/{name}/index/sync
+- **Hybrid search** · shipped · engineer, ml
+  Rank chunks by meaning and by words, within a token budget.
+  UI: Models › model › Index › Try a search, Models › model › Index › How it answers · API: POST /api/models/{name}/index/search, PUT /api/models/{name}/index
+- **Citations** · shipped · engineer
+  Return the chunks an answer was given and which ones it cites.
+  UI: Playground · API: POST /v1/chat/completions, POST /api/playground/chat/completions
+- **Document access** · shipped · engineer, admin
+  Show each key, group or person only the documents they may read.
+  UI: API keys › Create key › Documents, Models › model › Index › Add source · API: PUT /api/keys/{key_id}/documents, POST /v1/chat/completions
+- **Embedding models** · shipped · admin, ml
+  Embed documents on the CPU with a downloaded or imported model.
+  UI: Models › Discover, Models › model › Index › How it answers · API: POST /api/models/{name}/index/sync, PUT /api/models/{name}/index
 - **Batch jobs** · planned · engineer
   Run a version over a file or query, OpenAI batch compatible.
   Roadmap: v2
@@ -912,3 +933,4 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 - **Clinical note coding** · planned · uses: Extract preset, Air-gapped bundle
 - **Ticket and request routing** · partial · uses: Classify preset, Feedback API, Train with feedback
 - **Distil an assistant** · partial · uses: Distillation data, Upstream routes, General preset
+- **Policy and handbook questions** · partial · uses: Answer preset, Retrieval index, Citations, Document access

@@ -1,4 +1,5 @@
 from collections.abc import Mapping, Sequence
+from dataclasses import replace
 from typing import Any
 
 from sqlalchemy import select
@@ -46,6 +47,9 @@ from minibrain.tasks.judge import judge_of
 from minibrain.tasks.judges import JUDGE, judge_choice, pinned_judge
 from minibrain.tasks.promotion import Decision, Live, Rule, decide
 from minibrain.tasks.prompting import Prompting
+from minibrain.tasks.sources import sources_of
+
+Retrieved = Mapping[str, Sequence[Sequence[dict[str, Any]]]]
 
 
 class BreakingChangeError(ConflictError):
@@ -236,6 +240,7 @@ def new_version(
     model.contract = contract.as_dict()
     model.breaking_confirmed = False
     scored = dataset_version is not None and bool(dataset_version.counts)
+    shown = kind not in TRAINED_KINDS and preset_of(model).shots
     version = Version(
         model=model,
         dataset_version=dataset_version,
@@ -246,7 +251,7 @@ def new_version(
         contract=contract.as_dict(),
         contract_number=number,
         instructions=instructions,
-        shots=[] if kind in TRAINED_KINDS else shots_of(session, store, dataset_version),
+        shots=shots_of(session, store, dataset_version) if shown else [],
         graders=graders,
         base_model=base_model or model.base_model,
     )
@@ -297,6 +302,27 @@ def split_examples(session: Session, store: ArtifactStore, version: Version) -> 
     return {name: read_split(location, name) for name in ("golden", "eval")}
 
 
+def grounded(examples: dict[str, list[Example]], sources: Retrieved | None) -> dict[str, list[Example]]:
+    if not sources:
+        return examples
+    found: dict[str, list[Example]] = {}
+    for name, rows in examples.items():
+        given = sources.get(name)
+        if given is None or len(given) != len(rows):
+            found[name] = rows
+            continue
+        found[name] = [
+            replace(example, sources=sources_of(records)) for example, records in zip(rows, given, strict=True)
+        ]
+    return found
+
+
+def scored_examples(
+    session: Session, store: ArtifactStore, version: Version, sources: Retrieved | None = None
+) -> dict[str, list[Example]]:
+    return grounded(split_examples(session, store, version), sources)
+
+
 def judge_keys(version: Version, examples: dict[str, list[Example]], answers: Mapping[str, Sequence[str]]) -> list[str]:
     judge = judge_of(graders_of(version))
     if judge is None:
@@ -309,9 +335,13 @@ def judge_keys(version: Version, examples: dict[str, list[Example]], answers: Ma
 
 
 def graded(
-    session: Session, store: ArtifactStore, version: Version, answers: Mapping[str, Sequence[str]]
+    session: Session,
+    store: ArtifactStore,
+    version: Version,
+    answers: Mapping[str, Sequence[str]],
+    sources: Retrieved | None = None,
 ) -> dict[str, Any]:
-    examples = split_examples(session, store, version)
+    examples = scored_examples(session, store, version, sources)
     found = judge_scores(session, judge_keys(version, examples, answers))
     graders = graders_of(version, found, runs_of(session, version))
     contract = version_contract(version)

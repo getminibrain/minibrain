@@ -21,6 +21,7 @@ const KIND_NAMES: Record<string, string> = {
     reference: "Reference score",
     sql: "Run SQL",
     label: "Label",
+    index_sync: "Index sync",
 };
 
 const KIND_NOUNS: Record<string, string> = {
@@ -37,6 +38,7 @@ const KIND_NOUNS: Record<string, string> = {
     reference: "Reference scoring",
     sql: "SQL run",
     label: "Labelling",
+    index_sync: "Index sync",
 };
 
 const KIND_GROUPS: Record<string, string> = {
@@ -53,6 +55,7 @@ const KIND_GROUPS: Record<string, string> = {
     reference: "Reference scores",
     sql: "SQL runs",
     label: "Labelling",
+    index_sync: "Index syncs",
 };
 
 const KIND_VERBS: Record<string, string> = {
@@ -69,6 +72,7 @@ const KIND_VERBS: Record<string, string> = {
     reference: "Scores a reference model",
     sql: "Runs SQL queries read-only",
     label: "Labels rows with a reference model",
+    index_sync: "Syncs a model's index",
 };
 
 export const JOB_KINDS = Object.keys(KIND_NAMES);

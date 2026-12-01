@@ -119,6 +119,9 @@ SUPPORTED_ARCHITECTURES = {
 }
 
 
+EMBEDDING_ARCHITECTURES = {"roberta", "xlm-roberta"}
+
+
 KEEP_FILES = {
     "config.json",
     "generation_config.json",

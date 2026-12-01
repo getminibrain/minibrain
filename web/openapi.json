@@ -1954,6 +1954,470 @@
         }
       }
     },
+    "/api/models/{name}/index": {
+      "get": {
+        "tags": [
+          "Retrieval"
+        ],
+        "summary": "Read a custom model's index",
+        "operationId": "read_index_api_models__name__index_get",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IndexInfo"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Retrieval"
+        ],
+        "summary": "Change a custom model's retrieval",
+        "description": "Turns retrieval off, on or required and sets how many chunks, and how many of their tokens, reach each request. A model without an index gets one. A new embedding model re-embeds every document on the next sync.",
+        "operationId": "update_index_api_models__name__index_put",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IndexUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IndexInfo"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/models/{name}/index/sources": {
+      "post": {
+        "tags": [
+          "Retrieval"
+        ],
+        "summary": "Add a source to a custom model's index",
+        "description": "A server folder inside the Folder sources policy, an S3 path through a connection, or a data source's table with a text column. Text, Markdown, reStructuredText and HTML files are read as documents; a table reads one document a row. Labels limit every document from it to callers holding one of them.",
+        "operationId": "create_source_api_models__name__index_sources_post",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IndexSourceCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IndexInfo"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/models/{name}/index/sources/{source_id}": {
+      "delete": {
+        "tags": [
+          "Retrieval"
+        ],
+        "summary": "Remove a source from a custom model's index",
+        "operationId": "delete_source_api_models__name__index_sources__source_id__delete",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          },
+          {
+            "name": "source_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Source Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IndexInfo"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/models/{name}/index/files": {
+      "post": {
+        "tags": [
+          "Retrieval"
+        ],
+        "summary": "Upload documents to a custom model's index",
+        "description": "Text, Markdown, reStructuredText or HTML files of up to 5 MB each, stored once by content. Files sent with the same labels share one source; one with the name of a file already there replaces it.",
+        "operationId": "upload_files_api_models__name__index_files_post",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_files_api_models__name__index_files_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IndexInfo"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/models/{name}/index/sources/{source_id}/files/{file_name}": {
+      "delete": {
+        "tags": [
+          "Retrieval"
+        ],
+        "summary": "Remove an uploaded document from a custom model's index",
+        "operationId": "delete_file_api_models__name__index_sources__source_id__files__file_name__delete",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          },
+          {
+            "name": "source_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Source Id"
+            }
+          },
+          {
+            "name": "file_name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "File Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IndexInfo"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/models/{name}/index/sync": {
+      "post": {
+        "tags": [
+          "Retrieval"
+        ],
+        "summary": "Sync a custom model's index",
+        "description": "Runs a sync job: reads every source, embeds only the documents that changed and drops the ones that left their source. When the embedding model is missing, an admin's sync downloads it first and the sync starts once it is ready.",
+        "operationId": "sync_index_api_models__name__index_sync_post",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IndexInfo"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/models/{name}/index/documents": {
+      "get": {
+        "tags": [
+          "Retrieval"
+        ],
+        "summary": "List the documents in a custom model's index",
+        "operationId": "list_documents_api_models__name__index_documents_get",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 200,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/IndexDocumentInfo"
+                  },
+                  "title": "Response List Documents Api Models  Name  Index Documents Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/models/{name}/index/search": {
+      "post": {
+        "tags": [
+          "Retrieval"
+        ],
+        "summary": "Search a custom model's index",
+        "description": "The gateway's hybrid search: meaning (the embedding model) and words (BM25) ranked together. With groups, only chunks without labels or with one of those labels are searched.",
+        "operationId": "search_index_api_models__name__index_search_post",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IndexSearch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IndexSearchResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/models/{name}/base-options": {
       "get": {
         "tags": [
@@ -8569,7 +9033,7 @@
           "Playground"
         ],
         "summary": "Chat in the Playground",
-        "description": "The Playground's chat: the same body, answer and stream as POST /v1/chat/completions, with the signed-in person instead of an API key. It also reaches installed bases that are not deployed. Calls are not request logs; a safety block is audited with the person as actor.",
+        "description": "The Playground's chat: the same body, answer and stream as POST /v1/chat/completions, with the signed-in person instead of an API key. It also reaches installed bases that are not deployed. A model with an index searches the documents the person's groups may see, every document for an admin. Calls are not request logs; a safety block is audited with the person as actor.",
         "operationId": "playground_chat_api_playground_chat_completions_post",
         "requestBody": {
           "content": {
@@ -10677,6 +11141,59 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/KeyScopeUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KeyInfo"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/keys/{key_id}/documents": {
+      "put": {
+        "tags": [
+          "Keys"
+        ],
+        "summary": "Change the documents a key may read",
+        "description": "The access labels a key's calls may read in a model's index; all_documents reads every one.",
+        "operationId": "update_documents_api_keys__key_id__documents_put",
+        "parameters": [
+          {
+            "name": "key_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Key Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KeyDocuments"
               }
             }
           }
@@ -14453,6 +14970,14 @@
               }
             ],
             "description": "Both queries' runs, for a Text-to-SQL answer."
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/AnswerSource"
+            },
+            "type": "array",
+            "title": "Sources",
+            "description": "The index chunks the question was answered with, for a model with an index."
           }
         },
         "type": "object",
@@ -14462,6 +14987,64 @@
           "reason"
         ],
         "title": "AnswerSide"
+      },
+      "AnswerSource": {
+        "properties": {
+          "number": {
+            "type": "integer",
+            "title": "Number",
+            "description": "The number the answer cites it by, as [1]."
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "document": {
+            "type": "string",
+            "title": "Document"
+          },
+          "chunk": {
+            "type": "integer",
+            "title": "Chunk"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "score": {
+            "type": "number",
+            "title": "Score"
+          },
+          "cited": {
+            "type": "boolean",
+            "title": "Cited",
+            "description": "The answer cites it."
+          },
+          "supports": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supports",
+            "description": "Its words back the sentences citing it; null when it is not cited."
+          }
+        },
+        "type": "object",
+        "required": [
+          "number",
+          "title",
+          "document",
+          "chunk",
+          "text",
+          "score",
+          "cited",
+          "supports"
+        ],
+        "title": "AnswerSource"
       },
       "AppliedStepInfo": {
         "properties": {
@@ -15461,6 +16044,12 @@
             "title": "Variant Label",
             "description": "A base's format, such as BF16, FP8 or GGUF Q8_0."
           },
+          "embedding": {
+            "type": "boolean",
+            "title": "Embedding",
+            "description": "An embedding model for indexes: not called through /v1.",
+            "default": false
+          },
           "kind": {
             "type": "string",
             "const": "base",
@@ -15776,6 +16365,29 @@
           "installed"
         ],
         "title": "BaseTargetInfo"
+      },
+      "Body_upload_files_api_models__name__index_files_post": {
+        "properties": {
+          "files": {
+            "items": {
+              "type": "string",
+              "contentMediaType": "application/octet-stream"
+            },
+            "type": "array",
+            "title": "Files"
+          },
+          "labels": {
+            "type": "string",
+            "title": "Labels",
+            "description": "Access labels, separated by commas.",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "files"
+        ],
+        "title": "Body_upload_files_api_models__name__index_files_post"
       },
       "Body_upload_source_api_sources_post": {
         "properties": {
@@ -18206,6 +18818,21 @@
               }
             ],
             "description": "Present when a safety model checked the call."
+          },
+          "citations": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/Citation"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Citations",
+            "description": "Present for a model with retrieval on: the chunks of its index added to the request, in the order the answer cites them by. A streamed answer carries them on the chunk with finish_reason."
           }
         },
         "type": "object",
@@ -18484,6 +19111,17 @@
               }
             ],
             "description": "A minibrain extension: check the request with a safety model on this install (Llama Guard, ShieldGemma, Qwen3Guard, gpt-oss-safeguard), and the answer too with answers: true. A model with a safety model set in Settings or on its page is always checked by it; a request can add the answer check but not change or turn off that model. A blocked request answers with message.refusal and finish_reason content_filter."
+          },
+          "retrieval": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RetrievalRequest"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A minibrain extension for models with an index: groups narrows the documents searched to those without access labels or labelled with one of these groups, such as the groups of the person the app answers. It can only narrow what the API key may see, never widen it."
           }
         },
         "additionalProperties": true,
@@ -18871,6 +19509,55 @@
           "step"
         ],
         "title": "ChunkStep"
+      },
+      "Citation": {
+        "properties": {
+          "index": {
+            "type": "integer",
+            "title": "Index",
+            "description": "The number the answer cites it by, as [1]."
+          },
+          "document": {
+            "type": "string",
+            "title": "Document",
+            "description": "Where the chunk comes from: a file path, an s3:// path or a table row."
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "chunk": {
+            "type": "integer",
+            "title": "Chunk",
+            "description": "The chunk's id in the model's index."
+          },
+          "score": {
+            "type": "number",
+            "title": "Score",
+            "description": "Its hybrid search rank, 1 when it ranked first by meaning and by words."
+          },
+          "cited": {
+            "type": "boolean",
+            "title": "Cited",
+            "description": "The answer cites it."
+          },
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "description": "The chunk the model was given."
+          }
+        },
+        "type": "object",
+        "required": [
+          "index",
+          "document",
+          "title",
+          "chunk",
+          "score",
+          "cited",
+          "text"
+        ],
+        "title": "Citation"
       },
       "Cleanup": {
         "properties": {
@@ -19776,6 +20463,7 @@
                   "extract",
                   "rewrite",
                   "sql",
+                  "answer",
                   "custom"
                 ]
               },
@@ -21732,6 +22420,61 @@
           "variant"
         ],
         "title": "DownloadRequest"
+      },
+      "EmbedderChoice": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "name"
+        ],
+        "title": "EmbedderChoice"
+      },
+      "EmbedderInfo": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "pending",
+              "missing"
+            ],
+            "title": "State"
+          },
+          "choices": {
+            "items": {
+              "$ref": "#/components/schemas/EmbedderChoice"
+            },
+            "type": "array",
+            "title": "Choices",
+            "description": "Embedding models installed here."
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "name",
+          "state",
+          "choices"
+        ],
+        "title": "EmbedderInfo"
       },
       "EncryptionCheck": {
         "properties": {
@@ -25081,6 +25824,663 @@
         ],
         "title": "ImportRequest"
       },
+      "IndexDocumentInfo": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "location": {
+            "type": "string",
+            "title": "Location"
+          },
+          "labels": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Labels"
+          },
+          "chunks": {
+            "type": "integer",
+            "title": "Chunks"
+          },
+          "characters": {
+            "type": "integer",
+            "title": "Characters"
+          },
+          "synced_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Synced At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "source",
+          "title",
+          "location",
+          "labels",
+          "chunks",
+          "characters",
+          "synced_at"
+        ],
+        "title": "IndexDocumentInfo"
+      },
+      "IndexFileInfo": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "size"
+        ],
+        "title": "IndexFileInfo"
+      },
+      "IndexHit": {
+        "properties": {
+          "chunk": {
+            "type": "integer",
+            "title": "Chunk"
+          },
+          "document": {
+            "type": "integer",
+            "title": "Document"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "location": {
+            "type": "string",
+            "title": "Location"
+          },
+          "labels": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Labels"
+          },
+          "position": {
+            "type": "integer",
+            "title": "Position"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "score": {
+            "type": "number",
+            "title": "Score",
+            "description": "Hybrid rank: 1 when it ranks first by meaning and by words."
+          },
+          "similarity": {
+            "type": "number",
+            "title": "Similarity"
+          },
+          "lexical": {
+            "type": "number",
+            "title": "Lexical"
+          }
+        },
+        "type": "object",
+        "required": [
+          "chunk",
+          "document",
+          "title",
+          "location",
+          "labels",
+          "position",
+          "text",
+          "score",
+          "similarity",
+          "lexical"
+        ],
+        "title": "IndexHit"
+      },
+      "IndexInfo": {
+        "properties": {
+          "retrieval": {
+            "type": "string",
+            "enum": [
+              "off",
+              "on",
+              "required"
+            ],
+            "title": "Retrieval",
+            "description": "off: the model answers without its index; on: it answers with the chunks found; required: it refuses when no chunk supports an answer."
+          },
+          "embedder": {
+            "$ref": "#/components/schemas/EmbedderInfo"
+          },
+          "top_k": {
+            "type": "integer",
+            "title": "Top K",
+            "description": "The most chunks added to a request."
+          },
+          "context_tokens": {
+            "type": "integer",
+            "title": "Context Tokens",
+            "description": "The most tokens of chunks added to a request."
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/IndexSourceInfo"
+            },
+            "type": "array",
+            "title": "Sources"
+          },
+          "documents": {
+            "type": "integer",
+            "title": "Documents"
+          },
+          "chunks": {
+            "type": "integer",
+            "title": "Chunks"
+          },
+          "synced_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Synced At"
+          },
+          "sync_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sync Error"
+          },
+          "problems": {
+            "items": {
+              "$ref": "#/components/schemas/IndexProblemInfo"
+            },
+            "type": "array",
+            "title": "Problems"
+          },
+          "waiting": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Waiting",
+            "description": "Why the next sync has not started, such as a download in progress."
+          },
+          "changed": {
+            "type": "boolean",
+            "title": "Changed",
+            "description": "Sources or settings changed since the last sync."
+          },
+          "job": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IndexJobInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "retrieval",
+          "embedder",
+          "top_k",
+          "context_tokens",
+          "sources",
+          "documents",
+          "chunks",
+          "synced_at",
+          "sync_error",
+          "problems",
+          "waiting",
+          "changed",
+          "job"
+        ],
+        "title": "IndexInfo"
+      },
+      "IndexJobInfo": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "progress": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Progress"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "progress",
+          "error"
+        ],
+        "title": "IndexJobInfo"
+      },
+      "IndexProblemInfo": {
+        "properties": {
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "document": {
+            "type": "string",
+            "title": "Document"
+          },
+          "problem": {
+            "type": "string",
+            "title": "Problem"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source",
+          "document",
+          "problem"
+        ],
+        "title": "IndexProblemInfo"
+      },
+      "IndexSearch": {
+        "properties": {
+          "query": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Query"
+          },
+          "groups": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Groups",
+            "description": "Search as someone in these groups; leave it out to search every document."
+          }
+        },
+        "type": "object",
+        "required": [
+          "query"
+        ],
+        "title": "IndexSearch"
+      },
+      "IndexSearchResult": {
+        "properties": {
+          "hits": {
+            "items": {
+              "$ref": "#/components/schemas/IndexHit"
+            },
+            "type": "array",
+            "title": "Hits"
+          }
+        },
+        "type": "object",
+        "required": [
+          "hits"
+        ],
+        "title": "IndexSearchResult"
+      },
+      "IndexSourceCreate": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "folder",
+              "bucket",
+              "table"
+            ],
+            "title": "Kind"
+          },
+          "path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Path",
+            "description": "A server folder, or an s3:// path for a bucket."
+          },
+          "connection_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Connection Id",
+            "description": "The S3 connection, for a bucket."
+          },
+          "source_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Id",
+            "description": "The data source, for a table."
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text",
+            "description": "The table column holding each document's text."
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title",
+            "description": "The table column holding each document's title."
+          },
+          "key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Key",
+            "description": "The table column that names each row; rows changed by it."
+          },
+          "access": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Access",
+            "description": "The table column holding each row's access labels, separated by commas."
+          },
+          "labels": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Labels"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "title": "IndexSourceCreate"
+      },
+      "IndexSourceInfo": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "folder",
+              "bucket",
+              "table",
+              "files"
+            ],
+            "title": "Kind"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label",
+            "description": "Where the documents come from, in a few words."
+          },
+          "labels": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Labels",
+            "description": "Access labels every document from this source carries."
+          },
+          "documents": {
+            "type": "integer",
+            "title": "Documents"
+          },
+          "path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Path"
+          },
+          "connection_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Connection Id"
+          },
+          "source_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Id"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Key"
+          },
+          "access": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Access"
+          },
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/IndexFileInfo"
+            },
+            "type": "array",
+            "title": "Files"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "label",
+          "labels",
+          "documents"
+        ],
+        "title": "IndexSourceInfo"
+      },
+      "IndexUpdate": {
+        "properties": {
+          "retrieval": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "off",
+                  "on",
+                  "required"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retrieval"
+          },
+          "top_k": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 20.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Top K"
+          },
+          "context_tokens": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 32000.0,
+                "minimum": 100.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Context Tokens"
+          },
+          "embedder": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Embedder"
+          }
+        },
+        "type": "object",
+        "title": "IndexUpdate"
+      },
       "InfrastructureInfo": {
         "properties": {
           "setup": {
@@ -27220,6 +28620,23 @@
             ],
             "title": "Role",
             "description": "MCP and management API access as the key's creator, with this role or the creator's own if lower. Admins only; null for a key that calls models on /v1 only."
+          },
+          "all_documents": {
+            "type": "boolean",
+            "title": "All Documents",
+            "description": "Every document in every index, whatever its labels. Admins only.",
+            "default": false
+          },
+          "document_labels": {
+            "items": {
+              "type": "string",
+              "maxLength": 80,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Document Labels",
+            "description": "Access labels the key may read in a model's index: documents without labels, or labelled with one of these. Documents with other labels stay hidden from its calls."
           }
         },
         "type": "object",
@@ -27313,6 +28730,20 @@
             ],
             "description": "MCP and management API access as the key's creator, with this role or the creator's own if lower. Admins only; null for a key that calls models on /v1 only."
           },
+          "all_documents": {
+            "type": "boolean",
+            "title": "All Documents",
+            "description": "Every document in every index, whatever its labels. Admins only.",
+            "default": false
+          },
+          "document_labels": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Document Labels",
+            "description": "Access labels the key may read in a model's index: documents without labels, or labelled with one of these. Documents with other labels stay hidden from its calls."
+          },
           "secret": {
             "type": "string",
             "title": "Secret"
@@ -27333,6 +28764,29 @@
           "secret"
         ],
         "title": "KeyCreated"
+      },
+      "KeyDocuments": {
+        "properties": {
+          "all_documents": {
+            "type": "boolean",
+            "title": "All Documents",
+            "description": "Every document in every index, whatever its labels. Admins only.",
+            "default": false
+          },
+          "document_labels": {
+            "items": {
+              "type": "string",
+              "maxLength": 80,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Document Labels",
+            "description": "Access labels the key may read in a model's index: documents without labels, or labelled with one of these. Documents with other labels stay hidden from its calls."
+          }
+        },
+        "type": "object",
+        "title": "KeyDocuments"
       },
       "KeyExpiry": {
         "properties": {
@@ -27439,6 +28893,20 @@
               }
             ],
             "description": "MCP and management API access as the key's creator, with this role or the creator's own if lower. Admins only; null for a key that calls models on /v1 only."
+          },
+          "all_documents": {
+            "type": "boolean",
+            "title": "All Documents",
+            "description": "Every document in every index, whatever its labels. Admins only.",
+            "default": false
+          },
+          "document_labels": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Document Labels",
+            "description": "Access labels the key may read in a model's index: documents without labels, or labelled with one of these. Documents with other labels stay hidden from its calls."
           }
         },
         "type": "object",
@@ -29681,6 +31149,7 @@
               "extract",
               "rewrite",
               "sql",
+              "answer",
               "custom"
             ],
             "title": "Preset",
@@ -30217,6 +31686,7 @@
               "extract",
               "rewrite",
               "sql",
+              "answer",
               "custom"
             ],
             "title": "Task",
@@ -30813,6 +32283,12 @@
             ],
             "title": "Variant Label",
             "description": "A base's format, such as BF16, FP8 or GGUF Q8_0."
+          },
+          "embedding": {
+            "type": "boolean",
+            "title": "Embedding",
+            "description": "An embedding model for indexes: not called through /v1.",
+            "default": false
           },
           "kind": {
             "type": "string",
@@ -31829,6 +33305,7 @@
               "extract",
               "rewrite",
               "sql",
+              "answer",
               "custom"
             ],
             "title": "Preset",
@@ -33253,6 +34730,7 @@
               "extract",
               "rewrite",
               "sql",
+              "answer",
               "custom"
             ],
             "title": "Key"
@@ -36810,6 +38288,28 @@
           "password"
         ],
         "title": "ResetBody"
+      },
+      "RetrievalRequest": {
+        "properties": {
+          "groups": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "maxItems": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Groups",
+            "description": "The groups to search as; leave it out to search as the API key."
+          }
+        },
+        "type": "object",
+        "title": "RetrievalRequest"
       },
       "ReviewRequest": {
         "properties": {

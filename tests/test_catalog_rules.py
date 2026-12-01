@@ -24,11 +24,13 @@ def test_bundled_catalogue_follows_the_rules() -> None:
     for entry in entries:
         assert entry["repo"].split("/", 1)[0] in build.PUBLISHERS
         assert entry["license"] in build.LICENCES
-        assert entry["architecture"] in build.SUPPORTED_ARCHITECTURES
+        embedding = "Embedding" in entry["capabilities"]
+        architectures = build.EMBEDDING_ARCHITECTURES if embedding else build.SUPPORTED_ARCHITECTURES
+        assert entry["architecture"] in architectures
         assert entry["tier"] in {"S", "M", "L", "XL"}
         assert entry["superseded_by"] is None or entry["superseded_by"] in ids
         assert "support" not in entry
-        assert entry["context_tokens"] >= 4096
+        assert entry["context_tokens"] >= (512 if embedding else 4096)
         assert re.fullmatch(r"20\d\d-\d\d-\d\d", entry["released"])
         for variant in entry["variants"]:
             assert re.fullmatch(r"[0-9a-f]{40}", variant["revision"])

@@ -8,6 +8,7 @@ from typing import Any
 import httpx
 
 from minibrain.models.rules import (
+    EMBEDDING_ARCHITECTURES,
     LICENCE_OVERRIDES,
     LICENCES,
     PUBLISHERS,
@@ -185,6 +186,26 @@ CANDIDATES: list[dict[str, Any]] = [
             ("openai/gpt-oss-safeguard-120b", "gpt-oss-safeguard", "1", "a written policy it reasons over"),
         )
     ],
+    *[
+        {
+            "repo": repo,
+            "family": "granite-embedding",
+            "generation": "1",
+            "tasks": ["Embedding"],
+            "embedding": True,
+            "description": description,
+        }
+        for repo, description in (
+            (
+                "ibm-granite/granite-embedding-30m-english",
+                "Embedding model for model indexes: English, 384 dimensions, quick on a CPU.",
+            ),
+            (
+                "ibm-granite/granite-embedding-107m-multilingual",
+                "Embedding model for model indexes: 12 languages, 384 dimensions, runs on a CPU.",
+            ),
+        )
+    ],
 ]
 
 
@@ -293,7 +314,8 @@ class Builder:
             return None
         config = (info.get("config") or {}) | self.config(repo, info["sha"])
         architecture = config.get("model_type", "")
-        if architecture not in SUPPORTED_ARCHITECTURES:
+        embedding = bool(candidate.get("embedding")) and architecture in EMBEDDING_ARCHITECTURES
+        if architecture not in SUPPORTED_ARCHITECTURES and not embedding:
             self.reject(repo, f"architecture {architecture or 'unknown'} not supported by our engines")
             return None
         if not any(s["rfilename"].endswith(".safetensors") for s in info.get("siblings", [])):
@@ -312,6 +334,8 @@ class Builder:
         if size_tier == "XL":
             variant["requires"] = {"gpus": "multi", "note": "Needs several datacenter GPUs."}
             variant["runtimes"] = ["sglang", "vllm"]
+        if embedding:
+            variant["runtimes"] = ["transformers"]
         variants = [variant]
         if candidate.get("fp8"):
             fp8 = self.info(candidate["fp8"])

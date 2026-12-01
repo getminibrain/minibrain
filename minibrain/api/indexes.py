@@ -1,0 +1,489 @@
+from datetime import datetime
+from typing import Annotated, Any, Literal, cast
+
+from fastapi import APIRouter, Depends, Form, Query, UploadFile
+from pydantic import BaseModel, Field
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from minibrain.api.access import builder, viewer
+from minibrain.api.catalog import ensure_reachable
+from minibrain.api.deps import SessionDep, SettingsDep, StoreDep
+from minibrain.auth.identity import current_actor, current_role
+from minibrain.auth.roles import Role, allows
+from minibrain.connections.store import get_connection
+from minibrain.models.registry import start_download
+from minibrain.policy import PolicyError
+from minibrain.registry.models import (
+    AuditEvent,
+    CatalogModel,
+    IndexDocument,
+    Job,
+    Model,
+    ModelIndex,
+)
+from minibrain.registry.models import (
+    BaseModel as BaseRow,
+)
+from minibrain.registry.service import ConflictError, get_model
+from minibrain.retrieval.documents import BUCKET, FOLDER, TABLE
+from minibrain.retrieval.index import IndexProblem, embedder_state, index_of
+from minibrain.retrieval.manage import (
+    MAX_CONTEXT_TOKENS,
+    MAX_TOP_K,
+    active_sync,
+    add_file,
+    add_source,
+    checked_bucket,
+    checked_folder,
+    checked_table,
+    configure,
+    default_embedder,
+    enqueue_sync,
+    installed_embedders,
+    last_sync,
+    remove_file,
+    remove_source,
+    require_index,
+)
+from minibrain.retrieval.search import EVERYTHING
+from minibrain.retrieval.service import hit_dict, model_plan, search_with
+from minibrain.settings import Settings
+
+router = APIRouter(prefix="/api/models/{name}/index")
+
+RetrievalMode = Literal["off", "on", "required"]
+SourceKind = Literal["folder", "bucket", "table", "files"]
+DOCUMENTS_SHOWN = 500
+
+
+class EmbedderChoice(BaseModel):
+    key: str
+    name: str
+
+
+class EmbedderInfo(BaseModel):
+    key: str
+    name: str
+    state: Literal["ready", "pending", "missing"]
+    choices: list[EmbedderChoice] = Field(description="Embedding models installed here.")
+
+
+class IndexFileInfo(BaseModel):
+    name: str
+    size: int
+
+
+class IndexSourceInfo(BaseModel):
+    id: str
+    kind: SourceKind
+    label: str = Field(description="Where the documents come from, in a few words.")
+    labels: list[str] = Field(description="Access labels every document from this source carries.")
+    documents: int
+    path: str | None = None
+    connection_id: int | None = None
+    source_id: int | None = None
+    text: str | None = None
+    title: str | None = None
+    key: str | None = None
+    access: str | None = None
+    files: list[IndexFileInfo] = Field(default_factory=list)
+
+
+class IndexProblemInfo(BaseModel):
+    source: str
+    document: str
+    problem: str
+
+
+class IndexJobInfo(BaseModel):
+    id: int
+    status: str
+    progress: float | None
+    error: str | None
+
+
+class IndexInfo(BaseModel):
+    retrieval: RetrievalMode = Field(
+        description="off: the model answers without its index; on: it answers with the chunks found; required: it "
+        "refuses when no chunk supports an answer."
+    )
+    embedder: EmbedderInfo
+    top_k: int = Field(description="The most chunks added to a request.")
+    context_tokens: int = Field(description="The most tokens of chunks added to a request.")
+    sources: list[IndexSourceInfo]
+    documents: int
+    chunks: int
+    synced_at: datetime | None
+    sync_error: str | None
+    problems: list[IndexProblemInfo]
+    waiting: str | None = Field(description="Why the next sync has not started, such as a download in progress.")
+    changed: bool = Field(description="Sources or settings changed since the last sync.")
+    job: IndexJobInfo | None
+
+
+class IndexUpdate(BaseModel):
+    retrieval: RetrievalMode | None = None
+    top_k: int | None = Field(default=None, ge=1, le=MAX_TOP_K)
+    context_tokens: int | None = Field(default=None, ge=100, le=MAX_CONTEXT_TOKENS)
+    embedder: str | None = Field(default=None, min_length=1)
+
+
+class IndexSourceCreate(BaseModel):
+    kind: Literal["folder", "bucket", "table"]
+    path: str | None = Field(default=None, description="A server folder, or an s3:// path for a bucket.")
+    connection_id: int | None = Field(default=None, description="The S3 connection, for a bucket.")
+    source_id: int | None = Field(default=None, description="The data source, for a table.")
+    text: str | None = Field(default=None, description="The table column holding each document's text.")
+    title: str | None = Field(default=None, description="The table column holding each document's title.")
+    key: str | None = Field(default=None, description="The table column that names each row; rows changed by it.")
+    access: str | None = Field(
+        default=None, description="The table column holding each row's access labels, separated by commas."
+    )
+    labels: list[str] = Field(default_factory=list, max_length=50)
+
+
+class IndexDocumentInfo(BaseModel):
+    id: int
+    source: str
+    title: str
+    location: str
+    labels: list[str]
+    chunks: int
+    characters: int
+    synced_at: datetime
+
+
+class IndexSearch(BaseModel):
+    query: str = Field(min_length=1, max_length=4000)
+    groups: list[str] | None = Field(
+        default=None, description="Search as someone in these groups; leave it out to search every document."
+    )
+
+
+class IndexHit(BaseModel):
+    chunk: int
+    document: int
+    title: str
+    location: str
+    labels: list[str]
+    position: int
+    text: str
+    score: float = Field(description="Hybrid rank: 1 when it ranks first by meaning and by words.")
+    similarity: float
+    lexical: float
+
+
+class IndexSearchResult(BaseModel):
+    hits: list[IndexHit]
+
+
+def embedder_name(session: Session, key: str) -> str:
+    base = session.get(BaseRow, key)
+    if base is not None:
+        return base.name
+    entry = session.get(CatalogModel, key)
+    return entry.name if entry is not None else key
+
+
+def embedder_info(session: Session, key: str) -> EmbedderInfo:
+    choices = [EmbedderChoice(key=base.id, name=base.name) for base in installed_embedders(session)]
+    state = embedder_state(session, key)
+    return EmbedderInfo(key=key, name=embedder_name(session, key), state=state, choices=choices)
+
+
+def connection_name(session: Session, connection_id: Any) -> str:
+    try:
+        return get_connection(session, int(connection_id)).name
+    except Exception:
+        return "a removed connection"
+
+
+def source_label(session: Session, source: dict[str, Any]) -> str:
+    kind = source.get("kind")
+    if kind == FOLDER:
+        return str(source.get("path"))
+    if kind == BUCKET:
+        return f"{source.get('path')} via {connection_name(session, source.get('connection_id'))}"
+    if kind == TABLE:
+        return f"{source.get('name')} · {source.get('text')}"
+    count = len(source.get("files") or [])
+    return f"{count} uploaded file{'' if count == 1 else 's'}"
+
+
+def document_counts(session: Session, model: Model) -> dict[str, int]:
+    rows = session.execute(select(IndexDocument.source).where(IndexDocument.model_id == model.id)).scalars()
+    found: dict[str, int] = {}
+    for source in rows:
+        found[source] = found.get(source, 0) + 1
+    return found
+
+
+def source_info(session: Session, source: dict[str, Any], counts: dict[str, int]) -> IndexSourceInfo:
+    files = [
+        IndexFileInfo(name=str(item["name"]), size=int(item.get("size") or 0)) for item in source.get("files") or []
+    ]
+    return IndexSourceInfo(
+        id=str(source["id"]),
+        kind=source["kind"],
+        label=source_label(session, source),
+        labels=list(source.get("labels") or []),
+        documents=counts.get(str(source["id"]), 0),
+        path=source.get("path"),
+        connection_id=source.get("connection_id"),
+        source_id=source.get("source_id"),
+        text=source.get("text"),
+        title=source.get("title"),
+        key=source.get("key"),
+        access=source.get("access"),
+        files=files,
+    )
+
+
+def job_info(job: Job | None) -> IndexJobInfo | None:
+    if job is None:
+        return None
+    return IndexJobInfo(id=job.id, status=job.status, progress=job.progress, error=job.error)
+
+
+def index_info(session: Session, model: Model) -> IndexInfo:
+    index = index_of(session, model)
+    if index is None:
+        key = default_embedder(session)
+        return IndexInfo(
+            retrieval="off",
+            embedder=embedder_info(session, key),
+            top_k=5,
+            context_tokens=2000,
+            sources=[],
+            documents=0,
+            chunks=0,
+            synced_at=None,
+            sync_error=None,
+            problems=[],
+            waiting=None,
+            changed=False,
+            job=None,
+        )
+    counts = document_counts(session, model)
+    changed = index.synced_at is None or index.updated_at > index.synced_at
+    return IndexInfo(
+        retrieval=cast(RetrievalMode, index.retrieval),
+        embedder=embedder_info(session, index.embedder),
+        top_k=index.top_k,
+        context_tokens=index.context_tokens,
+        sources=[source_info(session, source, counts) for source in index.sources],
+        documents=index.documents,
+        chunks=index.chunks,
+        synced_at=index.synced_at,
+        sync_error=index.sync_error,
+        problems=[IndexProblemInfo(**problem) for problem in index.problems],
+        waiting=index.waiting,
+        changed=bool(index.sources) and changed,
+        job=job_info(active_sync(session, model) or last_sync(session, model)),
+    )
+
+
+def audit(session: Session, model: Model, action: str, **detail: Any) -> None:
+    session.add(
+        AuditEvent(actor=current_actor(), action=action, target=model.slug, detail={"name": model.name} | detail)
+    )
+
+
+@router.get("", dependencies=[Depends(viewer)], summary="Read a custom model's index")
+def read_index(name: str, session: SessionDep) -> IndexInfo:
+    return index_info(session, get_model(session, name))
+
+
+@router.put(
+    "",
+    dependencies=[Depends(builder)],
+    summary="Change a custom model's retrieval",
+    description="Turns retrieval off, on or required and sets how many chunks, and how many of their tokens, reach "
+    "each request. A model without an index gets one. A new embedding model re-embeds every document on the next "
+    "sync.",
+)
+def update_index(name: str, body: IndexUpdate, session: SessionDep) -> IndexInfo:
+    model = get_model(session, name)
+    index, before = configure(session, model, body.retrieval, body.top_k, body.context_tokens, body.embedder)
+    after = {key: getattr(index, key) for key in before}
+    if after != before:
+        audit(session, model, "index.update", before=before, after=after)
+    session.commit()
+    return index_info(session, model)
+
+
+def checked_source(session: Session, settings: Settings, store: Any, body: IndexSourceCreate) -> dict[str, Any]:
+    if body.kind == FOLDER:
+        if not body.path:
+            raise IndexProblem("give the folder's full path")
+        return checked_folder(session, body.path)
+    if body.kind == BUCKET:
+        if not body.path or body.connection_id is None:
+            raise IndexProblem("give an S3 connection and an s3:// path")
+        return checked_bucket(session, settings, body.connection_id, body.path)
+    if body.source_id is None or not body.text:
+        raise IndexProblem("pick a data source and the column holding the text")
+    columns = {"text": body.text, "title": body.title, "key": body.key, "access": body.access}
+    return checked_table(session, settings, store, body.source_id, columns)
+
+
+@router.post(
+    "/sources",
+    status_code=201,
+    dependencies=[Depends(builder)],
+    summary="Add a source to a custom model's index",
+    description="A server folder inside the Folder sources policy, an S3 path through a connection, or a data "
+    "source's table with a text column. Text, Markdown, reStructuredText and HTML files are read as documents; a "
+    "table reads one document a row. Labels limit every document from it to callers holding one of them.",
+)
+def create_source(
+    name: str, body: IndexSourceCreate, session: SessionDep, settings: SettingsDep, store: StoreDep
+) -> IndexInfo:
+    model = get_model(session, name)
+    index = require_index(session, model)
+    try:
+        source = checked_source(session, settings, store, body)
+    except PolicyError as error:
+        raise IndexProblem(str(error)) from error
+    added = add_source(index, source, body.labels)
+    audit(session, model, "index.source_add", source=added["id"], kind=added["kind"], labels=added["labels"])
+    session.commit()
+    return index_info(session, model)
+
+
+@router.delete(
+    "/sources/{source_id}", dependencies=[Depends(builder)], summary="Remove a source from a custom model's index"
+)
+def delete_source(name: str, source_id: str, session: SessionDep, store: StoreDep) -> IndexInfo:
+    model = get_model(session, name)
+    index = require_index(session, model)
+    removed = remove_source(session, store, index, source_id)
+    audit(session, model, "index.source_remove", source=source_id, kind=removed.get("kind"))
+    session.commit()
+    return index_info(session, model)
+
+
+@router.post(
+    "/files",
+    status_code=201,
+    dependencies=[Depends(builder)],
+    summary="Upload documents to a custom model's index",
+    description="Text, Markdown, reStructuredText or HTML files of up to 5 MB each, stored once by content. Files "
+    "sent with the same labels share one source; one with the name of a file already there replaces it.",
+)
+def upload_files(
+    name: str,
+    files: list[UploadFile],
+    session: SessionDep,
+    store: StoreDep,
+    labels: Annotated[str, Form(description="Access labels, separated by commas.")] = "",
+) -> IndexInfo:
+    model = get_model(session, name)
+    index = require_index(session, model)
+    wanted = [label.strip() for label in labels.split(",") if label.strip()]
+    for upload in files:
+        target = add_file(session, store, index, upload.filename or "", upload.file, wanted)
+        audit(session, model, "index.file_add", source=target["id"], file=upload.filename, labels=wanted)
+    session.commit()
+    return index_info(session, model)
+
+
+@router.delete(
+    "/sources/{source_id}/files/{file_name}",
+    dependencies=[Depends(builder)],
+    summary="Remove an uploaded document from a custom model's index",
+)
+def delete_file(name: str, source_id: str, file_name: str, session: SessionDep, store: StoreDep) -> IndexInfo:
+    model = get_model(session, name)
+    index = require_index(session, model)
+    remove_file(session, store, index, source_id, file_name)
+    audit(session, model, "index.file_remove", source=source_id, file=file_name)
+    session.commit()
+    return index_info(session, model)
+
+
+def fetch_embedder(session: Session, settings: Settings, index: ModelIndex) -> str:
+    entry = session.get(CatalogModel, index.embedder)
+    name = entry.name if entry is not None else index.embedder
+    if entry is None or not entry.variants:
+        raise IndexProblem(f"the embedding model {name} is not on this install; an admin imports it under Models")
+    if not allows(current_role(), Role.ADMIN):
+        raise IndexProblem(f"the embedding model {name} is not on this install; ask an admin to add it from Discover")
+    variant = entry.variants[0]
+    try:
+        ensure_reachable(session, entry, variant)
+        start_download(session, settings, entry, variant, current_actor())
+    except (ConflictError, PolicyError) as error:
+        raise IndexProblem(f"the embedding model {name} is not on this install. {error}") from error
+    return name
+
+
+@router.post(
+    "/sync",
+    dependencies=[Depends(builder)],
+    summary="Sync a custom model's index",
+    description="Runs a sync job: reads every source, embeds only the documents that changed and drops the ones "
+    "that left their source. When the embedding model is missing, an admin's sync downloads it first and the sync "
+    "starts once it is ready.",
+)
+def sync_index(name: str, session: SessionDep, settings: SettingsDep) -> IndexInfo:
+    model = get_model(session, name)
+    index = require_index(session, model)
+    if not index.sources:
+        raise IndexProblem("add a source to the index first")
+    state = embedder_state(session, index.embedder)
+    if state == "missing":
+        fetching = fetch_embedder(session, settings, index)
+        index.waiting = f"Waiting for {fetching} to download"
+    elif state == "pending":
+        index.waiting = f"Waiting for {embedder_name(session, index.embedder)} to download"
+    else:
+        job = enqueue_sync(session, model)
+        audit(session, model, "index.sync", job=job.id)
+    session.commit()
+    return index_info(session, model)
+
+
+@router.get("/documents", dependencies=[Depends(builder)], summary="List the documents in a custom model's index")
+def list_documents(
+    name: str, session: SessionDep, limit: Annotated[int, Query(ge=1, le=DOCUMENTS_SHOWN)] = 200
+) -> list[IndexDocumentInfo]:
+    model = get_model(session, name)
+    query = (
+        select(IndexDocument)
+        .where(IndexDocument.model_id == model.id)
+        .order_by(IndexDocument.synced_at.desc(), IndexDocument.id.desc())
+        .limit(limit)
+    )
+    return [
+        IndexDocumentInfo(
+            id=row.id,
+            source=row.source,
+            title=row.title,
+            location=row.location,
+            labels=list(row.labels),
+            chunks=row.chunks,
+            characters=row.characters,
+            synced_at=row.synced_at,
+        )
+        for row in session.scalars(query)
+    ]
+
+
+@router.post(
+    "/search",
+    dependencies=[Depends(builder)],
+    summary="Search a custom model's index",
+    description="The gateway's hybrid search: meaning (the embedding model) and words (BM25) ranked together. With "
+    "groups, only chunks without labels or with one of those labels are searched.",
+)
+def search_index(name: str, body: IndexSearch, session: SessionDep, settings: SettingsDep) -> IndexSearchResult:
+    model = get_model(session, name)
+    index = require_index(session, model)
+    plan = model_plan(session, model)
+    if plan is None or index.synced_at is None:
+        raise IndexProblem("sync the index and turn retrieval on to search it")
+    access = EVERYTHING.narrowed(body.groups)
+    hits = search_with(session, settings, plan, [body.query], access)[0]
+    return IndexSearchResult(hits=[IndexHit(**hit_dict(hit)) for hit in hits])

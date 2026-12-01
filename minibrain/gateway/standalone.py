@@ -20,6 +20,7 @@ from minibrain.gateway.capacity import Generations
 from minibrain.gateway.config import REPORT_SECONDS, GatewayConfig, RemoteConfig, gateway_id, served_bases
 from minibrain.gateway.errors import OpenAIError, invalid_body, openai_error
 from minibrain.gateway.logs import LogBuffer, LogEntry
+from minibrain.retrieval.service import RemoteRetriever
 from minibrain.serve.backend import ServingBackend
 from minibrain.serve.engines import EngineBackend
 from minibrain.settings import GATEWAY_CONCURRENCY
@@ -56,6 +57,11 @@ def create_gateway_app(
     def ship(batch: list[LogEntry]) -> None:
         body = {"entries": [entry.as_json() for entry in batch]}
         client.request("POST", "/internal/gateway/logs", json=body, headers=headers).raise_for_status()
+
+    def retrieve(body: dict[str, Any]) -> list[dict[str, Any]]:
+        response = client.request("POST", "/internal/gateway/retrieve", json=body, headers=headers)
+        response.raise_for_status()
+        return list(response.json()["hits"])
 
     def send_feedback(submission: Submission) -> int:
         try:
@@ -105,6 +111,7 @@ def create_gateway_app(
     app.state.generations = Generations(concurrency)
     app.state.feedback = send_feedback
     app.state.upstream = RemoteForwarder(client)
+    app.state.retriever = RemoteRetriever(retrieve)
     serving = backend or EngineBackend(
         lambda: source.current().engines, token, trust=lambda: source.current().engine_tls
     )

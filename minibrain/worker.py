@@ -549,6 +549,7 @@ class Worker:
                 "prompting": params["prompting"],
                 "answer_tokens": params.get("answer_tokens"),
                 "pool": self.config.pool,
+                "sources": params.get("sources"),
             }
         if claim["kind"] == JobKind.JUDGE:
             spec |= {key: params[key] for key in ("rubric", "items", "judge", "judge_version")}

@@ -44,6 +44,7 @@ from minibrain.registry.models import (
     now,
 )
 from minibrain.registry.service import ConflictError, adapter_name, reserve_name
+from minibrain.retrieval.manage import only_here
 from minibrain.serve.engines import DRAIN_TIMEOUT, drain_engine
 from minibrain.serve.tls import TrustedClient
 from minibrain.settings import Settings
@@ -748,6 +749,7 @@ class Teardowns:
             return
         adapters = {version.adapter_artifact_id for version in model.versions if version.adapter_artifact_id}
         adapters |= export_artifacts(model.versions)
+        adapters |= only_here(session, model)
         removed = {"versions": len(model.versions), "key_scopes": len(model.key_scopes)}
         kept = keep_custom_history(session, model)
         reserve_name(session, model.slug, "custom", model.name, record.actor)

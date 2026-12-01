@@ -26,6 +26,7 @@ KIND_NAMES = {
     CHOOSE: "any answer",
 }
 FROM_DATA = "data"
+RETRIEVAL = ("off", "on", "required")
 ANSWER_PRESETS = {LABEL_SET: "classify", FREE_TEXT_KIND: "general", "json": "custom"}
 EXPECTED = (FROM_DATA,)
 JUDGE = "judge"
@@ -88,6 +89,8 @@ class Preset:
     rubric: str | None = None
     expected: str = FROM_DATA
     database: bool = False
+    retrieval: str = RETRIEVAL[0]
+    shots: bool = True
 
     @property
     def labels_from_data(self) -> bool:
@@ -132,6 +135,9 @@ def loaded(path: Path) -> Preset:
         raise ValueError(f"{path.name}: expected answers come from one of {', '.join(EXPECTED)}")
     if data["contract"] not in CONTRACTS:
         raise ValueError(f"{path.name}: the contract is one of {', '.join(CONTRACTS)}")
+    retrieval = str(data.get("retrieval") or RETRIEVAL[0])
+    if retrieval not in RETRIEVAL:
+        raise ValueError(f"{path.name}: retrieval is one of {', '.join(RETRIEVAL)}")
     prompts = per_kind(data["prompt"])
     graders = per_kind(data.get("graders") or [])
     return Preset(
@@ -152,6 +158,8 @@ def loaded(path: Path) -> Preset:
         rubric=str(data["rubric"]).strip() if data.get("rubric") else None,
         expected=expected,
         database=bool(data.get("database")),
+        retrieval=retrieval,
+        shots=bool(data.get("shots", True)),
     )
 
 

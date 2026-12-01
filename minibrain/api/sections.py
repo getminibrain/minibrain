@@ -54,6 +54,11 @@ DATA = Section(
         f"{MODEL}/golden",
     ),
 )
+RETRIEVAL = Section(
+    "Retrieval",
+    "A custom model's index: retrieval on or off, the sources it reads, its documents, sync and search.",
+    (f"{MODEL}/index",),
+)
 TRAINING = Section(
     "Training and jobs",
     "Training plans, jobs, their events and metrics, and the artifacts they leave.",
@@ -109,7 +114,7 @@ AUDIT = Section("Audit", "The audit log, its export and its hash chain.", ("/api
 REFERENCE = Section("Reference", "The OpenAPI documents this page renders.", ("/api/openapi",))
 
 GROUPS = (
-    SectionGroup("Build", (MODELS, VERSIONS, DATA, TRAINING, EVALUATIONS, FEEDBACK, PLAYGROUND)),
+    SectionGroup("Build", (MODELS, VERSIONS, DATA, RETRIEVAL, TRAINING, EVALUATIONS, FEEDBACK, PLAYGROUND)),
     SectionGroup("Operate", (MONITORING, KEYS, INFRASTRUCTURE)),
     SectionGroup("Administer", (SETTINGS, ACCOUNTS, AUDIT, REFERENCE)),
 )

@@ -25,6 +25,7 @@ from minibrain.api import (
     encryption,
     exports,
     feedback,
+    indexes,
     install,
     internal,
     internal_gateway,
@@ -120,6 +121,9 @@ from minibrain.registry.files import MissingArtifactError, store_for
 from minibrain.registry.models import SYSTEM_ACTOR
 from minibrain.registry.pool_settings import WorkloadError
 from minibrain.registry.service import ConflictError, ModelNameError, NameTakenError, NotFoundError
+from minibrain.retrieval.index import IndexProblem
+from minibrain.retrieval.runner import IndexRunner
+from minibrain.retrieval.service import LocalRetriever
 from minibrain.serve.backend import EngineUnavailableError, ServingBackend
 from minibrain.serve.engines import EngineBackend, EngineManager, ManagedEngineBackend
 from minibrain.settings import Settings, load_settings
@@ -163,6 +167,7 @@ ERROR_STATUS: dict[type[Exception], int] = {
     LockedError: 409,
     ConnectionProblem: 422,
     ReferenceProblem: 422,
+    IndexProblem: 409,
     AccountError: 422,
     PasswordError: 422,
     SignInError: 401,
@@ -248,6 +253,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             (LogBuffer.flush_forever, (app.state.request_logs, stop)),
             (app.state.telemetry.refresh_forever, (stop,)),
             (sample_forever, (app.state.machine_metrics, main_node_id(), Sampler(), stop)),
+            (app.state.indexer.forever, (stop,)),
         ):
             threading.Thread(target=target, args=args, daemon=True).start()
         if isinstance(app.state.backend, EngineBackend):
@@ -336,6 +342,8 @@ def create_app(
     app.state.generations = Generations(settings.gateway_concurrency)
     app.state.feedback = database_feedback(sessions)
     app.state.upstream = LocalForwarder(sessions, settings)
+    app.state.retriever = LocalRetriever(sessions, settings)
+    app.state.indexer = IndexRunner(sessions, settings, app.state.store, app.state.queue)
     app.state.siem = Forwarder(sessions)
     app.state.background = background
     app.state.machine_metrics = MetricsHistory()
@@ -358,6 +366,7 @@ def create_app(
         accounts,
         models,
         model_files,
+        indexes,
         rebase,
         rebases,
         model_page,

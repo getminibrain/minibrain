@@ -31,6 +31,7 @@ POLICIES: dict[str, KindPolicy] = {
     JobKind.SQL: KindPolicy(max_attempts=2, max_runtime=timedelta(hours=4), needs_gpu=False),
     JobKind.GENERAL: KindPolicy(max_attempts=3, max_runtime=timedelta(hours=4), needs_gpu=True),
     JobKind.LABEL: KindPolicy(max_attempts=2, max_runtime=timedelta(hours=12), needs_gpu=False),
+    JobKind.INDEX_SYNC: KindPolicy(max_attempts=2, max_runtime=timedelta(hours=6), needs_gpu=False),
 }
 
 

@@ -11,7 +11,7 @@ from minibrain.models.rules import LicenceUse
 
 TrainingMethod = Literal["sft", "full", "dpo", "grpo"]
 
-PresetKey = Literal["general", "classify", "extract", "rewrite", "sql", "custom"]
+PresetKey = Literal["general", "classify", "extract", "rewrite", "sql", "answer", "custom"]
 JudgeSource = Literal["model", "install", "base"]
 NOTE_LENGTH = 200
 MetricName = Annotated[str, StringConstraints(pattern=r"^[A-Za-z_][\w.]*$", max_length=80)]
@@ -1664,12 +1664,26 @@ class SqlAnswer(BaseModel):
     note: str | None = Field(description="Why the rows could not be matched, when it is not the answer's error.")
 
 
+class AnswerSource(BaseModel):
+    number: int = Field(description="The number the answer cites it by, as [1].")
+    title: str
+    document: str
+    chunk: int
+    text: str
+    score: float
+    cited: bool = Field(description="The answer cites it.")
+    supports: bool | None = Field(description="Its words back the sentences citing it; null when it is not cited.")
+
+
 class AnswerSide(BaseModel):
     answer: str
     scores: dict[str, float]
     reason: str | None
     fields: list[FieldAnswer] = Field(default_factory=list, description="Per field, for a JSON answer.")
     sql: SqlAnswer | None = Field(default=None, description="Both queries' runs, for a Text-to-SQL answer.")
+    sources: list[AnswerSource] = Field(
+        default_factory=list, description="The index chunks the question was answered with, for a model with an index."
+    )
 
 
 class ExampleAnswer(BaseModel):
@@ -1724,12 +1738,27 @@ KEY_ROLE_HELP = (
 KeyRole = Literal["viewer", "builder"]
 
 
+DocumentLabel = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
+DOCUMENT_LABELS_HELP = (
+    "Access labels the key may read in a model's index: documents without labels, or labelled with one of these. "
+    "Documents with other labels stay hidden from its calls."
+)
+ALL_DOCUMENTS_HELP = "Every document in every index, whatever its labels. Admins only."
+
+
+class KeyDocuments(BaseModel):
+    all_documents: bool = Field(default=False, description=ALL_DOCUMENTS_HELP)
+    document_labels: list[DocumentLabel] = Field(default_factory=list, max_length=50, description=DOCUMENT_LABELS_HELP)
+
+
 class KeyCreate(KeyScopeUpdate):
     name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)]
     expires_in_days: int | None = Field(
         default=None, ge=1, le=3650, description="Days until the key expires; the install's policy when left out."
     )
     role: KeyRole | None = Field(default=None, description=KEY_ROLE_HELP)
+    all_documents: bool = Field(default=False, description=ALL_DOCUMENTS_HELP)
+    document_labels: list[DocumentLabel] = Field(default_factory=list, max_length=50, description=DOCUMENT_LABELS_HELP)
 
 
 class KeyExpiry(BaseModel):
@@ -1751,6 +1780,8 @@ class KeyInfo(BaseModel):
     models: list[KeyModel]
     status: KeyStatus
     role: Role | None = Field(default=None, description=KEY_ROLE_HELP)
+    all_documents: bool = Field(default=False, description=ALL_DOCUMENTS_HELP)
+    document_labels: list[str] = Field(default_factory=list, description=DOCUMENT_LABELS_HELP)
 
 
 class KeyCreated(KeyInfo):
@@ -2062,6 +2093,7 @@ class ModelFacts(BaseModel):
         default=None, description="Where a base that is not in the catalogue came from."
     )
     variant_label: str | None = Field(default=None, description="A base's format, such as BF16, FP8 or GGUF Q8_0.")
+    embedding: bool = Field(default=False, description="An embedding model for indexes: not called through /v1.")
 
 
 class ModelRow(ModelFacts):

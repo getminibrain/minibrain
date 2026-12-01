@@ -162,8 +162,8 @@ and so on), with `param` and `code` set when the body has them. Keys are not rat
   a JSON schema keeps to them ([Chat completions](chat-completions.md#messages)).
 - Messages are text only. Image, audio and file parts are a 400.
 - `n` and `best_of` take only 1. `logprobs`, `logit_bias`, and the old `functions` and `function_call` are a 400.
-- Extensions: `top_k`, `min_p`, `repetition_penalty` and `safety` in requests; `reasoning_content` and `safety` in
-  answers. Other OpenAI fields, such as `user` or `metadata`, are accepted and ignored.
+- Extensions: `top_k`, `min_p`, `repetition_penalty`, `safety` and `retrieval` in requests; `reasoning_content`,
+  `safety` and `citations` in answers ([Citations](chat-completions.md#citations)). Other OpenAI fields, such as `user` or `metadata`, are accepted and ignored.
 - Only the four endpoints above exist: there are no embeddings, images, audio, files or Responses API.
 
 Every call is logged with its model, version, key, status, latency and token counts. Its content is kept only when

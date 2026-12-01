@@ -120,6 +120,69 @@ A value out of range is a 400 with the field in `param`. A field the serving eng
 | `choices[0].finish_reason` | `stop`, `length` (cut by `max_tokens`), `tool_calls` or `content_filter` |
 | `usage` | `prompt_tokens` (the whole prompt the model read), `completion_tokens` and `total_tokens` |
 | `safety` | The safety model's verdict, when one checked the call |
+| `citations` | For a model with retrieval on: the chunks of its index added to the request ([Citations](#citations)) |
+
+## Citations
+
+A custom model with retrieval on (the Answer preset, or any model whose **Index** tab turns it on) searches its index
+for each call before the model answers. The search is hybrid, by meaning and by words, over the last user message.
+The best chunks, up to the index's chunk count and token budget, go into the model's instructions under `Sources:`,
+numbered `[1]`, `[2]` and so on, and come back in `citations`:
+
+```json
+{
+  "id": "chatcmpl-8a1d0c4b2e7f4a9c8d6e5f4a3b2c1d0e",
+  "object": "chat.completion",
+  "model": "handbook",
+  "choices": [
+    {
+      "index": 0,
+      "message": {"role": "assistant", "content": "Staff get 25 days of paid annual leave each year [1]."},
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {"prompt_tokens": 412, "completion_tokens": 16, "total_tokens": 428},
+  "citations": [
+    {
+      "index": 1,
+      "document": "policies/leave.md",
+      "title": "Leave policy",
+      "chunk": 412,
+      "score": 1.0,
+      "cited": true,
+      "text": "Staff get 25 days of paid annual leave each year. Five unused days carry over."
+    }
+  ]
+}
+```
+
+| Field | Holds |
+|---|---|
+| `index` | The number the answer cites the chunk by |
+| `document` | Where it comes from: a file's path in its folder, an object's s3:// path, an uploaded file's name, or a table and row key |
+| `title` | The document's title: its first heading, its HTML title, its file name or the table's title column |
+| `chunk` | The chunk's id in the model's index |
+| `score` | Its hybrid rank, 1 when it ranked first both by meaning and by words |
+| `cited` | The answer cites it, as `[1]` or `[1, 2]` |
+| `text` | The chunk the model was given |
+
+A streamed answer carries `citations` on the chunk that holds `finish_reason`.
+
+The caller sees only the chunks it may read. A document without access labels is open to every key that covers the
+model; a labelled one only to keys with one of its labels, or keys that read every document (set on the API keys
+page, [Answer](../guides/answer.md#who-sees-which-documents)). An app answering for a person narrows the search to that
+person's groups with the `retrieval` extension; it can only narrow what the key may read:
+
+```json
+{
+  "model": "handbook",
+  "messages": [{"role": "user", "content": "What does band 3 pay?"}],
+  "retrieval": {"groups": ["hr"]}
+}
+```
+
+When retrieval is **required** and no chunk supports an answer, the model is not called: the answer is "The documents I
+can search do not answer this.", with `finish_reason: stop` and empty `citations`.
 
 ## Send feedback on an answer
 

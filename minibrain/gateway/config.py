@@ -55,6 +55,7 @@ from minibrain.registry.models import (
     VersionStatus,
 )
 from minibrain.registry.service import NotFoundError, adapter_name, deleted_on
+from minibrain.retrieval.service import model_plan
 from minibrain.settings import Settings
 from minibrain.tasks.service import prompting_of
 from minibrain.upstream.store import owner_of as route_owner
@@ -79,6 +80,7 @@ class Route:
     request_bodies: bool = False
     safety: dict[str, Any] | None = None
     pool: str | None = None
+    retrieval: dict[str, Any] | None = None
 
 
 @dataclass(frozen=True)
@@ -87,6 +89,8 @@ class Grant:
     owners: tuple[str, ...]
     expires_at: str | None = None
     all_models: bool = False
+    all_documents: bool = False
+    document_labels: tuple[str, ...] = ()
 
     def expired(self, moment: datetime) -> bool:
         return self.expires_at is not None and datetime.fromisoformat(self.expires_at) <= moment
@@ -108,6 +112,8 @@ class Grant:
             owners=tuple(data["owners"]),
             expires_at=data.get("expires_at"),
             all_models=bool(data.get("all_models", False)),
+            all_documents=bool(data.get("all_documents", False)),
+            document_labels=tuple(data.get("document_labels") or ()),
         )
 
 
@@ -189,6 +195,8 @@ def routes_for(session: Session, model: Model, bodies: bool) -> list[Route]:
 
 def model_routes(session: Session, model: Model, bodies: bool) -> list[Route]:
     ready = sorted((v for v in model.versions if v.status == VersionStatus.READY), key=lambda v: v.number)
+    plan = model_plan(session, model)
+    retrieval = plan.as_dict() if plan is not None else None
     routes: list[Route] = []
     deployment = model.deployment
     for version in ready:
@@ -213,6 +221,7 @@ def model_routes(session: Session, model: Model, bodies: bool) -> list[Route]:
             contract=version.contract_number,
             preset=model.preset,
             request_bodies=bodies,
+            retrieval=retrieval,
         )
         routes.append(route)
         if deployment is not None and version.number == model.current_version:
@@ -317,6 +326,8 @@ def build_config(session: Session, store: ArtifactStore, settings: Settings, eng
             owners=tuple(scope_owner(scope) for scope in key.scopes),
             expires_at=key.expires_at.isoformat() if key.expires_at else None,
             all_models=key.all_models,
+            all_documents=key.all_documents,
+            document_labels=tuple(key.document_labels or ()),
         )
         for key in session.scalars(live_keys())
     }

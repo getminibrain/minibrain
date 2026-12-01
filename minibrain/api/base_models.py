@@ -59,6 +59,7 @@ from minibrain.models.usage import touch
 from minibrain.registry.compute import find_pool, pools
 from minibrain.registry.models import AuditEvent, BaseModel, BaseModelStatus, CatalogModel, Model, now
 from minibrain.registry.service import ConflictError, NotFoundError, check_rename, no_model
+from minibrain.retrieval.embedders import is_embedder
 from minibrain.serve.backend import CompletionRequest, EngineUnavailableError
 from minibrain.settings import Settings
 from minibrain.tags import merged_tags, user_tags
@@ -327,6 +328,8 @@ def deploy_base(
         return undeploy_base(session, model, current_actor()) is not None
     if model.status != BaseModelStatus.AVAILABLE:
         raise ConflictError(f"{model.name} is {model.status}; deploy it once its files are available")
+    if is_embedder(model.repo):
+        raise ConflictError(f"{model.name} is an embedding model: it runs inside minibrain for model indexes")
     require_usable(session, settings, model.id)
     cancel_stop(session, model.teardown, model.name)
     place_base(session, model, local, asked)

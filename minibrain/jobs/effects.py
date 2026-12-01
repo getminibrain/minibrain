@@ -3,7 +3,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from minibrain.jobs.queue import enqueue
+from minibrain.jobs.queue import add_state, enqueue
 from minibrain.jobs.specs import eval_params, judge_params
 from minibrain.labelling import runs as labelling
 from minibrain.models.catalog import apply_sync
@@ -26,6 +26,7 @@ from minibrain.registry.models import (
     VersionStatus,
     now,
 )
+from minibrain.retrieval.scoring import index_synced, score_waiting_for_index, sync_failed, syncs_after_download
 from minibrain.settings import Settings
 from minibrain.sql.scoring import eval_job_of, queue_sql
 from minibrain.tasks.exports import exported, retried
@@ -33,7 +34,7 @@ from minibrain.tasks.general_jobs import apply_general, queue_general
 from minibrain.tasks.judge import REASON_CHARACTERS, judge_of, pending_items
 from minibrain.tasks.live_scoring import LIVE, NAMING, apply_live_judge, apply_names, live_judge_failed, naming_failed
 from minibrain.tasks.rescore import RESCORE
-from minibrain.tasks.service import graded, graders_of, judge_keys, judge_scores, split_examples
+from minibrain.tasks.service import graded, graders_of, judge_keys, judge_scores, scored_examples
 
 TRANSFERS = (JobKind.DOWNLOAD, JobKind.IMPORT)
 
@@ -67,12 +68,23 @@ class DomainEffects:
             references.scored(session, self.settings, job)
         elif job.kind == JobKind.LABEL:
             labelling.labelled(session, job)
+        elif job.kind == JobKind.INDEX_SYNC:
+            self.synced(session, job)
+
+    def synced(self, session: Session, job: Job) -> None:
+        for version in score_waiting_for_index(session, job.model_id):
+            version.status = VersionStatus.EVALUATING
+            session.flush()
+            params = eval_params(session, self.settings, version)
+            enqueue(session, JobKind.EVAL, params, version.model_id, version.id, f"eval:{version.id}")
 
     def on_failure(self, session: Session, job: Job) -> None:
         if references.RUN in job.params:
             references.failed(session, job)
         if labelling.RUN in job.params:
             labelling.failed(session, job)
+        if job.kind == JobKind.INDEX_SYNC:
+            sync_failed(session, job)
         version = job.version if job.version is not None and job.version.status != VersionStatus.DELETING else None
         if version is not None and job.kind in (JobKind.TRAIN, JobKind.EVAL) and RESCORE not in job.params:
             version.status = VersionStatus.FAILED
@@ -130,6 +142,8 @@ class DomainEffects:
         model.last_used_at = now()
         set_health(model, None)
         self.score_waiting(session, model.id)
+        for found in syncs_after_download(session, model.id):
+            add_state(session, found, f"queued after {model.name} was downloaded")
 
     def score_waiting(self, session: Session, base: str) -> None:
         waiting = session.scalars(
@@ -143,6 +157,8 @@ class DomainEffects:
         )
         for version in waiting:
             if version.dataset_version is None or not version.dataset_version.counts:
+                continue
+            if not index_synced(session, version.model):
                 continue
             version.status = VersionStatus.EVALUATING
             session.flush()
@@ -174,6 +190,9 @@ class DomainEffects:
         version.adapter_artifact_id = adapter
         version.recipe = dict((job.result or {}).get("summary", version.recipe))
         version.device_time = (job.result or {}).get("device_time")
+        if not index_synced(session, version.model):
+            version.status = VersionStatus.READY
+            return
         version.status = VersionStatus.EVALUATING
         session.flush()
         enqueue(
@@ -195,7 +214,8 @@ class DomainEffects:
         rescored = job.params.get(RESCORE)
         if rescored is not None:
             version.graders = list(rescored)
-        version.metrics = dict(result.get("metrics", {})) | graded(session, store, version, answers)
+        sources = job.params.get("sources")
+        version.metrics = dict(result.get("metrics", {})) | graded(session, store, version, answers, sources)
         if queue_sql(session, store, version, answers, job.id, rescored is not None) is not None:
             return
         self.judge_or_ready(session, version, answers, job, rescored is not None)
@@ -204,7 +224,7 @@ class DomainEffects:
         self, session: Session, version: Version, answers: dict[str, Any], job: Job, rescored: bool
     ) -> None:
         store = store_for(self.settings)
-        examples = split_examples(session, store, version)
+        examples = scored_examples(session, store, version, job.params.get("sources"))
         judge = judge_of(graders_of(version, judge_scores(session, judge_keys(version, examples, answers))))
         items = [
             item
@@ -230,7 +250,8 @@ class DomainEffects:
         if version is None or source is None or version.status == VersionStatus.DELETING:
             return
         answers = (source.result or {}).get("answers") or {}
-        version.metrics = dict(version.metrics or {}) | graded(session, store_for(self.settings), version, answers)
+        found = graded(session, store_for(self.settings), version, answers, source.params.get("sources"))
+        version.metrics = dict(version.metrics or {}) | found
         self.judge_or_ready(session, version, answers, source, RESCORE in job.params)
 
     def judge_done(self, session: Session, job: Job) -> None:
@@ -252,7 +273,8 @@ class DomainEffects:
         if version is None or source is None:
             return
         answers = (source.result or {}).get("answers") or {}
-        version.metrics = dict(version.metrics or {}) | graded(session, store_for(self.settings), version, answers)
+        found = graded(session, store_for(self.settings), version, answers, source.params.get("sources"))
+        version.metrics = dict(version.metrics or {}) | found
         version.status = VersionStatus.READY
         queue_general(session, self.settings, version)
 

@@ -58,6 +58,7 @@ from minibrain.registry.models import (
 )
 from minibrain.registry.prices import DevicePrices, load_prices
 from minibrain.registry.service import latest_dataset_version
+from minibrain.retrieval.embedders import is_embedder
 from minibrain.settings import Settings
 from minibrain.tasks.rebase import ServeOnly, serve_only
 from minibrain.tasks.service import decision, held_out_score, upcoming_version_number, version_metric
@@ -526,6 +527,7 @@ def base_row(
         teardown=teardown_info(teardown),
         imported_from=imported_from(model),
         active_jobs=int(job is not None and job.status in ACTIVE_JOB_STATUSES),
+        embedding=is_embedder(model.repo),
     )
 
 

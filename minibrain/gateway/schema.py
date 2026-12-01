@@ -48,6 +48,11 @@ SAFETY_HELP = (
     "Settings or on its page is always checked by it; a request can add the answer check but not change or turn "
     "off that model. A blocked request answers with message.refusal and finish_reason content_filter."
 )
+RETRIEVAL_HELP = (
+    "A minibrain extension for models with an index: groups narrows the documents searched to those without access "
+    "labels or labelled with one of these groups, such as the groups of the person the app answers. It can only "
+    "narrow what the API key may see, never widen it."
+)
 TOOL_CHOICE_HELP = (
     "auto (the default with tools) lets the model choose, none answers in text, required makes it call one, and "
     '{"type": "function", "function": {"name": ...}} makes it call that one.'
@@ -89,6 +94,12 @@ class FunctionSpec(BaseModel):
 class ToolSpec(BaseModel):
     type: Literal["function"] = "function"
     function: FunctionSpec
+
+
+class RetrievalRequest(BaseModel):
+    groups: list[str] | None = Field(
+        default=None, max_length=100, description="The groups to search as; leave it out to search as the API key."
+    )
 
 
 class SafetyRequest(BaseModel):
@@ -185,6 +196,7 @@ class ChatCompletionRequest(BaseModel):
     )
     reasoning_effort: Literal["none", "low", "medium", "high"] | None = Field(default=None, description=REASONING_HELP)
     safety: Safety = None
+    retrieval: RetrievalRequest | None = Field(default=None, description=RETRIEVAL_HELP)
 
     @property
     def token_budget(self) -> int | None:
@@ -283,6 +295,16 @@ class TokenUsage(BaseModel):
     total_tokens: int
 
 
+class Citation(BaseModel):
+    index: int = Field(description="The number the answer cites it by, as [1].")
+    document: str = Field(description="Where the chunk comes from: a file path, an s3:// path or a table row.")
+    title: str
+    chunk: int = Field(description="The chunk's id in the model's index.")
+    score: float = Field(description="Its hybrid search rank, 1 when it ranked first by meaning and by words.")
+    cited: bool = Field(description="The answer cites it.")
+    text: str = Field(description="The chunk the model was given.")
+
+
 class ChatCompletion(BaseModel):
     id: str = Field(description="The response id; send it as response_id to POST /feedback.")
     object: Literal["chat.completion"]
@@ -291,6 +313,11 @@ class ChatCompletion(BaseModel):
     choices: list[CompletionChoice]
     usage: TokenUsage
     safety: SafetyVerdict | None = Field(default=None, description="Present when a safety model checked the call.")
+    citations: list[Citation] | None = Field(
+        default=None,
+        description="Present for a model with retrieval on: the chunks of its index added to the request, in the "
+        "order the answer cites them by. A streamed answer carries them on the chunk with finish_reason.",
+    )
 
 
 class TextCompletion(BaseModel):

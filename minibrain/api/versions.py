@@ -12,6 +12,7 @@ from minibrain.api.jobs import canceller, retry
 from minibrain.api.placing import audit_deploy, place_custom
 from minibrain.api.schemas import (
     AnswerSide,
+    AnswerSource,
     ExampleAnswer,
     FieldAnswer,
     JobInfo,
@@ -65,6 +66,7 @@ from minibrain.registry.models import (
 )
 from minibrain.registry.prices import load_prices
 from minibrain.registry.service import ConflictError, get_model, get_version, latest_dataset_version
+from minibrain.retrieval.scoring import index_synced
 from minibrain.serve.backend import ServingBackend
 from minibrain.settings import Settings
 from minibrain.sql.results import Outcome
@@ -72,11 +74,12 @@ from minibrain.tasks.answers import Side, compared
 from minibrain.tasks.contracts import answer_of
 from minibrain.tasks.examples import Example, turns_of
 from minibrain.tasks.general_jobs import queue_general
-from minibrain.tasks.graders import GraderError
+from minibrain.tasks.graders import GraderError, supports
 from minibrain.tasks.rebase import other_base
 from minibrain.tasks.rebasing import adopt_rebuilt
 from minibrain.tasks.rescore import RESCORE
 from minibrain.tasks.service import decision, graders_of, new_version, version_contract
+from minibrain.tasks.sources import cited
 from minibrain.tasks.training_methods import MethodInputs, kind_for, require_runnable
 from minibrain.teardown import (
     a_job_running,
@@ -134,7 +137,7 @@ def start_version(
         params = train_params(session, settings, version, inputs)
         enqueue(session, JobKind.TRAIN, params, model.id, version.id, f"train:{version.id}", pool=pool)
     elif version.status == VersionStatus.EVALUATING:
-        if base_readiness(session, version.base_model) != "ready":
+        if base_readiness(session, version.base_model) != "ready" or not index_synced(session, model):
             version.status = VersionStatus.READY
             return version
         params = eval_params(session, settings, version)
@@ -230,9 +233,31 @@ def sql_answer(side: Side) -> SqlAnswer | None:
     )
 
 
+def source_answers(side: Side) -> list[AnswerSource]:
+    used = set(cited(side.answer, len(side.sources)))
+    return [
+        AnswerSource(
+            number=source.number,
+            title=source.title,
+            document=source.document,
+            chunk=source.chunk,
+            text=source.text,
+            score=source.score,
+            cited=source.number in used,
+            supports=supports(side.answer, source) if source.number in used else None,
+        )
+        for source in side.sources
+    ]
+
+
 def side_info(side: Side) -> AnswerSide:
     return AnswerSide(
-        answer=side.answer, scores=side.scores, reason=side.reason, fields=field_answers(side), sql=sql_answer(side)
+        answer=side.answer,
+        scores=side.scores,
+        reason=side.reason,
+        fields=field_answers(side),
+        sql=sql_answer(side),
+        sources=source_answers(side),
     )
 
 

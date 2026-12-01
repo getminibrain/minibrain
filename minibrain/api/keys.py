@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from minibrain.api.access import builder
 from minibrain.api.deps import SessionDep
-from minibrain.api.schemas import KeyCreate, KeyCreated, KeyExpiry, KeyInfo, KeyScopeUpdate, ModelRef
+from minibrain.api.schemas import KeyCreate, KeyCreated, KeyDocuments, KeyExpiry, KeyInfo, KeyScopeUpdate, ModelRef
 from minibrain.api.views import key_info
 from minibrain.auth.identity import current_account, current_actor, current_role
 from minibrain.auth.roles import LABELS, Role, allows
@@ -110,6 +110,8 @@ def audit(session: Session, action: str, key: ApiKey, **extra: str) -> None:
     detail = {"name": key.name, "scope": "all" if key.all_models else "models", "models": models}
     if key.role is not None:
         detail["role"] = key.role
+    if key.all_documents or key.document_labels:
+        detail["documents"] = "all" if key.all_documents else ", ".join(key.document_labels or [])
     detail |= extra
     session.add(AuditEvent(actor=current_actor(), action=action, target=key.prefix, detail=detail))
 
@@ -164,6 +166,7 @@ def add_key(body: KeyCreate, session: SessionDep) -> KeyCreated:
         routes=scope.routes,
     )
     key.role = body.role
+    set_documents(key, body.all_documents, body.document_labels)
     key.created_by = current_actor()
     key.created_by_id = current_account()
     audit(session, "key.create", key)
@@ -178,6 +181,38 @@ def update_models(key_id: int, body: KeyScopeUpdate, session: SessionDep) -> Key
     scope = resolve(session, body.models)
     set_scopes(session, key, scope.models, scope.model_ids, all_models=body.all_models, routes=scope.routes)
     audit(session, "key.update", key)
+    session.commit()
+    return key_info(session, key)
+
+
+def set_documents(key: ApiKey, everything: bool, labels: list[str]) -> None:
+    if everything and not is_admin():
+        raise HTTPException(status_code=403, detail="Only admins give a key every document.")
+    key.all_documents = everything
+    key.document_labels = sorted({label.strip() for label in labels if label.strip()}) or None
+
+
+@router.put(
+    "/{key_id}/documents",
+    dependencies=[Depends(builder)],
+    summary="Change the documents a key may read",
+    description="The access labels a key's calls may read in a model's index; all_documents reads every one.",
+)
+def update_documents(key_id: int, body: KeyDocuments, session: SessionDep) -> KeyInfo:
+    key = get_key(session, key_id)
+    if key.all_documents and not body.all_documents and not is_admin():
+        raise HTTPException(status_code=403, detail="Only admins change a key that reads every document.")
+    before = {"all_documents": key.all_documents, "labels": list(key.document_labels or [])}
+    set_documents(key, body.all_documents, body.document_labels)
+    after = {"all_documents": key.all_documents, "labels": list(key.document_labels or [])}
+    session.add(
+        AuditEvent(
+            actor=current_actor(),
+            action="key.documents",
+            target=key.prefix,
+            detail={"name": key.name, "before": before, "after": after},
+        )
+    )
     session.commit()
     return key_info(session, key)
 

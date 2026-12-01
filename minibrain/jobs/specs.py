@@ -10,6 +10,7 @@ from minibrain.presets import preset
 from minibrain.recipes import DEFAULT_RECIPE
 from minibrain.registry.files import MissingArtifactError, ref
 from minibrain.registry.models import Version
+from minibrain.retrieval.scoring import eval_sources
 from minibrain.settings import Settings
 from minibrain.tasks.general_ability import suite_digest
 from minibrain.tasks.graders import EXECUTION, Judge
@@ -65,7 +66,9 @@ def train_params(
 
 
 def eval_params(session: Session, settings: Settings, version: Version) -> dict[str, Any]:
+    sources = eval_sources(session, settings, version)
     return {
+        **({"sources": sources} if sources is not None else {}),
         "slug": version.model.slug,
         "number": version.number,
         "base_model": version.base_model,

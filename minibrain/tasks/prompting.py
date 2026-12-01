@@ -5,6 +5,7 @@ from typing import Any
 from minibrain.serve.structured import Constraint
 from minibrain.tasks.contracts import Contract, constraint
 from minibrain.tasks.examples import ROLES, SYSTEM, Example, as_record, from_record
+from minibrain.tasks.sources import Source, with_sources
 
 TOOL = "tool"
 LAST_ROLES = (ROLES[0], TOOL)
@@ -34,12 +35,13 @@ class Prompting:
     shots: tuple[Example, ...] = ()
     trained: bool = False
 
-    def messages(self, conversation: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
+    def messages(self, conversation: Sequence[dict[str, Any]], sources: Sequence[Source] = ()) -> list[dict[str, Any]]:
         turns = [turn_of(message) for message in conversation if kept(message)]
         if not turns or turns[-1]["role"] not in LAST_ROLES:
             raise PromptError("a user message with text content is required, and it has to come last")
         shots = [] if self.trained else [message for shot in self.shots for message in shot.conversation()]
-        system = [{"role": SYSTEM, "content": self.instructions}] if self.instructions else []
+        instructions = with_sources(self.instructions, sources)
+        system = [{"role": SYSTEM, "content": instructions}] if instructions else []
         return [*system, *shots, *turns]
 
     def constraint(self) -> Constraint | None:

@@ -1,0 +1,29 @@
+key: answer
+label: Answer
+noun: Answerer
+order: 6
+hint: Questions → answers from your documents, with citations
+contract: text
+retrieval: "on"
+shots: false
+mapping:
+  user: "{input}"
+  assistant: "{output}"
+prompt: |-
+  Answer the question from the sources in this message. After each sentence, cite the sources it comes from by their numbers in square brackets, such as [1] or [1, 3]. When the sources do not answer the question, say that the documents do not say, and never answer from memory. Answer concisely, in plain sentences.
+trained_prompt: |-
+  Answer the question from the sources in this message and cite each one you use as [n]. When they do not answer it, say that the documents do not say.
+answer_tokens: 512
+graders:
+  - name: text_similarity
+  - name: citations
+rubric: |-
+  Grade the answer against the sources and the question in the conversation, on three things, equally:
+  - Grounded: every claim is backed by the sources and nothing comes from elsewhere; when the sources do not answer the question, the answer says so.
+  - Correct: it agrees with the reference answer on every fact that matters.
+  - Cites: each claim names its source as [n], and each cited source supports it.
+checks: []
+promotion:
+  thresholds: []
+  beats_live: true
+view: answer

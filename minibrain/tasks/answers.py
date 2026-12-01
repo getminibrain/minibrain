@@ -9,7 +9,8 @@ from minibrain.models.deployments import live_version
 from minibrain.registry.models import Job, JobKind, JobStatus, JudgeScore, Model, Version
 from minibrain.tasks.examples import Example
 from minibrain.tasks.graders import ExecutionMatch, FieldCheck, Grader, JsonFieldMatch, Judge, SqlCheck, digest
-from minibrain.tasks.service import graders_of, runs_of, split_examples, version_metric
+from minibrain.tasks.service import graders_of, runs_of, scored_examples, version_metric
+from minibrain.tasks.sources import Source
 
 SPLIT = "eval"
 
@@ -21,6 +22,7 @@ class Side:
     reason: str | None = None
     fields: tuple[FieldCheck, ...] = ()
     sql: SqlCheck | None = None
+    sources: tuple[Source, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -43,14 +45,17 @@ def example_key(example: Example) -> str:
     return digest({"messages": example.messages(), "expected": example.expected})
 
 
-def eval_answers(version: Version) -> list[str]:
+def eval_job(version: Version) -> Job | None:
     jobs = [
         job
         for job in version.model.jobs
         if job.version_id == version.id and job.kind == JobKind.EVAL and job.status == JobStatus.SUCCEEDED
     ]
-    newest: Job | None = max(jobs, key=lambda job: job.id, default=None)
-    found = ((newest.result or {}).get("answers") or {}).get(SPLIT) if newest is not None else None
+    return max(jobs, key=lambda job: job.id, default=None)
+
+
+def eval_answers(job: Job | None) -> list[str]:
+    found = ((job.result or {}).get("answers") or {}).get(SPLIT) if job is not None else None
     return [str(answer) for answer in found or []]
 
 
@@ -78,12 +83,14 @@ def side_of(graders: Sequence[Grader], example: Example, answer: str, cached: di
             fields = tuple(grader.checks(answer, example))
         if isinstance(grader, ExecutionMatch):
             sql = grader.check(answer, example)
-    return Side(answer, scores, reason, fields, sql)
+    return Side(answer, scores, reason, fields, sql, example.sources)
 
 
 def sides(session: Session, store: ArtifactStore, version: Version) -> dict[str, tuple[Example, Side]]:
-    examples = split_examples(session, store, version).get(SPLIT, [])
-    answers = eval_answers(version)
+    job = eval_job(version)
+    sources = job.params.get("sources") if job is not None else None
+    examples = scored_examples(session, store, version, sources).get(SPLIT, [])
+    answers = eval_answers(job)
     if not examples or len(answers) != len(examples):
         return {}
     cached = judged(session, graders_of(version), examples, answers)

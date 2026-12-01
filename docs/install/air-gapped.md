@@ -114,6 +114,17 @@ hf download Qwen/Qwen3-0.6B --revision <commit> --local-dir Qwen3-0.6B
 Copy the folder across. In Docker, mount it first, for example at `/models`. Then in **Add model**, open **Base**,
 choose **Your imports** › **Server folder**, and give the folder's path on the server ([Base models](../guides/models.md)).
 
+A model with an index also needs its embedding model, carried the same way:
+
+```sh
+hf download ibm-granite/granite-embedding-30m-english --revision 9b5b096411652ec1189c68fcfb90d0a82c5b45af \
+  --local-dir granite-embedding-30m-english
+```
+
+Import it like a base model. Files that match the catalogue's pinned revision are recognised as the embedding model;
+pick it under the model's **Index** tab › **How it answers** › **Embedding model** when its key is not the default
+`granite-embedding-30m-english` ([Answer](../guides/answer.md#the-embedding-model)).
+
 ## Carry the DuckDB extensions
 
 S3, Postgres, Iceberg and Delta Lake sources need DuckDB extensions. The Docker image already has them; native

@@ -26,9 +26,11 @@ from minibrain.gateway.chat import (
     safety_of,
     served_model,
     sse,
+    with_grounding,
 )
 from minibrain.gateway.config import ConfigSource, GatewayConfig, Grant, Route, being_undeployed
 from minibrain.gateway.errors import OpenAIError
+from minibrain.gateway.grounding import ground, key_access
 from minibrain.gateway.logs import CHAT_KIND, COMPLETION_KIND, LogBuffer, LogEntry
 from minibrain.gateway.safety import Verdict
 from minibrain.gateway.schema import (
@@ -99,7 +101,7 @@ class Surface:
     operation: str
     identifier: Callable[[], str]
     plan: Callable[..., ChatPlan]
-    body: Callable[[str, str, Completion, Verdict | None], dict[str, Any]]
+    body: Callable[..., dict[str, Any]]
     stream: Callable[..., Generator[str]]
     input: Callable[[Any], str | None]
 
@@ -215,17 +217,22 @@ def served(surface: Surface, body: Requested, grant: Grant, config: GatewayConfi
         route = routed(config, grant, body.model)
         base, adapter = checked_base(config, route)
         chat = surface.plan(body, route, base, adapter, safety_of(body, route, config))
+        if isinstance(body, ChatCompletionRequest):
+            access = key_access(grant).narrowed(body.retrieval.groups if body.retrieval else None)
+            chat = with_grounding(chat, ground(request.app.state.retriever, route, chat.conversation, access))
         planned.append(chat)
         backend = request.app.state.backend
+        extra = {"grounding": chat.grounding} if chat.grounding is not None else {}
         if body.stream:
             events = chat_events(backend, chat)
-            return surface.stream(identifier, body.model, next(events), events, include_usage(body), finished)
+            first = next(events)
+            return surface.stream(identifier, body.model, first, events, include_usage(body), finished, **extra)
         completion = answer(backend, chat)
     except Exception as error:
         finished(None, error)
         raise
     finished(completion, None)
-    return surface.body(identifier, body.model, completion, chat.verdict)
+    return surface.body(identifier, body.model, completion, chat.verdict, **extra)
 
 
 async def generated(

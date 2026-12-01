@@ -10873,6 +10873,182 @@
    ],
    "superseded_by": null,
    "position": 64
+  },
+  {
+   "id": "granite-embedding-30m-english",
+   "name": "Granite Embedding 30M English",
+   "description": "Embedding model for model indexes: English, 384 dimensions, quick on a CPU.",
+   "provider": "IBM",
+   "repo": "ibm-granite/granite-embedding-30m-english",
+   "capabilities": [
+    "Embedding"
+   ],
+   "recommended": true,
+   "recommendation": "The default embedding model for indexes; quick on a CPU.",
+   "gated": false,
+   "stop_tokens": [],
+   "template_kwargs": {},
+   "popularity": 40222,
+   "context_tokens": 514,
+   "released": "2024-12-04",
+   "license": "apache-2.0",
+   "license_name": "Apache 2.0",
+   "license_summary": "Permissive: commercial use, changes and redistribution allowed; keep the licence and notices.",
+   "license_url": "https://www.apache.org/licenses/LICENSE-2.0",
+   "family": "granite-embedding",
+   "generation": "1",
+   "architecture": "roberta",
+   "tier": "S",
+   "params_b": 0.03,
+   "moe": false,
+   "shape": {
+    "hidden": 384,
+    "layers": 6,
+    "vocab": 50265,
+    "heads": 12,
+    "kv_heads": 12,
+    "head_dim": 32,
+    "intermediate": 1536,
+    "tied": false
+   },
+   "variants": [
+    {
+     "id": "granite-embedding-30m-english:bf16:safetensors",
+     "label": "BF16 safetensors",
+     "format": "safetensors",
+     "precision": "bf16",
+     "repo": "ibm-granite/granite-embedding-30m-english",
+     "revision": "9b5b096411652ec1189c68fcfb90d0a82c5b45af",
+     "files": [
+      {
+       "path": "config.json",
+       "size": 683,
+       "sha256": null
+      },
+      {
+       "path": "merges.txt",
+       "size": 456356,
+       "sha256": null
+      },
+      {
+       "path": "model.safetensors",
+       "size": 60602024,
+       "sha256": "3b1fcdc9c5eb954f603bc386474e321505ff29c6c67f21e3aa8db3d2d1a533cf"
+      },
+      {
+       "path": "special_tokens_map.json",
+       "size": 239,
+       "sha256": null
+      },
+      {
+       "path": "tokenizer.json",
+       "size": 1355881,
+       "sha256": null
+      },
+      {
+       "path": "tokenizer_config.json",
+       "size": 1086,
+       "sha256": null
+      },
+      {
+       "path": "vocab.json",
+       "size": 798293,
+       "sha256": null
+      }
+     ],
+     "size_bytes": 63214562,
+     "weights_bytes": 60602024,
+     "runtimes": [
+      "transformers"
+     ],
+     "requires": {}
+    }
+   ],
+   "superseded_by": null,
+   "position": 65
+  },
+  {
+   "id": "granite-embedding-107m-multilingual",
+   "name": "Granite Embedding 107M Multilingual",
+   "description": "Embedding model for model indexes: 12 languages, 384 dimensions, runs on a CPU.",
+   "provider": "IBM",
+   "repo": "ibm-granite/granite-embedding-107m-multilingual",
+   "capabilities": [
+    "Embedding"
+   ],
+   "recommended": false,
+   "recommendation": null,
+   "gated": false,
+   "stop_tokens": [],
+   "template_kwargs": {},
+   "popularity": 52947,
+   "context_tokens": 514,
+   "released": "2024-12-04",
+   "license": "apache-2.0",
+   "license_name": "Apache 2.0",
+   "license_summary": "Permissive: commercial use, changes and redistribution allowed; keep the licence and notices.",
+   "license_url": "https://www.apache.org/licenses/LICENSE-2.0",
+   "family": "granite-embedding",
+   "generation": "1",
+   "architecture": "xlm-roberta",
+   "tier": "S",
+   "params_b": 0.11,
+   "moe": false,
+   "shape": {
+    "hidden": 384,
+    "layers": 6,
+    "vocab": 250002,
+    "heads": 12,
+    "kv_heads": 12,
+    "head_dim": 32,
+    "intermediate": 1536,
+    "tied": false
+   },
+   "variants": [
+    {
+     "id": "granite-embedding-107m-multilingual:bf16:safetensors",
+     "label": "BF16 safetensors",
+     "format": "safetensors",
+     "precision": "bf16",
+     "repo": "ibm-granite/granite-embedding-107m-multilingual",
+     "revision": "d6cffd338414d6a1c1f5decfad5fec62eebc90d5",
+     "files": [
+      {
+       "path": "config.json",
+       "size": 697,
+       "sha256": null
+      },
+      {
+       "path": "model.safetensors",
+       "size": 214000232,
+       "sha256": "ae6f20cc5dc433041118c900b652d87532e1335dade78c37765f0b94d1161283"
+      },
+      {
+       "path": "special_tokens_map.json",
+       "size": 238,
+       "sha256": null
+      },
+      {
+       "path": "tokenizer.json",
+       "size": 9081382,
+       "sha256": null
+      },
+      {
+       "path": "tokenizer_config.json",
+       "size": 462,
+       "sha256": null
+      }
+     ],
+     "size_bytes": 223083011,
+     "weights_bytes": 214000232,
+     "runtimes": [
+      "transformers"
+     ],
+     "requires": {}
+    }
+   ],
+   "superseded_by": null,
+   "position": 66
   }
  ]
 }

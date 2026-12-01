@@ -39,6 +39,7 @@ from minibrain.registry.compute import (
 )
 from minibrain.registry.files import ArtifactKind
 from minibrain.registry.models import Artifact, Version
+from minibrain.retrieval.service import Plan, access_of, hit_dict
 
 MAX_WAIT_SECONDS = 30.0
 
@@ -256,6 +257,22 @@ def feedback(body: FeedbackBody, session: SessionDep) -> FeedbackStored:
     item = record(session, Submission(**body.model_dump()))
     session.commit()
     return FeedbackStored(id=item.id)
+
+
+class RetrieveBody(BaseModel):
+    plan: dict[str, Any]
+    query: str
+    access: dict[str, Any]
+
+
+class Retrieved(BaseModel):
+    hits: list[dict[str, Any]]
+
+
+@router.post("/retrieve", dependencies=GatewayOnly)
+def retrieve(body: RetrieveBody, request: Request) -> Retrieved:
+    hits = request.app.state.retriever.search(Plan.from_dict(body.plan), body.query, access_of(body.access))
+    return Retrieved(hits=[hit_dict(hit) for hit in hits])
 
 
 def pool_bases(session: Session, pool: str) -> set[str]:

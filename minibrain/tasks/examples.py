@@ -3,6 +3,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
+from minibrain.tasks.sources import Source
+
 USER = "user"
 ASSISTANT = "assistant"
 SYSTEM = "system"
@@ -24,6 +26,7 @@ class Turn:
 class Example:
     turns: tuple[Turn, ...]
     expected: str
+    sources: tuple[Source, ...] = ()
 
     @property
     def input(self) -> str:
@@ -33,6 +36,10 @@ class Example:
 
     def messages(self) -> list[Message]:
         return [turn.as_message() for turn in self.turns]
+
+    @property
+    def question(self) -> str:
+        return self.turns[-1].content if self.turns else ""
 
     def conversation(self) -> list[Message]:
         return [*self.messages(), {"role": ASSISTANT, "content": self.expected}]

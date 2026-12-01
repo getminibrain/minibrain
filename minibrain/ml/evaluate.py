@@ -15,6 +15,7 @@ from minibrain.registry.service import adapter_name
 from minibrain.serve.dialects import answer_text
 from minibrain.tasks.examples import Example
 from minibrain.tasks.prompting import Prompting
+from minibrain.tasks.sources import sources_of
 
 BATCH_SIZE = 8
 ANSWER_TOKENS = 24
@@ -73,8 +74,12 @@ class Evaluation:
             self.adapter = adapter_name(spec.raw["slug"], int(spec.raw["number"]))
             runtime.ensure_adapter(self.adapter, adapter_dir)
 
-    def prompts(self, examples: list[Example]) -> list[str]:
-        return [self.runtime.render(self.prompting.messages(example.messages())) for example in examples]
+    def prompts(self, examples: list[Example], sources: list[list[dict[str, Any]]] | None = None) -> list[str]:
+        given = sources if sources is not None and len(sources) == len(examples) else [[] for _ in examples]
+        return [
+            self.runtime.render(self.prompting.messages(example.messages(), sources_of(found)))
+            for example, found in zip(examples, given, strict=True)
+        ]
 
     def advance(self, count: int) -> None:
         self.done += count
@@ -91,8 +96,8 @@ class Evaluation:
         found = self.runtime.generate(prompts, self.adapter, self.max_tokens, self.choices)
         return [replace(completion, text=answer_text(self.runtime.spec, completion.text)) for completion in found]
 
-    def run(self, examples: list[Example], batch_size: int) -> Pass:
-        prompts = self.prompts(examples)
+    def run(self, examples: list[Example], batch_size: int, sources: list[list[dict[str, Any]]] | None = None) -> Pass:
+        prompts = self.prompts(examples, sources)
         completions: list[Completion] = []
         seconds = 0.0
         for start in range(0, len(prompts), batch_size):
@@ -116,9 +121,10 @@ def main(spec: JobSpec) -> None:
     held_out = read_split(dataset_version, "eval")
     runtime = Runtime(scored_spec(spec))
     evaluation = Evaluation(spec, runtime, len(golden) + len(held_out))
-    evaluation.generate(evaluation.prompts(golden[:1]))
-    golden_pass = evaluation.run(golden, batch_size=1)
-    eval_pass = evaluation.run(held_out, batch_size=BATCH_SIZE)
+    sources = spec.raw.get("sources") or {}
+    evaluation.generate(evaluation.prompts(golden[:1], (sources.get("golden") or [])[:1] or None))
+    golden_pass = evaluation.run(golden, batch_size=1, sources=sources.get("golden"))
+    eval_pass = evaluation.run(held_out, batch_size=BATCH_SIZE, sources=sources.get("eval"))
     golden_completions = golden_pass.completions
     metrics = {
         "latency": latency([c.seconds for c in golden_completions]),

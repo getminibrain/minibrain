@@ -10,6 +10,7 @@ from sqlalchemy import (
     Column,
     ForeignKey,
     Index,
+    LargeBinary,
     Table,
     UniqueConstraint,
     event,
@@ -72,6 +73,7 @@ class JobKind(StrEnum):
     SQL = "sql"
     GENERAL = "general"
     LABEL = "label"
+    INDEX_SYNC = "index_sync"
 
 
 class ExportFormat(StrEnum):
@@ -506,6 +508,8 @@ class ApiKey(Base):
         ForeignKey("users.id", ondelete="SET NULL", name="fk_api_keys_created_by_id"), default=None
     )
     role: Mapped[str | None] = mapped_column(default=None)
+    all_documents: Mapped[bool] = mapped_column(default=False, server_default=false())
+    document_labels: Mapped[list[str] | None] = mapped_column(JSON, default=None)
 
     scopes: Mapped[list["KeyScope"]] = relationship(
         back_populates="key", cascade="all, delete-orphan", order_by="KeyScope.id"
@@ -1246,6 +1250,72 @@ class LabellingRun(Base):
 
     model: Mapped[Model] = relationship()
     job: Mapped[Job | None] = relationship()
+
+
+class Retrieval(StrEnum):
+    OFF = "off"
+    ON = "on"
+    REQUIRED = "required"
+
+
+class ModelIndex(Base):
+    __tablename__ = "model_indexes"
+
+    model_id: Mapped[int] = mapped_column(ForeignKey("models.id", ondelete="CASCADE"), primary_key=True)
+    retrieval: Mapped[str] = mapped_column(default=Retrieval.ON)
+    embedder: Mapped[str]
+    top_k: Mapped[int] = mapped_column(default=5)
+    context_tokens: Mapped[int] = mapped_column(default=2000)
+    sources: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list)
+    generation: Mapped[int] = mapped_column(default=0)
+    documents: Mapped[int] = mapped_column(default=0)
+    chunks: Mapped[int] = mapped_column(default=0)
+    synced_at: Mapped[datetime | None] = mapped_column(UtcDateTime, default=None)
+    sync_error: Mapped[str | None] = mapped_column(default=None)
+    problems: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list)
+    waiting: Mapped[str | None] = mapped_column(default=None)
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=now)
+    updated_at: Mapped[datetime] = mapped_column(UtcDateTime, default=now)
+
+    model: Mapped[Model] = relationship(viewonly=True)
+
+
+class IndexDocument(Base):
+    __tablename__ = "index_documents"
+    __table_args__ = (
+        UniqueConstraint("model_id", "source", "key", name="uq_index_documents_key"),
+        {"sqlite_autoincrement": True},
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    model_id: Mapped[int] = mapped_column(ForeignKey("models.id", ondelete="CASCADE"))
+    source: Mapped[str]
+    key: Mapped[str]
+    title: Mapped[str]
+    location: Mapped[str]
+    labels: Mapped[list[str]] = mapped_column(JSON, default=list)
+    content_hash: Mapped[str]
+    stamp: Mapped[str | None] = mapped_column(default=None)
+    chunks: Mapped[int] = mapped_column(default=0)
+    characters: Mapped[int] = mapped_column(BigInteger, default=0)
+    synced_at: Mapped[datetime] = mapped_column(UtcDateTime, default=now)
+
+
+class IndexChunk(Base):
+    __tablename__ = "index_chunks"
+    __table_args__ = (
+        Index("ix_index_chunks_model", "model_id"),
+        Index("ix_index_chunks_document", "document_id"),
+        {"sqlite_autoincrement": True},
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    model_id: Mapped[int] = mapped_column(ForeignKey("models.id", ondelete="CASCADE"))
+    document_id: Mapped[int] = mapped_column(ForeignKey("index_documents.id", ondelete="CASCADE"))
+    position: Mapped[int]
+    start: Mapped[int] = mapped_column(default=0)
+    text: Mapped[str]
+    vector: Mapped[bytes] = mapped_column(LargeBinary)
 
 
 @event.listens_for(Version, "before_insert")

@@ -1,0 +1,298 @@
+import json
+from collections.abc import Iterator
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import pytest
+
+from minibrain.auth.roles import Role
+from minibrain.registry.models import IndexChunk, IndexDocument, JobKind, ModelIndex
+from minibrain.retrieval.chunks import CHUNK_CHARACTERS, chunk, readable, tokens
+from minibrain.retrieval.search import EVERYTHING, PUBLIC, Access, Passage, Snapshot
+from minibrain.tasks.sources import Source, cited, fitted, rendered
+from tests.conftest import Harness
+from tests.fake_embedder import FakeEmbedder, fake_embedder, install_embedder
+from tests.test_extract import dataset_of
+
+SLUG = "handbook"
+
+DOCUMENTS = {
+    "leave.md": "# Leave policy\n\nStaff get 25 days of paid annual leave each year. Five unused days carry over.",
+    "expenses.md": "# Expenses\n\nClaim travel expenses within 30 days in the finance portal. Keep every receipt.",
+    "vpn.html": "<html><head><title>VPN access</title><style>p{}</style></head><body><p>Connect to the VPN with "
+    "the authenticator app before you open internal tools.</p></body></html>",
+}
+SALARIES = "# Salary bands\n\nEngineer band 3 pays between 60,000 and 75,000 pounds a year."
+
+QUESTIONS = [
+    ("How many days of annual leave do staff get?", "Staff get 25 days of paid annual leave each year [1]."),
+    ("How long do I have to claim travel expenses?", "Claim travel expenses within 30 days [1]."),
+    ("What do I need before using the VPN?", "Connect with the authenticator app first [1]."),
+    ("Can unused leave carry over?", "Five unused days carry over [1]."),
+    ("Where do I claim expenses?", "In the finance portal [1]."),
+]
+
+
+@pytest.fixture
+def embedder() -> Iterator[FakeEmbedder]:
+    with fake_embedder() as found:
+        yield found
+
+
+def passages(texts: dict[str, tuple[str, tuple[str, ...]]], embedder: FakeEmbedder) -> Snapshot:
+    found = [
+        Passage(index, index, title, f"{title}.md", labels, 0, text)
+        for index, (title, (text, labels)) in enumerate(texts.items())
+    ]
+    vectors = embedder.documents([f"{item.title}\n{item.text}" for item in found])
+    return Snapshot.of(found, vectors)
+
+
+def questions_csv(rounds: int = 4) -> bytes:
+    rows = [
+        {"question": f"{question} ({index})", "answer": answer}
+        for index in range(rounds)
+        for question, answer in QUESTIONS
+    ]
+    return "\n".join(json.dumps(row) for row in rows).encode() + b"\n"
+
+
+def create_answerer(harness: Harness) -> dict[str, Any]:
+    install_embedder(harness.sessions)
+    dataset = dataset_of(harness, "questions.jsonl", questions_csv())
+    created = harness.client.post("/api/models", json={"name": "Handbook", "preset": "answer", "dataset": dataset})
+    assert created.status_code == 201, created.text
+    return created.json()
+
+
+def upload(harness: Harness, files: dict[str, str], labels: str = "") -> dict[str, Any]:
+    sent = [("files", (name, text.encode(), "text/plain")) for name, text in files.items()]
+    found = harness.client.post(f"/api/models/{SLUG}/index/files", files=sent, data={"labels": labels})
+    assert found.status_code == 201, found.text
+    return found.json()
+
+
+def sync(harness: Harness) -> dict[str, Any]:
+    started = harness.client.post(f"/api/models/{SLUG}/index/sync")
+    assert started.status_code == 200, started.text
+    assert harness.app.state.indexer.run_once()
+    return harness.client.get(f"/api/models/{SLUG}/index").json()
+
+
+def test_chunks_stay_under_the_size_and_overlap() -> None:
+    sentence = "The quick brown fox jumps over the lazy dog near the river bank. "
+    text = sentence * 80
+    pieces = chunk(text)
+    assert len(pieces) > 1
+    assert all(len(piece.text) <= CHUNK_CHARACTERS for piece in pieces)
+    assert all(text[piece.start : piece.start + 10] == piece.text[:10] for piece in pieces)
+    assert pieces[1].start < pieces[0].start + len(pieces[0].text)
+    assert pieces[-1].text.endswith("river bank.")
+    long_word = "x" * 3000
+    assert [len(piece.text) for piece in chunk(long_word)] == [1200, 1200, 600]
+    assert chunk("   \n\n  ") == []
+    assert tokens("abcdefgh") == 2
+
+
+def test_documents_read_as_text_with_a_title() -> None:
+    page = readable("guides/vpn.html", DOCUMENTS["vpn.html"])
+    assert page.title == "VPN access"
+    assert "authenticator app" in page.text and "<p>" not in page.text and "p{}" not in page.text
+    notes = readable("leave.md", DOCUMENTS["leave.md"])
+    assert notes.title == "Leave policy"
+    assert readable("notes/plain.txt", "no heading here").title == "plain.txt"
+
+
+def test_hybrid_search_ranks_by_words_and_meaning(embedder: FakeEmbedder) -> None:
+    snapshot = passages(
+        {
+            "Leave": (DOCUMENTS["leave.md"], ()),
+            "Expenses": (DOCUMENTS["expenses.md"], ()),
+            "VPN": ("Connect to the VPN with the authenticator app before you open internal tools.", ()),
+            "Salaries": (SALARIES, ("hr",)),
+        },
+        embedder,
+    )
+    query = "how many days of annual leave"
+    hits = snapshot.search(embedder.queries([query])[0], query, EVERYTHING, 3)
+    assert hits[0].passage.title == "Leave"
+    assert hits[0].score == 1.0 and hits[0].lexical > 0 and hits[0].relevant(0.6)
+    assert [hit.score for hit in hits] == sorted((hit.score for hit in hits), reverse=True)
+    vpn = snapshot.search(embedder.queries(["authenticator"])[0], "authenticator", EVERYTHING, 1)
+    assert vpn[0].passage.title == "VPN"
+
+
+def test_access_labels_hide_chunks_from_callers_without_them(embedder: FakeEmbedder) -> None:
+    snapshot = passages({"Salaries": (SALARIES, ("hr",)), "Leave": (DOCUMENTS["leave.md"], ())}, embedder)
+    query = "engineer band salary pounds"
+    vector = embedder.queries([query])[0]
+    assert {hit.passage.title for hit in snapshot.search(vector, query, PUBLIC, 5)} == {"Leave"}
+    assert snapshot.search(vector, query, Access(labels=frozenset({"hr"})), 5)[0].passage.title == "Salaries"
+    assert snapshot.search(vector, query, EVERYTHING, 5)[0].passage.title == "Salaries"
+    narrowed = EVERYTHING.narrowed(["sales"])
+    assert {hit.passage.title for hit in snapshot.search(vector, query, narrowed, 5)} == {"Leave"}
+    assert Access(labels=frozenset({"hr"})).narrowed(["hr", "it"]) == Access(labels=frozenset({"hr"}))
+    assert Access(labels=frozenset({"hr"})).narrowed(None).labels == {"hr"}
+    hidden = passages({"Salaries": (SALARIES, ("hr",))}, embedder)
+    assert hidden.search(vector, query, PUBLIC, 5) == []
+
+
+def test_sources_fit_the_token_budget_and_citations_are_read() -> None:
+    found = [Source(0, f"Doc {index}", f"doc{index}.md", index, "word " * 200) for index in range(6)]
+    kept = fitted(found, budget=600, most=5)
+    assert [source.number for source in kept] == [1, 2]
+    assert len(fitted(found, budget=100_000, most=3)) == 3
+    assert fitted(found, budget=10, most=3) == []
+    assert rendered(kept).startswith("Sources:\n\n[1] Doc 0\n")
+    assert cited("Yes [2]. Also [1, 3] and [9].", 3) == [1, 2, 3]
+
+
+def test_an_answer_model_waits_for_its_index_then_scores_with_sources(harness: Harness, embedder: FakeEmbedder) -> None:
+    created = create_answerer(harness)
+    assert created["preset"] == "answer"
+    index = harness.client.get(f"/api/models/{SLUG}/index").json()
+    assert (index["retrieval"], index["embedder"]["state"], index["synced_at"]) == ("on", "ready", None)
+    versions = harness.client.get(f"/api/models/{SLUG}/versions").json()
+    assert (versions[0]["status"], versions[0]["shots"]) == ("ready", 0)
+    assert harness.claim([JobKind.EVAL]) is None
+    refused = harness.client.post(f"/api/models/{SLUG}/index/sync")
+    assert refused.status_code == 409 and "add a source" in refused.json()["detail"]
+    upload(harness, DOCUMENTS)
+    upload(harness, {"salaries.md": SALARIES}, labels="hr, finance")
+    status = sync(harness)
+    assert (status["documents"], status["chunks"], status["sync_error"]) == (4, 4, None), (
+        status["sources"],
+        status["problems"],
+    )
+    assert status["synced_at"] is not None and status["job"]["status"] == "succeeded"
+    assert [source["documents"] for source in status["sources"]] == [3, 1]
+    assert status["sources"][1]["labels"] == ["finance", "hr"]
+    claim = harness.claim([JobKind.EVAL])
+    assert claim is not None
+    sources = claim["params"]["sources"]
+    assert set(sources) == {"golden", "eval"}
+    first = sources["eval"][0]
+    assert first and first[0]["number"] == 1 and first[0]["document"]
+    assert "Sources:" not in claim["params"]["prompting"]["instructions"]
+
+
+def test_sync_only_embeds_changed_documents_and_drops_removed_ones(harness: Harness, embedder: FakeEmbedder) -> None:
+    create_answerer(harness)
+    upload(harness, DOCUMENTS)
+    first = sync(harness)
+    assert first["documents"] == 3
+    before = embedder.embedded
+    again = sync(harness)
+    assert embedder.embedded == before and again["documents"] == 3
+    upload(harness, {"leave.md": DOCUMENTS["leave.md"].replace("25 days", "28 days")})
+    sync(harness)
+    assert embedder.embedded == before + 1
+    files = harness.client.get(f"/api/models/{SLUG}/index").json()["sources"][0]
+    removed = harness.client.delete(f"/api/models/{SLUG}/index/sources/{files['id']}/files/expenses.md")
+    assert removed.status_code == 200
+    final = sync(harness)
+    assert (final["documents"], final["chunks"]) == (2, 2)
+    with harness.sessions() as session:
+        titles = {row.title for row in session.query(IndexDocument).all()}
+        texts = [row.text for row in session.query(IndexChunk).all()]
+    assert titles == {"Leave policy", "VPN access"}
+    assert any("28 days" in text for text in texts)
+
+
+def test_folder_documents_are_read_only_when_their_files_change(
+    harness: Harness, embedder: FakeEmbedder, tmp_path: Path
+) -> None:
+    create_answerer(harness)
+    root = tmp_path / "docs"
+    (root / "nested").mkdir(parents=True)
+    (root / "leave.md").write_text(DOCUMENTS["leave.md"])
+    (root / "nested" / "vpn.html").write_text(DOCUMENTS["vpn.html"])
+    (root / "data.csv").write_text("a,b\n1,2\n")
+    (root / ".hidden.md").write_text("secret")
+    refused = harness.client.post(f"/api/models/{SLUG}/index/sources", json={"kind": "folder", "path": str(root)})
+    assert refused.status_code == 409 and "Folder sources" in refused.json()["detail"]
+    assert harness.client.put("/api/policies/data_folders", json={"value": [str(tmp_path)]}).status_code == 200
+    added = harness.client.post(
+        f"/api/models/{SLUG}/index/sources", json={"kind": "folder", "path": str(root), "labels": ["it"]}
+    )
+    assert added.status_code == 201, added.text
+    duplicate = harness.client.post(f"/api/models/{SLUG}/index/sources", json={"kind": "folder", "path": str(root)})
+    assert duplicate.status_code == 409
+    status = sync(harness)
+    assert status["documents"] == 2
+    with harness.sessions() as session:
+        rows = {row.key: row for row in session.query(IndexDocument).all()}
+    assert set(rows) == {"leave.md", "nested/vpn.html"} and rows["leave.md"].labels == ["it"]
+    before = embedder.embedded
+    sync(harness)
+    assert embedder.embedded == before
+    (root / "leave.md").write_text(DOCUMENTS["leave.md"] + "\n\nPart-time staff get leave pro rata.")
+    (root / "nested" / "vpn.html").unlink()
+    final = sync(harness)
+    assert final["documents"] == 1 and embedder.embedded == before + 1
+
+
+def test_a_table_becomes_one_document_a_row_with_labels_from_a_column(harness: Harness, embedder: FakeEmbedder) -> None:
+    create_answerer(harness)
+    lines = ["id,title,body,groups"]
+    lines += ["1,Leave,Staff get 25 days of paid leave,", "2,Bands,Band 3 pays 60000 pounds,hr;finance", "3,,,"]
+    source = harness.client.post(
+        "/api/sources", files={"file": ("policies.csv", "\n".join(lines).encode(), "text/csv")}
+    )
+    assert source.status_code == 201, source.text
+    source_id = source.json()["id"]
+    wrong = {"kind": "table", "source_id": source_id, "text": "missing"}
+    refused = harness.client.post(f"/api/models/{SLUG}/index/sources", json=wrong)
+    assert refused.status_code == 409 and "no column missing" in refused.json()["detail"]
+    body = {"kind": "table", "source_id": source_id, "text": "body", "title": "title", "key": "id", "access": "groups"}
+    assert harness.client.post(f"/api/models/{SLUG}/index/sources", json=body).status_code == 201
+    status = sync(harness)
+    assert status["documents"] == 2
+    documents = harness.client.get(f"/api/models/{SLUG}/index/documents").json()
+    labelled = {item["title"]: item["labels"] for item in documents}
+    assert labelled == {"Leave": [], "Bands": ["finance", "hr"]}
+    public = harness.client.post(f"/api/models/{SLUG}/index/search", json={"query": "band pounds", "groups": []})
+    assert [hit["title"] for hit in public.json()["hits"]] == ["Leave"]
+    allowed = harness.client.post(f"/api/models/{SLUG}/index/search", json={"query": "band pounds", "groups": ["hr"]})
+    assert allowed.json()["hits"][0]["title"] == "Bands"
+
+
+def test_index_settings_sources_and_roles(harness: Harness, embedder: FakeEmbedder) -> None:
+    create_answerer(harness)
+    changed = harness.client.put(
+        f"/api/models/{SLUG}/index", json={"retrieval": "required", "top_k": 3, "context_tokens": 900}
+    )
+    assert changed.status_code == 200, changed.text
+    assert (changed.json()["retrieval"], changed.json()["top_k"], changed.json()["context_tokens"]) == (
+        "required",
+        3,
+        900,
+    )
+    assert harness.client.put(f"/api/models/{SLUG}/index", json={"top_k": 99}).status_code == 422
+    wrong = harness.client.put(f"/api/models/{SLUG}/index", json={"embedder": "qwen3-0.6b"})
+    assert wrong.status_code == 409
+    viewer = harness.person(Role.VIEWER)
+    assert viewer.get(f"/api/models/{SLUG}/index").status_code == 200
+    assert viewer.post(f"/api/models/{SLUG}/index/sync").status_code == 403
+    assert viewer.get(f"/api/models/{SLUG}/index/documents").status_code == 403
+    upload(harness, {"leave.md": DOCUMENTS["leave.md"]})
+    source = harness.client.get(f"/api/models/{SLUG}/index").json()["sources"][0]
+    assert harness.client.delete(f"/api/models/{SLUG}/index/sources/{source['id']}").status_code == 200
+    assert harness.client.get(f"/api/models/{SLUG}/index").json()["sources"] == []
+    bad = [("files", ("table.csv", b"a,b\n", "text/csv"))]
+    assert harness.client.post(f"/api/models/{SLUG}/index/files", files=bad).status_code == 409
+    with harness.sessions() as session:
+        index = session.get(ModelIndex, 1)
+        assert index is not None and index.retrieval == "required"
+    actions = [event["action"] for event in harness.client.get("/api/audit").json()["events"]]
+    assert {"index.update", "index.file_add", "index.source_remove"} <= set(actions)
+
+
+def test_vectors_are_stored_as_float32(harness: Harness, embedder: FakeEmbedder) -> None:
+    create_answerer(harness)
+    upload(harness, {"leave.md": DOCUMENTS["leave.md"]})
+    sync(harness)
+    with harness.sessions() as session:
+        row = session.query(IndexChunk).one()
+    assert np.frombuffer(row.vector, dtype=np.float32).shape == (256,)

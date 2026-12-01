@@ -630,4 +630,6 @@ def key_info(session: Session, key: ApiKey) -> KeyInfo:
         models=models,
         status=key_status(key, models),
         role=role_of(key.role),
+        all_documents=key.all_documents,
+        document_labels=list(key.document_labels or []),
     )

@@ -4,7 +4,7 @@ import logging
 import re
 import time
 import uuid
-from collections.abc import Callable, Generator, Iterator
+from collections.abc import Callable, Generator, Iterator, Sequence
 from dataclasses import dataclass, field, replace
 from typing import Any, Protocol
 
@@ -13,6 +13,7 @@ from fastapi import HTTPException
 from minibrain.base_models import BaseModelSpec, base_model
 from minibrain.gateway.config import GatewayConfig, Route
 from minibrain.gateway.errors import OpenAIError, invalid
+from minibrain.gateway.grounding import NOT_COVERED, Grounding
 from minibrain.gateway.safety import SafetyPlan, SafetyUnavailableError, Verdict, judged
 from minibrain.gateway.schema import ChatCompletionRequest, Message, TextCompletionRequest
 from minibrain.ml.completion import Completion, Piece
@@ -30,6 +31,7 @@ from minibrain.serve.sampling import MAX_STOPS, Sampling, UnsupportedParameterEr
 from minibrain.serve.structured import JSON_OBJECT, Constraint, schema_problem, unfenced, violation
 from minibrain.tasks.contracts import JSON, TEXT, Contract
 from minibrain.tasks.prompting import PromptError, Prompting
+from minibrain.tasks.sources import Source
 
 log = logging.getLogger("minibrain.gateway")
 
@@ -80,12 +82,14 @@ def held_by(route: Route) -> str | None:
     return "one of its labels" if contract.labels is not None else "its JSON schema"
 
 
-def route_messages(route: Route, messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def route_messages(
+    route: Route, messages: list[dict[str, Any]], sources: Sequence[Source] = ()
+) -> list[dict[str, Any]]:
     found = prompting(route)
     if found is None:
         return messages
     try:
-        return found.messages(messages)
+        return found.messages(messages, sources)
     except PromptError as error:
         raise invalid("messages", f"{error}.") from error
 
@@ -304,10 +308,26 @@ class ChatPlan:
     conversation: list[dict[str, Any]] = field(default_factory=list)
     safety: SafetyPlan | None = None
     verdicts: list[Verdict] = field(default_factory=list)
+    grounding: Grounding | None = None
 
     @property
     def verdict(self) -> Verdict | None:
         return self.verdicts[-1] if self.verdicts else None
+
+    @property
+    def uncovered(self) -> bool:
+        return self.grounding is not None and not self.grounding.covered
+
+
+def with_grounding(chat: ChatPlan, grounding: Grounding | None) -> ChatPlan:
+    if grounding is None:
+        return chat
+    messages = route_messages(chat.route, chat.conversation, grounding.sources)
+    return replace(chat, request=replace(chat.request, messages=messages), grounding=grounding)
+
+
+def not_covered() -> Completion:
+    return Completion(NOT_COVERED, 0, 0, True, 0.0)
 
 
 def guard_spec(config: GatewayConfig, key: str) -> BaseModelSpec:
@@ -434,6 +454,8 @@ def prompt_refusal(backend: ServingBackend, chat: ChatPlan) -> Completion | None
 
 
 def answer(backend: ServingBackend, chat: ChatPlan) -> Completion:
+    if chat.uncovered:
+        return not_covered()
     blocked = prompt_refusal(backend, chat)
     if blocked is not None:
         return blocked
@@ -502,9 +524,13 @@ def answer_message(completion: Completion) -> dict[str, Any]:
 
 
 def response_body(
-    identifier: str, model: str, completion: Completion, verdict: Verdict | None = None
+    identifier: str,
+    model: str,
+    completion: Completion,
+    verdict: Verdict | None = None,
+    grounding: Grounding | None = None,
 ) -> dict[str, Any]:
-    found = {
+    found: dict[str, Any] = {
         "id": identifier,
         "object": "chat.completion",
         "created": int(time.time()),
@@ -512,6 +538,8 @@ def response_body(
         "choices": [{"index": 0, "message": answer_message(completion), "finish_reason": completion.finish_reason}],
         "usage": usage(completion),
     }
+    if grounding is not None:
+        found["citations"] = grounding.citations(completion.text)
     return found | ({"safety": verdict.as_dict()} if verdict is not None else {})
 
 
@@ -536,6 +564,11 @@ def mapped(events: Iterator[Event]) -> Iterator[Event]:
 
 
 def chat_events(backend: ServingBackend, chat: ChatPlan) -> Iterator[Event]:
+    if chat.uncovered:
+        found = not_covered()
+        yield piece_of(found)
+        yield found
+        return
     stream = getattr(backend, "stream", None)
     blocked = prompt_refusal(backend, chat) if stream is not None and not buffered(chat) else None
     if blocked is not None:
@@ -600,10 +633,13 @@ class ChatChunks:
     include_usage: bool = False
     calls: int = 0
     opening: bool = True
+    grounding: Grounding | None = None
+    text: str = ""
 
     def piece(self, piece: Piece) -> dict[str, Any] | None:
         found = {"choices": [moving(delta_of(piece, self.calls, self.opening))]}
         self.calls, self.opening = self.calls + len(piece.tool_calls), False
+        self.text += piece.content
         return found
 
     def ending(self, final: Completion) -> list[dict[str, Any]]:
@@ -611,7 +647,10 @@ class ChatChunks:
         if self.opening or final.refusal:
             found.append({"choices": [moving(delta_of(Piece(refusal=final.refusal or ""), 0, self.opening))]})
         last = {"index": 0, "delta": {}, "finish_reason": final.finish_reason}
-        return found + usage_endings(last, final, self.include_usage)
+        endings = usage_endings(last, final, self.include_usage)
+        if self.grounding is not None:
+            endings[0]["citations"] = self.grounding.citations(self.text or final.text)
+        return found + endings
 
 
 def events_sse(
@@ -648,6 +687,7 @@ def sse(
     events: Iterator[Event],
     include_usage: bool = False,
     finished: Finished | None = None,
+    grounding: Grounding | None = None,
 ) -> Generator[str]:
     head = {"id": identifier, "object": "chat.completion.chunk", "created": int(time.time()), "model": model}
-    return events_sse(head, first, events, ChatChunks(include_usage), finished)
+    return events_sse(head, first, events, ChatChunks(include_usage, grounding=grounding), finished)

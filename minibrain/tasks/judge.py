@@ -5,6 +5,7 @@ from typing import Any
 
 from minibrain.tasks.examples import SYSTEM, USER, Example, Message
 from minibrain.tasks.graders import Grader, Judge
+from minibrain.tasks.sources import rendered
 
 GRADES = ("1", "2", "3", "4", "5")
 REASON_CHARACTERS = 240
@@ -78,10 +79,16 @@ def judge_of(graders: Sequence[Grader]) -> Judge | None:
     return next((grader for grader in graders if isinstance(grader, Judge)), None)
 
 
+def conversation_of(example: Example) -> str:
+    if not example.sources:
+        return example.input
+    return f"{rendered(example.sources)}\n\nQuestion:\n{example.input}"
+
+
 def pending_items(judge: Judge, examples: Sequence[Example], answers: Sequence[str]) -> list[Item]:
     found: dict[str, Item] = {}
     for example, answer in zip(examples, answers, strict=True):
         key = judge.key(answer, example)
         if key not in judge.found and key not in found:
-            found[key] = Item(key, example.input, example.expected, answer)
+            found[key] = Item(key, conversation_of(example), example.expected, answer)
     return list(found.values())

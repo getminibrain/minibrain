@@ -696,6 +696,158 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/models/{name}/index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read a custom model's index */
+        get: operations["read_index_api_models__name__index_get"];
+        /**
+         * Change a custom model's retrieval
+         * @description Turns retrieval off, on or required and sets how many chunks, and how many of their tokens, reach each request. A model without an index gets one. A new embedding model re-embeds every document on the next sync.
+         */
+        put: operations["update_index_api_models__name__index_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/models/{name}/index/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add a source to a custom model's index
+         * @description A server folder inside the Folder sources policy, an S3 path through a connection, or a data source's table with a text column. Text, Markdown, reStructuredText and HTML files are read as documents; a table reads one document a row. Labels limit every document from it to callers holding one of them.
+         */
+        post: operations["create_source_api_models__name__index_sources_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/models/{name}/index/sources/{source_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a source from a custom model's index */
+        delete: operations["delete_source_api_models__name__index_sources__source_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/models/{name}/index/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload documents to a custom model's index
+         * @description Text, Markdown, reStructuredText or HTML files of up to 5 MB each, stored once by content. Files sent with the same labels share one source; one with the name of a file already there replaces it.
+         */
+        post: operations["upload_files_api_models__name__index_files_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/models/{name}/index/sources/{source_id}/files/{file_name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove an uploaded document from a custom model's index */
+        delete: operations["delete_file_api_models__name__index_sources__source_id__files__file_name__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/models/{name}/index/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sync a custom model's index
+         * @description Runs a sync job: reads every source, embeds only the documents that changed and drops the ones that left their source. When the embedding model is missing, an admin's sync downloads it first and the sync starts once it is ready.
+         */
+        post: operations["sync_index_api_models__name__index_sync_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/models/{name}/index/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the documents in a custom model's index */
+        get: operations["list_documents_api_models__name__index_documents_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/models/{name}/index/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Search a custom model's index
+         * @description The gateway's hybrid search: meaning (the embedding model) and words (BM25) ranked together. With groups, only chunks without labels or with one of those labels are searched.
+         */
+        post: operations["search_index_api_models__name__index_search_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/models/{name}/base-options": {
         parameters: {
             query?: never;
@@ -2777,7 +2929,7 @@ export interface paths {
         put?: never;
         /**
          * Chat in the Playground
-         * @description The Playground's chat: the same body, answer and stream as POST /v1/chat/completions, with the signed-in person instead of an API key. It also reaches installed bases that are not deployed. Calls are not request logs; a safety block is audited with the person as actor.
+         * @description The Playground's chat: the same body, answer and stream as POST /v1/chat/completions, with the signed-in person instead of an API key. It also reaches installed bases that are not deployed. A model with an index searches the documents the person's groups may see, every document for an admin. Calls are not request logs; a safety block is audited with the person as actor.
          */
         post: operations["playground_chat_api_playground_chat_completions_post"];
         delete?: never;
@@ -3273,6 +3425,26 @@ export interface paths {
         get?: never;
         /** Change the models a key covers */
         put: operations["update_models_api_keys__key_id__models_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/keys/{key_id}/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change the documents a key may read
+         * @description The access labels a key's calls may read in a model's index; all_documents reads every one.
+         */
+        put: operations["update_documents_api_keys__key_id__documents_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -4306,6 +4478,39 @@ export interface components {
             fields?: components["schemas"]["FieldAnswer"][];
             /** @description Both queries' runs, for a Text-to-SQL answer. */
             sql?: components["schemas"]["SqlAnswer"] | null;
+            /**
+             * Sources
+             * @description The index chunks the question was answered with, for a model with an index.
+             */
+            sources?: components["schemas"]["AnswerSource"][];
+        };
+        /** AnswerSource */
+        AnswerSource: {
+            /**
+             * Number
+             * @description The number the answer cites it by, as [1].
+             */
+            number: number;
+            /** Title */
+            title: string;
+            /** Document */
+            document: string;
+            /** Chunk */
+            chunk: number;
+            /** Text */
+            text: string;
+            /** Score */
+            score: number;
+            /**
+             * Cited
+             * @description The answer cites it.
+             */
+            cited: boolean;
+            /**
+             * Supports
+             * @description Its words back the sentences citing it; null when it is not cited.
+             */
+            supports: boolean | null;
         };
         /** AppliedStepInfo */
         AppliedStepInfo: {
@@ -4625,6 +4830,12 @@ export interface components {
              */
             variant_label?: string | null;
             /**
+             * Embedding
+             * @description An embedding model for indexes: not called through /v1.
+             * @default false
+             */
+            embedding?: boolean;
+            /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
@@ -4719,6 +4930,17 @@ export interface components {
              * @description On this install, or downloading or importing.
              */
             installed: boolean;
+        };
+        /** Body_upload_files_api_models__name__index_files_post */
+        Body_upload_files_api_models__name__index_files_post: {
+            /** Files */
+            files: string[];
+            /**
+             * Labels
+             * @description Access labels, separated by commas.
+             * @default
+             */
+            labels?: string;
         };
         /** Body_upload_source_api_sources_post */
         Body_upload_source_api_sources_post: {
@@ -5410,6 +5632,11 @@ export interface components {
             usage: components["schemas"]["TokenUsage"];
             /** @description Present when a safety model checked the call. */
             safety?: components["schemas"]["SafetyVerdict"] | null;
+            /**
+             * Citations
+             * @description Present for a model with retrieval on: the chunks of its index added to the request, in the order the answer cites them by. A streamed answer carries them on the chunk with finish_reason.
+             */
+            citations?: components["schemas"]["Citation"][] | null;
         };
         /**
          * ChatCompletionRequest
@@ -5529,6 +5756,8 @@ export interface components {
             reasoning_effort?: ("none" | "low" | "medium" | "high") | null;
             /** @description A minibrain extension: check the request with a safety model on this install (Llama Guard, ShieldGemma, Qwen3Guard, gpt-oss-safeguard), and the answer too with answers: true. A model with a safety model set in Settings or on its page is always checked by it; a request can add the answer check but not change or turn off that model. A blocked request answers with message.refusal and finish_reason content_filter. */
             safety?: components["schemas"]["SafetyRequest"] | null;
+            /** @description A minibrain extension for models with an index: groups narrows the documents searched to those without access labels or labelled with one of these groups, such as the groups of the person the app answers. It can only narrow what the API key may see, never widen it. */
+            retrieval?: components["schemas"]["RetrievalRequest"] | null;
         } & {
             [key: string]: unknown;
         };
@@ -5693,6 +5922,41 @@ export interface components {
              * @default 200
              */
             overlap?: number;
+        };
+        /** Citation */
+        Citation: {
+            /**
+             * Index
+             * @description The number the answer cites it by, as [1].
+             */
+            index: number;
+            /**
+             * Document
+             * @description Where the chunk comes from: a file path, an s3:// path or a table row.
+             */
+            document: string;
+            /** Title */
+            title: string;
+            /**
+             * Chunk
+             * @description The chunk's id in the model's index.
+             */
+            chunk: number;
+            /**
+             * Score
+             * @description Its hybrid search rank, 1 when it ranked first by meaning and by words.
+             */
+            score: number;
+            /**
+             * Cited
+             * @description The answer cites it.
+             */
+            cited: boolean;
+            /**
+             * Text
+             * @description The chunk the model was given.
+             */
+            text: string;
         };
         /** Cleanup */
         Cleanup: {
@@ -6073,7 +6337,7 @@ export interface components {
              * Preset
              * @description The preset to move to; it must fit the contract. Left out, the same kind of answer keeps the model's preset and a new kind moves it to that kind's preset.
              */
-            preset?: ("general" | "classify" | "extract" | "rewrite" | "sql" | "custom") | null;
+            preset?: ("general" | "classify" | "extract" | "rewrite" | "sql" | "answer" | "custom") | null;
         };
         /** CountedMetrics */
         CountedMetrics: {
@@ -6699,6 +6963,30 @@ export interface components {
              * @default false
              */
             accept_license?: boolean;
+        };
+        /** EmbedderChoice */
+        EmbedderChoice: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+        };
+        /** EmbedderInfo */
+        EmbedderInfo: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "ready" | "pending" | "missing";
+            /**
+             * Choices
+             * @description Embedding models installed here.
+             */
+            choices: components["schemas"]["EmbedderChoice"][];
         };
         /** EncryptionCheck */
         EncryptionCheck: {
@@ -7853,6 +8141,233 @@ export interface components {
             /** Api Name */
             api_name?: string | null;
         };
+        /** IndexDocumentInfo */
+        IndexDocumentInfo: {
+            /** Id */
+            id: number;
+            /** Source */
+            source: string;
+            /** Title */
+            title: string;
+            /** Location */
+            location: string;
+            /** Labels */
+            labels: string[];
+            /** Chunks */
+            chunks: number;
+            /** Characters */
+            characters: number;
+            /**
+             * Synced At
+             * Format: date-time
+             */
+            synced_at: string;
+        };
+        /** IndexFileInfo */
+        IndexFileInfo: {
+            /** Name */
+            name: string;
+            /** Size */
+            size: number;
+        };
+        /** IndexHit */
+        IndexHit: {
+            /** Chunk */
+            chunk: number;
+            /** Document */
+            document: number;
+            /** Title */
+            title: string;
+            /** Location */
+            location: string;
+            /** Labels */
+            labels: string[];
+            /** Position */
+            position: number;
+            /** Text */
+            text: string;
+            /**
+             * Score
+             * @description Hybrid rank: 1 when it ranks first by meaning and by words.
+             */
+            score: number;
+            /** Similarity */
+            similarity: number;
+            /** Lexical */
+            lexical: number;
+        };
+        /** IndexInfo */
+        IndexInfo: {
+            /**
+             * Retrieval
+             * @description off: the model answers without its index; on: it answers with the chunks found; required: it refuses when no chunk supports an answer.
+             * @enum {string}
+             */
+            retrieval: "off" | "on" | "required";
+            embedder: components["schemas"]["EmbedderInfo"];
+            /**
+             * Top K
+             * @description The most chunks added to a request.
+             */
+            top_k: number;
+            /**
+             * Context Tokens
+             * @description The most tokens of chunks added to a request.
+             */
+            context_tokens: number;
+            /** Sources */
+            sources: components["schemas"]["IndexSourceInfo"][];
+            /** Documents */
+            documents: number;
+            /** Chunks */
+            chunks: number;
+            /** Synced At */
+            synced_at: string | null;
+            /** Sync Error */
+            sync_error: string | null;
+            /** Problems */
+            problems: components["schemas"]["IndexProblemInfo"][];
+            /**
+             * Waiting
+             * @description Why the next sync has not started, such as a download in progress.
+             */
+            waiting: string | null;
+            /**
+             * Changed
+             * @description Sources or settings changed since the last sync.
+             */
+            changed: boolean;
+            job: components["schemas"]["IndexJobInfo"] | null;
+        };
+        /** IndexJobInfo */
+        IndexJobInfo: {
+            /** Id */
+            id: number;
+            /** Status */
+            status: string;
+            /** Progress */
+            progress: number | null;
+            /** Error */
+            error: string | null;
+        };
+        /** IndexProblemInfo */
+        IndexProblemInfo: {
+            /** Source */
+            source: string;
+            /** Document */
+            document: string;
+            /** Problem */
+            problem: string;
+        };
+        /** IndexSearch */
+        IndexSearch: {
+            /** Query */
+            query: string;
+            /**
+             * Groups
+             * @description Search as someone in these groups; leave it out to search every document.
+             */
+            groups?: string[] | null;
+        };
+        /** IndexSearchResult */
+        IndexSearchResult: {
+            /** Hits */
+            hits: components["schemas"]["IndexHit"][];
+        };
+        /** IndexSourceCreate */
+        IndexSourceCreate: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "folder" | "bucket" | "table";
+            /**
+             * Path
+             * @description A server folder, or an s3:// path for a bucket.
+             */
+            path?: string | null;
+            /**
+             * Connection Id
+             * @description The S3 connection, for a bucket.
+             */
+            connection_id?: number | null;
+            /**
+             * Source Id
+             * @description The data source, for a table.
+             */
+            source_id?: number | null;
+            /**
+             * Text
+             * @description The table column holding each document's text.
+             */
+            text?: string | null;
+            /**
+             * Title
+             * @description The table column holding each document's title.
+             */
+            title?: string | null;
+            /**
+             * Key
+             * @description The table column that names each row; rows changed by it.
+             */
+            key?: string | null;
+            /**
+             * Access
+             * @description The table column holding each row's access labels, separated by commas.
+             */
+            access?: string | null;
+            /** Labels */
+            labels?: string[];
+        };
+        /** IndexSourceInfo */
+        IndexSourceInfo: {
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "folder" | "bucket" | "table" | "files";
+            /**
+             * Label
+             * @description Where the documents come from, in a few words.
+             */
+            label: string;
+            /**
+             * Labels
+             * @description Access labels every document from this source carries.
+             */
+            labels: string[];
+            /** Documents */
+            documents: number;
+            /** Path */
+            path?: string | null;
+            /** Connection Id */
+            connection_id?: number | null;
+            /** Source Id */
+            source_id?: number | null;
+            /** Text */
+            text?: string | null;
+            /** Title */
+            title?: string | null;
+            /** Key */
+            key?: string | null;
+            /** Access */
+            access?: string | null;
+            /** Files */
+            files?: components["schemas"]["IndexFileInfo"][];
+        };
+        /** IndexUpdate */
+        IndexUpdate: {
+            /** Retrieval */
+            retrieval?: ("off" | "on" | "required") | null;
+            /** Top K */
+            top_k?: number | null;
+            /** Context Tokens */
+            context_tokens?: number | null;
+            /** Embedder */
+            embedder?: string | null;
+        };
         /** InfrastructureInfo */
         InfrastructureInfo: {
             /**
@@ -8584,6 +9099,17 @@ export interface components {
              * @description MCP and management API access as the key's creator, with this role or the creator's own if lower. Admins only; null for a key that calls models on /v1 only.
              */
             role?: ("viewer" | "builder") | null;
+            /**
+             * All Documents
+             * @description Every document in every index, whatever its labels. Admins only.
+             * @default false
+             */
+            all_documents?: boolean;
+            /**
+             * Document Labels
+             * @description Access labels the key may read in a model's index: documents without labels, or labelled with one of these. Documents with other labels stay hidden from its calls.
+             */
+            document_labels?: string[];
         };
         /** KeyCreated */
         KeyCreated: {
@@ -8615,8 +9141,33 @@ export interface components {
             status: "active" | "expired" | "no_access";
             /** @description MCP and management API access as the key's creator, with this role or the creator's own if lower. Admins only; null for a key that calls models on /v1 only. */
             role?: components["schemas"]["Role"] | null;
+            /**
+             * All Documents
+             * @description Every document in every index, whatever its labels. Admins only.
+             * @default false
+             */
+            all_documents?: boolean;
+            /**
+             * Document Labels
+             * @description Access labels the key may read in a model's index: documents without labels, or labelled with one of these. Documents with other labels stay hidden from its calls.
+             */
+            document_labels?: string[];
             /** Secret */
             secret: string;
+        };
+        /** KeyDocuments */
+        KeyDocuments: {
+            /**
+             * All Documents
+             * @description Every document in every index, whatever its labels. Admins only.
+             * @default false
+             */
+            all_documents?: boolean;
+            /**
+             * Document Labels
+             * @description Access labels the key may read in a model's index: documents without labels, or labelled with one of these. Documents with other labels stay hidden from its calls.
+             */
+            document_labels?: string[];
         };
         /** KeyExpiry */
         KeyExpiry: {
@@ -8656,6 +9207,17 @@ export interface components {
             status: "active" | "expired" | "no_access";
             /** @description MCP and management API access as the key's creator, with this role or the creator's own if lower. Admins only; null for a key that calls models on /v1 only. */
             role?: components["schemas"]["Role"] | null;
+            /**
+             * All Documents
+             * @description Every document in every index, whatever its labels. Admins only.
+             * @default false
+             */
+            all_documents?: boolean;
+            /**
+             * Document Labels
+             * @description Access labels the key may read in a model's index: documents without labels, or labelled with one of these. Documents with other labels stay hidden from its calls.
+             */
+            document_labels?: string[];
         };
         /** KeyModel */
         KeyModel: {
@@ -9475,7 +10037,7 @@ export interface components {
              * @default general
              * @enum {string}
              */
-            preset?: "general" | "classify" | "extract" | "rewrite" | "sql" | "custom";
+            preset?: "general" | "classify" | "extract" | "rewrite" | "sql" | "answer" | "custom";
             /** Labels */
             labels?: string[];
             contract?: components["schemas"]["ContractInfo"] | null;
@@ -9621,7 +10183,7 @@ export interface components {
              * @default general
              * @enum {string}
              */
-            task?: "general" | "classify" | "extract" | "rewrite" | "sql" | "custom";
+            task?: "general" | "classify" | "extract" | "rewrite" | "sql" | "answer" | "custom";
             /** Base */
             base?: string | null;
             /** Labels */
@@ -9794,6 +10356,12 @@ export interface components {
              * @description A base's format, such as BF16, FP8 or GGUF Q8_0.
              */
             variant_label?: string | null;
+            /**
+             * Embedding
+             * @description An embedding model for indexes: not called through /v1.
+             * @default false
+             */
+            embedding?: boolean;
             /**
              * Kind
              * @enum {string}
@@ -10136,7 +10704,7 @@ export interface components {
              * @description The preset that gives this output.
              * @enum {string}
              */
-            preset: "general" | "classify" | "extract" | "rewrite" | "sql" | "custom";
+            preset: "general" | "classify" | "extract" | "rewrite" | "sql" | "answer" | "custom";
         };
         /** OverLimitInfo */
         OverLimitInfo: {
@@ -10668,7 +11236,7 @@ export interface components {
              * Key
              * @enum {string}
              */
-            key: "general" | "classify" | "extract" | "rewrite" | "sql" | "custom";
+            key: "general" | "classify" | "extract" | "rewrite" | "sql" | "answer" | "custom";
             /** Label */
             label: string;
             /** Noun */
@@ -11926,6 +12494,14 @@ export interface components {
             token: string;
             /** Password */
             password: string;
+        };
+        /** RetrievalRequest */
+        RetrievalRequest: {
+            /**
+             * Groups
+             * @description The groups to search as; leave it out to search as the API key.
+             */
+            groups?: string[] | null;
         };
         /** ReviewRequest */
         ReviewRequest: {
@@ -15600,6 +16176,306 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RunStep"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_index_api_models__name__index_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IndexInfo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_index_api_models__name__index_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IndexUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IndexInfo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_source_api_models__name__index_sources_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IndexSourceCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IndexInfo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_source_api_models__name__index_sources__source_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IndexInfo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_files_api_models__name__index_files_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_files_api_models__name__index_files_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IndexInfo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_file_api_models__name__index_sources__source_id__files__file_name__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+                source_id: string;
+                file_name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IndexInfo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sync_index_api_models__name__index_sync_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IndexInfo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_documents_api_models__name__index_documents_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IndexDocumentInfo"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_index_api_models__name__index_search_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IndexSearch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IndexSearchResult"];
                 };
             };
             /** @description Validation Error */
@@ -21225,6 +22101,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["KeyScopeUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KeyInfo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_documents_api_keys__key_id__documents_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KeyDocuments"];
             };
         };
         responses: {

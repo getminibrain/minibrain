@@ -11,6 +11,7 @@ from minibrain.jobs.specs import eval_params
 from minibrain.models.registry import base_readiness
 from minibrain.registry.models import ACTIVE_JOB_STATUSES, Job, JobKind, Model, Version, VersionStatus
 from minibrain.registry.service import ConflictError
+from minibrain.retrieval.scoring import index_synced
 from minibrain.settings import Settings
 from minibrain.tasks.service import model_graders, told, version_contract
 
@@ -34,6 +35,7 @@ def scorable(session: Session, version: Version) -> bool:
         and data is not None
         and bool(data.counts)
         and base_readiness(session, version.base_model) == "ready"
+        and index_synced(session, version.model)
     )
 
 

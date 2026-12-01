@@ -78,7 +78,8 @@ In **Add model**, **Dataset → Upload new…** uploads a file and makes the dat
    accuracy. **JSON fields** makes an extractor that pulls fields out of text, held to a schema
    ([Extract](../guides/extract.md)); **Rewritten text** makes a rewriter that puts text in your house style
    ([Rewrite](../guides/rewrite.md)); **SQL query** makes a query writer that answers questions with SQL on a
-   database you pick ([Text-to-SQL](../guides/text-to-sql.md)); **Free text** makes a chat assistant; **Custom JSON**
+   database you pick ([Text-to-SQL](../guides/text-to-sql.md)); **Answers with citations** makes an answerer that
+   answers from your documents and cites them ([Answer](../guides/answer.md)); **Free text** makes a chat assistant; **Custom JSON**
    holds every answer to a schema with your own instructions.
 6. **Name**: replace the generated name, for example `Support triage`. **API name** shows the name apps call,
    `support-triage`. It never changes and is never reused.

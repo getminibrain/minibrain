@@ -12,6 +12,7 @@ from minibrain.api.deps import SessionDep, SettingsDep
 from minibrain.api.safety import guards
 from minibrain.api.schemas import GuardInfo
 from minibrain.auth.identity import current_actor, current_person
+from minibrain.auth.roles import Role
 from minibrain.base_models import BaseModelSpec
 from minibrain.gateway.chat import (
     answer,
@@ -24,8 +25,10 @@ from minibrain.gateway.chat import (
     safety_of,
     served_model,
     sse,
+    with_grounding,
 )
 from minibrain.gateway.config import GatewayConfig, Route, base_route_for, being_undeployed
+from minibrain.gateway.grounding import ground
 from minibrain.gateway.safety import Verdict
 from minibrain.gateway.schema import CHAT_RESPONSES, ChatCompletionRequest
 from minibrain.ml.completion import Completion
@@ -33,10 +36,12 @@ from minibrain.models.registry import base_config, base_publisher, require_usabl
 from minibrain.models.safety import install_safety
 from minibrain.models.usage import touch
 from minibrain.policy import load as load_policy
-from minibrain.registry.models import AuditEvent, BaseModelStatus, CatalogModel, Model, PlaygroundPreset, now
+from minibrain.registry.models import AuditEvent, BaseModelStatus, CatalogModel, Model, PlaygroundPreset, User, now
 from minibrain.registry.models import BaseModel as BaseRow
 from minibrain.registry.playground_sessions import not_kept
 from minibrain.registry.service import ConflictError, NotFoundError, no_model
+from minibrain.retrieval.embedders import is_embedder
+from minibrain.retrieval.search import EVERYTHING, Access
 from minibrain.serve.backend import AdapterRef
 from minibrain.serve.dialects import detect_guard, reasoning_choices
 from minibrain.settings import Settings
@@ -47,7 +52,8 @@ router = APIRouter(prefix="/api/playground")
 ContractKind = Literal["text", "labels", "json"]
 CHAT_HELP = (
     "The Playground's chat: the same body, answer and stream as POST /v1/chat/completions, with the signed-in "
-    "person instead of an API key. It also reaches installed bases that are not deployed. Calls are not request "
+    "person instead of an API key. It also reaches installed bases that are not deployed. A model with an index "
+    "searches the documents the person's groups may see, every document for an admin. Calls are not request "
     "logs; a safety block is audited with the person as actor."
 )
 
@@ -184,7 +190,7 @@ def playground_models(session: Session, settings: Settings, config: GatewayConfi
     bases = [
         target(key, "base", key, found.name, found, replace(base_route_for(key), safety=install), bases_note)
         for key, found in facts.items()
-        if not BaseModelSpec.from_dict(found.spec).guard
+        if not BaseModelSpec.from_dict(found.spec).guard and not is_embedder(found.spec.get("repo"))
     ]
     deployed = {key for key, route in config.routes.items() if route.model_id is None}
     bases = [found.model_copy(update={"deployed": found.key in deployed}) for found in bases]
@@ -207,7 +213,8 @@ def playground_route(
     if slug in config.stopping:
         raise HTTPException(status_code=409, detail=being_undeployed(slug))
     row = session.get(BaseRow, name)
-    if row is None or row.status != BaseModelStatus.AVAILABLE or detect_guard(row.repo, row.name):
+    hidden = row is None or detect_guard(row.repo, row.name) or is_embedder(row.repo)
+    if row is None or hidden or row.status != BaseModelStatus.AVAILABLE:
         raise HTTPException(status_code=404, detail=str(no_model(session, name)))
     try:
         require_usable(session, settings, name)
@@ -215,6 +222,14 @@ def playground_route(
         raise HTTPException(status_code=409, detail=str(error)) from error
     chosen = replace(base_route_for(name), safety=install_safety(session).as_route())
     return chosen, spec_for(settings, row), None
+
+
+def person_access(session: Session) -> Access:
+    person = current_person()
+    if person is not None and person.role == Role.ADMIN:
+        return EVERYTHING
+    user = session.get(User, person.id) if person is not None else None
+    return Access(labels=frozenset(user.groups if user is not None else ()))
 
 
 def audit_block(request: Request, actor: str, route: Route, identifier: str, verdict: Verdict | None) -> None:
@@ -246,6 +261,8 @@ def playground_chat(
     config: GatewayConfig = request.app.state.gateway_config.current()
     route, base, adapter = playground_route(session, settings, config, body.model)
     chat = plan(body, route, base, adapter, safety_of(body, route, config))
+    access = person_access(session).narrowed(body.retrieval.groups if body.retrieval else None)
+    chat = with_grounding(chat, ground(request.app.state.retriever, route, chat.conversation, access))
     touch(session, route.base_model)
     session.commit()
     actor = current_actor()
@@ -257,11 +274,11 @@ def playground_chat(
 
     if body.stream:
         events = chat_events(backend, chat)
-        stream = sse(identifier, body.model, next(events), events, True, finished)
+        stream = sse(identifier, body.model, next(events), events, True, finished, chat.grounding)
         return StreamingResponse(stream, media_type="text/event-stream")
     completion = answer(backend, chat)
     finished(completion, None)
-    return response_body(identifier, body.model, completion, chat.verdict)
+    return response_body(identifier, body.model, completion, chat.verdict, chat.grounding)
 
 
 def owner_id() -> int:

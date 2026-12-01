@@ -12,9 +12,12 @@ from minibrain.sql.results import Comparison, Outcome, compare
 from minibrain.sql.statements import normalized_sql, ordered, query_key
 from minibrain.tasks.contracts import TEXT, Contract, answer_of, parse_json, parse_label
 from minibrain.tasks.examples import Example
+from minibrain.tasks.sources import Source, cited, citing_sentences
 
 MISTAKES = 20
 WORD = re.compile(r"\w+")
+SUPPORT_SHARE = 0.5
+CONTENT_WORD = 4
 
 
 class GraderError(ValueError):
@@ -295,12 +298,47 @@ class ExecutionMatch:
         return Summary(mean_summary(self.metrics, ran).metrics, report)
 
 
+def content_words(text: str) -> set[str]:
+    return {word for word in words(text) if len(word) >= CONTENT_WORD or word.isdigit()}
+
+
+def supports(answer: str, source: Source) -> bool:
+    claimed = set().union(*(content_words(sentence) for sentence in citing_sentences(answer, source.number)))
+    if not claimed:
+        return False
+    return len(claimed & content_words(f"{source.title} {source.text}")) / len(claimed) >= SUPPORT_SHARE
+
+
+@dataclass(frozen=True)
+class Citations:
+    name: str = "citations"
+    version: int = 1
+    metrics: tuple[str, ...] = ("citation_support", "cited")
+
+    def score(self, answer: str, example: Example) -> dict[str, float]:
+        if not example.sources:
+            return {}
+        numbers = cited(answer, len(example.sources))
+        if not numbers:
+            return {"citation_support": 0.0, "cited": 0.0}
+        backed = [float(supports(answer, example.sources[number - 1])) for number in numbers]
+        return {"citation_support": mean_of(backed), "cited": 1.0}
+
+    def summarize(self, scored: Sequence[Scored]) -> Summary:
+        checked = [row for row in scored if row.scores]
+        summary = mean_summary(self.metrics, checked)
+        return Summary(summary.metrics, {"checked": len(checked), "without_sources": len(scored) - len(checked)})
+
+
 def digest(payload: Any) -> str:
     return hashlib.sha256(json.dumps(payload, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
 
 
 def answer_hash(example: Example, answer: str) -> str:
-    return digest({"messages": example.messages(), "expected": example.expected, "answer": answer})
+    found = {"messages": example.messages(), "expected": example.expected, "answer": answer}
+    if example.sources:
+        found["sources"] = [source.as_dict() for source in example.sources]
+    return digest(found)
 
 
 def judge_key(answer_digest: str, rubric: str, model: str, model_version: str, instructions: str = "") -> str:
@@ -375,6 +413,13 @@ CATALOGUE: tuple[GraderInfo, ...] = (
         ("text_similarity",),
     ),
     GraderInfo(
+        "citations",
+        "Citations",
+        "Share of answers that cite a retrieved chunk, and of cited chunks that hold the citing sentence's words.",
+        ("text",),
+        ("citation_support", "cited"),
+    ),
+    GraderInfo(
         "judge",
         "Judge model",
         "A model on this install scores each answer against your rubric, as its own job.",
@@ -439,6 +484,7 @@ BUILDERS: dict[str, Builder] = {
         tuple(config.get("fields") or ()) or schema_fields(contract)
     ),
     "text_similarity": lambda _config, _contract, _found: TextSimilarity(),
+    "citations": lambda _config, _contract, _found: Citations(),
     "judge": judged,
     "sql_match": lambda _config, _contract, _found: SqlMatch(),
 }

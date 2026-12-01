@@ -88,6 +88,8 @@ from minibrain.registry.service import (
     preview_address,
     slugify,
 )
+from minibrain.retrieval.embedders import is_embedder
+from minibrain.retrieval.manage import ensure_index
 from minibrain.settings import Settings
 from minibrain.sql.choices import chosen as database_choice
 from minibrain.sql.choices import read_database
@@ -197,6 +199,8 @@ def require_base(session: Session, base: str) -> None:
     if base_readiness(session, base) == "missing":
         raise ConflictError(f"{base} is not a base model on this install")
     found = session.get(BaseModel, base)
+    if found is not None and is_embedder(found.repo):
+        raise ConflictError(f"{found.name} is an embedding model for indexes; pick a chat base for the model")
     teardown = found.teardown if found is not None else None
     deleting = teardown is not None and teardown.kind == TeardownKind.DELETE
     if found is not None and deleting and teardown is not None and teardown.status == TeardownStatus.RUNNING:
@@ -234,6 +238,7 @@ def configured(
             session, settings, body.database, lambda: dataset_answers(settings, store, dataset)
         )
     session.add(AuditEvent(actor=current_actor(), action="model.create", target=model.slug, detail=created(model)))
+    with_index(session, model)
     if first:
         first_version(session, settings, store, model, body.sample)
     return model
@@ -545,6 +550,13 @@ def fitting_preset(key: str, contract: Contract) -> Preset:
     return chosen
 
 
+def with_index(session: Session, model: Model) -> None:
+    chosen = preset_of(model)
+    if chosen.retrieval != "off":
+        session.flush()
+        ensure_index(session, model, chosen.retrieval)
+
+
 def switch_preset(model: Model, contract: Contract, asked: str | None = None) -> None:
     current = preset_of(model)
     chosen = preset_for(current, contract_of(model), contract) if asked is None else fitting_preset(asked, contract)
@@ -572,6 +584,7 @@ def update_contract(
         answers = (lambda: dataset_answers(settings, store, dataset)) if dataset is not None else list
         model.database = database_for(session, settings, body.database, answers)
     switch_preset(model, contract, body.preset)
+    with_index(session, model)
     model_graders(session, model, contract)
     model.contract = contract.as_dict()
     model.breaking_confirmed = found.breaking
