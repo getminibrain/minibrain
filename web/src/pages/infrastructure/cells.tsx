@@ -127,6 +127,7 @@ function ModelBody({ chip }: { chip: Chip }) {
                 />
             )}
             <span className="min-w-0 truncate">{chip.name}</span>
+            {chip.slow && <span className="shrink-0 text-sm text-warning">slow</span>}
         </>
     );
 }
@@ -469,6 +470,7 @@ export function SortHead({
     onSort,
     numeric = false,
     sizing,
+    action,
 }: {
     label: string;
     sortKey: SortKey;
@@ -476,6 +478,7 @@ export function SortHead({
     onSort: (key: SortKey) => void;
     numeric?: boolean;
     sizing?: ColumnSizing;
+    action?: ReactNode;
 }) {
     const direction = sort?.key === sortKey ? (sort.desc ? "desc" : "asc") : false;
     const handle = sizing?.handle(sortKey, label);
@@ -492,6 +495,9 @@ export function SortHead({
             >
                 {label}
             </SortButton>
+            {action && (
+                <span className="absolute inset-y-0 right-2 flex items-center">{action}</span>
+            )}
             {handle && <ColumnResizer {...handle} />}
         </TableHead>
     );

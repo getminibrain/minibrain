@@ -6,7 +6,7 @@ import { PublisherLogo } from "~/components/PublisherLogo";
 import { StatusText } from "~/components/models/StatusText";
 import { count } from "~/lib/format";
 import { modelPageHref, modelVersionHref } from "~/lib/modelLinks";
-import { engineLabel, engineState } from "./activity";
+import { SLOW_ON_MAC, engineLabel, engineState, slowOnMac } from "./activity";
 import {
     type ModelGroup,
     type ModelMachine,
@@ -103,10 +103,6 @@ function ModelLine({
     );
 }
 
-function slowOnMac(row: MachineRow, engine: string): boolean {
-    return engine === "transformers" && row.node.accelerator === "mps";
-}
-
 function MachineSubRow({
     machine,
     problems,
@@ -142,8 +138,8 @@ function MachineSubRow({
                     <span className="truncate text-muted-foreground">
                         {`· ${engineLabel(engine.engine)}`}
                     </span>
-                    {slowOnMac(row, engine.engine) && (
-                        <Tip tip="Transformers is the slow fallback on a Mac. Install the mlx extra on this machine (uv tool install 'minibrain[mlx]') and redeploy to serve with MLX.">
+                    {slowOnMac(engine.engine, row.node.accelerator) && (
+                        <Tip tip={SLOW_ON_MAC}>
                             <span className="shrink-0 text-sm text-warning">Slow on a Mac</span>
                         </Tip>
                     )}

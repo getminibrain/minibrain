@@ -57,6 +57,13 @@ export function worstState(engines: ReplicaInfo[]): EngineState {
     return engineState(worstKey(engines));
 }
 
+export const SLOW_ON_MAC =
+    "Transformers is the slow fallback on a Mac. Install the mlx extra on this machine (uv tool install 'minibrain[mlx]') and redeploy to serve with MLX.";
+
+export function slowOnMac(engine: string, accelerator: string): boolean {
+    return engine === "transformers" && accelerator === "mps";
+}
+
 export function engineLabel(engine: string): string {
     return ENGINE_LABELS[engine] ?? engine;
 }

@@ -22,7 +22,6 @@ import { PoolDescription, UseBadge } from "./PoolUse";
 import { hasGpuMemory, versioned } from "./activity";
 import {
     FitText,
-    Lead,
     MemoryCell,
     RunningChips,
     SortHead,
@@ -62,7 +61,7 @@ import { type Sort, type SortKey, sortRows } from "./sorting";
 type Column = ColumnSize & { id: SortKey; label: string; numeric?: boolean };
 
 const COLUMNS: Column[] = [
-    { id: "host", label: "Machine", width: 176, min: 104 },
+    { id: "host", label: "Machine", width: 192, min: 104 },
     { id: "status", label: "Status", width: 120, min: 96 },
     { id: "gpu", label: "GPU", width: 96, min: 80 },
     { id: "memory", label: "GPU memory", width: 168, min: 136 },
@@ -78,7 +77,8 @@ const SHARE_FROM = 1100;
 const SPAN = COLUMNS.length;
 const POOL_LEAD = 3;
 const ROW = "h-10";
-const BAND = "h-12";
+const BAND = "h-14";
+const ICON_BOX = "flex size-8 shrink-0 items-center justify-center";
 const CELL = "py-1";
 const NUMBER = "py-1 text-right tabular-nums";
 const LEADING = "flex min-w-0 items-center gap-2";
@@ -219,14 +219,22 @@ function PoolBand({
                         label={`${open ? "Hide" : "Show"} machines of ${pool.name}`}
                         onToggle={() => onToggle(!open)}
                     />
-                    <Lead>
-                        <IconStack2 aria-hidden="true" className="size-4 text-muted-foreground" />
-                    </Lead>
-                    <span className="shrink-0 font-semibold">{pool.name}</span>
-                    <UseBadge workloads={pool.workloads} />
-                    {pool.description && <PoolDescription text={pool.description} />}
-                    <ProblemBadge problems={problems} />
-                    <OfflineCount nodes={pool.nodes} />
+                    <span className={cn(ICON_BOX, "rounded-md border bg-card")}>
+                        <IconStack2 aria-hidden="true" className="size-5 text-muted-foreground" />
+                    </span>
+                    <span className="flex min-w-0 flex-col">
+                        <span className="flex min-w-0 items-center gap-2">
+                            <span className="shrink-0 font-semibold">{pool.name}</span>
+                            <UseBadge workloads={pool.workloads} />
+                            <ProblemBadge problems={problems} />
+                            <OfflineCount nodes={pool.nodes} />
+                        </span>
+                        <PoolDescription
+                            text={[plural(pool.nodes.length, "machine"), pool.description]
+                                .filter(Boolean)
+                                .join(" · ")}
+                        />
+                    </span>
                 </span>
             </TableCell>
             <TableCell data-column="memory" className={CELL}>
@@ -278,7 +286,7 @@ function MachineLine({
             <TableCell data-column="host" className={CELL}>
                 <span className={LEADING}>
                     <span className="w-6 shrink-0" />
-                    <Lead />
+                    <span className="w-8 shrink-0" />
                     <FitText
                         text={node.host}
                         className={cn("font-mono", node.online && "text-foreground")}
@@ -352,9 +360,9 @@ function TotalsRow({ pools, rows }: { pools: PoolInfo[]; rows: MachineRow[] }) {
                 <TableCell data-column="host" className={CELL}>
                     <span className={LEADING}>
                         <span className="w-6 shrink-0" />
-                        <Lead>
-                            <IconSum aria-hidden="true" className="size-4 text-muted-foreground" />
-                        </Lead>
+                        <span className={ICON_BOX}>
+                            <IconSum aria-hidden="true" className="size-5 text-muted-foreground" />
+                        </span>
                         <span className="truncate font-medium">All pools</span>
                     </span>
                 </TableCell>
@@ -450,6 +458,7 @@ export function PoolTable({
     onOpen,
     sizing,
     empty,
+    menu,
 }: {
     pools: PoolInfo[];
     shown: MachineRow[];
@@ -462,6 +471,7 @@ export function PoolTable({
     onOpen: (row: MachineRow) => void;
     sizing: ColumnSizing;
     empty: ReactNode;
+    menu?: ReactNode;
 }) {
     const groups = pools
         .map((pool) => ({ pool, rows: shown.filter((row) => row.pool.name === pool.name) }))
@@ -476,7 +486,7 @@ export function PoolTable({
             </colgroup>
             <TableHeader>
                 <TableRow className="hover:bg-transparent">
-                    {COLUMNS.map((column) => (
+                    {COLUMNS.map((column, index) => (
                         <SortHead
                             key={column.id}
                             label={column.label}
@@ -485,6 +495,7 @@ export function PoolTable({
                             sort={sort}
                             onSort={onSort}
                             sizing={sizing}
+                            action={index === COLUMNS.length - 1 ? menu : undefined}
                         />
                     ))}
                 </TableRow>

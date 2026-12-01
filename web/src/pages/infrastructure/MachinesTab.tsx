@@ -1,4 +1,4 @@
-import { IconDots, IconRotate } from "@tabler/icons-react";
+import { IconAdjustmentsHorizontal, IconRotate } from "@tabler/icons-react";
 import {
     Button,
     type ColumnSizing,
@@ -112,8 +112,8 @@ function ViewMenu({ sizing }: { sizing: ColumnSizing }) {
     return (
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" aria-label="View options">
-                    <IconDots />
+                <Button variant="ghost" size="icon-sm" aria-label="View options">
+                    <IconAdjustmentsHorizontal />
                 </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-56">
@@ -229,7 +229,6 @@ export function MachinesTab({
                         active={byModel ? MODEL_VIEW : "pool"}
                         onSelect={(key) => update({ group: key === MODEL_VIEW ? key : "" })}
                     />
-                    {!byModel && <ViewMenu sizing={sizing} />}
                 </span>
             </div>
             <div className="overflow-hidden rounded-md border bg-card">
@@ -254,6 +253,7 @@ export function MachinesTab({
                         onOpen={openRow}
                         sizing={sizing}
                         empty={empty}
+                        menu={<ViewMenu sizing={sizing} />}
                     />
                 )}
                 {unlisted.length > 0 && (

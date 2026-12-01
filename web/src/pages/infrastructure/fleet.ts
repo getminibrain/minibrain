@@ -7,12 +7,14 @@ import { exactTime } from "~/lib/time";
 import {
     type EngineState,
     type NodeJob,
+    SLOW_ON_MAC,
     engineLabel,
     engineState,
     hasGpuMemory,
     jobSubject,
     memoryView,
     servedHref,
+    slowOnMac,
 } from "./activity";
 import { servedOn } from "./byModel";
 import { type MachineRow, machineStatus } from "./machines";
@@ -168,6 +170,7 @@ export type Chip = {
     state: EngineState;
     where: string;
     detail: string;
+    slow?: boolean;
 };
 
 export function modelChips(row: MachineRow): Chip[] {
@@ -176,6 +179,7 @@ export function modelChips(row: MachineRow): Chip[] {
         const states = engines.map((engine) => engineState(engine.state));
         const worst = states.find((state) => state.tone !== "success") ?? states[0];
         const where = `${engineLabel(engines[0].engine)} on ${engines[0].base_model}`;
+        const slow = slowOnMac(engines[0].engine, row.node.accelerator);
         return {
             key: `served-${served.model}`,
             name: served.name,
@@ -184,7 +188,10 @@ export function modelChips(row: MachineRow): Chip[] {
             href: servedHref(served),
             state: worst,
             where,
-            detail: `${worst.label} · ${where}`,
+            detail: slow
+                ? `${worst.label} · ${where} · ${SLOW_ON_MAC}`
+                : `${worst.label} · ${where}`,
+            slow,
         };
     });
     const engines = bare.map((engine) => ({
