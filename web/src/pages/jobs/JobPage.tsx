@@ -316,15 +316,21 @@ function Failure({ job }: { job: JobDetail }) {
         return null;
     }
     const retrying = job.status === "queued";
+    const retried = job.status === "running" && job.attempt > 1;
+    const label = retrying
+        ? "Retrying after: "
+        : retried
+          ? `Attempt ${job.attempt} of ${job.max_attempts} running. Attempt ${job.attempt - 1} stopped: `
+          : "Failed: ";
     return (
         <div
             className={
-                retrying
+                retrying || retried
                     ? "rounded-md border border-warning/40 bg-warning-soft px-3 py-2"
                     : "rounded-md border border-destructive/40 bg-destructive-soft px-3 py-2"
             }
         >
-            <span className="font-semibold">{retrying ? "Retrying after: " : "Failed: "}</span>
+            <span className="font-semibold">{label}</span>
             {job.error}
         </div>
     );
