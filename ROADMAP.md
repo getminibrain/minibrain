@@ -1547,8 +1547,8 @@ keys, and `/v1` stays key-only.
     `CompareTable` (scores, latency, data, settings), their differing answers (the answers API takes `against`) and a
     link to the data diff.
   - Train (the header's Train) opens the Train page (`/models/<slug>/train`, Builders): on the left Method (Supervised
-    fine-tuning (SFT) or Instructions only (no training), `?method=instructions`), Instructions (the system prompt's
-    first line and Edit, which opens it; saved with the new version through `POST /api/models/<slug>/versions
+    fine-tuning (SFT) or Instructions only (no training), `?method=instructions`), Instructions (the system prompt, in
+    Markdown; saved with the new version through `POST /api/models/<slug>/versions
     {instructions}`, and each version keeps its own snapshot), Data (the model's dataset, fixed, and the version to
     use, with the changed-since notice and its Update), Training (Fast · Balanced · Best, each with rank, epochs and the
     planner's time, or Custom) and Compute (Automatic, then every training machine by pool, one that does not fit
@@ -1556,8 +1556,12 @@ keys, and `/v1` stays key-only.
     evaluation, seed), locked unless Custom, with a reset, re-planned live; then Train vN and Cancel, with the first
     problem beside Train vN. Train vN stays enabled (2026-11-14): clicking it with a problem marks the fields in red
     (data, pool, rank, sequence length, instructions), opens Parameters when one is there, and scrolls to and focuses
-    the first. Instructions grow to 60% of the screen and then scroll, with Expand for a full-height editor, a token count
-    by the base model's tokenizer against its context window (an estimate when main does not hold the base), and the API's 32,000-character cap counted from 90% (2026-12-01). When no training machine has reported its memory, the plan is "planned by the worker" and Train vN
+    the first. Instructions grow to 12 lines and then scroll, so the form stays on screen; Expand opens the editor
+    (obp-ui `MarkdownEditor`, 2026-12-01): a wide dialog with Markdown highlighting, sections folded by heading, search,
+    the headings as an outline on the left that jumps to a section (none when there are no headings), and Edit or
+    Changes, the diff against the current instructions (the baseline Reset to current uses); Escape closes it. Both
+    show a token count by the base model's tokenizer against its context window (an estimate when main does not hold
+    the base), and the API's 32,000-character cap counted from 90% (2026-12-01). When no training machine has reported its memory, the plan is "planned by the worker" and Train vN
     still starts the run. On the right a sticky run summary without buttons: the time, machine and pool,
     GPU-hours, the queue, the memory bar, rows, held out, the version it creates and planner errors in red. Narrow
     screens stack it and keep the buttons in a bottom bar. The plan comes from the real planner (`/training-plan`

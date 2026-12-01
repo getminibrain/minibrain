@@ -9,10 +9,16 @@ import {
     DialogFooter,
     DialogHeader,
     DialogTitle,
+    MarkdownContents,
+    MarkdownDiff,
+    MarkdownEditor,
+    type MarkdownEditorHandle,
+    SegmentedTabs,
     Textarea,
     cn,
+    markdownOutline,
 } from "obp-ui";
-import { type KeyboardEvent, useEffect, useState } from "react";
+import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
 import { type ModelDetail, type ModelRow, type VersionInfo, api, unwrap } from "~/api/client";
 import { useFeedbackTrainingRows } from "~/api/feedbackQueries";
 import { useAllModels, useModel, useVersions } from "~/api/queries";
@@ -51,6 +57,13 @@ const CHARACTERS_PER_TOKEN = 4;
 const COUNT_AFTER_MS = 400;
 
 const COUNTER_FROM = 0.9;
+
+type InstructionsView = "edit" | "changes";
+
+const INSTRUCTIONS_VIEWS = [
+    { key: "edit", label: "Edit" },
+    { key: "changes", label: "Changes" },
+];
 
 type Field = "method" | "data" | "compute" | "rank" | "seqLen" | "instructions";
 
@@ -286,36 +299,91 @@ function InstructionsCount({ length, counted }: { length: number; counted: Count
     );
 }
 
+function InstructionsChanges({ baseline, text }: { baseline: string; text: string }) {
+    if (text.trim() === baseline.trim()) {
+        return (
+            <p className="flex-1 rounded-md border border-input bg-input-background px-2.5 py-1.5 text-base text-muted-foreground">
+                Same as the current instructions.
+            </p>
+        );
+    }
+    return (
+        <MarkdownDiff
+            aria-label="Changes from the current instructions"
+            original={baseline}
+            value={text}
+            fill
+        />
+    );
+}
+
 function InstructionsEditor({
     text,
+    baseline,
     placeholder,
     counted,
     onText,
 }: {
     text: string;
+    baseline: string;
     placeholder: string;
     counted: Counted | undefined;
     onText: (text: string) => void;
 }) {
     const [open, setOpen] = useState(false);
+    const [view, setView] = useState<InstructionsView>("edit");
+    const [topLine, setTopLine] = useState(1);
+    const editor = useRef<MarkdownEditorHandle>(null);
+    const headings = useMemo(() => markdownOutline(text), [text]);
+    const editing = view === "edit";
+    const show = () => {
+        setView("edit");
+        setTopLine(1);
+        setOpen(true);
+    };
     return (
         <Dialog open={open} onOpenChange={setOpen}>
-            <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(true)}>
+            <Button type="button" variant="ghost" size="sm" onClick={show}>
                 <IconArrowsMaximize />
                 Expand
             </Button>
-            <DialogContent className="sm:max-w-5xl">
-                <DialogHeader>
+            <DialogContent
+                className="flex h-[min(60rem,calc(100dvh-4rem))] flex-col sm:max-w-6xl"
+                initialFocus={false}
+            >
+                <DialogHeader className="flex-row items-center gap-4 pr-10">
                     <DialogTitle>Instructions</DialogTitle>
+                    <SegmentedTabs
+                        size="sm"
+                        tabs={INSTRUCTIONS_VIEWS}
+                        active={view}
+                        onSelect={(next) => setView(next as InstructionsView)}
+                    />
                 </DialogHeader>
-                <Textarea
-                    aria-label="Instructions"
-                    className="h-[65vh] resize-none overflow-y-auto"
-                    value={text}
-                    maxLength={MAX_INSTRUCTIONS}
-                    placeholder={placeholder}
-                    onChange={(event) => onText(event.target.value)}
-                />
+                <div className="flex min-h-0 flex-1 gap-6">
+                    {editing && headings.length > 0 && (
+                        <MarkdownContents
+                            className="w-56 shrink-0"
+                            headings={headings}
+                            topLine={topLine}
+                            onSelect={(heading) => editor.current?.scrollToLine(heading.line)}
+                        />
+                    )}
+                    <div hidden={!editing} className="flex min-w-0 flex-1 flex-col">
+                        <MarkdownEditor
+                            ref={editor}
+                            aria-label="Instructions"
+                            value={text}
+                            maxLength={MAX_INSTRUCTIONS}
+                            placeholder={placeholder}
+                            onValueChange={onText}
+                            onTopLineChange={setTopLine}
+                            autoFocus
+                            fill
+                        />
+                    </div>
+                    {!editing && <InstructionsChanges baseline={baseline} text={text} />}
+                </div>
                 <DialogFooter className="items-center">
                     <InstructionsCount length={text.length} counted={counted} />
                     <Button type="button" onClick={() => setOpen(false)}>
@@ -351,7 +419,7 @@ function InstructionsRow({
                 <div id={INSTRUCTIONS_ANCHOR} className="flex scroll-my-24 flex-col gap-1.5">
                     <Textarea
                         id="train-instructions"
-                        className="max-h-[60vh] min-h-[calc(4lh+0.875rem)] overflow-y-auto"
+                        className="max-h-[calc(12lh+0.875rem)] min-h-[calc(4lh+0.875rem)] overflow-y-auto"
                         value={text}
                         maxLength={MAX_INSTRUCTIONS}
                         aria-invalid={error ? true : undefined}
@@ -361,6 +429,7 @@ function InstructionsRow({
                     <div className="flex items-center gap-3">
                         <InstructionsEditor
                             text={text}
+                            baseline={detail.instructions}
                             placeholder={detail.default_instructions}
                             counted={counted}
                             onText={onText}
@@ -542,7 +611,8 @@ function TrainForm({
         if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) {
             return;
         }
-        if (submitsOnEnter(event.target as HTMLElement)) {
+        const target = event.target as HTMLElement;
+        if (event.currentTarget.contains(target) && submitsOnEnter(target)) {
             event.preventDefault();
             attempt();
         }
