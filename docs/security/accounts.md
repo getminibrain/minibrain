@@ -89,12 +89,45 @@ auth:
   refuses a secret written into `minibrain.yaml`. Leave both out for a public client.
 - `label` names the button (Sign in with Keycloak). `scopes` defaults to `openid`, `email` and `profile`.
   `groups_claim` names the ID token claim that lists the person's groups. `ca_bundle` trusts an internal CA.
-- The email is taken only when the provider marks it verified (`email_verified`).
+- The email is taken only when the provider marks it verified (`email_verified`). Without that, the person signs in
+  with no email, and `auth.admins` emails do not match them.
+- `issuer` must equal the `issuer` in the provider's `/.well-known/openid-configuration`, character for character
+  apart from a trailing slash. If not, sign-in says the settings do not match and the server log shows both values.
+- A wrong client secret shows the same message, and the log says the provider refused the client. A wrong client ID
+  or an unregistered redirect URI stops at the provider's own error page.
+- Signing out ends the minibrain session only. The provider's own session stays, so the next **Sign in with** goes
+  straight through without a password; on shared computers, sign out at the provider too.
 
 minibrain uses the authorisation code flow with PKCE (S256). State, nonce and verifier sit in a signed, HttpOnly
 cookie for 10 minutes. The ID token's issuer, audience, expiry, nonce and signature are checked against the provider's
 published keys, with RSA, RSA-PSS or ECDSA signatures only, and the issuer must match the provider's discovery
 document. main calls the provider directly; the network policy does not apply to it, since an admin configured it.
+
+### Keycloak
+
+1. In the realm, create a client: OpenID Connect, client ID `minibrain`, **Client authentication** on,
+   **Standard flow** on, and the callback above as a valid redirect URI. Copy the secret from **Credentials** into
+   `MINIBRAIN_OIDC_CLIENT_SECRET`.
+2. In the client's **Client scopes** tab, open **minibrain-dedicated › Add mapper › By configuration › Group
+   Membership**: token claim name `groups`, **Add to ID token** on, and **Full group path off**. With the full path on, the claim says
+   `/minibrain-admins`, which matches no `auth.roles` entry, so people sign in with no role.
+3. Set `issuer` to `https://<keycloak>/realms/<realm>`. Run Keycloak with `KC_HOSTNAME` set to its public address,
+   so the issuer is the same whichever address minibrain uses to reach it.
+
+A group change in Keycloak takes effect the next time the person signs in to minibrain.
+
+### SAML providers
+
+minibrain speaks OpenID Connect only. To sign in people from a SAML provider, broker it through Keycloak (or another
+provider that turns SAML into OIDC); minibrain then sees an ordinary OIDC sign-in. In Keycloak:
+
+1. Add the SAML provider under **Identity providers**. Turn **Trust email** on: without it, Keycloak marks brokered
+   emails unverified and minibrain drops them. Set **Sync mode** to Force.
+2. Have the SAML provider send the person's groups as an attribute, such as `groups`, and add mappers on the identity
+   provider: **Attribute Importer** for `email`, `firstName` and `lastName`, and one **Advanced Attribute to Group**
+   per group you map (attribute `groups` equal to `minibrain-admins`, group `/minibrain-admins`).
+3. The Group Membership mapper above then puts those Keycloak groups in the token. Groups do not cross the broker
+   without step 2.
 
 ## Sign in through a reverse proxy
 
@@ -109,7 +142,15 @@ auth:
   `groups_header` and `name_header` under `auth.proxy`.
 - These headers count only from the addresses or networks in `auth.proxy.addresses`, which cannot be empty. The same
   headers from anywhere else are ignored.
+- List the address minibrain sees the proxy connect from; the server's access log shows it. Anything else that
+  connects from a listed address can set the headers too, so run minibrain where only the proxy can reach it.
 - `X-Forwarded-For` and `X-Forwarded-Proto` also count only from those addresses.
+- People sign out at the proxy, such as oauth2-proxy's `/oauth2/sign_out`; minibrain shows no Sign out for them.
+
+With oauth2-proxy, `--pass-user-headers` (on by default) sends all four headers: the user is the provider's `sub`, and
+its `keycloak-oidc` provider adds the person's Keycloak roles to the groups as `role:<name>`, which `auth.roles` can map
+too.
+oauth2-proxy itself refuses people whose email is not verified.
 
 ## Roles
 
@@ -123,7 +164,8 @@ auth:
 The server checks the role on every `/api` route, not only the UI. A person's role comes from the first of these that
 applies:
 
-1. `auth.admins`: emails or user names that are always Admin.
+1. `auth.admins`: emails or user names that are always Admin. A user name is the proxy's user header, or the
+   `sub` claim for single sign-on.
 2. `auth.roles`: identity provider groups mapped to roles. Someone in several groups gets the highest; group names
    match regardless of case.
 3. The role an admin gives in Settings › Accounts (**Edit name and role**).
