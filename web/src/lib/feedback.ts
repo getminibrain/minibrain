@@ -5,16 +5,22 @@ type Variant = "approval" | "success" | "warning";
 export const FEEDBACK_PATH = "/feedback";
 export const FEEDBACK_STATUSES: FeedbackStatus[] = ["pending", "accepted", "rejected"];
 
-export type FeedbackTab = FeedbackStatus | "all";
-export const FEEDBACK_TABS: FeedbackTab[] = [...FEEDBACK_STATUSES, "all"];
-export const DEFAULT_TAB: FeedbackTab = "pending";
+const DEFAULT_STATUSES: FeedbackStatus[] = ["pending"];
+const ANY_STATUS = "all";
 
-export function feedbackTab(value: string | undefined): FeedbackTab {
-    return FEEDBACK_TABS.find((tab) => tab === value) ?? DEFAULT_TAB;
+export function feedbackStatuses(value: string | undefined): FeedbackStatus[] {
+    if (value === ANY_STATUS) {
+        return [];
+    }
+    const picked = FEEDBACK_STATUSES.filter((status) => (value ?? "").split(",").includes(status));
+    return picked.length > 0 ? picked : DEFAULT_STATUSES;
 }
 
-export function tabLabel(tab: FeedbackTab): string {
-    return tab === "all" ? "All" : STATUS[tab].label;
+export function feedbackStatusParam(statuses: string[]): string {
+    if (statuses.length === 0 || statuses.length === FEEDBACK_STATUSES.length) {
+        return ANY_STATUS;
+    }
+    return statuses.join(",") === DEFAULT_STATUSES.join(",") ? "" : statuses.join(",");
 }
 
 const STATUS: Record<FeedbackStatus, { label: string; variant: Variant }> = {

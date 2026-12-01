@@ -44,9 +44,10 @@ Apps send the same ratings and corrections with `POST /v1/feedback`, using the `
 
 ## Review feedback
 
-**Feedback** lists what came in, with the tabs **To review**, **Accepted**, **Rejected** and **All**. Search the
-inputs, answers and comments, or filter by **Model** and **Assigned to**. Each row shows the **Input**, the
-**Model's answer** and the **Suggested answer**, with the words that differ marked.
+**Feedback** lists what came in, **To review** first. Search the inputs, answers and comments, or filter by
+**Model**, **Status** (**To review**, **Accepted**, **Rejected**, any mix of them, or **Any status**) and **Assigned
+to**. Each row shows the **Input**, the **Model's answer** and the **Suggested answer**, with the words that differ
+marked.
 
 **To review** puts first what needs a person most:
 
@@ -69,8 +70,8 @@ answered, and other feedback on the same input.
 | **Previous** | K | Goes back one |
 
 The suggested answer is the correction when there is one, or the model's own answer when it was marked right. After
-a decision the next item opens, and a counter says how many are left. Esc returns to the list. An item on the
-**Accepted** or **Rejected** tab can be opened and decided again.
+a decision the next item opens, and a counter says how many are left. Esc returns to the list. An accepted or
+rejected item can be opened and decided again.
 
 ### Share the work
 

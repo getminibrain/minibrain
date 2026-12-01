@@ -1,20 +1,10 @@
 import { IconPlayerPlay } from "@tabler/icons-react";
 import type { ColumnDef } from "@tanstack/react-table";
-import {
-    Badge,
-    Button,
-    CheckboxSelect,
-    DataGrid,
-    Link,
-    SearchInput,
-    Tabs,
-    TabsList,
-    TabsTrigger,
-    cn,
-} from "obp-ui";
+import { Badge, Button, CheckboxSelect, DataGrid, Link, SearchInput, cn } from "obp-ui";
 import { type ReactNode, useEffect, useMemo } from "react";
 import {
     type FeedbackInfo,
+    type FeedbackStatus,
     useFeedbackFacets,
     useFeedbackItem,
     useFeedbackList,
@@ -28,14 +18,12 @@ import { StatusText } from "~/components/models/StatusText";
 import {
     FEEDBACK_PATH,
     FEEDBACK_STATUSES,
-    FEEDBACK_TABS,
-    type FeedbackTab,
     feedbackStatusLabel,
+    feedbackStatusParam,
     feedbackStatusVariant,
-    feedbackTab,
+    feedbackStatuses,
     fromLabel,
     signalLabel,
-    tabLabel,
 } from "~/lib/feedback";
 import { listHref, splitList, useListSearch } from "~/lib/listSearch";
 import { DiffText, answerDiff } from "./feedback/AnswerDiff";
@@ -54,11 +42,10 @@ const STATUS_WIDTH = 264;
 const LABELLING = "labelling";
 const NEXT = "next";
 
-const EMPTY: Record<FeedbackTab, string> = {
+const EMPTY: Record<FeedbackStatus, string> = {
     pending: "Nothing to review. New feedback lands here.",
     accepted: "No accepted feedback yet.",
     rejected: "No rejected feedback.",
-    all: "",
 };
 
 function Muted({ children }: { children: string }) {
@@ -224,34 +211,6 @@ function itemId(value: string | undefined): number | null {
     return value && Number.isInteger(id) && id > 0 ? id : null;
 }
 
-function StatusTabs({
-    value,
-    counts,
-    onChange,
-}: {
-    value: FeedbackTab;
-    counts: Record<string, number> | undefined;
-    onChange: (tab: FeedbackTab) => void;
-}) {
-    const total = FEEDBACK_STATUSES.reduce((sum, status) => sum + (counts?.[status] ?? 0), 0);
-    return (
-        <Tabs value={value} onValueChange={(next) => onChange(next as FeedbackTab)}>
-            <TabsList aria-label="Feedback status">
-                {FEEDBACK_TABS.map((tab) => (
-                    <TabsTrigger key={tab} value={tab}>
-                        {tabLabel(tab)}
-                        {counts && (
-                            <span className="text-sm tabular-nums text-muted-foreground">
-                                {(tab === "all" ? total : (counts[tab] ?? 0)).toLocaleString()}
-                            </span>
-                        )}
-                    </TabsTrigger>
-                ))}
-            </TabsList>
-        </Tabs>
-    );
-}
-
 function NoFeedback() {
     return (
         <p className="text-muted-foreground">
@@ -267,19 +226,22 @@ function NoFeedback() {
 export function FeedbackPage() {
     const { search, update, open } = useListSearch(FEEDBACK_PATH, KEYS);
     const owned = useModels();
-    const tab = feedbackTab(search.status);
+    const statuses = feedbackStatuses(search.status);
+    const only = statuses.length === 1 ? statuses[0] : null;
+    const reviewing = only === "pending";
     const models = splitList(search.model);
     const assignees = splitList(search.assignee);
     const filter = {
         model: models,
-        status: tab === "all" ? [] : [tab],
+        status: statuses,
         assignee: assignees,
         q: search.q,
     };
     const list = useFeedbackList(filter);
     const facets = useFeedbackFacets(filter);
     const selected = itemId(search.item);
-    const filtering = models.length + assignees.length > 0 || Boolean(search.q);
+    const narrowed = models.length + assignees.length > 0 || Boolean(search.q);
+    const filtering = narrowed || feedbackStatusParam(statuses) !== "";
     const columns = useMemo(
         () =>
             feedbackColumns((item) =>
@@ -289,18 +251,18 @@ export function FeedbackPage() {
     );
     const ids = list.rows.map((item) => item.id);
     const pending = facets.data?.statuses.pending ?? 0;
-    const first = tab === "pending" && !list.isPlaceholder ? list.rows[0] : undefined;
-    const clear = () => update({ model: "", assignee: "", q: "" });
+    const first = reviewing && !list.isPlaceholder ? list.rows[0] : undefined;
+    const clear = () => update({ model: "", assignee: "", q: "", status: "" });
     const show = (id: number | null) =>
         id === null ? update({ item: "" }) : open({ item: String(id) });
     const reviewNext = () => open({ status: "", item: first ? String(first.id) : NEXT });
     const waiting = search.item === NEXT;
     useEffect(() => {
-        if (search.item !== NEXT || tab !== "pending" || list.isPlaceholder || list.isLoading) {
+        if (search.item !== NEXT || !reviewing || list.isPlaceholder || list.isLoading) {
             return;
         }
         update({ item: list.rows[0] ? String(list.rows[0].id) : "" });
-    }, [search.item, tab, list.isPlaceholder, list.isLoading, list.rows, update]);
+    }, [search.item, reviewing, list.isPlaceholder, list.isLoading, list.rows, update]);
     const modelOptions = (owned.data ?? []).map((item) =>
         modelOption({
             value: item.key,
@@ -308,6 +270,11 @@ export function FeedbackPage() {
             count: facets.data?.models[item.key] ?? 0,
         }),
     );
+    const statusOptions = FEEDBACK_STATUSES.map((status) => ({
+        value: status,
+        label: feedbackStatusLabel(status),
+        count: facets.data?.statuses[status] ?? 0,
+    }));
     if (waiting) {
         return (
             <Page>
@@ -351,11 +318,6 @@ export function FeedbackPage() {
             />
             <LabellingRuns />
             <TrainingNudges models={models} />
-            <StatusTabs
-                value={tab}
-                counts={facets.data?.statuses}
-                onChange={(next) => update({ status: next === "pending" ? "" : next })}
-            />
             <div className="flex flex-wrap items-center gap-2">
                 <SearchInput
                     aria-label="Search feedback"
@@ -371,6 +333,14 @@ export function FeedbackPage() {
                     options={modelOptions}
                     value={models}
                     onValueChange={(next) => update({ model: next.join(",") })}
+                />
+                <CheckboxSelect
+                    label="Status"
+                    allLabel="Any status"
+                    noun="statuses"
+                    options={statusOptions}
+                    value={statuses}
+                    onValueChange={(next) => update({ status: feedbackStatusParam(next) })}
                 />
                 <CheckboxSelect
                     label="Assigned to"
@@ -407,12 +377,12 @@ export function FeedbackPage() {
                 empty={
                     list.error ? (
                         <SectionError error={list.error} retry={list.retry} />
-                    ) : filtering ? (
-                        <p className="text-muted-foreground">No feedback matches these filters.</p>
-                    ) : tab === "all" ? (
+                    ) : !narrowed && only ? (
+                        <p className="text-muted-foreground">{EMPTY[only]}</p>
+                    ) : !narrowed && statuses.length === 0 ? (
                         <NoFeedback />
                     ) : (
-                        <p className="text-muted-foreground">{EMPTY[tab]}</p>
+                        <p className="text-muted-foreground">No feedback matches these filters.</p>
                     )
                 }
                 minWidth="min-w-[880px]"

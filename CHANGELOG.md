@@ -40,6 +40,8 @@ What changed in each minibrain release, newest first. To move to a new version, 
 - Jobs filters by kind, and Training by method, in a menu of checkboxes beside the status filter, as the other
   filters do, instead of tabs and a single-choice menu. `?kind=` and `?method=` take several values separated by
   commas, and `GET /api/jobs/facets` counts training jobs by method.
+- Feedback filters by status in the same kind of menu, beside Model and Assigned to, instead of tabs. It still opens
+  on **To review**; `?status=` takes several statuses, and `?status=all` shows every one.
 - A finished job's log opens at its last line, and two buttons above the log jump to the first and last lines.
 - The sidebar logo paints with the page's first frame: the mark is drawn inline instead of decoded from an image, and
   the sidebar shows before the session check returns.
