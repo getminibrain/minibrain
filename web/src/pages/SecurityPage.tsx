@@ -165,6 +165,7 @@ const PLACEHOLDERS: Record<string, string> = {
     otel_headers: "Authorization=Bearer <token>, X-Scope-OrgID=acme",
     otel_service_name: "minibrain",
     otel_ca_bundle: "/etc/minibrain/collector-ca.pem",
+    install_name: "Acme · production",
 };
 
 function asList(value: unknown): string[] {
@@ -235,6 +236,9 @@ function TextRow({ policy }: { policy: PolicyInfo }) {
                             aria-describedby={`${id}-description`}
                             onChange={(event) => setDraft(event.target.value)}
                             placeholder={PLACEHOLDERS[policy.name]}
+                            maxLength={
+                                policy.kind === "text" ? (policy.maximum ?? undefined) : undefined
+                            }
                         />
                         {draft !== null && draft !== current && (
                             <Button type="submit" disabled={change.isPending}>

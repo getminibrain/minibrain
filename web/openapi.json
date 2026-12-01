@@ -39394,6 +39394,18 @@
             "type": "boolean",
             "title": "Usage Statistics",
             "description": "Whether this install sends anonymous usage counts"
+          },
+          "install_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Install Name",
+            "description": "The name an admin gave this install, shown at sign-in"
           }
         },
         "type": "object",
@@ -39403,7 +39415,8 @@
           "csrf_token",
           "methods",
           "version",
-          "usage_statistics"
+          "usage_statistics",
+          "install_name"
         ],
         "title": "SessionInfo"
       },

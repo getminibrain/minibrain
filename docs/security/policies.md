@@ -47,6 +47,7 @@ In the order Settings › Security shows them:
 | Role for new people (`default_role`) | No role (default), Viewer, Builder or Admin | Single sign-on and proxy people with no mapped group ([Roles](accounts.md#roles)) |
 | Sign-in idle timeout, minutes (`session_idle_minutes`) | 480; 0 turns it off | Every session ([Sessions](accounts.md#sessions)) |
 | Session lifetime, hours (`session_hours`) | 168, from 1 to 2,160 | Every session |
+| Install name (`install_name`) | Empty (default), or up to 60 characters such as `Acme · production` | The sign-in, setup and password pages show it under the logo and in the tab title, before anyone signs in, so keep secrets out of it |
 | Request inputs and answers (`request_bodies`) | Off (default) or on | The value new models start with ([below](#request-logs)) |
 | Lock for every model (`request_bodies_locked`) | Off (default) or on | Every model's switch |
 | Log retention, days (`log_retention_days`) | 30 | Hourly purge of request logs and idle Playground chats |

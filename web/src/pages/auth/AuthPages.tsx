@@ -14,18 +14,22 @@ import {
     FieldGroup,
     InfoTip,
     Input,
+    ThemeSwitch,
 } from "obp-ui";
-import { type FormEvent, type ReactNode, useState } from "react";
+import { type CSSProperties, type FormEvent, type ReactNode, useEffect, useState } from "react";
 import {
     type SessionInfo,
+    useSession,
     useSetPassword,
     useSetup,
     useSignIn,
     useSignOut,
 } from "~/api/authQueries";
 import { signOutReason } from "~/api/client";
+import contours from "~/assets/contours.svg";
 import { ErrorLine } from "~/components/Section";
 import { BrandLockup } from "~/components/brand/BrandMark";
+import { PRODUCT_NAME } from "~/components/brand/mark";
 import { ACCOUNT_PATH, DOCS_URL } from "~/components/navigation";
 
 const MIN_PASSWORD = 12;
@@ -57,24 +61,106 @@ function DocsLink({
     );
 }
 
+const COLUMN_DROP = "11.5rem";
+const TALL_COLUMN_DROP = "17.5rem";
+
+function columnTop(tall: boolean): string {
+    return `max(2rem, calc(42dvh - ${tall ? TALL_COLUMN_DROP : COLUMN_DROP}))`;
+}
+
+function contourFade(centre: string): CSSProperties {
+    return {
+        maskImage: [
+            "linear-gradient(to bottom, transparent, black 6rem, black calc(100% - 13rem), transparent calc(100% - 5.5rem))",
+            "linear-gradient(to right, transparent, black 8rem, black calc(100% - 8rem), transparent)",
+            `radial-gradient(ellipse 30rem 27rem at 50% ${centre}, transparent 55%, black)`,
+        ].join(", "),
+        maskComposite: "intersect",
+    };
+}
+
+function contourDrawing(centre: string): CSSProperties {
+    return {
+        top: centre,
+        width: "max(112.5rem, 100vw)",
+        aspectRatio: "1800 / 1100",
+        translate: "-50% -38.18%",
+        maskImage: `url("${contours}")`,
+        maskSize: "100% 100%",
+        maskRepeat: "no-repeat",
+    };
+}
+
+function Contours({ top }: { top: string }) {
+    const centre = `calc(${top} + ${COLUMN_DROP})`;
+    return (
+        <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
+            style={contourFade(centre)}
+        >
+            <div
+                className="absolute left-1/2 bg-muted-foreground/25"
+                style={contourDrawing(centre)}
+            />
+        </div>
+    );
+}
+
+function useTabTitle(title: string, installName: string | null | undefined) {
+    useEffect(() => {
+        const before = document.title;
+        document.title = `${title} · ${installName || PRODUCT_NAME}`;
+        return () => {
+            document.title = before;
+        };
+    }, [title, installName]);
+}
+
+function UsageStatistics() {
+    return (
+        <p className="text-center text-base text-muted-foreground/70 sm:text-left">
+            minibrain sends anonymous usage counts, and you can turn them off.{" "}
+            <DocsLink href={USAGE_STATISTICS_DOCS} quiet>
+                Learn more
+            </DocsLink>
+        </p>
+    );
+}
+
 function AuthFrame({
     title,
     description,
     children,
     footer,
-    note,
+    contours: drawn = false,
+    tall = false,
 }: {
     title: string;
     description?: ReactNode;
     children: ReactNode;
     footer?: ReactNode;
-    note?: ReactNode;
+    contours?: boolean;
+    tall?: boolean;
 }) {
+    const session = useSession().data;
+    const installName = session?.install_name;
+    const top = columnTop(tall);
+    useTabTitle(title, installName);
     return (
-        <main className="flex min-h-dvh flex-col bg-background px-4">
-            <div className="flex flex-1 flex-col items-center justify-center pt-8 pb-[10vh]">
+        <main className="relative isolate flex min-h-dvh flex-col bg-background">
+            {drawn && <Contours top={top} />}
+            <div
+                className="flex flex-1 flex-col items-center px-4 pb-panel"
+                style={{ paddingTop: top }}
+            >
                 <div className="flex w-full max-w-sm flex-col gap-panel">
-                    <BrandLockup large className="self-center" />
+                    <div className="flex flex-col items-center gap-2">
+                        <BrandLockup large />
+                        {installName && (
+                            <p className="text-base text-muted-foreground">{installName}</p>
+                        )}
+                    </div>
                     <Card>
                         <CardHeader>
                             <CardTitle>
@@ -91,11 +177,10 @@ function AuthFrame({
                     </Card>
                 </div>
             </div>
-            {note && (
-                <footer className="py-4 text-center text-base text-muted-foreground/70">
-                    {note}
-                </footer>
-            )}
+            <footer className="flex flex-col items-center gap-3 p-panel sm:flex-row">
+                {session?.usage_statistics && <UsageStatistics />}
+                <ThemeSwitch className="sm:ml-auto" />
+            </footer>
         </main>
     );
 }
@@ -209,31 +294,35 @@ function SingleSignOn({ label, divider }: { label: string; divider: string }) {
     );
 }
 
+const PASSWORD_HINT = "password-hint";
+
+function ForgotPassword({ open, onToggle }: { open: boolean; onToggle: () => void }) {
+    return (
+        <button
+            type="button"
+            aria-expanded={open}
+            aria-controls={open ? PASSWORD_HINT : undefined}
+            onClick={onToggle}
+            className="rounded-sm text-base text-muted-foreground underline-offset-2 outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background"
+        >
+            Forgot password?
+        </button>
+    );
+}
+
 export function SignInPage({ session }: { session?: SessionInfo }) {
     const signIn = useSignIn();
     const [reason] = useState(signOutReason);
     const sso = session?.methods.oidc;
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
+    const [forgot, setForgot] = useState(false);
     const submit = (event: FormEvent) => {
         event.preventDefault();
         signIn.mutate({ email, password });
     };
     return (
-        <AuthFrame
-            title="Sign in"
-            footer="Forgot your password? An admin can reset it."
-            note={
-                session?.usage_statistics && (
-                    <>
-                        minibrain sends anonymous usage counts, and you can turn them off.{" "}
-                        <DocsLink href={USAGE_STATISTICS_DOCS} quiet>
-                            Learn more
-                        </DocsLink>
-                    </>
-                )
-            }
-        >
+        <AuthFrame title="Sign in" contours>
             <form onSubmit={submit}>
                 <FieldGroup>
                     <InsecureNotice />
@@ -254,13 +343,21 @@ export function SignInPage({ session }: { session?: SessionInfo }) {
                             autoFocus={!sso}
                         />
                     </Field>
-                    <Field id="password" label="Password">
+                    <Field
+                        id="password"
+                        label="Password"
+                        action={
+                            <ForgotPassword open={forgot} onToggle={() => setForgot(!forgot)} />
+                        }
+                        hint={forgot && <output id={PASSWORD_HINT}>An admin can reset it.</output>}
+                    >
                         <Input
                             id="password"
                             type="password"
                             autoComplete="current-password"
                             value={password}
                             onChange={(event) => setPassword(event.target.value)}
+                            aria-describedby={forgot ? PASSWORD_HINT : undefined}
                             required
                         />
                     </Field>
@@ -389,6 +486,8 @@ export function SetupPage() {
                     : "Create the admin account to get started, with the setup token minibrain printed in its log when it started."
             }
             footer={<LostLink />}
+            contours
+            tall
         >
             <div className="flex flex-col gap-5">
                 <InsecureNotice />

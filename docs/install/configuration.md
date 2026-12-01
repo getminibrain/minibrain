@@ -45,6 +45,7 @@ policy:                               # Settings > Security
   model_sources: approved             # approved, any or imports
   log_retention_days: 30
   session_idle_minutes: 480
+  install_name: Acme · production     # shown at sign-in; empty for none
   encryption: vault                   # local, vault, hsm, kms or off
   vault_address: https://vault.internal:8200
 

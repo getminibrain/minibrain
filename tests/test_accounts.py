@@ -181,6 +181,23 @@ def test_the_sign_in_page_says_whether_usage_counts_are_sent(
     assert install.client.get("/api/auth/session").json()["usage_statistics"] is shown
 
 
+def test_the_sign_in_page_carries_the_install_name(install: Install, monkeypatch: pytest.MonkeyPatch) -> None:
+    assert install.client.get("/api/auth/session").json()["install_name"] is None
+    admin = set_up(install)
+    change = admin.put("/api/policies/install_name", json={"value": "  Acme · production  "}, headers=csrf(admin))
+    assert change.status_code == 200
+    assert install.browser().get("/api/auth/session").json()["install_name"] == "Acme · production"
+    [event] = install.events("policy.update")
+    assert (event.target, event.detail["from"], event.detail["to"]) == ("install_name", "", "Acme · production")
+    too_long = admin.put("/api/policies/install_name", json={"value": "x" * 61}, headers=csrf(admin))
+    assert too_long.status_code == 403 and "at most 60 characters" in too_long.json()["detail"]
+    assert admin.put("/api/policies/install_name", json={"value": "   "}, headers=csrf(admin)).status_code == 200
+    assert install.browser().get("/api/auth/session").json()["install_name"] is None
+    monkeypatch.setenv("MINIBRAIN_POLICY_INSTALL_NAME", "Staging")
+    assert install.browser().get("/api/auth/session").json()["install_name"] == "Staging"
+    assert admin.put("/api/policies/install_name", json={"value": "Other"}, headers=csrf(admin)).status_code == 409
+
+
 def test_first_run_creates_the_admin_and_signs_them_in(install: Install) -> None:
     admin = set_up(install)
     cookie = admin.cookies.get(SESSION_COOKIE)

@@ -26,6 +26,11 @@ The first account is the admin made at install: see [First admin](../install/fir
 Several can be on at once. **Settings › Accounts › Sign-in and roles** shows what is configured; it is set on the
 server, so it cannot be changed there. Single sign-on and proxy accounts have no password in minibrain.
 
+The sign-in page shows the install's name under the logo and in the browser tab when an admin sets one: **Install
+name** under **Settings › Security › Sign-in** (policy `install_name`, at most 60 characters), so people can tell
+production from staging before they sign in. Anyone who can reach the page sees it. **Forgot password?** beside the
+Password label says an admin can reset it ([below](#invite-people)).
+
 ## Invite people
 
 1. Open **Settings › Accounts** and choose **Invite person**.

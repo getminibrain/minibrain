@@ -12886,6 +12886,11 @@ export interface components {
              * @description Whether this install sends anonymous usage counts
              */
             usage_statistics: boolean;
+            /**
+             * Install Name
+             * @description The name an admin gave this install, shown at sign-in
+             */
+            install_name: string | null;
         };
         /** SessionsEnded */
         SessionsEnded: {

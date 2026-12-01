@@ -197,6 +197,15 @@ FIELDS: tuple[Field, ...] = (
         minimum=1,
     ),
     Field(
+        "install_name",
+        "Install name",
+        "Shown under the logo on the sign-in page and in its tab.",
+        "text",
+        "",
+        maximum=60,
+        detail="Such as Acme · production, so people can tell installs apart before they sign in. Empty shows none.",
+    ),
+    Field(
         "default_role",
         "Role for new people",
         "For single sign-on or proxy sign-ins with no mapped group.",
@@ -562,7 +571,10 @@ def coerce(field: Field, value: Any) -> Any:
             raise PolicyError(f"{field.label} takes the host alone; the port has its own setting")
         return host
     if field.kind == "text":
-        return str(value).strip()
+        text = str(value).strip()
+        if field.maximum is not None and len(text) > field.maximum:
+            raise PolicyError(f"{field.label} is at most {field.maximum} characters")
+        return text
     if field.kind == "list":
         items = list_items(field, value)
         cleaned = [str(item).strip() for item in items if str(item).strip()]

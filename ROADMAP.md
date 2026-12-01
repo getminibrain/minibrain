@@ -1351,9 +1351,9 @@ keys, and `/v1` stays key-only.
   opens in the browser on a desktop; token from `secrets`, stored as its SHA-256 so it survives restarts until used;
   `minibrain admin setup-link` prints a new one); `MINIBRAIN_ADMIN_EMAIL` plus `MINIBRAIN_ADMIN_PASSWORD_FILE` for
   automated deploys, read on the first start only; or single sign-on with a group mapped to admin, which issues no
-  link. Recovery: `minibrain admin create` and `minibrain admin reset-password`, in the docs only; the sign-in page
-  says "Forgot your password? An admin can reset it." (2026-12-01). Air-gapped installs need no identity
-  provider.
+  link. Recovery: `minibrain admin create` and `minibrain admin reset-password`, in the docs only; Forgot password?
+  on the sign-in page's Password label row shows "An admin can reset it." under the field (2026-12-01). Air-gapped
+  installs need no identity provider.
 - Passwords: PBKDF2-HMAC-SHA256 through `cryptography` (FIPS-approved; not argon2 or scrypt). OIDC through Authlib,
   which uses `cryptography` for its tokens.
 - Sessions: a server-side row per session holding the SHA-256 of its token; an HttpOnly, SameSite=Lax cookie,
@@ -1382,7 +1382,7 @@ keys, and `/v1` stays key-only.
 - Audit events record the person and how they signed in (local, OIDC, proxy). API keys record who created them. Events
   already record the client address of the connection; a forwarded address will count only from configured proxy
   addresses.
-- UI: a sign-in page; Settings → Accounts for admins (people, role, sign-in source, last sign-in, disable, reset a
+- UI: a sign-in page (see UI › Sign-in); Settings → Accounts for admins (people, role, sign-in source, last sign-in, disable, reset a
   local password with a one-time link shown once); the user menu shows the person and Sign out.
 - Tables: `users` (email, name, source, subject, role, disabled, password hash for local accounts, last sign-in) and
   `sessions` (user, token hash, created, last seen, expiry, address, user agent).
@@ -1643,6 +1643,17 @@ keys, and `/v1` stays key-only.
   machines, workers and engines online; outbound access and which endpoints the network policy allows. "Download
   diagnostics" is a plain link to `/api/system/diagnostics`: a zip of versions, settings, policies, job counts and
   recent server warnings, with every known secret value scrubbed and secret-named fields redacted.
+- Sign-in (2026-12-01): the logo, then the install name when an admin set one (the `install_name` policy, at most 60
+  characters, under Settings → Security → Sign-in; also in the tab title, "Sign in · Acme · production"), then a card
+  holding only the task: single sign-on and its divider when configured, Email, Password with Forgot password? on its
+  label row (it shows "An admin can reset it." under the field), Sign in. Every sign-in, setup and password page
+  ends in a foot row pinned to the bottom: the usage-counts line on the left while counts are on, the kit's
+  `ThemeSwitch` (System, Light, Dark; the account menu's Theme setting) on the right. The column's top is fixed, so a
+  hint or error that opens grows the page downwards and nothing moves under the pointer.
+- Sign-in and setup only, never inside the platform, draw a faint, static copy of the getminibrain.com hero's contour
+  lines behind the card: one SVG (`web/src/assets/contours.svg`) used as a mask over a muted token, so it follows
+  light and dark, faded clear around the logo, the card and the foot row. An owner-approved exception to the
+  no-decoration rule (2026-12-01).
 - Panels are the kit's `Card`; a table sits edge to edge in its panel.
 - Data is an explorer: a resizable, searchable tree (the kit's `Tree`) on the left with two sections, Datasets and
   Sources; the selected item's detail on the right. Sources holds one group per kind (Uploads, Folders, S3, Databases,
@@ -1774,9 +1785,10 @@ thing minibrain sends to us.
 - Never sent: prompts, answers, data, the names of models, datasets, machines or people, addresses, keys.
 - Said out loud: `minibrain serve` prints one line at every start while they are on, with how to turn them off.
   Settings › This install shows the same line and the last payload sent, in full.
-- Shown at sign-in (added 2026-12-01): while they are on, the foot of the sign-in page carries one quiet line,
-  "minibrain sends anonymous usage counts, and you can turn them off. Learn more", the link in muted text to
-  `docs/observability/usage-statistics.md`. No first-run prompt and no banner.
+- Shown at sign-in (added 2026-12-01): while they are on, the foot row of the sign-in, setup and password pages
+  carries one quiet line on the left, "minibrain sends anonymous usage counts, and you can turn them off. Learn
+  more", the link in muted text to `docs/observability/usage-statistics.md`; the theme switch sits on the right of
+  the same row. No first-run prompt and no banner.
 - Off with `MINIBRAIN_TELEMETRY=0`, `telemetry: false` in `minibrain.yaml`, or the switch in Settings (a policy, so
   config locks it). `MINIBRAIN_OFFLINE=1` and the Offline network policy turn them off; under Allowlist they are sent
   only when our host is on the list.

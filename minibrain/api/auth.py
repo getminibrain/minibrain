@@ -4,7 +4,9 @@ from urllib.parse import urlparse
 from fastapi import APIRouter, Depends, Request, Response
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, Field
+from sqlalchemy.orm import Session
 
+from minibrain import policy
 from minibrain.api.access import IdentityDep, public, signed_in
 from minibrain.api.deps import SessionDep
 from minibrain.auth.accounts import (
@@ -73,6 +75,7 @@ class SessionInfo(BaseModel):
     methods: SignInMethods
     version: str | None = Field(description="The installed minibrain version, for signed-in people only")
     usage_statistics: bool = Field(description="Whether this install sends anonymous usage counts")
+    install_name: str | None = Field(description="The name an admin gave this install, shown at sign-in")
 
 
 class SignInBody(BaseModel):
@@ -110,7 +113,9 @@ def methods_of(request: Request) -> SignInMethods:
     return SignInMethods(proxy=config.proxy is not None, oidc=config.oidc.label if config.oidc else None)
 
 
-def session_info(request: Request, setup: bool, person: Person | None, csrf_subject: str | None) -> SessionInfo:
+def session_info(
+    request: Request, session: Session, setup: bool, person: Person | None, csrf_subject: str | None
+) -> SessionInfo:
     key: bytes = request.app.state.csrf_key
     return SessionInfo(
         setup=setup,
@@ -119,6 +124,7 @@ def session_info(request: Request, setup: bool, person: Person | None, csrf_subj
         methods=methods_of(request),
         version=library_version("minibrain") if person is not None else None,
         usage_statistics=usage_statistics_on(),
+        install_name=str(policy.value(session, "install_name")) or None,
     )
 
 
@@ -150,7 +156,7 @@ def signed_in_info(request: Request, response: Response, session: SessionDep, us
     session.commit()
     set_session_cookie(request, response, token, int(lifetimes(session).absolute.total_seconds()))
     person = person_for(session, user, request.app.state.auth)
-    return session_info(request, False, person, f"session:{row.token_hash}")
+    return session_info(request, session, False, person, f"session:{row.token_hash}")
 
 
 def audit_sign_in(session: SessionDep, user: User, row: LoginSession) -> None:
@@ -164,7 +170,7 @@ def audit_sign_in(session: SessionDep, user: User, row: LoginSession) -> None:
 @router.get("/session", dependencies=[Depends(public)], summary="Read the current session")
 def current_session(request: Request, session: SessionDep, found: IdentityDep) -> SessionInfo:
     setup = found.person is None and setup_open(session, request.app.state.auth)
-    return session_info(request, setup, found.person, found.csrf_subject)
+    return session_info(request, session, setup, found.person, found.csrf_subject)
 
 
 @router.post("/login", dependencies=[Depends(public)], summary="Sign in with a password")

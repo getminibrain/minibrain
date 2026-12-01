@@ -730,7 +730,7 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 ## Security
 - **Sign-in** · partial · admin
   Local accounts, OIDC or proxy headers; password guesses throttled per address.
-  UI: Sign-in page · API: GET /api/auth/session, POST /api/auth/login, POST /api/auth/logout, GET /api/auth/oidc/start, GET /api/auth/oidc/callback · Config: auth.oidc, auth.proxy, MINIBRAIN_OIDC_CLIENT_SECRET · Roadmap: Accounts and roles
+  UI: Sign-in page, Sign-in page › Forgot password? · API: GET /api/auth/session, POST /api/auth/login, POST /api/auth/logout, GET /api/auth/oidc/start, GET /api/auth/oidc/callback · Config: auth.oidc, auth.proxy, MINIBRAIN_OIDC_CLIENT_SECRET · Roadmap: Accounts and roles
 - **First admin** · shipped · admin
   Create the first admin by one-time link, environment or SSO.
   API: POST /api/auth/setup · CLI: minibrain admin setup-link, minibrain admin create · Config: auth.admins, MINIBRAIN_ADMIN_EMAIL, MINIBRAIN_ADMIN_PASSWORD_FILE
@@ -909,7 +909,10 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   UI: Settings › Your account · API: GET /api/me, PATCH /api/me, POST /api/me/password, GET /api/me/sessions, DELETE /api/me/sessions, DELETE /api/me/sessions/{session_id}
 - **Appearance** · shipped · product
   Choose a light, dark or device theme.
-  UI: Settings › Your account › Appearance
+  UI: Settings › Your account › Appearance, Sign-in page › Theme switch
+- **Install name** · shipped · admin
+  Name an install so people can tell it apart at sign-in.
+  UI: Settings › Security › Sign-in, Sign-in page · API: GET /api/auth/session · Policy: install_name · Config: policy.install_name, MINIBRAIN_POLICY_INSTALL_NAME
 - **Settings search** · shipped · product, admin
   Find any setting by name or keyword.
   UI: Settings › Search

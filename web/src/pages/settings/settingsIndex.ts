@@ -430,6 +430,18 @@ export const SECURITY = {
             "sign in again",
             "logout",
         ]),
+        installName: policy("install_name", [
+            "name",
+            "label",
+            "environment",
+            "production",
+            "staging",
+            "tenant",
+            "sign-in page",
+            "login page",
+            "tab title",
+            "branding",
+        ]),
     }),
     requestLogs: section("Request logs and API keys", {
         requestBodies: policy("request_bodies", [
