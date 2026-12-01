@@ -42,6 +42,7 @@ What changed in each minibrain release, newest first. To move to a new version, 
   commas, and `GET /api/jobs/facets` counts training jobs by method.
 - The sidebar logo paints with the page's first frame: the mark is drawn inline instead of decoded from an image, and
   the sidebar shows before the session check returns.
+- Adding a model no longer flashes "A model called … already exists" under the name just before the model opens.
 - Settings › Security disables **Allowed hosts** unless Network is Allowlist, says why, and keeps the list.
 - The dataset editor builds in three tabs beside the preview, in order: Query (Pick columns or Write SQL, the source,
   the columns, the rows to keep), Steps and Details. The title bar keeps only Run, Cancel and Save, and Steps no longer

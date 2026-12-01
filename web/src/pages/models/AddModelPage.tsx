@@ -316,7 +316,8 @@ export function AddModelPage() {
         }
         choose({ kind: "import", text: found.text, connection: found.connection });
     };
-    const taken = takenNames(rows);
+    const [created, setCreated] = useState<string | null>(null);
+    const taken = takenNames(rows.filter((row) => row.key !== created));
     const nameTaken = (candidate: string) => isTaken(candidate, taken);
     const [identity, setIdentity] = useState<Identity>(() => newIdentity(nameTaken));
     const firstName = useRef(identity.name);
@@ -370,20 +371,21 @@ export function AddModelPage() {
                 tone: "destructive",
             });
         },
-        onSuccess: async (created) => {
+        onSuccess: async (model) => {
+            setCreated(model.slug);
             await refresh();
             toast({
                 title: "Model created",
                 description: need
-                    ? `${created.name}. ${need.verb === "import" ? "Importing" : "Downloading"} ${option?.name ?? "the base model"} (${bytes(need.size)}) first.`
+                    ? `${model.name}. ${need.verb === "import" ? "Importing" : "Downloading"} ${option?.name ?? "the base model"} (${bytes(need.size)}) first.`
                     : servesOnly(option)
-                      ? `${created.name}. Its base serves but can't be fine-tuned.`
-                      : `${created.name}: v0 is being scored.`,
+                      ? `${model.name}. Its base serves but can't be fine-tuned.`
+                      : `${model.name}: v0 is being scored.`,
                 tone: "success",
             });
-            const data = trainsOn(params, created.dataset ?? null);
+            const data = trainsOn(params, model.dataset ?? null);
             router.history.push(
-                data === null ? modelPageHref(created.slug) : trainHref(created.slug, { data }),
+                data === null ? modelPageHref(model.slug) : trainHref(model.slug, { data }),
             );
         },
     });
@@ -428,8 +430,9 @@ export function AddModelPage() {
         Boolean(text),
     );
     const ready = baseReady && blocked.length === 0 && Boolean(chosenDataset);
-    const shown = attempted ? blocked : [];
-    const shownFor = (field: keyof Problems) => (attempted ? problems[field] : undefined);
+    const checking = attempted && created === null;
+    const shown = checking ? blocked : [];
+    const shownFor = (field: keyof Problems) => (checking ? problems[field] : undefined);
     const submit = () => {
         if (add.isPending || outputPending) {
             return;
@@ -563,7 +566,9 @@ export function AddModelPage() {
                     value={identity}
                     onChange={setIdentity}
                     taken={nameTaken}
-                    error={nameTouched || attempted ? problems.name : undefined}
+                    error={
+                        (nameTouched || attempted) && created === null ? problems.name : undefined
+                    }
                     rows={{
                         name: (node) => (
                             <>
