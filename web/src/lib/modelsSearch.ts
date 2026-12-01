@@ -95,6 +95,10 @@ export function discoverListHref(patch: ModelsSearch = {}): string {
     return `/discover${searchString(readModelsSearch({ ...saved, ...patch }, "/discover"))}`;
 }
 
+export function discoverModelHref(id: string, search: ModelsSearch = {}): string {
+    return `/discover/${encodeURIComponent(id)}${searchString(readModelsSearch(search, "/discover"))}`;
+}
+
 function remembered(path: ModelsPath): string {
     try {
         const stored = window.sessionStorage.getItem(storageKey(path)) ?? "";

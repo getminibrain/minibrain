@@ -1514,6 +1514,15 @@ keys, and `/v1` stays key-only.
   needs in a fixed number of queries: versions loaded in one batch, requests, p50, p95, 4xx/5xx and device time from the
   model page's traffic statistics in one ranked query (so the 7-day numbers match its Monitoring), live replicas per
   base, and each base's catalogue model, format and trainability. Viewers see no builder actions.
+- Discover (`/discover`; model panel built 2026-12-01) lists the catalogue with filters, sort and the Compare selection
+  kept in the URL. A row opens the model in a `Sheet` on the right, not a page of its own: name, publisher, licence,
+  Recommended and why, the access steps for a gated model, parameters, size tier, context, release, architecture,
+  tasks, engines, memory to run and to train, downloads, repository, the newer version or the models it replaces,
+  each format with its download size, memory and fit on the selected pool (and its own Add model when there are
+  several), and the licence summary. Add model (Get access for a gated model without a token) heads it, plus Open
+  model page once a format is downloaded: a downloaded base keeps its full page under Models. `/discover/<id>` carries the list's filters and opens Discover
+  with the panel, so a link to it can be shared; closing returns to `/discover` with the same filters, Back and
+  Forward move between the list and panels, and a link inside the panel (newer version, replaces) opens that model.
 - A model's page (built 2026-11-06, rebuilt 2026-11-11 from the approved prototype) is one route for both kinds,
   `/models/<name>`: base keys and custom slugs share one namespace with `/v1`, so create and rename refuse a name
   another model holds (409), and create, import and download give the next free API name when the address is held,

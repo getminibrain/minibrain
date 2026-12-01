@@ -1,11 +1,12 @@
 import { IconCubePlus } from "@tabler/icons-react";
-import { useRouter } from "@tanstack/react-router";
+import { useParams, useRouter } from "@tanstack/react-router";
 import { Button, Link } from "obp-ui";
 import { PageHeader } from "~/components/PageHeader";
 import { Page } from "~/components/Section";
 import { useCan } from "~/lib/access";
-import { useModelsSearch } from "~/lib/modelsSearch";
+import { discoverModelHref, useModelsSearch } from "~/lib/modelsSearch";
 import { Discover } from "./models/Discover";
+import { DiscoverSheet, useDiscoverPanel } from "./models/DiscoverSheet";
 import { ModelsList, ModelsSearchBox } from "./models/list/ModelsList";
 import { RebaseModelsButton } from "./rebases/RebaseButton";
 
@@ -39,6 +40,8 @@ export function ModelsPage() {
 export function DiscoverPage() {
     const router = useRouter();
     const { search, update } = useModelsSearch("/discover");
+    const { id } = useParams({ strict: false }) as { id?: string };
+    const panel = useDiscoverPanel(search, id);
     return (
         <Page wide>
             <PageHeader
@@ -48,7 +51,15 @@ export function DiscoverPage() {
             <Discover
                 search={search}
                 update={update}
+                onOpen={panel.open}
                 onImport={() => router.history.push("/models/new?source=import")}
+            />
+            <DiscoverSheet
+                id={id}
+                pool={search.pool}
+                hrefOf={(target) => discoverModelHref(target, search)}
+                onOpen={panel.open}
+                onClose={panel.close}
             />
         </Page>
     );

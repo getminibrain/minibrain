@@ -17,6 +17,7 @@ import { useCatalog } from "~/api/queries";
 import { ErrorLine } from "~/components/Section";
 import type { HealthAction } from "~/components/models/HealthStatus";
 import { modelPageHref, trainHref } from "~/lib/modelLinks";
+import { discoverModelHref } from "~/lib/modelsSearch";
 import { bytes } from "~/lib/time";
 import { AccessSteps } from "./Discover";
 import type { Confirmation } from "./dialogs";
@@ -96,7 +97,7 @@ function link(row: ModelRow, action: HealthAction): string | null {
         return "/infrastructure/storage";
     }
     if (action.kind === "pick_variant") {
-        return row.catalog_id ? `/discover/${encodeURIComponent(row.catalog_id)}` : "/discover";
+        return row.catalog_id ? discoverModelHref(row.catalog_id) : "/discover";
     }
     if (action.kind === "find_smaller") {
         return "/discover";

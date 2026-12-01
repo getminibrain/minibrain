@@ -35,7 +35,6 @@ import { JobPage } from "./pages/jobs/JobPage";
 import { JobsPage } from "./pages/jobs/JobsPage";
 import { AddModelPage } from "./pages/models/AddModelPage";
 import { DiscoverComparePage } from "./pages/models/DiscoverCompare";
-import { DiscoverModelPage } from "./pages/models/DiscoverModelPage";
 import { ModelCardPage } from "./pages/models/ModelCardPage";
 import {
     ModelComparePage,
@@ -82,7 +81,7 @@ const routeTree = rootRoute.addChildren([
     globalPage("/models", ModelsPage),
     globalPage("/discover", DiscoverPage),
     globalPage("/discover/compare", DiscoverComparePage),
-    globalPage("/discover/$id", DiscoverModelPage),
+    globalPage("/discover/$id", DiscoverPage),
     globalPage("/models/new", guarded("builder", AddModelPage)),
     globalPage("/models/base/$key", OldModelLink),
     globalPage("/models/custom/$slug", OldModelLink),

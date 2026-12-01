@@ -150,6 +150,9 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 - **Model catalogue** · shipped · product, ml
   Browse approved open models with size, fit and licence filters.
   UI: Discover · API: GET /api/catalog
+- **Catalogue model panel** · shipped · product, ml
+  A model's facts, formats, licence and access in a shareable side panel.
+  UI: Discover › model panel · API: GET /api/catalog
 - **Model comparison** · shipped · product, ml
   Compare candidate base models side by side, by link.
   UI: Discover › Compare
@@ -158,7 +161,7 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   UI: Discover, Models › Add model
 - **Memory to train** · shipped · ml, admin
   See the QLoRA training memory and whether a pool's workers train it.
-  UI: Discover, Discover › model, Discover › Compare, Models › Add model · API: GET /api/catalog
+  UI: Discover, Discover › model panel, Discover › Compare, Models › Add model · API: GET /api/catalog
 - **Catalogue updates** · shipped · admin
   Refresh the catalogue from a configured URL, on demand or daily.
   UI: Settings › General › Model catalogue · API: POST /api/catalog/sync, GET /api/catalog/settings, PUT /api/catalog/settings · Config: catalogue, MINIBRAIN_CATALOG_URL
@@ -167,7 +170,7 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   UI: Discover › Add from Hugging Face · API: POST /api/catalog/hub, DELETE /api/catalog/{catalog_id} · Config: MINIBRAIN_HF_ENDPOINT
 - **Download base models** · shipped · admin
   Download weights pinned to a revision, hash-checked and resumable.
-  UI: Discover › model › Download · API: POST /api/catalog/{catalog_id}/download
+  UI: Discover › model panel › Add model · API: POST /api/catalog/{catalog_id}/download
 - **Import base models** · shipped · admin
   Import from Hugging Face, S3 or a server folder, previewed first.
   UI: Models › Add model › Your imports · API: POST /api/models/inspect, POST /api/models/import · Config: MINIBRAIN_MODELS_S3_URL

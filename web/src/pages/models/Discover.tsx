@@ -42,7 +42,7 @@ import { PublisherLogo } from "~/components/PublisherLogo";
 import { StatusText, percentOf } from "~/components/models/StatusText";
 import { useCan } from "~/lib/access";
 import { modelPageHref } from "~/lib/modelLinks";
-import type { ModelsSearch } from "~/lib/modelsSearch";
+import { type ModelsSearch, discoverModelHref } from "~/lib/modelsSearch";
 import { bytes, timeValue } from "~/lib/time";
 import {
     CLEARED,
@@ -253,8 +253,8 @@ export function EntryAction({
     );
 }
 
-function AddedStatus({ entry }: { entry: CatalogEntry }) {
-    const states = entry.added.map((added) => added.availability);
+export function AddedStatus({ added }: { added: CatalogEntry["added"] }) {
+    const states = added.map((item) => item.availability);
     const moving = states.find((state) => ["downloading", "importing"].includes(state.state));
     if (moving) {
         const progress = moving.progress;
@@ -272,7 +272,7 @@ function AddedStatus({ entry }: { entry: CatalogEntry }) {
             </StatusText>
         );
     }
-    const available = entry.added.find((added) => added.availability.state === "available");
+    const available = added.find((item) => item.availability.state === "available");
     if (available) {
         return (
             <Link href={modelPageHref(available.key)} className="w-fit hover:underline">
@@ -379,8 +379,7 @@ export function addModelHref(entry: CatalogEntry, variant?: string): string {
 }
 
 export function discoverHref(entry: CatalogEntry, pool?: string): string {
-    const query = pool ? `?pool=${encodeURIComponent(pool)}` : "";
-    return `/discover/${encodeURIComponent(entry.id)}${query}`;
+    return discoverModelHref(entry.id, { pool });
 }
 
 export const COMPARE_MAX = 6;
@@ -477,7 +476,7 @@ function columns(names: Map<string, string>, pool: string): ColumnDef<CatalogEnt
                         <span className="truncate text-sm text-muted-foreground">
                             {schemes(row.original).join(" · ")}
                         </span>
-                        <AddedStatus entry={row.original} />
+                        <AddedStatus added={row.original.added} />
                         <DataGridDetail
                             className="line-clamp-2 whitespace-normal text-sm text-muted-foreground"
                             title={row.original.description}
@@ -743,10 +742,12 @@ function idList(value: string | undefined): string[] {
 export function Discover({
     search,
     update,
+    onOpen,
     onImport,
 }: {
     search: ModelsSearch;
     update: (patch: ModelsSearch) => void;
+    onOpen: (id: string) => void;
     onImport: () => void;
 }) {
     const router = useRouter();
@@ -758,14 +759,14 @@ export function Discover({
     const on: Actions = useMemo(
         () => ({
             download: (entry) => router.history.push(addModelHref(entry)),
-            requirements: (entry) => router.history.push(discoverHref(entry, search.pool)),
+            requirements: (entry) => onOpen(entry.id),
             open: (path) => router.history.push(path),
             refresh,
             online: data?.online !== false,
             offline: offlineReason(data),
             tokenConfigured: Boolean(data?.token_configured),
         }),
-        [router, refresh, data, search.pool],
+        [router, refresh, data, onOpen],
     );
     const names = useMemo(
         () => new Map((data?.entries ?? []).map((entry) => [entry.id, entry.name])),
@@ -896,7 +897,7 @@ export function Discover({
                         rows={visible}
                         getRowId={(entry) => entry.id}
                         storageKey={COLUMNS_KEY}
-                        onOpen={(entry) => router.history.push(discoverHref(entry, search.pool))}
+                        onOpen={(entry) => onOpen(entry.id)}
                         columnPicker
                         hiddenColumns={HIDDEN_COLUMNS}
                         rowLabel={(entry) => `${entry.name} by ${entry.provider}`}

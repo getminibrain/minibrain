@@ -19,7 +19,7 @@ From `docs/models.md` › Catalogue:
   XL (mixture of experts, 106B and 355B).
 - Default order: recommended for the selected pool. Filters include hardware fit levels on the selected pool and
   download access; long filter groups show five options and "Show more", with removable chips. A row opens
-  `/discover/<id>`. Discover judges hardware fit against the selected pool: the best machine in the pool decides.
+  the model's side panel at `/discover/<id>`. Discover judges hardware fit against the selected pool: the best machine in the pool decides.
 - The bundled snapshot (Nov 2026) has 65 entries: 66 safetensors formats and 4 GGUF formats.
 
 ## Base model sources
