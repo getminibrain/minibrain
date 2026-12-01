@@ -8559,6 +8559,7 @@
           "Versions"
         ],
         "summary": "Delete a version",
+        "description": "With undeploy, a live version's model is undeployed first and the version goes once its engines have stopped serving it; with cancel_jobs, its running jobs are cancelled.",
         "operationId": "delete_version_api_models__name__versions__number__delete",
         "parameters": [
           {
@@ -8588,6 +8589,16 @@
               "default": false,
               "title": "Cancel Jobs"
             }
+          },
+          {
+            "name": "undeploy",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Undeploy"
+            }
           }
         ],
         "responses": {
@@ -8595,7 +8606,7 @@
             "description": "Successful Response"
           },
           "202": {
-            "description": "Its cancelled jobs are stopping; it goes once they end",
+            "description": "Its cancelled jobs or its model's undeploy are stopping; it goes once they end",
             "content": {
               "application/json": {
                 "schema": {

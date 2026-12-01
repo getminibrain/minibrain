@@ -209,6 +209,56 @@ def test_a_live_model_is_deleted_only_with_undeploy_and_stops_first(harness: Har
     assert events(harness, "model.delete")[0].detail["undeploy"] is True
 
 
+def versions_of(harness: Harness) -> list[int]:
+    return [item["number"] for item in harness.client.get(f"/api/models/{SLUG}/versions").json()]
+
+
+def test_a_live_version_is_deleted_with_undeploy_once_its_engines_stop_serving_it(harness: Harness) -> None:
+    trained_and_live(harness)
+    register_engine(harness, "qwen3-0.6b")
+    report_gateway(harness, [SLUG, f"{SLUG}@1"])
+    harness.app.state.teardowns.http = FakeEngines(drained(loaded=[f"{SLUG}-v1"]), drained())
+    refused = harness.client.delete(f"/api/models/{SLUG}/versions/1")
+    assert refused.status_code == 409
+    assert refused.json()["detail"] == f"{SLUG}@1 is live; pass undeploy=true to undeploy Support Triage and delete it"
+    assert shown(harness, SLUG)["deployment"]["state"] != "not_deployed" and events(harness, "model.undeploy") == []
+    started = harness.client.delete(f"/api/models/{SLUG}/versions/1", params={"undeploy": True})
+    assert started.status_code == 202 and started.json()["status"] == "deleting"
+    found = shown(harness, SLUG)
+    assert found["deployment"]["state"] == "stopping" and found["current_version"] is None
+    report_gateway(harness, [])
+    harness.app.state.teardowns.run_once()
+    assert shown(harness, SLUG)["teardown"]["waiting"] == [f"the engine in pool local (gpu-1) to unload {SLUG}-v1"]
+    assert versions_of(harness) == [1, 0]
+    harness.settle()
+    assert versions_of(harness) == [0]
+    assert shown(harness, SLUG)["deployment"]["state"] == "not_deployed"
+    [undeployed] = events(harness, "model.undeploy")
+    [begun] = events(harness, "version.delete")
+    [done] = events(harness, "version.delete_finished")
+    assert (undeployed.target, undeployed.detail["version"], undeployed.actor) == (SLUG, 1, ADMIN_EMAIL)
+    assert (begun.target, begun.detail["undeploy"], done.detail["outcome"]) == (f"{SLUG}@1", True, "done")
+    assert events(harness, "model.undeploy_finished")[0].id < done.id
+
+
+def test_a_live_version_with_a_running_job_stays_live_until_the_job_is_cancelled(harness: Harness) -> None:
+    trained_and_live(harness)
+    assert harness.client.post(f"/api/models/{SLUG}/rescore").status_code == 200
+    while harness.claim(["eval"]) is not None:
+        pass
+    refused = harness.client.delete(f"/api/models/{SLUG}/versions/1", params={"undeploy": True})
+    assert refused.status_code == 409 and "has a job running" in refused.json()["detail"]
+    assert shown(harness, SLUG)["deployment"]["state"] != "not_deployed" and teardowns(harness) == []
+
+
+def test_the_baseline_stays_even_with_undeploy(harness: Harness) -> None:
+    create_with_dataset(harness)
+    deploy(harness, 0)
+    refused = harness.client.delete(f"/api/models/{SLUG}/versions/0", params={"undeploy": True})
+    assert refused.status_code == 409 and "baseline" in refused.json()["detail"]
+    assert teardowns(harness) == [] and versions_of(harness) == [0]
+
+
 def test_undeploy_shows_stopping_until_every_gateway_and_engine_confirms(harness: Harness) -> None:
     trained_and_live(harness)
     register_engine(harness, "qwen3-0.6b")

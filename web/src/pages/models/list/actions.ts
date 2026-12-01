@@ -5,7 +5,10 @@ import type { Entry } from "../entries";
 function deleteVersion(row: ModelRow, number: number, cancelJobs: boolean) {
     return removed(
         api.DELETE("/api/models/{name}/versions/{number}", {
-            params: { path: { name: row.key, number }, query: { cancel_jobs: cancelJobs } },
+            params: {
+                path: { name: row.key, number },
+                query: { cancel_jobs: cancelJobs, undeploy: true },
+            },
         }),
     );
 }

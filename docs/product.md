@@ -255,6 +255,9 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 - **Cancel jobs on delete** · shipped · product, ml, admin
   Delete dialogs list running jobs and cancel them before deleting.
   UI: Models › Delete, Models › model › Settings › Delete · API: DELETE /api/models/{name}, DELETE /api/models/{name}/versions/{number}
+- **Delete what is live** · shipped · product, ml, admin
+  Delete dialogs name what stops answering, then undeploy and delete.
+  UI: Models › Delete, Models › model › Versions, Models › model › Versions › version · API: DELETE /api/models/{name}, DELETE /api/models/{name}/versions/{number}
 - **History outlives models** · shipped · product, admin
   Jobs and request logs of deleted models stay, marked deleted.
   UI: Training, Jobs, Monitoring › Requests, Monitoring › Overview, Jobs › job

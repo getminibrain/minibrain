@@ -19,7 +19,6 @@ import {
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuItem,
-    DropdownMenuSeparator,
     DropdownMenuSub,
     DropdownMenuSubContent,
     DropdownMenuSubTrigger,
@@ -31,8 +30,9 @@ import {
     useToast,
 } from "obp-ui";
 import { useMemo, useState } from "react";
-import { type JobInfo, type ModelRow, type VersionInfo, api, succeed, unwrap } from "~/api/client";
+import { type JobInfo, type ModelRow, type VersionInfo, api, unwrap } from "~/api/client";
 import { useJobs } from "~/api/queries";
+import { DeleteMenuItem } from "~/components/DeleteMenuItem";
 import { PanelSection, PanelSections } from "~/components/Section";
 import { When } from "~/components/When";
 import { StatusText, type Tone, percentOf } from "~/components/models/StatusText";
@@ -49,7 +49,8 @@ import {
     trainingMethodOf,
 } from "~/lib/modelLinks";
 import { methodShort } from "~/lib/trainingMethods";
-import { ConfirmAction, type Confirmation } from "../dialogs";
+import { deleteReason } from "../list/model";
+import { DeleteVersionsDialog } from "./deleteVersions";
 import { Tip, isDeployed } from "./header";
 import {
     DeployVersionDialog,
@@ -375,8 +376,6 @@ function RowMenu({
         )
         .sort((a, b) => b.number - a.number);
     const comparable = others.length > 0;
-    const isLive = isDeployed(row) && row.current_version === version.number;
-    const baseline = version.number === 0;
     return (
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -443,21 +442,11 @@ function RowMenu({
                     {job ? `Logs · job #${job.id}` : "Logs"}
                 </DropdownMenuItem>
                 {can.build && (
-                    <>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem
-                            variant="destructive"
-                            disabled={isLive || baseline}
-                            onSelect={onDelete}
-                        >
-                            <IconTrash />
-                            {baseline
-                                ? "Delete (v0 is the baseline)"
-                                : isLive
-                                  ? "Delete (deployed)"
-                                  : "Delete"}
-                        </DropdownMenuItem>
-                    </>
+                    <DeleteMenuItem
+                        label={`Delete v${version.number}`}
+                        blocked={deleteReason(version)}
+                        onSelect={onDelete}
+                    />
                 )}
             </DropdownMenuContent>
         </DropdownMenu>
@@ -643,77 +632,33 @@ function versionColumns(
     ];
 }
 
-function deleteVersions(row: ModelRow, numbers: number[]) {
-    return Promise.all(
-        numbers.map((number) =>
-            succeed(
-                api.DELETE("/api/models/{name}/versions/{number}", {
-                    params: { path: { name: row.key, number }, query: { cancel_jobs: true } },
-                }),
-            ),
-        ),
-    );
-}
-
 function VersionsTable({ row, versions }: { row: ModelRow; versions: VersionInfo[] }) {
     const router = useRouter();
-    const toast = useToast();
-    const client = useQueryClient();
     const can = useCan();
     const jobs = useJobs(row.key);
     const [picked, setPicked] = useState<number[]>([]);
     const [promoting, setPromoting] = useState<number | null>(null);
-    const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
+    const [deleting, setDeleting] = useState<{ doomed: VersionInfo[]; note?: string } | null>(null);
     const ordered = newestFirst(versions);
     const chosen = versions.filter((version) => picked.includes(version.number));
     const sorted = chosen
         .filter((version) => version.score !== null)
         .map((version) => version.number)
         .sort((a, b) => a - b);
-    const liveNumber = isDeployed(row) ? row.current_version : null;
-    const deletable = chosen.filter(
-        (version) => version.number !== liveNumber && version.number !== 0,
-    );
+    const deletable = chosen.filter((version) => deleteReason(version) === null);
     const metric = metricName(versions.find((version) => version.main_metric)?.main_metric);
     const columns = useMemo(
         () => versionColumns(row, versions, jobs.data ?? [], metric),
         [row, versions, jobs.data, metric],
     );
-    const keptText = (doomed: VersionInfo[]) => {
-        const kept = chosen
-            .filter((version) => !doomed.includes(version))
-            .map((version) =>
-                version.number === 0 ? "Baseline v0" : `Deployed v${version.number}`,
-            );
-        return kept.length > 0
-            ? ` ${kept.join(" and ")} ${kept.length === 1 ? "is" : "are"} kept.`
-            : "";
-    };
-    const remove = (doomed: VersionInfo[], kept: boolean) =>
-        setConfirmation({
-            title:
-                doomed.length === 1
-                    ? `Delete ${versionLabel(doomed[0])} of ${row.name}?`
-                    : `Delete ${doomed.length} versions of ${row.name}?`,
-            description: (
-                <p>
-                    {`${doomed.map((version) => `${row.key}@${version.number}`).join(", ")} ${doomed.length === 1 ? "stops" : "stop"} answering; adapters, scores and cards are removed, and their running jobs are cancelled.`}
-                    {kept && keptText(doomed)}
-                </p>
-            ),
-            confirmLabel: doomed.length === 1 ? "Delete version" : "Delete versions",
-            destructive: true,
-            run: async () => {
-                const numbers = doomed.map((version) => version.number);
-                await deleteVersions(row, numbers);
-                await client.invalidateQueries();
-                setPicked(picked.filter((number) => !numbers.includes(number)));
-                toast({
-                    title: `Deleted ${doomed.length} ${doomed.length === 1 ? "version" : "versions"}`,
-                    tone: "success",
-                });
-            },
-        });
+    const kept = chosen
+        .filter((version) => !deletable.includes(version))
+        .map((version) =>
+            version.status === "deleting"
+                ? `v${version.number} is already being deleted.`
+                : `v${version.number} stays: it is the baseline every version is scored against.`,
+        );
+    const keptNote = kept.length > 0 ? kept.join(" ") : undefined;
     return (
         <PanelSection
             icon={IconHistory}
@@ -748,18 +693,12 @@ function VersionsTable({ row, versions }: { row: ModelRow; versions: VersionInfo
                             </Button>
                         </Tip>
                         {can.build && (
-                            <Tip
-                                tip={
-                                    deletable.length === 0
-                                        ? "v0 and the deployed version cannot be deleted."
-                                        : null
-                                }
-                            >
+                            <Tip tip={deletable.length === 0 ? (keptNote ?? null) : null}>
                                 <Button
                                     variant="destructive"
                                     disabled={deletable.length === 0}
                                     onClick={() =>
-                                        remove(deletable, chosen.length > deletable.length)
+                                        setDeleting({ doomed: deletable, note: keptNote })
                                     }
                                 >
                                     <IconTrash aria-hidden="true" />
@@ -788,7 +727,7 @@ function VersionsTable({ row, versions }: { row: ModelRow; versions: VersionInfo
                                 versions={versions}
                                 job={runJob(version, jobs.data ?? [])}
                                 onLive={() => setPromoting(version.number)}
-                                onDelete={() => remove([version], false)}
+                                onDelete={() => setDeleting({ doomed: [version] })}
                             />
                         ),
                     },
@@ -811,9 +750,14 @@ function VersionsTable({ row, versions }: { row: ModelRow; versions: VersionInfo
                 number={promoting}
                 onOpenChange={(open) => !open && setPromoting(null)}
             />
-            <ConfirmAction
-                confirmation={confirmation}
-                onOpenChange={(open) => !open && setConfirmation(null)}
+            <DeleteVersionsDialog
+                row={row}
+                doomed={deleting?.doomed ?? null}
+                note={deleting?.note}
+                onOpenChange={(open) => !open && setDeleting(null)}
+                onDeleted={(numbers) =>
+                    setPicked((current) => current.filter((number) => !numbers.includes(number)))
+                }
             />
         </PanelSection>
     );

@@ -7,9 +7,7 @@ import {
     IconHistory,
     IconPlayerPlay,
     IconRocket,
-    IconTrash,
 } from "@tabler/icons-react";
-import { useQueryClient } from "@tanstack/react-query";
 import { useParams, useRouter } from "@tanstack/react-router";
 import {
     Button,
@@ -18,15 +16,14 @@ import {
     DropdownMenuItem,
     DropdownMenuRadioGroup,
     DropdownMenuRadioItem,
-    DropdownMenuSeparator,
     DropdownMenuTrigger,
     Link,
-    useToast,
 } from "obp-ui";
 import { useState } from "react";
-import { type ModelRow, type VersionInfo, api, succeed } from "~/api/client";
+import type { ModelRow, VersionInfo } from "~/api/client";
 import { useJobMetrics } from "~/api/jobPageQueries";
 import { isActiveJob, useJob, useJobs, useVersions } from "~/api/queries";
+import { DeleteMenuItem } from "~/components/DeleteMenuItem";
 import { NotFoundState, QueryError } from "~/components/ErrorState";
 import { PageCrumbs } from "~/components/PageCrumbs";
 import { PageHeader } from "~/components/PageHeader";
@@ -43,7 +40,8 @@ import {
 } from "~/lib/modelLinks";
 import { relativeTime } from "~/lib/time";
 import { methodLabel } from "~/lib/trainingMethods";
-import { ConfirmAction, type Confirmation } from "../dialogs";
+import { deleteReason } from "../list/model";
+import { DeleteVersionsDialog } from "./deleteVersions";
 import { ExportDialog } from "./exportDialog";
 import { GeneralAbilitySection } from "./generalAbility";
 import { Tip, isDeployed, modelCrumbs } from "./header";
@@ -79,39 +77,12 @@ function VersionMenu({
     version,
 }: { row: ModelRow; versions: VersionInfo[]; version: VersionInfo }) {
     const router = useRouter();
-    const toast = useToast();
     const can = useCan();
-    const client = useQueryClient();
-    const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
+    const [deleting, setDeleting] = useState<VersionInfo[] | null>(null);
     const [exporting, setExporting] = useState(false);
-    const callable = `${row.key}@${version.number}`;
     const ready = version.status === "ready";
     const exportable = ready && version.kind !== "prompt";
-    const isLive = isDeployed(row) && row.current_version === version.number;
-    const baseline = version.number === 0;
     const other = compareTarget(row, versions, version);
-    const remove = () =>
-        setConfirmation({
-            title: `Delete ${versionLabel(version)} of ${row.name}?`,
-            description: (
-                <p>{`${callable} stops answering and its adapter, exports, scores and card are removed.`}</p>
-            ),
-            confirmLabel: "Delete version",
-            destructive: true,
-            run: async () => {
-                await succeed(
-                    api.DELETE("/api/models/{name}/versions/{number}", {
-                        params: {
-                            path: { name: row.key, number: version.number },
-                            query: { cancel_jobs: true },
-                        },
-                    }),
-                );
-                await client.invalidateQueries();
-                toast({ title: `Deleted v${version.number}`, tone: "success" });
-                router.history.push(modelPageHref(row.key, "versions"));
-            },
-        });
     return (
         <>
             <DropdownMenu>
@@ -162,27 +133,19 @@ function VersionMenu({
                         </span>
                     </DropdownMenuItem>
                     {can.build && (
-                        <>
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem
-                                variant="destructive"
-                                disabled={isLive || baseline}
-                                onSelect={remove}
-                            >
-                                <IconTrash />
-                                {baseline
-                                    ? "Delete version (v0 is the baseline)"
-                                    : isLive
-                                      ? "Delete version (live)"
-                                      : "Delete version"}
-                            </DropdownMenuItem>
-                        </>
+                        <DeleteMenuItem
+                            label={`Delete v${version.number}`}
+                            blocked={deleteReason(version)}
+                            onSelect={() => setDeleting([version])}
+                        />
                     )}
                 </DropdownMenuContent>
             </DropdownMenu>
-            <ConfirmAction
-                confirmation={confirmation}
-                onOpenChange={(open) => !open && setConfirmation(null)}
+            <DeleteVersionsDialog
+                row={row}
+                doomed={deleting}
+                onOpenChange={(open) => !open && setDeleting(null)}
+                onDeleted={() => router.history.push(modelPageHref(row.key, "versions"))}
             />
             <ExportDialog
                 row={row}

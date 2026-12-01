@@ -593,7 +593,7 @@ class Teardowns:
             busy = set(version_ids_with_jobs(session))
             deleting = list(session.scalars(select(Version).where(Version.status == VersionStatus.DELETING)))
             for version in deleting:
-                if version.id not in busy:
+                if version.id not in busy and version.model.teardown is None:
                     self.finish_version(session, version)
             return len(deleting)
 

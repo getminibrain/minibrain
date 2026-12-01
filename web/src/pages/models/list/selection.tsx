@@ -81,9 +81,11 @@ export function deletable(versions: PickedVersion[], variants: PickedVariant[]):
                 model: item.model.row,
                 version: item.version,
             })),
-        ...variants
-            .filter((item) => !isDeployed(item.row))
-            .map((item) => ({ key: `base:${item.row.key}`, model: item.row, version: null })),
+        ...variants.map((item) => ({
+            key: `base:${item.row.key}`,
+            model: item.row,
+            version: null,
+        })),
     ];
 }
 
@@ -101,15 +103,10 @@ export function SelectionBar({
     onClear: () => void;
 }) {
     const mixed = versions.length > 0 && variants.length > 0;
-    const kept = [
-        ...versions
-            .map((item) => ({ item, block: deleteBlock(item.version) }))
-            .filter(({ block }) => block !== null)
-            .map(({ item, block }) => `${item.model.name} ${block}`),
-        ...variants
-            .filter((item) => isDeployed(item.row))
-            .map((item) => `${item.model.name} ${item.row.variant_label ?? item.row.key} is live`),
-    ];
+    const kept = versions
+        .map((item) => ({ item, block: deleteBlock(item.version) }))
+        .filter(({ block }) => block !== null)
+        .map(({ item, block }) => `${item.model.name} ${block}`);
     const going = deletable(versions, variants);
     const blocked = compareBlock(versions);
     const sorted = [...versions].sort((a, b) => a.version.number - b.version.number);
@@ -196,7 +193,7 @@ export function SelectionBar({
                         <Tip
                             tip={
                                 going.length === 0
-                                    ? "Everything ticked is live, the baseline or already going."
+                                    ? "Everything ticked is a baseline or already being deleted."
                                     : null
                             }
                         >

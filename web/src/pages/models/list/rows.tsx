@@ -35,6 +35,7 @@ import {
 } from "obp-ui";
 import type { KeyboardEvent, MouseEvent, ReactNode } from "react";
 import type { ModelRow, ModelVersionRow } from "~/api/client";
+import { DeleteMenuItem } from "~/components/DeleteMenuItem";
 import { When } from "~/components/When";
 import type { HealthAction } from "~/components/models/HealthStatus";
 import { Requests } from "~/components/models/ModelMetrics";
@@ -72,7 +73,7 @@ import {
     childCount,
     costOf,
     costShown,
-    deleteBlock,
+    deleteReason,
     deployed,
     headlineOf,
     hrefOf,
@@ -752,7 +753,6 @@ function VersionMenu({
     const versus =
         live && !version.live && live.score != null && version.score != null ? live : undefined;
     const ready = version.status === "ready";
-    const blocked = deleteBlock(version);
     return (
         <DropdownMenu>
             <MenuTrigger label={`More actions for ${model.name} v${version.number}`} />
@@ -794,25 +794,19 @@ function VersionMenu({
                     </DropdownMenuItem>
                 )}
                 {can.build && (
-                    <>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem
-                            variant="destructive"
-                            disabled={blocked !== null}
-                            onSelect={() =>
-                                on.remove([
-                                    {
-                                        key: `custom:${model.key}@${version.number}`,
-                                        model: model.row,
-                                        version,
-                                    },
-                                ])
-                            }
-                        >
-                            <IconTrash />
-                            {blocked ?? `Delete v${version.number}`}
-                        </DropdownMenuItem>
-                    </>
+                    <DeleteMenuItem
+                        label={`Delete v${version.number}`}
+                        blocked={deleteReason(version)}
+                        onSelect={() =>
+                            on.remove([
+                                {
+                                    key: `custom:${model.key}@${version.number}`,
+                                    model: model.row,
+                                    version,
+                                },
+                            ])
+                        }
+                    />
                 )}
             </DropdownMenuContent>
         </DropdownMenu>
@@ -1014,25 +1008,18 @@ export function VariantLine({
                                 </DropdownMenuItem>
                             )}
                             {props.can.admin && (
-                                <>
-                                    <DropdownMenuSeparator />
-                                    <DropdownMenuItem
-                                        variant="destructive"
-                                        disabled={live}
-                                        onSelect={() =>
-                                            on.remove([
-                                                {
-                                                    key: `base:${row.key}`,
-                                                    model: row,
-                                                    version: null,
-                                                },
-                                            ])
-                                        }
-                                    >
-                                        <IconTrash />
-                                        {live ? `${label} is live` : "Delete files"}
-                                    </DropdownMenuItem>
-                                </>
+                                <DeleteMenuItem
+                                    label="Delete files"
+                                    onSelect={() =>
+                                        on.remove([
+                                            {
+                                                key: `base:${row.key}`,
+                                                model: row,
+                                                version: null,
+                                            },
+                                        ])
+                                    }
+                                />
                             )}
                         </DropdownMenuContent>
                     </DropdownMenu>

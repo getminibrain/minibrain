@@ -5,6 +5,12 @@ What changed in each minibrain release, newest first. To move to a new version, 
 
 ## Unreleased
 
+- A live version can be deleted like a live model: from its menu, its page, the Versions tab or the models list, the
+  dialog names the model and API name that stop answering and the button reads "Undeploy and delete vN". The version
+  goes once no engine serves it. `DELETE /api/models/{name}/versions/{number}` takes `undeploy=true`; without it a live
+  version still answers 409. A live base format can be deleted from the models list the same way, and a delete that
+  stays blocked (the baseline v0, a dataset a job uses, a source datasets read, a reference score still running)
+  says why under the menu item or on the button.
 - The sidebar shows when a machine is busy: CPU or memory above 90% for a minute, or a disk running low, with what
   runs on it, so a slow platform explains itself without a trip to Infrastructure.
 - The models list keeps running versions in view, and a model's status names the running version before queued ones,

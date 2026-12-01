@@ -2763,7 +2763,10 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Delete a version */
+        /**
+         * Delete a version
+         * @description With undeploy, a live version's model is undeployed first and the version goes once its engines have stopped serving it; with cancel_jobs, its running jobs are cancelled.
+         */
         delete: operations["delete_version_api_models__name__versions__number__delete"];
         options?: never;
         head?: never;
@@ -20861,6 +20864,7 @@ export interface operations {
         parameters: {
             query?: {
                 cancel_jobs?: boolean;
+                undeploy?: boolean;
             };
             header?: never;
             path: {
@@ -20871,7 +20875,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Its cancelled jobs are stopping; it goes once they end */
+            /** @description Its cancelled jobs or its model's undeploy are stopping; it goes once they end */
             202: {
                 headers: {
                     [name: string]: unknown;

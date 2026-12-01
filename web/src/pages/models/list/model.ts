@@ -248,15 +248,21 @@ export function isBaseline(version: Pick<ModelVersionRow, "number" | "kind">): b
 }
 
 export function deleteBlock(
-    version: Pick<ModelVersionRow, "number" | "kind" | "live" | "status">,
+    version: Pick<ModelVersionRow, "number" | "kind" | "status">,
 ): string | null {
     if (isBaseline(version)) {
         return `v${version.number} is the baseline`;
     }
-    if (version.live) {
-        return `v${version.number} is live`;
-    }
     return version.status === "deleting" ? `v${version.number} is being deleted` : null;
+}
+
+export function deleteReason(
+    version: Pick<ModelVersionRow, "number" | "kind" | "status">,
+): string | null {
+    if (isBaseline(version)) {
+        return "Every version is scored against the baseline. Delete the model to remove it.";
+    }
+    return version.status === "deleting" ? "It is already being deleted." : null;
 }
 
 export function versionName(version: Pick<ModelVersionRow, "number" | "kind">): string {

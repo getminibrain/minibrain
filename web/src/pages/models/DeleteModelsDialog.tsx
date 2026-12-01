@@ -18,6 +18,7 @@ import { PublisherLogo } from "~/components/PublisherLogo";
 import { ErrorLine } from "~/components/Section";
 import { JobStatus } from "~/components/StatusBadge";
 import { StatusText } from "~/components/models/StatusText";
+import { type Stopping, UndeployChoice, uniqueStopping } from "~/components/models/UndeployChoice";
 import { kindName } from "~/lib/jobs";
 import { jobHref } from "~/lib/modelLinks";
 import { builtOn, isLiveRow, rowId } from "~/lib/teardown";
@@ -32,6 +33,7 @@ export type DeleteItem = {
     publisher: string | null;
     detail: string;
     live: boolean;
+    stops: Stopping | null;
 };
 
 function plural(count: number, word: string): string {
@@ -48,6 +50,7 @@ function baseName(rows: ModelRow[], key: string | null | undefined): string {
 
 export function rowItem(row: ModelRow, rows: ModelRow[], detail?: string): DeleteItem {
     const versions = row.versions?.length ?? 0;
+    const live = isLiveRow(row);
     return {
         id: rowId(row),
         name: row.name,
@@ -57,7 +60,8 @@ export function rowItem(row: ModelRow, rows: ModelRow[], detail?: string): Delet
             (row.kind === "base"
                 ? `Base model${row.size_bytes ? ` · ${bytes(row.size_bytes)}` : ""}`
                 : `${versions ? `${plural(versions, "version")} · ` : ""}On ${baseName(rows, row.base_model)}`),
-        live: isLiveRow(row),
+        live,
+        stops: live ? { name: row.name, api: row.key } : null,
     };
 }
 
@@ -72,6 +76,7 @@ function entryItem(entry: Entry, rows: ModelRow[]): DeleteItem {
         publisher: null,
         detail: "This version only; the model stays",
         live: version.live,
+        stops: version.live ? { name: model.name, api: model.key } : null,
     };
 }
 
@@ -186,18 +191,24 @@ export function DeleteModelsDialog({
     const dependents = orphans.map((row) =>
         rowItem(row, rows, `Built on ${baseName(rows, row.base_model)}`),
     );
-    const live = [...items, ...(cascade ? dependents : [])].filter((item) => item.live).length;
+    const stopping = uniqueStopping(
+        [...items, ...(cascade ? dependents : [])].flatMap((item) =>
+            item.stops ? [item.stops] : [],
+        ),
+    );
+    const live = stopping.length;
     const versions = picked.filter((entry) => entry.version).length;
+    const single = picked.length === 1 ? picked[0] : null;
     const models = picked.length - versions + (cascade ? orphans.length : 0);
     const freed = bases
         .filter((base) => base.availability.state === "available")
         .reduce((sum, base) => sum + (base.size_bytes ?? 0), 0);
-    const parts = [
-        models ? plural(models, "model") : "",
-        versions ? plural(versions, "version") : "",
-    ]
-        .filter(Boolean)
-        .join(" and ");
+    const parts = single?.version
+        ? `v${single.version.number}`
+        : [models ? plural(models, "model") : "", versions ? plural(versions, "version") : ""]
+              .filter(Boolean)
+              .join(" and ");
+    const subject = single?.version ? `${single.model.name} v${single.version.number}` : parts;
     const jobs = targetJobs(active.data ?? [], picked, cascade ? orphans : []);
     const needsCascade = orphans.length > 0 && !cascade;
     const needsUndeploy = live > 0 && !undeploy;
@@ -239,7 +250,7 @@ export function DeleteModelsDialog({
         <Dialog open={chosen !== null} onOpenChange={onOpenChange}>
             <DialogContent className="sm:max-w-lg">
                 <DialogHeader>
-                    <DialogTitle>{`Delete ${parts}?`}</DialogTitle>
+                    <DialogTitle>{`Delete ${subject}?`}</DialogTitle>
                     <DialogDescription>
                         {models
                             ? "Models go with all their versions, data links, scores and API keys. "
@@ -278,21 +289,11 @@ export function DeleteModelsDialog({
                     </div>
                 )}
                 {live > 0 && (
-                    <Label className="flex items-start gap-2 font-normal">
-                        <Checkbox
-                            checked={undeploy}
-                            onCheckedChange={(value) => setUndeploy(value === true)}
-                            className="mt-0.5"
-                        />
-                        <span className="flex flex-col gap-0.5">
-                            <span className="font-medium">
-                                {`Undeploy ${plural(live, "live model")} first`}
-                            </span>
-                            <span className="text-sm text-muted-foreground">
-                                Apps calling {live === 1 ? "it" : "them"} get errors from then on.
-                            </span>
-                        </span>
-                    </Label>
+                    <UndeployChoice
+                        stopping={stopping}
+                        checked={undeploy}
+                        onCheckedChange={setUndeploy}
+                    />
                 )}
                 {jobs.length > 0 && (
                     <div className="flex flex-col gap-3 rounded-lg border p-3">

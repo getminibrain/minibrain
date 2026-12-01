@@ -153,16 +153,17 @@ def test_v0_cannot_be_deleted(harness: Harness) -> None:
     assert [item["number"] for item in custom_row(harness, SLUG)["versions"]] == [0]
 
 
-def test_a_deployed_version_must_be_undeployed_before_it_is_deleted(harness: Harness) -> None:
+def test_a_live_version_is_deleted_only_with_undeploy_and_goes_once_its_model_has_stopped(harness: Harness) -> None:
     create_on_data(harness)
     finish(harness, "eval", accuracy=0.8)
     assert add_version(harness, "prompt")["number"] == 1
     finish(harness, "eval", accuracy=0.9)
     deploy(harness, 1)
     refused = harness.client.delete(f"/api/models/{SLUG}/versions/1")
-    assert refused.status_code == 409 and "undeploy it first" in refused.json()["detail"]
+    assert refused.status_code == 409 and "pass undeploy=true" in refused.json()["detail"]
     harness.client.post(f"/api/models/{SLUG}/deploy", json={"deployed": False})
-    assert harness.client.delete(f"/api/models/{SLUG}/versions/1").status_code == 204
+    assert harness.client.delete(f"/api/models/{SLUG}/versions/1").status_code == 202
+    harness.settle()
     assert [item["number"] for item in custom_row(harness, SLUG)["versions"]] == [0]
 
 

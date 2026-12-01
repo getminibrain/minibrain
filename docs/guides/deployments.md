@@ -119,3 +119,15 @@ replica of the base. More on gateways and engines: [How serving works](../refere
 
 **Undeploy** under **Deployment** on the model's **Settings** tab takes the model off its pool. Apps calling its name
 get errors at once; its versions and keys stay, and `support-triage@N` still answers.
+
+## Delete a version
+
+**Delete vN** in a version's "…" menu, on its page, on the **Versions** tab or in **Models** with versions shown,
+removes its adapter, exports, scores and card and cancels its running jobs; its jobs and request logs stay as history.
+Tick versions on **Versions** to delete several at once. v0 stays: every version is scored against it, so it goes only
+with the model.
+
+Deleting the live version undeploys the model first. The dialog names the model and its API name, which stop answering,
+and the button reads **Undeploy and delete vN**. The version goes once no gateway routes it and every engine has
+unloaded it. Through the API, pass `undeploy=true` to `DELETE /api/models/{name}/versions/{number}`; without it, a live
+version answers 409.

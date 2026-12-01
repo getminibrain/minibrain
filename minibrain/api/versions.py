@@ -88,6 +88,7 @@ from minibrain.teardown import (
     require_idle,
     stop_jobs,
     uncancelled,
+    undeploy_custom,
     version_jobs,
 )
 
@@ -346,9 +347,16 @@ def add_version(
     "/models/{name}/versions/{number}",
     status_code=204,
     response_model=None,
-    responses={202: {"model": VersionInfo, "description": "Its cancelled jobs are stopping; it goes once they end"}},
+    responses={
+        202: {
+            "model": VersionInfo,
+            "description": "Its cancelled jobs or its model's undeploy are stopping; it goes once they end",
+        }
+    },
     dependencies=[Depends(builder)],
     summary="Delete a version",
+    description="With undeploy, a live version's model is undeployed first and the version goes once its engines "
+    "have stopped serving it; with cancel_jobs, its running jobs are cancelled.",
 )
 def delete_version(
     name: str,
@@ -358,6 +366,7 @@ def delete_version(
     settings: SettingsDep,
     queue: QueueDep,
     cancel_jobs: bool = False,
+    undeploy: bool = False,
 ) -> Response:
     model = get_model(session, name)
     version = get_version(model, number)
@@ -371,16 +380,21 @@ def delete_version(
             stop_jobs(jobs, cancel, refusal)
             session.commit()
         return deleting(model, version)
-    if is_deployed(model) and model.current_version == number:
-        raise ConflictError(f"{name}@{number} is deployed; undeploy it first")
+    live = is_deployed(model) and model.current_version == number
+    if live and not undeploy:
+        raise ConflictError(f"{name}@{number} is live; pass undeploy=true to undeploy {model.name} and delete it")
     stop_jobs(jobs, cancel, refusal)
+    if live:
+        undeploy_custom(session, model, current_actor())
     if model.current_version == number:
         model.current_version = None
     facts: dict[str, Any] = {"name": model.name, "kind": version.kind, "status": version.status}
     if jobs:
         facts["jobs"] = [job.id for job in jobs]
+    if live:
+        facts["undeploy"] = True
     session.add(AuditEvent(actor=current_actor(), action="version.delete", target=f"{name}@{number}", detail=facts))
-    if version_jobs(session, version):
+    if version_jobs(session, version) or model.teardown is not None:
         version.status = VersionStatus.DELETING
         session.commit()
         request.app.state.teardowns.wake()
