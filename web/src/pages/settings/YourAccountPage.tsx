@@ -61,7 +61,7 @@ function ProfileSection({ profile }: { profile: Profile }) {
             icon={IconUser}
             anchor={PROFILE.anchor}
             title={PROFILE.title}
-            description="How you appear in the sidebar, on audit events and to admins."
+            description="Your name, email, role and how you sign in."
             actions={
                 <Button
                     type="submit"
