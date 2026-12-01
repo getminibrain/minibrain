@@ -115,8 +115,32 @@ def test_the_watch_reports_a_stall_once(monkeypatch: pytest.MonkeyPatch, tmp_pat
     stall.on_train_begin(*hooks(tmp_path))
     clock.now = train.FIRST_STEP_SECONDS + 1
     reasons: list[str] = []
-    train.watch(stall, reasons.append, train.threading.Event())
+    train.watch(stall, reasons.append, train.threading.Event(), lambda: 0)
     assert reasons == [f"no training step finished on the Metal GPU in {train.FIRST_STEP_SECONDS:.0f} s"]
+
+
+def test_a_stall_waits_while_another_job_uses_the_metal_gpu(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+    clock = Clock()
+    stall = train.StallWatch(clock)
+    stall.on_train_begin(*hooks(tmp_path))
+    clock.now = train.FIRST_STEP_SECONDS + 1
+    assert not train.stalled_alone(stall, lambda: 1)
+    assert "while another job used it" in capsys.readouterr().out
+    assert not stall.stalled()
+    clock.now += train.FIRST_STEP_SECONDS + 1
+    assert train.stalled_alone(stall, lambda: 0)
+
+
+def test_other_gpu_jobs_counts_job_processes_but_not_itself(monkeypatch: pytest.MonkeyPatch):
+    own = train.os.getpid()
+    processes = [
+        SimpleNamespace(info={"pid": own, "cmdline": ["python", "-m", "minibrain.ml.train", "spec"]}),
+        SimpleNamespace(info={"pid": 1, "cmdline": ["python", "-m", "minibrain.ml.evaluate", "spec"]}),
+        SimpleNamespace(info={"pid": 2, "cmdline": ["python", "-m", "minibrain.cli", "worker"]}),
+        SimpleNamespace(info={"pid": 3, "cmdline": None}),
+    ]
+    monkeypatch.setattr(train.psutil, "process_iter", lambda attrs: processes)
+    assert train.other_gpu_jobs() == 1
 
 
 def mps_machine(monkeypatch: pytest.MonkeyPatch, forced: str | None = None) -> None:

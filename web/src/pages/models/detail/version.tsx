@@ -270,6 +270,9 @@ function DeployButton({
     const can = useCan();
     const [open, setOpen] = useState(false);
     const blocked = deployReason(row, version, phase, peers, can.build);
+    if (peers.isLive && isDeployed(row)) {
+        return null;
+    }
     return (
         <>
             <Tip tip={blocked}>

@@ -158,8 +158,8 @@ function Theirs({
     );
 }
 
-export function scoreTableHeight(rows: number): number {
-    return HEAD_HEIGHT + rows * ROW_HEIGHT + NOT_MEASURED_HEIGHT;
+function scoreTableHeight(rows: number, notMeasured: boolean): number {
+    return HEAD_HEIGHT + rows * ROW_HEIGHT + (notMeasured ? NOT_MEASURED_HEIGHT : 0);
 }
 
 export function ScoreTable({
@@ -183,7 +183,10 @@ export function ScoreTable({
     const missing = all.filter((measure) => !measured.includes(measure));
     const mineName = peers.isLive ? `v${version.number} · live` : `v${version.number}`;
     return (
-        <div className="flex flex-col" style={{ minHeight: scoreTableHeight(all.length) }}>
+        <div
+            className="flex flex-col"
+            style={{ minHeight: scoreTableHeight(all.length, measured.length < all.length) }}
+        >
             {measured.length === 0 ? (
                 <p className="flex flex-1 items-center justify-center px-panel text-muted-foreground">
                     {UNSCORED.includes(phase)
@@ -236,11 +239,11 @@ export function ScoreTable({
                             ))}
                         </TableBody>
                     </Table>
-                    <p className="flex h-9 items-center truncate px-panel text-sm text-muted-foreground">
-                        {missing.length > 0
-                            ? `Not measured: ${missing.map((measure) => measure.label).join(", ")}`
-                            : ""}
-                    </p>
+                    {missing.length > 0 && (
+                        <p className="flex h-9 items-center truncate px-panel text-sm text-muted-foreground">
+                            {`Not measured: ${missing.map((measure) => measure.label).join(", ")}`}
+                        </p>
+                    )}
                 </>
             )}
         </div>

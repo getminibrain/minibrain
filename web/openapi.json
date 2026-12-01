@@ -28167,6 +28167,18 @@
             ],
             "title": "Device"
           },
+          "fallback": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fallback",
+            "description": "Why training left the Metal GPU for the CPU, if it did."
+          },
           "host": {
             "anyOf": [
               {

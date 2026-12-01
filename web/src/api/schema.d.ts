@@ -8978,6 +8978,11 @@ export interface components {
             };
             /** Device */
             device?: string | null;
+            /**
+             * Fallback
+             * @description Why training left the Metal GPU for the CPU, if it did.
+             */
+            fallback?: string | null;
             /** Host */
             host?: string | null;
             /**

@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, NoReturn, Protocol
 
+import psutil
 from datasets import Dataset
 from peft import PeftModel
 from transformers import (
@@ -43,6 +44,9 @@ FIRST_STEP_SECONDS = 900.0
 STALL_SECONDS = 180.0
 STALL_FACTOR = 10.0
 WATCH_SECONDS = 5.0
+GPU_JOBS = frozenset(
+    {"minibrain.ml.train", "minibrain.ml.evaluate", "minibrain.ml.judge", "minibrain.ml.general", "minibrain.ml.export"}
+)
 
 
 class Trainer(Protocol):
@@ -135,10 +139,49 @@ class StallWatch(TrainerCallback):
     def stalled(self) -> bool:
         return self.since is not None and self.clock() - self.since > self.limit()
 
+    def wait_again(self) -> None:
+        self.since = self.clock()
 
-def watch(stall: StallWatch, on_stall: Callable[[str], None], stop: threading.Event) -> None:
+
+def other_gpu_jobs() -> int:
+    own = os.getpid()
+    found = 0
+    for process in psutil.process_iter(["pid", "cmdline"]):
+        line = process.info.get("cmdline") or []
+        if process.info.get("pid") != own and GPU_JOBS.intersection(line):
+            found += 1
+    return found
+
+
+def jobs_text(others: int) -> str:
+    return "another job" if others == 1 else f"{others} other jobs"
+
+
+def stalled_alone(stall: StallWatch, sharing: Callable[[], int]) -> bool:
+    if not stall.stalled():
+        return False
+    others = sharing()
+    if others == 0:
+        return True
+    emit(
+        "train.gpu_shared",
+        f"No step finished on the Metal GPU in {stall.limit():.0f} s while {jobs_text(others)} used it; "
+        "waiting instead of moving to the CPU",
+        "warning",
+        others=others,
+    )
+    stall.wait_again()
+    return False
+
+
+def watch(
+    stall: StallWatch,
+    on_stall: Callable[[str], None],
+    stop: threading.Event,
+    sharing: Callable[[], int] = other_gpu_jobs,
+) -> None:
     while not stop.wait(WATCH_SECONDS):
-        if stall.stalled():
+        if stalled_alone(stall, sharing):
             on_stall(f"no training step finished on the Metal GPU in {stall.limit():.0f} s")
             return
 

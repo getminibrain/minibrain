@@ -289,7 +289,17 @@ function Summary({ job }: { job: JobDetail }) {
             {job.device && (
                 <Stat
                     label="Device"
-                    value={<span className="font-mono font-normal">{job.device}</span>}
+                    value={
+                        <span className="font-normal" title={job.fallback ?? undefined}>
+                            <span className="font-mono">{job.device}</span>
+                            {job.fallback && (
+                                <span className="text-sm text-warning">
+                                    {" "}
+                                    moved from the Metal GPU
+                                </span>
+                            )}
+                        </span>
+                    }
                 />
             )}
             <Stat

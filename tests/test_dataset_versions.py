@@ -7,7 +7,7 @@ from minibrain.data import splits
 from minibrain.registry.files import store_for
 from minibrain.registry.models import Artifact, DatasetVersion
 from tests.conftest import ADMIN_EMAIL, Harness, blank_dataset, tickets_csv
-from tests.test_flow import SLUG, finish
+from tests.test_flow import SLUG, create_with_dataset, finish
 
 pytestmark = pytest.mark.both_stores
 
@@ -385,3 +385,15 @@ def test_a_dataset_version_keeps_the_query_and_sources_it_was_saved_with(harness
     assert (older["sql"], older["sources"]) == (first["sql"], 1)
     assert "category <> 'bug'" not in (older["sql"] or "")
     assert "category <> 'bug'" in (versions(harness)[0]["sql"] or "")
+
+
+def test_answers_say_plainly_when_a_dataset_versions_rows_are_missing(harness: Harness) -> None:
+    dataset_version = create_with_dataset(harness)
+    version = harness.client.post(f"/api/models/{SLUG}/versions", json={"kind": "prompt"}).json()
+    with harness.sessions() as session:
+        found = session.get(DatasetVersion, dataset_version["id"])
+        assert found is not None and found.artifact_id is not None
+        harness.app.state.store.delete(found.artifact_id)
+    answers = harness.client.get(f"/api/models/{SLUG}/versions/{version['number']}/answers")
+    assert answers.status_code == 409, answers.text
+    assert "missing from storage" in answers.json()["detail"]

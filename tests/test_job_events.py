@@ -233,6 +233,24 @@ def test_the_job_page_reads_training_curves_from_stored_events(harness: Harness)
     assert metrics["rising_from"] == 4
     detail = harness.client.get(f"/api/jobs/{job_id}").json()
     assert (detail["device"], detail["host"], detail["live"], detail["progress"]) == ("mps", "test", False, 1.0)
+    assert detail["fallback"] is None
+
+
+def test_the_job_says_why_training_left_the_metal_gpu(harness: Harness) -> None:
+    create_with_dataset(harness)
+    add_version(harness, "lora")
+    claim = start(harness)
+    reason = "no training step finished on the Metal GPU in 180 s"
+    began = {"kind": "event", "name": "train.start", "message": "Training", "data": {"device": "mps"}}
+    moved = {
+        "kind": "event",
+        "name": "train.device_fallback",
+        "message": reason,
+        "data": {"device": "cpu", "reason": reason},
+    }
+    post(harness, claim, [began, step(1, 2.0), moved])
+    detail = harness.client.get(f"/api/jobs/{claim['job_id']}").json()
+    assert (detail["device"], detail["fallback"]) == ("cpu", reason)
 
 
 def test_held_out_loss_falling_with_train_loss_gives_no_warning(harness: Harness) -> None:

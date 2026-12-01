@@ -910,6 +910,7 @@ class JobDetail(JobInfo):
     result: dict[str, Any] | None
     outputs: dict[str, str]
     device: str | None = None
+    fallback: str | None = Field(default=None, description="Why training left the Metal GPU for the CPU, if it did.")
     host: str | None = None
     live: bool = False
     setup: JobSetup | None = None

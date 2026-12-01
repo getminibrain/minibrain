@@ -69,6 +69,11 @@ def dataset_version_location(session: Session, store: ArtifactStore, dataset_ver
     found = ref(session, dataset_version.artifact_id)
     if found is None:
         raise MissingArtifactError(f"dataset version {dataset_version.hash[:12]} has no files")
+    if not store.has(found["id"]):
+        raise MissingArtifactError(
+            f"The rows of dataset version {dataset_version.hash[:12]} are missing from storage; "
+            "restore them from a backup or save the dataset again"
+        )
     return store.url(found["id"], found["name"])
 
 

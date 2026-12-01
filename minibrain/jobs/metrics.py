@@ -125,3 +125,9 @@ def device_of(session: Session, job_id: int) -> str | None:
     data = latest_data(session, job_id, DEVICE_EVENTS) or {}
     device = data.get("device")
     return str(device) if device else None
+
+
+def fallback_of(session: Session, job_id: int) -> str | None:
+    data = latest_data(session, job_id, ("train.device_fallback",)) or {}
+    reason = data.get("reason")
+    return str(reason) if reason else None

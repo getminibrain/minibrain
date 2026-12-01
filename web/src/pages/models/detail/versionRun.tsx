@@ -473,20 +473,17 @@ function Stat({ label, value }: { label: string; value: ReactNode }) {
     );
 }
 
+const NOTE_TONES = {
+    muted: "text-muted-foreground",
+    warning: "text-warning",
+    destructive: "text-destructive",
+};
+
 function Note({
     children,
     tone = "muted",
-}: { children: ReactNode; tone?: "muted" | "destructive" }) {
-    return (
-        <p
-            className={cn(
-                "min-h-5 truncate text-sm",
-                tone === "destructive" ? "text-destructive" : "text-muted-foreground",
-            )}
-        >
-            {children}
-        </p>
-    );
+}: { children: ReactNode; tone?: keyof typeof NOTE_TONES }) {
+    return <p className={cn("min-h-5 truncate text-sm", NOTE_TONES[tone])}>{children}</p>;
 }
 
 function ChartBox({ children }: { children: ReactNode }) {
@@ -659,6 +656,13 @@ export function TrainingSection({
         <PanelSection icon={IconHourglass} title="Training" tip={runTip(version)} actions={actions}>
             <div className="flex flex-col gap-3">
                 <Stats>{stats}</Stats>
+                {!prompt && detail?.fallback && (
+                    <Note tone="warning">
+                        <span title={detail.fallback}>
+                            {`Moved to the CPU, so it ran slower: ${detail.fallback}.`}
+                        </span>
+                    </Note>
+                )}
                 {note}
                 <ErrorLine error={metricsError} onRetry={onRetry} />
                 {prompt ? (

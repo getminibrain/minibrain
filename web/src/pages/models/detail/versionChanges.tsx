@@ -10,7 +10,8 @@ import { type Peers, type Phase, UNSCORED, pts, referenceOf } from "./versionSta
 
 const SHOWN_LABELS = 8;
 const SHOWN_EXAMPLES = 4;
-const BOX = "h-42 overflow-hidden rounded-md border";
+const FRAME = "overflow-hidden rounded-md border";
+const BOX = `h-42 ${FRAME}`;
 const NO_ROWS = "Per-row results aren't available for this version.";
 
 export function useAnswers(slug: string, number: number, against: number | null, enabled: boolean) {
@@ -240,7 +241,7 @@ function LabelBars({
     }
     return (
         <ul
-            className={cn(BOX, "grid content-start gap-x-8 gap-y-1 px-3 py-2.5 md:grid-cols-2")}
+            className={cn(FRAME, "grid content-start gap-x-8 gap-y-1 px-3 py-2.5 md:grid-cols-2")}
             aria-label={`Recall by label, v${version.number} vs ${label}`}
         >
             {shown.map((change) => (

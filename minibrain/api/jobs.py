@@ -34,7 +34,7 @@ from minibrain.api.views import job_detail, job_info
 from minibrain.artifacts import ArtifactStore
 from minibrain.auth.identity import current_actor
 from minibrain.auth.roles import Role
-from minibrain.jobs.metrics import device_of
+from minibrain.jobs.metrics import device_of, fallback_of
 from minibrain.jobs.output import SOURCES, level_of
 from minibrain.jobs.queue import JobStateError, SqlJobQueue, add_state, refuse_orphan
 from minibrain.jobs.removal import DeleteRefused, Leftovers, active_refusal, kept_by, remove_job
@@ -238,6 +238,7 @@ def read_job(job_id: int, session: SessionDep) -> JobDetail:
     job = get_job(session, job_id)
     context = {
         "device": device_of(session, job.id),
+        "fallback": fallback_of(session, job.id),
         **worker_place(session, job),
         "live": serving(job),
         "setup": job_setup(session, job),
