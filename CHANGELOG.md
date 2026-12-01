@@ -9,6 +9,16 @@ What changed in each minibrain release, newest first. To move to a new version, 
   system, weights missing, could not fetch weights, port in use, can't run here, did not start in time or crashed,
   with what to do, the engine's last lines, **View engine log** and **Retry**. Health and the machine's sheet under
   Infrastructure say the same, and a live model with no running engine says so plainly instead of reading as live.
+- Personal data checks and the scrub step find phone numbers in many more formats, such as `(415) 555-2671`,
+  `+14155552671` and `+33 1 42 68 53 00`, and find an IBAN whole instead of leaving part of it behind as a card number.
+- The scrub step keeps nothing it did not read: a chat's system prompt and extra message fields leave the saved rows.
+- A dataset's rows and a model's training rows preview after the dataset's steps, so scrubbed personal data no longer
+  shows there.
+- The diagnostics zip also hides connection passwords, reference model keys, collector headers, the master key and
+  anything shaped like an API key.
+- A scored SQL query is refused when it holds comments, quotes or brackets that databases read differently, which
+  could hide a second statement or `pg_sleep()` from the check.
+
 - The installer puts `minibrain` on the `PATH` of new terminals and prints a start command that works in the
   current one, instead of finishing with a `minibrain serve` that the terminal cannot find.
 - `minibrain` on its own, or `minibrain help`, lists every command by task with the docs link, instead of an error.
