@@ -54,7 +54,7 @@ In the order Settings › Security shows them:
 | SIEM export, host, port, CA bundle (`siem_*`) | Off (default), TLS, TCP or UDP | [Send events to a SIEM](audit.md#send-events-to-a-siem) |
 | Audit log retention, days (`audit_retention_days`) | 0 keeps every event (default) | [Retention](audit.md#retention) |
 | OpenTelemetry export, endpoint, headers, service name, CA bundle (`otel_*`) | Off (default) or OTLP over HTTP; also `OTEL_EXPORTER_OTLP_*` | Exporters in main and gateways, within 5 seconds; header values are stored encrypted and never shown again ([OpenTelemetry](../observability/opentelemetry.md)) |
-| Master key and provider settings (`encryption`, `vault_*`, `hsm_*`, `kms_*`) | Local key file (default), HashiCorp Vault Transit, PKCS#11 HSM, AWS KMS or Off | Every file main stores ([Encryption at rest](encryption.md), [Key providers](key-providers.md)) |
+| Master key and provider settings (`encryption`, `vault_*`, `hsm_*`, `kms_*`) | Local key file (default), HashiCorp Vault Transit, PKCS#11 HSM, AWS KMS or Off | The files main keeps for you, such as uploads, dataset versions, adapters and job logs ([Encryption at rest](encryption.md), [Key providers](key-providers.md)) |
 
 ## Request logs
 

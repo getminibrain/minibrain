@@ -5,8 +5,9 @@ sidebar:
   order: 4
 ---
 
-Encryption at rest is on by default. Every file main stores is encrypted with its own random 256-bit data key, and
-that data key is wrapped by a master key kept somewhere else: a local key file made on first start, HashiCorp Vault
+Encryption at rest is on by default. The files main keeps for you (uploads, dataset versions, adapters, job logs,
+staging databases, and base model files when Storage is an S3 bucket) are each encrypted with their own random 256-bit
+data key, and that data key is wrapped by a master key kept somewhere else: a local key file made on first start, HashiCorp Vault
 Transit, a PKCS#11 HSM or AWS KMS ([Key providers](key-providers.md)).
 
 **Settings › Security › Encryption at rest** picks the provider and tests it before saving, lists the key versions and

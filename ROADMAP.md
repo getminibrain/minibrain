@@ -2154,6 +2154,11 @@ it finds:
       the app and on getminibrain.com
 - [x] Website: product page, docs, install, contact (getminibrain.com in its own repo, served by Cloudflare since
       2026-11-27, with release email signups through Resend)
+- [ ] Catalogue refreshed to the latest open models (added 2026-12-01): every entry was released between 2023 and
+      2025-09-29 (GLM-4.6 is the newest) under a snapshot dated 2026-11-05. Add the releases since then to
+      `CANDIDATES` in `scripts/build_catalog.py`, rebuild `minibrain/catalog/catalog.json`, mark what they supersede
+      and review the recommended picks. getminibrain.com's Models page and its "Start from the best open models"
+      heading read this file
 - [x] Core journey end to end on a fresh install, scripted as a release check: `web/e2e/core-journey.spec.ts`
       (Playwright, Chromium; `mise run e2e`, and the CI job Core journey in a browser) takes the setup link, adds the
       demo travel intents, adds a model on Qwen3 0.6B with v0 scored, trains v1 (scored against v0), deploys it,
