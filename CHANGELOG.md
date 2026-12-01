@@ -5,6 +5,8 @@ What changed in each minibrain release, newest first. To move to a new version, 
 
 ## Unreleased
 
+- The sidebar shows when a machine is busy: CPU or memory above 90% for a minute, or a disk running low, with what
+  runs on it, so a slow platform explains itself without a trip to Infrastructure.
 - The models list keeps running versions in view, and a model's status names the running version before queued ones,
   with how many more are busy.
 - Deleting versions no longer reports an error when a version is removed at once, and a failed version can be compared

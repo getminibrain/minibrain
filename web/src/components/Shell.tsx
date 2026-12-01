@@ -21,6 +21,7 @@ import {
 } from "obp-ui/shell";
 import { type MouseEvent, type ReactNode, useEffect } from "react";
 import { usePerson, useSession, useSignOut } from "~/api/authQueries";
+import { MachineBusy } from "~/components/MachineBusy";
 import { SettingsSearch } from "~/components/SettingsSearch";
 import { BrandLockup, BrandMark } from "~/components/brand/BrandMark";
 import { TeardownToasts } from "~/components/models/TeardownToasts";
@@ -235,7 +236,12 @@ export function Shell() {
             brandAside={<Version />}
             toggleIcon="panel"
             togglePlacement="header"
-            footer={<Account />}
+            footer={
+                <>
+                    <MachineBusy />
+                    <Account />
+                </>
+            }
         >
             {settings ? (
                 <SettingsNavigation pathname={pathname} />
