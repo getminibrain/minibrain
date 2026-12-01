@@ -667,7 +667,7 @@ export function ModelLine({
                     <Link
                         href={hrefOf(model)}
                         tabIndex={-1}
-                        className="truncate font-semibold text-foreground hover:underline"
+                        className="truncate font-semibold text-foreground"
                     >
                         {model.name}
                     </Link>
@@ -849,7 +849,7 @@ export function VersionLine({
                     <Link
                         href={modelVersionHref(model.key, version.number)}
                         tabIndex={-1}
-                        className="shrink-0 whitespace-nowrap font-medium text-foreground tabular-nums hover:underline"
+                        className="shrink-0 whitespace-nowrap font-medium text-foreground tabular-nums"
                     >
                         <VersionName version={version} />
                     </Link>
