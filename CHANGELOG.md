@@ -5,6 +5,15 @@ What changed in each minibrain release, newest first. To move to a new version, 
 
 ## Unreleased
 
+- The models list keeps running versions in view, and a model's status names the running version before queued ones,
+  with how many more are busy.
+- Deleting versions no longer reports an error when a version is removed at once, and a failed version can be compared
+  with a scored one from the versions list.
+- Infrastructure: the machines total reads as All pools with how many machines are online, pool names are plain text in
+  their own rows, the Models view separates a replica's state from its engine, flags Transformers serving on a Mac as
+  slow, and names the workers it leaves out. Setup drops the main process devices and in-process models, and the
+  diagram shows main's address. Disk bars show other files first, then minibrain, then free space.
+- A source that can't be read shows one note and keeps its saved columns and facts on screen instead of three errors.
 - The dataset editor builds in three tabs beside the preview, in order: Query (Pick columns or Write SQL, the source,
   the columns, the rows to keep), Steps and Details. The title bar keeps only Run, Cancel and Save, and Steps no longer
   cover the preview.
