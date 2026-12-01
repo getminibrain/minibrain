@@ -232,7 +232,7 @@ def bases_of(session: Session, keys: set[str]) -> dict[str, BaseModel]:
     return {base.id: base for base in session.scalars(select(BaseModel).where(BaseModel.id.in_(keys)))}
 
 
-Marks = dict[tuple[int | None, str | None], dict[str, int]]
+Marks = dict[tuple[int | None, str | None, int | None], dict[str, int]]
 
 
 def feedback_marks(session: Session, logs: Sequence[RequestLog]) -> Marks:
@@ -240,14 +240,22 @@ def feedback_marks(session: Session, logs: Sequence[RequestLog]) -> Marks:
     if not ids:
         return {}
     query = (
-        select(Feedback.model_id, Feedback.response_id, Feedback.rating, func.count())
+        select(Feedback.model_id, Feedback.response_id, Feedback.key_id, Feedback.rating, func.count())
         .where(Feedback.response_id.in_(ids))
-        .group_by(Feedback.model_id, Feedback.response_id, Feedback.rating)
+        .group_by(Feedback.model_id, Feedback.response_id, Feedback.key_id, Feedback.rating)
     )
     marks: Marks = {}
-    for model_id, response_id, rating, total in session.execute(query):
-        marks.setdefault((model_id, response_id), {})[rating] = total
+    for model_id, response_id, key_id, rating, total in session.execute(query):
+        marks.setdefault((model_id, response_id, key_id), {})[rating] = total
     return marks
+
+
+def mark_of(marks: Marks, log: RequestLog) -> dict[str, int]:
+    found: dict[str, int] = {}
+    for key_id in {None, log.key_id}:
+        for rating, total in marks.get((log.model_id, log.response_id, key_id), {}).items():
+            found[rating] = found.get(rating, 0) + total
+    return found
 
 
 def aware(value: datetime) -> datetime:
@@ -324,7 +332,7 @@ def request_rows(session: Session, found: Sequence[Any]) -> list[RequestRow]:
     items: list[RequestRow] = []
     for log, slug, name, key_name in found:
         owner = owner_of(log, slug, name, bases)
-        mark = marks.get((log.model_id, log.response_id), {}) if slug is not None and log.response_id else {}
+        mark = mark_of(marks, log) if slug is not None and log.response_id else {}
         items.append(
             RequestRow(
                 id=log.id,

@@ -20,6 +20,9 @@ What changed in each minibrain release, newest first. To move to a new version, 
   add up to two GPUs and twice its memory.
 - When a dataset version's rows are missing from storage, its pages say so and how to fix it instead of "Something
   went wrong on the server".
+- `POST /v1/feedback` takes a `response_id` only from the key that made the response. Another key on the same model
+  gets the answer it would get for an unknown ID, and can no longer replace that response's feedback or reuse its
+  kept input and answer.
 - An API key with MCP access stays within its own models and document labels on `/api` and `/mcp`, as on `/v1`:
   before, it acted with its creator's full reach there, so an agent could read every model and search every document.
   Keys now reach only the `/api` routes MCP tools and `minibrain run` call. Adding a model, listing datasets and

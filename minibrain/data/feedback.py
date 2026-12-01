@@ -110,10 +110,14 @@ def refresh_group(session: Session, model_id: int, key: str) -> None:
         item.priority = 1 + signal(item, verdicts) if pending else REVIEWED_PRIORITY
 
 
-def logged_request(session: Session, model_id: int, response_id: str | None) -> RequestLog | None:
+def logged_request(
+    session: Session, model_id: int, response_id: str | None, key_id: int | None = None
+) -> RequestLog | None:
     if not response_id:
         return None
     query = select(RequestLog).where(RequestLog.response_id == response_id, RequestLog.model_id == model_id)
+    if key_id is not None:
+        query = query.where(RequestLog.key_id == key_id)
     return session.scalar(query.order_by(RequestLog.id.desc()).limit(1))
 
 
@@ -141,11 +145,13 @@ def open_feedback(session: Session, submission: Submission) -> Feedback | None:
         Feedback.response_id == submission.response_id,
         Feedback.status == FeedbackStatus.PENDING,
     )
+    if submission.key_id is not None:
+        query = query.where(Feedback.key_id == submission.key_id)
     return session.scalar(query.order_by(Feedback.id.desc()).limit(1))
 
 
 def record(session: Session, submission: Submission) -> Feedback:
-    log = logged_request(session, submission.model_id, submission.response_id)
+    log = logged_request(session, submission.model_id, submission.response_id, submission.key_id)
     text = cleaned(submission.input) or (cleaned(log.input) if log else None)
     if text is None:
         raise FeedbackError(missing_input(session, submission.model_id, submission.response_id))

@@ -10,7 +10,7 @@ from minibrain.gateway.standalone import create_gateway_app
 from minibrain.registry.files import dataset_version_location, store_for
 from minibrain.registry.models import AuditEvent, DatasetVersion, Feedback, RequestLog
 from tests.conftest import FakeBackend, Harness, blank_dataset
-from tests.test_flow import SLUG, add_version, bearer, create_with_dataset, finish
+from tests.test_flow import SLUG, add_key, add_version, bearer, create_with_dataset, finish
 from tests.test_gateway import CHAT, Down, servable
 
 pytestmark = pytest.mark.both_stores
@@ -86,6 +86,38 @@ def test_kept_inputs_let_feedback_name_a_response_by_id(harness: Harness) -> Non
     detail = harness.client.get(f"/api/feedback/{first.json()['id']}").json()
     assert detail["request"]["status"] == 200 and detail["request"]["key_name"] == "ci"
     assert detail["suggestion"] == "bug" and "billing" in detail["labels"]
+
+
+def test_only_the_key_that_made_a_response_writes_its_feedback(harness: Harness) -> None:
+    owner = servable(harness)
+    assert harness.client.put(f"/api/models/{SLUG}/request-bodies", json={"kept": True}).status_code == 200
+    response_id = chat(harness, owner)
+    harness.flush_logs()
+    other = {"Authorization": f"Bearer {add_key(harness, name='other-app')['secret']}"}
+    unknown = send(harness, other, response_id="chatcmpl-unknown", rating="down")
+    foreign = send(harness, other, response_id=response_id, rating="down")
+    assert foreign.status_code == unknown.status_code == 422
+    assert foreign.json()["detail"] == unknown.json()["detail"].replace("chatcmpl-unknown", response_id)
+    mine = send(harness, owner, response_id=response_id, rating="down", correction="bug")
+    assert mine.status_code == 201, mine.text
+    first = send(harness, other, response_id=response_id, rating="up", input="Refund my order")
+    again = send(harness, other, response_id=response_id, rating="up", input="Refund my order", comment="sure")
+    guessed = send(harness, other, response_id="chatcmpl-unknown", rating="up", input="Refund my order")
+    guessed_again = send(harness, other, response_id="chatcmpl-unknown", rating="up", input="Refund my order")
+    assert first.status_code == again.status_code == guessed.status_code == 201
+    assert again.json()["id"] == first.json()["id"] != mine.json()["id"]
+    assert guessed_again.json()["id"] == guessed.json()["id"]
+    with harness.sessions() as session:
+        kept = session.get(Feedback, mine.json()["id"])
+        assert kept is not None and (kept.rating, kept.correction, kept.output) == ("down", "bug", "billing")
+        assert kept.input == "I was charged twice"
+        written = session.get(Feedback, first.json()["id"])
+        assert written is not None and (written.input, written.output) == ("Refund my order", None)
+        assert written.comment == "sure"
+    assert harness.client.get(f"/api/feedback/{first.json()['id']}").json()["request"] is None
+    assert harness.client.get(f"/api/feedback/{mine.json()['id']}").json()["request"]["status"] == 200
+    row = harness.client.get("/api/requests").json()["items"][0]
+    assert (row["response_id"], row["feedback_up"], row["feedback_down"]) == (response_id, 0, 1)
 
 
 def test_logs_without_bodies_keep_no_inputs(harness: Harness) -> None:

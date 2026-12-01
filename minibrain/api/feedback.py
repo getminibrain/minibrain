@@ -312,7 +312,7 @@ def labels_for(session: Session, model: Model) -> list[str]:
 
 
 def logged_info(session: Session, item: Feedback) -> LoggedRequest | None:
-    log = store.logged_request(session, item.model_id, item.response_id)
+    log = store.logged_request(session, item.model_id, item.response_id, item.key_id)
     if log is None:
         return None
     key = session.get(ApiKey, log.key_id) if log.key_id is not None else None

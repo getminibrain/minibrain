@@ -207,5 +207,8 @@ It answers 201 with `{"id": 42, "object": "feedback", "status": "pending"}`.
 - `rating` is `up` or `down`. A `correction`, the right answer, goes only with `down`.
 - `input` is the user message the model answered. Leave it out only when the model keeps request inputs and answers;
   otherwise the call is a 422 that says so. `output` (the answer your app received) and `comment` are optional.
-- Feedback for the same `response_id` replaces the one still waiting for review.
+- Feedback for the same `response_id` replaces the one this key sent that is still waiting for review.
+- A `response_id` counts only for the key that made the response. To any other key, even one on the same model, it
+  reads as unknown: the kept input and answer are not used, nothing that key did not send is replaced, and the
+  answer is the same as for an ID that never existed.
 - A base model takes no feedback (422).
