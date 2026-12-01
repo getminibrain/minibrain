@@ -887,6 +887,9 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 - **OpenAPI schema** · shipped · engineer
   Print the /api and /v1 schema for generated clients.
   CLI: minibrain openapi
+- **Command-line help** · shipped · admin, engineer
+  List every command by task, with examples and the docs link.
+  CLI: minibrain help
 - **Install anywhere** · partial · admin
   Install with uvx, pip, Docker or one curl command.
   Roadmap: Platforms

@@ -1,4 +1,5 @@
 import argparse
+import contextlib
 import ipaddress
 import json
 import os
@@ -18,6 +19,7 @@ from typing import TYPE_CHECKING
 
 import uvicorn
 
+from minibrain.cli_output import SUMMARIES, HelpScreen, about, print_help, quiet_lifecycle, say, start_line
 from minibrain.supervise import Supervisor
 
 COMMAND_LINE = "command line"
@@ -28,6 +30,9 @@ REPEAT_SIGNAL_SECONDS = 2.0
 RULE = "-" * 78
 JOIN_KEY_ENV = "MINIBRAIN_JOIN_TOKEN"
 REFUSED_STATUSES = (401, 403)
+LISTEN_HELP = "interface to listen on (default %(default)s)"
+PORT_HELP = "port to listen on (default %(default)s)"
+MAIN_HELP = "main's address (default %(default)s)"
 
 if TYPE_CHECKING:
     from types import FrameType
@@ -82,11 +87,20 @@ def first_start(settings: "Settings") -> "FirstRun":
         close_sessions(sessions)
 
 
-def announce(server: uvicorn.Server, found: "FirstRun", base: str, browser: bool) -> None:
-    from minibrain.auth.first_run import ADMIN_EMAIL_ENV, setup_link
-
+def wait_started(server: uvicorn.Server) -> None:
     while not server.started:
         time.sleep(0.1)
+
+
+def say_started(server: uvicorn.Server, line: str) -> None:
+    wait_started(server)
+    say(line)
+
+
+def announce(server: uvicorn.Server, found: "FirstRun", base: str, browser: bool, line: str) -> None:
+    from minibrain.auth.first_run import ADMIN_EMAIL_ENV, setup_link
+
+    say_started(server, line)
     if found.token is not None:
         link = setup_link(base, found.token)
         print(setup_banner(link), flush=True)
@@ -131,9 +145,12 @@ def serve(host: str, port: int, with_worker: bool, browser: bool) -> None:
         proxy_headers=False,
         timeout_graceful_shutdown=10,
     )
+    quiet_lifecycle()
     server = QuietServer(config, partial(begin_stop, worker))
     opens = browser and desktop_session()
-    threading.Thread(target=announce, args=(server, found, settings.ui_url or api_url, opens), daemon=True).start()
+    base = settings.ui_url or api_url
+    line = start_line(f"main on {base}", settings.home)
+    threading.Thread(target=announce, args=(server, found, base, opens, line), daemon=True).start()
     try:
         server.run()
     except KeyboardInterrupt:
@@ -259,7 +276,15 @@ def gateway(main_url: str, host: str, port: int) -> None:
     settings = load_settings()
     token = os.environ.get("MINIBRAIN_GATEWAY_TOKEN") or settings.secret("gateway_token")
     app = create_gateway_app(main_url, token, settings.home / "gateway", concurrency=settings.gateway_concurrency)
-    uvicorn.run(app, host=host, port=port)
+    server = uvicorn.Server(uvicorn.Config(app, host=host, port=port))
+    quiet_lifecycle()
+    line = start_line(f"gateway on {local_url(host, port)} · main {main_url}", settings.home)
+    threading.Thread(target=say_started, args=(server, line), daemon=True).start()
+    with contextlib.suppress(KeyboardInterrupt):
+        server.run()
+    if not server.started:
+        raise SystemExit(STARTUP_FAILURE)
+    say("minibrain: stopped")
 
 
 def refusal(response: "httpx.Response") -> str:
@@ -318,6 +343,9 @@ def worker(args: argparse.Namespace) -> None:
     signal.signal(signal.SIGTERM, exit_quietly)
     signal.signal(signal.SIGINT, exit_quietly)
     token, pool, approved = credentials(args, settings, stop)
+    connected = None if parent is not None else partial(say, "minibrain worker: connected to main")
+    if connected is not None:
+        say(start_line(f"worker in pool {pool} · main {api_url}", settings.home))
     config = WorkerConfig(
         api_url=api_url,
         token=token,
@@ -341,7 +369,7 @@ def worker(args: argparse.Namespace) -> None:
         host = EngineHost(config, client, advertise=advertise, bind=args.engine_bind)
         threading.Thread(target=host.forever, args=(stop,), daemon=True).start()
     try:
-        Worker(config).run_forever(stop)
+        Worker(config, connected=connected).run_forever(stop)
     except httpx.HTTPStatusError as error:
         if error.response.status_code not in REFUSED_STATUSES:
             raise
@@ -692,18 +720,24 @@ def config_command(args: argparse.Namespace) -> None:
         args.output.write_text(text)
 
 
-def main() -> None:
-    os.environ.setdefault(MPS_FALLBACK_ENV, "1")
-    parser = argparse.ArgumentParser(prog="minibrain")
-    commands = parser.add_subparsers(dest="command", required=True)
-    serve_command = commands.add_parser("serve", help="run main (UI, API, gateway) and a local worker")
-    serve_command.add_argument("--host", default="127.0.0.1")
-    serve_command.add_argument("--port", type=int, default=8000)
-    serve_command.add_argument("--no-worker", action="store_true")
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="minibrain", usage="minibrain <command> [options]", add_help=False)
+    parser.add_argument("-h", "--help", action=HelpScreen, nargs=0, default=argparse.SUPPRESS)
+    commands = parser.add_subparsers(dest="command", metavar="<command>", prog="minibrain")
+    help_command = commands.add_parser("help", description="List every command, or show one command's options")
+    help_command.add_argument("topic", nargs="?", choices=list(SUMMARIES), metavar="command")
+    serve_command = commands.add_parser("serve", **about("serve"))
+    serve_command.add_argument(
+        "--host",
+        default="127.0.0.1",
+        help="interface to listen on; 0.0.0.0 lets other machines in (default %(default)s)",
+    )
+    serve_command.add_argument("--port", type=int, default=8000, help=PORT_HELP)
+    serve_command.add_argument("--no-worker", action="store_true", help="start without the local worker")
     serve_command.add_argument(
         "--no-browser", action="store_true", help="do not open the setup link in a browser on first start"
     )
-    worker_command = commands.add_parser("worker", help="run a worker against a main process")
+    worker_command = commands.add_parser("worker", **about("worker"))
     worker_command.add_argument(
         "--main",
         "--api-url",
@@ -712,8 +746,8 @@ def main() -> None:
         default=DEFAULT_URL,
         help="address of main (default %(default)s)",
     )
-    worker_command.add_argument("--kinds", nargs="*", default=None)
-    worker_command.add_argument("--gpus", type=int, default=1)
+    worker_command.add_argument("--kinds", nargs="*", default=None, help="job kinds to claim (default: all)")
+    worker_command.add_argument("--gpus", type=int, default=1, help="GPU jobs at once (default %(default)s)")
     worker_command.add_argument(
         "--pool",
         default=None,
@@ -732,28 +766,28 @@ def main() -> None:
         "--no-serve", action="store_true", help="run jobs only; never start engines for models deployed to the pool"
     )
     worker_command.add_argument("--parent", type=int, default=None, help=argparse.SUPPRESS)
-    gateway_command = commands.add_parser("gateway", help="run a standalone gateway against a main process")
-    gateway_command.add_argument("--main-url", default="http://127.0.0.1:8000")
-    gateway_command.add_argument("--host", default="127.0.0.1")
-    gateway_command.add_argument("--port", type=int, default=8100)
-    engine_command = commands.add_parser("engine", help="serve one model on this machine for a main process")
+    gateway_command = commands.add_parser("gateway", **about("gateway"))
+    gateway_command.add_argument("--main-url", default=DEFAULT_URL, help=MAIN_HELP)
+    gateway_command.add_argument("--host", default="127.0.0.1", help=LISTEN_HELP)
+    gateway_command.add_argument("--port", type=int, default=8100, help=PORT_HELP)
+    engine_command = commands.add_parser("engine", **about("engine"))
     engine_command.add_argument("--model", default=None, help="model key, as shown on the Models page")
-    engine_command.add_argument("--main-url", default="http://127.0.0.1:8000")
+    engine_command.add_argument("--main-url", default=DEFAULT_URL, help=MAIN_HELP)
     engine_command.add_argument("--pool", default="local", help="compute pool this machine joins")
-    engine_command.add_argument("--host", default="127.0.0.1")
-    engine_command.add_argument("--port", type=int, default=8200)
+    engine_command.add_argument("--host", default="127.0.0.1", help=LISTEN_HELP)
+    engine_command.add_argument("--port", type=int, default=8200, help=PORT_HELP)
     engine_command.add_argument("--url", default=None, help="address gateways use to reach this engine")
     engine_command.add_argument(
-        "--engine", default="auto", choices=["auto", "sglang", "vllm", "mlx", "transformers", "llamacpp"]
+        "--engine",
+        default="auto",
+        choices=["auto", "sglang", "vllm", "mlx", "transformers", "llamacpp"],
+        help="serving engine (default %(default)s)",
     )
     engine_command.add_argument("--spec", default=None, help=argparse.SUPPRESS)
     engine_command.add_argument("--parent", type=int, default=None, help=argparse.SUPPRESS)
     engine_command.add_argument("--identity", default=None, help=argparse.SUPPRESS)
     engine_command.add_argument("--log", default=None, help=argparse.SUPPRESS)
-    extensions_command = commands.add_parser(
-        "extensions",
-        help="list, install or download the DuckDB extensions S3, database, Iceberg and Delta Lake sources use",
-    )
+    extensions_command = commands.add_parser("extensions", **about("extensions"))
     actions = extensions_command.add_subparsers(dest="action")
     actions.add_parser("status", help="show which extensions are installed")
     install_command = actions.add_parser(
@@ -772,19 +806,19 @@ def main() -> None:
     download_command.add_argument("--from", dest="source", default="https://extensions.duckdb.org")
     download_command.add_argument("--version", default=None, help="DuckDB version, such as v2.0.0")
     download_command.add_argument("names", nargs="*")
-    audit_command = commands.add_parser("audit", help="check the audit log's hash chain")
+    audit_command = commands.add_parser("audit", **about("audit"))
     audit_actions = audit_command.add_subparsers(dest="action", required=True)
     verify_command = audit_actions.add_parser("verify", help="walk the chain and report the first break")
     verify_command.add_argument("--file", type=Path, default=None, help="a full JSONL export instead of the database")
     verify_command.add_argument("--json", action="store_true", help="print the report as JSON")
-    keys_command = commands.add_parser("keys", help="encryption at rest: key status, rotation, encrypting old files")
+    keys_command = commands.add_parser("keys", **about("keys"))
     keys_actions = keys_command.add_subparsers(dest="action", required=True)
     keys_status = keys_actions.add_parser("status", help="show the key provider, key versions and what files use")
     keys_status.add_argument("--json", action="store_true", help="print the report as JSON")
     keys_rotate = keys_actions.add_parser("rotate", help="make a new master key version and re-wrap every data key")
     keys_rotate.add_argument("--retire-now", action="store_true", help="drop old local keys now; no server running")
     keys_actions.add_parser("encrypt-existing", help="encrypt files written before encryption at rest, in place")
-    admin_command = commands.add_parser("admin", help="manage admin accounts")
+    admin_command = commands.add_parser("admin", **about("admin"))
     admin_actions = admin_command.add_subparsers(dest="action", required=True)
     create_command = admin_actions.add_parser("create", help="create an admin account with a password")
     create_command.add_argument("--email", required=True)
@@ -799,16 +833,13 @@ def main() -> None:
         "setup-link", help="print a new one-time link that creates the first admin; earlier links stop working"
     )
     link_command.add_argument("--url", default=None, help=f"address people open minibrain at (default {DEFAULT_URL})")
-    config_parser = commands.add_parser("config", help="the settings file, minibrain.yaml")
+    config_parser = commands.add_parser("config", **about("config"))
     config_actions = config_parser.add_subparsers(dest="action", required=True)
     export_command = config_actions.add_parser(
         "export", help="print the effective settings as minibrain.yaml, with secrets named but never included"
     )
     export_command.add_argument("--output", type=Path, default=None)
-    run_command = commands.add_parser(
-        "run",
-        help="create or update a model from its minibrain.yaml, score it, and train it when it misses its target",
-    )
+    run_command = commands.add_parser("run", **about("run"))
     run_command.add_argument("file", type=Path, help="the model's file, such as models/support-triage/minibrain.yaml")
     run_command.add_argument("--url", default=None, help="main's address; MINIBRAIN_URL or http://127.0.0.1:8000")
     run_command.add_argument(
@@ -816,9 +847,7 @@ def main() -> None:
     )
     run_command.add_argument("--timeout", type=float, default=None, help="stop waiting after this many seconds")
     run_command.add_argument("--poll", type=float, default=10.0, help="seconds between checks (default %(default)s)")
-    backup_command = commands.add_parser(
-        "backup", help="write one archive with the database, the home folder's data, the settings file and a manifest"
-    )
+    backup_command = commands.add_parser("backup", **about("backup"))
     backup_command.add_argument(
         "--output", default=None, help="file to write, or - for standard output (default minibrain-backup-<time>.tar)"
     )
@@ -832,21 +861,27 @@ def main() -> None:
         action="store_true",
         help="also copy downloaded base models (large; by default they are downloaded again after a restore)",
     )
-    restore_command = commands.add_parser(
-        "restore", help="check a backup and restore it into an empty home folder and database"
-    )
+    restore_command = commands.add_parser("restore", **about("restore"))
     restore_command.add_argument("archive", help="the archive minibrain backup wrote, or - for standard input")
     restore_command.add_argument(
         "--force", action="store_true", help="restore over existing data, moving it aside (Postgres: dropping it)"
     )
-    openapi_command = commands.add_parser("openapi", help="print the OpenAPI schema")
+    openapi_command = commands.add_parser("openapi", **about("openapi"))
     openapi_command.add_argument("--output", type=Path, default=None)
-    mcp_command = commands.add_parser(
-        "mcp", help="serve MCP over stdio for agents such as Claude and Cursor, with MINIBRAIN_API_KEY"
-    )
+    mcp_command = commands.add_parser("mcp", **about("mcp"))
     mcp_command.add_argument("--url", default=None, help="main's address; MINIBRAIN_URL or http://127.0.0.1:8000")
+    return parser
+
+
+def main() -> None:
+    os.environ.setdefault(MPS_FALLBACK_ENV, "1")
+    parser = build_parser()
     args = parser.parse_args()
-    if args.command == "serve":
+    if args.command is None or (args.command == "help" and args.topic is None):
+        print_help()
+    elif args.command == "help":
+        parser.parse_args([args.topic, "--help"])
+    elif args.command == "serve":
         serve(args.host, args.port, not args.no_worker, not args.no_browser)
     elif args.command == "worker":
         worker(args)
@@ -872,7 +907,7 @@ def main() -> None:
         backup(args)
     elif args.command == "restore":
         restore(args)
-    else:
+    elif args.command == "openapi":
         openapi(args.output)
 
 

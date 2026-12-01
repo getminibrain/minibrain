@@ -5,8 +5,24 @@ sidebar:
   order: 3
 ---
 
-`minibrain` is the one command for every role and every admin task. `minibrain --help` and `minibrain <command> --help`
-list the same options as this page.
+`minibrain` is the one command for every role and every admin task. `minibrain` on its own, `minibrain help` and
+`minibrain --help` list every command with one line each, grouped as Run (`serve`, `worker`, `gateway`, `engine`),
+Set up (`admin`, `config`, `extensions`, `keys`), Automate (`run`, `mcp`, `openapi`) and Operate (`backup`, `restore`,
+`audit`). `minibrain <command> --help`, or `minibrain help <command>`, lists one command's options, the same as this
+page, with examples for `admin`, `run`, `backup` and `restore`. On a terminal the list is bold and dim; piped, or with
+`NO_COLOR` or `TERM=dumb`, it is plain text.
+
+`serve`, `worker` and `gateway` print one line to standard error when they start, with the version, what runs where,
+and the home folder. A worker started on its own adds one line once main accepts it:
+
+```text
+minibrain 0.1.2 · main on http://127.0.0.1:8000 · home /data/minibrain
+minibrain 0.1.2 · worker in pool gpu-a10 · main http://minibrain.internal:8000 · home /data/minibrain
+minibrain worker: connected to main
+minibrain 0.1.2 · gateway on http://127.0.0.1:8100 · main http://127.0.0.1:8000 · home /data/minibrain
+```
+
+Other commands print no banner, so their output stays fit for scripts.
 
 Commands that work on the install's data (`admin`, `config`, `keys` and `audit`) run on main's machine, with main's
 `MINIBRAIN_HOME` and environment. In Docker, run them inside main's container:

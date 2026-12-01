@@ -643,7 +643,7 @@ def test_a_wrong_admin_environment_stops_the_first_start(home: Settings, environ
 
 def announced(found: FirstRun, base: str, capsys: pytest.CaptureFixture[str]) -> str:
     server = cast(uvicorn.Server, SimpleNamespace(started=True))
-    cli.announce(server, found, base, False)
+    cli.announce(server, found, base, False, "start")
     return capsys.readouterr().out
 
 

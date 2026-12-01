@@ -414,10 +414,17 @@ def failure_from(tail: list[str], exit_code: int) -> tuple[str, bool, str | None
 
 
 class Worker:
-    def __init__(self, config: WorkerConfig, client: MainClient | None = None, modules: dict[str, str] | None = None):
+    def __init__(
+        self,
+        config: WorkerConfig,
+        client: MainClient | None = None,
+        modules: dict[str, str] | None = None,
+        connected: Callable[[], None] | None = None,
+    ):
         self.config = config
         self.client = client or MainClient(config)
         self.modules = modules or MODULES
+        self.connected = connected
         self.store = ArtifactStore(config.home / "artifacts", config.home / "cache")
 
     def run_forever(self, stop: threading.Event) -> None:
@@ -438,6 +445,8 @@ class Worker:
                 if not registered:
                     self.client.register()
                     registered = True
+                    if self.connected is not None:
+                        self.connected()
                 if time.monotonic() - pruned > PRUNE_SECONDS:
                     self.prune_copies()
                     self.prune_leftovers()

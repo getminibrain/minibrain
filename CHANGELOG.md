@@ -11,6 +11,9 @@ What changed in each minibrain release, newest first. To move to a new version, 
   Infrastructure say the same, and a live model with no running engine says so plainly instead of reading as live.
 - The installer puts `minibrain` on the `PATH` of new terminals and prints a start command that works in the
   current one, instead of finishing with a `minibrain serve` that the terminal cannot find.
+- `minibrain` on its own, or `minibrain help`, lists every command by task with the docs link, instead of an error.
+  `serve`, `worker` and `gateway` start with one line naming the version, the address or pool and the home folder,
+  in place of the web server's start-up messages; a worker also says when main accepts it.
 - New installs that keep their data in Postgres set up their database again instead of stopping partway.
 - Busy models answer 503 with Retry-After instead of slowing the app, and a model still starting says when to try again.
 - On machines with NVIDIA GPUs, each model's engine and each training or scoring job gets its own GPU, or a share
