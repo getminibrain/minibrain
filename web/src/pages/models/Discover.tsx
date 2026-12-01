@@ -462,7 +462,7 @@ function columns(names: Map<string, string>, pool: string): ColumnDef<CatalogEnt
             enableHiding: false,
             accessorFn: (entry) => entry.name.toLowerCase(),
             cell: ({ row }) => (
-                <div className="flex w-60 items-center gap-3">
+                <div className="flex w-full min-w-60 items-center gap-3">
                     <PublisherLogo publisher={row.original.provider} name={row.original.name} />
                     <div className="flex min-w-0 flex-col">
                         <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
