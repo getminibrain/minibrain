@@ -2101,6 +2101,13 @@ Order: 1 and 2 together, then 5 and 6, then 3 and 4.
       Save as test example in the Playground → held-out rows of the next version's data
 - [ ] Review queue for domain experts: plain language, assignment, reviewer agreement (plain language,
       Assign to me, keyboard review and disagreement first done; agreement between reviewers not yet)
+- [ ] Label picker (added 2026-12-01): "Correct it", test examples and the review queue pick a label from a
+      searchable list: the model's answer first, then the labels the latest eval confuses with it, then the rest by
+      how often they occur. Each label has a display name (from its value: `card_arrival` → "Card arrival") and an
+      optional description, shown in the list. Both are edited in Evaluation › How it's scored › Answers, drafted by
+      the teacher from a few rows per label for the owner to confirm, or set in `minibrain.yaml`. They sit beside the
+      contract, not in it, so editing them never changes the contract; descriptions also go into new version 0
+      prompts and the teacher's labelling prompt
 - [x] SBOM, AI bill of materials per version, signed images (Python and web SBOMs in CI, image SBOMs per release,
       the per-version AI-BOM, and keyless cosign signatures, SBOM attestations and SLSA provenance on every image and
       release file; ran for real on the v0.1.0 and v0.1.1 tags)
