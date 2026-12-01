@@ -374,7 +374,7 @@ function RowMenu({
                 item.number !== version.number && item.status === "ready" && item.score !== null,
         )
         .sort((a, b) => b.number - a.number);
-    const comparable = version.status === "ready" && version.score !== null && others.length > 0;
+    const comparable = others.length > 0;
     const isLive = isDeployed(row) && row.current_version === version.number;
     const baseline = version.number === 0;
     return (
