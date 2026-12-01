@@ -464,13 +464,15 @@ export function NoAccessPage({ session }: { session: SessionInfo }) {
                     <Button asChild variant="outline">
                         <a href={ACCOUNT_PATH}>Your account</a>
                     </Button>
-                    <Button
-                        variant="outline"
-                        onClick={() => signOut.mutate()}
-                        disabled={signOut.isPending}
-                    >
-                        Sign out
-                    </Button>
+                    {person?.source !== "proxy" && (
+                        <Button
+                            variant="outline"
+                            onClick={() => signOut.mutate()}
+                            disabled={signOut.isPending}
+                        >
+                            Sign out
+                        </Button>
+                    )}
                 </div>
             </div>
         </AuthFrame>
