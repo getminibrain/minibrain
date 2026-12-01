@@ -37,6 +37,8 @@ What changed in each minibrain release, newest first. To move to a new version, 
 - Settings › General no longer shows the default training recipe and dataset splits, which no setting changed, and
   `GET /api/settings` is gone. The Train page's parameters link to the docs that list them, and General is for admins
   only, as everything left on it is.
+- The sidebar logo paints with the page's first frame: the mark is drawn inline instead of decoded from an image, and
+  the sidebar shows before the session check returns.
 - The dataset editor builds in three tabs beside the preview, in order: Query (Pick columns or Write SQL, the source,
   the columns, the rows to keep), Steps and Details. The title bar keeps only Run, Cancel and Save, and Steps no longer
   cover the preview.
