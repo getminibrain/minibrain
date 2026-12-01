@@ -842,6 +842,9 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 - **OpenTelemetry export** · shipped · admin
   Send traces and metrics to your own collector only.
   UI: Settings › Security › OpenTelemetry export · Policy: otel_protocol, otel_endpoint, otel_headers, otel_service_name, otel_ca_bundle · Config: OTEL_EXPORTER_OTLP_ENDPOINT
+- **Usage statistics** · partial · admin
+  Anonymous counts, on by default; sign-in says so. Sending not built.
+  UI: Sign-in page · Config: MINIBRAIN_TELEMETRY · Roadmap: Usage statistics
 - **Prometheus metrics** · shipped · admin
   Scrape gateway, job, worker and problem metrics by token or address.
   API: GET /metrics · Config: metrics, MINIBRAIN_METRICS_TOKEN, MINIBRAIN_METRICS_ADDRESSES

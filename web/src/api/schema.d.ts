@@ -12881,6 +12881,11 @@ export interface components {
              * @description The installed minibrain version, for signed-in people only
              */
             version: string | null;
+            /**
+             * Usage Statistics
+             * @description Whether this install sends anonymous usage counts
+             */
+            usage_statistics: boolean;
         };
         /** SessionsEnded */
         SessionsEnded: {

@@ -30,17 +30,34 @@ import { ACCOUNT_PATH, DOCS_URL } from "~/components/navigation";
 
 const MIN_PASSWORD = 12;
 const FIRST_ADMIN_DOCS = `${DOCS_URL}/install/first-admin#use-the-setup-link`;
+const RECOVER_ACCESS_DOCS = `${DOCS_URL}/install/first-admin#recover-access`;
+const USAGE_STATISTICS_DOCS = `${DOCS_URL}/observability/usage-statistics`;
+
+function DocsLink({ href, children }: { href: string; children: ReactNode }) {
+    return (
+        <a
+            href={href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-primary hover:underline"
+        >
+            {children}
+        </a>
+    );
+}
 
 function AuthFrame({
     title,
     description,
     children,
     footer,
+    note,
 }: {
     title: string;
     description?: ReactNode;
     children: ReactNode;
     footer?: ReactNode;
+    note?: ReactNode;
 }) {
     return (
         <main className="flex min-h-dvh flex-col items-center justify-center bg-background px-4 pt-8 pb-[10vh]">
@@ -60,6 +77,7 @@ function AuthFrame({
                         </CardFooter>
                     )}
                 </Card>
+                {note && <p className="text-center text-sm text-muted-foreground">{note}</p>}
             </div>
         </main>
     );
@@ -185,7 +203,27 @@ export function SignInPage({ session }: { session?: SessionInfo }) {
         signIn.mutate({ email, password });
     };
     return (
-        <AuthFrame title="Sign in" footer="Forgot your password? Ask an admin for a new link.">
+        <AuthFrame
+            title="Sign in"
+            footer={
+                <span>
+                    Forgot your password? Ask an admin for a reset link. Admins{" "}
+                    <DocsLink href={RECOVER_ACCESS_DOCS}>reset theirs on the server</DocsLink>.
+                </span>
+            }
+            note={
+                session?.usage_statistics && (
+                    <>
+                        Anonymous usage counts help improve minibrain.{" "}
+                        <DocsLink href={USAGE_STATISTICS_DOCS}>See what's sent</DocsLink> or{" "}
+                        <DocsLink href={`${USAGE_STATISTICS_DOCS}#turn-them-off`}>
+                            turn them off
+                        </DocsLink>
+                        .
+                    </>
+                )
+            }
+        >
             <form onSubmit={submit}>
                 <FieldGroup>
                     <InsecureNotice />
@@ -323,15 +361,7 @@ function LostLink() {
                 />
                 <span>
                     Running in Docker or Compose?{" "}
-                    <a
-                        href={FIRST_ADMIN_DOCS}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-primary hover:underline"
-                    >
-                        See the docs
-                    </a>{" "}
-                    for its command.
+                    <DocsLink href={FIRST_ADMIN_DOCS}>See the docs</DocsLink> for its command.
                 </span>
             </CollapsibleContent>
         </Collapsible>

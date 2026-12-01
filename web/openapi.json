@@ -39389,6 +39389,11 @@
             ],
             "title": "Version",
             "description": "The installed minibrain version, for signed-in people only"
+          },
+          "usage_statistics": {
+            "type": "boolean",
+            "title": "Usage Statistics",
+            "description": "Whether this install sends anonymous usage counts"
           }
         },
         "type": "object",
@@ -39397,7 +39402,8 @@
           "person",
           "csrf_token",
           "methods",
-          "version"
+          "version",
+          "usage_statistics"
         ],
         "title": "SessionInfo"
       },

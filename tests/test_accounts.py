@@ -167,6 +167,20 @@ def test_loopback_names() -> None:
     assert [loopback_name(host) for host in ("::", "example.com", "10.0.0.1", None)] == [False] * 4
 
 
+@pytest.mark.parametrize(
+    ("env", "shown"),
+    [({}, True), ({"MINIBRAIN_TELEMETRY": "0"}, False), ({"MINIBRAIN_OFFLINE": "1"}, False)],
+)
+def test_the_sign_in_page_says_whether_usage_counts_are_sent(
+    install: Install, monkeypatch: pytest.MonkeyPatch, env: dict[str, str], shown: bool
+) -> None:
+    monkeypatch.delenv("MINIBRAIN_TELEMETRY", raising=False)
+    monkeypatch.delenv("MINIBRAIN_OFFLINE", raising=False)
+    for name, value in env.items():
+        monkeypatch.setenv(name, value)
+    assert install.client.get("/api/auth/session").json()["usage_statistics"] is shown
+
+
 def test_first_run_creates_the_admin_and_signs_them_in(install: Install) -> None:
     admin = set_up(install)
     cookie = admin.cookies.get(SESSION_COOKIE)
