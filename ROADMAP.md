@@ -1776,7 +1776,7 @@ thing minibrain sends to us.
 - Said out loud: `minibrain serve` prints one line at every start while they are on, with how to turn them off.
   Settings › This install shows the same line and the last payload sent, in full.
 - Shown at sign-in (added 2026-12-01): while they are on, the foot of the sign-in page carries one quiet line,
-  "minibrain sends anonymous usage counts. Learn more", the link in muted text to
+  "minibrain sends anonymous usage counts, and you can turn them off. Learn more", the link in muted text to
   `docs/observability/usage-statistics.md`. No first-run prompt and no banner.
 - Off with `MINIBRAIN_TELEMETRY=0`, `telemetry: false` in `minibrain.yaml`, or the switch in Settings (a policy, so
   config locks it). `MINIBRAIN_OFFLINE=1` and the Offline network policy turn them off; under Allowlist they are sent

@@ -85,7 +85,7 @@ function AuthFrame({
                         </CardHeader>
                         <CardContent>{children}</CardContent>
                         {footer && (
-                            <CardFooter className="border-t text-sm text-muted-foreground">
+                            <CardFooter className="border-t text-base text-muted-foreground">
                                 {footer}
                             </CardFooter>
                         )}
@@ -93,7 +93,9 @@ function AuthFrame({
                 </div>
             </div>
             {note && (
-                <footer className="py-4 text-center text-sm text-muted-foreground">{note}</footer>
+                <footer className="py-4 text-center text-base text-muted-foreground/70">
+                    {note}
+                </footer>
             )}
         </main>
     );
@@ -230,7 +232,7 @@ export function SignInPage({ session }: { session?: SessionInfo }) {
             note={
                 session?.usage_statistics && (
                     <>
-                        minibrain sends anonymous usage counts.{" "}
+                        minibrain sends anonymous usage counts, and you can turn them off.{" "}
                         <DocsLink href={USAGE_STATISTICS_DOCS} quiet>
                             Learn more
                         </DocsLink>
