@@ -13,6 +13,11 @@ What changed in each minibrain release, newest first. To move to a new version, 
   version still answers 409. A live base format can be deleted from the models list the same way, and a delete that
   stays blocked (the baseline v0, a dataset a job uses, a source datasets read, a reference score still running)
   says why under the menu item or on the button.
+- Evaluations: a model's row shows its avatar and names its measure under its name, then its live version and, while
+  collapsed, its latest candidate; opening it lists each version once, the live one marked. The score column reads
+  **Score** with only the number, queued versions say Queued instead of Training, Failed is an outlined badge like the
+  other statuses, and **Deploy vN** has its own column instead of covering the status on hover. A search by model
+  name and a **Filters** menu for status and model sit above the table.
 - The sidebar shows when a machine is busy: CPU or memory above 90% for a minute, or a disk running low, with what
   runs on it, so a slow platform explains itself without a trip to Infrastructure.
 - The models list keeps running versions in view, and a model's status names the running version before queued ones,

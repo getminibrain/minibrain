@@ -425,7 +425,7 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   Score every version on the test set and held-out split.
   UI: Evaluations · API: GET /api/models/{name}/golden
 - **Evaluations by model** · shipped · product, ml
-  One row per model: live vs latest score, ready ones first.
+  One row per model: live version and latest candidate, ready ones first.
   UI: Evaluations · API: GET /api/models
 - **Mistakes and side by side** · shipped · product, ml
   Read held-out mistakes and compare answers with the base.

@@ -92,9 +92,16 @@ version that fails the rule, and its tooltip names the check that failed.
 
 ## The Evaluations page
 
-**Evaluations** in the sidebar has one row per model with its live version and its latest scored version: the
-held-out score, the change **vs live** and whether it passes the **Deploy rule**. **Show all versions** lists every
-version, one under the other. Filter by model and status; the column picker adds the kind, latency and cost.
+**Evaluations** in the sidebar has one row per model: its avatar, its name and, under the name, the measure its
+versions are scored by, such as Label accuracy or Text similarity. **Live** is the version serving requests and its
+score. Collapsed, the rest of the row is the latest candidate: the newest scored version newer than the live one, or
+else the newest still in progress. It shows the held-out **Score**, the change **vs live**, whether it passes the
+**Deploy rule**, when it was scored and its status: Queued, Training, Scoring, Not deployed or Failed. Click the
+model to list each of its versions under it, the live one marked **Live**; the candidate then moves into that list.
+**Deploy vN** sits at the end of a row whose version can go live.
+
+Search by model name and filter by status and model under **Filters**. **One row per version** lists every version of
+every model in one table. The column picker adds the kind, latency and cost.
 
 Click a version for its details:
 

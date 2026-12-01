@@ -5,7 +5,14 @@ export type Line = { model: ModelRow; version: ModelVersionRow; live: ModelVersi
 
 export type Rank = "ready" | "regression" | "other";
 
-export type Group = { model: ModelRow; summary: Line; lines: Line[]; rank: Rank };
+export type Group = {
+    model: ModelRow;
+    measure: string | null;
+    live: ModelVersionRow | undefined;
+    candidate: Line | undefined;
+    lines: Line[];
+    rank: Rank;
+};
 
 const RANK_ORDER: Record<Rank, number> = { ready: 0, regression: 1, other: 2 };
 
@@ -21,6 +28,19 @@ export function linesOf(rows: ModelRow[]): Line[] {
 
 export function lineKey(line: Line): string {
     return `${line.model.key}@${line.version.number}`;
+}
+
+export function measureOf(model: ModelRow): string | null {
+    return model.metric ?? model.versions?.find((version) => version.metric)?.metric ?? null;
+}
+
+export function namedLike(model: ModelRow, text: string): boolean {
+    const wanted = text.trim().toLowerCase();
+    return (
+        !wanted ||
+        model.name.toLowerCase().includes(wanted) ||
+        model.key.toLowerCase().includes(wanted)
+    );
 }
 
 export function change(line: Line): number | null {
@@ -68,11 +88,20 @@ export function rankOf(line: Line): Rank {
     return passes && (direction === "better" || unrivalled) ? "ready" : "other";
 }
 
-export function byPriority(left: Group, right: Group): number {
-    return (
-        RANK_ORDER[left.rank] - RANK_ORDER[right.rank] ||
-        scoredTime(right.summary.version) - scoredTime(left.summary.version)
+export function candidateOf(lines: Line[]): Line | undefined {
+    const newer = lines.filter(
+        ({ version, live }) => !version.live && (!live || version.number > live.number),
     );
+    return newer.find((line) => scored(line.version)) ?? newer[0];
+}
+
+function latestTime(group: Group): number {
+    const line = group.candidate ?? group.lines[0];
+    return line ? scoredTime(line.version) : 0;
+}
+
+export function byPriority(left: Group, right: Group): number {
+    return RANK_ORDER[left.rank] - RANK_ORDER[right.rank] || latestTime(right) - latestTime(left);
 }
 
 export function groupsOf(lines: Line[]): Group[] {
@@ -81,30 +110,18 @@ export function groupsOf(lines: Line[]): Group[] {
         byModel.set(line.model.key, [...(byModel.get(line.model.key) ?? []), line]);
     }
     return [...byModel.values()]
-        .map((members) => {
+        .map((members): Group => {
             const ordered = [...members].sort(newestFirst);
-            const summary = ordered.find((line) => scored(line.version)) ?? ordered[0];
-            return { model: summary.model, summary, lines: ordered, rank: rankOf(summary) };
+            const { model, live } = ordered[0];
+            const candidate = candidateOf(ordered);
+            return {
+                model,
+                measure: measureOf(model),
+                live,
+                candidate,
+                lines: ordered,
+                rank: candidate ? rankOf(candidate) : "other",
+            };
         })
         .sort(byPriority);
-}
-
-export function commonMetric(lines: Line[]): string | null {
-    const counts = new Map<string, number>();
-    for (const { version } of lines) {
-        if (scored(version) && version.metric) {
-            counts.set(version.metric, (counts.get(version.metric) ?? 0) + 1);
-        }
-    }
-    const ranked = [...counts.entries()].sort(
-        (left, right) => right[1] - left[1] || left[0].localeCompare(right[0]),
-    );
-    return ranked[0]?.[0] ?? null;
-}
-
-export function mixedMetrics(lines: Line[]): boolean {
-    const metrics = new Set(
-        lines.filter((line) => scored(line.version)).map((line) => line.version.metric ?? null),
-    );
-    return metrics.size > 1;
 }

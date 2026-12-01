@@ -4,6 +4,7 @@ import type { JobInfo } from "~/api/client";
 type Variant = "success" | "info" | "approval" | "neutral" | "warning" | "destructive";
 
 const VERSION_BADGE: Record<string, { variant: Variant; label: string }> = {
+    queued: { variant: "neutral", label: "Queued" },
     training: { variant: "info", label: "Training" },
     evaluating: { variant: "info", label: "Scoring" },
     ready: { variant: "neutral", label: "Not deployed" },
@@ -21,7 +22,13 @@ const JOB_BADGE: Record<string, { variant: Variant; label: string }> = {
 
 export const JOB_STATUSES = ["running", "queued", "succeeded", "failed", "cancelled"];
 
-export const VERSION_STATES = ["live", "ready", "evaluating", "training", "failed"];
+export const VERSION_STATES = ["live", "ready", "evaluating", "training", "queued", "failed"];
+
+const BUSY = ["training", "evaluating"];
+
+const OUTLINED_DESTRUCTIVE = "border-destructive/40 text-destructive";
+
+type VersionLike = { status: string; live: boolean; queued?: boolean };
 
 function rankIn(order: string[], value: string): number {
     const index = order.indexOf(value);
@@ -32,7 +39,7 @@ export function jobStatusRank(status: string): number {
     return rankIn(JOB_STATUSES, status);
 }
 
-export function versionStateRank(version: { status: string; live: boolean }): number {
+export function versionStateRank(version: VersionLike): number {
     return rankIn(VERSION_STATES, versionState(version));
 }
 
@@ -40,20 +47,30 @@ export function jobStatusLabel(status: string): string {
     return JOB_BADGE[status]?.label ?? status;
 }
 
-export function versionState(version: { status: string; live: boolean }): string {
-    return version.live ? "live" : version.status;
+export function versionState(version: VersionLike): string {
+    if (version.live) {
+        return "live";
+    }
+    return version.queued && BUSY.includes(version.status) ? "queued" : version.status;
 }
 
 export function versionStateLabel(state: string): string {
     return state === "live" ? "Live" : (VERSION_BADGE[state]?.label ?? state);
 }
 
-export function VersionState({ version }: { version: { status: string; live: boolean } }) {
-    if (version.live) {
+export function VersionState({ version }: { version: VersionLike }) {
+    const state = versionState(version);
+    if (state === "live") {
         return <Badge variant="success">Live</Badge>;
     }
-    const badge = VERSION_BADGE[version.status] ?? { variant: "neutral", label: version.status };
-    return <Badge variant={badge.variant}>{badge.label}</Badge>;
+    const badge = VERSION_BADGE[state] ?? { variant: "neutral", label: state };
+    return badge.variant === "destructive" ? (
+        <Badge variant="outline" className={OUTLINED_DESTRUCTIVE}>
+            {badge.label}
+        </Badge>
+    ) : (
+        <Badge variant={badge.variant}>{badge.label}</Badge>
+    );
 }
 
 export function JobStatus({ job }: { job: JobInfo }) {

@@ -111,10 +111,11 @@ says why: the base is still downloading, the dataset has too few rows, or the ba
 
 ## 6. Compare on Evaluations
 
-Open **Evaluations** in the sidebar. Each model has one row with its latest scored version, its **Label accuracy** on
-the held-out rows, the change **vs live** and whether it passes the **Deploy rule**.
+Open **Evaluations** in the sidebar. Each model has one row, with **Label accuracy** under its name: the measure its
+**Score** column uses. With nothing live yet, the row shows its latest candidate, v1: its score on the held-out rows,
+the change **vs live** and whether it passes the **Deploy rule**.
 
-1. Turn on **Show all versions** to list v0 and v1 one under the other.
+1. Click the model's row to list v0 and v1 under it.
 2. Click v1. The headline compares it with the baseline, such as `v0 64% → v1 92%`, above its scores per grader and,
    under **Mistakes**, up to 20 held-out rows it got wrong.
 
