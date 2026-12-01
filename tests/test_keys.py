@@ -5,11 +5,12 @@ from fastapi.testclient import TestClient
 from httpx2 import Response
 from sqlalchemy import select, update
 
+from minibrain.auth.key_access import MODELS_ONLY
 from minibrain.auth.roles import Role
-from minibrain.registry.models import ApiKey, AuditEvent, User
+from minibrain.registry.models import ApiKey, AuditEvent, Feedback, User
 from tests.conftest import Harness
 from tests.test_accounts import csrf
-from tests.test_flow import SLUG, add_key, create_on_data, create_with_dataset, deploy, finish
+from tests.test_flow import SLUG, add_key, create_model, create_on_data, create_with_dataset, deploy, finish
 from tests.test_models import FILES
 
 CUSTOM = ("custom", SLUG)
@@ -221,3 +222,76 @@ def test_turning_an_account_off_revokes_its_keys(harness: Harness, tmp_path: Pat
         session.commit()
     harness.app.state.gateway_config.rebuild()
     assert harness.client.post("/v1/chat/completions", headers=stray, json=chat("base-one")).status_code == 401
+
+
+OTHER = "other-triage"
+THEIR_TICKET = "Order 7731 for Dana Whitlock never arrived"
+
+
+def two_custom_models(harness: Harness) -> None:
+    create_model(harness)
+    create_model(harness, "Other Triage")
+    for slug in (SLUG, OTHER):
+        assert harness.client.post(f"/api/models/{slug}/deploy", json={"deployed": True}).status_code == 200
+        assert harness.client.put(f"/api/models/{slug}/request-bodies", json={"kept": True}).status_code == 200
+
+
+def their_call(harness: Harness, auth: dict[str, str]) -> str:
+    body = {"model": OTHER, "messages": [{"role": "user", "content": THEIR_TICKET}]}
+    reply = harness.client.post("/v1/chat/completions", headers=auth, json=body)
+    assert reply.status_code == 200, reply.text
+    harness.flush_logs()
+    return reply.json()["id"]
+
+
+def test_a_key_for_one_model_reaches_nothing_of_another(harness: Harness) -> None:
+    two_custom_models(harness)
+    mine = headers(add_key(harness, CUSTOM, name="mine"))
+    response_id = their_call(harness, headers(add_key(harness, ("custom", OTHER), name="theirs")))
+    listed = [model["id"] for model in harness.client.get("/v1/models", headers=mine).json()["data"]]
+    assert listed and all(name.partition("@")[0] == SLUG for name in listed)
+    refused = {
+        "chat": ("/v1/chat/completions", chat(OTHER)),
+        "chat by version": ("/v1/chat/completions", chat(f"{OTHER}@0")),
+        "text": ("/v1/completions", {"model": OTHER, "prompt": "Order 7731"}),
+        "feedback": ("/v1/feedback", {"model": OTHER, "response_id": response_id, "rating": "down"}),
+    }
+    for name, (path, body) in refused.items():
+        reply = harness.client.post(path, headers=mine, json=body)
+        assert reply.status_code in (403, 404), (name, reply.status_code)
+        assert THEIR_TICKET not in reply.text and "Whitlock" not in reply.text
+    borrowed = {"model": SLUG, "response_id": response_id, "rating": "down"}
+    missing = harness.client.post("/v1/feedback", headers=mine, json=borrowed)
+    assert missing.status_code == 422 and "Whitlock" not in missing.text
+    sent = harness.client.post("/v1/feedback", headers=mine, json=borrowed | {"input": "my own words"})
+    assert sent.status_code == 201, sent.text
+    with harness.sessions() as session:
+        item = session.get(Feedback, sent.json()["id"])
+        assert item is not None and (item.input, item.output) == ("my own words", None)
+
+
+API_READS = (
+    "/api/models/{model}",
+    "/api/models/{model}/preview",
+    "/api/models/{model}/golden",
+    "/api/models/{model}/feedback/summary",
+    "/api/models/{model}/feedback/training-rows",
+    "/api/models/{model}/index/documents",
+    "/api/models/{model}/traffic",
+    "/api/requests?model={model}",
+    "/api/feedback?model={model}",
+    "/api/jobs",
+    "/api/audit",
+)
+
+
+def test_a_key_without_mcp_access_reads_nothing_on_the_api(harness: Harness) -> None:
+    two_custom_models(harness)
+    mine = headers(add_key(harness, CUSTOM, name="mine"))
+    their_call(harness, headers(add_key(harness, ("custom", OTHER), name="theirs")))
+    for model in (SLUG, OTHER):
+        for path in API_READS:
+            reply = harness.client.get(path.format(model=model), headers=mine)
+            assert reply.status_code == 403 and reply.json()["detail"] == MODELS_ONLY, path
+            assert "Whitlock" not in reply.text
+    assert harness.client.post("/api/keys", headers=mine, json={"name": "x", "all_models": True}).status_code == 403

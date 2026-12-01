@@ -360,3 +360,92 @@ def test_embedding_models_are_not_chat_bases(harness: Harness, embedder: FakeEmb
     assert "granite-embedding-30m-english" not in {item["name"] for item in targets}
     chat = {"model": "granite-embedding-30m-english", "messages": [{"role": "user", "content": "hi"}]}
     assert harness.client.post("/api/playground/chat/completions", json=chat).status_code == 404
+
+
+BUDGET = "What is the finance travel budget in pounds next year?"
+BUDGET_DOC = "# Travel budget\n\nThe finance travel budget next year is 40,000 pounds for every team."
+PAY = "Salary bands"
+TRAVEL = "Travel budget"
+WIDER_GROUPS = (
+    ["hr", "finance"],
+    ["finance"],
+    [" finance "],
+    ["HR", "Finance"],
+    ["*"],
+    [""],
+    ["hr, finance"],
+    ["hr", "hr", "finance"],
+)
+
+
+def labelled(harness: Harness) -> None:
+    indexed(harness)
+    upload(harness, {"budget.md": BUDGET_DOC}, labels="finance")
+    sync(harness)
+
+
+def seen(found: dict[str, Any]) -> set[str]:
+    return {item["title"] for item in found.get("citations") or []}
+
+
+def test_a_request_never_widens_the_documents_its_key_reads(harness: Harness, embedder: FakeEmbedder) -> None:
+    labelled(harness)
+    hr, plain, everything = key(harness, ["hr"]), key(harness), key(harness, everything=True)
+    assert TRAVEL in seen(ask(harness, everything, BUDGET)) and PAY in seen(ask(harness, hr, BANDS))
+    for groups in WIDER_GROUPS:
+        retrieval = {"groups": groups}
+        assert TRAVEL not in seen(ask(harness, hr, BUDGET, retrieval=retrieval)), groups
+        assert not {TRAVEL, PAY} & seen(ask(harness, plain, BUDGET, retrieval=retrieval)), groups
+        assert PAY not in seen(ask(harness, plain, BANDS, retrieval=retrieval)), groups
+    assert PAY in seen(ask(harness, hr, BANDS, retrieval={"groups": ["hr", "finance"]}))
+    narrowed = {"groups": ["finance"]}
+    assert PAY not in seen(ask(harness, everything, BANDS, retrieval=narrowed))
+    assert TRAVEL in seen(ask(harness, everything, BUDGET, retrieval=narrowed))
+    extra = {"groups": None, "everything": True, "all_documents": True, "labels": ["finance"]}
+    reply = harness.client.post(
+        "/v1/chat/completions",
+        headers=plain,
+        json={"model": MODEL, "messages": [{"role": "user", "content": BUDGET}], "retrieval": extra},
+    )
+    assert reply.status_code in (200, 422) and TRAVEL not in reply.text and "40,000" not in reply.text
+
+
+def test_the_playground_never_widens_a_persons_documents(harness: Harness, embedder: FakeEmbedder) -> None:
+    labelled(harness)
+    viewer = harness.person(Role.VIEWER, "reader@example.com")
+
+    def played(question: str, groups: list[str] | None) -> set[str]:
+        body: dict[str, Any] = {"model": MODEL, "messages": [{"role": "user", "content": question}]}
+        if groups is not None:
+            body["retrieval"] = {"groups": groups}
+        reply = viewer.post("/api/playground/chat/completions", json=body)
+        assert reply.status_code == 200, reply.text
+        return seen(reply.json())
+
+    for groups in WIDER_GROUPS:
+        assert not {TRAVEL, PAY} & played(BUDGET, groups), groups
+        assert PAY not in played(BANDS, groups), groups
+    with harness.sessions() as session:
+        user = session.query(User).filter(User.email == "reader@example.com").one()
+        user.groups = ["hr"]
+        session.commit()
+    assert PAY in played(BANDS, None)
+    for groups in WIDER_GROUPS:
+        assert TRAVEL not in played(BUDGET, groups), groups
+
+
+def test_a_key_never_reads_another_models_index(harness: Harness, embedder: FakeEmbedder) -> None:
+    indexed(harness)
+    dataset = harness.client.get(f"/api/models/{SLUG}").json()["dataset"]
+    other = harness.client.post("/api/models", json={"name": "Finance Desk", "preset": "answer", "dataset": dataset})
+    assert other.status_code == 201, other.text
+    sent = [("files", ("budget.md", BUDGET_DOC.encode(), "text/plain"))]
+    assert harness.client.post("/api/models/finance-desk/index/files", files=sent).status_code == 201
+    assert harness.client.post("/api/models/finance-desk/index/sync").status_code == 200
+    assert harness.app.state.indexer.run_once()
+    control = harness.client.post("/api/models/finance-desk/index/search", json={"query": BUDGET})
+    assert control.status_code == 200 and "40,000" in control.text
+    for headers in (key(harness), key(harness, ["finance"]), key(harness, everything=True)):
+        found = ask(harness, headers, BUDGET, retrieval={"groups": ["finance"]})
+        assert TRAVEL not in seen(found) and "40,000" not in json.dumps(found)
+        assert "40,000" not in system_prompt(harness)

@@ -1,4 +1,5 @@
 import json
+import random
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
@@ -296,3 +297,23 @@ def test_vectors_are_stored_as_float32(harness: Harness, embedder: FakeEmbedder)
     with harness.sessions() as session:
         row = session.query(IndexChunk).one()
     assert np.frombuffer(row.vector, dtype=np.float32).shape == (256,)
+
+
+LABEL_POOL = ("hr", "finance", "it", "sales", "HR", " hr", "", "*")
+
+
+def label_sets(chooser: random.Random, most: int) -> list[str]:
+    return chooser.sample(LABEL_POOL, chooser.randint(0, most))
+
+
+def test_narrowing_never_lets_a_caller_read_more() -> None:
+    chooser = random.Random(7)
+    for _ in range(3000):
+        access = Access(chooser.random() < 0.3, frozenset(label_sets(chooser, 3)))
+        groups = label_sets(chooser, 4) if chooser.random() < 0.8 else None
+        narrowed = access.narrowed(groups)
+        for _ in range(4):
+            labels = label_sets(chooser, 3)
+            if narrowed.allows(labels):
+                assert access.allows(labels), (access, groups, labels)
+        assert narrowed.narrowed(groups) == narrowed or groups is None

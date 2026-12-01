@@ -7,7 +7,8 @@ import pytest
 from fastapi.routing import APIRoute
 from fastapi.testclient import TestClient
 
-from minibrain.api.access import Guard
+from minibrain.api.access import CSRF_MISSING, Guard
+from minibrain.auth.accounts import CSRF_HEADER, SESSION_COOKIE
 from minibrain.auth.roles import Role
 from tests.conftest import Harness, blank_dataset
 from tests.test_accounts import csrf
@@ -499,16 +500,56 @@ def test_every_guarded_api_route_refuses_lower_roles(harness: Harness, team: Tea
     assert let_through == []
 
 
+UNSAFE = frozenset({"POST", "PUT", "PATCH", "DELETE"})
+
+
+def without_csrf(harness: Harness) -> dict[str, TestClient]:
+    other = harness.person(Role.ADMIN, "other-admin@example.com")
+    cookies = harness.client.cookies
+    return {
+        "no token": TestClient(harness.app, cookies=cookies),
+        "an empty bearer": TestClient(harness.app, cookies=cookies, headers={"Authorization": "Bearer "}),
+        "another session's token": TestClient(
+            harness.app, cookies=cookies, headers={CSRF_HEADER: other.headers[CSRF_HEADER]}
+        ),
+        "a made-up token": TestClient(harness.app, cookies=cookies, headers={CSRF_HEADER: "x" * 43}),
+        "the session cookie as the token": TestClient(
+            harness.app, cookies=cookies, headers={CSRF_HEADER: cookies[SESSION_COOKIE]}
+        ),
+    }
+
+
+def test_every_state_changing_api_route_needs_this_sessions_csrf_token(harness: Harness) -> None:
+    blank_dataset(harness.client)
+    before = harness.client.get("/api/datasets").json()
+    let_through = []
+    for name, client in without_csrf(harness).items():
+        for (method, path), role in sorted(ROUTE_ROLES.items()):
+            if method not in UNSAFE or role == "public":
+                continue
+            reply = client.request(method, filled(path), json={})
+            if reply.status_code != 403 or reply.json()["detail"] != CSRF_MISSING:
+                let_through.append((name, method, path, reply.status_code))
+    assert let_through == []
+    assert harness.client.get("/api/datasets").json() == before
+    assert harness.client.get("/api/me").status_code == 200
+
+
 def test_every_other_route_needs_its_token(harness: Harness) -> None:
     anonymous = TestClient(harness.app)
     signed_in = harness.client
+    key = {"name": "mcp", "all_models": True, "role": "builder"}
+    created = harness.client.post("/api/keys", json=key)
+    assert created.status_code == 201, created.text
+    keyed = TestClient(harness.app, headers={"Authorization": f"Bearer {created.json()['secret']}"})
     let_through = []
     for route in harness.app.routes:
         path = getattr(route, "path", "")
         if not isinstance(route, APIRoute) or path.startswith("/api/") or path in OPEN_PATHS:
             continue
+        callers = (anonymous, signed_in) if path.startswith("/v1/") else (anonymous, signed_in, keyed)
         for method in sorted(route.methods or ()):
-            for client in (anonymous, signed_in):
+            for client in callers:
                 if client.request(method, filled(path), json={}).status_code != 401:
                     let_through.append((method, path))
     assert let_through == []
