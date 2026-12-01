@@ -1,6 +1,4 @@
 import json
-import socket
-from collections.abc import Iterator
 
 import pytest
 
@@ -32,31 +30,6 @@ ROWS: Pairs = FOUND + PLAIN
 def personal_finding(scan: Scanner | None = None, names_later: bool = False) -> Finding:
     found = run_checks(ROWS, None, CheckLimits(), only=("personal_data",), scan=scan, names_later=names_later)
     return next(item for item in found if item.check == "personal_data")
-
-
-@pytest.fixture
-def no_network(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
-    def refuse(*_args: object, **_kwargs: object) -> None:
-        raise AssertionError("tried to reach the network")
-
-    monkeypatch.setattr(socket.socket, "connect", refuse)
-    monkeypatch.setattr(socket, "create_connection", refuse)
-    monkeypatch.setattr(socket, "getaddrinfo", refuse)
-    yield
-
-
-@pytest.fixture
-def presidio(monkeypatch: pytest.MonkeyPatch) -> Iterator[str]:
-    monkeypatch.delenv(MODEL_ENV, raising=False)
-    installed_model.cache_clear()
-    name_finder.cache_clear()
-    model = installed_model()
-    if model is None:
-        installed_model.cache_clear()
-        pytest.skip("Presidio and a spaCy model are not installed")
-    yield model
-    installed_model.cache_clear()
-    name_finder.cache_clear()
 
 
 def test_the_report_counts_each_kind_and_highlights_samples() -> None:

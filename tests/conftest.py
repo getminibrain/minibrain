@@ -2,6 +2,7 @@ import io
 import os
 import secrets
 import shutil
+import socket
 import tarfile
 import tempfile
 from collections.abc import Iterator
@@ -23,6 +24,7 @@ from minibrain.auth import join_tokens
 from minibrain.auth.accounts import CSRF_HEADER, SESSION_COOKIE, create_local, csrf_for, find_local, start_session
 from minibrain.auth.engine_calls import call_headers, call_token
 from minibrain.auth.roles import Role
+from minibrain.data.personal import MODEL_ENV, installed_model, name_finder
 from minibrain.data.splits import read_split
 from minibrain.jobs.queue import SqlJobQueue
 from minibrain.ml.completion import Completion
@@ -219,6 +221,31 @@ def fake_adapter() -> bytes:
         info.size = len(payload)
         archive.addfile(info, io.BytesIO(payload))
     return buffer.getvalue()
+
+
+@pytest.fixture
+def no_network(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    def refuse(*_args: object, **_kwargs: object) -> None:
+        raise AssertionError("tried to reach the network")
+
+    monkeypatch.setattr(socket.socket, "connect", refuse)
+    monkeypatch.setattr(socket, "create_connection", refuse)
+    monkeypatch.setattr(socket, "getaddrinfo", refuse)
+    yield
+
+
+@pytest.fixture
+def presidio(monkeypatch: pytest.MonkeyPatch) -> Iterator[str]:
+    monkeypatch.delenv(MODEL_ENV, raising=False)
+    installed_model.cache_clear()
+    name_finder.cache_clear()
+    model = installed_model()
+    if model is None:
+        installed_model.cache_clear()
+        pytest.skip("Presidio and a spaCy model are not installed")
+    yield model
+    installed_model.cache_clear()
+    name_finder.cache_clear()
 
 
 @pytest.fixture

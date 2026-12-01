@@ -28,9 +28,14 @@ def is_card(found: str) -> bool:
 
 
 def is_phone(found: str) -> bool:
-    digits = len(re.sub(r"\D", "", found))
-    least = 8 if found.startswith("+") else 10
-    return least <= digits <= 15 and not is_card(found)
+    digits = re.sub(r"\D", "", found)
+    plus = found.startswith("+")
+    if not (8 if plus else 10) <= len(digits) <= 15 or IPV4.fullmatch(found):
+        return False
+    if plus or "(" in found:
+        return True
+    groups = len(DIGIT_RUN.findall(found))
+    return not is_card(found) and (groups >= 3 or (groups == 2 and digits.startswith("0")))
 
 
 def lengths(pattern: str, low: int, high: int) -> tuple[re.Pattern[str], ...]:
@@ -41,8 +46,14 @@ def ranged(pattern: str, low: int, high: int) -> re.Pattern[str]:
     return re.compile(pattern.replace("{n}", f"{{{low},{high}}}"))
 
 
-EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}")
-PHONE = re.compile(r"(?<![\w+])(?:\+\d{1,3}[\s.-]?)?(?:\(\d{1,4}\)[\s.-]?)?\d{2,4}(?:[\s.-]\d{2,4}){2,4}(?!\w)")
+EMAIL = re.compile(r"[A-Za-z0-9._%+-]+(?:'[A-Za-z0-9._%+-]+)*@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}")
+PHONE = re.compile(
+    r"(?<![\w+])"
+    r"(?:\+\d{8,15}|(?:\+\d{1,3}[ .-]?|(?=\()|(?<!\d[ .-]))(?:\(\d{1,5}\)[ .-]?)?\d{1,6}(?:[ .-]\d{1,6}){0,6})"
+    r"(?!\w)(?![ .-]\d)"
+)
+IPV4 = re.compile(r"\d{1,3}(?:\.\d{1,3}){3}")
+DIGIT_RUN = re.compile(r"\d+")
 CARD = r"(?<!\d)\d(?:[ -]?\d){n}(?!\d)"
 IBAN = r"\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]){n}\b"
 CARD_DIGITS = (12, 18)
@@ -66,8 +77,8 @@ class Detector:
 
 DETECTORS = (
     Detector("email address", EMAIL, bool),
-    Detector("card number", ranged(CARD, *CARD_DIGITS), is_card, lengths(CARD, *CARD_DIGITS)),
     Detector("IBAN", ranged(IBAN, *IBAN_CHARACTERS), iban_valid, lengths(IBAN, *IBAN_CHARACTERS)),
+    Detector("card number", ranged(CARD, *CARD_DIGITS), is_card, lengths(CARD, *CARD_DIGITS)),
     Detector("phone number", PHONE, is_phone),
 )
 
