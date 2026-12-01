@@ -1996,8 +1996,8 @@ Order: 1 and 2 together, then 5 and 6, then 3 and 4.
 ## v1 scope
 
 - [x] models: create, list, select, delete
-- [ ] Task types: Classify, Extract, Rewrite, Text-to-SQL, Answer (the engine, General, Classify, Custom, Extract and
-      Rewrite done; Text-to-SQL and Answer left)
+- [ ] Task types: Classify, Extract, Rewrite, Text-to-SQL, Answer (the engine, General, Classify, Custom, Extract,
+      Rewrite and Text-to-SQL done; Answer left)
 - [ ] Index per model: chunks, local embeddings, hybrid search, incremental sync, per-user access filter,
       citations
 - [ ] Golden set authoring; eval-first flow
@@ -2008,16 +2008,16 @@ Order: 1 and 2 together, then 5 and 6, then 3 and 4.
 - [ ] Cost and latency in eval (p50 / p95, GPU time and cost per 1M tokens priced per pool, and the headline
       against v0 on Evaluations and model cards done; list price for API teachers waits for the teacher pool, and
       "no training needed" for `target.min_score`, which does not exist yet)
-- [ ] `minibrain.yaml` and `minibrain run`
+- [x] `minibrain.yaml` and `minibrain run`
 - [x] Sources: uploads, server folders, S3, PostgreSQL, MySQL and Lakehouse tables via DuckDB (Iceberg on S3; Delta
       Lake from server folders only, as its S3 reads use TLS outside OpenSSL), through connections with encrypted
       write-only secrets; DuckDB extensions, delta included, installed offline and baked into the image
 - [ ] Auto-mapping proposal, mapping editor compiled to SQL, SQL editor (column picker and SQL over several sources
       done; CodeMirror editor and auto-mapping not yet)
-- [ ] Built-in steps: `strip_html`, `chunk`, `pii_scrub`, `dedupe_near` (`generate_qa` in v2)
-- [ ] Preview of 5–10 examples as chat transcripts (the preview shows the query's first 20 rows as a table, with
+- [x] Built-in steps: `strip_html`, `chunk`, `pii_scrub`, `dedupe_near` (`generate_qa` in v2)
+- [x] Preview of 5–10 examples as chat transcripts (the preview shows the query's first 20 rows as a table, with
       label counts; chat transcripts not yet)
-- [ ] Quality score and PII report (version checks with pattern-based PII done; Presidio and near duplicates
+- [x] Quality score and PII report (version checks with pattern-based PII done; Presidio and near duplicates
       not yet)
 - [x] Dataset versions: content-hashed Parquet copies saved when a dataset is created or updated, picked at training
       time; derived splits, row limit, diff, retention
@@ -2171,7 +2171,7 @@ it finds:
       runbook page
 - [ ] Upgrades: rolling, zero-downtime (migrations both versions run against), a main/worker version-skew policy,
       and rollback
-- [ ] Trace ids carried across main, gateway and engines in the JSON logs
+- [x] Trace ids carried across main, gateway and engines in the JSON logs
 
 ### Review follow-ups (added 2026-11-24)
 
@@ -2185,7 +2185,7 @@ From the project review of 2026-11-24. Most bugs it found are fixed (Fixes); the
       with the real thing.
 - [ ] Upgrade test: install the previous release, add data and a model, upgrade to the new wheel, check it migrates,
       serves and trains. Releases are public now, so a migration that shipped in a release is never edited again.
-- [ ] TLS between gateways and engines on other machines: the engine call token and request bodies cross the network
+- [x] TLS between gateways and engines on other machines: the engine call token and request bodies cross the network
       in clear.
 - [ ] Models larger than one GPU: tensor-parallel serving (SGLang `--tp`) and multi-GPU training (FSDP or ZeRO, Large
       datasets). Today an engine and a job each get one GPU, which caps the 30B to 120B sizes in Product priorities.
@@ -2209,8 +2209,8 @@ Gaps found against comparable platforms.
       one machine. Multi-node stays v2.
 - [x] Reference models: GPT, Claude or Gemini scored on the same held-out rows, opt-in (Reference models).
       Built 2026-11-30 and tested against fake providers; real accounts on the owner's check.
-- [ ] Live scoring and failure modes (Live scoring).
-- [ ] General ability per version (General ability).
+- [x] Live scoring and failure modes (Live scoring).
+- [x] General ability per version (General ability).
 - [x] MCP server (MCP server).
 
 ### Added to v1 (2026-11-27)

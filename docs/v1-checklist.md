@@ -144,3 +144,86 @@ Docs: `docs/guides/models.md` › Rebase.
 - [ ] Settings › Audit log shows Rebase started, Rebuilt version deployed and Model base switched, each linking to the
   rebase.
 - [ ] Rebase onto a base no machine can train. Trained models show as Skipped with "does not fit for training…".
+
+## Text-to-SQL
+
+Docs: `docs/guides/text-to-sql.md`.
+
+- [ ] Data › Add › Demo data › Demo shop questions, then Add model with that dataset. Output suggests "SQL query" and
+  the database picker fills in "Demo shop".
+- [ ] Create the model. Version 0 shows Scoring until the "Run SQL" job finishes, then an Execution match score.
+- [ ] Evaluations › v0 › Queries: mismatches first, each with both queries, row counts and any error.
+- [ ] Evaluation › What it's tested on: "Expected queries run and return rows", with 233 checked.
+- [ ] How it's scored › Answers › Edit: the database, its schema and "Read the schema again".
+- [ ] With a PostgreSQL connection (needs a server): create a model on it and score it, then try to delete the
+  connection. It is refused, naming the model.
+- [ ] With a MySQL connection: confirm queries run with a read-only database user. The MySQL path has no read-only
+  transaction, so the statement check and a read-only user are the safeguards.
+
+## Live scoring and general ability
+
+Docs: `docs/guides/evaluation.md`, `docs/guides/monitoring.md`.
+
+- [ ] On a model with Keep request inputs and answers off, Monitoring › Live score › "Score 100%" is refused. Turn
+  the switch on and it saves.
+- [ ] **[GPU]** Send about 20 `/v1` calls and wait a minute. The live score chart appears; on a free-text model with a
+  judge, a judge job runs first.
+- [ ] Low-scoring answers form groups under Failure modes. Open one and Send to review: the answers appear on the
+  Feedback page, from "Live scoring".
+- [ ] As a Viewer, groups show as numbered only, with no names or examples.
+- [ ] **[GPU]** Train a version. Two "General ability" jobs run (the base and the version); the version page shows the
+  change against the base, with a "Dropped over 2 pts" badge on a big drop.
+- [ ] Evaluation › Deploy rule: turn on "General ability at most 2 points below v0", then deploy a version that dropped
+  more. It is refused.
+- [ ] Compare two versions: a General ability section appears, and in the model card too.
+- [ ] On an older version, "Score general ability" queues a job.
+
+## Data steps, personal-data report and transcripts
+
+Docs: `docs/guides/data.md`.
+
+- [ ] `uv sync --extra pii`, then `python -m spacy download en_core_web_sm`, then restart. Settings › Data › Personal
+  data says "Presidio with en_core_web_sm".
+- [ ] Upload a CSV with HTML, names, emails and phone numbers, then New dataset. The Transcripts tab shows a system
+  prompt, the user turn and the answer.
+- [ ] Steps: turn on Strip HTML and Scrub (Names: Replace with a fake, Emails: Replace with a fake, Phones: Mask).
+  Transcripts show fake names, `@example.` addresses and `[phone number]`, each marked "Changed by …".
+- [ ] Add the pattern `CUSTOMER_ID` = `CUST-\d{6}`. Quality lists "Customer_id" with a row count and highlighted values.
+- [ ] Turn on Remove near duplicates, then Create. The dataset's Steps panel lists the steps, and Data quality shows
+  counts per kind and highlighted rows.
+- [ ] Open v1: the rows are scrubbed, and Steps shows rows before and after each step.
+- [ ] Change a step and save: v2 is created.
+
+## Config as code and trace IDs
+
+Docs: `docs/guides/config-as-code.md`, `docs/observability/logs.md`.
+
+- [ ] Create an API key with MCP access Builder.
+- [ ] Upload `tickets.csv` and write a `minibrain.yaml` with `task: classify`, the SQL over `tickets` and `target:
+  min_score: 0.85`.
+- [ ] `MINIBRAIN_URL=… MINIBRAIN_API_KEY=… minibrain run minibrain.yaml; echo $?`. It prints a trace line, "created
+  …", "scoring v0", perhaps "training v1", a verdict, and exits 0 or 1.
+- [ ] Run it again: "no changes", the same verdict, and no new jobs.
+- [ ] Add `teacher: x` to the file: exit code 2 with the reason.
+- [ ] Model › Settings › Download minibrain.yaml, then run that file: "no changes".
+- [ ] Each job's page shows the trace ID the run printed.
+- [ ] Start main with `MINIBRAIN_LOG_FORMAT=json` and call `/v1` with a `traceparent` header. `X-Trace-ID` in the
+  response matches it, the trace appears in main's and the engine's log lines, and searching for it in Monitoring ›
+  Requests finds the call.
+
+## TLS between gateways and engines
+
+Docs: `docs/security/network.md`.
+
+- [ ] Settings › This install › Network: Engine TLS reads On, with no Engine CA row yet.
+- [ ] On a second machine, `minibrain worker --main https://<main> --pool gpu` with a join token, then deploy a model
+  to pool `gpu`. The Engine CA row shows "1 live engine certificate", and the Audit log shows "Engine CA created"
+  and "Engine certificate issued" for that machine.
+- [ ] Infrastructure lists the engine at an `https://` address. A `/v1` call answers, and `curl -k
+  https://<gpu-host>:<port>/health` gets 401.
+- [ ] Drain and remove the machine: "Engine certificates revoked" is audited and the live count drops.
+- [ ] Rejoin, then rotate the pool's join token: its certificates are revoked and the worker stops.
+- [ ] Switch Engine TLS off: a warning shows, "Policy changed" is audited, and the engine restarts at an `http://`
+  address. Switch it on again: `https://`.
+- [ ] Start a worker in another pool advertising the same address: its model shows "an address serves one pool at a
+  time".
