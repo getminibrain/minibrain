@@ -1,11 +1,13 @@
-import { IconMemory } from "@tabler/icons-react";
-import { cn } from "obp-ui";
-import type { ReactNode } from "react";
+import { IconAlertTriangle, IconHourglass, IconMemory } from "@tabler/icons-react";
+import { Link, cn } from "obp-ui";
+import { Fragment, type ReactNode } from "react";
 import { SummaryLine } from "~/components/CreateLayout";
+import { NewTabIcon, useNewTab } from "~/components/NewTab";
 import { PoolLink } from "~/components/PoolLink";
-import { UsageGauge } from "~/components/UsageGauge";
+import { type GaugeSegment, UsageGauge } from "~/components/UsageGauge";
 import { count } from "~/lib/format";
-import { type OptionInfo, duration, gigabytes } from "./recipe";
+import { servedHref, versioned } from "~/pages/infrastructure/activity";
+import { type LiveModels, type OptionInfo, duration, gigabytes } from "./recipe";
 
 export function Row({
     id,
@@ -94,14 +96,93 @@ export function HeldOutWarning({ heldOut }: { heldOut: number }) {
     );
 }
 
+type LiveEngine = LiveModels["engines"][number];
+
+type Holder = { key: string; label: string; href: string | null };
+
+function holdersOf(engine: LiveEngine): Holder[] {
+    if (engine.serves.length === 0) {
+        return [{ key: engine.engine, label: engine.engine, href: null }];
+    }
+    return engine.serves.map((served) => ({
+        key: `${engine.engine}-${served.model}`,
+        label: versioned(served.name, served.version),
+        href: servedHref(served),
+    }));
+}
+
+function liveSegments(live: LiveModels | null): GaugeSegment[] {
+    return (live?.engines ?? []).map((engine) => ({
+        key: `live-${engine.engine}`,
+        kind: "other",
+        label: `Held by ${holdersOf(engine)
+            .map((holder) => holder.label)
+            .join(", ")}`,
+        legend: "Live models",
+        bytes: engine.held_bytes,
+    }));
+}
+
+function separator(index: number, total: number): string {
+    if (index === 0) {
+        return "";
+    }
+    return index === total - 1 ? " and " : ", ";
+}
+
+function HolderNames({ holders }: { holders: Holder[] }) {
+    const newTab = useNewTab();
+    return holders.map((holder, index) => (
+        <Fragment key={holder.key}>
+            {separator(index, holders.length)}
+            {holder.href ? (
+                <Link
+                    href={holder.href}
+                    {...newTab}
+                    className="text-primary underline-offset-2 hover:underline"
+                >
+                    {holder.label}
+                    <NewTabIcon />
+                </Link>
+            ) : (
+                holder.label
+            )}
+        </Fragment>
+    ));
+}
+
+function LiveModelsWarning({ live }: { live: LiveModels }) {
+    if (live.beside === "fits") {
+        return null;
+    }
+    const holders = live.engines.flatMap(holdersOf);
+    const many = holders.length > 1;
+    const undeploy = `, or undeploy ${many ? "them" : "it"}.`;
+    const waits = live.beside === "waits";
+    return (
+        <SummaryLine
+            icon={waits ? IconHourglass : IconAlertTriangle}
+            className="text-warning tabular-nums"
+        >
+            {waits
+                ? "Waits until "
+                : `Runs a slower plan in the ${gigabytes(live.room_bytes)} left beside `}
+            <HolderNames holders={holders} />
+            {waits ? ` ${many ? "stop" : "stops"} serving${undeploy}` : undeploy}
+        </SummaryLine>
+    );
+}
+
 export function MemorySummary({
     option,
     memoryLabel,
     pool,
+    live,
 }: {
     option: OptionInfo;
     memoryLabel: string;
     pool: string | null;
+    live: LiveModels | null;
 }) {
     const ok = fits(option);
     const parts = partsOf(option);
@@ -112,13 +193,16 @@ export function MemorySummary({
                 label={`${memoryLabel} for training`}
                 capacity={available}
                 over={!ok}
-                segments={SEGMENTS.map((segment) => ({
-                    key: segment.key,
-                    kind: segment.kind,
-                    label: segmentLabel(option, segment.key, segment.label),
-                    legend: segmentLabel(option, segment.key, segment.label),
-                    bytes: parts[segment.key],
-                }))}
+                segments={[
+                    ...liveSegments(live),
+                    ...SEGMENTS.map((segment) => ({
+                        key: segment.key,
+                        kind: segment.kind,
+                        label: segmentLabel(option, segment.key, segment.label),
+                        legend: segmentLabel(option, segment.key, segment.label),
+                        bytes: parts[segment.key],
+                    })),
+                ]}
             />
             <SummaryLine
                 icon={IconMemory}
@@ -134,6 +218,7 @@ export function MemorySummary({
                     </>
                 )}
             </SummaryLine>
+            {live && <LiveModelsWarning live={live} />}
         </>
     );
 }

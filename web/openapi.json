@@ -30172,6 +30172,74 @@
         ],
         "title": "LiveDay"
       },
+      "LiveEngineInfo": {
+        "properties": {
+          "engine": {
+            "type": "string",
+            "title": "Engine",
+            "description": "The engine's key: the base it loads, or model@version for full weights."
+          },
+          "held_bytes": {
+            "type": "integer",
+            "title": "Held Bytes",
+            "description": "GPU memory the engine holds on that GPU."
+          },
+          "serves": {
+            "items": {
+              "$ref": "#/components/schemas/ServedModel"
+            },
+            "type": "array",
+            "title": "Serves",
+            "description": "The live models it serves."
+          }
+        },
+        "type": "object",
+        "required": [
+          "engine",
+          "held_bytes",
+          "serves"
+        ],
+        "title": "LiveEngineInfo"
+      },
+      "LiveModelsInfo": {
+        "properties": {
+          "held_bytes": {
+            "type": "integer",
+            "title": "Held Bytes",
+            "description": "GPU memory live engines hold on the GPU the run would use."
+          },
+          "room_bytes": {
+            "type": "integer",
+            "title": "Room Bytes",
+            "description": "GPU memory the run gets beside them."
+          },
+          "beside": {
+            "type": "string",
+            "enum": [
+              "fits",
+              "replans",
+              "waits"
+            ],
+            "title": "Beside",
+            "description": "fits: the plan runs beside them; replans: the job plans again in room_bytes and runs slower; waits: the job waits until they stop serving."
+          },
+          "engines": {
+            "items": {
+              "$ref": "#/components/schemas/LiveEngineInfo"
+            },
+            "type": "array",
+            "title": "Engines"
+          }
+        },
+        "type": "object",
+        "required": [
+          "held_bytes",
+          "room_bytes",
+          "beside",
+          "engines"
+        ],
+        "title": "LiveModelsInfo"
+      },
       "LiveScoresReport": {
         "properties": {
           "metric": {
@@ -30535,6 +30603,17 @@
           "picked": {
             "type": "boolean",
             "title": "Picked"
+          },
+          "live_models": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LiveModelsInfo"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Live models whose engines hold memory on the NVIDIA GPU this run would use; null when none do, and on machines without NVIDIA GPUs."
           }
         },
         "type": "object",

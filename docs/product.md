@@ -350,6 +350,9 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 - **Training memory planner** · shipped · ml, admin
   Fit LoRA, QLoRA or full weights, checkpointing and batch to the memory.
   UI: Models › model › Train › Pool · API: GET /api/models/{name}/training-plan
+- **Live models in training memory** · shipped · ml, admin
+  See GPU memory live models hold, and whether a run waits.
+  UI: Models › model › Train · API: GET /api/models/{name}/training-plan
 - **Training pool** · shipped · ml, admin
   Train on a pool used for training; only its workers claim it.
   UI: Models › model › Train › Pool, Models › model › Train › Training › Machine · API: GET /api/models/{name}/training-plan, POST /api/models/{name}/versions

@@ -11,12 +11,12 @@ from minibrain.api.access import admin, builder, viewer
 from minibrain.api.deps import LocalNodeDep, MetricsDep, SessionDep, SettingsDep, StoreDep
 from minibrain.api.engine_failures import EngineLog, failure_of, log_lines, tail_lines
 from minibrain.api.job_facts import TRAIN_START
-from minibrain.api.schemas import EngineFailureInfo
+from minibrain.api.schemas import EngineFailureInfo, ServedModel
+from minibrain.api.served import served_models
 from minibrain.auth.engine_certificates import revoke_machine as revoke_certificates
 from minibrain.auth.identity import current_actor
 from minibrain.auth.join_requests import approved_machines, revoke_machine
 from minibrain.jobs.metrics import latest_data
-from minibrain.models.deployments import deployed_rows, live_version, pools_of, served_base, served_name
 from minibrain.models.hardware import LOCAL_POOL, NodeReport, needed_bytes
 from minibrain.models.machine_metrics import (
     DiskSample,
@@ -33,16 +33,13 @@ from minibrain.registry.compute import ACTIVE, REMOVED, Pool, PoolNode, node_id,
 from minibrain.registry.engine_failures import log_text, restartable
 from minibrain.registry.machines import drain, remove, undrain
 from minibrain.registry.models import (
-    Artifact,
     AuditEvent,
     EngineReplica,
     Job,
     JobAttempt,
     JobKind,
     JobStatus,
-    Model,
     Node,
-    Version,
     Worker,
 )
 from minibrain.registry.pool_settings import (
@@ -145,13 +142,6 @@ class NodeInfo(BaseModel):
     jobs: list[NodeJob]
     recent: list[RecentJob] = Field(default=[], description="The last jobs this machine finished, newest first.")
     joined: Joined = Field(description="How it joined: main itself, the local token, a pool token or approval.")
-
-
-class ServedModel(BaseModel):
-    model: str
-    name: str
-    version: int | None
-    adapter_bytes: int | None
 
 
 class DeployedModel(ServedModel):
@@ -283,28 +273,6 @@ def recent_jobs(session: Session) -> dict[str, list[RecentJob]]:
                     finished_at=attempt.finished_at,
                 )
             )
-    return found
-
-
-def adapter_bytes(session: Session, version: Version | None) -> int | None:
-    if version is None or version.adapter_artifact_id is None:
-        return None
-    artifact = session.get(Artifact, version.adapter_artifact_id)
-    return artifact.size if artifact is not None else None
-
-
-def served_models(session: Session) -> dict[tuple[str, str], list[ServedModel]]:
-    found: dict[tuple[str, str], list[ServedModel]] = {}
-    for row, deployment in deployed_rows(session):
-        live = live_version(row) if isinstance(row, Model) else None
-        served = ServedModel(
-            model=served_name(row),
-            name=row.name,
-            version=live.number if live is not None else None,
-            adapter_bytes=adapter_bytes(session, live),
-        )
-        for pool in pools_of(deployment):
-            found.setdefault((pool, served_base(row)), []).append(served)
     return found
 
 

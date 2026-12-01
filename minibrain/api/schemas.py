@@ -1495,6 +1495,31 @@ class TrainingDefaults(BaseModel):
     seed: int
 
 
+class ServedModel(BaseModel):
+    model: str
+    name: str
+    version: int | None
+    adapter_bytes: int | None
+
+
+class LiveEngineInfo(BaseModel):
+    engine: str = Field(description="The engine's key: the base it loads, or model@version for full weights.")
+    held_bytes: int = Field(description="GPU memory the engine holds on that GPU.")
+    serves: list[ServedModel] = Field(description="The live models it serves.")
+
+
+class LiveModelsInfo(BaseModel):
+    held_bytes: int = Field(description="GPU memory live engines hold on the GPU the run would use.")
+    room_bytes: int = Field(description="GPU memory the run gets beside them.")
+    beside: Literal["fits", "replans", "waits"] = Field(
+        description=(
+            "fits: the plan runs beside them; replans: the job plans again in room_bytes and runs slower; waits: the "
+            "job waits until they stop serving."
+        )
+    )
+    engines: list[LiveEngineInfo]
+
+
 class MachinePlanInfo(BaseModel):
     name: str
     pool: str
@@ -1510,6 +1535,13 @@ class MachinePlanInfo(BaseModel):
     minutes: float | None
     steps: int | None
     picked: bool
+    live_models: LiveModelsInfo | None = Field(
+        default=None,
+        description=(
+            "Live models whose engines hold memory on the NVIDIA GPU this run would use; null when none do, and on "
+            "machines without NVIDIA GPUs."
+        ),
+    )
 
 
 class QueuedJobInfo(BaseModel):

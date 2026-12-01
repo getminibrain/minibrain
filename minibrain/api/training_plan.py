@@ -6,13 +6,16 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from minibrain.api.access import viewer
-from minibrain.api.deps import LocalNodeDep, SessionDep, SettingsDep
+from minibrain.api.deps import GpusDep, LocalNodeDep, SessionDep, SettingsDep
 from minibrain.api.schemas import (
     ClosedPoolInfo,
+    LiveEngineInfo,
+    LiveModelsInfo,
     MachinePlanInfo,
     MethodFacts,
     PreferencePairs,
     QueuedJobInfo,
+    ServedModel,
     StartOption,
     TrainFitInfo,
     TrainingDefaults,
@@ -22,10 +25,12 @@ from minibrain.api.schemas import (
     TrainingQueueInfo,
     TrainingSettings,
 )
+from minibrain.api.served import served_models
 from minibrain.data.dataset_versions import chosen_dataset_version, require_splits
 from minibrain.data.preferences import pairs_refusal, preference_pairs, reviewed_feedback
 from minibrain.ml.methods import DPO, GRPO, GRPO_GENERATIONS, LEARNING_RATES, MIN_PAIRS, label_of
 from minibrain.ml.planner import (
+    HEADROOM,
     REFERENCE_SEQ,
     Base,
     Machine,
@@ -39,9 +44,10 @@ from minibrain.ml.planner import (
     plan,
     validate,
 )
+from minibrain.models.gpu_book import EngineRoom, GpuBook, training_least
 from minibrain.models.hardware import NodeReport
 from minibrain.models.train_facts import base_facts, catalogue_base, longest_example, trainer_machines
-from minibrain.registry.compute import Pool, pool_label, pools
+from minibrain.registry.compute import Pool, node_id, pool_label, pools
 from minibrain.registry.files import dataset_version_location, store_for
 from minibrain.registry.models import (
     ACTIVE_JOB_STATUSES,
@@ -62,6 +68,8 @@ from minibrain.tasks.training_methods import MethodInputs, method_inputs
 
 router = APIRouter(prefix="/api")
 PlanLevel = Literal["fits", "insufficient", "unknown"]
+Beside = Literal["fits", "replans", "waits"]
+Served = dict[tuple[str, str], list[ServedModel]]
 QUEUE_SHOWN = 10
 HELD_OUT_SPLIT = "eval"
 
@@ -222,12 +230,56 @@ def defaults_of(found: Plan) -> TrainingDefaults:
     )
 
 
+@dataclass(frozen=True)
+class EngineHolds:
+    book: GpuBook
+    reports: dict[str, NodeReport]
+    served: Served
+
+
+def engine_holds(session: Session, book: GpuBook, node: NodeReport) -> EngineHolds:
+    found = training_pools(session, pools(session, node))
+    reports = {item.id: item.report for pool in found for item in pool.nodes}
+    return EngineHolds(book, reports, served_models(session))
+
+
+def beside(room: EngineRoom, chosen: Option) -> Beside:
+    if room.waits:
+        return "waits"
+    return "fits" if chosen.peak_bytes <= int(room.room * HEADROOM) else "replans"
+
+
+def room_beside(found: Plan, machine: Machine, holds: EngineHolds) -> EngineRoom | None:
+    place = node_id(machine.pool, machine.host)
+    report = holds.reports.get(place)
+    if report is None:
+        return None
+    least = training_least(found.base, found.settings, found.seq_len, report)
+    return None if least is None else holds.book.engine_room(report, place, least)
+
+
+def live_models(found: Plan, holds: EngineHolds) -> LiveModelsInfo | None:
+    machine, chosen = found.machine, found.chosen
+    if machine is None or chosen is None:
+        return None
+    room = room_beside(found, machine, holds)
+    if room is None:
+        return None
+    engines = [
+        LiveEngineInfo(engine=key, held_bytes=held, serves=holds.served.get((machine.pool, key), []))
+        for key, held in room.held.items()
+    ]
+    return LiveModelsInfo(
+        held_bytes=sum(room.held.values()), room_bytes=room.room, beside=beside(room, chosen), engines=engines
+    )
+
+
 def unreported(machine: Machine) -> str:
     return f"{machine.place} has not reported its {machine.memory_label} yet."
 
 
 def machine_info(
-    found: Plan, picked: Machine | None, held_out: int, described: dict[str, str]
+    found: Plan, picked: Machine | None, held_out: int, described: dict[str, str], holds: EngineHolds
 ) -> MachinePlanInfo | None:
     machine = found.machine
     if machine is None:
@@ -248,6 +300,7 @@ def machine_info(
         minutes=found.minutes(held_out),
         steps=found.steps,
         picked=picked is not None and machine.name == picked.name,
+        live_models=live_models(found, holds),
     )
 
 
@@ -311,8 +364,9 @@ def plan_info(
     closed: list[ClosedPoolInfo],
     described: dict[str, str],
     inputs: MethodInputs,
+    holds: EngineHolds,
 ) -> TrainingPlanInfo:
-    machines = [machine_info(item, found.machine, held_out, described) for item in found.machines]
+    machines = [machine_info(item, found.machine, held_out, described, holds) for item in found.machines]
     return TrainingPlanInfo(
         level=plan_level(found),
         basis=found.basis,
@@ -348,6 +402,7 @@ def get_training_plan(
     session: SessionDep,
     settings: SettingsDep,
     node: LocalNodeDep,
+    gpus: GpusDep,
 ) -> TrainingPlanInfo:
     model = get_model(session, name)
     dataset_version = chosen_dataset_version(session, model, query.dataset_version_id)
@@ -366,9 +421,9 @@ def get_training_plan(
     held_out = held_out_rows(dataset_version)
     closed = closed_pools(session, node)
     queue = queue_info(session)
-    return plan_info(
-        found, default, planned.longest, held_out, queue, closed, all_descriptions(session), planned.inputs
-    )
+    holds = engine_holds(session, gpus, node)
+    described = all_descriptions(session)
+    return plan_info(found, default, planned.longest, held_out, queue, closed, described, planned.inputs, holds)
 
 
 @router.get(

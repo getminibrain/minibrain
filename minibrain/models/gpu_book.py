@@ -1,12 +1,14 @@
 import threading
 import time
 from collections.abc import Callable, Mapping
+from dataclasses import dataclass
 from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
 from minibrain.ml.planner import HEADROOM, REFERENCE_SEQ, Base, Machine, settings_of, smallest_peak, smallest_run
+from minibrain.ml.planner import Settings as PlanSettings
 from minibrain.models.full_versions import base_key_of
 from minibrain.models.gpus import (
     GRANT_NODE,
@@ -16,6 +18,7 @@ from minibrain.models.gpus import (
     choose,
     choose_engine,
     largest_usable,
+    room_bytes,
     serving_bytes,
     shared,
     waiting_text,
@@ -37,6 +40,13 @@ JOB_NOUNS: dict[str, str] = {
     JobKind.EXPORT: "export",
 }
 Placed = Grant | str | None
+
+
+@dataclass(frozen=True)
+class EngineRoom:
+    held: dict[str, int]
+    room: int
+    waits: bool
 
 
 def engine_holder(key: str) -> str:
@@ -93,6 +103,15 @@ def job_estimate(session: Session, job: Job, machine: Machine) -> int:
 
 def job_least(session: Session, job: Job, report: NodeReport) -> int:
     return min(job_estimate(session, job, Machine.from_report(report)), largest_usable(report))
+
+
+def training_least(base: Base, settings: PlanSettings, seq: int, report: NodeReport) -> int | None:
+    peak = smallest_peak(base, Machine.from_report(report), settings, seq)
+    return None if peak is None else min(int(peak / HEADROOM), largest_usable(report))
+
+
+def roomiest(room: list[int]) -> int:
+    return max(range(len(room)), key=lambda index: (room[index], -index))
 
 
 def reserve_base(session: Session, settings: Settings, key: str, weights: int) -> Base:
@@ -176,6 +195,20 @@ class GpuBook:
                     waiting[key] = (grant, self.clock())
                 found[key] = grant
         return found
+
+    def engine_room(self, report: NodeReport, node: str, least: int) -> EngineRoom | None:
+        if not shared(report):
+            return None
+        with self.lock:
+            grants = self.engine_grants(node)
+        holds = [grant.hold(engine_holder(key)) for key, grant in grants.items()]
+        grant = choose(report, holds, least)
+        room = room_bytes(report, holds)
+        device = grant.device if grant is not None else roomiest(room)
+        held = {key: found.bytes for key, found in sorted(grants.items()) if found.device == device}
+        if not held:
+            return None
+        return EngineRoom(held, max(0, room[device]), grant is None)
 
     def job_grant(self, session: Session, job: Job, report: NodeReport, node: str) -> Grant | str:
         with self.lock:

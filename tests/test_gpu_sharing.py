@@ -32,7 +32,7 @@ from minibrain.worker import MainClient, job_env
 from tests.conftest import Harness
 from tests.test_compute import RACK
 from tests.test_deploy_pools import deploy, host, join
-from tests.test_flow import SLUG, add_version, create_with_dataset
+from tests.test_flow import SLUG, add_version, create_with_dataset, finish
 
 TWO_GPUS = replace(RACK, gpus=[Gpu("NVIDIA H100 80GB HBM3", 80 * GIB)] * 2, usable_bytes=160 * GIB)
 L4 = replace(RACK, host="gpu-l4", gpus=[Gpu("NVIDIA L4", 24 * GIB)], usable_bytes=24 * GIB)
@@ -244,3 +244,68 @@ def test_a_gpu_job_is_held_to_the_memory_it_was_given(monkeypatch: pytest.Monkey
     assert cap_to_grant({}) is None and capped == []
     assert cap_to_grant({BUDGET_ENV: str(20 * GIB)}) == 0.25
     assert capped == [(0.25, 0)]
+
+
+def serve_live_version(harness: Harness, pool: str, node: NodeReport) -> Any:
+    body = join(harness, pool, node)
+    create_with_dataset(harness)
+    add_version(harness, "prompt")
+    finish(harness, "eval", accuracy=0.8)
+    promoted = harness.client.post(f"/api/models/{SLUG}/versions/1/promote", json={"pool": pool})
+    assert promoted.status_code == 200, promoted.text
+    engine_host, started = host(harness, body)
+
+    def launch(key: str, _token: str, _env: dict[str, str]) -> Stub:
+        started.append(key)
+        return Stub()
+
+    engine_host.launch = launch
+    engine_host.reconcile()
+    assert started == [QWEN3_0_6B.key]
+    return engine_host
+
+
+def planned_on(harness: Harness, pool: str) -> dict[str, Any]:
+    response = harness.client.get(f"/api/models/{SLUG}/training-plan", params={"pool": pool})
+    assert response.status_code == 200, response.text
+    found = response.json()
+    assert found["level"] == "fits", found["basis"]
+    return next(item for item in found["machines"] if item["picked"])
+
+
+def test_the_training_plan_names_the_live_model_a_run_would_wait_for(harness: Harness) -> None:
+    engine_host = serve_live_version(harness, "rack", SMALL_GPU)
+    held = engine_host.config.engine_gpus[QWEN3_0_6B.key]["bytes"]
+    live = planned_on(harness, "rack")["live_models"]
+    assert live is not None and (live["beside"], live["held_bytes"]) == ("waits", held)
+    assert live["room_bytes"] == max(0, usable(3 * GIB) - held)
+    [engine] = live["engines"]
+    assert (engine["engine"], engine["held_bytes"]) == (QWEN3_0_6B.key, held)
+    assert [(item["model"], item["name"], item["version"]) for item in engine["serves"]] == [
+        (SLUG, "Support Triage", 1)
+    ]
+    assert harness.client.post(f"/api/models/{SLUG}/deploy", json={"deployed": False}).status_code in (200, 202)
+    harness.settle()
+    engine_host.reconcile()
+    assert engine_host.reconcile() == set()
+    assert planned_on(harness, "rack")["live_models"] is None
+
+
+def test_the_training_plan_says_when_a_run_fits_beside_a_live_model_or_plans_again(harness: Harness) -> None:
+    serve_live_version(harness, "rack", L4)
+    live = planned_on(harness, "rack")["live_models"]
+    assert live is not None and live["beside"] == "replans"
+    assert live["room_bytes"] == usable(24 * GIB) - live["held_bytes"] > 0
+    small = {QWEN3_0_6B.key: Grant(0, 2 * GIB, 24 * GIB)}
+    harness.app.state.gpus.reported(f"rack/{L4.host}", f"w-{L4.host}", small)
+    roomy = planned_on(harness, "rack")["live_models"]
+    assert roomy is not None and (roomy["beside"], roomy["held_bytes"]) == ("fits", 2 * GIB)
+    assert roomy["room_bytes"] == usable(24 * GIB) - 2 * GIB
+
+
+def test_the_training_plan_shows_no_live_models_on_a_mac(harness: Harness) -> None:
+    join(harness, "studio", MAC)
+    create_with_dataset(harness)
+    held = {QWEN3_0_6B.key: Grant(0, GIB, 12 * GIB)}
+    harness.app.state.gpus.reported(f"studio/{MAC.host}", f"w-{MAC.host}", held)
+    assert planned_on(harness, "studio")["live_models"] is None

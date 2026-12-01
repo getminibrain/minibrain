@@ -18,6 +18,10 @@ What changed in each minibrain release, newest first. To move to a new version, 
 - A source that can't be read shows one note and keeps its saved columns and facts on screen instead of three errors.
 - A button that is working shows a spinner in place of its label and keeps its size, instead of only turning grey
   or changing its label to "Saving…". A button in a list spins only on the row it was pressed in.
+- On an NVIDIA machine, the Train page's memory gauge shows the GPU memory live models hold, named with their
+  version, before the run's own memory. When the run fits the GPU but not beside them, it says so before you start:
+  "Waits until Fast Orchid v3 stops serving, or undeploy it", or that it runs a slower plan in the memory they leave.
+  `GET /api/models/{name}/training-plan` returns them per machine as `live_models`.
 - The dataset editor builds in three tabs beside the preview, in order: Query (Pick columns or Write SQL, the source,
   the columns, the rows to keep), Steps and Details. The title bar keeps only Run, Cancel and Save, and Steps no longer
   cover the preview.

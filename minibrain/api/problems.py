@@ -9,11 +9,11 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from minibrain.api.access import viewer
-from minibrain.api.compute import served_models
 from minibrain.api.deps import LocalNodeDep, MetricsDep, SessionDep, SettingsDep, StoreDep, local_node
 from minibrain.api.engine_failures import failure_info, failure_of
 from minibrain.api.live_scoring import RECENT_DAYS, live_report
 from minibrain.api.schemas import EngineFailureInfo, StoreInfo
+from minibrain.api.served import served_models
 from minibrain.api.system import main_stores
 from minibrain.auth.identity import current_role
 from minibrain.auth.roles import Role, allows

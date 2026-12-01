@@ -23,7 +23,7 @@ import { count } from "~/lib/format";
 import { durationText } from "~/lib/jobs";
 import { MemorySummary } from "./parts";
 import type { PoolPlan } from "./pools";
-import { duration, gigabytes, hoursText } from "./recipe";
+import { type LiveModels, type PlanInfo, duration, gigabytes, hoursText } from "./recipe";
 import type { TrainRun } from "./useTrainRun";
 
 function estimateOf(run: TrainRun, blocked: string | null): string {
@@ -170,6 +170,16 @@ function ResultLine({ slug, run }: { slug: string; run: TrainRun }) {
     );
 }
 
+function queueText(info: PlanInfo | undefined, live: LiveModels | null): string {
+    if (!info) {
+        return "–";
+    }
+    if (info.queue.ahead > 0) {
+        return `${info.queue.ahead} ahead`;
+    }
+    return live?.beside === "waits" ? "Waits for the GPU" : "Starts now";
+}
+
 export function RunSummary({
     slug,
     run,
@@ -190,6 +200,7 @@ export function RunSummary({
     const minutes = fits ? (info?.minutes ?? null) : null;
     const unknown = info && !info.chosen && info.level === "unknown" ? info.basis : null;
     const memoryLabel = info?.memory_label ?? "memory";
+    const live = machine?.live_models ?? null;
     return (
         <SummaryCard>
             <SummarySection title="Estimate">
@@ -207,11 +218,7 @@ export function RunSummary({
                         {minutes === null ? "–" : hoursText(minutes)}
                     </SummaryFact>
                     <SummaryFact icon={IconListNumbers} label="Queue">
-                        {info
-                            ? info.queue.ahead > 0
-                                ? `${info.queue.ahead} ahead`
-                                : "Starts now"
-                            : "–"}
+                        {queueText(info, live)}
                     </SummaryFact>
                 </SummaryFacts>
             </SummarySection>
@@ -221,6 +228,7 @@ export function RunSummary({
                         option={run.option}
                         memoryLabel={memoryLabel}
                         pool={run.pickedMachine?.pool ?? null}
+                        live={live}
                     />
                 ) : (
                     <SummaryLine icon={IconMemory} className="text-muted-foreground">

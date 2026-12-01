@@ -9718,6 +9718,45 @@ export interface components {
             /** Low */
             low: number;
         };
+        /** LiveEngineInfo */
+        LiveEngineInfo: {
+            /**
+             * Engine
+             * @description The engine's key: the base it loads, or model@version for full weights.
+             */
+            engine: string;
+            /**
+             * Held Bytes
+             * @description GPU memory the engine holds on that GPU.
+             */
+            held_bytes: number;
+            /**
+             * Serves
+             * @description The live models it serves.
+             */
+            serves: components["schemas"]["ServedModel"][];
+        };
+        /** LiveModelsInfo */
+        LiveModelsInfo: {
+            /**
+             * Held Bytes
+             * @description GPU memory live engines hold on the GPU the run would use.
+             */
+            held_bytes: number;
+            /**
+             * Room Bytes
+             * @description GPU memory the run gets beside them.
+             */
+            room_bytes: number;
+            /**
+             * Beside
+             * @description fits: the plan runs beside them; replans: the job plans again in room_bytes and runs slower; waits: the job waits until they stop serving.
+             * @enum {string}
+             */
+            beside: "fits" | "replans" | "waits";
+            /** Engines */
+            engines: components["schemas"]["LiveEngineInfo"][];
+        };
         /** LiveScoresReport */
         LiveScoresReport: {
             /** Metric */
@@ -9854,6 +9893,8 @@ export interface components {
             steps: number | null;
             /** Picked */
             picked: boolean;
+            /** @description Live models whose engines hold memory on the NVIDIA GPU this run would use; null when none do, and on machines without NVIDIA GPUs. */
+            live_models?: components["schemas"]["LiveModelsInfo"] | null;
         };
         /** MappingCondition */
         MappingCondition: {

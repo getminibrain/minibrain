@@ -6,6 +6,7 @@ type Schemas = components["schemas"];
 export type PlanInfo = Schemas["TrainingPlanInfo"];
 export type OptionInfo = Schemas["TrainingOptionInfo"];
 export type MachinePlan = Schemas["MachinePlanInfo"];
+export type LiveModels = Schemas["LiveModelsInfo"];
 
 export type Auto<T> = T | "auto";
 export type Strategy = "lora" | "qlora" | "full";

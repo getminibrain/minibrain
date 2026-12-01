@@ -175,6 +175,7 @@ class Machine:
     ram_bytes: int | None
     libraries: frozenset[str] = field(default_factory=frozenset)
     pool: str = ""
+    host: str = ""
 
     @property
     def device(self) -> str:
@@ -205,7 +206,8 @@ class Machine:
         gpus = [int(gpu.memory_bytes) for gpu in report.gpus]
         memory = max(gpus) if gpus else report.usable_bytes
         name = report.accelerator_name or report.host
-        return Machine(name, report.accelerator, memory, report.ram_bytes, frozenset(report.versions), pool)
+        libraries = frozenset(report.versions)
+        return Machine(name, report.accelerator, memory, report.ram_bytes, libraries, pool, report.host)
 
 
 @dataclass(frozen=True)
