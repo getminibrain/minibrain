@@ -1,6 +1,16 @@
-import { IconSchool, IconScript } from "@tabler/icons-react";
+import { IconArrowsMaximize, IconSchool, IconScript } from "@tabler/icons-react";
 import { useParams, useRouter, useRouterState } from "@tanstack/react-router";
-import { ConfirmDialog, Textarea, cn } from "obp-ui";
+import {
+    Button,
+    ConfirmDialog,
+    Dialog,
+    DialogContent,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+    Textarea,
+    cn,
+} from "obp-ui";
 import { type KeyboardEvent, useState } from "react";
 import type { ModelDetail, ModelRow, VersionInfo } from "~/api/client";
 import { useFeedbackTrainingRows } from "~/api/feedbackQueries";
@@ -33,7 +43,9 @@ import { type TrainRun, type TrainStart, useTrainRun } from "./useTrainRun";
 
 const INSTRUCTIONS_ANCHOR = "instructions";
 
-const MAX_INSTRUCTIONS = 8000;
+const MAX_INSTRUCTIONS = 32000;
+
+const CHARACTERS_PER_TOKEN = 4;
 
 const COUNTER_FROM = 0.9;
 
@@ -219,9 +231,7 @@ function DataRow({ row, detail, run }: { row: ModelRow; detail: ModelDetail; run
 }
 
 function InstructionsCount({ length }: { length: number }) {
-    if (length < MAX_INSTRUCTIONS * COUNTER_FROM) {
-        return null;
-    }
+    const nearLimit = length >= MAX_INSTRUCTIONS * COUNTER_FROM;
     return (
         <span
             className={cn(
@@ -229,8 +239,48 @@ function InstructionsCount({ length }: { length: number }) {
                 length >= MAX_INSTRUCTIONS ? "text-destructive" : "text-muted-foreground",
             )}
         >
-            {`${count(length)} / ${count(MAX_INSTRUCTIONS)}`}
+            {`≈ ${count(Math.ceil(length / CHARACTERS_PER_TOKEN))} tokens`}
+            {nearLimit && ` · ${count(length)} / ${count(MAX_INSTRUCTIONS)} characters`}
         </span>
+    );
+}
+
+function InstructionsEditor({
+    text,
+    placeholder,
+    onText,
+}: {
+    text: string;
+    placeholder: string;
+    onText: (text: string) => void;
+}) {
+    const [open, setOpen] = useState(false);
+    return (
+        <Dialog open={open} onOpenChange={setOpen}>
+            <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(true)}>
+                <IconArrowsMaximize />
+                Expand
+            </Button>
+            <DialogContent className="sm:max-w-5xl">
+                <DialogHeader>
+                    <DialogTitle>Instructions</DialogTitle>
+                </DialogHeader>
+                <Textarea
+                    aria-label="Instructions"
+                    className="h-[65vh] resize-none overflow-y-auto"
+                    value={text}
+                    maxLength={MAX_INSTRUCTIONS}
+                    placeholder={placeholder}
+                    onChange={(event) => onText(event.target.value)}
+                />
+                <DialogFooter className="items-center">
+                    <InstructionsCount length={text.length} />
+                    <Button type="button" onClick={() => setOpen(false)}>
+                        Done
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
     );
 }
 
@@ -257,27 +307,30 @@ function InstructionsRow({
                 <div id={INSTRUCTIONS_ANCHOR} className="flex scroll-my-24 flex-col gap-1.5">
                     <Textarea
                         id="train-instructions"
-                        className="max-h-[calc(10lh+0.875rem)] min-h-[calc(4lh+0.875rem)] overflow-y-auto"
+                        className="max-h-[60vh] min-h-[calc(4lh+0.875rem)] overflow-y-auto"
                         value={text}
                         maxLength={MAX_INSTRUCTIONS}
                         aria-invalid={error ? true : undefined}
                         placeholder={detail.default_instructions}
                         onChange={(event) => onText(event.target.value)}
                     />
-                    {(changed || text.length >= MAX_INSTRUCTIONS * COUNTER_FROM) && (
-                        <div className="flex items-center gap-3">
-                            {changed && (
-                                <button
-                                    type="button"
-                                    className="w-fit rounded-sm text-sm text-primary hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                                    onClick={() => onText(detail.instructions)}
-                                >
-                                    Reset to current
-                                </button>
-                            )}
-                            <InstructionsCount length={text.length} />
-                        </div>
-                    )}
+                    <div className="flex items-center gap-3">
+                        <InstructionsEditor
+                            text={text}
+                            placeholder={detail.default_instructions}
+                            onText={onText}
+                        />
+                        {changed && (
+                            <button
+                                type="button"
+                                className="w-fit rounded-sm text-sm text-primary hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                onClick={() => onText(detail.instructions)}
+                            >
+                                Reset to current
+                            </button>
+                        )}
+                        <InstructionsCount length={text.length} />
+                    </div>
                     <FieldError text={error} />
                 </div>
             </FormControl>

@@ -178,7 +178,7 @@ class ModelSafetyUpdate(BaseModel):
 
 
 class InstructionsUpdate(BaseModel):
-    instructions: str = Field(max_length=8000)
+    instructions: str = Field(max_length=32000)
 
 
 AvatarStyle = Literal["initials", "planets", "voxel-bot", "pixelbot"]
@@ -210,7 +210,7 @@ class ModelCreate(BaseModel):
     preset: PresetKey = "general"
     labels: list[str] = Field(default_factory=list)
     contract: ContractInfo | None = None
-    instructions: str | None = Field(default=None, max_length=8000)
+    instructions: str | None = Field(default=None, max_length=32000)
     graders: list[GraderConfig] | None = None
     promotion: PromotionInfo | None = None
     dataset: str = Field(min_length=1, max_length=200)
@@ -1428,7 +1428,7 @@ class VersionCreate(TrainingSettings):
     )
     instructions: str | None = Field(
         default=None,
-        max_length=8000,
+        max_length=32000,
         description="New model instructions saved with this version; empty restores the preset's default.",
     )
 

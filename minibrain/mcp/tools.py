@@ -94,7 +94,7 @@ class AddModelArguments(Arguments):
     labels: list[str] = Field(
         default_factory=list, max_length=200, description="The labels a classify model answers with."
     )
-    instructions: str | None = Field(default=None, max_length=8000, description="The model's instructions.")
+    instructions: str | None = Field(default=None, max_length=32000, description="The model's instructions.")
     description: str = Field(default="", max_length=280)
 
 
@@ -105,7 +105,7 @@ class TrainArguments(ModelArguments):
 
 
 class InstructionsArguments(ModelArguments):
-    instructions: str = Field(min_length=1, max_length=8000, description="The new instructions to score.")
+    instructions: str = Field(min_length=1, max_length=32000, description="The new instructions to score.")
 
 
 class DeployArguments(VersionArguments):

@@ -27097,7 +27097,7 @@
         "properties": {
           "instructions": {
             "type": "string",
-            "maxLength": 8000,
+            "maxLength": 32000,
             "title": "Instructions"
           }
         },
@@ -31176,7 +31176,7 @@
             "anyOf": [
               {
                 "type": "string",
-                "maxLength": 8000
+                "maxLength": 32000
               },
               {
                 "type": "null"
@@ -31736,7 +31736,7 @@
             "anyOf": [
               {
                 "type": "string",
-                "maxLength": 8000
+                "maxLength": 32000
               },
               {
                 "type": "null"
@@ -44401,7 +44401,7 @@
             "anyOf": [
               {
                 "type": "string",
-                "maxLength": 8000
+                "maxLength": 32000
               },
               {
                 "type": "null"

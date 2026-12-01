@@ -199,7 +199,7 @@ class ModelFileSpec(Strict):
     base: str | None = Field(default=None, min_length=1, max_length=200)
     labels: list[str] | None = Field(default=None, min_length=1)
     json_schema: dict[str, Any] | None = Field(default=None, alias="schema")
-    instructions: str | None = Field(default=None, max_length=8000)
+    instructions: str | None = Field(default=None, max_length=32000)
     source: SourceSpec
     steps: StepsSpec | None = None
     graders: list[GraderSpec] | None = None
