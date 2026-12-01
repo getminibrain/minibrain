@@ -2191,11 +2191,16 @@ it finds:
       the app and on getminibrain.com
 - [x] Website: product page, docs, install, contact (getminibrain.com in its own repo, served by Cloudflare since
       2026-11-27, with release email signups through Resend)
-- [ ] Catalogue refreshed to the latest open models (added 2026-12-01): every entry was released between 2023 and
-      2025-09-29 (GLM-4.6 is the newest) under a snapshot dated 2026-11-05. Add the releases since then to
-      `CANDIDATES` in `scripts/build_catalog.py`, rebuild `minibrain/catalog/catalog.json`, mark what they supersede
-      and review the recommended picks. getminibrain.com's Models page and its "Start from the best open models"
-      heading read this file
+- [x] Catalogue refreshed to the latest open models (added 2026-12-01, done 2026-12-01): snapshot 2026-12-01 with 88
+      entries. Added Qwen3.5 (0.8B, 2B, 4B, 9B, 122B-A10B, 397B-A17B), Qwen3.6 35B-A3B, Qwen3.8 27B, Qwen3 Coder Next,
+      Granite 4.2 (3B, 8B, 30B), Olmo 3 and 3.1 (Instruct and Think), GLM-4.7, GLM-4.7 Flash, GLM-5.2 and Granite
+      Embedding R2 (97M, 311M); they supersede most Qwen3 sizes, Granite 3.x, OLMo 2 7B, GLM-4.6 and Granite Embedding
+      107M. Recommended: Qwen3 0.6B (tested default), Qwen3.5 4B, Qwen3.5 9B and Qwen3.8 27B. Recommendations live in
+      `CANDIDATES`; release snapshots such as 2507 rank below the next minor version. Left out: Gemma 4 (LoRA on all
+      linear layers would train its vision and audio towers), Nemotron 3 (PEFT refuses LoRA on its Mamba layers),
+      Ministral 3 and Mistral Small 4 (no causal-LM class), DeepSeek V3.2 and V4 (no chat template), Devstral 2 (revenue
+      cap) and GLM-5.3 (its own licence), and the new guard models (no dialect yet). getminibrain.com's Models page and
+      its "Start from the best open models" heading read this file
 - [x] Core journey end to end on a fresh install, scripted as a release check: `web/e2e/core-journey.spec.ts`
       (Playwright, Chromium; `mise run e2e`, and the CI job Core journey in a browser) takes the setup link, adds the
       demo travel intents, adds a model on Qwen3 0.6B with v0 scored, trains v1 (scored against v0), deploys it,

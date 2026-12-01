@@ -20,6 +20,8 @@ class Recipe:
 RECIPES = {
     "ibm-granite/granite-embedding-30m-english": Recipe(min_similarity=0.6),
     "ibm-granite/granite-embedding-107m-multilingual": Recipe(min_similarity=0.6),
+    "ibm-granite/granite-embedding-97m-multilingual-r2": Recipe(min_similarity=0.8),
+    "ibm-granite/granite-embedding-311m-multilingual-r2": Recipe(min_similarity=0.82),
 }
 
 

@@ -20,7 +20,7 @@ def test_bundled_catalogue_follows_the_rules() -> None:
     build = rules()
     entries = bundled()["entries"]
     ids = {entry["id"] for entry in entries}
-    assert 35 <= len(entries) <= 70
+    assert 35 <= len(entries) <= 100
     for entry in entries:
         assert entry["repo"].split("/", 1)[0] in build.PUBLISHERS
         assert entry["license"] in build.LICENCES
@@ -46,9 +46,24 @@ def test_tiers_match_sizes_and_generations_are_kept() -> None:
     assert entries["qwen3-30b-a3b"]["tier"] == "L"
     assert entries["gpt-oss-120b"]["tier"] == "XL"
     assert entries["gpt-oss-120b"]["variants"][0]["requires"]["gpus"] == "multi"
-    assert entries["qwen2.5-7b-instruct"]["superseded_by"] == "qwen3-8b"
+    assert entries["qwen2.5-7b-instruct"]["superseded_by"] == "qwen3.5-9b"
+    assert entries["qwen3-4b-instruct-2507"]["superseded_by"] == "qwen3.5-4b"
     assert "trainable" not in entries["qwen3-0.6b"]
     assert {entries[key]["gated"] for key in ("llama-3.1-8b-instruct", "qwen3-8b")} == {True, False}
+
+
+def test_release_snapshots_rank_below_the_next_version() -> None:
+    build = rules()
+    order = ["2.5", "3", "3.2507", "3.5", "3.8", "4"]
+    assert sorted(order, key=build.generation_key) == order
+    assert build.generation_key("4.0414") < build.generation_key("4.5")
+
+
+def test_each_size_has_a_current_recommended_chat_model() -> None:
+    entries = bundled()["entries"]
+    current = [entry for entry in entries if entry["recommended"] and not entry["superseded_by"]]
+    assert {entry["tier"] for entry in current if "Chat" in entry["capabilities"]} >= {"S", "M", "L"}
+    assert all(entry["recommendation"] for entry in entries if entry["recommended"])
 
 
 def test_publisher_and_licence_rules_reject_outsiders() -> None:

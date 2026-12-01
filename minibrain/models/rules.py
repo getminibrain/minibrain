@@ -103,6 +103,9 @@ SUPPORTED_ARCHITECTURES = {
     "qwen2",
     "qwen3",
     "qwen3_moe",
+    "qwen3_5",
+    "qwen3_5_moe",
+    "qwen3_next",
     "llama",
     "mistral",
     "mixtral",
@@ -111,15 +114,18 @@ SUPPORTED_ARCHITECTURES = {
     "phi3",
     "granite",
     "olmo2",
+    "olmo3",
     "smollm3",
     "deepseek_v3",
     "gpt_oss",
     "glm4",
     "glm4_moe",
+    "glm4_moe_lite",
+    "glm_moe_dsa",
 }
 
 
-EMBEDDING_ARCHITECTURES = {"roberta", "xlm-roberta"}
+EMBEDDING_ARCHITECTURES = {"roberta", "xlm-roberta", "modernbert"}
 
 
 KEEP_FILES = {

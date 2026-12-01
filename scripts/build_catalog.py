@@ -28,6 +28,7 @@ CHATML_TOKENS = {"stop_tokens": ["<|im_end|>", "<|endoftext|>"], "template_kwarg
 GLM_STOPS = ["<|endoftext|>", "<|user|>", "<|observation|>"]
 GLM_TOKENS = {"stop_tokens": GLM_STOPS, "template_kwargs": {}}
 GLM_HYBRID_TOKENS = {"stop_tokens": GLM_STOPS, "template_kwargs": {"enable_thinking": False}}
+GRANITE_HYBRID_TOKENS = {"stop_tokens": ["<|im_end|>"], "template_kwargs": {"enable_thinking": False}}
 
 CANDIDATES: list[dict[str, Any]] = [
     {
@@ -36,6 +37,7 @@ CANDIDATES: list[dict[str, Any]] = [
         "generation": "3",
         "tokens": QWEN3_TOKENS,
         "gguf": "Qwen/Qwen3-0.6B-GGUF",
+        "recommendation": "Tested default base; trains on a laptop.",
     },
     {
         "repo": "Qwen/Qwen3-1.7B",
@@ -72,6 +74,59 @@ CANDIDATES: list[dict[str, Any]] = [
         "tokens": CHATML_TOKENS,
         "extra": ["Code"],
     },
+    {"repo": "Qwen/Qwen3.5-0.8B", "family": "qwen", "generation": "3.5", "tokens": QWEN3_TOKENS},
+    {"repo": "Qwen/Qwen3.5-2B", "family": "qwen", "generation": "3.5", "tokens": QWEN3_TOKENS},
+    {
+        "repo": "Qwen/Qwen3.5-4B",
+        "family": "qwen",
+        "generation": "3.5",
+        "tokens": QWEN3_TOKENS,
+        "recommendation": "Best small model: the newest Qwen generation, Apache 2.0.",
+    },
+    {
+        "repo": "Qwen/Qwen3.5-9B",
+        "family": "qwen",
+        "generation": "3.5",
+        "tokens": QWEN3_TOKENS,
+        "recommendation": "Best medium model: the newest Qwen generation, Apache 2.0.",
+    },
+    {
+        "repo": "Qwen/Qwen3.8-27B",
+        "family": "qwen",
+        "generation": "3.8",
+        "tokens": QWEN3_TOKENS,
+        "fp8": "Qwen/Qwen3.8-27B-FP8",
+        "recommendation": "Best large model: the newest Qwen generation, Apache 2.0; FP8 runs on one 48 GB GPU.",
+    },
+    {
+        "repo": "Qwen/Qwen3.6-35B-A3B",
+        "family": "qwen",
+        "generation": "3.6",
+        "tokens": QWEN3_TOKENS,
+        "fp8": "Qwen/Qwen3.6-35B-A3B-FP8",
+    },
+    {
+        "repo": "Qwen/Qwen3.5-122B-A10B",
+        "family": "qwen",
+        "generation": "3.5",
+        "tokens": QWEN3_TOKENS,
+        "fp8": "Qwen/Qwen3.5-122B-A10B-FP8",
+    },
+    {
+        "repo": "Qwen/Qwen3.5-397B-A17B",
+        "family": "qwen",
+        "generation": "3.5",
+        "tokens": QWEN3_TOKENS,
+        "fp8": "Qwen/Qwen3.5-397B-A17B-FP8",
+    },
+    {
+        "repo": "Qwen/Qwen3-Coder-Next",
+        "family": "qwen-coder",
+        "generation": "3.2601",
+        "tokens": CHATML_TOKENS,
+        "fp8": "Qwen/Qwen3-Coder-Next-FP8",
+        "extra": ["Code"],
+    },
     {"repo": "Qwen/Qwen2.5-0.5B-Instruct", "family": "qwen", "generation": "2.5", "tokens": CHATML_TOKENS},
     {"repo": "Qwen/Qwen2.5-1.5B-Instruct", "family": "qwen", "generation": "2.5", "tokens": CHATML_TOKENS},
     {"repo": "Qwen/Qwen2.5-3B-Instruct", "family": "qwen", "generation": "2.5", "tokens": CHATML_TOKENS},
@@ -104,6 +159,10 @@ CANDIDATES: list[dict[str, Any]] = [
     {"repo": "ibm-granite/granite-3.1-8b-instruct", "family": "granite", "generation": "3.1"},
     {"repo": "ibm-granite/granite-3.3-2b-instruct", "family": "granite", "generation": "3.3"},
     {"repo": "ibm-granite/granite-3.3-8b-instruct", "family": "granite", "generation": "3.3"},
+    *[
+        {"repo": repo, "family": "granite", "generation": "4.2", "tokens": GRANITE_HYBRID_TOKENS}
+        for repo in ("ibm-granite/granite-4.2-3b", "ibm-granite/granite-4.2-8b", "ibm-granite/granite-4.2-30b")
+    ],
     {"repo": "nvidia/Llama-3.1-Nemotron-Nano-8B-v1", "family": "nemotron-nano", "generation": "1"},
     {
         "repo": "deepseek-ai/DeepSeek-R1-Distill-Qwen-1.5B",
@@ -147,6 +206,22 @@ CANDIDATES: list[dict[str, Any]] = [
     {"repo": "allenai/OLMo-2-0425-1B-Instruct", "family": "olmo", "generation": "2.2504"},
     {"repo": "allenai/OLMo-2-1124-7B-Instruct", "family": "olmo", "generation": "2.2411"},
     {"repo": "allenai/OLMo-2-1124-13B-Instruct", "family": "olmo", "generation": "2.2411"},
+    {"repo": "allenai/Olmo-3-7B-Instruct", "family": "olmo", "generation": "3", "tokens": CHATML_TOKENS},
+    {"repo": "allenai/Olmo-3.1-32B-Instruct", "family": "olmo", "generation": "3.1", "tokens": CHATML_TOKENS},
+    {
+        "repo": "allenai/Olmo-3-7B-Think",
+        "family": "olmo-think",
+        "generation": "3",
+        "tokens": CHATML_TOKENS,
+        "extra": ["Reasoning"],
+    },
+    {
+        "repo": "allenai/Olmo-3.1-32B-Think",
+        "family": "olmo-think",
+        "generation": "3.1",
+        "tokens": CHATML_TOKENS,
+        "extra": ["Reasoning"],
+    },
     {"repo": "HuggingFaceTB/SmolLM2-360M-Instruct", "family": "smollm", "generation": "2"},
     {"repo": "HuggingFaceTB/SmolLM2-1.7B-Instruct", "family": "smollm", "generation": "2"},
     {"repo": "HuggingFaceTB/SmolLM3-3B", "family": "smollm", "generation": "3"},
@@ -166,6 +241,11 @@ CANDIDATES: list[dict[str, Any]] = [
         "tokens": GLM_HYBRID_TOKENS,
         "extra": ["Reasoning"],
     },
+    *[
+        {"repo": repo, "family": "glm", "generation": "4.7", "tokens": GLM_HYBRID_TOKENS, "extra": ["Reasoning"]}
+        for repo in ("zai-org/GLM-4.7-Flash", "zai-org/GLM-4.7")
+    ],
+    {"repo": "zai-org/GLM-5.2", "family": "glm", "generation": "5.2", "tokens": GLM_HYBRID_TOKENS},
     *[
         {
             "repo": repo,
@@ -190,19 +270,36 @@ CANDIDATES: list[dict[str, Any]] = [
         {
             "repo": repo,
             "family": "granite-embedding",
-            "generation": "1",
+            "generation": generation,
             "tasks": ["Embedding"],
             "embedding": True,
             "description": description,
+            "recommendation": recommendation,
         }
-        for repo, description in (
+        for repo, generation, description, recommendation in (
             (
                 "ibm-granite/granite-embedding-30m-english",
+                "1",
                 "Embedding model for model indexes: English, 384 dimensions, quick on a CPU.",
+                "The default embedding model for indexes; quick on a CPU.",
             ),
             (
                 "ibm-granite/granite-embedding-107m-multilingual",
+                "1",
                 "Embedding model for model indexes: 12 languages, 384 dimensions, runs on a CPU.",
+                None,
+            ),
+            (
+                "ibm-granite/granite-embedding-97m-multilingual-r2",
+                "2",
+                "Embedding model for model indexes: 52 languages and code, 384 dimensions, runs on a CPU.",
+                None,
+            ),
+            (
+                "ibm-granite/granite-embedding-311m-multilingual-r2",
+                "2",
+                "Embedding model for model indexes: 52 languages and code, 768 dimensions, slower on a CPU.",
+                None,
             ),
         )
     ],
@@ -210,8 +307,18 @@ CANDIDATES: list[dict[str, Any]] = [
 
 
 GGUF_PREFERENCE = ("Q8_0", "q8_0", "Q4_K_M")
-TOOL_FAMILIES = {"qwen", "qwen-coder", "mistral", "mistral-nemo", "mistral-small", "gpt-oss"}
-TOOL_GENERATIONS = {("llama", "3.1"), ("llama", "3.2"), ("llama", "3.3"), ("smollm", "3")}
+TOOL_FAMILIES = {"mistral", "mistral-nemo", "mistral-small", "gpt-oss"}
+TOOL_GENERATIONS = {
+    ("qwen", "2.5"),
+    ("qwen", "3"),
+    ("qwen", "3.2507"),
+    ("qwen-coder", "2.5"),
+    ("qwen-coder", "3"),
+    ("llama", "3.1"),
+    ("llama", "3.2"),
+    ("llama", "3.3"),
+    ("smollm", "3"),
+}
 
 
 def tool_calling(candidate: dict[str, Any]) -> list[str]:
@@ -362,8 +469,8 @@ class Builder:
                 *candidate.get("extra", []),
                 *tool_calling(candidate),
             ],
-            "recommended": False,
-            "recommendation": None,
+            "recommended": bool(candidate.get("recommendation")),
+            "recommendation": candidate.get("recommendation"),
             "gated": bool(info.get("gated")),
             "stop_tokens": tokens["stop_tokens"],
             "template_kwargs": tokens["template_kwargs"],
@@ -375,8 +482,6 @@ class Builder:
                     "name",
                     "description",
                     "capabilities",
-                    "recommended",
-                    "recommendation",
                     "stop_tokens",
                     "template_kwargs",
                 )
@@ -401,13 +506,17 @@ class Builder:
             "tier": size_tier,
             "params_b": round(params, 2),
             "moe": moe,
-            "shape": shape_of(config),
+            "shape": shape_of(config) or (previous or {}).get("shape"),
             "variants": variants,
         }
 
 
 def generation_key(value: str) -> tuple[float, ...]:
-    return tuple(float(part) for part in value.split(".") if part.replace(".", "").isdigit())
+    key: list[float] = []
+    for position, part in enumerate(value.split(".")):
+        if part.isdigit():
+            key.extend((0.0, float(part)) if position and len(part) == 4 else (float(part),))
+    return tuple(key)
 
 
 def mark_superseded(entries: list[dict[str, Any]]) -> None:
