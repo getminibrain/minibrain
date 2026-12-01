@@ -284,12 +284,7 @@ function ChangesNote({
     available: Available;
 }) {
     if (!other || !recorded(other)) {
-        const text = presetText(version, available);
-        return (
-            <Note>
-                <span title={text}>{text}</span>
-            </Note>
-        );
+        return null;
     }
     const changes = changesFrom(version, other, available);
     if (changes.length === 0) {
@@ -391,12 +386,16 @@ function CancelRun({ slug, job }: { slug: string; job: JobInfo }) {
     );
 }
 
-export type RanOn = { pool: string | null; machine: string | null };
+export type RanOn = { pool: string | null; machine: string | null; moved?: string | null };
 
 export function ranOn(version: VersionInfo, job: JobDetail | undefined): RanOn | null {
     const parts = [job?.host, job?.device].filter(Boolean);
     if (parts.length > 0) {
-        return { pool: job?.pool ?? null, machine: parts.join(" · ") };
+        return {
+            pool: job?.pool ?? null,
+            machine: parts.join(" · "),
+            moved: job?.fallback ?? null,
+        };
     }
     const plan = (version.recipe as { plan?: { machine?: unknown; pool?: unknown } }).plan;
     const machine = typeof plan?.machine === "string" ? plan.machine : null;
@@ -404,14 +403,29 @@ export function ranOn(version: VersionInfo, job: JobDetail | undefined): RanOn |
     return machine || pool ? { pool, machine } : null;
 }
 
-function RanOnText({ place }: { place: RanOn | null }) {
-    if (!place) {
-        return <span className="text-muted-foreground">–</span>;
-    }
+function PlaceText({ place }: { place: RanOn }) {
     if (!place.pool) {
         return <span className="font-mono text-sm">{place.machine}</span>;
     }
     return <PoolLink name={place.pool} machine={place.machine} className="max-w-72" />;
+}
+
+function RanOnText({ place }: { place: RanOn | null }) {
+    if (!place) {
+        return <span className="text-muted-foreground">–</span>;
+    }
+    if (!place.moved) {
+        return <PlaceText place={place} />;
+    }
+    const reason = `Moved to the CPU, so it ran slower: ${place.moved.replace(/\.+$/, "")}.`;
+    return (
+        <span className="flex flex-col">
+            <PlaceText place={place} />
+            <span className="text-sm font-normal text-warning" title={reason}>
+                Moved from the Metal GPU
+            </span>
+        </span>
+    );
 }
 
 export function useAvailableRows(version: VersionInfo): Available {
@@ -656,13 +670,6 @@ export function TrainingSection({
         <PanelSection icon={IconHourglass} title="Training" tip={runTip(version)} actions={actions}>
             <div className="flex flex-col gap-3">
                 <Stats>{stats}</Stats>
-                {!prompt && detail?.fallback && (
-                    <Note tone="warning">
-                        <span title={detail.fallback}>
-                            {`Moved to the CPU, so it ran slower: ${detail.fallback.replace(/\.+$/, "")}.`}
-                        </span>
-                    </Note>
-                )}
                 {note}
                 <ErrorLine error={metricsError} onRetry={onRetry} />
                 {prompt ? (
