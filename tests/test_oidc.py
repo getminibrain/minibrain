@@ -1,5 +1,5 @@
 from collections.abc import Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
@@ -207,9 +207,20 @@ def test_unmapped_people_wait_for_an_admin(sso: Sso) -> None:
     assert browser.get("/api/models").status_code == 403
 
 
-def test_a_provider_that_names_another_issuer_is_refused(sso: Sso) -> None:
+def test_a_provider_that_names_another_issuer_is_refused(sso: Sso, caplog: pytest.LogCaptureFixture) -> None:
     sso.provider.issuer = "https://impostor.example.test"
     assert error_of(sso.browser().get("/api/auth/oidc/start").headers["location"]) == "misconfigured"
+    assert "'https://impostor.example.test', not auth.oidc.issuer" in caplog.text
+    assert repr(ISSUER) in caplog.text
+
+
+@pytest.mark.parametrize("refusal", ["invalid_client", "unauthorized_client"])
+def test_a_wrong_client_secret_is_a_setup_error(sso: Sso, refusal: str, caplog: pytest.LogCaptureFixture) -> None:
+    sso.provider.client_error = refusal
+    sso.app.state.oidc.config = replace(sso.app.state.oidc.config, client_secret="wrong")
+    assert error_of(sign_in(sso, sso.browser())) == "misconfigured"
+    assert "refused auth.oidc.client_id or the client secret" in caplog.text
+    assert sso.users() == []
 
 
 def test_without_oidc_the_start_route_says_so(settings: Settings) -> None:

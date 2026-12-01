@@ -37,6 +37,7 @@ class FakeProvider:
     signing_key: RSAKey | None = None
     grants: dict[str, Grant] = field(default_factory=dict)
     calls: list[str] = field(default_factory=list)
+    client_error: str = "invalid_client"
 
     def document(self) -> dict[str, Any]:
         return {
@@ -71,7 +72,7 @@ class FakeProvider:
     def token(self, request: httpx2.Request) -> httpx2.Response:
         expected = base64.b64encode(f"{CLIENT_ID}:{CLIENT_CREDENTIAL}".encode()).decode()
         if request.headers.get("authorization") != f"Basic {expected}":
-            return httpx2.Response(401, json={"error": "invalid_client"})
+            return httpx2.Response(401, json={"error": self.client_error, "error_description": "Invalid client"})
         form = {name: values[0] for name, values in parse_qs(request.content.decode()).items()}
         grant = self.grants.pop(form.get("code", ""), None)
         if grant is None or form.get("grant_type") != "authorization_code":

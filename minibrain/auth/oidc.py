@@ -25,6 +25,7 @@ TIMEOUT_SECONDS = 10.0
 LEEWAY_SECONDS = 60
 ALGORITHMS = ("RS256", "RS384", "RS512", "PS256", "PS384", "PS512", "ES256", "ES384", "ES512")
 DISCOVERY = "/.well-known/openid-configuration"
+CLIENT_ERRORS = frozenset({"invalid_client", "unauthorized_client"})
 
 
 class OidcError(Exception):
@@ -99,6 +100,14 @@ def groups_from(value: Any) -> list[str]:
     return unique_groups(items)
 
 
+def token_refusal(error: Exception) -> OidcError:
+    if getattr(error, "error", None) in CLIENT_ERRORS:
+        return OidcError(
+            f"The identity provider refused auth.oidc.client_id or the client secret: {error}", "misconfigured"
+        )
+    return OidcError(f"The identity provider refused the sign-in: {error}")
+
+
 def endpoint(document: dict[str, Any], name: str) -> str:
     value = document.get(name)
     if not isinstance(value, str) or urlparse(value).scheme not in ("https", "http"):
@@ -131,9 +140,12 @@ class OidcClient:
         if self.provider is None:
             issuer = self.config.issuer.rstrip("/")
             document = self.fetch(issuer + DISCOVERY)
-            if str(document.get("issuer", "")).rstrip("/") != issuer:
+            reported = str(document.get("issuer", "")).rstrip("/")
+            if reported != issuer:
                 raise OidcError(
-                    "The identity provider reports a different issuer than auth.oidc.issuer", "misconfigured"
+                    f"The identity provider reports issuer {reported[:300] or 'none'!r}, not auth.oidc.issuer "
+                    f"{issuer!r}",
+                    "misconfigured",
                 )
             self.provider = Provider(
                 issuer=str(document["issuer"]),
@@ -191,7 +203,7 @@ class OidcClient:
         try:
             token = client.fetch_token(provider.token_endpoint, code=code, code_verifier=pending.verifier)
         except (OAuth2Error, OAuthError, httpx2.HTTPError, ValueError) as error:
-            raise OidcError(f"The identity provider refused the sign-in: {error}") from error
+            raise token_refusal(error) from error
         finally:
             cast(httpx2.Client, client).close()
         id_token = token.get("id_token")
