@@ -290,7 +290,7 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   UI: Models › model › Evaluation › How it's scored · API: PUT /api/models/{name}/graders
 - **Instructions** · shipped · product, ml
   Edit the system prompt with each new version, which keeps its copy.
-  UI: Models › model › Train › Instructions · API: POST /api/models/{name}/versions, PUT /api/models/{name}/instructions
+  UI: Models › model › Train › Instructions · API: POST /api/models/{name}/versions, PUT /api/models/{name}/instructions, POST /api/models/{name}/instructions/tokens
 - **Task engine** · shipped · ml
   One engine for chat examples, contracts, graders and deploy rules.
   UI: Models › model › Evaluation › How it's scored

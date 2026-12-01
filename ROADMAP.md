@@ -1556,8 +1556,8 @@ keys, and `/v1` stays key-only.
     evaluation, seed), locked unless Custom, with a reset, re-planned live; then Train vN and Cancel, with the first
     problem beside Train vN. Train vN stays enabled (2026-11-14): clicking it with a problem marks the fields in red
     (data, pool, rank, sequence length, instructions), opens Parameters when one is there, and scrolls to and focuses
-    the first. Instructions grow to 60% of the screen and then scroll, with Expand for a full-height editor, an estimated
-    token count, and the API's 32,000-character cap counted from 90% (2026-12-01). When no training machine has reported its memory, the plan is "planned by the worker" and Train vN
+    the first. Instructions grow to 60% of the screen and then scroll, with Expand for a full-height editor, a token count
+    by the base model's tokenizer against its context window (an estimate when main does not hold the base), and the API's 32,000-character cap counted from 90% (2026-12-01). When no training machine has reported its memory, the plan is "planned by the worker" and Train vN
     still starts the run. On the right a sticky run summary without buttons: the time, machine and pool,
     GPU-hours, the queue, the memory bar, rows, held out, the version it creates and planner errors in red. Narrow
     screens stack it and keep the buttons in a bottom bar. The plan comes from the real planner (`/training-plan`

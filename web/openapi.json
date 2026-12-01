@@ -1304,6 +1304,58 @@
         }
       }
     },
+    "/api/models/{name}/instructions/tokens": {
+      "post": {
+        "tags": [
+          "Models"
+        ],
+        "summary": "Count instruction tokens with the model's base tokenizer",
+        "operationId": "instruction_tokens_api_models__name__instructions_tokens_post",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InstructionsText"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstructionTokens"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/models/{name}/contract/check": {
       "post": {
         "tags": [
@@ -27092,6 +27144,54 @@
           "arch"
         ],
         "title": "InstallSoftware"
+      },
+      "InstructionTokens": {
+        "properties": {
+          "tokens": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tokens",
+            "description": "Tokens in the text by the base model's tokenizer; null when it is not on main"
+          },
+          "context_tokens": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Context Tokens",
+            "description": "The base model's context window in tokens, when known"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tokens",
+          "context_tokens"
+        ],
+        "title": "InstructionTokens"
+      },
+      "InstructionsText": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 32000,
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "InstructionsText"
       },
       "InstructionsUpdate": {
         "properties": {

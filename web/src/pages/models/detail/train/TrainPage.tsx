@@ -1,4 +1,5 @@
 import { IconArrowsMaximize, IconSchool, IconScript } from "@tabler/icons-react";
+import { useQuery } from "@tanstack/react-query";
 import { useParams, useRouter, useRouterState } from "@tanstack/react-router";
 import {
     Button,
@@ -11,8 +12,8 @@ import {
     Textarea,
     cn,
 } from "obp-ui";
-import { type KeyboardEvent, useState } from "react";
-import type { ModelDetail, ModelRow, VersionInfo } from "~/api/client";
+import { type KeyboardEvent, useEffect, useState } from "react";
+import { type ModelDetail, type ModelRow, type VersionInfo, api, unwrap } from "~/api/client";
 import { useFeedbackTrainingRows } from "~/api/feedbackQueries";
 import { useAllModels, useModel, useVersions } from "~/api/queries";
 import { CreateLayout, FormCard } from "~/components/CreateLayout";
@@ -46,6 +47,8 @@ const INSTRUCTIONS_ANCHOR = "instructions";
 const MAX_INSTRUCTIONS = 32000;
 
 const CHARACTERS_PER_TOKEN = 4;
+
+const COUNT_AFTER_MS = 400;
 
 const COUNTER_FROM = 0.9;
 
@@ -230,16 +233,54 @@ function DataRow({ row, detail, run }: { row: ModelRow; detail: ModelDetail; run
     );
 }
 
-function InstructionsCount({ length }: { length: number }) {
+type Counted = { tokens: number | null; context_tokens: number | null };
+
+function useInstructionTokens(slug: string, text: string): Counted | undefined {
+    const [settled, setSettled] = useState(text);
+    useEffect(() => {
+        const timer = setTimeout(() => setSettled(text), COUNT_AFTER_MS);
+        return () => clearTimeout(timer);
+    }, [text]);
+    const counted = useQuery({
+        queryKey: ["instruction-tokens", slug, settled],
+        queryFn: () =>
+            unwrap(
+                api.POST("/api/models/{name}/instructions/tokens", {
+                    params: { path: { name: slug } },
+                    body: { text: settled },
+                }),
+            ),
+        placeholderData: (previous) => previous,
+        staleTime: Number.POSITIVE_INFINITY,
+    });
+    return counted.data;
+}
+
+function tokenText(length: number, counted: Counted | undefined): string {
+    const exact = counted?.tokens ?? null;
+    const tokens = exact ?? Math.ceil(length / CHARACTERS_PER_TOKEN);
+    const prefix = exact === null ? "≈ " : "";
+    const context = counted?.context_tokens;
+    return context
+        ? `${prefix}${count(tokens)} of ${count(context)} tokens`
+        : `${prefix}${count(tokens)} tokens`;
+}
+
+function InstructionsCount({ length, counted }: { length: number; counted: Counted | undefined }) {
     const nearLimit = length >= MAX_INSTRUCTIONS * COUNTER_FROM;
+    const context = counted?.context_tokens;
+    const overContext =
+        context !== null && context !== undefined && (counted?.tokens ?? 0) > context;
     return (
         <span
             className={cn(
                 "ml-auto text-sm tabular-nums",
-                length >= MAX_INSTRUCTIONS ? "text-destructive" : "text-muted-foreground",
+                length >= MAX_INSTRUCTIONS || overContext
+                    ? "text-destructive"
+                    : "text-muted-foreground",
             )}
         >
-            {`≈ ${count(Math.ceil(length / CHARACTERS_PER_TOKEN))} tokens`}
+            {tokenText(length, counted)}
             {nearLimit && ` · ${count(length)} / ${count(MAX_INSTRUCTIONS)} characters`}
         </span>
     );
@@ -248,10 +289,12 @@ function InstructionsCount({ length }: { length: number }) {
 function InstructionsEditor({
     text,
     placeholder,
+    counted,
     onText,
 }: {
     text: string;
     placeholder: string;
+    counted: Counted | undefined;
     onText: (text: string) => void;
 }) {
     const [open, setOpen] = useState(false);
@@ -274,7 +317,7 @@ function InstructionsEditor({
                     onChange={(event) => onText(event.target.value)}
                 />
                 <DialogFooter className="items-center">
-                    <InstructionsCount length={text.length} />
+                    <InstructionsCount length={text.length} counted={counted} />
                     <Button type="button" onClick={() => setOpen(false)}>
                         Done
                     </Button>
@@ -296,6 +339,7 @@ function InstructionsRow({
     onText: (text: string) => void;
 }) {
     const changed = text.trim() !== detail.instructions.trim();
+    const counted = useInstructionTokens(detail.slug, text);
     return (
         <FormRow
             id="train-instructions"
@@ -318,6 +362,7 @@ function InstructionsRow({
                         <InstructionsEditor
                             text={text}
                             placeholder={detail.default_instructions}
+                            counted={counted}
                             onText={onText}
                         />
                         {changed && (
@@ -329,7 +374,7 @@ function InstructionsRow({
                                 Reset to current
                             </button>
                         )}
-                        <InstructionsCount length={text.length} />
+                        <InstructionsCount length={text.length} counted={counted} />
                     </div>
                     <FieldError text={error} />
                 </div>

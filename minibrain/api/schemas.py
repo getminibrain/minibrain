@@ -69,6 +69,17 @@ class ContractChange(BaseModel):
     breaking: bool
 
 
+class InstructionsText(BaseModel):
+    text: str = Field(max_length=32000)
+
+
+class InstructionTokens(BaseModel):
+    tokens: int | None = Field(
+        description="Tokens in the text by the base model's tokenizer; null when it is not on main"
+    )
+    context_tokens: int | None = Field(description="The base model's context window in tokens, when known")
+
+
 class ContractCheck(BaseModel):
     changes: list[ContractChange]
     breaking: bool

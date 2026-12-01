@@ -482,6 +482,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/models/{name}/instructions/tokens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Count instruction tokens with the model's base tokenizer */
+        post: operations["instruction_tokens_api_models__name__instructions_tokens_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/models/{name}/contract/check": {
         parameters: {
             query?: never;
@@ -8569,6 +8586,24 @@ export interface components {
             /** Arch */
             arch: string;
         };
+        /** InstructionTokens */
+        InstructionTokens: {
+            /**
+             * Tokens
+             * @description Tokens in the text by the base model's tokenizer; null when it is not on main
+             */
+            tokens: number | null;
+            /**
+             * Context Tokens
+             * @description The base model's context window in tokens, when known
+             */
+            context_tokens: number | null;
+        };
+        /** InstructionsText */
+        InstructionsText: {
+            /** Text */
+            text: string;
+        };
         /** InstructionsUpdate */
         InstructionsUpdate: {
             /** Instructions */
@@ -15743,6 +15778,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AnswerChecks"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    instruction_tokens_api_models__name__instructions_tokens_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InstructionsText"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstructionTokens"];
                 };
             };
             /** @description Validation Error */

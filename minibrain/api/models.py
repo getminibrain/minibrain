@@ -24,7 +24,9 @@ from minibrain.api.schemas import (
     ExampleInfo,
     GraderConfig,
     GradersUpdate,
+    InstructionsText,
     InstructionsUpdate,
+    InstructionTokens,
     JudgeUpdate,
     LabelDismissal,
     MappingUpdate,
@@ -62,6 +64,7 @@ from minibrain.data.shared import (
 from minibrain.models.hardware import NodeReport
 from minibrain.models.placement import Asked
 from minibrain.models.registry import ACTIVE_STATUSES, base_readiness, start_download
+from minibrain.models.tokens import context_tokens, token_count
 from minibrain.policy import LockedError, PolicyError, bodies_choice
 from minibrain.presets import KIND_NAMES, Preset, kind_of, preset, preset_for
 from minibrain.references.runs import regrade
@@ -535,6 +538,22 @@ def contract_check(model: Model, contract: Contract) -> ContractCheck:
     found = [ContractChange(**change.as_dict()) for change in changes(version_contract(newest), contract)]
     breaking = went_live(model) and any(item.breaking for item in found)
     return ContractCheck(changes=found, breaking=breaking, against=newest.contract_number)
+
+
+@router.post(
+    "/{name}/instructions/tokens",
+    dependencies=[Depends(builder)],
+    summary="Count instruction tokens with the model's base tokenizer",
+)
+def instruction_tokens(
+    name: str, body: InstructionsText, session: SessionDep, settings: SettingsDep
+) -> InstructionTokens:
+    base = session.get(BaseModel, get_model(session, name).base_model)
+    if base is None:
+        return InstructionTokens(tokens=None, context_tokens=None)
+    return InstructionTokens(
+        tokens=token_count(settings, base, body.text), context_tokens=context_tokens(session, settings, base)
+    )
 
 
 @router.post("/{name}/contract/check", dependencies=[Depends(builder)], summary="Check what a contract change breaks")

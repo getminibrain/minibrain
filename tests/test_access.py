@@ -52,6 +52,7 @@ ROUTE_ROLES = {
     ("GET", "/api/models/name"): "viewer",
     ("GET", "/api/reserved-names/{name}"): "viewer",
     ("POST", "/api/models/{name}/contract/check"): "builder",
+    ("POST", "/api/models/{name}/instructions/tokens"): "builder",
     ("PUT", "/api/models/{name}/contract"): "builder",
     ("PUT", "/api/models/{name}/database"): "builder",
     ("GET", "/api/sql-databases"): "builder",
