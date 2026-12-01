@@ -156,6 +156,11 @@ root = "minibrain/encryption/hsm.py"
 extraPaths = ["."]
 reportMissingImports = "warning"
 
+[[tool.pyright.executionEnvironments]]
+root = "minibrain/data/personal.py"
+extraPaths = ["."]
+reportMissingImports = "warning"
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 markers = ["serial: measures wall-clock time, so it runs alone after the parallel run"]
