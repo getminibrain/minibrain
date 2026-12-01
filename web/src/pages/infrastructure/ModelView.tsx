@@ -22,7 +22,7 @@ import { type OpenRows, RowToggle, rowEvents } from "./parts";
 const SPAN = 5;
 const LINK = "text-primary hover:underline";
 const ROW = "h-12";
-const LEAF = "h-12 border-border-soft";
+const LEAF = "h-10 border-border-soft";
 const CELL = "py-1.5";
 const LEADING = "flex min-w-0 items-center gap-2";
 
@@ -60,7 +60,7 @@ function ModelLine({
                     </Lead>
                     <Link
                         href={modelPageHref(model.model)}
-                        className={cn(LINK, "truncate font-medium")}
+                        className={cn(LINK, "truncate font-semibold")}
                     >
                         {model.name}
                     </Link>

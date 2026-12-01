@@ -78,6 +78,7 @@ const SHARE_FROM = 1100;
 const SPAN = COLUMNS.length;
 const POOL_LEAD = 3;
 const ROW = "h-10";
+const BAND = "h-12";
 const CELL = "py-1";
 const NUMBER = "py-1 text-right tabular-nums";
 const LEADING = "flex min-w-0 items-center gap-2";
@@ -207,7 +208,7 @@ function PoolBand({
         <TableRow
             id={`pool-${pool.name}`}
             className={cn(
-                ROW,
+                BAND,
                 "scroll-mt-24 bg-muted transition-colors duration-150 hover:bg-muted data-flash:bg-highlight motion-reduce:transition-none",
             )}
         >
@@ -221,7 +222,7 @@ function PoolBand({
                     <Lead>
                         <IconStack2 aria-hidden="true" className="size-4 text-muted-foreground" />
                     </Lead>
-                    <span className="shrink-0 font-medium">{pool.name}</span>
+                    <span className="shrink-0 font-semibold">{pool.name}</span>
                     <UseBadge workloads={pool.workloads} />
                     {pool.description && <PoolDescription text={pool.description} />}
                     <ProblemBadge problems={problems} />
@@ -277,6 +278,7 @@ function MachineLine({
             <TableCell data-column="host" className={CELL}>
                 <span className={LEADING}>
                     <span className="w-6 shrink-0" />
+                    <Lead />
                     <FitText
                         text={node.host}
                         className={cn("font-mono", node.online && "text-foreground")}
