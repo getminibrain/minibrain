@@ -538,7 +538,7 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   Let Claude, Cursor and other agents run minibrain with a key.
   UI: API keys › Create key › Connect an agent · API: GET /api/auth/session · CLI: minibrain mcp
 - **Keys with MCP access** · shipped · admin, engineer
-  Keys reach /api and MCP as their creator, with a role.
+  Keys reach MCP as their creator, within their models and documents.
   UI: API keys › Create key › MCP access · API: POST /api/keys, GET /api/keys
 - **Playground** · shipped · product, engineer
   Chat with any model, streamed, with every API setting and its code.

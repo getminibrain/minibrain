@@ -127,6 +127,17 @@ def scope_owner(scope: KeyScope) -> str:
     return owner_of(scope.model_id, scope.base_model_id)
 
 
+def grant_of(key: ApiKey) -> Grant:
+    return Grant(
+        key_id=key.id,
+        owners=tuple(scope_owner(scope) for scope in key.scopes),
+        expires_at=key.expires_at.isoformat() if key.expires_at else None,
+        all_models=key.all_models,
+        all_documents=key.all_documents,
+        document_labels=tuple(key.document_labels or ()),
+    )
+
+
 @dataclass(frozen=True)
 class Upstream:
     name: str
@@ -320,17 +331,7 @@ def build_config(session: Session, store: ArtifactStore, settings: Settings, eng
     for forward in upstream.values():
         models.setdefault(forward.owner, []).append(forward.name)
     models = {owner: sorted(names, key=lambda name: ("@" in name, name)) for owner, names in models.items()}
-    keys = {
-        key.digest: Grant(
-            key_id=key.id,
-            owners=tuple(scope_owner(scope) for scope in key.scopes),
-            expires_at=key.expires_at.isoformat() if key.expires_at else None,
-            all_models=key.all_models,
-            all_documents=key.all_documents,
-            document_labels=tuple(key.document_labels or ()),
-        )
-        for key in session.scalars(live_keys())
-    }
+    keys = {key.digest: grant_of(key) for key in session.scalars(live_keys())}
     config = GatewayConfig(
         version="",
         routes=routes,

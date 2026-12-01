@@ -218,7 +218,7 @@ minibrain run FILE [--url URL] [--breaking] [--timeout SECONDS] [--poll SECONDS]
 ```
 
 Makes a model match its `minibrain.yaml`, scores it, and trains a version when the baseline misses the file's target
-([Config as code](../guides/config-as-code.md)). It reads an API key whose MCP access is Builder from
+([Config as code](../guides/config-as-code.md)). It reads an API key on All models whose MCP access is Builder from
 `MINIBRAIN_API_KEY` and calls main at `--url`, else `MINIBRAIN_URL`, else `http://127.0.0.1:8000`, so it runs on any
 machine that reaches main, such as a CI runner.
 

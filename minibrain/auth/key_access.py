@@ -1,3 +1,4 @@
+from contextvars import ContextVar
 from dataclasses import dataclass, replace
 from datetime import timedelta
 
@@ -9,6 +10,7 @@ from minibrain.auth.clients import client_of
 from minibrain.auth.config import AuthConfig
 from minibrain.auth.identity import Person
 from minibrain.auth.roles import RANK, Role, role_of
+from minibrain.gateway.config import Grant, grant_of
 from minibrain.registry.models import ApiKey, User, now
 from minibrain.registry.service import KEY_PREFIX, key_digest
 
@@ -18,9 +20,6 @@ UNKNOWN_KEY = "invalid API key"
 EXPIRED_KEY = "API key expired"
 NO_OWNER = "This API key's creator no longer has an account"
 MODELS_ONLY = "This API key calls models on /v1 only. Ask an admin for a key with MCP access."
-CLOSED_TO_KEYS = "An API key cannot manage API keys, accounts or sign-ins. Sign in to do that."
-OPEN_TO_KEYS = frozenset({("GET", "/api/auth/session")})
-CLOSED_PREFIXES = ("/api/keys", "/api/accounts", "/api/auth/", "/api/me")
 
 
 @dataclass(frozen=True)
@@ -29,9 +28,18 @@ class KeyUse:
     prefix: str
     name: str
     via: str
+    grant: Grant
+    reads_rows: bool = True
 
     def audit_detail(self) -> dict[str, str]:
         return {"key": self.prefix, "key_name": self.name, "via": self.via}
+
+
+CURRENT_KEY: ContextVar[KeyUse | None] = ContextVar("api_key", default=None)
+
+
+def current_key() -> KeyUse | None:
+    return CURRENT_KEY.get()
 
 
 @dataclass(frozen=True)
@@ -47,12 +55,6 @@ def bearer_token(authorization: str | None) -> str | None:
     if scheme.lower() != "bearer" or not token.strip():
         return None
     return token.strip()
-
-
-def closed_to_keys(method: str, path: str) -> bool:
-    if (method, path) in OPEN_TO_KEYS:
-        return False
-    return any(path == prefix.rstrip("/") or path.startswith(prefix.rstrip("/") + "/") for prefix in CLOSED_PREFIXES)
 
 
 def lower_role(key_role: Role, person_role: Role | None) -> Role | None:
@@ -87,5 +89,5 @@ def check_key(session: Session, config: AuthConfig, token: str, client: str | No
         return KeyCheck(unknown=NO_OWNER)
     person = person_for(session, owner, config)
     touch(key)
-    used = KeyUse(id=key.id, prefix=key.prefix, name=key.name, via=client_of(client))
+    used = KeyUse(id=key.id, prefix=key.prefix, name=key.name, via=client_of(client), grant=grant_of(key))
     return KeyCheck(person=replace(person, role=lower_role(key_role, person.role)), key=used)

@@ -17,6 +17,7 @@ from minibrain.api.base_models import (
 )
 from minibrain.api.deps import LocalNodeDep, QueueDep, SessionDep, SettingsDep, StoreDep
 from minibrain.api.jobs import canceller
+from minibrain.api.key_reach import shown_models
 from minibrain.api.model_rows import all_rows
 from minibrain.api.models import deploy_custom, read_custom, update_custom
 from minibrain.api.schemas import (
@@ -79,7 +80,8 @@ def list_models(
     request: Request, session: SessionDep, settings: SettingsDep, store: StoreDep, kind: ListKind = None
 ) -> list[ModelRow]:
     rows = all_rows(session, settings, store, health_for(request), context_for(session, settings, request))
-    return [row for row in rows if kind is None or row.kind == kind]
+    shown = shown_models(session)
+    return [row for row in rows if (kind is None or row.kind == kind) and (shown is None or row.key in shown)]
 
 
 @router.get("/{name}", dependencies=[Depends(viewer)], summary="Read a model", description=NAME_HELP)

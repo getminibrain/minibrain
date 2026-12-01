@@ -39,7 +39,7 @@ const ACCESS_OPTIONS: { value: Access; label: string }[] = [
     { value: "builder", label: "Builder" },
 ];
 const ACCESS_HINT =
-    "Lets agents such as Claude Code and Cursor use minibrain through MCP as you, with this role, or yours if lower. Every change they make is in the audit log under the key.";
+    "Lets agents such as Claude Code and Cursor use minibrain through MCP as you, with this role, or yours if lower, on this key's models and documents only. Adding models and reading datasets need All models. Every change they make is in the audit log under the key.";
 
 const DOCUMENTS_HINT =
     "Access labels its calls may read in a model's index, separated by commas. Documents without labels are open to every key on the model.";

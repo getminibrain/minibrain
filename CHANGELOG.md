@@ -20,6 +20,11 @@ What changed in each minibrain release, newest first. To move to a new version, 
   add up to two GPUs and twice its memory.
 - When a dataset version's rows are missing from storage, its pages say so and how to fix it instead of "Something
   went wrong on the server".
+- An API key with MCP access stays within its own models and document labels on `/api` and `/mcp`, as on `/v1`:
+  before, it acted with its creator's full reach there, so an agent could read every model and search every document.
+  Keys now reach only the `/api` routes MCP tools and `minibrain run` call. Adding a model, listing datasets and
+  `minibrain run` need a key on **All models**; a key that cannot read every document in a model's index no longer
+  sees the answers that model was scored on.
 - When a model's engine fails, its page says why, in the header and above every tab: out of memory, stopped by the
   system, weights missing, could not fetch weights, port in use, can't run here, did not start in time or crashed,
   with what to do, the engine's last lines, **View engine log** and **Retry**. Health and the machine's sheet under

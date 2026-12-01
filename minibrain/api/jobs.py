@@ -18,6 +18,7 @@ from minibrain.api.exports import reused_export
 from minibrain.api.job_facts import TRAINING_METHODS, job_setup
 from minibrain.api.job_rows import list_extras
 from minibrain.api.job_sorting import JobSort, job_keyset
+from minibrain.api.key_reach import covered_jobs
 from minibrain.api.owners import custom_owned, custom_token, split_token
 from minibrain.api.schemas import (
     JobActionResult,
@@ -176,7 +177,7 @@ def list_jobs(
     sort: JobSort = "id",
     order: Order = "desc",
 ) -> JobPage:
-    where = conditions(filters)
+    where = conditions(filters) + covered_jobs(session)
     size = max(1, min(limit, JOB_PAGE_MAX))
     loads = (
         joinedload(Job.model),

@@ -67,6 +67,7 @@ from minibrain.api.access import Identify, SecurityHeaders, TrustedProxy
 from minibrain.api.audit import PeerAddress
 from minibrain.api.catalog import schedule_forever
 from minibrain.api.deps import local_node
+from minibrain.api.key_reach import within_key_scope
 from minibrain.api.path_ids import ids_in_range
 from minibrain.api.problems import open_problems
 from minibrain.api.sections import tag_sections
@@ -305,7 +306,7 @@ def create_app(
         redoc_url=None,
         openapi_url=None,
         lifespan=lifespan,
-        dependencies=[Depends(ids_in_range)],
+        dependencies=[Depends(ids_in_range), Depends(within_key_scope)],
     )
     app.state.settings = settings
     app.state.sessions = sessions

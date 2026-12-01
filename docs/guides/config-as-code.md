@@ -126,8 +126,9 @@ A file is refused, with the reason, when it names something minibrain does not d
 
 ## Run it
 
-`minibrain run` calls main's API with an API key whose **MCP access** is **Builder**: an admin creates one on the API
-keys page ([MCP server](../api/mcp.md#create-a-key-with-mcp-access)). It runs on any machine that reaches main.
+`minibrain run` calls main's API with an API key on **All models** whose **MCP access** is **Builder**: an admin
+creates one on the API keys page ([MCP server](../api/mcp.md#create-a-key-with-mcp-access)). A file can add a model
+and pick any dataset, so a key with picked models is refused. It runs on any machine that reaches main.
 
 ```sh
 export MINIBRAIN_URL=https://minibrain.example.com

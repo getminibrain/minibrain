@@ -23,8 +23,9 @@ Admins create these keys.
 
 1. Open **API keys** and click **Create key**.
 2. **Name** it after the agent or the person using it, such as `claude-code-ana`.
-3. Pick its **Scope** and **Models**: the models the key calls on `/v1`, as for any key. The MCP tools do not use
-   this scope; they act with the key's role.
+3. Pick its **Scope** and **Models**: the models the key calls on `/v1`, as for any key. The MCP tools see and change
+   only those models, and read only the documents the key's **Documents** labels open. `add_model` and
+   `list_datasets` reach data beyond any one model, so they need **All models**.
 4. Set **MCP access** to **Viewer** or **Builder** ([what each role may do](../security/accounts.md#roles)).
 5. Pick when it **Expires** and click **Create key**. The key is shown once, with the setup for Claude Code, Cursor
    and Claude Desktop under **Connect an agent**.
@@ -137,12 +138,19 @@ The resource list holds the model card of each custom model with a ready version
   accounts and install settings stay with people who sign in.
 - The key acts as the admin who created it, with the key's role, or that person's own role when it is lower: demote
   the person and their keys lose the same rights at once. Turning off the account deletes the keys it created.
+- The key never gets more than its own scope, on `/v1`, `/mcp` and `/api` alike: its models, its document labels and
+  its role. Lists show only its models and their jobs; another model answers 403 (`This API key does not cover …`)
+  and another model's job 404, as an unknown one does. `call_model` searches a model's index with the key's labels,
+  not the groups of the person who created the key.
 - Every tool calls the `/api` route the UI calls, with the same role checks, so the agent can do through MCP only what
   the key can do through `/api`.
-- A key with MCP access also works as a bearer token on `/api` itself (the Management API, in the account menu's
-  **API reference**), with no CSRF token. `minibrain run` uses a Builder key this way
-  ([Config as code](../guides/config-as-code.md)). It cannot reach `/api/keys`, `/api/accounts`, `/api/me` or the sign-in
-  routes, so a key cannot make more keys or change an account.
+- A key with MCP access also works as a bearer token on the `/api` routes the tools and `minibrain run` call, with no
+  CSRF token ([Config as code](../guides/config-as-code.md)): reading and listing models, versions, model cards,
+  `minibrain.yaml` and jobs; adding versions, rescoring, deploying and undeploying; calling a model; and, for keys on
+  **All models**, listing datasets, adding a model and applying a model file. Every other `/api` route answers 403 to
+  a key, so a key cannot make more keys, change an account, search an index or read data rows another way.
+- A version's scored answers and the rows it got wrong carry text from the model's index, so a key sees them only
+  when it can read every document there.
 - Every change is in the [audit log](../security/audit.md) under the person, with the key's ID (`mb_` and the next 7
   characters, as on the API keys page), its name, **Through** MCP (or Management API for direct `/api` calls), and
   **Signed in with** API key.
@@ -159,4 +167,6 @@ The resource list holds the model card of each custom model with a ready version
 | `API key expired` | Create a new key |
 | `This API key calls models on /v1 only` | The key has no MCP access: an admin creates one with it |
 | `This needs the Builder role` | The key, or the person who created it, is a Viewer |
+| `This API key does not cover …` | The model is outside the key's **Models**: edit its scope |
+| `This needs an API key for all models` | `add_model` and `list_datasets` need a key on **All models** |
 | Tools are missing | A Viewer key lists only the Viewer tools |

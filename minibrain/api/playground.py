@@ -9,9 +9,11 @@ from sqlalchemy.orm import Session
 
 from minibrain.api.access import viewer
 from minibrain.api.deps import SessionDep, SettingsDep
+from minibrain.api.key_reach import not_covered
 from minibrain.api.safety import guards
 from minibrain.api.schemas import GuardInfo
 from minibrain.auth.identity import current_actor, current_person
+from minibrain.auth.key_access import current_key
 from minibrain.auth.roles import Role
 from minibrain.base_models import BaseModelSpec
 from minibrain.gateway.chat import (
@@ -28,7 +30,7 @@ from minibrain.gateway.chat import (
     with_grounding,
 )
 from minibrain.gateway.config import GatewayConfig, Route, base_route_for, being_undeployed
-from minibrain.gateway.grounding import ground
+from minibrain.gateway.grounding import ground, key_access
 from minibrain.gateway.safety import Verdict
 from minibrain.gateway.schema import CHAT_RESPONSES, ChatCompletionRequest
 from minibrain.ml.completion import Completion
@@ -260,8 +262,12 @@ def playground_chat(
 ) -> dict[str, Any] | StreamingResponse:
     config: GatewayConfig = request.app.state.gateway_config.current()
     route, base, adapter = playground_route(session, settings, config, body.model)
+    key = current_key()
+    if key is not None and not key.grant.covers(route):
+        raise HTTPException(status_code=403, detail=not_covered(body.model))
     chat = plan(body, route, base, adapter, safety_of(body, route, config))
-    access = person_access(session).narrowed(body.retrieval.groups if body.retrieval else None)
+    reader = key_access(key.grant) if key is not None else person_access(session)
+    access = reader.narrowed(body.retrieval.groups if body.retrieval else None)
     chat = with_grounding(chat, ground(request.app.state.retriever, route, chat.conversation, access))
     touch(session, route.base_model)
     session.commit()
