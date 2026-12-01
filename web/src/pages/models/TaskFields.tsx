@@ -62,7 +62,7 @@ export type AnswerKind = "text" | "labels" | "json";
 
 export type PresetKey = PresetInfo["key"];
 
-export type AnswerChoice = "labels" | "extract" | "rewrite" | "sql" | "text" | "json";
+export type AnswerChoice = "labels" | "extract" | "rewrite" | "sql" | "answer" | "text" | "json";
 
 export type AnswerOption = {
     value: AnswerChoice;
@@ -117,6 +117,17 @@ export const ANSWER_CHOICES: AnswerOption[] = [
         description:
             "One read-only query that answers the question, scored by running it on your database. A query writer.",
         noun: "a query writer",
+    },
+    {
+        value: "answer",
+        kind: "text",
+        preset: "answer",
+        label: "Answers from your documents, with citations",
+        short: "Answers with citations",
+        meta: "Answer",
+        description:
+            "Answers grounded in the chunks its index finds, citing them, scored against your answers. Add its documents on the Index tab.",
+        noun: "an answerer",
     },
     {
         value: "text",

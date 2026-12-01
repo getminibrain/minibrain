@@ -6,7 +6,7 @@ import { FIT_ORDER, type LicenceUse } from "./DiscoverFilters";
 import { trainable } from "./formats";
 import { runnable } from "./runsHere";
 
-export type TaskKey = "classify" | "custom" | "extract" | "general" | "rewrite" | "sql";
+export type TaskKey = "classify" | "custom" | "extract" | "general" | "rewrite" | "sql" | "answer";
 
 export type FitLevel = FitInfo["level"];
 
@@ -51,6 +51,7 @@ const TASK_NEEDS: Record<TaskKey, TaskNeeds> = {
     general: { capability: "Chat", tiers: { S: 1, M: 3, L: 3, XL: 2 } },
     rewrite: { capability: "Chat", tiers: { S: 1, M: 3, L: 2, XL: 1 }, avoid: ["Code"] },
     sql: { capability: "Chat", tiers: { S: 1, M: 3, L: 2, XL: 1 }, prefer: "Code" },
+    answer: { capability: "Chat", tiers: { S: 1, M: 3, L: 3, XL: 2 }, avoid: ["Code"] },
 };
 
 const RUNS_HERE = 3;
@@ -197,6 +198,7 @@ export function localBases(entries: CatalogEntry[], rows: ModelRow[]): BaseOptio
         .filter(
             (row) =>
                 row.kind === "base" &&
+                !row.embedding &&
                 !linked.has(row.key) &&
                 row.availability.state !== "not_downloaded",
         )

@@ -52,10 +52,21 @@ export type Meta = {
 
 export type UserTurn = { kind: "user"; id: string; content: string };
 export type ToolTurn = { kind: "tool"; id: string; callId: string; name: string; content: string };
+export type Citation = {
+    index: number;
+    document: string;
+    title: string;
+    chunk: number;
+    score: number;
+    cited: boolean;
+    text: string;
+};
+
 export type AssistantTurn = {
     kind: "assistant";
     id: string;
     content: string;
+    citations?: Citation[];
     reasoning: string;
     calls: ToolCall[];
     refusal: string;
@@ -400,9 +411,13 @@ type Chunk = {
     usage?: { prompt_tokens: number; completion_tokens: number };
     error?: { message?: string };
     safety?: { categories?: string[] };
+    citations?: Citation[];
 };
 
-export type Progress = Pick<AssistantTurn, "content" | "reasoning" | "calls" | "refusal"> & {
+export type Progress = Pick<
+    AssistantTurn,
+    "content" | "reasoning" | "calls" | "refusal" | "citations"
+> & {
     id: string;
     finishReason: string | null;
     promptTokens: number;
@@ -427,6 +442,9 @@ function failure(body: unknown, status: number): string {
 
 function applied(progress: Progress, chunk: Chunk): Progress {
     const next = { ...progress, calls: [...progress.calls], id: chunk.id ?? progress.id };
+    if (chunk.citations) {
+        next.citations = chunk.citations;
+    }
     if (chunk.usage) {
         next.promptTokens = chunk.usage.prompt_tokens;
         next.completionTokens = chunk.usage.completion_tokens;

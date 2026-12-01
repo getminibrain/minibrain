@@ -321,6 +321,27 @@ export async function uploadFile(
     return body as SourceAdded;
 }
 
+export async function uploadDocuments(
+    slug: string,
+    files: File[],
+    labels: string,
+): Promise<Schemas["IndexInfo"]> {
+    const form = new FormData();
+    for (const file of files) {
+        form.append("files", file);
+    }
+    form.append("labels", labels);
+    const response = await apiFetch(`/api/models/${encodeURIComponent(slug)}/index/files`, {
+        method: "POST",
+        body: form,
+    });
+    const body: unknown = await response.json();
+    if (!response.ok) {
+        throw failed(body, response);
+    }
+    return body as Schemas["IndexInfo"];
+}
+
 export type JobEvent = {
     id: number;
     attempt: number;

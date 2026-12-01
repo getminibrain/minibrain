@@ -7,6 +7,7 @@ export const TAB_LABELS: Record<ModelTab, string> = {
     overview: "Overview",
     versions: "Versions",
     evaluation: "Evaluation",
+    index: "Index",
     monitoring: "Monitoring",
     api: "API keys",
     activity: "Activity",
@@ -27,8 +28,17 @@ export function tabsFor(row: ModelRow, builder: boolean): ModelTab[] {
             : ["overview", "monitoring", "api", "activity"];
     }
     return builder
-        ? ["overview", "versions", "evaluation", "monitoring", "api", "activity", "settings"]
-        : ["overview", "versions", "evaluation", "monitoring", "api", "activity"];
+        ? [
+              "overview",
+              "versions",
+              "evaluation",
+              "index",
+              "monitoring",
+              "api",
+              "activity",
+              "settings",
+          ]
+        : ["overview", "versions", "evaluation", "index", "monitoring", "api", "activity"];
 }
 
 export function useModelTab(row: ModelRow | undefined, builder: boolean): ModelTab {

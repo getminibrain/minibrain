@@ -92,6 +92,9 @@ export function contractSentence(
             ? `One SQL query on ${database.name} (${database.dialect}), scored by running it.`
             : "One SQL query, scored by running it on a database.";
     }
+    if (preset === "answer") {
+        return "Free text grounded in the chunks its index finds, citing them as [1], [2].";
+    }
     if (preset === "rewrite") {
         return "The input rewritten in your house style, as free text.";
     }

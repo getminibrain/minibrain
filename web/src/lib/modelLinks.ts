@@ -82,6 +82,7 @@ export type ModelTab =
     | "overview"
     | "versions"
     | "evaluation"
+    | "index"
     | "monitoring"
     | "api"
     | "activity"

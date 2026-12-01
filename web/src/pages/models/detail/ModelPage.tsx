@@ -31,6 +31,7 @@ import { liveOf } from "./makeLive";
 import { MonitoringTab } from "./monitoring";
 import { VersionsPanel } from "./overviewVersions";
 import { HealthNotice, TeardownNotice } from "./parts";
+import { IndexTab } from "./retrieval/IndexTab";
 import { SettingsTab } from "./settings";
 import { TAB_LABELS, tabsFor, useModelTab } from "./tabs";
 import { UsagePanel } from "./usage";
@@ -299,6 +300,7 @@ function Loaded({ row }: { row: ModelRow }) {
                     {tab === "evaluation" && (
                         <EvaluationTab row={row} detail={modelDetail} versions={list} />
                     )}
+                    {tab === "index" && <IndexTab row={row} />}
                     {tab === "monitoring" && <MonitoringTab row={row} versions={list} />}
                     {tab === "api" && <KeysTab row={row} />}
                     {tab === "activity" && <ActivityTab row={row} />}

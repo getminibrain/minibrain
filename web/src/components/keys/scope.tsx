@@ -33,7 +33,7 @@ export function useChoices(): Choice[] {
         () =>
             [
                 ...(data ?? [])
-                    .filter((row) => !row.teardown)
+                    .filter((row) => !row.teardown && !row.embedding)
                     .map((row) => ({
                         kind: row.kind,
                         key: row.key,

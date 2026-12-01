@@ -310,6 +310,7 @@ export function PlaygroundPage() {
                 reasoning: done.reasoning,
                 calls: done.calls,
                 refusal: done.refusal,
+                citations: done.citations,
                 streaming: false,
                 meta: {
                     model: target.name,

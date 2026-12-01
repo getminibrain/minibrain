@@ -12,6 +12,8 @@ const NAMES: Record<string, string> = {
     judge: "Judge score",
     execution_match: "Execution match",
     sql_match: "SQL match",
+    citation_support: "Citation support",
+    cited: "Cited",
     in_label_set: "In the label set",
 };
 

@@ -2,6 +2,7 @@ import { IconDeviceFloppy, IconKey } from "@tabler/icons-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
     Button,
+    CheckboxField,
     Dialog,
     DialogContent,
     DialogDescription,
@@ -39,6 +40,20 @@ const ACCESS_OPTIONS: { value: Access; label: string }[] = [
 ];
 const ACCESS_HINT =
     "Lets agents such as Claude Code and Cursor use minibrain through MCP as you, with this role, or yours if lower. Every change they make is in the audit log under the key.";
+
+const DOCUMENTS_HINT =
+    "Access labels its calls may read in a model's index, separated by commas. Documents without labels are open to every key on the model.";
+
+export function labelList(text: string): string[] {
+    return [
+        ...new Set(
+            text
+                .split(",")
+                .map((label) => label.trim())
+                .filter(Boolean),
+        ),
+    ];
+}
 
 const DEFAULT_EXPIRY = "default";
 const PRESET_DAYS = [30, 90, 180, 365];
@@ -198,11 +213,15 @@ export function KeyDialog({
     const [expiry, setExpiry] = useState(DEFAULT_EXPIRY);
     const [access, setAccess] = useState<Access>("none");
     const [picked, setPicked] = useState<Set<string>>(new Set());
+    const [labels, setLabels] = useState("");
+    const [everyDocument, setEveryDocument] = useState(false);
     useEffect(() => {
         if (editing?.mode === "edit") {
             setName(editing.key.name);
             setScope(editing.key.all_models ? "all" : "models");
             setPicked(new Set(editing.key.models.map(idOf)));
+            setLabels((editing.key.document_labels ?? []).join(", "));
+            setEveryDocument(editing.key.all_documents ?? false);
         } else if (editing) {
             setName("");
             setTouched(false);
@@ -210,6 +229,8 @@ export function KeyDialog({
             setExpiry(DEFAULT_EXPIRY);
             setAccess("none");
             setPicked(new Set(editing.models.map(idOf)));
+            setLabels("");
+            setEveryDocument(false);
         }
     }, [editing]);
     const save = useMutation({
@@ -219,11 +240,18 @@ export function KeyDialog({
                 all_models: everything,
                 models: everything ? [] : [...picked].map(refOf),
             };
+            const documents = { all_documents: everyDocument, document_labels: labelList(labels) };
             if (editing?.mode === "edit") {
                 await unwrap(
                     api.PUT("/api/keys/{key_id}/models", {
                         params: { path: { key_id: editing.key.id } },
                         body: scoped,
+                    }),
+                );
+                await unwrap(
+                    api.PUT("/api/keys/{key_id}/documents", {
+                        params: { path: { key_id: editing.key.id } },
+                        body: documents,
                     }),
                 );
                 return;
@@ -234,7 +262,13 @@ export function KeyDialog({
             onCreated(
                 await unwrap(
                     api.POST("/api/keys", {
-                        body: { name: name.trim(), expires_in_days: days, role, ...scoped },
+                        body: {
+                            name: name.trim(),
+                            expires_in_days: days,
+                            role,
+                            ...scoped,
+                            ...documents,
+                        },
                     }),
                 ),
             );
@@ -277,7 +311,7 @@ export function KeyDialog({
                 >
                     <DialogHeader>
                         <DialogTitle>
-                            {creating ? "Create key" : `Edit scope of ${editing?.key.name}`}
+                            {creating ? "Create key" : `Edit ${editing?.key.name}`}
                         </DialogTitle>
                         <DialogDescription>
                             {creating
@@ -318,6 +352,25 @@ export function KeyDialog({
                                 <ModelPicker choices={choices} picked={picked} onToggle={toggle} />
                             </div>
                         )}
+                        <Field id="key-documents" label="Documents" hint={DOCUMENTS_HINT}>
+                            <Input
+                                id="key-documents"
+                                value={labels}
+                                onChange={(event) => setLabels(event.target.value)}
+                                placeholder="hr, finance"
+                                disabled={everyDocument}
+                            />
+                            {can.admin && (
+                                <CheckboxField
+                                    id="key-every-document"
+                                    label="Every document, whatever its labels"
+                                    checked={everyDocument}
+                                    onCheckedChange={(checked) =>
+                                        setEveryDocument(checked === true)
+                                    }
+                                />
+                            )}
+                        </Field>
                         {creating && can.admin && (
                             <Field id="key-access" label="MCP access" hint={ACCESS_HINT}>
                                 <AccessSelect value={access} onChange={setAccess} />

@@ -13,12 +13,39 @@ import { AnswerFeedback } from "~/components/AnswerFeedback";
 import { count, milliseconds } from "~/lib/format";
 import {
     type AssistantTurn,
+    type Citation,
     type Target,
     type ToolCall,
     type Turn,
     exampleTurns,
     prettyJson,
 } from "~/lib/playground";
+
+function Citations({ citations }: { citations: Citation[] }) {
+    return (
+        <details className="rounded-md border px-3 py-2">
+            <summary className="cursor-pointer text-sm text-muted-foreground">
+                {`Sources (${citations.length}, ${citations.filter((item) => item.cited).length} cited)`}
+            </summary>
+            <ol className="mt-2 flex flex-col gap-2">
+                {citations.map((item) => (
+                    <li key={item.index} className="flex flex-col gap-0.5">
+                        <span className="text-sm">
+                            <span className="font-medium">{`[${item.index}] ${item.title}`}</span>
+                            <span className="ml-2 font-mono text-muted-foreground">
+                                {item.document}
+                            </span>
+                            {item.cited && <span className="ml-2 text-success">cited</span>}
+                        </span>
+                        <span className="line-clamp-2 text-sm text-muted-foreground">
+                            {item.text}
+                        </span>
+                    </li>
+                ))}
+            </ol>
+        </details>
+    );
+}
 
 function ToolResultForm({
     call,
@@ -162,6 +189,9 @@ function Answer({
                     />
                 </ChatToolCall>
             ))}
+            {turn.citations && turn.citations.length > 0 && (
+                <Citations citations={turn.citations} />
+            )}
             {turn.error && <ChatNotice tone="destructive">{turn.error}</ChatNotice>}
             <ChatMeta items={metaItems(turn)} />
             {answered && (
