@@ -1,4 +1,4 @@
-import { IconChevronRight } from "@tabler/icons-react";
+import { IconBox, IconChevronRight, IconFileText, IconRocket } from "@tabler/icons-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { ColumnDef, SortingState } from "@tanstack/react-table";
 import {
@@ -19,7 +19,7 @@ import {
     TooltipTrigger,
     cn,
 } from "obp-ui";
-import { useMemo, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import { type ModelVersionRow, type VersionInfo, api, unwrap } from "~/api/client";
 import { useAllModels, useVersions } from "~/api/queries";
 import { SectionError } from "~/components/ErrorState";
@@ -381,6 +381,20 @@ function blockedReason(version: ModelVersionRow): string | null {
     return failed.map(checkSentence).join(" ") || "It doesn't meet the deploy rule.";
 }
 
+function FactGroup({
+    title,
+    note,
+    children,
+}: { title: string; note?: string; children: ReactNode }) {
+    return (
+        <section className="flex flex-col gap-3 rounded-lg border p-4">
+            <h3 className="text-base font-semibold">{title}</h3>
+            <div className="grid grid-cols-2 gap-x-6 gap-y-3">{children}</div>
+            {note && <p className="text-sm text-muted-foreground">{note}</p>}
+        </section>
+    );
+}
+
 export function DeployButton({
     version,
     size,
@@ -401,6 +415,7 @@ export function DeployButton({
                 disabled={pending}
                 onClick={onDeploy}
             >
+                <IconRocket />
                 {`Deploy v${version.number}`}
             </Button>
         ) : null;
@@ -410,6 +425,7 @@ export function DeployButton({
             <TooltipTrigger asChild>
                 <span className="inline-flex">
                     <Button variant="outline" size={size} disabled>
+                        <IconRocket />
                         {`Deploy v${version.number}`}
                     </Button>
                 </span>
@@ -473,47 +489,56 @@ function VersionDetail({ line, onDone }: { line: Line; onDone: () => void }) {
     return (
         <>
             <DialogHeader>
-                <DialogTitle>{`${model.name} v${version.number}`}</DialogTitle>
+                <div className="flex items-center gap-3">
+                    <DialogTitle>{`${model.name} v${version.number}`}</DialogTitle>
+                    <VersionState version={version} />
+                </div>
                 <DialogDescription>{`${kind} · created ${relativeTime(version.created_at)}`}</DialogDescription>
             </DialogHeader>
             {summary && <p className="text-base font-semibold tabular-nums">{summary}</p>}
-            <div className="flex flex-wrap gap-x-8 gap-y-4">
-                <Stat label="Status" value={<VersionState version={version} />} />
-                <Stat
-                    label={`Held-out ${metricName(info?.main_metric).toLowerCase()}`}
-                    value={percent(info?.score)}
-                />
-                <Stat label="vs live" value={<Change line={line} />} />
-                <Stat
-                    label="Data vs live"
-                    value={
-                        <DataVersus
-                            versions={versions.data}
-                            number={version.number}
-                            against={line.live?.number}
-                        />
-                    }
-                />
-                <Stat label="Test set" value={percent(metricOf(info?.golden, info?.main_metric))} />
-                <Stat label="Invalid answers" value={percent(info?.held_out?.invalid_rate)} />
-                <Stat label="p50" value={milliseconds(info?.latency_p50_ms)} />
-                <Stat label="p95" value={milliseconds(info?.latency_p95_ms)} />
-                <Stat
-                    label="GPU time / 1M tokens"
-                    value={
-                        <span className="inline-flex items-center gap-1">
-                            {deviceTime(cost)}
-                            <InfoTip label="How cost is measured">{COST_INFO}</InfoTip>
-                        </span>
-                    }
-                />
-                {priced(cost) && <Stat label="Cost / 1M tokens" value={costText(cost)} />}
-                <Stat label="Prompt tokens" value={count(info?.prompt_tokens)} />
-                <Stat label="Output tokens" value={count(cost?.completion_tokens)} />
+            <div className="grid gap-4 sm:grid-cols-2">
+                <FactGroup title="Quality">
+                    <Stat
+                        label={`Held-out ${metricName(info?.main_metric).toLowerCase()}`}
+                        value={percent(info?.score)}
+                    />
+                    <Stat label="vs live" value={<Change line={line} />} />
+                    <Stat
+                        label="Test set"
+                        value={percent(metricOf(info?.golden, info?.main_metric))}
+                    />
+                    <Stat label="Invalid answers" value={percent(info?.held_out?.invalid_rate)} />
+                    <Stat
+                        label="Data vs live"
+                        value={
+                            <DataVersus
+                                versions={versions.data}
+                                number={version.number}
+                                against={line.live?.number}
+                            />
+                        }
+                    />
+                </FactGroup>
+                <FactGroup
+                    title="Speed and cost"
+                    note={cost?.device_name ? measuredOn(cost) : undefined}
+                >
+                    <Stat label="p50" value={milliseconds(info?.latency_p50_ms)} />
+                    <Stat label="p95" value={milliseconds(info?.latency_p95_ms)} />
+                    <Stat
+                        label="GPU time / 1M tokens"
+                        value={
+                            <span className="inline-flex items-center gap-1">
+                                {deviceTime(cost)}
+                                <InfoTip label="How cost is measured">{COST_INFO}</InfoTip>
+                            </span>
+                        }
+                    />
+                    {priced(cost) && <Stat label="Cost / 1M tokens" value={costText(cost)} />}
+                    <Stat label="Prompt tokens" value={count(info?.prompt_tokens)} />
+                    <Stat label="Output tokens" value={count(cost?.completion_tokens)} />
+                </FactGroup>
             </div>
-            {cost?.device_name && (
-                <p className="text-sm text-muted-foreground">{measuredOn(cost)}</p>
-            )}
             {info?.held_out && <GraderScores split={info.held_out} main={info.main_metric} />}
             {info && <ScoredBy version={info} />}
             {info?.promotion && <PromotionDecision decision={info.promotion} />}
@@ -532,10 +557,16 @@ function VersionDetail({ line, onDone }: { line: Line; onDone: () => void }) {
             <ErrorLine error={versions.error ?? promote.error} />
             <DialogFooter>
                 <Button variant="outline" asChild>
-                    <Link href={modelPageHref(model.key)}>Model details</Link>
+                    <Link href={modelPageHref(model.key)}>
+                        <IconBox />
+                        Model details
+                    </Link>
                 </Button>
                 <Button variant="outline" asChild>
-                    <Link href={modelCardHref(model.key, version.number)}>Model card</Link>
+                    <Link href={modelCardHref(model.key, version.number)}>
+                        <IconFileText />
+                        Model card
+                    </Link>
                 </Button>
                 {can.build && (
                     <DeployButton
