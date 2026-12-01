@@ -29,8 +29,12 @@ import { type PickOption, PickSelect } from "~/components/PickSelect";
 import { PublisherLogo } from "~/components/PublisherLogo";
 import { ErrorLine } from "~/components/Section";
 
-const ABOUT =
-    "Each model's live version, else its newest ready one, is rebuilt on the new base with the same data and training settings, then scored on the same held-out rows. Nothing goes live until you make a rebuilt version live.";
+const ABOUT = "Move your models to a newer base model. Nothing goes live until you choose.";
+const STEPS = [
+    "Takes each model's live version, or its newest finished one.",
+    "Trains it again on the new base, with the same data and settings.",
+    "Scores it on the same test rows, so old and new compare fairly.",
+];
 
 function baseOptions(rows: ModelRow[]): PickOption[] {
     return rows
@@ -219,6 +223,11 @@ export function RebaseDialog({
                                 Past rebases
                             </Link>
                         </DialogDescription>
+                        <ol className="list-decimal pl-5 text-base text-muted-foreground">
+                            {STEPS.map((step) => (
+                                <li key={step}>{step}</li>
+                            ))}
+                        </ol>
                     </DialogHeader>
                     {!base && (
                         <FormRows labels="compact">
