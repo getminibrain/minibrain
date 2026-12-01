@@ -2338,6 +2338,9 @@ Moved back from v2: a team with no labelled data can still start, from the model
 - Split into services: data, train, serve, gateway
 - Adapters trained to answer from retrieved context and cite it
 - dlt API connectors: Zendesk, Jira, Confluence, Salesforce, HubSpot
+- Retrieval without a framework: connectors that carry each document's access rights (SharePoint, Confluence, Google
+  Drive) instead of hand-set labels, a reranker over the top chunks, follow-up questions rewritten from the chat, and
+  search as a tool the model calls (MCP). Teams with their own pipeline keep using `/v1` and `/v1/embeddings`
 - One-click retrain on new data (dlt incremental)
 - Automatic retrain when feedback since the last version crosses a threshold
 - Version diff (scores; the data diff is done)
