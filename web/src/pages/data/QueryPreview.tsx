@@ -31,6 +31,7 @@ import { resultColumns } from "./resultColumns";
 import type { Recogniser, Steps } from "./steps";
 
 export type QueryShape = components["schemas"]["QueryShapeInfo"];
+export type PreviewView = View;
 type PairColumn = QueryShape["missing"][number];
 
 const PREVIEW_ROWS = 50;
@@ -415,6 +416,8 @@ function EditorTranscripts({
 
 export function QueryPreviewPanel({
     preview,
+    view,
+    onView,
     idle,
     waiting,
     pickable,
@@ -423,6 +426,8 @@ export function QueryPreviewPanel({
     transcripts,
 }: {
     preview: LivePreview;
+    view: View;
+    onView: (view: View) => void;
     idle: string;
     waiting: string | null;
     pickable?: string[];
@@ -430,10 +435,9 @@ export function QueryPreviewPanel({
     quality: QualityProps;
     transcripts: TranscriptProps;
 }) {
-    const [view, setView] = useState<View>("records");
     const [rowsView, setRowsView] = useState<View>("records");
     const choose = (next: View) => {
-        setView(next);
+        onView(next);
         if (next === "records" || next === "table") {
             setRowsView(next);
         }

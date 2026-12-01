@@ -49,9 +49,9 @@ Please send my money back,refund
 
 1. Open **Data**, click **Add** (the + button, or press N), then **Upload file**. CSV, TSV, JSON, JSON Lines and
    Parquet files work.
-2. minibrain opens **New dataset** with the file as its source. Under **Pick columns**, check **Text the model reads**
-   and **Answer it should give**. Columns named like `text` and `label` (or `input`, `question`, `intent`,
-   `category`, `answer`) are picked for you; change them in the column list with **Text** and **Answer**.
+2. minibrain opens **New dataset** with the file as its source. Under **Pick columns**, the column list's **Use as**
+   says which column is the **Input** the model reads and which is the **Answer** it should give. Columns named like
+   `text` and `label` (or `input`, `question`, `intent`, `category`, `answer`) are picked for you; change them there.
 3. Check the name, taken from the file, and click **Create dataset**. This saves version 1 of its rows.
 
 Each dataset version sets aside held-out rows (15%, at most 500) that no version ever trains on. Every version of

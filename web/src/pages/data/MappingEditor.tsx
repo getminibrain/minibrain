@@ -7,9 +7,11 @@ import {
     IconX,
 } from "@tabler/icons-react";
 import {
-    Badge,
     Button,
     CheckboxField,
+    Collapsible,
+    CollapsibleContent,
+    CollapsibleTrigger,
     Input,
     SegmentedTabs,
     Select,
@@ -19,10 +21,18 @@ import {
     SelectValue,
     SqlEditor,
 } from "obp-ui";
+import type { ReactNode } from "react";
 import type { SourceSummary } from "~/api/client";
 import type { MappingSqlInfo } from "~/api/mappingQueries";
 import { usePresets, useSourcesStats } from "~/api/queries";
-import { FORM_ROW_GAP, FormControl, FormGroup, FormRow, FormRows } from "~/components/FormRows";
+import {
+    FORM_GROUP_RULE,
+    FORM_ROW_GAP,
+    FormControl,
+    FormGroup,
+    FormRow,
+    FormRows,
+} from "~/components/FormRows";
 import { ErrorLine } from "~/components/Section";
 import { count, errorText } from "~/lib/format";
 import { type CleanupDefaults, CleanupGroup } from "./CleanupGroup";
@@ -41,7 +51,6 @@ import {
     blankCondition,
     listed,
     needsValue,
-    proposedColumns,
     roleOf,
     sameProposal,
     shapeOf,
@@ -154,7 +163,7 @@ function SourcePicker({
     const chosen = chosenSources(draft, sources);
     const others = sources.filter((item) => !draft.sources.includes(String(item.id)));
     return (
-        <FormRows labels="compact">
+        <>
             <FormRow id="dataset-source" label="Source">
                 <FormControl>
                     <SourceSelect
@@ -175,7 +184,7 @@ function SourcePicker({
                 )}
             </FormRow>
             {rest.length > 0 && (
-                <FormRow label="Plus" align="start">
+                <FormRow label="Combined with" align="start">
                     <ul className="flex w-full flex-col">
                         {chosen.slice(1).map((item) => (
                             <li key={item.id} className="flex h-8 min-w-0 items-center gap-2">
@@ -198,7 +207,7 @@ function SourcePicker({
                     </ul>
                 </FormRow>
             )}
-        </FormRows>
+        </>
     );
 }
 
@@ -252,6 +261,20 @@ function ReasonLine({ reason }: { reason: MappingReason }) {
     );
 }
 
+function ProposeButton({ actions }: { actions: ProposalActions }) {
+    return (
+        <Button
+            variant="outline"
+            size="sm"
+            disabled={actions.busy}
+            onClick={() => actions.onPropose(null)}
+        >
+            <IconSparkles />
+            {actions.busy ? "Proposing…" : "Propose columns"}
+        </Button>
+    );
+}
+
 function ProposalPanel({
     draft,
     actions,
@@ -261,22 +284,7 @@ function ProposalPanel({
 }) {
     const proposed = draft.proposed;
     if (!proposed) {
-        return (
-            <div className="flex flex-col gap-2">
-                <div>
-                    <Button
-                        variant="outline"
-                        size="sm"
-                        disabled={actions.busy}
-                        onClick={() => actions.onPropose(null)}
-                    >
-                        <IconSparkles />
-                        {actions.busy ? "Proposing…" : "Propose columns"}
-                    </Button>
-                </div>
-                <ErrorLine error={actions.error} />
-            </div>
-        );
+        return null;
     }
     const { found } = proposed;
     const fits = found.mapping !== null && found.mapping !== undefined;
@@ -334,71 +342,6 @@ function ProposalPanel({
                 </p>
             )}
         </section>
-    );
-}
-
-function RoleLine({
-    title,
-    hint,
-    columns,
-    proposed,
-    empty,
-}: {
-    title: string;
-    hint: string;
-    columns: string[];
-    proposed: boolean;
-    empty: string;
-}) {
-    return (
-        <>
-            <dt className="flex items-baseline gap-2">
-                {title}
-                <span className="font-mono text-sm text-muted-foreground">{hint}</span>
-            </dt>
-            <dd className="flex min-w-0 items-center gap-2">
-                {columns.length > 0 ? (
-                    <span className="truncate font-mono">{columns.join(", ")}</span>
-                ) : (
-                    <span className="text-muted-foreground">{empty}</span>
-                )}
-                {proposed && columns.length > 0 && <Badge variant="neutral">proposed</Badge>}
-            </dd>
-        </>
-    );
-}
-
-function RoleSummary({ mapping, proposal }: { mapping: ColumnMapping; proposal: Set<string> }) {
-    const proposed = (columns: string[]) =>
-        columns.length > 0 && columns.every((column) => proposal.has(column));
-    return (
-        <div className="@container">
-            <dl className="grid grid-cols-1 gap-x-6 gap-y-1 @sm:grid-cols-[max-content_minmax(0,1fr)] @sm:items-center @sm:gap-y-2">
-                <RoleLine
-                    title="Text the model reads"
-                    hint="input"
-                    columns={mapping.inputs}
-                    proposed={proposed(mapping.inputs)}
-                    empty="Pick a column below"
-                />
-                {mapping.context.length > 0 && (
-                    <RoleLine
-                        title="Context below it"
-                        hint="name: value"
-                        columns={mapping.context}
-                        proposed={proposed(mapping.context)}
-                        empty=""
-                    />
-                )}
-                <RoleLine
-                    title="Answer it should give"
-                    hint={mapping.answers.length > 1 ? "JSON fields" : "label"}
-                    columns={mapping.answers}
-                    proposed={proposed(mapping.answers)}
-                    empty="Pick a column below"
-                />
-            </dl>
-        </div>
     );
 }
 
@@ -743,19 +686,21 @@ function ConditionRow({
     );
 }
 
-const CONDITION_GROUPS: Record<
+const CONDITION_ROWS: Record<
     ConditionList,
-    { title: string; add: string; empty: string; tip: string; noun: string }
+    { label: string; first: string; add: string; empty: string; tip: string; noun: string }
 > = {
     filters: {
-        title: "Filters",
+        label: "Filter",
+        first: "Keep rows where",
         add: "Add filter",
         empty: "Every row is kept",
         tip: "Keeps only the rows where every filter matches. Values compare as the column's type, so numbers and dates compare as numbers and dates.",
         noun: "Filter",
     },
     hold_out: {
-        title: "Held-out rows",
+        label: "Hold out",
+        first: "Hold out where",
         add: "Hold out rows",
         empty: "Rows are held out at random",
         tip: "Rows where every condition matches are always held out: scored, never trained on. The usual share is still held out at random from the rest.",
@@ -763,7 +708,7 @@ const CONDITION_GROUPS: Record<
     },
 };
 
-function ConditionsGroup({
+function ConditionRows({
     list,
     mapping,
     columns,
@@ -774,7 +719,7 @@ function ConditionsGroup({
     columns: string[];
     onChange: (mapping: ColumnMapping) => void;
 }) {
-    const group = CONDITION_GROUPS[list];
+    const group = CONDITION_ROWS[list];
     const conditions = mapping[list];
     const set = (next: MappingCondition[]) => onChange({ ...mapping, [list]: next });
     const add = (
@@ -787,35 +732,35 @@ function ConditionsGroup({
             {group.add}
         </Button>
     );
+    if (conditions.length === 0) {
+        return (
+            <FormRow label={group.label} tip={group.tip}>
+                {add}
+                <span className="text-sm text-muted-foreground">{group.empty}</span>
+            </FormRow>
+        );
+    }
     return (
-        <FormGroup title={group.title}>
-            {conditions.length === 0 ? (
-                <FormRow label={group.noun} tip={group.tip} detail={group.empty}>
-                    {add}
+        <>
+            {conditions.map((condition, index) => (
+                <FormRow
+                    key={`${list}-${index.toString()}`}
+                    label={index === 0 ? group.first : "And"}
+                    tip={index === 0 ? group.tip : undefined}
+                >
+                    <ConditionRow
+                        condition={condition}
+                        columns={columns}
+                        label={`${group.noun} ${index + 1}`}
+                        onChange={(next) =>
+                            set(conditions.map((item, at) => (at === index ? next : item)))
+                        }
+                        onRemove={() => set(conditions.filter((_, at) => at !== index))}
+                    />
                 </FormRow>
-            ) : (
-                <>
-                    {conditions.map((condition, index) => (
-                        <FormRow
-                            key={`${list}-${index.toString()}`}
-                            label={index === 0 ? "Where" : "And"}
-                            tip={index === 0 ? group.tip : undefined}
-                        >
-                            <ConditionRow
-                                condition={condition}
-                                columns={columns}
-                                label={`${group.noun} ${index + 1}`}
-                                onChange={(next) =>
-                                    set(conditions.map((item, at) => (at === index ? next : item)))
-                                }
-                                onRemove={() => set(conditions.filter((_, at) => at !== index))}
-                            />
-                        </FormRow>
-                    ))}
-                    <FormRow label="">{add}</FormRow>
-                </>
-            )}
-        </FormGroup>
+            ))}
+            <FormRow label="">{add}</FormRow>
+        </>
     );
 }
 
@@ -829,9 +774,9 @@ function SqlPanel({
     onEdit: () => void;
 }) {
     return (
-        <section aria-label="SQL these columns write" className="flex flex-col gap-2">
-            <div className="flex items-center gap-2">
-                <h3 className="font-medium">SQL</h3>
+        <Collapsible className={`flex flex-col gap-3 ${FORM_GROUP_RULE}`}>
+            <div className="flex min-h-8 items-center gap-2">
+                <CollapsibleTrigger>SQL</CollapsibleTrigger>
                 <span className="min-w-0 truncate text-sm text-muted-foreground">
                     What these columns run, in DuckDB SQL
                 </span>
@@ -840,20 +785,34 @@ function SqlPanel({
                     Edit SQL
                 </Button>
             </div>
-            {error ? (
-                <p className="text-sm text-destructive">{errorText(error)}</p>
-            ) : (
-                <SqlEditor
-                    value={compiled?.sql ?? ""}
-                    readOnly
-                    minLines={4}
-                    maxLines={16}
-                    aria-label="SQL these columns write"
-                    placeholder="Pick the input and the answer to see the SQL."
-                />
-            )}
-        </section>
+            <CollapsibleContent>
+                {error ? (
+                    <p className="text-sm text-destructive">{errorText(error)}</p>
+                ) : (
+                    <SqlEditor
+                        value={compiled?.sql ?? ""}
+                        readOnly
+                        minLines={4}
+                        maxLines={16}
+                        aria-label="SQL these columns write"
+                        placeholder="Pick the input and the answer to see the SQL."
+                    />
+                )}
+            </CollapsibleContent>
+        </Collapsible>
     );
+}
+
+function missingRoles(mapping: ColumnMapping): string | null {
+    if (mapping.inputs.length > 0 && mapping.answers.length > 0) {
+        return null;
+    }
+    if (mapping.inputs.length === 0 && mapping.answers.length === 0) {
+        return "Use one column as the input and one as the answer.";
+    }
+    return mapping.inputs.length === 0
+        ? "Use a column as the input, the text the model reads."
+        : "Use a column as the answer, the output the model should give.";
 }
 
 export function ColumnsMode({
@@ -863,6 +822,7 @@ export function ColumnsMode({
     compiled,
     compileError,
     proposal,
+    modes,
     onChange,
     onPick,
     onSwitch,
@@ -873,6 +833,7 @@ export function ColumnsMode({
     compiled: MappingSqlInfo | null;
     compileError: unknown;
     proposal: ProposalActions;
+    modes: ReactNode;
     onChange: (draft: Draft) => void;
     onPick: (ids: string[]) => void;
     onSwitch: () => void;
@@ -884,13 +845,30 @@ export function ColumnsMode({
     const mapping = draft.mapping;
     const shape = shapeOf(mapping);
     const setMapping = (next: ColumnMapping) => onChange({ ...draft, mapping: next });
-    const proposedNow =
-        draft.proposed && sameProposal(mapping, draft.proposed.mapping)
-            ? proposedColumns(draft.proposed.mapping)
-            : new Set<string>();
+    const mappable = chosen.length > 0 && (chosen.length === 1 || columns.length > 0);
+    const missing = shape === "pair" ? missingRoles(mapping) : null;
     return (
         <div className={`flex min-w-0 flex-col ${FORM_ROW_GAP}`}>
-            <SourcePicker draft={draft} sources={sources} onPick={onPick} />
+            <div className="flex min-h-8 flex-wrap items-center justify-between gap-2">
+                {modes}
+                {mappable && !draft.proposed && <ProposeButton actions={proposal} />}
+            </div>
+            <ErrorLine error={proposal.error} />
+            <FormRows labels="narrow">
+                <SourcePicker draft={draft} sources={sources} onPick={onPick} />
+                {mappable && (
+                    <FormRow label="Rows hold">
+                        <SegmentedTabs
+                            size="sm"
+                            tabs={SHAPES}
+                            active={shape}
+                            onSelect={(next) =>
+                                setMapping(withShape(mapping, next as Shape, columns))
+                            }
+                        />
+                    </FormRow>
+                )}
+            </FormRows>
             {chosen.length > 1 && columns.length === 0 ? (
                 <p className="text-muted-foreground">
                     These sources share no column names.{" "}
@@ -899,54 +877,33 @@ export function ColumnsMode({
                     </Button>{" "}
                     to join them or map their columns.
                 </p>
-            ) : chosen.length > 0 ? (
+            ) : mappable ? (
                 <>
                     <ProposalPanel draft={draft} actions={proposal} />
-                    <FormRows labels="compact">
-                        <FormRow label="Rows hold">
-                            <SegmentedTabs
-                                size="sm"
-                                tabs={SHAPES}
-                                active={shape}
-                                onSelect={(next) =>
-                                    setMapping(withShape(mapping, next as Shape, columns))
-                                }
-                            />
-                        </FormRow>
-                    </FormRows>
                     {shape === "pair" && (
-                        <>
-                            <RoleSummary mapping={mapping} proposal={proposedNow} />
-                            <div className="flex flex-col gap-2">
-                                {chosen.length > 1 && (
-                                    <p className="text-sm text-muted-foreground">
-                                        Rows from {chosen.length} sources are combined by column
-                                        name; the list shows the columns they share.
-                                    </p>
-                                )}
-                                <ColumnList
-                                    facts={facts}
-                                    mapping={mapping}
-                                    combined={chosen.length > 1}
-                                    onRole={(column, role) =>
-                                        onChange(withColumnRole(draft, sources, column, role))
-                                    }
-                                />
-                                {mapping.answers.length > 1 && (
-                                    <p className="text-sm text-muted-foreground">
-                                        Several answer columns become one JSON object, a field for
-                                        each, as Extract expects.
-                                    </p>
-                                )}
-                            </div>
-                            <CheckboxField
-                                label="Skip rows with no answer"
-                                checked={mapping.skip_empty}
-                                onCheckedChange={(checked) =>
-                                    setMapping({ ...mapping, skip_empty: checked === true })
+                        <div className="flex flex-col gap-2">
+                            {chosen.length > 1 && (
+                                <p className="text-sm text-muted-foreground">
+                                    Rows from {chosen.length} sources are combined by column name;
+                                    the list shows the columns they share.
+                                </p>
+                            )}
+                            <ColumnList
+                                facts={facts}
+                                mapping={mapping}
+                                combined={chosen.length > 1}
+                                onRole={(column, role) =>
+                                    onChange(withColumnRole(draft, sources, column, role))
                                 }
                             />
-                        </>
+                            {missing && <p className="text-sm text-muted-foreground">{missing}</p>}
+                            {mapping.answers.length > 1 && (
+                                <p className="text-sm text-muted-foreground">
+                                    Several answer columns become one JSON object, a field for each,
+                                    as Extract expects.
+                                </p>
+                            )}
+                        </div>
                     )}
                     {shape === "chat" && (
                         <ChatFields mapping={mapping} columns={columns} onChange={setMapping} />
@@ -959,20 +916,33 @@ export function ColumnsMode({
                             onChange={setMapping}
                         />
                     )}
-                    <ConditionsGroup
-                        list="filters"
-                        mapping={mapping}
-                        columns={columns}
-                        onChange={setMapping}
-                    />
-                    {shape !== "turns" && (
-                        <ConditionsGroup
-                            list="hold_out"
+                    <FormGroup title="Rows">
+                        {shape === "pair" && (
+                            <FormRow label="No answer">
+                                <CheckboxField
+                                    label="Skip those rows"
+                                    checked={mapping.skip_empty}
+                                    onCheckedChange={(checked) =>
+                                        setMapping({ ...mapping, skip_empty: checked === true })
+                                    }
+                                />
+                            </FormRow>
+                        )}
+                        <ConditionRows
+                            list="filters"
                             mapping={mapping}
                             columns={columns}
                             onChange={setMapping}
                         />
-                    )}
+                        {shape !== "turns" && (
+                            <ConditionRows
+                                list="hold_out"
+                                mapping={mapping}
+                                columns={columns}
+                                onChange={setMapping}
+                            />
+                        )}
+                    </FormGroup>
                     {shape === "pair" && (
                         <CleanupGroup
                             cleanup={draft.cleanup}

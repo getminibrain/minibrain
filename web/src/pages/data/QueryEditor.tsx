@@ -1,4 +1,4 @@
-import { IconBook2, IconChevronDown, IconTable } from "@tabler/icons-react";
+import { IconBook2, IconChevronDown } from "@tabler/icons-react";
 import {
     Button,
     DropdownMenu,
@@ -6,11 +6,12 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
     InfoTip,
+    SegmentedTabs,
     SqlEditor,
     type SqlEditorHandle,
     type SqlSchema,
 } from "obp-ui";
-import { type RefObject, useEffect } from "react";
+import { type ReactNode, type RefObject, useEffect } from "react";
 import type { SourceStats, SourceSummary } from "~/api/client";
 import type { MappingParsed, MappingSqlInfo } from "~/api/mappingQueries";
 import { useSourcesStats } from "~/api/queries";
@@ -20,7 +21,7 @@ import type { SqlProblem } from "~/lib/sqlError";
 import type { CleanupDefaults } from "./CleanupGroup";
 import { ColumnsMode, type ProposalActions } from "./MappingEditor";
 import { columnFacts, statsSuggestion } from "./columnFacts";
-import type { Draft } from "./draft";
+import { type Draft, MODES } from "./draft";
 import { DUCKDB_WORDS } from "./duckdbWords";
 import { SourceIcon } from "./icons";
 import { RECIPES, type RecipeSource, recipeSql } from "./recipes";
@@ -44,29 +45,16 @@ export type MappingState = {
 };
 
 function MappingStatus({ state }: { state: MappingState }) {
-    const { parsed, current } = state;
-    if (!parsed) {
+    const { parsed } = state;
+    if (!parsed || parsed.mapping) {
         return null;
-    }
-    if (parsed.mapping) {
-        return (
-            <p className="flex shrink-0 items-center gap-2 text-sm text-muted-foreground">
-                <span className="min-w-0 truncate">
-                    This SQL is simple enough to show as columns.
-                </span>
-                <Button variant="outline" size="sm" disabled={!current} onClick={state.onBack}>
-                    <IconTable />
-                    Back to columns
-                </Button>
-            </p>
-        );
     }
     return (
         <p
             className="shrink-0 truncate text-sm text-muted-foreground"
             title={parsed.reason ?? undefined}
         >
-            Columns cannot show this SQL: {parsed.reason}
+            Pick columns cannot show this SQL: {parsed.reason}
         </p>
     );
 }
@@ -239,6 +227,7 @@ function SqlMode({
     invalid,
     editor,
     mapping,
+    modes,
     onChange,
     onRun,
     onCompletingChange,
@@ -249,6 +238,7 @@ function SqlMode({
     invalid: boolean;
     editor: RefObject<SqlEditorHandle | null>;
     mapping: MappingState;
+    modes: ReactNode;
     onChange: (draft: Draft) => void;
     onRun: (sql: string) => void;
     onCompletingChange: (open: boolean) => void;
@@ -265,22 +255,23 @@ function SqlMode({
     return (
         <div className="@container flex min-h-0 flex-1 flex-col gap-3">
             <div className="flex shrink-0 items-center gap-2">
+                {modes}
+                <span className="flex-1" />
                 <ExamplesMenu
                     base={base}
                     others={known.filter((item) => item !== current)}
                     onPick={(sql) => void editor.current?.replace(sql, { format: true })}
                 />
-                <p className="min-w-0 truncate text-sm text-muted-foreground">
-                    Return columns named <span className="font-mono">input</span> and{" "}
-                    <span className="font-mono">label</span>
-                </p>
                 <InfoTip label="About dataset SQL" side="bottom">
-                    Versions keep the input, the answer and a split column whose eval rows are
-                    always held out. Join, union, filter and clean up with DuckDB SQL. On sources
-                    under a million rows the preview runs when you stop typing; on larger ones it
-                    runs when you press Run. Cmd/Ctrl+Enter runs it at once, or only the selected
-                    part. Hover a column name for its type and values. Queries are read-only and
-                    cannot reach other files or the network.
+                    Return columns named <span className="font-mono">input</span> and{" "}
+                    <span className="font-mono">label</span>, or a{" "}
+                    <span className="font-mono">messages</span> column of chat turns. Versions keep
+                    the input, the answer and a split column whose eval rows are always held out.
+                    Join, union, filter and clean up with DuckDB SQL. On sources under a million
+                    rows the preview runs when you stop typing; on larger ones it runs when you
+                    press Run. Cmd/Ctrl+Enter runs it at once, or only the selected part. Hover a
+                    column name for its type and values. Queries are read-only and cannot reach
+                    other files or the network.
                 </InfoTip>
             </div>
             <MappingStatus state={mapping} />
@@ -319,6 +310,7 @@ export function QueryEditor({
     proposal,
     mapping,
     onChange,
+    onMode,
     onPick,
     onToSql,
     onRun,
@@ -335,11 +327,13 @@ export function QueryEditor({
     proposal: ProposalActions;
     mapping: MappingState;
     onChange: (draft: Draft) => void;
+    onMode: (mode: string) => void;
     onPick: (ids: string[]) => void;
     onToSql: () => void;
     onRun: (sql: string) => void;
     onCompletingChange: (open: boolean) => void;
 }) {
+    const modes = <SegmentedTabs size="sm" tabs={MODES} active={draft.mode} onSelect={onMode} />;
     return (
         <div className={`flex min-h-0 min-w-0 flex-1 flex-col ${FORM_ROW_GAP}`}>
             {draft.mode === "sql" ? (
@@ -350,6 +344,7 @@ export function QueryEditor({
                     invalid={invalid}
                     editor={editor}
                     mapping={mapping}
+                    modes={modes}
                     onChange={onChange}
                     onRun={onRun}
                     onCompletingChange={onCompletingChange}
@@ -362,6 +357,7 @@ export function QueryEditor({
                     compiled={compiled}
                     compileError={compileError}
                     proposal={proposal}
+                    modes={modes}
                     onChange={onChange}
                     onPick={onPick}
                     onSwitch={onToSql}

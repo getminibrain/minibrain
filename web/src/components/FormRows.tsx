@@ -5,7 +5,7 @@ export const FORM_ROW_GAP = "gap-y-6";
 export const FORM_GROUP_GAP = "gap-10";
 const ROWS_GAP = "gap-y-label sm:gap-y-6";
 const STACKED_ROW_END = "pb-4 sm:pb-0";
-const GROUP_RULE = "border-t pt-10 first:border-t-0 first:pt-0";
+export const FORM_GROUP_RULE = "border-t pt-10 first:border-t-0 first:pt-0";
 
 type LabelWidth = "wide" | "narrow" | "compact";
 
@@ -32,7 +32,7 @@ export function FormGroup({ title, children }: { title?: string; children: React
     return (
         <section
             aria-labelledby={title ? id : undefined}
-            className={cn("flex flex-col gap-4", GROUP_RULE)}
+            className={cn("flex flex-col gap-4", FORM_GROUP_RULE)}
         >
             {title && (
                 <h3 id={id} className="font-medium">

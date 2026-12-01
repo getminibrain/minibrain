@@ -60,19 +60,22 @@ Demo Banking77 (13,083 rows, 77 labels) or Demo CLINC150 (23,850 rows, 151 label
 
 ## Create a dataset
 
-**New dataset** (from **Add**, or **Create dataset** on a source) shows the query on the left and a live preview of
-the rows on the right. **From sources…** in the same menu starts one from several sources at once. Datasets are
+**New dataset** (from **Add**, or **Create dataset** on a source) shows three tabs on the left, in the order you
+build a dataset: **Query**, **Steps** and **Details**, with a live preview of the rows on the right. **From sources…** in the same menu starts one from several sources at once. Datasets are
 shared: several models can train on the same one. **New folder** groups them; drag a dataset onto a folder, or use
 **Move to…** in its menu.
 
-1. Under **Pick columns**, choose the **Source**. **Combine** adds more sources, joined by column name.
+1. On the **Query** tab, under **Pick columns**, choose the **Source**. **Combine** adds more sources, joined by
+   column name.
 2. minibrain proposes the columns and says why, one line each ([Proposed columns](#proposed-columns)). **Accept**
    keeps them, or change any column under **Use as**: **Input** (text the model reads), **Context** (added below the
    input as `name: value`), **Answer** (what it should give) or **—** (not used).
-3. Keep **Skip rows with no answer** on unless the empty answers mean something.
-4. Optionally add [filters and held-out rows](#filters-and-held-out-rows), turn on **Clean up** steps and
-   [built-in steps](#built-in-steps), then check the preview's **Quality** findings and **Transcripts**.
-5. Name the dataset and click **Create dataset**. This saves version 1.
+3. Under **Rows**, keep **Skip those rows** (rows with no answer) on unless the empty answers mean something.
+4. Optionally add [filters and held-out rows](#filters-and-held-out-rows), turn on **Clean up** steps and, on the
+   **Steps** tab, [built-in steps](#built-in-steps), then check the preview's **Quality** findings and
+   **Transcripts**.
+5. Name the dataset in the title, add a description and tags on the **Details** tab if you like, and click
+   **Create dataset**. This saves version 1.
 
 Several **Input** columns are read one after the other, a line each. Several **Answer** columns become one JSON
 object with a field for each, the answer an [Extract](extract.md) model gives.
@@ -127,10 +130,11 @@ proposed columns back after you change them; **Propose columns** proposes again 
 
 ### From columns to SQL and back
 
-**SQL** under the columns shows the DuckDB SQL they write. It runs in the same locked-down sandbox as SQL you write.
-**Edit SQL**, or **Write SQL** in the title bar, opens it in the SQL editor. While the SQL is still only picked
-columns, filters, held-out rows and clean-up steps over whole sources, **Back to columns** shows it as columns again;
-otherwise the editor says why it cannot, such as "it joins tables", and going back to columns drops the SQL you wrote.
+**SQL**, folded at the end of the **Query** tab, opens to the DuckDB SQL the columns write. It runs in the same
+locked-down sandbox as SQL you write. **Edit SQL**, or **Write SQL** at the top of the tab, opens it in the SQL
+editor. While the SQL is still only picked columns, filters, held-out rows and clean-up steps over whole sources,
+**Pick columns** shows it as columns again; otherwise the editor says why it cannot, such as "it joins tables", and
+going back to columns drops the SQL you wrote.
 
 ### Write SQL
 
@@ -152,8 +156,8 @@ ones, press **Run** (Cmd/Ctrl+Enter).
 
 ### Built-in steps
 
-**Steps** in the editor's title bar picks steps that run on the query's rows when a version is saved, in both **Pick
-columns** and **Write SQL**. They always run in this order, and the version records each one with what it did.
+The editor's **Steps** tab picks steps that run on the query's rows when a version is saved, in both **Pick
+columns** and **Write SQL**. The tab shows how many are on, and the preview stays beside it. They always run in this order, and the version records each one with what it did.
 
 | Step | What it does |
 |---|---|

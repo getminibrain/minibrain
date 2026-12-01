@@ -48,19 +48,19 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   UI: Data › Add › New dataset, Data › Add › From sources, Data › source › Create dataset, Data › Datasets, Data › dataset › … › Edit dataset · API: GET /api/datasets, POST /api/datasets, GET /api/datasets/{slug}, PATCH /api/datasets/{slug}, DELETE /api/datasets/{slug}, PUT /api/datasets/{slug}/mapping, GET /api/datasets/{slug}/preview
 - **Dataset SQL** · shipped · ml
   Join, filter and clean several sources in locked-down DuckDB SQL.
-  UI: Data › dataset › … › Edit dataset › Write SQL · API: POST /api/query, POST /api/sources/{source_id}/query, POST /api/datasets/{slug}/query
+  UI: Data › dataset › … › Edit dataset › Query › Write SQL · API: POST /api/query, POST /api/sources/{source_id}/query, POST /api/datasets/{slug}/query
 - **Dataset editor** · shipped · product, ml
-  Query and preview side by side at full height; resizable divider.
+  Query, Steps and Details tabs beside a live preview; resizable divider.
   UI: Data › Add › New dataset, Data › dataset › … › Edit dataset, Data › dataset › Query › Edit · API: POST /api/datasets, PATCH /api/datasets/{slug}, PUT /api/datasets/{slug}/mapping
 - **Column picker** · shipped · product, ml
   Pick input, context and answer columns by type and sample values.
-  UI: Data › Add › New dataset › Pick columns, Data › dataset › … › Edit dataset › Pick columns, Data › dataset › … › Edit dataset › Preview › Table · API: GET /api/sources/{source_id}/stats, POST /api/datasets, PUT /api/datasets/{slug}/mapping
+  UI: Data › Add › New dataset › Query › Pick columns, Data › dataset › … › Edit dataset › Query › Pick columns, Data › dataset › … › Edit dataset › Preview › Table · API: GET /api/sources/{source_id}/stats, POST /api/datasets, PUT /api/datasets/{slug}/mapping
 - **SQL editor** · shipped · product, ml
   Completions, DuckDB errors on their line, recipes, format, run a selection.
-  UI: Data › Add › New dataset › Write SQL, Data › dataset › … › Edit dataset › Write SQL · API: GET /api/sources/{source_id}/stats
+  UI: Data › Add › New dataset › Query › Write SQL, Data › dataset › … › Edit dataset › Query › Write SQL · API: GET /api/sources/{source_id}/stats
 - **Proposed columns** · shipped · product, ml
   Get the input, answer or chat turns proposed per preset, each explained.
-  UI: Data › Add › New dataset › Pick columns › Proposed for, Data › dataset › … › Edit dataset › Pick columns › Propose columns, Models › Add model › Dataset › Upload new · API: POST /api/data/mappings/proposal, POST /api/datasets
+  UI: Data › Add › New dataset › Query › Pick columns › Proposed for, Data › dataset › … › Edit dataset › Query › Pick columns › Propose columns, Models › Add model › Dataset › Upload new · API: POST /api/data/mappings/proposal, POST /api/datasets
 - **Live query preview** · shipped · product, ml
   See rows and quick checks as you type; large sources on Run.
   UI: Data › Add › New dataset, Data › dataset › … › Edit dataset · API: POST /api/query, POST /api/query/shape, DELETE /api/query/runs/{run}, POST /api/datasets/{slug}/query, POST /api/datasets/{slug}/query/shape
@@ -69,7 +69,7 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   UI: Data › Add › New dataset › Preview › Quality, Data › dataset › … › Edit dataset › Preview › Quality · API: POST /api/query/shape, POST /api/datasets/{slug}/query/shape, PUT /api/datasets/{slug}/checks/{check}/dismissal
 - **Clean-up steps** · shipped · product, ml
   Drop conflicts, rare labels and long inputs, cap labels, mask personal data.
-  UI: Data › Add › New dataset › Pick columns › Clean up, Data › dataset › … › Edit dataset › Pick columns › Clean up, Data › dataset › Query · API: POST /api/datasets, PUT /api/datasets/{slug}/mapping
+  UI: Data › Add › New dataset › Query › Pick columns › Clean up, Data › dataset › … › Edit dataset › Query › Pick columns › Clean up, Data › dataset › Query · API: POST /api/datasets, PUT /api/datasets/{slug}/mapping
 - **Dataset folders** · shipped · product, ml
   Organise datasets in nested folders by drag and drop.
   UI: Data › Add › New folder, Data › folder › New dataset, Data › folder › … › Rename, Data › dataset › … › Move to · API: GET /api/dataset-folders, POST /api/dataset-folders, PATCH /api/dataset-folders/{folder_id}, PUT /api/dataset-folders/{folder_id}/parent, DELETE /api/dataset-folders/{folder_id}, PUT /api/datasets/{slug}/folder
@@ -105,10 +105,10 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   UI: Data › Add › Upload file · API: POST /api/sources, PUT /api/models/{name}/dataset
 - **Mapping templates** · shipped · product, ml
   Turn columns or chat JSONL into chat examples, compiled to SQL.
-  UI: Data › dataset › … › Edit dataset › Pick columns · API: PUT /api/datasets/{slug}/mapping
+  UI: Data › dataset › … › Edit dataset › Query › Pick columns · API: PUT /api/datasets/{slug}/mapping
 - **Mapping editor** · shipped · product, ml
   Map columns, filters, held-out rows and chat turns; see the SQL.
-  UI: Data › Add › New dataset › Pick columns, Data › dataset › … › Edit dataset › Pick columns › Edit SQL, Data › dataset › … › Edit dataset › Write SQL › Back to columns · API: POST /api/data/mappings/sql, POST /api/data/mappings/parse, PUT /api/datasets/{slug}/mapping
+  UI: Data › Add › New dataset › Query › Pick columns, Data › dataset › … › Edit dataset › Query › Pick columns › Edit SQL, Data › dataset › … › Edit dataset › Query › Write SQL › Pick columns · API: POST /api/data/mappings/sql, POST /api/data/mappings/parse, PUT /api/datasets/{slug}/mapping
 - **Built-in steps** · shipped · product, ml
   Strip HTML, chunk, scrub personal data and drop near duplicates on save.
   UI: Data › Add › New dataset › Steps, Data › dataset › … › Edit dataset › Steps, Data › dataset › Steps, Data › dataset › version › Steps · API: POST /api/datasets, PUT /api/datasets/{slug}/mapping, GET /api/datasets/{slug}, GET /api/datasets/{slug}/versions
@@ -835,7 +835,7 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   UI: Monitoring › Requests · API: GET /api/requests, GET /api/requests/facets, GET /api/requests/summary, GET /api/requests/{request_id} · Policy: log_retention_days
 - **Sortable tables** · shipped · product, ml, engineer, admin
   Sort any table; previews sort by column type, long lists server-side.
-  UI: Jobs, Training, Monitoring › Requests, Settings › Audit log, Data › source › Preview › Table, Data › dataset › … › Edit dataset › Write SQL · API: GET /api/jobs, GET /api/requests, GET /api/audit, GET /api/sources/{source_id}/rows, POST /api/query
+  UI: Jobs, Training, Monitoring › Requests, Settings › Audit log, Data › source › Preview › Table, Data › dataset › … › Edit dataset › Query › Write SQL · API: GET /api/jobs, GET /api/requests, GET /api/audit, GET /api/sources/{source_id}/rows, POST /api/query
 - **Jobs** · shipped · ml, admin
   Every job by status and pool; cancel, retry or delete.
   UI: Jobs · API: GET /api/jobs, GET /api/jobs/facets, GET /api/jobs/{job_id}, GET /api/jobs/{job_id}/events, POST /api/jobs/{job_id}/cancel, POST /api/jobs/{job_id}/retry, GET /api/artifacts/{artifact_id}

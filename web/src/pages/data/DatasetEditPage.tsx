@@ -1,8 +1,6 @@
 import {
-    IconAdjustmentsHorizontal,
     IconArrowLeft,
     IconDeviceFloppy,
-    IconNotes,
     IconPlayerPlay,
     IconPlus,
     IconX,
@@ -12,16 +10,15 @@ import { useBlocker, useRouter } from "@tanstack/react-router";
 import {
     Button,
     ConfirmDialog,
-    Field,
-    FieldGroup,
     Input,
     Kbd,
     Link,
-    Popover,
-    PopoverContent,
-    PopoverTrigger,
-    SegmentedTabs,
     type SqlEditorHandle,
+    StatusDot,
+    Tabs,
+    TabsContent,
+    TabsList,
+    TabsTrigger,
     Textarea,
     Tooltip,
     TooltipContent,
@@ -32,6 +29,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { type DatasetSummary, type SourceSummary, api, unwrap } from "~/api/client";
 import { useDataSettings } from "~/api/dataQueries";
 import { fetchCompiled, proposalOf, useCompiled, useParsed } from "~/api/mappingQueries";
+import { FORM_ROW_GAP, FormControl, FormRow, FormRows } from "~/components/FormRows";
 import { ErrorLine } from "~/components/Section";
 import { TAGS_HINT, editableTags } from "~/components/Tags";
 import { sqlProblem } from "~/lib/sqlError";
@@ -43,13 +41,14 @@ import { QueryEditor } from "./QueryEditor";
 import {
     AUTO_RUN_ROWS,
     type Focus,
+    type PreviewView,
     QueryPreviewPanel,
     type QueryShape,
     useLivePreview,
     useSettled,
 } from "./QueryPreview";
 import { SampleOffer, useOverLimit } from "./SampleOffer";
-import { StepsSheet, patternsProblem } from "./StepsSheet";
+import { StepsForm, patternsProblem } from "./StepsForm";
 import {
     DATASETS_GROUP,
     type FolderIndex,
@@ -66,7 +65,6 @@ import { affectedStep, wrappedSql } from "./cleanup";
 import {
     type Draft,
     EMPTY_DRAFT,
-    MODES,
     type MappingBody,
     chosenSources,
     compilingOf,
@@ -274,7 +272,7 @@ function useFocusWithin(focus: boolean) {
     return box;
 }
 
-function DetailsPopover({
+function DetailsForm({
     details,
     note,
     problem,
@@ -285,56 +283,41 @@ function DetailsPopover({
     problem: string | null;
     onChange: (details: Details) => void;
 }) {
-    const filled = [details.description.trim() !== "", details.tags.trim() !== ""].filter(
-        Boolean,
-    ).length;
     return (
-        <Popover>
-            <PopoverTrigger asChild>
-                <Button variant="ghost" size="sm" aria-invalid={problem ? true : undefined}>
-                    <IconNotes />
-                    Details
-                    {problem ? (
-                        <span className="text-sm text-destructive">Check the tags</span>
-                    ) : (
-                        filled > 0 && (
-                            <span className="text-sm text-muted-foreground tabular-nums">
-                                {filled}
-                            </span>
-                        )
-                    )}
-                </Button>
-            </PopoverTrigger>
-            <PopoverContent align="start" className="w-96">
-                <FieldGroup>
-                    <p className="text-sm text-muted-foreground">{note}</p>
-                    <Field id="dataset-description" label="Description">
+        <div className={`flex flex-col ${FORM_ROW_GAP}`}>
+            <p className="text-sm text-muted-foreground">{note}</p>
+            <FormRows labels="narrow">
+                <FormRow id="dataset-description" label="Description" align="start">
+                    <FormControl width="wide">
                         <Textarea
                             id="dataset-description"
                             value={details.description}
                             maxLength={1000}
-                            rows={3}
+                            rows={4}
                             onChange={(event) =>
                                 onChange({ ...details, description: event.target.value })
                             }
                         />
-                    </Field>
-                    <Field
-                        id="dataset-tags"
-                        label="Tags"
-                        hint={TAGS_HINT}
-                        error={problem ?? undefined}
-                    >
+                    </FormControl>
+                </FormRow>
+                <FormRow id="dataset-tags" label="Tags" tip={TAGS_HINT} align="start">
+                    <FormControl width="wide">
                         <Input
                             id="dataset-tags"
                             aria-invalid={problem ? true : undefined}
+                            aria-describedby={problem ? "dataset-tags-problem" : undefined}
                             value={details.tags}
                             onChange={(event) => onChange({ ...details, tags: event.target.value })}
                         />
-                    </Field>
-                </FieldGroup>
-            </PopoverContent>
-        </Popover>
+                        {problem && (
+                            <span id="dataset-tags-problem" className="text-sm text-destructive">
+                                {problem}
+                            </span>
+                        )}
+                    </FormControl>
+                </FormRow>
+            </FormRows>
+        </div>
     );
 }
 
@@ -350,7 +333,7 @@ function TitleField({
     onChange: (name: string) => void;
 }) {
     return (
-        <span className="flex min-w-32 max-w-96 flex-1 items-center gap-2">
+        <span className="flex min-w-32 max-w-[32rem] flex-1 items-center gap-2">
             <Input
                 id="dataset-name"
                 aria-label="Dataset name"
@@ -375,29 +358,46 @@ function TitleField({
     );
 }
 
-function StepsButton({
+type Stage = "query" | "steps" | "details";
+
+function StageMark({ problem, count }: { problem: string | null; count: number }) {
+    if (problem) {
+        return <StatusDot tone="destructive" size="sm" label={problem} />;
+    }
+    return count > 0 ? (
+        <span className="text-sm text-muted-foreground tabular-nums">{count}</span>
+    ) : null;
+}
+
+function StageTabs({
     steps,
-    problem,
-    onOpen,
-}: { steps: Steps; problem: boolean; onOpen: () => void }) {
+    stepsProblem,
+    details,
+    detailsProblem,
+}: {
+    steps: Steps;
+    stepsProblem: string | null;
+    details: Details;
+    detailsProblem: string | null;
+}) {
     const picked = steps.steps.length + (steps.recognisers.length > 0 ? 1 : 0);
+    const filled = [details.description.trim() !== "", details.tags.trim() !== ""].filter(
+        Boolean,
+    ).length;
     return (
-        <Button
-            variant="ghost"
-            size="sm"
-            aria-invalid={problem ? true : undefined}
-            onClick={onOpen}
-        >
-            <IconAdjustmentsHorizontal />
-            Steps
-            {problem ? (
-                <span className="text-sm text-destructive">Check the patterns</span>
-            ) : (
-                picked > 0 && (
-                    <span className="text-sm text-muted-foreground tabular-nums">{picked}</span>
-                )
-            )}
-        </Button>
+        <div className="flex h-10 shrink-0 items-end border-b px-3">
+            <TabsList variant="line" size="sm" aria-label="Dataset sections" className="h-9">
+                <TabsTrigger value="query">Query</TabsTrigger>
+                <TabsTrigger value="steps">
+                    Steps
+                    <StageMark problem={stepsProblem} count={picked} />
+                </TabsTrigger>
+                <TabsTrigger value="details">
+                    Details
+                    <StageMark problem={detailsProblem} count={filled} />
+                </TabsTrigger>
+            </TabsList>
+        </div>
     );
 }
 
@@ -439,7 +439,8 @@ function DatasetWorkbench({
     const [baseline, setBaseline] = useState(initialDraft);
     const [details, setDetailsState] = useState(initialDetails);
     const [steps, setStepsState] = useState(initialSteps);
-    const [stepsOpen, setStepsOpen] = useState(false);
+    const [stage, setStage] = useState<Stage>("query");
+    const [previewView, setPreviewView] = useState<PreviewView>("records");
     const settings = useDataSettings().data;
     const limits = limitsOf(settings);
     const stepsProblem = patternsProblem(steps.recognisers);
@@ -693,18 +694,6 @@ function DatasetWorkbench({
                 problem={problem}
                 onChange={(name) => setDetails({ ...details, name })}
             />
-            <DetailsPopover
-                details={details}
-                note={detail}
-                problem={tagProblem}
-                onChange={setDetails}
-            />
-            <StepsButton
-                steps={steps}
-                problem={stepsProblem !== null}
-                onOpen={() => setStepsOpen(true)}
-            />
-            <SegmentedTabs size="sm" tabs={MODES} active={draft.mode} onSelect={switchMode} />
             <div className="ml-auto flex shrink-0 items-center gap-2">
                 <Button variant="outline" disabled={live === null} onClick={run}>
                     <IconPlayerPlay />
@@ -732,45 +721,95 @@ function DatasetWorkbench({
             <div className="flex min-h-0 flex-1">
                 <section
                     ref={queryBox}
-                    aria-label="Query"
+                    aria-label="Dataset"
                     className={cn(
                         "relative flex min-h-0 max-w-[calc(100%-26rem)] min-w-[26rem] shrink-0 flex-col border-r",
                         split.width === null && "w-1/2",
                     )}
                     style={split.width === null ? undefined : { width: split.width }}
                 >
-                    <div
-                        className={cn(
-                            "flex min-h-0 flex-1 flex-col gap-3 p-6",
-                            draft.mode === "columns" && "overflow-y-auto",
-                        )}
+                    <Tabs
+                        value={stage}
+                        onValueChange={(next) => setStage(next as Stage)}
+                        className="min-h-0 flex-1 gap-0"
                     >
-                        <QueryEditor
-                            draft={draft}
-                            sources={sources}
-                            problem={draft.mode === "sql" ? (runProblem ?? saveProblem) : null}
-                            invalid={draft.mode === "sql" && !runProblem && saveProblem !== null}
-                            onCompletingChange={setCompleting}
-                            cleanupDefaults={{
-                                rare: limits?.minLabelRows ?? 10,
-                                maxTokens: limits?.longTokens ?? 2048,
-                                perLabel: context.perLabel,
-                            }}
-                            editor={sqlEditor}
-                            compiled={compiled}
-                            compileError={compileError}
-                            proposal={proposal}
-                            mapping={{
-                                parsed: parsing.parsed,
-                                current: parsing.current,
-                                onBack: backToColumns,
-                            }}
-                            onChange={setDraft}
-                            onPick={pickSources}
-                            onToSql={toSql}
-                            onRun={(text) => runNow(text, live)}
+                        <StageTabs
+                            steps={steps}
+                            stepsProblem={stepsProblem}
+                            details={details}
+                            detailsProblem={tagProblem}
                         />
-                        {over && body ? (
+                        <TabsContent
+                            value="query"
+                            keepMounted
+                            className={cn(
+                                "flex min-h-0 flex-col p-6",
+                                draft.mode === "columns" && "overflow-y-auto",
+                            )}
+                        >
+                            <QueryEditor
+                                draft={draft}
+                                sources={sources}
+                                problem={draft.mode === "sql" ? (runProblem ?? saveProblem) : null}
+                                invalid={
+                                    draft.mode === "sql" && !runProblem && saveProblem !== null
+                                }
+                                onCompletingChange={setCompleting}
+                                cleanupDefaults={{
+                                    rare: limits?.minLabelRows ?? 10,
+                                    maxTokens: limits?.longTokens ?? 2048,
+                                    perLabel: context.perLabel,
+                                }}
+                                editor={sqlEditor}
+                                compiled={compiled}
+                                compileError={compileError}
+                                proposal={proposal}
+                                mapping={{
+                                    parsed: parsing.parsed,
+                                    current: parsing.current,
+                                    onBack: backToColumns,
+                                }}
+                                onChange={setDraft}
+                                onMode={switchMode}
+                                onPick={pickSources}
+                                onToSql={toSql}
+                                onRun={(text) => runNow(text, live)}
+                            />
+                        </TabsContent>
+                        <TabsContent
+                            value="steps"
+                            className={`flex min-h-0 flex-col overflow-y-auto p-6 ${FORM_ROW_GAP}`}
+                        >
+                            <p className="text-sm text-muted-foreground">
+                                Built-in steps run on the query's rows, in this order, when a
+                                version is saved.{" "}
+                                <Button
+                                    variant="link"
+                                    size="sm"
+                                    className="h-auto p-0 text-sm"
+                                    onClick={() => setPreviewView("example")}
+                                >
+                                    Transcripts
+                                </Button>{" "}
+                                shows what they do to the first rows.
+                            </p>
+                            <StepsForm
+                                value={steps}
+                                namesModel={settings?.names_model}
+                                onChange={setSteps}
+                            />
+                        </TabsContent>
+                        <TabsContent value="details" className="min-h-0 overflow-y-auto p-6">
+                            <DetailsForm
+                                details={details}
+                                note={detail}
+                                problem={tagProblem}
+                                onChange={setDetails}
+                            />
+                        </TabsContent>
+                    </Tabs>
+                    {over && body ? (
+                        <div className="shrink-0 border-t px-6 py-4">
                             <SampleOffer
                                 total={over.total_rows}
                                 limit={over.row_limit}
@@ -783,14 +822,20 @@ function DatasetWorkbench({
                                     })
                                 }
                             />
-                        ) : (
-                            <ErrorLine error={saveProblem?.message} />
-                        )}
-                    </div>
-                    <ResizeHandle label="Query" width={split} />
+                        </div>
+                    ) : (
+                        saveProblem && (
+                            <div className="shrink-0 border-t px-6 py-3">
+                                <ErrorLine error={saveProblem.message} />
+                            </div>
+                        )
+                    )}
+                    <ResizeHandle label="Dataset" width={split} />
                 </section>
                 <QueryPreviewPanel
                     preview={preview}
+                    view={previewView}
+                    onView={setPreviewView}
                     waiting={waiting}
                     idle={
                         draft.mode === "sql"
@@ -842,13 +887,6 @@ function DatasetWorkbench({
                     }}
                 />
             </div>
-            <StepsSheet
-                open={stepsOpen}
-                onOpenChange={setStepsOpen}
-                value={steps}
-                namesModel={settings?.names_model}
-                onChange={setSteps}
-            />
             <ConfirmDialog
                 open={discarding}
                 onOpenChange={setDiscarding}

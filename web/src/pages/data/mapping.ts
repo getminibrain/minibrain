@@ -222,20 +222,6 @@ export function sameProposal(mapping: ColumnMapping, proposal: ColumnMapping): b
     );
 }
 
-export function proposedColumns(proposal: ColumnMapping | null): Set<string> {
-    if (!proposal) {
-        return new Set();
-    }
-    const turns = proposal.turns;
-    return new Set([
-        ...proposal.inputs,
-        ...proposal.context,
-        ...proposal.answers,
-        ...(proposal.messages ? [proposal.messages] : []),
-        ...(turns ? [turns.conversation, turns.role, turns.content, turns.order] : []),
-    ]);
-}
-
 export function listed(items: string[]): string {
     if (items.length <= 1) {
         return items.join("");

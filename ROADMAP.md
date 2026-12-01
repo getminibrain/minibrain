@@ -498,9 +498,12 @@ Data is shared across models:
   counting as one); another waits up to 5 seconds for a turn, then answers 503 "Previews are busy. Press Run to try
   again."
 - The editor (`/data/datasets/new`, `/data/datasets/<slug>/edit`) is a page of its own beside the app's menu, without
-  the Data tree and header: a title bar (back, the name as an editable title, Details for description and tags, Pick
-  columns / Write SQL, Run, Cancel, Save) over the query and the preview side by side at full height, split by a
-  divider whose position the browser keeps; the SQL editor fills its pane.
+  the Data tree and header: a title bar (back, the name as an editable title, Run, Cancel, Save) over the build pane
+  and the preview side by side at full height, split by a divider whose position the browser keeps. The build pane
+  has three tabs in the order a dataset is built (2026-12-01): Query (Pick columns / Write SQL first, then the source,
+  what rows hold, the columns, the rows kept and held out, clean up and the compiled SQL, folded; in Write SQL the SQL
+  editor fills the tab), Steps (the built-in steps, beside the preview so Transcripts shows what they do) and Details
+  (description and tags). Steps and Details show a count, or a red dot when something there needs fixing.
 
 ### Sources
 
