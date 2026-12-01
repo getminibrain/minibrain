@@ -1,7 +1,8 @@
-import { IconStack2 } from "@tabler/icons-react";
+import { IconStack2, IconSum } from "@tabler/icons-react";
 import {
     type ColumnSize,
     type ColumnSizing,
+    StatusDot,
     Table,
     TableBody,
     TableCell,
@@ -14,7 +15,6 @@ import {
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import type { PoolToken } from "~/api/joinTokenQueries";
 import { type Problem, problemsOfMachine } from "~/api/problemQueries";
-import { PoolLink } from "~/components/PoolLink";
 import { count } from "~/lib/format";
 import { bytes } from "~/lib/time";
 import { PoolRowMenu } from "./PoolRowMenu";
@@ -221,7 +221,7 @@ function PoolBand({
                     <Lead>
                         <IconStack2 aria-hidden="true" className="size-4 text-muted-foreground" />
                     </Lead>
-                    <PoolLink name={pool.name} className="shrink-0 font-medium" />
+                    <span className="shrink-0 font-medium">{pool.name}</span>
                     <UseBadge workloads={pool.workloads} />
                     {pool.description && <PoolDescription text={pool.description} />}
                     <ProblemBadge problems={problems} />
@@ -324,19 +324,36 @@ function MachineLine({
     );
 }
 
+function onlineText(online: number, machines: number): string {
+    return online === machines
+        ? `${count(online)} online`
+        : `${count(online)} of ${count(machines)} online`;
+}
+
 function TotalsRow({ pools, rows }: { pools: PoolInfo[]; rows: MachineRow[] }) {
     const machines = distinctMachines(rows);
     const online = machines.filter((row) => row.node.online).length;
     const gpus = machines.reduce((sum, row) => sum + gpuCount(row.node), 0);
     const shared = rows.length - machines.length;
-    const onlineText = `${count(online)} of ${count(machines.length)} online`;
+    const status = (
+        <span className="flex min-w-0 items-center gap-2">
+            <StatusDot
+                tone={online === machines.length ? "success" : "warning"}
+                label={onlineText(online, machines.length)}
+            />
+            <span className="truncate">{onlineText(online, machines.length)}</span>
+        </span>
+    );
     return (
-        <TableFooter className="bg-transparent font-normal text-muted-foreground">
+        <TableFooter className="border-t bg-transparent font-normal text-foreground">
             <TableRow className={cn(ROW, "hover:bg-transparent")}>
                 <TableCell data-column="host" className={CELL}>
                     <span className={LEADING}>
                         <span className="w-6 shrink-0" />
-                        Total
+                        <Lead>
+                            <IconSum aria-hidden="true" className="size-4 text-muted-foreground" />
+                        </Lead>
+                        <span className="truncate font-medium">All pools</span>
                     </span>
                 </TableCell>
                 <TableCell data-column="status" className={CELL}>
@@ -344,13 +361,13 @@ function TotalsRow({ pools, rows }: { pools: PoolInfo[]; rows: MachineRow[] }) {
                         <Tip
                             tip={`${plural(rows.length, "worker")} on ${plural(machines.length, "machine")}. A machine in more than one pool is counted once here; its workers share its GPU and memory.`}
                         >
-                            <span>{onlineText}</span>
+                            {status}
                         </Tip>
                     ) : (
-                        onlineText
+                        status
                     )}
                 </TableCell>
-                <TableCell data-column="gpu" className={CELL}>
+                <TableCell data-column="gpu" className={cn(CELL, "tabular-nums")}>
                     {plural(gpus, "GPU")}
                 </TableCell>
                 <TableCell data-column="memory" className={CELL}>

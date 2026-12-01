@@ -44,13 +44,13 @@ export function shareSegments(disk: Disk): GaugeSegment[] {
 
 export function diskSegments(free: number, total: number, ours: number): GaugeSegment[] {
     return [
-        { key: "minibrain", kind: "minibrain", label: "minibrain", bytes: ours },
         {
             key: "other",
             kind: "other",
             label: "Other files on the disk",
             bytes: Math.max(0, total - free - ours),
         },
+        { key: "minibrain", kind: "minibrain", label: "minibrain", bytes: ours },
     ];
 }
 

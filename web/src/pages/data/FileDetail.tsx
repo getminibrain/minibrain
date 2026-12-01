@@ -119,17 +119,37 @@ function SchemaRow({
     );
 }
 
+const UNREACHABLE_ROWS = "Rows show here once the source can be read again.";
+
+function UnreadableNote({ error }: { error: string }) {
+    return (
+        <div
+            role="alert"
+            className="rounded-md border border-warning/40 bg-warning-soft px-3 py-2.5"
+        >
+            <p>
+                <span className="font-medium text-warning">{"The source can't be read. "}</span>
+                {"Showing what minibrain saved when it last read it."}
+            </p>
+            <p className="mt-1 text-sm break-words text-muted-foreground">{error}</p>
+        </div>
+    );
+}
+
 function Schema({ source }: { source: SourceSummary }) {
     const stats = useSourceStats(source.id);
+    const unreadable = Boolean(source.error);
     const byName = new Map((stats.data?.columns ?? []).map((column) => [column.name, column]));
     const sampled = stats.data?.sampled ?? 0;
     const caption =
-        stats.data && stats.data.sampled < stats.data.rows
-            ? `Empty and distinct from the first ${count(sampled)} rows; distinct is an estimate.`
-            : "Empty and distinct over every row; distinct is an estimate.";
+        !stats.data && unreadable
+            ? "Empty and distinct show once the source can be read again."
+            : stats.data && stats.data.sampled < stats.data.rows
+              ? `Empty and distinct from the first ${count(sampled)} rows; distinct is an estimate.`
+              : "Empty and distinct over every row; distinct is an estimate.";
     return (
         <AboutPart title="Schema">
-            <ErrorLine error={stats.error} onRetry={stats.refetch} />
+            {!unreadable && <ErrorLine error={stats.error} onRetry={stats.refetch} />}
             <table className="w-full table-fixed border-collapse">
                 <caption className="sr-only">Columns of the source</caption>
                 <thead>
@@ -187,9 +207,9 @@ function SourcePreview({ source }: { source: SourceSummary }) {
             records={records}
             total={source.rows}
             loading={rows.isLoading}
-            error={rows.error}
+            error={source.error ? null : rows.error}
             onRetry={rows.refetch}
-            empty="The source has no rows."
+            empty={source.error && rows.error ? UNREACHABLE_ROWS : "The source has no rows."}
             onMore={
                 limit < 500 ? () => setLimit((current) => Math.min(500, current + 100)) : undefined
             }
@@ -203,7 +223,9 @@ function SourcePreview({ source }: { source: SourceSummary }) {
                     minWidth={
                         rows.data && rows.data.columns.length > 4 ? "min-w-[960px]" : undefined
                     }
-                    empty="The source has no rows."
+                    empty={
+                        source.error && rows.error ? UNREACHABLE_ROWS : "The source has no rows."
+                    }
                 />
             }
         />
@@ -343,7 +365,7 @@ export function FileDetail({
     const about = (
         <>
             <ErrorLine error={remove.error} />
-            {source.error && <p className="text-destructive">{source.error}</p>}
+            {source.error && <UnreadableNote error={source.error} />}
             <SourceStats source={source} datasets={datasets.length} />
             <ConnectedFacts source={source} />
             <LakehouseFacts source={source} />

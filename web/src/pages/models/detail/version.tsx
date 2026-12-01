@@ -24,7 +24,7 @@ import {
     useToast,
 } from "obp-ui";
 import { useState } from "react";
-import { type ModelRow, type VersionInfo, api, unwrap } from "~/api/client";
+import { type ModelRow, type VersionInfo, api, succeed } from "~/api/client";
 import { useJobMetrics } from "~/api/jobPageQueries";
 import { isActiveJob, useJob, useJobs, useVersions } from "~/api/queries";
 import { NotFoundState, QueryError } from "~/components/ErrorState";
@@ -99,7 +99,7 @@ function VersionMenu({
             confirmLabel: "Delete version",
             destructive: true,
             run: async () => {
-                await unwrap(
+                await succeed(
                     api.DELETE("/api/models/{name}/versions/{number}", {
                         params: {
                             path: { name: row.key, number: version.number },

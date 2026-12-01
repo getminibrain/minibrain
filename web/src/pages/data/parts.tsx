@@ -468,7 +468,7 @@ export function LabelBalance({
                 </thead>
                 <tbody>
                     {shown.map((item, index) => (
-                        <tr key={item.label} className="group/bar hover:bg-secondary">
+                        <tr key={item.label}>
                             <th scope="row" className="py-1 pr-3 text-left font-normal">
                                 <Clipped text={item.label} className="block" />
                                 <div
@@ -477,7 +477,7 @@ export function LabelBalance({
                                     style={{ width: `${(item.rows / largest) * 100}%` }}
                                 />
                             </th>
-                            <td className="py-1 text-right align-top text-sm whitespace-nowrap text-muted-foreground tabular-nums group-hover/bar:text-foreground">
+                            <td className="py-1 text-right align-top text-sm whitespace-nowrap text-muted-foreground tabular-nums">
                                 {sizes[index]}
                             </td>
                         </tr>

@@ -31,7 +31,7 @@ import {
     useToast,
 } from "obp-ui";
 import { useMemo, useState } from "react";
-import { type JobInfo, type ModelRow, type VersionInfo, api, unwrap } from "~/api/client";
+import { type JobInfo, type ModelRow, type VersionInfo, api, succeed, unwrap } from "~/api/client";
 import { useJobs } from "~/api/queries";
 import { PanelSection, PanelSections } from "~/components/Section";
 import { When } from "~/components/When";
@@ -646,7 +646,7 @@ function versionColumns(
 function deleteVersions(row: ModelRow, numbers: number[]) {
     return Promise.all(
         numbers.map((number) =>
-            unwrap(
+            succeed(
                 api.DELETE("/api/models/{name}/versions/{number}", {
                     params: { path: { name: row.key, number }, query: { cancel_jobs: true } },
                 }),
