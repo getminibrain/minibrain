@@ -192,19 +192,15 @@ def database_of(model: Model) -> dict[str, Any] | None:
     return model.database if preset_of(model).database else None
 
 
-def default_instructions(model: Model, contract: Contract) -> str:
-    return preset_of(model).instructions(contract, database=database_of(model))
+def default_instructions(model: Model, contract: Contract, trained: bool = False) -> str:
+    return preset_of(model).instructions(contract, trained=trained, database=database_of(model))
 
 
 def instructions_for(model: Model, contract: Contract, kind: VersionKind) -> str:
-    chosen = preset_of(model)
-    trained = kind in TRAINED_KINDS
     database = database_of(model)
-    if trained and chosen.trained_prompts != chosen.prompts:
-        return chosen.instructions(contract, trained=True, database=database)
     if model.instructions:
         return own_instructions(model.instructions, contract, database)
-    return chosen.instructions(contract, trained=trained, database=database)
+    return preset_of(model).instructions(contract, trained=kind in TRAINED_KINDS, database=database)
 
 
 def shots_of(session: Session, store: ArtifactStore, dataset_version: DatasetVersion | None) -> list[dict[str, Any]]:

@@ -581,6 +581,7 @@ def detail(settings: Settings, model: Model) -> ModelDetail:
         contract_number=current_contract(model),
         instructions=model.instructions or "",
         default_instructions=default_instructions(model, contract_of(model)),
+        trained_instructions=default_instructions(model, contract_of(model), trained=True),
         graders=grader_infos(graders),
         graders_default=not model.graders,
         judge=judge_info(session, model, graders),

@@ -1255,6 +1255,7 @@ class ModelDetail(ModelSummary):
     contract_number: int
     instructions: str
     default_instructions: str
+    trained_instructions: str = Field(description="The preset's instructions for trained versions")
     graders: list[GraderConfig]
     graders_default: bool
     judge: JudgeInfo

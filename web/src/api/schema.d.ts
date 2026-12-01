@@ -6813,6 +6813,11 @@ export interface components {
             instructions: string;
             /** Default Instructions */
             default_instructions: string;
+            /**
+             * Trained Instructions
+             * @description The preset's instructions for trained versions
+             */
+            trained_instructions: string;
             /** Graders */
             graders: components["schemas"]["GraderConfig"][];
             /** Graders Default */
@@ -10163,6 +10168,11 @@ export interface components {
             instructions: string;
             /** Default Instructions */
             default_instructions: string;
+            /**
+             * Trained Instructions
+             * @description The preset's instructions for trained versions
+             */
+            trained_instructions: string;
             /** Graders */
             graders: components["schemas"]["GraderConfig"][];
             /** Graders Default */

@@ -168,7 +168,8 @@ replaced, not migrated.
 
 A preset is a definition file in `minibrain/presets/<key>.yaml`: the contract (`labels` from the data, or `choose`),
 the mapping template, the version 0 prompt and the trained prompt per contract kind, the default graders, the data
-checks, the default promotion rule and at most a results view. Adding Extract is one such file plus its
+checks, the default promotion rule and at most a results view. The preset's prompts are defaults only: instructions
+written for a model are used by every later version, trained or not, in training and at serving alike (2026-12-01). Adding Extract is one such file plus its
 view in the UI; `GET /api/presets` lists the presets, the ones coming and the graders.
 
 - Classify: a label set from the accepted proposal or the labels typed in Evaluation › How it's scored › Answers, joined by those found in
@@ -1547,8 +1548,11 @@ keys, and `/v1` stays key-only.
     `CompareTable` (scores, latency, data, settings), their differing answers (the answers API takes `against`) and a
     link to the data diff.
   - Train (the header's Train) opens the Train page (`/models/<slug>/train`, Builders): on the left Method (Supervised
-    fine-tuning (SFT) or Instructions only (no training), `?method=instructions`), Instructions (the system prompt, in
-    Markdown; saved with the new version through `POST /api/models/<slug>/versions
+    fine-tuning (SFT) or Instructions only (no training), `?method=instructions`; a large picker whose rows carry an
+    icon, the method's purpose and what it trains, like the base picker, 2026-12-01), Instructions (the system prompt,
+    in Markdown, filled with the text the chosen method will use: the model's own, else the preset's default for that
+    method, with Reset to default and Reset to current; text equal to the default saves as the default; saved with the
+    new version through `POST /api/models/<slug>/versions
     {instructions}`, and each version keeps its own snapshot), Data (the model's dataset, fixed, and the version to
     use, with the changed-since notice and its Update), Training (Fast · Balanced · Best, each with rank, epochs and the
     planner's time, or Custom) and Compute (Automatic, then every training machine by pool, one that does not fit

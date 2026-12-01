@@ -347,3 +347,18 @@ def test_instruction_tokens_use_the_base_tokenizer_and_its_context_window(harnes
     counted = harness.client.post(url, json={"text": "hello world again"}).json()
     assert counted == {"tokens": 3, "context_tokens": 4096}
     assert harness.client.post(url, json={"text": "x" * 32001}).status_code == 422
+
+
+def test_a_trained_version_keeps_instructions_written_for_it(harness: Harness) -> None:
+    create_model(harness)
+    give_data(harness, "support-triage")
+    detail = harness.client.get("/api/models/support-triage").json()
+    assert detail["trained_instructions"] == "Classify the input. Answer with the label only."
+    assert "billing" in detail["default_instructions"]
+    written = "Route the ticket to the team that should answer it. Reply with the label only."
+    made = harness.client.post("/api/models/support-triage/versions", json={"kind": "lora", "instructions": written})
+    assert made.status_code == 201, made.text
+    assert made.json()["instructions"] == written
+    restored = harness.client.post("/api/models/support-triage/versions", json={"kind": "lora", "instructions": ""})
+    assert restored.status_code == 201, restored.text
+    assert restored.json()["instructions"] == detail["trained_instructions"]

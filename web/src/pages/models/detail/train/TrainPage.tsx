@@ -1,9 +1,13 @@
 import {
     IconArrowsMaximize,
     IconGitCompare,
+    IconListCheck,
     IconPencil,
     IconSchool,
     IconScript,
+    IconStack2,
+    IconThumbUp,
+    IconTrophy,
 } from "@tabler/icons-react";
 import { useQuery } from "@tanstack/react-query";
 import { useParams, useRouter, useRouterState } from "@tanstack/react-router";
@@ -22,7 +26,7 @@ import {
     cn,
     markdownOutline,
 } from "obp-ui";
-import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
+import { type KeyboardEvent, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { type ModelDetail, type ModelRow, type VersionInfo, api, unwrap } from "~/api/client";
 import { useFeedbackTrainingRows } from "~/api/feedbackQueries";
 import { useAllModels, useModel, useVersions } from "~/api/queries";
@@ -36,7 +40,12 @@ import { Page } from "~/components/Section";
 import { ModelNotFound } from "~/components/models/ModelNotFound";
 import { count } from "~/lib/format";
 import { useSearchParam } from "~/lib/listSearch";
-import { type TrainMethod, modelPageHref, trainingMethodOf } from "~/lib/modelLinks";
+import {
+    type TrainMethod,
+    type TrainingMethod,
+    modelPageHref,
+    trainingMethodOf,
+} from "~/lib/modelLinks";
 import { modelsHref } from "~/lib/modelsSearch";
 import { beingDeleted } from "~/lib/teardown";
 import { relativeTime } from "~/lib/time";
@@ -63,6 +72,17 @@ const COUNT_AFTER_MS = 400;
 const COUNTER_FROM = 0.9;
 
 const SECTIONS_FROM = 2;
+
+const METHOD_ICONS: Record<TrainingMethod, ReactNode> = {
+    sft: <IconListCheck />,
+    full: <IconStack2 />,
+    dpo: <IconThumbUp />,
+    grpo: <IconTrophy />,
+};
+
+function methodDefault(method: TrainMethod, detail: ModelDetail): string {
+    return method === "instructions" ? detail.default_instructions : detail.trained_instructions;
+}
 
 type Field = "method" | "data" | "compute" | "rank" | "seqLen" | "instructions";
 
@@ -406,18 +426,34 @@ function InstructionsEditor({
     );
 }
 
+function ResetLink({ label, onClick }: { label: string; onClick: () => void }) {
+    return (
+        <button
+            type="button"
+            className="w-fit rounded-sm text-sm text-primary hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            onClick={onClick}
+        >
+            {label}
+        </button>
+    );
+}
+
 function InstructionsRow({
     detail,
+    fallback,
     text,
     error,
     onText,
 }: {
     detail: ModelDetail;
+    fallback: string;
     text: string;
     error: string | undefined;
     onText: (text: string) => void;
 }) {
-    const changed = text.trim() !== detail.instructions.trim();
+    const baseline = detail.instructions || fallback;
+    const changed = text.trim() !== baseline.trim();
+    const custom = text.trim() !== fallback.trim();
     const counted = useInstructionTokens(detail.slug, text);
     return (
         <FormRow
@@ -434,25 +470,22 @@ function InstructionsRow({
                         value={text}
                         maxLength={MAX_INSTRUCTIONS}
                         aria-invalid={error ? true : undefined}
-                        placeholder={detail.default_instructions}
+                        placeholder={fallback}
                         onChange={(event) => onText(event.target.value)}
                     />
                     <div className="flex items-center gap-3">
                         <InstructionsEditor
                             text={text}
-                            baseline={detail.instructions}
-                            placeholder={detail.default_instructions}
+                            baseline={baseline}
+                            placeholder={fallback}
                             counted={counted}
                             onText={onText}
                         />
-                        {changed && (
-                            <button
-                                type="button"
-                                className="w-fit rounded-sm text-sm text-primary hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                                onClick={() => onText(detail.instructions)}
-                            >
-                                Reset to current
-                            </button>
+                        {changed && baseline !== fallback && (
+                            <ResetLink label="Reset to current" onClick={() => onText(baseline)} />
+                        )}
+                        {custom && (
+                            <ResetLink label="Reset to default" onClick={() => onText(fallback)} />
                         )}
                         <InstructionsCount length={text.length} counted={counted} />
                     </div>
@@ -585,7 +618,10 @@ function TrainForm({
     setText: (text: string) => void;
 }) {
     const router = useRouter();
-    const changed = text.trim() !== detail.instructions.trim();
+    const fallback = methodDefault(method, detail);
+    const baseline = detail.instructions || fallback;
+    const changed = text.trim() !== baseline.trim();
+    const submitted = text.trim() === fallback.trim() ? "" : text;
     const blocked = blockFor(method, row, detail);
     const back = () => router.history.push(modelPageHref(row.key, "versions"));
     const run = useTrainRun({
@@ -595,7 +631,7 @@ function TrainForm({
         start,
         blocked,
         method,
-        instructions: changed ? text : null,
+        instructions: changed ? submitted : null,
     });
     const [attempted, setAttempted] = useState(false);
     const problems = fieldProblems(run, text);
@@ -631,6 +667,7 @@ function TrainForm({
     const instructionsRow = (
         <InstructionsRow
             detail={detail}
+            fallback={fallback}
             text={text}
             error={shownFor("instructions")}
             onText={setText}
@@ -653,29 +690,30 @@ function TrainForm({
                         <FormControl width="wide">
                             <PickSelect
                                 id="train-method"
+                                large
                                 value={method}
                                 invalid={Boolean(shownFor("method"))}
                                 onChange={(next) => onMethod(next as TrainMethod)}
                                 options={[
                                     ...TRAINING_CHOICES.map((value) => ({
                                         value,
+                                        icon: METHOD_ICONS[value],
                                         label: METHOD_LABELS[value],
                                         meta: serveOnly ? serveOnly.reason : METHOD_META[value],
+                                        description: METHOD_PURPOSE[value],
                                         disabled: Boolean(serveOnly),
                                     })),
                                     {
                                         value: "instructions",
+                                        icon: <IconScript />,
                                         label: "Instructions only (no training)",
                                         meta: "scored at once",
+                                        description:
+                                            "Changes only the instructions on the base. Scored in a minute, with no training.",
                                         separated: true,
                                     },
                                 ]}
                             />
-                            {trained && (
-                                <p className="text-sm text-muted-foreground">
-                                    {METHOD_PURPOSE[trained]}
-                                </p>
-                            )}
                         </FormControl>
                     </FormRow>
                     {(trained === "dpo" || trained === "grpo") && (
@@ -774,7 +812,7 @@ function Loaded({
                     onMethod={onMethod}
                     title={title}
                     base={base}
-                    text={text ?? detail.data.instructions}
+                    text={text ?? (detail.data.instructions || methodDefault(method, detail.data))}
                     setText={setText}
                 />
             ) : (

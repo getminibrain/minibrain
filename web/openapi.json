@@ -21998,6 +21998,11 @@
             "type": "string",
             "title": "Default Instructions"
           },
+          "trained_instructions": {
+            "type": "string",
+            "title": "Trained Instructions",
+            "description": "The preset's instructions for trained versions"
+          },
           "graders": {
             "items": {
               "$ref": "#/components/schemas/GraderConfig"
@@ -22079,6 +22084,7 @@
           "contract_number",
           "instructions",
           "default_instructions",
+          "trained_instructions",
           "graders",
           "graders_default",
           "judge",
@@ -31600,6 +31606,11 @@
             "type": "string",
             "title": "Default Instructions"
           },
+          "trained_instructions": {
+            "type": "string",
+            "title": "Trained Instructions",
+            "description": "The preset's instructions for trained versions"
+          },
           "graders": {
             "items": {
               "$ref": "#/components/schemas/GraderConfig"
@@ -31666,6 +31677,7 @@
           "contract_number",
           "instructions",
           "default_instructions",
+          "trained_instructions",
           "graders",
           "graders_default",
           "judge",
