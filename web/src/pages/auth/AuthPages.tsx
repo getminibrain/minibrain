@@ -297,7 +297,7 @@ function SingleSignOn({ label, divider }: { label: string; divider: string }) {
     );
 }
 
-const RESET_COMMAND = "minibrain admin reset-password --email you@example.com";
+const RESET_COMMAND = "minibrain admin reset-password --email EMAIL";
 
 function ForgotPassword() {
     return (
@@ -310,7 +310,12 @@ function ForgotPassword() {
                     Forgot password?
                 </button>
             </PopoverTrigger>
-            <PopoverContent align="end" className="flex w-96 flex-col gap-3">
+            <PopoverContent
+                side="right"
+                align="start"
+                sideOffset={40}
+                className="flex w-[28rem] flex-col gap-3"
+            >
                 <p className="font-medium">Ask an admin for a new password link</p>
                 <p className="text-muted-foreground">
                     An admin opens Settings › Accounts, picks your account and chooses New password
