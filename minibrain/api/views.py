@@ -215,6 +215,7 @@ def dataset_version_info(dataset_version: DatasetVersion, samples: bool = False)
         versions=sorted({f"{version.model.slug}@{version.number}" for version in users}),
         created_at=dataset_version.created_at,
         taken_at=dataset_version.taken_at,
+        taken_by=dataset_version.taken_by,
         checks=check_infos(dataset_version, samples),
         feedback_rows=dataset_version.feedback_rows,
         sample=SampleInfo.model_validate(dataset_version.sample) if dataset_version.sample else None,

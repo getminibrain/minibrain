@@ -11,7 +11,7 @@ from typing import Any
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from minibrain.auth.identity import current_actor
+from minibrain.auth.identity import current_actor, current_person
 from minibrain.data.checks import Finding, blocking, plural, run_checks
 from minibrain.data.fakes import KEY_NAME as FAKE_KEY
 from minibrain.data.fakes import Faker
@@ -143,6 +143,11 @@ def stored(dataset: Dataset | None, result: Taken, moment: datetime) -> DatasetV
     )
 
 
+def taker() -> str | None:
+    person = current_person()
+    return person.actor if person is not None else None
+
+
 def next_number(dataset: Dataset) -> int:
     return max((dataset_version.number or 0 for dataset_version in dataset.versions), default=0) + 1
 
@@ -239,6 +244,7 @@ def take_version(
     found.recognisers = dataset.recognisers
     found.sample = {"rows": rows, "seed": taken[1], "total": total} if taken is not None else None
     found.taken_at = moment
+    found.taken_by = taker()
     session.flush()
     audit_sample(session, dataset, found)
     if was_sampled and found.sample is None:
@@ -297,6 +303,7 @@ def with_feedback(session: Session, settings: Settings, model: Model, version: D
     found.sample = version.sample
     found.feedback_rows = added
     found.taken_at = moment
+    found.taken_by = taker()
     session.flush()
     return found
 

@@ -256,6 +256,14 @@ function Answers({ row, a, b }: { row: ModelRow; a: VersionInfo; b: VersionInfo 
     );
 }
 
+function sameNumber(a: VersionInfo, b: VersionInfo): boolean {
+    return (
+        Boolean(a.dataset_version_number) &&
+        a.dataset_slug === b.dataset_slug &&
+        a.dataset_version_number === b.dataset_version_number
+    );
+}
+
 function DataDiff({ a, b }: { a: VersionInfo; b: VersionInfo }) {
     const same = a.dataset_version_id === b.dataset_version_id;
     const href = same ? null : datasetVersionDiffHref(a, b);
@@ -274,6 +282,10 @@ function DataDiff({ a, b }: { a: VersionInfo; b: VersionInfo }) {
                 <Link href={href} className="text-primary hover:underline">
                     Rows added, removed and relabelled →
                 </Link>
+            ) : sameNumber(a, b) ? (
+                <p className="text-muted-foreground">
+                    The same data version, with different feedback rows added.
+                </p>
             ) : (
                 <p className="text-muted-foreground">One of them has no saved data version.</p>
             )}

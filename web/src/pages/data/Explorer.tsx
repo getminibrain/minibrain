@@ -62,6 +62,7 @@ import {
     addSourceKind,
     useSourceAdder,
 } from "./AddSource";
+import { OldCompareLink, compareParamOf } from "./ComparePage";
 import { AddDatabaseDialog, AddS3Dialog, ConnectedGroup } from "./Connected";
 import { DatasetDetail } from "./DatasetDetail";
 import { EditDatasetPage, NewDatasetPage } from "./DatasetEditPage";
@@ -434,6 +435,7 @@ export function DataExplorer() {
     const queryPage = editPageOf(pathname);
     const requested = parseItem(pathname);
     const version = datasetVersionOf(pathname);
+    const oldCompare = compareParamOf(searchStr);
     const unknownPath = requested === null && pathname.replace(/\/+$/, "") !== DATA_PATH;
     const startAdding = useSearchParam("add") !== null;
     const sources = useSources();
@@ -871,6 +873,8 @@ export function DataExplorer() {
             split = Boolean(dataset);
             detail = !dataset ? (
                 <Missing item={selected} />
+            ) : oldCompare ? (
+                <OldCompareLink slug={dataset.slug} ids={oldCompare} />
             ) : version !== null ? (
                 <DatasetVersionDetail
                     key={`${selectedKey}@${version}`}

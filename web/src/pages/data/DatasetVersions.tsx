@@ -5,7 +5,7 @@ import {
     IconHistory,
 } from "@tabler/icons-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useRouter, useRouterState } from "@tanstack/react-router";
+import { useRouter } from "@tanstack/react-router";
 import type { ColumnDef } from "@tanstack/react-table";
 import {
     Button,
@@ -48,8 +48,7 @@ import {
     sampleText,
     useOverLimit,
 } from "./SampleOffer";
-import { VersionDiffDialog, compareParam, parseCompare, versionName } from "./VersionDiff";
-import { datasetHref, datasetVersionHref } from "./catalogue";
+import { datasetCompareHref, datasetHref, datasetVersionHref } from "./catalogue";
 import { modelHref, useModelNames } from "./parts";
 
 export function takenAt(datasetVersion: DatasetVersionInfo): string {
@@ -58,6 +57,16 @@ export function takenAt(datasetVersion: DatasetVersionInfo): string {
 
 export function shortId(datasetVersion: DatasetVersionInfo): string {
     return datasetVersion.hash.slice(0, 12);
+}
+
+function versionName(datasetVersion: DatasetVersionInfo): string {
+    if (datasetVersion.number !== null && datasetVersion.number !== undefined) {
+        return `Version ${datasetVersion.number}`;
+    }
+    if (datasetVersion.base_number !== null && datasetVersion.base_number !== undefined) {
+        return `Version ${datasetVersion.base_number} with feedback`;
+    }
+    return "Earlier data";
 }
 
 function shortName(datasetVersion: DatasetVersionInfo): string {
@@ -332,7 +341,7 @@ function UsedBy({ datasetVersion }: { datasetVersion: DatasetVersionInfo }) {
     );
 }
 
-function openWarnings(datasetVersion: DatasetVersionInfo): number | undefined {
+export function openWarnings(datasetVersion: DatasetVersionInfo): number | undefined {
     const checks = datasetVersion.checks ?? [];
     if (checks.length === 0) {
         return undefined;
@@ -413,34 +422,9 @@ const VERSION_COLUMNS: ColumnDef<DatasetVersionInfo, unknown>[] = [
     },
 ];
 
-function ordered(pair: string[], datasetVersions: DatasetVersionInfo[]): [number, number] | null {
-    const picked = datasetVersions.filter((datasetVersion) =>
-        pair.includes(String(datasetVersion.id)),
-    );
-    if (picked.length !== 2) {
-        return null;
-    }
-    const [older, newer] = picked.sort((left, right) => (left.number ?? 0) - (right.number ?? 0));
-    return [older.id, newer.id];
-}
-
-export function useCompareParam() {
-    const router = useRouter();
-    const requested = useRouterState({
-        select: (state) => parseCompare((state.location.search as { compare?: unknown }).compare),
-    });
-    const set = (pair: [number, number] | null) => {
-        const { pathname, searchStr } = router.state.location;
-        const params = new URLSearchParams(searchStr);
-        if (pair) {
-            params.set("compare", compareParam(pair[0], pair[1]));
-        } else {
-            params.delete("compare");
-        }
-        const search = params.toString();
-        router.history.replace(`${pathname}${search ? `?${search}` : ""}`);
-    };
-    return { requested, set };
+function ordered(pair: string[]): [number, number] | null {
+    const numbers = pair.map(Number).sort((left, right) => left - right);
+    return numbers.length === 2 ? [numbers[0], numbers[1]] : null;
 }
 
 function AllVersionsDialog({
@@ -457,7 +441,7 @@ function AllVersionsDialog({
     onCompare: (pair: [number, number]) => void;
 }) {
     const [selected, setSelected] = useState<string[]>([]);
-    const pair = ordered(selected, rows);
+    const pair = ordered(selected);
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="sm:max-w-5xl">
@@ -472,7 +456,7 @@ function AllVersionsDialog({
                 <DataGrid
                     columns={VERSION_COLUMNS}
                     rows={rows}
-                    getRowId={(datasetVersion) => String(datasetVersion.id)}
+                    getRowId={(datasetVersion) => String(datasetVersion.number)}
                     selectedIds={selected}
                     onSelectedIdsChange={(ids) => setSelected(ids.slice(-2))}
                     loading={loading}
@@ -486,6 +470,7 @@ function AllVersionsDialog({
                         Close
                     </Button>
                     <Button disabled={pair === null} onClick={() => pair && onCompare(pair)}>
+                        <IconGitCompare />
                         Compare
                     </Button>
                 </DialogFooter>
@@ -527,7 +512,6 @@ export function VersionPicker({
     versions: DatasetVersionInfo[];
 }) {
     const router = useRouter();
-    const compare = useCompareParam();
     const [all, setAll] = useState(false);
     const latest = versions[0]?.number ?? undefined;
     const shown = current ?? latest;
@@ -584,12 +568,8 @@ export function VersionPicker({
                 loading={false}
                 open={all}
                 onOpenChange={setAll}
-                onCompare={(pair) => {
-                    setAll(false);
-                    compare.set(pair);
-                }}
+                onCompare={([from, to]) => router.history.push(datasetCompareHref(slug, from, to))}
             />
-            <VersionDiffDialog pair={compare.requested} onClose={() => compare.set(null)} />
         </>
     );
 }

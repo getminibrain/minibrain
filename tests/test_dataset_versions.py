@@ -6,7 +6,7 @@ from sqlalchemy import select
 from minibrain.data import splits
 from minibrain.registry.files import store_for
 from minibrain.registry.models import Artifact, DatasetVersion
-from tests.conftest import Harness, blank_dataset, tickets_csv
+from tests.conftest import ADMIN_EMAIL, Harness, blank_dataset, tickets_csv
 from tests.test_flow import SLUG, finish
 
 pytestmark = pytest.mark.both_stores
@@ -279,12 +279,61 @@ def test_two_dataset_versions_diff_by_input_with_label_shift(harness: Harness) -
     found = diff.json()
     assert (found["before"]["id"], found["after"]["id"]) == (before["id"], after["id"])
     assert (found["added"], found["removed"], found["relabelled"], found["unchanged"]) == (1, 50, 1, 149)
-    assert found["added_rows"] == [{"input": "a brand new ticket", "label": "billing"}]
-    assert found["relabelled_rows"] == [{"input": "ticket 0 about billing", "before": "billing", "after": "bug"}]
     shifts = {item["label"]: (item["before"], item["after"]) for item in found["labels"]}
     assert shifts == {"billing": (50, 50), "bug": (50, 51), "account": (50, 50), "feature": (50, 0)}
     assert found["after"]["rows"] == 151
+    assert (found["before"]["taken_by"], found["after"]["taken_by"]) == (ADMIN_EMAIL, ADMIN_EMAIL)
     assert harness.client.get("/api/dataset-versions/999/diff/1").status_code == 404
+
+
+def changed(harness: Harness, before: dict, after: dict, **query: str | int | list[str]) -> dict:
+    response = harness.client.get(f"/api/dataset-versions/{before['id']}/diff/{after['id']}/rows", params=query)
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+def test_the_rows_that_changed_page_on_the_server_by_kind_and_search(harness: Harness) -> None:
+    dataset_with_model(harness)
+    before = save(harness)
+    harness.client.put(
+        "/api/datasets/tickets/mapping",
+        json={
+            "sql": "SELECT text AS input, CASE WHEN text = 'ticket 0 about billing' THEN 'bug' "
+            "ELSE category END AS label FROM tickets WHERE category <> 'feature' "
+            "UNION ALL SELECT 'a brand new ticket', 'billing'"
+        },
+    )
+    after = save(harness)
+    first = changed(harness, before, after, rows=3)
+    assert (first["total"], first["offset"]) == (52, 0)
+    assert first["counts"] == {"added": 1, "removed": 50, "relabelled": 1}
+    assert first["rows"][0] == {"change": "added", "input": "a brand new ticket", "before": None, "after": "billing"}
+    assert [row["change"] for row in first["rows"]] == ["added", "removed", "removed"]
+    assert first["rows"][1]["after"] is None
+    last = changed(harness, before, after, offset=50, rows=10)
+    assert last["rows"][-1] == {
+        "change": "relabelled",
+        "input": "ticket 0 about billing",
+        "before": "billing",
+        "after": "bug",
+    }
+    assert len(last["rows"]) == 2
+    relabelled = changed(harness, before, after, change="relabelled")
+    assert (relabelled["total"], len(relabelled["rows"])) == (1, 1)
+    both = changed(harness, before, after, change=["added", "relabelled"])
+    assert [row["change"] for row in both["rows"]] == ["added", "relabelled"]
+    searched = changed(harness, before, after, search="  About ACCOUNT ")
+    assert searched["counts"] == {"added": 0, "removed": 0, "relabelled": 0}
+    by_label = changed(harness, before, after, search="BUG")
+    assert by_label["counts"] == {"added": 0, "removed": 0, "relabelled": 1}
+    one = changed(harness, before, after, search="ticket 199")
+    assert [(row["change"], row["input"]) for row in one["rows"]] == [("removed", "ticket 199 about feature")]
+    assert changed(harness, before, after, search="%")["total"] == 0
+    assert (
+        harness.client.get(f"/api/dataset-versions/{before['id']}/diff/{after['id']}/rows?change=moved").status_code
+        == 422
+    )
+    assert harness.client.get(f"/api/dataset-versions/999/diff/{after['id']}/rows").status_code == 404
 
 
 def test_the_models_list_shows_the_dataset_and_a_newer_version(harness: Harness) -> None:

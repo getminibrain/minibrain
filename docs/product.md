@@ -89,8 +89,8 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   Sample over the row limit; save in full once the limit allows.
   UI: Data › dataset, Data › dataset › … › Edit dataset, Data › dataset › … › Save full version, Models › Add model › Dataset, Models › Add model › Dataset › Upload new · API: POST /api/datasets/{slug}/versions, POST /api/datasets, PUT /api/datasets/{slug}/mapping, POST /api/models · Config: data.row_limit
 - **Version diff** · shipped · product, ml
-  See rows added, removed and relabelled between two versions.
-  UI: Data › dataset › Version › Compare versions, Data › dataset › version › … › Compare with latest · API: GET /api/dataset-versions/{dataset_version_id}/diff/{other_id}
+  Compare two versions: label shifts, query and steps, changed rows.
+  UI: Data › dataset › Version › Compare versions, Data › dataset › version › … › Compare with latest, Data › dataset › Compare · API: GET /api/dataset-versions/{dataset_version_id}/diff/{other_id}, GET /api/dataset-versions/{dataset_version_id}/diff/{other_id}/rows
 - **Change detection** · shipped · product, ml
   Know when sources or the query changed since the last version.
   UI: Data › dataset, Models › model › Train › Data

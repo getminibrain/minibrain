@@ -191,7 +191,10 @@ A version is a saved copy of the query's rows. Models train and are scored on a 
   page says "Sources changed since v1" and **Update** saves the next version. Until then, models keep training on the
   version they have. Identical rows are stored once.
 - The version menu beside the title (`v2 · latest`) opens any version read-only: its rows, query, checks and the model
-  versions that used it. **Compare versions…** shows rows added, removed and relabelled between two versions.
+  versions that used it. **Compare versions…** (tick two) and a version's **Compare with latest** open a compare
+  page: rows before and after, rows per label in each with the change, the query and steps of each side by side,
+  and every row added, removed or relabelled, with a search and a filter by kind. Pick either version or swap them
+  at the top of the page.
 - **Train a model** on a dataset opens **Add model** with it picked. **Train from vN** on a version trains one of
   the models that use the dataset on that version, or starts a **New model…**.
 - A dataset a training run is using cannot change or be deleted until the run ends.

@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { api, unwrap } from "./client";
 import type { components } from "./schema";
 
@@ -10,6 +10,11 @@ export type DatasetVersionRows = Schemas["DatasetVersionRows"];
 export type ChangeInfo = Schemas["ChangeInfo"];
 export type DataSettings = Schemas["DataSettings"];
 export type DatasetFolder = Schemas["DatasetFolderInfo"];
+export type DatasetVersionDiff = Schemas["DatasetVersionDiff"];
+export type ChangedRow = Schemas["ChangedRowInfo"];
+export type ChangeKind = ChangedRow["change"];
+
+const CHANGED_ROWS = 100;
 
 export const dataKeys = {
     folderRoots: ["data", "folders"] as const,
@@ -18,6 +23,10 @@ export const dataKeys = {
     datasetVersionStats: (id: number) => ["dataset-versions", id, "stats"] as const,
     datasetVersionRows: (id: number, rows: number) =>
         ["dataset-versions", id, "rows", rows] as const,
+    datasetVersionDiff: (from: number, to: number) =>
+        ["dataset-versions", from, "diff", to] as const,
+    changedRows: (from: number, to: number, kinds: ChangeKind[], search: string) =>
+        ["dataset-versions", from, "diff", to, "rows", kinds, search] as const,
     settings: ["settings", "data"] as const,
 };
 
@@ -80,4 +89,56 @@ export function useDataSettings() {
         queryKey: dataKeys.settings,
         queryFn: () => unwrap(api.GET("/api/settings/data")),
     });
+}
+
+export function useDatasetVersionDiff(from: number, to: number) {
+    return useQuery({
+        queryKey: dataKeys.datasetVersionDiff(from, to),
+        queryFn: () =>
+            unwrap(
+                api.GET("/api/dataset-versions/{dataset_version_id}/diff/{other_id}", {
+                    params: { path: { dataset_version_id: from, other_id: to } },
+                }),
+            ),
+        staleTime: Number.POSITIVE_INFINITY,
+        retry: false,
+    });
+}
+
+export function useChangedRows(from: number, to: number, kinds: ChangeKind[], search: string) {
+    const pages = useInfiniteQuery({
+        queryKey: dataKeys.changedRows(from, to, kinds, search),
+        queryFn: ({ pageParam }) =>
+            unwrap(
+                api.GET("/api/dataset-versions/{dataset_version_id}/diff/{other_id}/rows", {
+                    params: {
+                        path: { dataset_version_id: from, other_id: to },
+                        query: { change: kinds, search, offset: pageParam, rows: CHANGED_ROWS },
+                    },
+                }),
+            ),
+        initialPageParam: 0,
+        getNextPageParam: (last) => {
+            const next = last.offset + last.rows.length;
+            return last.rows.length > 0 && next < last.total ? next : undefined;
+        },
+        placeholderData: keepPreviousData,
+        staleTime: Number.POSITIVE_INFINITY,
+        retry: false,
+    });
+    return {
+        rows: pages.data?.pages.flatMap((page) => page.rows) ?? [],
+        total: pages.data?.pages[0]?.total,
+        counts: pages.data?.pages[0]?.counts,
+        isLoading: pages.isLoading,
+        error: pages.error,
+        retry: () => pages.refetch(),
+        hasMore: pages.hasNextPage,
+        loadingMore: pages.isFetchingNextPage,
+        loadMore: () => {
+            if (!pages.isFetchingNextPage) {
+                pages.fetchNextPage();
+            }
+        },
+    };
 }

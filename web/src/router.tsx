@@ -30,6 +30,7 @@ import { MonitorPage } from "./pages/MonitorPage";
 import { PlaygroundPage } from "./pages/PlaygroundPage";
 import { SecurityPage } from "./pages/SecurityPage";
 import { SettingsPage } from "./pages/SettingsPage";
+import { DatasetComparePage } from "./pages/data/ComparePage";
 import { JobPage } from "./pages/jobs/JobPage";
 import { JobsPage } from "./pages/jobs/JobsPage";
 import { AddModelPage } from "./pages/models/AddModelPage";
@@ -96,6 +97,7 @@ const routeTree = rootRoute.addChildren([
     globalPage("/rebases/$id", RebasePage),
     globalPage("/playground", PlaygroundPage),
     globalPage("/data", guarded("builder", DataPage)),
+    globalPage("/data/datasets/$slug/compare/$range", guarded("builder", DatasetComparePage)),
     globalPage("/data/$", guarded("builder", DataPage)),
     globalPage("/training", TrainingListPage),
     globalPage("/training/$id", TrainingItemPage),

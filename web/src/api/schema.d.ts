@@ -1616,8 +1616,31 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Compare two dataset versions */
+        /**
+         * Compare two dataset versions
+         * @description Rows added, removed, relabelled and unchanged, and rows per label in each. Rows match by their input after trimming spaces; rows with an empty input or label are left out.
+         */
         get: operations["diff_dataset_versions_api_dataset_versions__dataset_version_id__diff__other_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/dataset-versions/{dataset_version_id}/diff/{other_id}/rows": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Page the rows that changed between two dataset versions
+         * @description Added, removed and relabelled rows, in that order and then by input. `change` keeps some kinds, `search` keeps rows whose input or labels contain it, ignoring case; the counts per kind follow the search.
+         */
+        get: operations["diff_dataset_version_rows_api_dataset_versions__dataset_version_id__diff__other_id__rows_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -5609,6 +5632,15 @@ export interface components {
             /** Note */
             note: string | null;
         };
+        /** ChangeCounts */
+        ChangeCounts: {
+            /** Added */
+            added: number;
+            /** Removed */
+            removed: number;
+            /** Relabelled */
+            relabelled: number;
+        };
         /** ChangeInfo */
         ChangeInfo: {
             /** Data */
@@ -5617,6 +5649,26 @@ export interface components {
             query: boolean;
             /** Dataset */
             dataset: boolean;
+        };
+        /** ChangedRowInfo */
+        ChangedRowInfo: {
+            /**
+             * Change
+             * @enum {string}
+             */
+            change: "added" | "removed" | "relabelled";
+            /** Input */
+            input: string;
+            /**
+             * Before
+             * @description The label in the earlier version; empty for an added row.
+             */
+            before: string | null;
+            /**
+             * After
+             * @description The label in the later version; empty for a removed row.
+             */
+            after: string | null;
         };
         /** ChatBody */
         ChatBody: {
@@ -6607,12 +6659,20 @@ export interface components {
             unchanged: number;
             /** Labels */
             labels: components["schemas"]["LabelShiftInfo"][];
-            /** Added Rows */
-            added_rows: components["schemas"]["DiffRow"][];
-            /** Removed Rows */
-            removed_rows: components["schemas"]["DiffRow"][];
-            /** Relabelled Rows */
-            relabelled_rows: components["schemas"]["RelabelInfo"][];
+        };
+        /** DatasetVersionDiffRows */
+        DatasetVersionDiffRows: {
+            /** Rows */
+            rows: components["schemas"]["ChangedRowInfo"][];
+            /**
+             * Total
+             * @description Rows of the asked kinds that match the search.
+             */
+            total: number;
+            /** Offset */
+            offset: number;
+            /** @description Rows of each kind that match the search. */
+            counts: components["schemas"]["ChangeCounts"];
         };
         /** DatasetVersionInfo */
         DatasetVersionInfo: {
@@ -6647,6 +6707,11 @@ export interface components {
             created_at: string;
             /** Taken At */
             taken_at: string | null;
+            /**
+             * Taken By
+             * @description Who saved the version, when someone was signed in.
+             */
+            taken_by?: string | null;
             /** Checks */
             checks?: components["schemas"]["CheckInfo"][];
             /**
@@ -6963,13 +7028,6 @@ export interface components {
              * @description Device-hours: wall time times devices.
              */
             hours: number;
-        };
-        /** DiffRow */
-        DiffRow: {
-            /** Input */
-            input: string;
-            /** Label */
-            label: string;
         };
         /** DismissRequest */
         DismissRequest: {
@@ -12190,15 +12248,6 @@ export interface components {
             plan_refusal: string | null;
             /** Runs */
             runs: components["schemas"]["ReferenceRunInfo"][];
-        };
-        /** RelabelInfo */
-        RelabelInfo: {
-            /** Input */
-            input: string;
-            /** Before */
-            before: string;
-            /** After */
-            after: string;
         };
         /** ReplicaInfo */
         ReplicaInfo: {
@@ -18226,6 +18275,43 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DatasetVersionDiff"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    diff_dataset_version_rows_api_dataset_versions__dataset_version_id__diff__other_id__rows_get: {
+        parameters: {
+            query?: {
+                change?: ("added" | "removed" | "relabelled")[] | null;
+                search?: string;
+                offset?: number;
+                rows?: number;
+            };
+            header?: never;
+            path: {
+                dataset_version_id: number;
+                other_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatasetVersionDiffRows"];
                 };
             };
             /** @description Validation Error */

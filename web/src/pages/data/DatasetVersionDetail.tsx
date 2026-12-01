@@ -1,4 +1,5 @@
 import { IconChevronDown, IconGitCompare, IconSchool } from "@tabler/icons-react";
+import { useRouter } from "@tanstack/react-router";
 import {
     Button,
     CodeBlock,
@@ -36,7 +37,7 @@ import {
     rowSummary,
 } from "./DatasetDetail";
 import { PathLinks } from "./DatasetFolders";
-import { VersionPicker, takenAt, useCompareParam } from "./DatasetVersions";
+import { VersionPicker, takenAt } from "./DatasetVersions";
 import { RowsPreview } from "./RowsPreview";
 import { sampleText } from "./SampleOffer";
 import {
@@ -46,7 +47,7 @@ import {
     type Viewpoint,
     useVersionTranscripts,
 } from "./Transcripts";
-import { type FolderIndex, datasetHref } from "./catalogue";
+import { type FolderIndex, datasetCompareHref, datasetHref } from "./catalogue";
 import {
     AboutPart,
     Fact,
@@ -326,7 +327,7 @@ function SavedVersion({
     index: FolderIndex;
 }) {
     const stats = useDatasetVersionStats(datasetVersion.id);
-    const compare = useCompareParam();
+    const router = useRouter();
     const latest = versions[0];
     const number = datasetVersion.number ?? 0;
     const isLatest = latest?.id === datasetVersion.id;
@@ -353,7 +354,12 @@ function SavedVersion({
                     <ItemMenu name={`${dataset.name} v${number}`}>
                         <DropdownMenuItem
                             disabled={isLatest || !latest}
-                            onSelect={() => latest && compare.set([datasetVersion.id, latest.id])}
+                            onSelect={() =>
+                                latest?.number &&
+                                router.history.push(
+                                    datasetCompareHref(dataset.slug, number, latest.number),
+                                )
+                            }
                         >
                             <IconGitCompare />
                             Compare with latest

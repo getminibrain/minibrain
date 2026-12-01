@@ -109,6 +109,17 @@ export function datasetVersionHref(slug: string, number: number): string {
     return `${datasetHref(slug)}/versions/${number}`;
 }
 
+export function datasetCompareHref(slug: string, from: number, to: number): string {
+    return `${datasetHref(slug)}/compare/${from}...${to}`;
+}
+
+const COMPARE_RANGE = /^(\d+)\.\.\.(\d+)$/;
+
+export function compareRangeOf(range: string | undefined): [number, number] | null {
+    const found = COMPARE_RANGE.exec(range ?? "");
+    return found ? [Number(found[1]), Number(found[2])] : null;
+}
+
 export function uploadHref(id: number | string): string {
     return `${DATA_PATH}/sources/${groupPath("upload")}/${id}`;
 }

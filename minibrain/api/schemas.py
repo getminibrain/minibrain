@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field, StringConstraints, model_validator
 from minibrain.api.mapping_schemas import ColumnMapping
 from minibrain.auth.roles import Role
 from minibrain.data.checks import CHARS_PER_TOKEN, LONG_TOKENS
+from minibrain.data.diff import ChangeKind
 from minibrain.ml.planner import MAX_RANK
 from minibrain.models.rules import LicenceUse
 
@@ -526,6 +527,7 @@ class DatasetVersionInfo(BaseModel):
     versions: list[str]
     created_at: datetime
     taken_at: datetime | None
+    taken_by: str | None = Field(default=None, description="Who saved the version, when someone was signed in.")
     checks: list[CheckInfo] = Field(default_factory=list)
     feedback_rows: int = 0
     sample: SampleInfo | None = None
@@ -548,17 +550,6 @@ class LabelShiftInfo(BaseModel):
     after: int
 
 
-class RelabelInfo(BaseModel):
-    input: str
-    before: str
-    after: str
-
-
-class DiffRow(BaseModel):
-    input: str
-    label: str
-
-
 class DatasetVersionDiff(BaseModel):
     before: DatasetVersionInfo
     after: DatasetVersionInfo
@@ -567,9 +558,26 @@ class DatasetVersionDiff(BaseModel):
     relabelled: int
     unchanged: int
     labels: list[LabelShiftInfo]
-    added_rows: list[DiffRow]
-    removed_rows: list[DiffRow]
-    relabelled_rows: list[RelabelInfo]
+
+
+class ChangedRowInfo(BaseModel):
+    change: ChangeKind
+    input: str
+    before: str | None = Field(description="The label in the earlier version; empty for an added row.")
+    after: str | None = Field(description="The label in the later version; empty for a removed row.")
+
+
+class ChangeCounts(BaseModel):
+    added: int
+    removed: int
+    relabelled: int
+
+
+class DatasetVersionDiffRows(BaseModel):
+    rows: list[ChangedRowInfo]
+    total: int = Field(description="Rows of the asked kinds that match the search.")
+    offset: int
+    counts: ChangeCounts = Field(description="Rows of each kind that match the search.")
 
 
 class ChangeInfo(BaseModel):

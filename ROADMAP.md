@@ -711,9 +711,17 @@ trains are the same rows (the `dataset_versions` table, `/api/datasets/<slug>/ve
   version itself (see Feedback loop). Test examples saved from the Playground merge the same way, marked `split =
   'eval'` in the copy's Parquet, and the split puts those rows in the held-out split whatever the shuffle says, so the
   version is scored on them and never trains on them.
-- Diff: any two versions compare by input (trimmed): rows added, removed and relabelled, row counts, and the share of
-  rows per label, with samples of each. The model page links each model version to the diff against the one before
-  it, next to the change in held-out accuracy; a model version's scores say whether its data matches the live one's.
+- Diff: any two versions compare by input (trimmed): rows added, removed and relabelled, and rows per label. The
+  compare page (`/data/datasets/<slug>/compare/<from>...<to>`, by version number) has pickers for both versions and a
+  swap; a facts row (rows before and after with the difference and the churn, labels changed, open check warnings
+  before and after, when each version was saved and by whom: `dataset_versions.taken_by`); rows per label in both
+  versions with the difference, largest change first; how each was made (the query as a diff, the steps added,
+  removed or changed, sources and sampling); and the changed rows full width, paged on the server (`GET
+  /api/dataset-versions/<id>/diff/<other>/rows`: kind filter, search over inputs and labels, counts per kind under
+  the search). The versions dialog (tick two), a version's ⋯ › Compare with latest and the model pages link to it;
+  the old `?compare=<id>~<id>` link redirects there. The model page links each model version to the diff against the
+  one before it, next to the change in held-out accuracy; a model version's scores say whether its data matches the
+  live one's.
 - Retention: dataset versions a model version uses are kept (with the version a used feedback copy starts from), and
   so is each dataset's latest; feedback copies of deleted model versions are removed with their files; of the
   versions no model uses, the last N per dataset stay (Settings → Data, 5 by default). Infrastructure → Storage shows
@@ -1687,8 +1695,9 @@ keys, and `/v1` stays key-only.
   another row count), its versions (tick two to compare), the models that use it, Update when its sources or query
   changed since the latest version, Save full version when the latest is a sample the row limit now covers, and "Train
   a model" (disabled while the latest version has fewer rows than training needs). Every item shows its sources →
-  dataset → models trail. Every item has a path: `/data/datasets`, `/data/datasets/<slug>` (plus
-  `?compare=<id>~<id>` for a version diff), `/data/folders/<id>`, `/data/sources`, `/data/sources/<group>`
+  dataset → models trail. Every item has a path: `/data/datasets`, `/data/datasets/<slug>` (and
+  `/data/datasets/<slug>/compare/<from>...<to>`, a page of its own, for a version diff), `/data/folders/<id>`,
+  `/data/sources`, `/data/sources/<group>`
   (`uploads`, `folders`, `s3`, `databases`, `lakehouse`) and `/data/sources/<group>/<id>`; the tree pushes history, so
   back and forward walk the selection, and a middle-click opens a row in a new tab.
 - Dataset folders (`dataset_folders`, `datasets.folder_id`) only organise; nothing a model trains on depends on them.

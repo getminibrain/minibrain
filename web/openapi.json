@@ -4826,6 +4826,7 @@
           "Data"
         ],
         "summary": "Compare two dataset versions",
+        "description": "Rows added, removed, relabelled and unchanged, and rows per label in each. Rows match by their input after trimming spaces; rows with an empty input or label are left out.",
         "operationId": "diff_dataset_versions_api_dataset_versions__dataset_version_id__diff__other_id__get",
         "parameters": [
           {
@@ -4854,6 +4855,116 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/DatasetVersionDiff"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/dataset-versions/{dataset_version_id}/diff/{other_id}/rows": {
+      "get": {
+        "tags": [
+          "Data"
+        ],
+        "summary": "Page the rows that changed between two dataset versions",
+        "description": "Added, removed and relabelled rows, in that order and then by input. `change` keeps some kinds, `search` keeps rows whose input or labels contain it, ignoring case; the counts per kind follow the search.",
+        "operationId": "diff_dataset_version_rows_api_dataset_versions__dataset_version_id__diff__other_id__rows_get",
+        "parameters": [
+          {
+            "name": "dataset_version_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Dataset Version Id"
+            }
+          },
+          {
+            "name": "other_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Other Id"
+            }
+          },
+          {
+            "name": "change",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "added",
+                      "removed",
+                      "relabelled"
+                    ],
+                    "type": "string"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Change"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "default": "",
+              "title": "Search"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "rows",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 50,
+              "title": "Rows"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatasetVersionDiffRows"
                 }
               }
             }
@@ -18764,6 +18875,29 @@
         ],
         "title": "ChainBreakRecord"
       },
+      "ChangeCounts": {
+        "properties": {
+          "added": {
+            "type": "integer",
+            "title": "Added"
+          },
+          "removed": {
+            "type": "integer",
+            "title": "Removed"
+          },
+          "relabelled": {
+            "type": "integer",
+            "title": "Relabelled"
+          }
+        },
+        "type": "object",
+        "required": [
+          "added",
+          "removed",
+          "relabelled"
+        ],
+        "title": "ChangeCounts"
+      },
       "ChangeInfo": {
         "properties": {
           "data": {
@@ -18786,6 +18920,55 @@
           "dataset"
         ],
         "title": "ChangeInfo"
+      },
+      "ChangedRowInfo": {
+        "properties": {
+          "change": {
+            "type": "string",
+            "enum": [
+              "added",
+              "removed",
+              "relabelled"
+            ],
+            "title": "Change"
+          },
+          "input": {
+            "type": "string",
+            "title": "Input"
+          },
+          "before": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before",
+            "description": "The label in the earlier version; empty for an added row."
+          },
+          "after": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After",
+            "description": "The label in the later version; empty for a removed row."
+          }
+        },
+        "type": "object",
+        "required": [
+          "change",
+          "input",
+          "before",
+          "after"
+        ],
+        "title": "ChangedRowInfo"
       },
       "ChatBody": {
         "properties": {
@@ -21389,27 +21572,6 @@
             },
             "type": "array",
             "title": "Labels"
-          },
-          "added_rows": {
-            "items": {
-              "$ref": "#/components/schemas/DiffRow"
-            },
-            "type": "array",
-            "title": "Added Rows"
-          },
-          "removed_rows": {
-            "items": {
-              "$ref": "#/components/schemas/DiffRow"
-            },
-            "type": "array",
-            "title": "Removed Rows"
-          },
-          "relabelled_rows": {
-            "items": {
-              "$ref": "#/components/schemas/RelabelInfo"
-            },
-            "type": "array",
-            "title": "Relabelled Rows"
           }
         },
         "type": "object",
@@ -21420,12 +21582,41 @@
           "removed",
           "relabelled",
           "unchanged",
-          "labels",
-          "added_rows",
-          "removed_rows",
-          "relabelled_rows"
+          "labels"
         ],
         "title": "DatasetVersionDiff"
+      },
+      "DatasetVersionDiffRows": {
+        "properties": {
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/ChangedRowInfo"
+            },
+            "type": "array",
+            "title": "Rows"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "description": "Rows of the asked kinds that match the search."
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/ChangeCounts",
+            "description": "Rows of each kind that match the search."
+          }
+        },
+        "type": "object",
+        "required": [
+          "rows",
+          "total",
+          "offset",
+          "counts"
+        ],
+        "title": "DatasetVersionDiffRows"
       },
       "DatasetVersionInfo": {
         "properties": {
@@ -21519,6 +21710,18 @@
               }
             ],
             "title": "Taken At"
+          },
+          "taken_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Taken By",
+            "description": "Who saved the version, when someone was signed in."
           },
           "checks": {
             "items": {
@@ -22427,24 +22630,6 @@
           "hours"
         ],
         "title": "DeviceTime"
-      },
-      "DiffRow": {
-        "properties": {
-          "input": {
-            "type": "string",
-            "title": "Input"
-          },
-          "label": {
-            "type": "string",
-            "title": "Label"
-          }
-        },
-        "type": "object",
-        "required": [
-          "input",
-          "label"
-        ],
-        "title": "DiffRow"
       },
       "DismissRequest": {
         "properties": {
@@ -37427,29 +37612,6 @@
           "runs"
         ],
         "title": "ReferenceRuns"
-      },
-      "RelabelInfo": {
-        "properties": {
-          "input": {
-            "type": "string",
-            "title": "Input"
-          },
-          "before": {
-            "type": "string",
-            "title": "Before"
-          },
-          "after": {
-            "type": "string",
-            "title": "After"
-          }
-        },
-        "type": "object",
-        "required": [
-          "input",
-          "before",
-          "after"
-        ],
-        "title": "RelabelInfo"
       },
       "ReplicaInfo": {
         "properties": {

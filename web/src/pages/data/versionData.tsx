@@ -3,8 +3,7 @@ import { Link } from "obp-ui";
 import type { VersionInfo } from "~/api/client";
 import { useModel } from "~/api/queries";
 import { ChangeNotice } from "./DatasetVersions";
-import { compareParam } from "./VersionDiff";
-import { datasetHref } from "./catalogue";
+import { datasetCompareHref } from "./catalogue";
 
 function previousOf(version: VersionInfo, versions: VersionInfo[]): VersionInfo | undefined {
     return versions
@@ -13,11 +12,13 @@ function previousOf(version: VersionInfo, versions: VersionInfo[]): VersionInfo 
 }
 
 export function datasetVersionDiffHref(before: VersionInfo, after: VersionInfo): string | null {
-    const dataset = after.dataset_slug ?? before.dataset_slug;
-    if (!dataset || !before.dataset_version_id || !after.dataset_version_id) {
+    const dataset = after.dataset_slug;
+    const from = before.dataset_version_number;
+    const to = after.dataset_version_number;
+    if (!dataset || before.dataset_slug !== dataset || !from || !to || from === to) {
         return null;
     }
-    return `${datasetHref(dataset)}?compare=${compareParam(before.dataset_version_id, after.dataset_version_id)}`;
+    return datasetCompareHref(dataset, from, to);
 }
 
 function AccuracyChange({ version, previous }: { version: VersionInfo; previous?: VersionInfo }) {

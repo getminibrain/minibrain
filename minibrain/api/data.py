@@ -2,7 +2,7 @@ from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import asdict, replace
 from functools import lru_cache
-from typing import Any, cast
+from typing import Annotated, Any, cast
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, Response, UploadFile
 from pydantic import TypeAdapter
@@ -17,6 +17,8 @@ from minibrain.api.schemas import (
     RUN_NAME,
     AppliedStepInfo,
     CatalogueUpdate,
+    ChangeCounts,
+    ChangedRowInfo,
     ChangeInfo,
     ChatMessage,
     CheckInfo,
@@ -29,13 +31,13 @@ from minibrain.api.schemas import (
     DataSettings,
     DataSettingsUpdate,
     DatasetVersionDiff,
+    DatasetVersionDiffRows,
     DatasetVersionInfo,
     DatasetVersionRequest,
     DatasetVersionRows,
     DatasetVersionStats,
     DeltaSourceCreate,
     DemoDataInfo,
-    DiffRow,
     DismissRequest,
     FolderCreate,
     FolderRoots,
@@ -53,7 +55,6 @@ from minibrain.api.schemas import (
     QueryShapeInfo,
     QueryShapeRequest,
     RecogniserInfo,
-    RelabelInfo,
     RouteCallsOrigin,
     SourceAdded,
     SourceKind,
@@ -87,7 +88,7 @@ from minibrain.data.dataset_versions import (
 )
 from minibrain.data.delta import DELTA
 from minibrain.data.demo_data import add_demo, available_demos
-from minibrain.data.diff import compare
+from minibrain.data.diff import CHANGE_KINDS, ChangeKind, changed_rows, compare
 from minibrain.data.fakes import KEY_NAME as FAKE_KEY
 from minibrain.data.fakes import Faker
 from minibrain.data.feedback import example_counts
@@ -176,6 +177,7 @@ OUTPUT_ROWS = 200
 SOURCE_ROWS = "SELECT * FROM source"
 QUERY_ROWS = 50
 MORE_ROWS = 500
+DIFF_ROWS = 50
 STATS_SAMPLE = 10_000
 LABEL_COUNTS = 200
 QUICK_CHECK_ROWS = 50_000
@@ -1165,6 +1167,8 @@ def dataset_version_transcripts(
     "/dataset-versions/{dataset_version_id}/diff/{other_id}",
     dependencies=[Depends(builder)],
     summary="Compare two dataset versions",
+    description="Rows added, removed, relabelled and unchanged, and rows per label in each. Rows match by their "
+    "input after trimming spaces; rows with an empty input or label are left out.",
 )
 def diff_dataset_versions(
     dataset_version_id: int, other_id: int, session: SessionDep, store: StoreDep
@@ -1179,11 +1183,40 @@ def diff_dataset_versions(
         relabelled=found.relabelled,
         unchanged=found.unchanged,
         labels=[LabelShiftInfo(label=item.label, before=item.before, after=item.after) for item in found.labels],
-        added_rows=[DiffRow(input=text, label=label) for text, label in found.added_rows],
-        removed_rows=[DiffRow(input=text, label=label) for text, label in found.removed_rows],
-        relabelled_rows=[
-            RelabelInfo(input=item.input, before=item.before, after=item.after) for item in found.relabelled_rows
-        ],
+    )
+
+
+@router.get(
+    "/dataset-versions/{dataset_version_id}/diff/{other_id}/rows",
+    dependencies=[Depends(builder)],
+    summary="Page the rows that changed between two dataset versions",
+    description="Added, removed and relabelled rows, in that order and then by input. `change` keeps some kinds, "
+    "`search` keeps rows whose input or labels contain it, ignoring case; the counts per kind follow the search.",
+)
+def diff_dataset_version_rows(
+    dataset_version_id: int,
+    other_id: int,
+    session: SessionDep,
+    store: StoreDep,
+    change: Annotated[list[ChangeKind] | None, Query()] = None,
+    search: str = Query("", max_length=200),
+    offset: int = Query(0, ge=0),
+    rows: int = Query(DIFF_ROWS, ge=1, le=MORE_ROWS),
+) -> DatasetVersionDiffRows:
+    before, after = get_dataset_version(session, dataset_version_id), get_dataset_version(session, other_id)
+    found = changed_rows(
+        dataset_version_location(session, store, before),
+        dataset_version_location(session, store, after),
+        kinds=change or CHANGE_KINDS,
+        search=search,
+        offset=offset,
+        limit=rows,
+    )
+    return DatasetVersionDiffRows(
+        rows=[ChangedRowInfo.model_validate(item, from_attributes=True) for item in found.rows],
+        total=found.total,
+        offset=offset,
+        counts=ChangeCounts.model_validate(found.counts),
     )
 
 
