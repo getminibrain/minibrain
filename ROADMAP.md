@@ -1557,9 +1557,10 @@ keys, and `/v1` stays key-only.
     problem beside Train vN. Train vN stays enabled (2026-11-14): clicking it with a problem marks the fields in red
     (data, pool, rank, sequence length, instructions), opens Parameters when one is there, and scrolls to and focuses
     the first. Instructions grow to 12 lines and then scroll, so the form stays on screen; Expand opens the editor
-    (obp-ui `MarkdownEditor`, 2026-12-01): a wide dialog with Markdown highlighting, sections folded by heading, search,
-    the headings as an outline on the left that jumps to a section (none when there are no headings), and Edit or
-    Changes, the diff against the current instructions (the baseline Reset to current uses); Escape closes it. Both
+    (obp-ui `MarkdownEditor`, 2026-12-01): a wide dialog with Markdown highlighting, sections folded by heading, find and
+    replace built from the kit's controls, a "Jump to section" picker in the header (from two headings) that follows
+    the section on screen, and "Compare with current", the diff against the current instructions (the baseline Reset
+    to current uses), with "Back to editing"; Escape closes it. Both
     show a token count by the base model's tokenizer against its context window (an estimate when main does not hold
     the base), and the API's 32,000-character cap counted from 90% (2026-12-01). When no training machine has reported its memory, the plan is "planned by the worker" and Train vN
     still starts the run. On the right a sticky run summary without buttons: the time, machine and pool,

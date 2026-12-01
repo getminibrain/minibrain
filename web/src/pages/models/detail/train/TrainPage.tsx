@@ -1,4 +1,10 @@
-import { IconArrowsMaximize, IconSchool, IconScript } from "@tabler/icons-react";
+import {
+    IconArrowsMaximize,
+    IconGitCompare,
+    IconPencil,
+    IconSchool,
+    IconScript,
+} from "@tabler/icons-react";
 import { useQuery } from "@tanstack/react-query";
 import { useParams, useRouter, useRouterState } from "@tanstack/react-router";
 import {
@@ -9,11 +15,9 @@ import {
     DialogFooter,
     DialogHeader,
     DialogTitle,
-    MarkdownContents,
     MarkdownDiff,
     MarkdownEditor,
     type MarkdownEditorHandle,
-    SegmentedTabs,
     Textarea,
     cn,
     markdownOutline,
@@ -58,12 +62,7 @@ const COUNT_AFTER_MS = 400;
 
 const COUNTER_FROM = 0.9;
 
-type InstructionsView = "edit" | "changes";
-
-const INSTRUCTIONS_VIEWS = [
-    { key: "edit", label: "Edit" },
-    { key: "changes", label: "Changes" },
-];
+const SECTIONS_FROM = 2;
 
 type Field = "method" | "data" | "compute" | "rank" | "seqLen" | "instructions";
 
@@ -331,13 +330,13 @@ function InstructionsEditor({
     onText: (text: string) => void;
 }) {
     const [open, setOpen] = useState(false);
-    const [view, setView] = useState<InstructionsView>("edit");
+    const [editing, setEditing] = useState(true);
     const [topLine, setTopLine] = useState(1);
     const editor = useRef<MarkdownEditorHandle>(null);
     const headings = useMemo(() => markdownOutline(text), [text]);
-    const editing = view === "edit";
+    const current = headings.filter((heading) => heading.line <= topLine).at(-1);
     const show = () => {
-        setView("edit");
+        setEditing(true);
         setTopLine(1);
         setOpen(true);
     };
@@ -351,24 +350,36 @@ function InstructionsEditor({
                 className="flex h-[min(60rem,calc(100dvh-4rem))] flex-col sm:max-w-6xl"
                 initialFocus={false}
             >
-                <DialogHeader className="flex-row items-center gap-4 pr-10">
+                <DialogHeader className="flex-row items-center gap-3 pr-10">
                     <DialogTitle>Instructions</DialogTitle>
-                    <SegmentedTabs
-                        size="sm"
-                        tabs={INSTRUCTIONS_VIEWS}
-                        active={view}
-                        onSelect={(next) => setView(next as InstructionsView)}
-                    />
+                    {editing && headings.length >= SECTIONS_FROM && (
+                        <div className="ml-auto w-64">
+                            <PickSelect
+                                id="instructions-section"
+                                value={current ? String(current.line) : null}
+                                placeholder="Jump to section"
+                                compact
+                                options={headings.map((heading) => ({
+                                    value: String(heading.line),
+                                    label: heading.title,
+                                }))}
+                                onChange={(line) => editor.current?.scrollToLine(Number(line))}
+                            />
+                        </div>
+                    )}
+                    <Button
+                        type="button"
+                        variant="outline"
+                        className={
+                            editing && headings.length >= SECTIONS_FROM ? undefined : "ml-auto"
+                        }
+                        onClick={() => setEditing(!editing)}
+                    >
+                        {editing ? <IconGitCompare /> : <IconPencil />}
+                        {editing ? "Compare with current" : "Back to editing"}
+                    </Button>
                 </DialogHeader>
                 <div className="flex min-h-0 flex-1 gap-6">
-                    {editing && headings.length > 0 && (
-                        <MarkdownContents
-                            className="w-56 shrink-0"
-                            headings={headings}
-                            topLine={topLine}
-                            onSelect={(heading) => editor.current?.scrollToLine(heading.line)}
-                        />
-                    )}
                     <div hidden={!editing} className="flex min-w-0 flex-1 flex-col">
                         <MarkdownEditor
                             ref={editor}
