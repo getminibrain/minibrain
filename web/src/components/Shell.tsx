@@ -24,7 +24,6 @@ import { type MouseEvent, type ReactNode, useEffect } from "react";
 import { usePerson, useSession, useSignOut } from "~/api/authQueries";
 import { SettingsSearch } from "~/components/SettingsSearch";
 import { BrandLockup, BrandMark } from "~/components/brand/BrandMark";
-import { PRODUCT_NAME } from "~/components/brand/mark";
 import { TeardownToasts } from "~/components/models/TeardownToasts";
 import {
     ACCOUNT_PATH,
@@ -184,9 +183,7 @@ function Version() {
     if (!version || collapsed) {
         return null;
     }
-    return (
-        <p className="truncate px-1.5 text-sm text-faint tabular-nums">{`${PRODUCT_NAME} ${version}`}</p>
-    );
+    return <p className="truncate px-1.5 text-sm text-faint tabular-nums">{`v${version}`}</p>;
 }
 
 function Gate({ pathname, children }: { pathname: string; children: ReactNode }) {
