@@ -158,9 +158,13 @@ def test_every_statement_the_guard_lets_through_runs_as_one_read_only_select() -
             duck.execute(sql)
         if sqlite_state(lite) != lite_before or duck_state(duck) != duck_before or lite_calls.seen or duck_calls.seen:
             slipped.append(sql)
+            lite.close()
+            duck.close()
             lite, lite_calls = sqlite_oracle()
             duck, duck_calls = duck_oracle()
             lite_before, duck_before = sqlite_state(lite), duck_state(duck)
+    lite.close()
+    duck.close()
     assert slipped == []
     assert let_through > 50
 
