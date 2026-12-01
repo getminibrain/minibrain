@@ -30,7 +30,6 @@ import { ACCOUNT_PATH, DOCS_URL } from "~/components/navigation";
 
 const MIN_PASSWORD = 12;
 const FIRST_ADMIN_DOCS = `${DOCS_URL}/install/first-admin#use-the-setup-link`;
-const RECOVER_ACCESS_DOCS = `${DOCS_URL}/install/first-admin#recover-access`;
 const USAGE_STATISTICS_DOCS = `${DOCS_URL}/observability/usage-statistics`;
 
 function DocsLink({
@@ -223,12 +222,7 @@ export function SignInPage({ session }: { session?: SessionInfo }) {
     return (
         <AuthFrame
             title="Sign in"
-            footer={
-                <span>
-                    Forgot your password? Ask an admin for a reset link. Admins{" "}
-                    <DocsLink href={RECOVER_ACCESS_DOCS}>reset theirs on the server</DocsLink>.
-                </span>
-            }
+            footer="Forgot your password? Ask an admin for a reset link."
             note={
                 session?.usage_statistics && (
                     <>

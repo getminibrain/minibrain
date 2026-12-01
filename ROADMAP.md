@@ -1351,9 +1351,8 @@ keys, and `/v1` stays key-only.
   opens in the browser on a desktop; token from `secrets`, stored as its SHA-256 so it survives restarts until used;
   `minibrain admin setup-link` prints a new one); `MINIBRAIN_ADMIN_EMAIL` plus `MINIBRAIN_ADMIN_PASSWORD_FILE` for
   automated deploys, read on the first start only; or single sign-on with a group mapped to admin, which issues no
-  link. Recovery: `minibrain admin create` and `minibrain admin reset-password`. The sign-in page says so (added
-  2026-12-01): "Forgot your password? Ask an admin for a reset link. Admins reset theirs on the server.", the
-  last words linking to Recover access in `docs/install/first-admin.md`. Air-gapped installs need no identity
+  link. Recovery: `minibrain admin create` and `minibrain admin reset-password`, in the docs only; the sign-in page
+  says "Forgot your password? Ask an admin for a reset link." (2026-12-01). Air-gapped installs need no identity
   provider.
 - Passwords: PBKDF2-HMAC-SHA256 through `cryptography` (FIPS-approved; not argon2 or scrypt). OIDC through Authlib,
   which uses `cryptography` for its tokens.
