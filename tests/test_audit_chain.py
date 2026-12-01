@@ -3,7 +3,7 @@ import json
 import threading
 import uuid
 from collections.abc import Callable, Iterator
-from datetime import timedelta
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -12,10 +12,22 @@ from sqlalchemy import ColumnElement, create_engine, select, text, update
 from sqlalchemy.orm import Session, sessionmaker
 
 from minibrain import cli, maintenance
+from minibrain.api.audit import exported
 from minibrain.maintenance import purge_audit_events
-from minibrain.registry.audit_chain import GENESIS, canonical, digest, head_of, seal, seal_all, verify, verify_records
-from minibrain.registry.db import make_sessions, migrate
-from minibrain.registry.models import AuditEvent, now
+from minibrain.registry.audit_chain import (
+    GENESIS,
+    canonical,
+    digest,
+    fields_of,
+    head_of,
+    seal,
+    seal_all,
+    verify,
+    verify_records,
+)
+from minibrain.registry.audit_checks import check_chain
+from minibrain.registry.db import close_sessions, make_sessions, migrate
+from minibrain.registry.models import AuditChain, AuditEvent, now
 from tests.conftest import Harness
 from tests.test_audit import add_events
 from tests.test_leader import POSTGRES, Toggle, needs_postgres
@@ -357,3 +369,222 @@ def test_only_the_leader_seals(harness: Harness, monkeypatch: pytest.MonkeyPatch
 
     assert run(False) == 0
     assert run(True) == 2
+
+
+EVENTS = 5
+POSITIONS = (1, 3, EVENTS)
+CHANGES: dict[str, dict[str, Any]] = {
+    "time by a microsecond": {"at": None},
+    "actor": {"actor": "someone@example.com"},
+    "actor id": {"actor_id": 99},
+    "address": {"ip": "10.9.9.9"},
+    "action": {"action": "key.revoke"},
+    "target": {"target": "mb_9999"},
+    "detail value": {"detail": {"name": "Other", "models": ["triage"], "n": 1}},
+    "detail key added": {"detail": {"name": "Support", "models": ["triage"], "n": 1, "role": "admin"}},
+    "detail key removed": {"detail": {"name": "Support", "n": 1}},
+    "detail nested value": {"detail": {"name": "Support", "models": ["other"], "n": 1}},
+    "detail number as text": {"detail": {"name": "Support", "models": ["triage"], "n": "1"}},
+}
+REORDERED = '{ "n": 1,  "models": [ "triage" ], "name": "Support" }'
+
+
+@pytest.fixture
+def chain_sessions(tmp_path: Path, migrated_database: Path) -> Iterator[sessionmaker[Session]]:
+    path = tmp_path / migrated_database.name
+    path.write_bytes(migrated_database.read_bytes())
+    sessions = make_sessions(f"sqlite:///{path}")
+    with sessions() as session:
+        for index in range(EVENTS):
+            session.add(
+                AuditEvent(
+                    actor="admin@example.com",
+                    actor_id=index or None,
+                    ip=f"10.0.0.{index}" if index % 2 else None,
+                    action="key.create",
+                    target=f"mb_{index:04d}",
+                    detail={"name": "Support", "models": ["triage"], "n": 1},
+                )
+            )
+        session.commit()
+        seal_all(session)
+        assert verify(session).verified
+    yield sessions
+    close_sessions(sessions)
+
+
+def changed(sessions: sessionmaker[Session], seq: int, **values: Any) -> None:
+    with sessions() as session:
+        if "at" in values:
+            found = session.scalars(select(AuditEvent.at).where(AuditEvent.seq == seq)).one()
+            values["at"] = found + timedelta(microseconds=1)
+        session.execute(update(AuditEvent).where(AuditEvent.seq == seq).values(**values))
+        session.commit()
+
+
+def run_raw(sessions: sessionmaker[Session], statement: str, **params: Any) -> None:
+    with sessions() as session:
+        session.execute(text(statement), params)
+        session.commit()
+
+
+def first_break(sessions: sessionmaker[Session]) -> int | None:
+    with sessions() as session:
+        found = verify(session)
+    return found.broken.seq if found.broken is not None else None
+
+
+@pytest.mark.parametrize("seq", POSITIONS)
+@pytest.mark.parametrize("change", list(CHANGES))
+def test_any_change_to_any_sealed_field_breaks_the_chain_at_that_event(
+    chain_sessions: sessionmaker[Session], change: str, seq: int
+) -> None:
+    changed(chain_sessions, seq, **CHANGES[change])
+    assert first_break(chain_sessions) == seq
+
+
+def test_the_same_detail_stored_another_way_still_verifies(chain_sessions: sessionmaker[Session]) -> None:
+    run_raw(chain_sessions, "UPDATE audit_events SET detail = :detail WHERE seq = 2", detail=REORDERED)
+    assert first_break(chain_sessions) is None
+
+
+@pytest.mark.parametrize(("first", "second"), [(1, 2), (1, 5), (2, 4), (4, 5), (3, 5)])
+def test_reordering_events_breaks_the_chain(chain_sessions: sessionmaker[Session], first: int, second: int) -> None:
+    run_raw(chain_sessions, "UPDATE audit_events SET seq = -1 WHERE seq = :a", a=first)
+    run_raw(chain_sessions, "UPDATE audit_events SET seq = :a WHERE seq = :b", a=first, b=second)
+    run_raw(chain_sessions, "UPDATE audit_events SET seq = :b WHERE seq = -1", b=second)
+    assert first_break(chain_sessions) == first
+
+
+@pytest.mark.parametrize(("first", "second"), [(1, 2), (2, 5), (3, 4)])
+def test_swapping_the_contents_of_two_events_breaks_the_chain(
+    chain_sessions: sessionmaker[Session], first: int, second: int
+) -> None:
+    with chain_sessions() as session:
+        query = select(AuditEvent).where(AuditEvent.seq.in_([first, second]))
+        rows = {event.seq: (event.target, event.actor_id, event.ip) for event in session.scalars(query)}
+    for seq, other in ((first, second), (second, first)):
+        target, actor_id, ip = rows[other]
+        changed(chain_sessions, seq, target=target, actor_id=actor_id, ip=ip)
+    assert first_break(chain_sessions) == first
+
+
+SPANS = [(low, high) for low in range(1, EVENTS + 1) for high in range(low, EVENTS + 1)]
+
+
+@pytest.mark.parametrize(("low", "high"), SPANS)
+def test_deleting_any_run_of_events_breaks_the_chain(
+    chain_sessions: sessionmaker[Session], low: int, high: int
+) -> None:
+    run_raw(chain_sessions, "DELETE FROM audit_events WHERE seq BETWEEN :low AND :high", low=low, high=high)
+    expected = high + 1 if low == 1 and high < EVENTS else low
+    assert first_break(chain_sessions) == expected
+
+
+@pytest.mark.parametrize("seq", range(1, EVENTS + 1))
+def test_unsealing_an_event_breaks_the_chain(chain_sessions: sessionmaker[Session], seq: int) -> None:
+    statement = "UPDATE audit_events SET seq = NULL, prev_hash = NULL, hash = NULL WHERE seq = :seq"
+    run_raw(chain_sessions, statement, seq=seq)
+    assert first_break(chain_sessions) is not None
+
+
+def test_a_rewound_or_rewritten_head_breaks_the_chain(chain_sessions: sessionmaker[Session]) -> None:
+    run_raw(chain_sessions, "UPDATE audit_chain SET seq = 3")
+    assert first_break(chain_sessions) == 4
+    run_raw(chain_sessions, "UPDATE audit_chain SET seq = :seq, hash = :genesis", seq=EVENTS, genesis=GENESIS)
+    assert first_break(chain_sessions) == EVENTS
+
+
+def resealed_from(sessions: sessionmaker[Session], seq: int) -> None:
+    with sessions() as session:
+        before = session.scalars(select(AuditEvent.hash).where(AuditEvent.seq == seq - 1)).one_or_none()
+        previous = before or GENESIS
+        for event in session.scalars(select(AuditEvent).where(AuditEvent.seq >= seq).order_by(AuditEvent.seq)):
+            assert event.seq is not None
+            event.prev_hash = previous
+            event.hash = previous = digest(fields_of(event, event.seq, previous))
+        session.execute(update(AuditChain).values(hash=previous))
+        session.commit()
+
+
+def test_rewriting_the_whole_tail_is_caught_by_the_last_verified_mark(chain_sessions: sessionmaker[Session]) -> None:
+    with chain_sessions() as session:
+        assert check_chain(session, full=True).verified
+    changed(chain_sessions, 3, target="forged")
+    resealed_from(chain_sessions, 3)
+    with chain_sessions() as session:
+        hourly = check_chain(session, full=False)
+    assert hourly.broken is not None and hourly.broken.seq == EVENTS
+    assert "changed after it was verified" in hourly.broken.reason
+
+
+def test_truncating_the_newest_events_is_caught_by_the_last_verified_mark(
+    chain_sessions: sessionmaker[Session],
+) -> None:
+    with chain_sessions() as session:
+        assert check_chain(session, full=True).verified
+        kept = session.scalars(select(AuditEvent.hash).where(AuditEvent.seq == 3)).one()
+    run_raw(chain_sessions, "DELETE FROM audit_events WHERE seq > 3")
+    run_raw(chain_sessions, "UPDATE audit_chain SET seq = 3, hash = :kept", kept=kept)
+    with chain_sessions() as session:
+        hourly = check_chain(session, full=False)
+    assert hourly.broken is not None and hourly.broken.seq == EVENTS
+
+
+def test_a_forged_prune_with_the_wrong_hash_does_not_excuse_deleted_events(
+    chain_sessions: sessionmaker[Session],
+) -> None:
+    run_raw(chain_sessions, "DELETE FROM audit_events WHERE seq <= 2")
+    forged = {"cut_seq": 2, "cut_hash": GENESIS}
+    with chain_sessions() as session:
+        session.add(AuditEvent(actor="admin@example.com", action="audit.prune", target="audit_events", detail=forged))
+        session.commit()
+    assert first_break(chain_sessions) == 3
+
+
+def export_of(sessions: sessionmaker[Session]) -> list[dict[str, Any]]:
+    with sessions() as session:
+        events = session.scalars(select(AuditEvent).where(AuditEvent.seq.is_not(None)).order_by(AuditEvent.seq))
+        return [json.loads(json.dumps(exported(event))) for event in events]
+
+
+def later(stamp: str) -> str:
+    return (datetime.fromisoformat(stamp) + timedelta(microseconds=1)).isoformat()
+
+
+EXPORT_CHANGES: dict[str, Callable[[dict[str, Any]], None]] = {
+    "time": lambda record: record.update(at=later(record["at"])),
+    "actor": lambda record: record.update(actor="someone@example.com"),
+    "actor id": lambda record: record.update(actor_id=99),
+    "address": lambda record: record.update(ip="10.9.9.9"),
+    "action": lambda record: record.update(action="key.revoke"),
+    "target": lambda record: record.update(target="mb_9999"),
+    "detail": lambda record: record["detail"].update(name="Other"),
+    "previous hash": lambda record: record.update(prev_hash="f" * 64),
+    "hash": lambda record: record.update(hash=GENESIS),
+}
+
+
+@pytest.mark.parametrize("seq", POSITIONS)
+@pytest.mark.parametrize("change", list(EXPORT_CHANGES))
+def test_any_change_to_an_exported_event_fails_offline_verification(
+    chain_sessions: sessionmaker[Session], change: str, seq: int
+) -> None:
+    records = export_of(chain_sessions)
+    assert verify_records(records).verified
+    EXPORT_CHANGES[change](records[seq - 1])
+    found = verify_records(records)
+    assert not found.verified and found.broken is not None and found.broken.seq <= seq
+
+
+def test_exported_events_verify_in_any_line_order_but_not_with_gaps_or_swaps(
+    chain_sessions: sessionmaker[Session],
+) -> None:
+    records = export_of(chain_sessions)
+    assert verify_records(list(reversed(records))).verified
+    assert not verify_records(records[:2] + records[3:]).verified
+    assert not verify_records(records[1:]).verified
+    assert not verify_records([*records, records[2]]).verified
+    swapped = [dict(record) for record in records]
+    swapped[1]["seq"], swapped[3]["seq"] = swapped[3]["seq"], swapped[1]["seq"]
+    assert not verify_records(swapped).verified
