@@ -1574,8 +1574,8 @@ keys, and `/v1` stays key-only.
     kept inputs and answers, and the safety model, so everything the old deployment page showed is here.
 - Add model (`/models/new`) asks for the base model, from one picker (the kit's `TabbedSearchList` in a dialog:
   one search over four tabs), a dataset (required; the menu lists the datasets, then Upload new…, which opens a dialog
-  with a drop zone that uploads the file, makes a dataset of it, named after the file, and picks it, then a Demo data
-  group of the demo files not yet added, where a pick adds the file as a dataset and picks it, 2026-11-14), an output
+  with a drop zone that uploads the file, makes a dataset of it, named after the file, and picks it, 2026-11-14; demo
+  datasets are ordinary datasets with a Demo badge, see Demo data in the v1 scope), an output
   and a name; description and tags live in the model's Settings. It is the create-page pattern
   (2026-11-13): the form in one card with labels in a 9rem column, a sticky summary card on the right with the
   consequences and cost (memory and storage gauges, "v0 · untrained baseline, scored on N held-out rows", blocked
@@ -2101,6 +2101,13 @@ Order: 1 and 2 together, then 5 and 6, then 3 and 4.
       Save as test example in the Playground → held-out rows of the next version's data
 - [ ] Review queue for domain experts: plain language, assignment, reviewer agreement (plain language,
       Assign to me, keyboard review and disagreement first done; agreement between reviewers not yet)
+- [ ] Demo data (added 2026-12-01): demo data is just data. A fresh install (an empty database) adds the small demo
+      files as sources and datasets in a Demo folder on the Data page: travel intents, Banking77, invoice fields, reply
+      drafts, shop questions and a few documents for the Answer preset, one for each preset. They carry a Demo badge
+      wherever a dataset or source is named (the Add model dropdown, the Data tree, model pages), and Add model's
+      separate Demo data group goes. Production installs get them too: ship end to end, then improve. "Remove demo
+      data" deletes the demo sources and datasets no model uses. The large ones (DBpedia, Amazon polarity) stay in
+      Data › Add › Demo data, added on demand
 - [ ] Labels at scale (added 2026-12-01): reviewers confirm rather than choose. In the review queue and "Correct it",
       each row shows two or three suggested labels on keys 1, 2 and 3 (the model's answer, the teacher's or a reference
       model's answer, and the label the latest eval most often confuses with it), and a search over every label is
