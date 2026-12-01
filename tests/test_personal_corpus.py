@@ -1,12 +1,22 @@
+import json
+import random
+import string
 from collections.abc import Callable, Sequence
+from dataclasses import dataclass
+from typing import Any
 
 import pytest
 
-from minibrain.data.fakes import FIRST_NAMES, LAST_NAMES, PLACES, Faker, digits_of
+from minibrain.data.fakes import FIRST_NAMES, KEY_NAME, LAST_NAMES, PLACES, Faker, digits_of
 from minibrain.data.patterns import iban_valid, luhn
 from minibrain.data.personal import Recogniser, Scanner, Span, scanner
 from minibrain.data.sources import ExampleRow
-from minibrain.data.steps import Context, apply_steps, checked_steps
+from minibrain.data.splits import read_rows
+from minibrain.data.steps import Context, apply_steps, checked_steps, row_of, texts_of
+from minibrain.registry.files import dataset_version_location
+from minibrain.registry.models import DatasetVersion
+from minibrain.tasks.examples import Turn, encode_turns
+from tests.conftest import Harness
 
 KEY = "corpus-key"
 TEMPLATES = (
@@ -170,6 +180,25 @@ def test_several_values_in_one_row_are_all_found() -> None:
     ]
 
 
+def test_a_scrub_keeps_nothing_it_did_not_read_from_a_chat_row() -> None:
+    turns = [
+        {"role": "system", "content": "The customer is ana@corp.io on +44 20 7946 0958"},
+        {"role": "user", "content": "Where is my order?", "name": "Ana Lopez"},
+        {"role": "assistant", "content": "On its way."},
+    ]
+    raw: ExampleRow = (json.dumps(turns), "Ana Lopez, ana@corp.io: where is my order?", "late")
+    found = run([raw, ("not json ana@corp.io", None, "late")], {"EMAIL_ADDRESS": "mask", "PHONE_NUMBER": "mask"})
+    assert found.rows == [
+        (
+            encode_turns((Turn("user", "Where is my order?"), Turn("assistant", "On its way."))),
+            "user: Where is my order?\nassistant: On its way.",
+            "late",
+        ),
+        (None, None, "late"),
+    ]
+    assert found.changed_by == [(), ()]
+
+
 @pytest.mark.parametrize(("entity", "value"), CUSTOM)
 def test_national_ids_and_addresses_are_found_with_your_patterns(entity: str, value: str) -> None:
     for template in TEMPLATES:
@@ -267,3 +296,221 @@ def test_the_same_value_gets_the_same_fake_in_every_row_and_every_version() -> N
         assert not {NORMAL[entity](form) for form in forms} & {NORMAL[entity](fake) for fake in fakes}
     other = run(rows, ALL_FAKE, key="another-install")
     assert all(mine != theirs for mine, theirs in zip(first.rows, other.rows, strict=True))
+
+
+@dataclass
+class Generated:
+    rows: list[ExampleRow]
+    values: set[str]
+
+
+class Values:
+    def __init__(self, seed: int) -> None:
+        self.chooser = random.Random(seed)
+
+    def digits(self, count: int) -> str:
+        return "".join(self.chooser.choice(string.digits) for _ in range(count))
+
+    def letters(self, count: int) -> str:
+        return "".join(self.chooser.choice(string.ascii_uppercase) for _ in range(count))
+
+    def email(self) -> str:
+        local = self.chooser.choice(["ana", "bo.li", "x_9", "first.last+tag", "o'neil", "a-b"]) + self.digits(3)
+        hosts = [self.chooser.choice(["mail", "eu", "corp", "shop-1"]) for _ in range(self.chooser.randint(1, 3))]
+        return f"{local}@{'.'.join(hosts)}.{self.chooser.choice(['io', 'com', 'co.uk', 'de'])}"
+
+    def phone(self) -> str:
+        shapes = (
+            lambda: f"+{self.chooser.randint(1, 99)} {self.digits(2)} {self.digits(4)} {self.digits(4)}",
+            lambda: f"+1 ({self.digits(3)}) {self.digits(3)}-{self.digits(4)}",
+            lambda: f"({self.digits(3)}) {self.digits(3)}-{self.digits(4)}",
+            lambda: f"{self.chooser.randint(2, 9)}{self.digits(2)}-{self.digits(3)}-{self.digits(4)}",
+            lambda: f"0{self.digits(4)} {self.digits(6)}",
+            lambda: f"+{self.chooser.randint(30, 49)}{self.digits(9)}",
+            lambda: (
+                f"+{self.chooser.randint(30, 99)} {self.chooser.randint(1, 9)} "
+                + " ".join(self.digits(2) for _ in range(4))
+            ),
+        )
+        return self.chooser.choice(shapes)()
+
+    def card(self) -> str:
+        prefix, length = self.chooser.choice([("4", 16), ("4", 13), ("51", 16), ("37", 15), ("6011", 16), ("4", 19)])
+        body = prefix + self.digits(length - len(prefix) - 1)
+        number = next(body + check for check in string.digits if luhn(body + check))
+        joint = self.chooser.choice(["", " ", "-"])
+        return joint.join(number[index : index + 4] for index in range(0, len(number), 4))
+
+    def iban(self) -> str:
+        shapes = {
+            "GB": lambda: self.letters(4) + self.digits(14),
+            "DE": lambda: self.digits(18),
+            "NL": lambda: self.letters(4) + self.digits(10),
+            "FR": lambda: self.digits(10) + self.letters(1) + self.digits(12),
+            "ES": lambda: self.digits(20),
+        }
+        country = self.chooser.choice(list(shapes))
+        bban = shapes[country]()
+        check = 98 - int("".join(str(int(char, 36)) for char in bban + country + "00")) % 97
+        compact = f"{country}{check:02d}{bban}"
+        if self.chooser.random() < 0.5:
+            return compact
+        return " ".join(compact[index : index + 4] for index in range(0, len(compact), 4))
+
+    def customer(self) -> str:
+        return f"CUST-{self.digits(6)}"
+
+    def value(self) -> str:
+        return self.chooser.choice([self.email, self.phone, self.card, self.iban, self.customer])()
+
+    def sentence(self, values: set[str]) -> str:
+        found = [self.value() for _ in range(self.chooser.randint(0, 3))]
+        values.update(found)
+        words = ["Hello", "the order", "arrived late;", "refund to", "call", "thanks!", "\n", "(see below)"]
+        parts = [self.chooser.choice(words) for _ in range(self.chooser.randint(2, 5))]
+        for value in found:
+            parts.insert(self.chooser.randint(0, len(parts)), self.chooser.choice(TEMPLATES).format(v=value))
+        return " ".join(parts)
+
+    def rows(self, count: int) -> Generated:
+        values: set[str] = set()
+        rows: list[ExampleRow] = []
+        for _ in range(count):
+            question, answer = self.sentence(values), self.sentence(values)
+            if self.chooser.random() < 0.5:
+                turns = (Turn("system", self.sentence(values)), Turn("user", question))
+                rows.append((encode_turns(turns), None, answer))
+            else:
+                rows.append((None, question, answer))
+        return Generated(rows, values)
+
+
+EVERY_KIND = ("EMAIL_ADDRESS", "PHONE_NUMBER", "CREDIT_CARD", "IBAN_CODE", "CUSTOMER_ID")
+CUSTOMER = (Recogniser("CUSTOMER_ID", r"CUST-\d{6}"),)
+
+
+def leaks(rows: Sequence[ExampleRow], values: set[str]) -> list[str]:
+    text = json.dumps(rows, ensure_ascii=False)
+    return sorted(value for value in values if value in text or json.dumps(value)[1:-1] in text)
+
+
+def scanned_texts(rows: Sequence[ExampleRow]) -> list[str]:
+    return [text for raw in rows for text in texts_of(row_of(raw))]
+
+
+MIXED: dict[str, str] = dict(zip(EVERY_KIND, ("fake", "mask", "drop", "fake", "mask"), strict=True))
+
+
+def missed(texts: Sequence[str], values: set[str]) -> list[str]:
+    spans = Scanner(recognisers=CUSTOMER).spans(texts)
+    return sorted(
+        value
+        for text, found in zip(texts, spans, strict=True)
+        for value in values
+        if value in text and not covered(found, text, value)
+    )
+
+
+@pytest.mark.parametrize("seed", range(6))
+@pytest.mark.parametrize("action", ["fake", "mask", "mixed"])
+def test_no_found_value_survives_a_scrub_anywhere_in_a_row(seed: int, action: str) -> None:
+    generated = Values(seed).rows(120)
+    assert missed(scanned_texts(generated.rows), generated.values) == []
+    actions: dict[str, str] = MIXED if action == "mixed" else dict.fromkeys(EVERY_KIND, action)
+    scrubbed = run(generated.rows, actions, CUSTOMER)
+    assert leaks(scrubbed.rows, generated.values) == []
+    assert 0 < len(scrubbed.rows) <= len(generated.rows)
+    assert missed(scanned_texts(scrubbed.rows), generated.values) == []
+
+
+SQL = "SELECT text AS input, reply AS label FROM mail"
+PATTERNS = [{"name": "CUSTOMER_ID", "pattern": r"CUST-\d{6}"}]
+SCRUB = {"step": "pii_scrub", "actions": dict.fromkeys(EVERY_KIND, "fake")}
+
+
+@dataclass
+class Mailbox:
+    data: bytes
+    values: set[str]
+    emails: list[str]
+
+
+def mailbox(rows: int = 60) -> Mailbox:
+    values: set[str] = set()
+    maker = Values(99)
+    lines = []
+    for index in range(rows):
+        email = maker.email()
+        values.add(email)
+        record = {"text": f"{maker.sentence(values)} from {email}", "reply": maker.sentence(values) or "ok"}
+        lines.append(json.dumps(record | {"n": index}))
+    emails = sorted(value for value in values if "@" in value)
+    return Mailbox(("\n".join(lines) + "\n").encode(), values, emails)
+
+
+def shown(response: Any) -> str:
+    assert response.status_code in (200, 201), response.text
+    return response.text
+
+
+def surfaces(harness: Harness, slug: str, model: str, version: int) -> dict[str, str]:
+    client = harness.client
+    body = {"sql": SQL, "steps": [SCRUB], "recognisers": PATTERNS}
+    found = {
+        path: shown(client.get(path))
+        for path in (
+            f"/api/datasets/{slug}",
+            f"/api/datasets/{slug}/versions",
+            f"/api/datasets/{slug}/preview?rows=500",
+            f"/api/dataset-versions/{version}/rows?rows=500",
+            f"/api/dataset-versions/{version}/transcripts",
+            f"/api/dataset-versions/{version}/stats",
+            f"/api/models/{model}",
+            f"/api/models/{model}/preview",
+            f"/api/models/{model}/golden",
+            f"/api/models/{model}/versions",
+        )
+    }
+    found["query transcripts"] = shown(client.post("/api/query/transcripts", json=body))
+    found["dataset transcripts"] = shown(client.post(f"/api/datasets/{slug}/query/transcripts", json=body))
+    return found
+
+
+def stored_text(harness: Harness, version: int) -> str:
+    with harness.sessions() as session:
+        found = session.get(DatasetVersion, version)
+        assert found is not None
+        location = dataset_version_location(session, harness.app.state.store, found)
+        return json.dumps(read_rows(location), ensure_ascii=False)
+
+
+def leaked_in(text: str, values: set[str]) -> list[str]:
+    return sorted(value for value in values if value in text or json.dumps(value)[1:-1] in text)
+
+
+def test_no_original_value_shows_in_any_response_or_file_after_a_scrub(harness: Harness) -> None:
+    box = mailbox()
+    source = harness.client.post("/api/sources", files={"file": ("mail.jsonl", box.data, "application/x-ndjson")})
+    assert source.status_code == 201, source.text
+    body = {"name": "Mail", "source_id": source.json()["id"], "sql": SQL, "steps": [SCRUB], "recognisers": PATTERNS}
+    created = harness.client.post("/api/datasets", json=body)
+    assert created.status_code == 201, created.text
+    first = created.json()["dataset_version"]["id"]
+    model = harness.client.post("/api/models", json={"dataset": "mail", "preset": "rewrite", "name": "Mail Writer"})
+    assert model.status_code == 201, model.text
+    slug = model.json()["slug"]
+    changed = harness.client.put(
+        "/api/datasets/mail/mapping", json={"sql": SQL, "steps": [{"step": "strip_html"}, SCRUB]}
+    )
+    assert changed.status_code == 200, changed.text
+    second = changed.json()["dataset_version"]["id"]
+    assert second != first
+    places = surfaces(harness, "mail", slug, second)
+    places["first version file"] = stored_text(harness, first)
+    places["second version file"] = stored_text(harness, second)
+    places["diff"] = shown(harness.client.get(f"/api/dataset-versions/{second}/diff/{first}"))
+    assert {place: leaked_in(text, box.values) for place, text in places.items() if leaked_in(text, box.values)} == {}
+    faker = Faker(harness.settings.secret(KEY_NAME))
+    fakes = [faker.fake("EMAIL_ADDRESS", email) for email in box.emails]
+    for place in ("first version file", "second version file"):
+        assert all(fake in places[place] for fake in fakes), place

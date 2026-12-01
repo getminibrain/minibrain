@@ -82,6 +82,7 @@ from minibrain.data.dataset_versions import (
     changes_since,
     cleanup,
     latest_of,
+    step_context,
     take_version,
     version_if_mapped,
     versions_of,
@@ -154,7 +155,7 @@ from minibrain.data.sources import (
     to_text,
 )
 from minibrain.data.splits import counted_labels
-from minibrain.data.steps import Context, apply_steps, checked_steps
+from minibrain.data.steps import Context, Step, apply_steps, checked_steps, scrubbed_counts
 from minibrain.data.transcoded import drop_fallbacks
 from minibrain.data.transcripts import SHOWN, Viewpoint, model_view, preset_view, suggested_preset, transcripts
 from minibrain.policy import PolicyError, locked_sources
@@ -537,11 +538,19 @@ def chat_example(messages: str | None, expected: str | None) -> list[ChatMessage
 
 
 def preview_of(
-    tables: Sequence[Table], aliases: dict[str, str], sql: str, limit: int = PREVIEW_ROWS
+    tables: Sequence[Table],
+    aliases: dict[str, str],
+    sql: str,
+    limit: int = PREVIEW_ROWS,
+    steps: Sequence[Step] = (),
+    context: Context | None = None,
 ) -> PreviewResponse:
     quality = assess(tables, sql, aliases)
     rows = example_rows(tables, sql, aliases, limit)
     counts = label_counts(tables, sql, LABEL_COUNTS, aliases)
+    if steps and context is not None:
+        rows = apply_steps(rows, steps, context).rows[:limit]
+        counts = scrubbed_counts(counts, steps, context)
     return PreviewResponse(
         rows=[PreviewRow(input=text, label=expected) for _, text, expected in rows],
         quality=QualityInfo.model_validate(quality, from_attributes=True),
@@ -555,7 +564,8 @@ def dataset_preview_of(
     settings: Settings, store: ArtifactStore, dataset: Dataset, limit: int = PREVIEW_ROWS
 ) -> PreviewResponse:
     tables, aliases = dataset_tables(settings, store, dataset)
-    return preview_of(tables, aliases, dataset_sql(dataset), limit)
+    context = step_context(settings, dataset.recognisers)
+    return preview_of(tables, aliases, dataset_sql(dataset), limit, dataset.steps or [], context)
 
 
 @router.get("/sources", dependencies=[Depends(builder)], summary="List sources")

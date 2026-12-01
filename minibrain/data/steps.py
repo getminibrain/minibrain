@@ -131,9 +131,10 @@ class Row:
     expected: str | None
     raw: ExampleRow
     changed_by: tuple[str, ...] = ()
+    rebuilt: bool = False
 
     def encoded(self) -> ExampleRow:
-        if not self.changed_by:
+        if not self.changed_by and not self.rebuilt:
             return self.raw
         messages = encode_turns(self.turns) if self.turns is not None else None
         return (messages, self.input, self.expected)
@@ -324,6 +325,10 @@ def scrubbed_row(row: Row, spans: list[list[Span]], scrubbing: Scrubbing) -> Row
     return rewritten(row, change).marked(PII_SCRUB)
 
 
+def rebuilt(row: Row) -> Row:
+    return replace(row, input=input_of(row.turns) if row.turns else row.input, rebuilt=True)
+
+
 def scrub_summary(found: Counter[tuple[str, str]], dropped: int, unseen: bool) -> str:
     parts = []
     for (entity, action), times in sorted(found.items()):
@@ -355,9 +360,24 @@ def pii_scrub(rows: list[Row], config: Step, context: "Context") -> tuple[list[R
         position += len(group)
         kept = scrubbed_row(row, spans, scrubbing)
         if kept is not None:
-            out.append(kept)
+            out.append(rebuilt(kept))
     unseen = names and found.finder is None
     return out, scrub_summary(scrubbing.counted, len(rows) - len(out), unseen)
+
+
+def scrubbed_counts(
+    counts: Sequence[tuple[str, int]], steps: Sequence[Step], context: "Context"
+) -> list[tuple[str, int]]:
+    scrubs = [step for step in steps if step["step"] == PII_SCRUB]
+    if not scrubs:
+        return list(counts)
+    applied = apply_steps([(None, label, None) for label, _ in counts], scrubs, context)
+    kept = {source[1]: row[1] or "" for source, row in zip(applied.sources, applied.rows, strict=True)}
+    found: Counter[str] = Counter()
+    for label, rows in counts:
+        if label in kept:
+            found[kept[label]] += rows
+    return sorted(found.items(), key=lambda item: (-item[1], item[0]))
 
 
 def dedupe_near(rows: list[Row], config: Step, _context: "Context") -> tuple[list[Row], str]:
