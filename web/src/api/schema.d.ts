@@ -7014,21 +7014,6 @@ export interface components {
             /** @description Why its last engine failed, while no engine of it is running. */
             failure?: components["schemas"]["EngineFailureInfo"] | null;
         };
-        /** DeviceInfo */
-        DeviceInfo: {
-            /** Inference */
-            inference: string;
-            /** Training */
-            training: string;
-            /** Accelerator */
-            accelerator: string | null;
-            /** Memory Total Mb */
-            memory_total_mb: number | null;
-            /** Memory Used Mb */
-            memory_used_mb: number | null;
-            /** Cpu Count */
-            cpu_count: number;
-        };
         /** DevicePricesInfo */
         DevicePricesInfo: {
             /** Currency */
@@ -9807,15 +9792,6 @@ export interface components {
              * @default 0.05
              */
             share?: number;
-        };
-        /** LoadedModel */
-        LoadedModel: {
-            /** Base Model */
-            base_model: string;
-            /** Device */
-            device: string;
-            /** Adapters */
-            adapters: string[];
         };
         /** LocationRequest */
         LocationRequest: {
@@ -13681,13 +13657,10 @@ export interface components {
         };
         /** SystemInfo */
         SystemInfo: {
-            device: components["schemas"]["DeviceInfo"];
             /** Jobs */
             jobs: {
                 [key: string]: number;
             };
-            /** Loaded */
-            loaded: components["schemas"]["LoadedModel"][];
             /**
              * Loops
              * @enum {string}

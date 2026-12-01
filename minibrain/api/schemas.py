@@ -1810,25 +1810,8 @@ class KeyCreated(KeyInfo):
     secret: str
 
 
-class DeviceInfo(BaseModel):
-    inference: str
-    training: str
-    accelerator: str | None
-    memory_total_mb: float | None
-    memory_used_mb: float | None
-    cpu_count: int
-
-
-class LoadedModel(BaseModel):
-    base_model: str
-    device: str
-    adapters: list[str]
-
-
 class SystemInfo(BaseModel):
-    device: DeviceInfo
     jobs: dict[str, int]
-    loaded: list[LoadedModel]
     loops: Literal["single", "leader", "standby"]
 
 

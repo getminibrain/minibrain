@@ -100,6 +100,11 @@ export function SetupDiagram({
                         <span className="truncate font-mono text-sm text-muted-foreground">
                             {info?.host ?? "…"}
                         </span>
+                        {info?.web && (
+                            <span className="truncate font-mono text-sm text-muted-foreground">
+                                {info.web}
+                            </span>
+                        )}
                         <span className="text-sm text-muted-foreground">
                             {LOOPS[loops ?? "single"]}
                         </span>

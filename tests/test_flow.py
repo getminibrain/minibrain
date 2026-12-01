@@ -288,10 +288,7 @@ def test_recent_jobs_span_models(harness: Harness) -> None:
 
 
 def test_system_settings_and_ops(harness: Harness) -> None:
-    system = harness.client.get("/api/system").json()
-    assert system["device"]["inference"] in {"cuda", "mps", "cpu"}
-    assert system["device"]["cpu_count"] >= 1
-    assert system["loaded"] == []
+    assert harness.client.get("/api/system").json()["loops"] == "single"
     settings = harness.client.get("/api/settings").json()
     assert settings["splits"]["golden"] == 50
     assert harness.client.get("/healthz").json() == {"status": "ok"}

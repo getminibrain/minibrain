@@ -8,15 +8,13 @@ from sqlalchemy.orm import Session
 
 from minibrain import provision
 from minibrain.api.access import admin, viewer
-from minibrain.api.deps import BackendDep, LocalNodeDep, SessionDep, SettingsDep, StoreDep
+from minibrain.api.deps import LocalNodeDep, SessionDep, SettingsDep, StoreDep
 from minibrain.api.schemas import (
-    DeviceInfo,
     InfrastructureInfo,
     InstallSettings,
     JobLogPurge,
     JobLogPurged,
     JobLogSettings,
-    LoadedModel,
     StorageCheck,
     StorageSettings,
     StorageUpdate,
@@ -57,7 +55,6 @@ from minibrain.registry.models import (
     DatasetVersion,
     Job,
 )
-from minibrain.serve.backend import ServingBackend
 from minibrain.settings import Settings
 from minibrain.storage import disk_space
 
@@ -69,48 +66,10 @@ ONLY_SAVED_ENDPOINT = "the saved secret goes only to {saved}; give the secret ag
 NO_SAVED_BUCKET = "no S3 storage is saved yet, so give the secret to test {draft}"
 
 
-def device_info() -> DeviceInfo:
-    import torch
-
-    from minibrain.ml.devices import pick_device, training_device
-
-    accelerator, total, used = None, None, None
-    if torch.cuda.is_available():
-        free, capacity = torch.cuda.mem_get_info()
-        accelerator, total, used = torch.cuda.get_device_name(0), capacity / MEGABYTE, (capacity - free) / MEGABYTE
-    elif hasattr(torch, "xpu") and torch.xpu.is_available():
-        free, capacity = torch.xpu.mem_get_info()
-        accelerator, total, used = torch.xpu.get_device_name(0), capacity / MEGABYTE, (capacity - free) / MEGABYTE
-    elif torch.backends.mps.is_available():
-        accelerator = "Apple GPU (Metal)"
-        total = torch.mps.recommended_max_memory() / MEGABYTE
-        used = torch.mps.driver_allocated_memory() / MEGABYTE
-    return DeviceInfo(
-        inference=pick_device(),
-        training=training_device(),
-        accelerator=accelerator,
-        memory_total_mb=total,
-        memory_used_mb=used,
-        cpu_count=os.cpu_count() or 1,
-    )
-
-
-def loaded_models(backend: ServingBackend) -> list[LoadedModel]:
-    return [
-        LoadedModel(base_model=item["base_model"], device=item.get("device") or "", adapters=item.get("adapters", []))
-        for item in backend.status()
-    ]
-
-
 @router.get("/system", dependencies=[Depends(viewer)], summary="Read the version and features")
-def system(request: Request, session: SessionDep, backend: BackendDep) -> SystemInfo:
+def system(request: Request, session: SessionDep) -> SystemInfo:
     counts = session.execute(select(Job.status, func.count()).group_by(Job.status)).all()
-    return SystemInfo(
-        device=device_info(),
-        jobs={status: count for status, count in counts},
-        loaded=loaded_models(backend),
-        loops=request.app.state.leader.describe(),
-    )
+    return SystemInfo(jobs={status: count for status, count in counts}, loops=request.app.state.leader.describe())
 
 
 def folder_store(name: str, path: Path, used: int | None) -> StoreInfo:

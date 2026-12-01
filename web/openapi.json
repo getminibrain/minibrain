@@ -22563,65 +22563,6 @@
         ],
         "title": "Deployment"
       },
-      "DeviceInfo": {
-        "properties": {
-          "inference": {
-            "type": "string",
-            "title": "Inference"
-          },
-          "training": {
-            "type": "string",
-            "title": "Training"
-          },
-          "accelerator": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Accelerator"
-          },
-          "memory_total_mb": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Memory Total Mb"
-          },
-          "memory_used_mb": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Memory Used Mb"
-          },
-          "cpu_count": {
-            "type": "integer",
-            "title": "Cpu Count"
-          }
-        },
-        "type": "object",
-        "required": [
-          "inference",
-          "training",
-          "accelerator",
-          "memory_total_mb",
-          "memory_used_mb",
-          "cpu_count"
-        ],
-        "title": "DeviceInfo"
-      },
       "DevicePricesInfo": {
         "properties": {
           "currency": {
@@ -30398,32 +30339,6 @@
           "enabled"
         ],
         "title": "LiveScoringUpdate"
-      },
-      "LoadedModel": {
-        "properties": {
-          "base_model": {
-            "type": "string",
-            "title": "Base Model"
-          },
-          "device": {
-            "type": "string",
-            "title": "Device"
-          },
-          "adapters": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Adapters"
-          }
-        },
-        "type": "object",
-        "required": [
-          "base_model",
-          "device",
-          "adapters"
-        ],
-        "title": "LoadedModel"
       },
       "LocationRequest": {
         "properties": {
@@ -41659,22 +41574,12 @@
       },
       "SystemInfo": {
         "properties": {
-          "device": {
-            "$ref": "#/components/schemas/DeviceInfo"
-          },
           "jobs": {
             "additionalProperties": {
               "type": "integer"
             },
             "type": "object",
             "title": "Jobs"
-          },
-          "loaded": {
-            "items": {
-              "$ref": "#/components/schemas/LoadedModel"
-            },
-            "type": "array",
-            "title": "Loaded"
           },
           "loops": {
             "type": "string",
@@ -41688,9 +41593,7 @@
         },
         "type": "object",
         "required": [
-          "device",
           "jobs",
-          "loaded",
           "loops"
         ],
         "title": "SystemInfo"
