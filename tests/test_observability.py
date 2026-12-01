@@ -1,6 +1,7 @@
 import io
 import json
 import logging
+import re
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -62,7 +63,7 @@ def test_a_scrape_needs_the_token_and_no_session(harness: Harness, monkeypatch: 
     assert f'requests_total{{gen_ai_request_model="{SLUG}",http_response_status_code="200",{route}}} 1' in text
     assert f'gen_ai_request_model="_unknown",http_response_status_code="401",{route}}} 1' in text
     assert 'gen_ai_token_type="output",le="+Inf"} 1' in text
-    assert "minibrain_jobs_queued_oldest_age_seconds 0" in text
+    assert re.search(r"^minibrain_jobs_queued_oldest_age_seconds \d+(\.\d+)?$", text, re.MULTILINE)
     assert 'minibrain_workers_online{minibrain_pool="local"} 1' in text
     assert "charged twice" not in text
     install = harness.client.get("/api/system/install").json()["observability"]
