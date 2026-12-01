@@ -1351,7 +1351,9 @@ keys, and `/v1` stays key-only.
   opens in the browser on a desktop; token from `secrets`, stored as its SHA-256 so it survives restarts until used;
   `minibrain admin setup-link` prints a new one); `MINIBRAIN_ADMIN_EMAIL` plus `MINIBRAIN_ADMIN_PASSWORD_FILE` for
   automated deploys, read on the first start only; or single sign-on with a group mapped to admin, which issues no
-  link. Recovery: `minibrain admin create` and `minibrain admin reset-password`. Air-gapped installs need no identity
+  link. Recovery: `minibrain admin create` and `minibrain admin reset-password`. The sign-in page says so (added
+  2026-12-01): "Forgot your password? Ask an admin for a reset link. Admins reset theirs on the server.", the
+  last words linking to Recover access in `docs/install/first-admin.md`. Air-gapped installs need no identity
   provider.
 - Passwords: PBKDF2-HMAC-SHA256 through `cryptography` (FIPS-approved; not argon2 or scrypt). OIDC through Authlib,
   which uses `cryptography` for its tokens.
@@ -1773,6 +1775,9 @@ thing minibrain sends to us.
 - Never sent: prompts, answers, data, the names of models, datasets, machines or people, addresses, keys.
 - Said out loud: `minibrain serve` prints one line at every start while they are on, with how to turn them off.
   Settings › This install shows the same line and the last payload sent, in full.
+- Shown at sign-in (added 2026-12-01): while they are on, the sign-in page carries one quiet line under the form,
+  "Anonymous usage counts help improve minibrain. See what's sent or turn them off.", both links to
+  `docs/observability/usage-statistics.md`. No first-run prompt and no banner.
 - Off with `MINIBRAIN_TELEMETRY=0`, `telemetry: false` in `minibrain.yaml`, or the switch in Settings (a policy, so
   config locks it). `MINIBRAIN_OFFLINE=1` and the Offline network policy turn them off; under Allowlist they are sent
   only when our host is on the list.
