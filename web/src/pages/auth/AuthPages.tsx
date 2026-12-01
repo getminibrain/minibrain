@@ -222,7 +222,7 @@ export function SignInPage({ session }: { session?: SessionInfo }) {
     return (
         <AuthFrame
             title="Sign in"
-            footer="Forgot your password? Ask an admin for a reset link."
+            footer="Forgot your password? An admin can reset it."
             note={
                 session?.usage_statistics && (
                     <>
