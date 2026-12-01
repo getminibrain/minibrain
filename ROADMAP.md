@@ -603,7 +603,9 @@ COPY (
 - User SQL runs on a locked-down connection: only attached sources, no other file or network access, timeout.
 - Arbitrary Python is v2: admin-only, sandboxed subprocess, no network.
 - Auto-mapping: the pool's base model proposes a mapping from sampled rows; the user edits it.
-- Preview: 5–10 examples rendered as chat transcripts, instantly via `LIMIT` pushdown.
+- Preview: 5–10 examples rendered as chat transcripts, instantly via `LIMIT` pushdown. The system prompt and whose
+  format they use (a model on the dataset, or a new model of a preset) show once above them, each example under its
+  number.
 
 ### Labelling
 

@@ -177,10 +177,11 @@ until a version is saved with them.
 The preview beside the query has four tabs:
 
 - **Records** and **Table**: the query's first rows as it returns them, before the built-in steps.
-- **Transcripts**: the first 10 examples as a model trains on them, after the built-in steps: the system prompt, then
-  the user and assistant turns, then the answer. **Show as** picks whose system prompt to show: a model that trains
-  on the dataset (the first one by name is shown by default) or a new model of any preset. Without models, the preset
-  the answers suggest is shown. The same tab on a saved version shows its stored rows.
+- **Transcripts**: the first 10 examples as a model trains on them, after the built-in steps: the system prompt,
+  shown once above them, then each example's user and assistant turns and the answer. **Shown for** picks whose
+  system prompt and format to use: a model that trains on the dataset (the first one by name is shown by default) or
+  a new model of any preset. Without models, the preset the answers suggest is shown. The same tab on a saved
+  version shows its stored rows.
 - **Quality**: the [checks](#data-quality) on the query's rows.
 
 ## Dataset versions
