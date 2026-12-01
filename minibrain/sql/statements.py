@@ -6,9 +6,11 @@ from dataclasses import dataclass
 TOKEN = re.compile(
     r"""
     (?P<space>\s+)
-    | (?P<line>--(?=\s|$)[^\n]*)
+    | (?P<line>--(?=[ \t\r\n\f\v]|$)[^\r\n]*)
+    | (?P<dashes>--)
     | (?P<block>/\*.*?\*/)
     | (?P<quoted>'(?:[^']|'')*'|"(?:[^"]|"")*"|`(?:[^`]|``)*`)
+    | (?P<bracket>\[[^\[\]]*\])
     | (?P<word>[A-Za-z_][A-Za-z0-9_$]*)
     | (?P<number>[0-9][0-9.eE]*)
     | (?P<symbol>.)
@@ -71,9 +73,19 @@ SIDE_EFFECTS = frozenset(
         "load_extension",
         "readfile",
         "writefile",
+        "pg_notify",
+        "pg_stat_file",
+        "sys_exec",
+        "sys_eval",
+        "master_pos_wait",
+        "source_pos_wait",
     }
 )
+SIDE_EFFECT_PREFIXES = ("pg_advisory", "pg_try_advisory", "pg_ls_", "pg_read_", "pg_file_", "lo_", "dblink")
 QUOTES = frozenset({"'", '"', "`"})
+NAME_QUOTES = frozenset({'"', "`"})
+RUNNING_COMMENTS = ("/*!", "/*m!")
+BRACKET_MARKS = ("'", '"', "`", "#", "--", "/*")
 
 
 class StatementRefused(ValueError):
@@ -102,9 +114,18 @@ def code_tokens(sql: str) -> list[Token]:
         if token.kind in ("space", "line"):
             continue
         if token.kind == "block":
-            if token.text.startswith("/*!"):
+            if token.text.lower().startswith(RUNNING_COMMENTS):
                 raise StatementRefused("comments that run code (/*! … */) are not allowed")
+            if "/*" in token.text[2:-2]:
+                raise StatementRefused("nested comments are not allowed, because databases read them apart")
             continue
+        if token.kind == "bracket":
+            found += bracketed(token.text[1:-1])
+            continue
+        if token.kind == "dashes":
+            raise StatementRefused("write a space after -- in a comment, because databases read it apart")
+        if token.kind == "symbol" and token.text == "#":
+            raise StatementRefused("# outside quotes is not allowed, because MySQL reads it as a comment")
         if token.kind == "symbol" and token.text in QUOTES:
             raise StatementRefused("a quote is not closed")
         if token.kind == "quoted" and "\\" in token.text:
@@ -113,6 +134,12 @@ def code_tokens(sql: str) -> list[Token]:
             raise StatementRefused("dollar quoting and parameters ($) are not allowed")
         found.append(token)
     return found
+
+
+def bracketed(inner: str) -> list[Token]:
+    if any(mark in inner for mark in BRACKET_MARKS):
+        raise StatementRefused("quotes and comments inside [ ] are not allowed: SQLite reads brackets as a name")
+    return [Token("symbol", "["), *code_tokens(inner), Token("symbol", "]")]
 
 
 def unclosed_comment(sql: str) -> bool:
@@ -143,17 +170,29 @@ def refusal(found: list[Token]) -> str | None:
         shown = start.upper() or "nothing"
         return f"only a read-only SELECT runs, and this query starts with {shown}"
     for index, token in enumerate(found):
+        following = found[index + 1] if index + 1 < len(found) else None
+        called = following is not None and following.text == "("
+        if token.kind == "quoted" and token.text[0] in NAME_QUOTES and called and side_effect(unquoted(token)):
+            return f"{unquoted(token)}() is not allowed in a scored query"
         if token.kind != "word":
             continue
         word = token.lowered
         if word in WRITES:
             return f"only a read-only SELECT runs, and this query has {word.upper()}"
-        following = found[index + 1] if index + 1 < len(found) else None
         if word == "for" and following is not None and following.lowered in LOCKING:
             return "only a read-only SELECT runs, and this query locks rows (FOR SHARE)"
-        if word in SIDE_EFFECTS and following is not None and following.text == "(":
+        if called and side_effect(word):
             return f"{word}() is not allowed in a scored query"
     return None
+
+
+def unquoted(token: Token) -> str:
+    mark = token.text[0]
+    return token.text[1:-1].replace(mark * 2, mark).lower()
+
+
+def side_effect(name: str) -> bool:
+    return name in SIDE_EFFECTS or name.startswith(SIDE_EFFECT_PREFIXES)
 
 
 def checked(sql: str) -> str:
