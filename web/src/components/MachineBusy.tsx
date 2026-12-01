@@ -7,10 +7,14 @@ import { type Pressure, pressures } from "./busy";
 
 const INFRASTRUCTURE = "/infrastructure";
 
+function headline(pressure: Pressure): string {
+    return pressure.disk ? `${pressure.host} is low on disk` : `${pressure.host} is busy`;
+}
+
 function summary(found: Pressure[]): string {
     const [worst] = found;
     const more = found.length > 1 ? ` and ${found.length - 1} more` : "";
-    return `${worst.host} is busy${more}: ${worst.reason}${worst.work ? `, ${worst.work}` : ""}`;
+    return `${headline(worst)}${more}: ${worst.reason}${worst.work ? `, ${worst.work}` : ""}`;
 }
 
 export function MachineBusy() {
@@ -54,8 +58,8 @@ export function MachineBusy() {
             <span className="flex min-w-0 flex-col">
                 <span className="truncate font-medium text-warning group-hover/busy:underline">
                     {found.length > 1
-                        ? `${worst.host} and ${found.length - 1} more busy`
-                        : `${worst.host} is busy`}
+                        ? `${headline(worst)} and ${found.length - 1} more`
+                        : headline(worst)}
                 </span>
                 <span className="truncate text-sm text-muted-foreground tabular-nums">
                     {worst.reason}

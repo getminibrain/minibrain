@@ -1,13 +1,9 @@
 import {
     IconArrowsMaximize,
     IconGitCompare,
-    IconListCheck,
     IconPencil,
     IconSchool,
     IconScript,
-    IconStack2,
-    IconThumbUp,
-    IconTrophy,
 } from "@tabler/icons-react";
 import { useQuery } from "@tanstack/react-query";
 import { useParams, useRouter, useRouterState } from "@tanstack/react-router";
@@ -26,7 +22,7 @@ import {
     cn,
     markdownOutline,
 } from "obp-ui";
-import { type KeyboardEvent, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
 import { type ModelDetail, type ModelRow, type VersionInfo, api, unwrap } from "~/api/client";
 import { useFeedbackTrainingRows } from "~/api/feedbackQueries";
 import { useAllModels, useModel, useVersions } from "~/api/queries";
@@ -40,20 +36,15 @@ import { Page } from "~/components/Section";
 import { ModelNotFound } from "~/components/models/ModelNotFound";
 import { count } from "~/lib/format";
 import { useSearchParam } from "~/lib/listSearch";
-import {
-    type TrainMethod,
-    type TrainingMethod,
-    modelPageHref,
-    trainingMethodOf,
-} from "~/lib/modelLinks";
+import { type TrainMethod, modelPageHref, trainingMethodOf } from "~/lib/modelLinks";
 import { modelsHref } from "~/lib/modelsSearch";
 import { beingDeleted } from "~/lib/teardown";
 import { relativeTime } from "~/lib/time";
-import { METHOD_LABELS, METHOD_META, METHOD_PURPOSE } from "~/lib/trainingMethods";
 import { ModelDataNotice } from "../../../data/versionData";
 import { baseNameOf, isDeployed, modelCrumbs, nextVersion, trainBlock } from "../header";
 import { liveOf } from "../makeLive";
 import { scored } from "../versionState";
+import { MethodCards } from "./MethodCards";
 import { MethodRow } from "./method";
 import { AUTO, HeldOutWarning, fitText } from "./parts";
 import { MIN_HELD_OUT, duration, startFrom } from "./recipe";
@@ -72,13 +63,6 @@ const COUNT_AFTER_MS = 400;
 const COUNTER_FROM = 0.9;
 
 const SECTIONS_FROM = 2;
-
-const METHOD_ICONS: Record<TrainingMethod, ReactNode> = {
-    sft: <IconListCheck />,
-    full: <IconStack2 />,
-    dpo: <IconThumbUp />,
-    grpo: <IconTrophy />,
-};
 
 function methodDefault(method: TrainMethod, detail: ModelDetail): string {
     return method === "instructions" ? detail.default_instructions : detail.trained_instructions;
@@ -100,8 +84,6 @@ const FIELD_IDS: Record<Field, string> = {
 };
 
 const PARAMETER_FIELDS: Field[] = ["rank", "seqLen"];
-
-const TRAINING_CHOICES = ["sft", "full", "dpo", "grpo"] as const;
 
 function FieldError({ text }: { text: string | undefined }) {
     return text ? <p className="text-sm text-destructive">{text}</p> : null;
@@ -687,32 +669,11 @@ function TrainForm({
                         align="start"
                         tip="How the new version learns. Every method is scored on the same held-out rows, and the deploy rule applies the same way."
                     >
-                        <FormControl width="wide">
-                            <PickSelect
-                                id="train-method"
-                                large
+                        <FormControl width="full">
+                            <MethodCards
                                 value={method}
-                                invalid={Boolean(shownFor("method"))}
-                                onChange={(next) => onMethod(next as TrainMethod)}
-                                options={[
-                                    ...TRAINING_CHOICES.map((value) => ({
-                                        value,
-                                        icon: METHOD_ICONS[value],
-                                        label: METHOD_LABELS[value],
-                                        meta: serveOnly ? serveOnly.reason : METHOD_META[value],
-                                        description: METHOD_PURPOSE[value],
-                                        disabled: Boolean(serveOnly),
-                                    })),
-                                    {
-                                        value: "instructions",
-                                        icon: <IconScript />,
-                                        label: "Instructions only (no training)",
-                                        meta: "scored at once",
-                                        description:
-                                            "Changes only the instructions on the base. Scored in a minute, with no training.",
-                                        separated: true,
-                                    },
-                                ]}
+                                onChange={onMethod}
+                                blocked={serveOnly ? serveOnly.reason : null}
                             />
                         </FormControl>
                     </FormRow>

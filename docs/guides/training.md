@@ -63,10 +63,10 @@ Training needs the Builder role.
 1. Open the model and click **Train** in its header. **Training › Train a model** asks "Train which model?" instead.
    **Train again** in a version's menu on **Versions** starts from that version's settings and data, and **Train from
    vN** on a dataset version starts from that data.
-2. **Method**: **Supervised fine-tuning (SFT)**, **Full fine-tuning**, **Preference tuning (DPO)** or
-   **Reinforcement fine-tuning (GRPO)**, with a line on what it is for. DPO shows how many **Preference pairs** the
-   feedback holds and the minimum; GRPO shows its **Rewards** (the graders) and **Answers per prompt** with what they
-   cost. Both have **Start from**.
+2. **Method**: a card for each of **Supervised (SFT)**, **Full fine-tuning**, **Preference (DPO)** and
+   **Reinforcement (GRPO)**, saying what it does and what it needs or costs, plus **Instructions only** for a version
+   without training. DPO shows how many **Preference pairs** the feedback holds and the minimum; GRPO shows its
+   **Rewards** (the graders) and **Answers per prompt** with what they cost. Both have **Start from**.
 3. **Data**: a version of the model's dataset, latest first. With accepted feedback, the row says "This run adds N
    accepted feedback rows to" that version.
 4. **Pool**: **Automatic** lets any machine in a pool used for training take the job. A named pool holds the job to

@@ -1,14 +1,20 @@
 import type { components } from "~/api/schema";
 import { bytes } from "~/lib/time";
-import { lowSpace } from "~/pages/infrastructure/disks";
 
 type NodeInfo = components["schemas"]["NodeInfo"];
 type NodeJob = components["schemas"]["NodeJob"];
 
 export const HIGH_SHARE = 0.9;
 export const SUSTAIN_MS = 60_000;
+export const LOW_DISK_BYTES = 10 * 1024 ** 3;
 
-export type Pressure = { host: string; reason: string; work: string | null; rank: number };
+export type Pressure = {
+    host: string;
+    reason: string;
+    work: string | null;
+    rank: number;
+    disk: boolean;
+};
 
 type Reading = { key: string; share: number; reason: string; sustained: boolean };
 
@@ -63,7 +69,12 @@ function readings(node: NodeInfo): Reading[] {
     for (const disk of node.disks ?? []) {
         const free = disk.free_bytes;
         const size = disk.total_bytes;
-        if (typeof free === "number" && typeof size === "number" && lowSpace(free, size)) {
+        if (
+            typeof free === "number" &&
+            typeof size === "number" &&
+            size > 0 &&
+            free < LOW_DISK_BYTES
+        ) {
             found.push({
                 key: `disk:${disk.path}`,
                 share: 1,
@@ -105,6 +116,7 @@ export function pressures(nodes: NodeInfo[], since: Map<string, number>, now: nu
                 reason: held.map((reading) => reading.reason).join(" · "),
                 work: workText(node.jobs),
                 rank: Math.max(...held.map((reading) => reading.share)),
+                disk: held.every((reading) => !reading.sustained),
             });
         }
     }

@@ -5,6 +5,8 @@ What changed in each minibrain release, newest first. To move to a new version, 
 
 ## Unreleased
 
+- The Train page picks the method from cards that say what each method does and needs, instead of a dropdown wider
+  than the page. The sidebar says a machine is low on disk only under 10 GB free.
 - A live version can be deleted like a live model: from its menu, its page, the Versions tab or the models list, the
   dialog names the model and API name that stop answering and the button reads "Undeploy and delete vN". The version
   goes once no engine serves it. `DELETE /api/models/{name}/versions/{number}` takes `undeploy=true`; without it a live
