@@ -13,11 +13,6 @@ import {
     Link,
     SearchInput,
     SearchList,
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
 } from "obp-ui";
 import { useEffect, useState } from "react";
 import type { JobInfo, ModelRow } from "~/api/client";
@@ -69,16 +64,13 @@ const SORTS: JobSortKey[] = [
     "duration",
     "started",
 ];
-const ANY = "any";
-const SFT = "sft";
-
 const METHODS = [
-    { value: SFT, label: "Supervised fine-tuning (SFT)", ready: true },
-    { value: "full", label: "Full fine-tuning", ready: true },
-    { value: "dpo", label: "Preference tuning (DPO)", ready: true },
-    { value: "grpo", label: "Reinforcement fine-tuning (GRPO)", ready: true },
-    { value: "pretraining", label: "Continued pretraining", ready: false },
+    { value: "sft", label: "Supervised (SFT)" },
+    { value: "full", label: "Full fine-tuning" },
+    { value: "dpo", label: "Preference (DPO)" },
+    { value: "grpo", label: "Reinforcement (GRPO)" },
 ];
+const METHOD_VALUES = METHODS.map((item) => item.value);
 
 function VersionLine({ job }: { job: JobInfo }) {
     if (job.version === null || job.version === undefined) {
@@ -212,32 +204,6 @@ function TrainPicker({
     );
 }
 
-function MethodFilter({ value, onChange }: { value: string; onChange: (value: string) => void }) {
-    return (
-        <Select value={value} onValueChange={(next) => onChange(String(next))}>
-            <SelectTrigger aria-label="Method" className="w-auto min-w-40">
-                <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-                <SelectItem value={ANY} label="Any method">
-                    Any method
-                </SelectItem>
-                {METHODS.map((method) => (
-                    <SelectItem
-                        key={method.value}
-                        value={method.value}
-                        label={method.label}
-                        disabled={!method.ready}
-                        description={method.ready ? undefined : "Coming soon"}
-                    >
-                        {method.label}
-                    </SelectItem>
-                ))}
-            </SelectContent>
-        </Select>
-    );
-}
-
 function useOldJobLinks(job: string | undefined) {
     const router = useRouter();
     useEffect(() => {
@@ -269,19 +235,19 @@ function Runs() {
     const sort = sortFrom(SORTS, NEWEST_JOBS, search);
     const models = splitList(search.model);
     const statuses = splitList(search.status);
-    const method = METHODS.find((item) => item.ready && item.value === search.method)?.value ?? ANY;
+    const methods = splitList(search.method).filter((item) => METHOD_VALUES.includes(item));
     const filter = {
         kind: [TRAIN_KIND],
         model: models,
         status: statuses,
-        method: method === ANY ? [] : [method],
+        method: methods,
         q: search.q,
         sort,
     };
     const jobs = useJobList(filter);
     const facets = useJobFacets(filter, jobs.rows.some(isActiveJob));
     const everything = useJobFacets({ kind: [TRAIN_KIND] }, false);
-    const filtering = models.length + statuses.length > 0 || method !== ANY || Boolean(search.q);
+    const filtering = models.length + statuses.length + methods.length > 0 || Boolean(search.q);
     const selection = useJobSelection(
         jobs.rows,
         [search.model, search.status, search.method, search.q].join("\n"),
@@ -327,12 +293,17 @@ function Runs() {
                     value={statuses}
                     onValueChange={(next) => update({ status: next.join(",") })}
                 />
-                {METHODS.filter((item) => item.ready).length > 1 && (
-                    <MethodFilter
-                        value={method}
-                        onChange={(next) => update({ method: next === ANY ? "" : next })}
-                    />
-                )}
+                <CheckboxSelect
+                    label="Method"
+                    allLabel="Any method"
+                    noun="methods"
+                    options={METHODS.map((item) => ({
+                        ...item,
+                        count: facets.data?.methods?.[item.value] ?? 0,
+                    }))}
+                    value={methods}
+                    onValueChange={(next) => update({ method: next.join(",") })}
+                />
                 {filtering && (
                     <Button variant="ghost" onClick={clear}>
                         Clear filters

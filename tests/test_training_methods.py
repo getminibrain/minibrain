@@ -228,3 +228,5 @@ def test_jobs_filter_by_training_method(harness: Harness) -> None:
     full = harness.client.get("/api/jobs", params={"method": "full"}).json()["items"]
     sft = harness.client.get("/api/jobs", params={"method": "sft"}).json()["items"]
     assert [item["method"] for item in full] == ["full"] and sft == []
+    facets = harness.client.get("/api/jobs/facets", params={"kind": "train", "method": "sft"}).json()
+    assert facets["methods"] == {"full": 1} and facets["total"] == 0

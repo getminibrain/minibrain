@@ -849,6 +849,7 @@ class JobFacets(BaseModel):
     statuses: dict[str, int]
     models: dict[str, int]
     kinds: dict[str, int] = {}
+    methods: dict[str, int] = Field(default_factory=dict, description="Training jobs by method.")
     deleted_models: dict[str, str] = {}
 
 

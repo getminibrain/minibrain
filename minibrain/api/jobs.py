@@ -71,7 +71,7 @@ EVENT_BATCH = 500
 JOB_PAGE = 50
 JOB_PAGE_MAX = 200
 
-Facet = Literal["status", "model", "kind"]
+Facet = Literal["status", "model", "kind", "method"]
 
 
 def get_job(session: SessionDep, job_id: int) -> Job:
@@ -134,11 +134,15 @@ def text_match(text: str) -> ColumnElement[bool]:
     return or_(*matches)
 
 
+def stored_method() -> ColumnElement[str]:
+    return Job.params["recipe"]["method"].as_string()
+
+
 def method_match(methods: list[str]) -> ColumnElement[bool]:
     known = [method for method in methods if method in TRAINING_METHODS]
     if not known:
         return false()
-    stored = Job.params["recipe"]["method"].as_string()
+    stored = stored_method()
     picked = or_(stored.in_(known), stored.is_(None)) if SFT in known else stored.in_(known)
     return and_(Job.kind == JobKind.TRAIN, picked)
 
@@ -151,7 +155,7 @@ def conditions(filters: JobFilter, skip: Facet | None = None) -> list[ColumnElem
         where.append(Job.status.in_(filters.statuses))
     if filters.kinds and skip != "kind":
         where.append(Job.kind.in_(filters.kinds))
-    if filters.methods:
+    if filters.methods and skip != "method":
         where.append(method_match(filters.methods))
     if filters.ids:
         where.append(Job.id.in_(filters.ids))
@@ -201,6 +205,10 @@ def list_jobs(
 def job_facets(session: SessionDep, filters: FilterDep) -> JobFacets:
     by_status = select(Job.status, func.count()).where(*conditions(filters, "status")).group_by(Job.status)
     by_kind = select(Job.kind, func.count()).where(*conditions(filters, "kind")).group_by(Job.kind)
+    method = func.coalesce(stored_method(), SFT)
+    by_method = (
+        select(method, func.count()).where(Job.kind == JobKind.TRAIN, *conditions(filters, "method")).group_by(method)
+    )
     token = custom_token(Job.model_slug, Job.model_id)
     by_model = (
         select(token, func.count(), func.max(Job.model_name))
@@ -214,6 +222,7 @@ def job_facets(session: SessionDep, filters: FilterDep) -> JobFacets:
         statuses={status: count for status, count in session.execute(by_status)},
         models={str(slug): count for slug, count, _ in found},
         kinds={kind: count for kind, count in session.execute(by_kind)},
+        methods={str(name): count for name, count in session.execute(by_method)},
         deleted_models={str(slug): str(name or split_token(slug)[0]) for slug, _, name in found if slug not in live},
     )
 

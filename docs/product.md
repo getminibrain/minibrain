@@ -342,7 +342,7 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   Raw or smoothed training loss, remembered per browser.
   UI: Models › model › Versions › version › Loss, Training › job › Loss · API: GET /api/jobs/{job_id}/metrics
 - **Training list** · shipped · product, ml
-  Every run with score change, base and data, GPU-hours and ETA.
+  Every run with score change, GPU-hours and ETA; filter by method.
   UI: Training · API: GET /api/jobs, GET /api/jobs/facets
 - **Bulk job actions** · shipped · product, ml
   Tick jobs to cancel, retry or delete them together, each one audited.
@@ -846,7 +846,7 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   Sort any table; previews sort by column type, long lists server-side.
   UI: Jobs, Training, Monitoring › Requests, Settings › Audit log, Data › source › Preview › Table, Data › dataset › … › Edit dataset › Query › Write SQL · API: GET /api/jobs, GET /api/requests, GET /api/audit, GET /api/sources/{source_id}/rows, POST /api/query
 - **Jobs** · shipped · ml, admin
-  Every job by status and pool; cancel, retry or delete.
+  Every job by kind, status and pool; cancel, retry or delete.
   UI: Jobs · API: GET /api/jobs, GET /api/jobs/facets, GET /api/jobs/{job_id}, GET /api/jobs/{job_id}/events, POST /api/jobs/{job_id}/cancel, POST /api/jobs/{job_id}/retry, GET /api/artifacts/{artifact_id}
 - **Job page** · shipped · product, ml, admin
   One job's progress, inputs, loss, result and log; delete it.

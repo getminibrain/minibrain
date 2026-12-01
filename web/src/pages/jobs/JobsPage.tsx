@@ -1,6 +1,6 @@
 import { useRouter } from "@tanstack/react-router";
 import type { ColumnDef } from "@tanstack/react-table";
-import { Button, CheckboxSelect, DataGrid, SearchInput, Tabs, TabsList, TabsTrigger } from "obp-ui";
+import { Button, CheckboxSelect, DataGrid, SearchInput } from "obp-ui";
 import type { JobInfo } from "~/api/client";
 import { type JobSortKey, NEWEST_JOBS, useJobFacets, useJobList } from "~/api/jobQueries";
 import { isActiveJob } from "~/api/queries";
@@ -27,7 +27,6 @@ import {
 
 const KEYS = ["kind", "status", "q", ...SORT_KEYS] as const;
 const SORTS: JobSortKey[] = ["id", "kind", "model", "status", "pool", "started", "duration"];
-const ALL = "all";
 
 const COLUMNS: ColumnDef<JobInfo, unknown>[] = [
     ID_COLUMN,
@@ -45,34 +44,9 @@ const COLUMNS: ColumnDef<JobInfo, unknown>[] = [
     ATTEMPT_COLUMN,
 ];
 
-function KindTabs({
-    value,
-    counts,
-    onChange,
-}: {
-    value: string;
-    counts: Record<string, number>;
-    onChange: (kind: string) => void;
-}) {
-    const shown = JOB_KINDS.filter((kind) => (counts[kind] ?? 0) > 0 || kind === value);
-    const total = Object.values(counts).reduce((sum, count) => sum + count, 0);
-    const tabs = [
-        { key: ALL, label: "All", count: total },
-        ...shown.map((kind) => ({ key: kind, label: kindGroup(kind), count: counts[kind] ?? 0 })),
-    ];
-    return (
-        <Tabs value={value} onValueChange={(next) => onChange(String(next))}>
-            <TabsList aria-label="Job kind">
-                {tabs.map((tab) => (
-                    <TabsTrigger key={tab.key} value={tab.key}>
-                        {tab.label}
-                        <span className="text-sm tabular-nums text-muted-foreground">
-                            {tab.count.toLocaleString()}
-                        </span>
-                    </TabsTrigger>
-                ))}
-            </TabsList>
-        </Tabs>
+function kindOptions(chosen: string[], counts: Record<string, number>) {
+    return JOB_KINDS.filter((kind) => (counts[kind] ?? 0) > 0 || chosen.includes(kind)).map(
+        (kind) => ({ value: kind, label: kindGroup(kind), count: counts[kind] ?? 0 }),
     );
 }
 
@@ -80,31 +54,27 @@ function Queue() {
     const { search, update } = useListSearch(JOBS_PATH, KEYS);
     const router = useRouter();
     const sort = sortFrom(SORTS, NEWEST_JOBS, search);
-    const kind = search.kind && JOB_KINDS.includes(search.kind) ? search.kind : ALL;
+    const kinds = splitList(search.kind).filter((kind) => JOB_KINDS.includes(kind));
     const statuses = splitList(search.status);
     const filter = {
-        kind: kind === ALL ? [] : [kind],
+        kind: kinds,
         status: statuses,
         q: search.q,
         sort,
     };
     const jobs = useJobList(filter);
     const facets = useJobFacets(filter, jobs.rows.some(isActiveJob));
-    const filtering = statuses.length > 0 || Boolean(search.q);
-    const selection = useJobSelection(jobs.rows, [kind, search.status, search.q].join("\n"));
+    const filtering = kinds.length > 0 || statuses.length > 0 || Boolean(search.q);
+    const selection = useJobSelection(jobs.rows, [search.kind, search.status, search.q].join("\n"));
     const statusOptions = JOB_STATUSES.map((status) => ({
         value: status,
         label: jobStatusLabel(status),
         count: facets.data?.statuses[status] ?? 0,
     }));
-    const clear = () => update({ status: "", q: "" });
+    const kindChoices = kindOptions(kinds, facets.data?.kinds ?? {});
+    const clear = () => update({ kind: "", status: "", q: "" });
     return (
         <>
-            <KindTabs
-                value={kind}
-                counts={facets.data?.kinds ?? {}}
-                onChange={(next) => update({ kind: next === ALL ? "" : next })}
-            />
             <JobToolbar selection={selection}>
                 <SearchInput
                     aria-label="Search jobs"
@@ -112,6 +82,14 @@ function Queue() {
                     value={search.q ?? ""}
                     onValueChange={(q) => update({ q })}
                     className="w-full min-w-48 max-w-xs flex-1"
+                />
+                <CheckboxSelect
+                    label="Kind"
+                    allLabel="Any kind"
+                    noun="kinds"
+                    options={kindChoices}
+                    value={kinds}
+                    onValueChange={(next) => update({ kind: next.join(",") })}
                 />
                 <CheckboxSelect
                     label="Status"

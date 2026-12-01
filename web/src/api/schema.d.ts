@@ -8980,6 +8980,13 @@ export interface components {
                 [key: string]: number;
             };
             /**
+             * Methods
+             * @description Training jobs by method.
+             */
+            methods?: {
+                [key: string]: number;
+            };
+            /**
              * Deleted Models
              * @default {}
              */

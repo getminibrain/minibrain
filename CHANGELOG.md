@@ -37,6 +37,9 @@ What changed in each minibrain release, newest first. To move to a new version, 
 - Settings › General no longer shows the default training recipe and dataset splits, which no setting changed, and
   `GET /api/settings` is gone. The Train page's parameters link to the docs that list them, and General is for admins
   only, as everything left on it is.
+- Jobs filters by kind, and Training by method, in a menu of checkboxes beside the status filter, as the other
+  filters do, instead of tabs and a single-choice menu. `?kind=` and `?method=` take several values separated by
+  commas, and `GET /api/jobs/facets` counts training jobs by method.
 - The sidebar logo paints with the page's first frame: the mark is drawn inline instead of decoded from an image, and
   the sidebar shows before the session check returns.
 - Settings › Security disables **Allowed hosts** unless Network is Allowlist, says why, and keeps the list.
