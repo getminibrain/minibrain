@@ -15,13 +15,13 @@ from fastapi.responses import Response
 from sqlalchemy import func, make_url, select
 from sqlalchemy.orm import Session
 
-from minibrain import shared_secrets
 from minibrain.api.access import admin
 from minibrain.api.deps import LocalNodeDep, SessionDep, SettingsDep, StoreDep
 from minibrain.api.system import database_store, install_settings, storage_settings
 from minibrain.artifacts import ArtifactStore
 from minibrain.auth.engine_certificates import summary as authority_summary
 from minibrain.data.limits import load_limits
+from minibrain.known_secrets import known_secrets, scrubbed
 from minibrain.models import hub
 from minibrain.models.catalog import SNAPSHOT_KEY, bundled, catalog_url, daily_sync
 from minibrain.models.hardware import NodeReport
@@ -29,7 +29,7 @@ from minibrain.models.sources import s3_endpoint
 from minibrain.policy import describe
 from minibrain.policy import load as load_policy
 from minibrain.recent_logs import RECENT
-from minibrain.redaction import redact, scrub, secret_name
+from minibrain.redaction import redact
 from minibrain.references.store import reference_destinations, reference_label
 from minibrain.registry.compute import NODE_FRESH, pools
 from minibrain.registry.models import BaseModel, CatalogModel, Job, JobStatus, Node, now
@@ -366,18 +366,6 @@ def jobs_summary(session: Session) -> dict[str, Any]:
     }
 
 
-def known_secrets(session: Session, settings: Settings) -> list[str]:
-    found = [value for name, value in os.environ.items() if secret_name(name)]
-    found += shared_secrets.known_values(session, settings)
-    folder = settings.secrets_dir()
-    if folder.is_dir():
-        found += [path.read_text().strip() for path in folder.iterdir() if path.is_file()]
-    password = make_url(settings.database_url).password
-    if password:
-        found.append(str(password))
-    return found
-
-
 def as_json(value: Any) -> str:
     return json.dumps(redact(value), indent=2, sort_keys=True, default=str) + "\n"
 
@@ -409,7 +397,7 @@ def diagnostics(session: SessionDep, settings: SettingsDep, store: StoreDep, nod
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
         for name, text in diagnostics_files(session, settings, store, node).items():
-            archive.writestr(f"{folder}/{name}", scrub(text, secrets))
+            archive.writestr(f"{folder}/{name}", scrubbed(text, secrets))
     return Response(
         buffer.getvalue(),
         media_type="application/zip",

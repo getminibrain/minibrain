@@ -1,0 +1,78 @@
+import contextlib
+import os
+import re
+from collections.abc import Iterator
+
+from sqlalchemy import make_url, select
+from sqlalchemy.orm import Session
+
+from minibrain import shared_secrets
+from minibrain.connections.spec import ConnectionProblem
+from minibrain.connections.store import secret_of
+from minibrain.connections.vault import VaultError, unseal
+from minibrain.encryption.keys import key_file
+from minibrain.policy import load as load_policy
+from minibrain.redaction import REDACTED, scrub, secret_name
+from minibrain.references.store import ReferenceProblem, key_of
+from minibrain.registry.models import Connection, ReferenceModel
+from minibrain.registry.service import KEY_PREFIX
+from minibrain.settings import Settings
+from minibrain.telemetry.target import header_text
+
+KEY_SHAPED = re.compile(re.escape(KEY_PREFIX) + r"[A-Za-z0-9_-]{20,}")
+HEADERS_POLICY = "otel_headers"
+
+
+def folder_secrets(settings: Settings) -> list[str]:
+    folder = settings.secrets_dir()
+    if not folder.is_dir():
+        return []
+    return [path.read_text().strip() for path in folder.iterdir() if path.is_file()]
+
+
+def connection_secrets(session: Session, settings: Settings) -> Iterator[str]:
+    for connection in session.scalars(select(Connection)):
+        with contextlib.suppress(ConnectionProblem):
+            yield secret_of(settings, connection)
+
+
+def reference_keys(session: Session, settings: Settings) -> Iterator[str]:
+    for reference in session.scalars(select(ReferenceModel)):
+        with contextlib.suppress(ReferenceProblem):
+            yield key_of(settings, reference)
+
+
+def header_secrets(session: Session, settings: Settings) -> list[str]:
+    try:
+        text = header_text(
+            load_policy(session).values.get(HEADERS_POLICY), lambda token, at: unseal(settings, token, at)
+        )
+    except VaultError:
+        return []
+    values = [pair.partition("=")[2].strip() for pair in text.split(",")]
+    return [text, *values, *(word for value in values for word in value.split())]
+
+
+def master_keys(settings: Settings) -> list[str]:
+    path = key_file(settings).path
+    if not path.is_file():
+        return []
+    return [line.strip() for line in path.read_text().splitlines() if line.strip()]
+
+
+def known_secrets(session: Session, settings: Settings) -> list[str]:
+    found = [value for name, value in os.environ.items() if secret_name(name)]
+    found += shared_secrets.known_values(session, settings)
+    found += folder_secrets(settings)
+    found += connection_secrets(session, settings)
+    found += reference_keys(session, settings)
+    found += header_secrets(session, settings)
+    found += master_keys(settings)
+    password = make_url(settings.database_url).password
+    if password:
+        found.append(str(password))
+    return found
+
+
+def scrubbed(text: str, secrets: list[str]) -> str:
+    return KEY_SHAPED.sub(REDACTED, scrub(text, secrets))
