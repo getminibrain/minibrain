@@ -91,3 +91,10 @@ have no trace ID.
 to main's lines and the jobs the run started.
 
 Traces and metrics: [OpenTelemetry](opentelemetry.md) and [Metrics](metrics.md).
+
+## Request lines
+
+Each HTTP request writes one access line. Successful reads by the UI (`GET` under `/api/` with a 2xx or 3xx status)
+are logged at DEBUG, so the UI's polling does not fill the log; they are dropped unless the `uvicorn.access` logger is
+set to DEBUG. Changes (`POST`, `PUT`, `PATCH`, `DELETE`), every 4xx and 5xx, and `/v1` calls stay at INFO. `/v1` calls
+are also kept in the request log on the Monitor page.

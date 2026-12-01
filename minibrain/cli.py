@@ -465,16 +465,19 @@ def backup(args: argparse.Namespace) -> None:
     written: Written
     try:
         if output is None:
-            written = create_backup(settings, sys.stdout.buffer, keys=keys)
+            written = create_backup(settings, sys.stdout.buffer, keys=keys, base_models=args.with_base_models)
             sys.stdout.buffer.flush()
         else:
             with opened_output(output) as sink:
-                written = create_backup(settings, sink, keys=keys, compress=compressed(output))
+                written = create_backup(
+                    settings, sink, keys=keys, compress=compressed(output), base_models=args.with_base_models
+                )
     except (BackupError, ConfigError, PolicyError, SQLAlchemyError, OSError) as error:
         raise SystemExit(f"minibrain backup: {error}") from error
     manifest = written.manifest
     where = "standard output" if output is None else str(output)
     lines = [
+        f"Home folder: {settings.home}",
         f"Backed up minibrain {manifest.minibrain} (schema {manifest.schema_revision}, "
         f"{DATABASE_LABELS[manifest.database]}): {written.files:,} files, {size_text(written.size)}, to {where}",
         *left_out(manifest.not_copied),
@@ -818,6 +821,11 @@ def main() -> None:
     )
     backup_command.add_argument(
         "--no-keys", action="store_true", help="leave the local master key out; keep it apart and put it back yourself"
+    )
+    backup_command.add_argument(
+        "--with-base-models",
+        action="store_true",
+        help="also copy downloaded base models (large; by default they are downloaded again after a restore)",
     )
     restore_command = commands.add_parser(
         "restore", help="check a backup and restore it into an empty home folder and database"

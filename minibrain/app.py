@@ -132,7 +132,7 @@ from minibrain.siem import Forwarder
 from minibrain.tags import TagError
 from minibrain.teardown import JobsRunningError, Teardowns
 from minibrain.telemetry.context import RequestContext
-from minibrain.telemetry.logs import configure_logging
+from minibrain.telemetry.logs import configure_logging, quiet_reads
 from minibrain.telemetry.prometheus import load_metrics_access
 from minibrain.telemetry.setup import main_telemetry
 from minibrain.upstream.forward import LocalForwarder
@@ -237,6 +237,7 @@ def expire_forever(queue: SqlJobQueue, stop: threading.Event, leader: Leader) ->
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     configure_logging()
+    quiet_reads()
     stop = threading.Event()
     if app.state.background:
         leader = app.state.leader

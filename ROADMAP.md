@@ -2204,7 +2204,7 @@ it finds:
       backend and a worker whose download, train and score jobs are `scripts/e2e_jobs.py` (placeholder weights, v0 at
       60% and trained versions at 90%), so it needs no model download and no GPU
 - [ ] A real GPU run: gpt-oss-20b serving and LoRA training on an NVIDIA box
-- [x] Backup and restore, tested and documented
+- [x] Backup and restore, tested and documented (base models left out unless `--with-base-models`, 2026-12-01)
 - [ ] Licences: third-party notices, model licences shown before download, LICENSE and the CLA
 - [ ] Release process: versioning, changelog, signed artefacts
 - [x] Deployment manifests: docker-compose for one VM and a Helm chart for Kubernetes

@@ -83,7 +83,7 @@ holds and what it left out.
 | `database/minibrain.dump` | With Postgres instead: `pg_dump --format=custom` |
 | `home/keys/` | The local master key, unless `--no-keys` |
 | `home/artifacts/` | Uploads, dataset versions, adapters and job logs in the folder, still encrypted |
-| `home/models/` | Base model files on main's disk |
+| `home/models/` | Base model files on main's disk, only with `--with-base-models` |
 | `home/secrets/` | Only token files the database does not hold yet: main moves them into the database when it starts |
 | `config/minibrain.yaml` | The settings file, from `MINIBRAIN_CONFIG` or the home folder |
 | `SHA256SUMS` | The last file: the SHA-256 of every other file, in the format `sha256sum -c` reads |
@@ -95,7 +95,8 @@ holds it can read everything, so store it as carefully as the master key. `--no-
 of the key apart and put it back before main starts. With Vault, an HSM or KMS the key stays there, and the archive
 holds only older local key versions, if any.
 
-Not in it: the folders minibrain rebuilds ([above](#what-is-inside)); base models an admin pointed at a folder
+Not in it: the folders minibrain rebuilds ([above](#what-is-inside)); base models, unless `--with-base-models` (after a
+restore, download them again: each keeps its source, revision and SHA-256); base models an admin pointed at a folder
 outside the home folder, which the summary names; and everything in a bucket. The manifest records the bucket: keep
 versioning on there, so objects deleted after the backup can still be found.
 

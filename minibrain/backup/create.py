@@ -104,9 +104,20 @@ def take_artifacts(found: dict[str, Path], stage: Path, home: Path) -> None:
             take(found, stage, path, home_member(PurePosixPath("artifacts", path.name[:2], path.name)))
 
 
-def take_files(found: dict[str, Path], stage: Path, home: Path) -> None:
+def take_files(found: dict[str, Path], stage: Path, home: Path, base_models: bool) -> None:
     take_artifacts(found, stage, home)
-    take_folder(found, stage, home, "models")
+    if base_models:
+        take_folder(found, stage, home, "models")
+
+
+def skipped_models(taken: Snapshot) -> list[str]:
+    local = [key for key, store, _ in taken.models if store != BUCKET]
+    if not local:
+        return []
+    return [
+        f"{len(local)} base model{'s' if len(local) != 1 else ''}: download them again after restoring, "
+        "or back up with --with-base-models"
+    ]
 
 
 def unkept_model(name: str, kept: set[str]) -> bool:
@@ -239,16 +250,16 @@ def compressed(output: Path | None) -> bool:
     return output is not None and output.name.endswith(COMPRESSED)
 
 
-def collect(settings: Settings, stage: Path, keys: bool) -> tuple[Manifest, dict[str, Path]]:
+def collect(settings: Settings, stage: Path, keys: bool, base_models: bool) -> tuple[Manifest, dict[str, Path]]:
     kind = kind_of(settings.database_url)
     found: dict[str, Path] = {}
-    take_files(found, stage, settings.home)
+    take_files(found, stage, settings.home, base_models)
     database = stage / DATABASE_FILES[kind]
     database.parent.mkdir(parents=True, exist_ok=True)
     taken = snapshot(settings.database_url, database, read_snapshot)
     found[DATABASE_FILES[kind]] = database
-    take_files(found, stage, settings.home)
-    notes = notes_for(taken) + keep_models(found, settings, taken)
+    take_files(found, stage, settings.home, base_models)
+    notes = notes_for(taken) + (keep_models(found, settings, taken) if base_models else skipped_models(taken))
     take_small(found, stage, settings, taken, keys)
     record, key_note = master_key_record(settings, taken, found)
     manifest = Manifest(
@@ -263,10 +274,12 @@ def collect(settings: Settings, stage: Path, keys: bool) -> tuple[Manifest, dict
     return manifest, found
 
 
-def create_backup(settings: Settings, sink: BinaryIO, keys: bool = True, compress: bool = False) -> Written:
+def create_backup(
+    settings: Settings, sink: BinaryIO, keys: bool = True, compress: bool = False, base_models: bool = False
+) -> Written:
     stage = staging(settings.home, ".backup-")
     try:
-        manifest, found = collect(settings, stage, keys)
+        manifest, found = collect(settings, stage, keys, base_models)
         size = write_archive(sink, manifest, found, compress)
     finally:
         shutil.rmtree(stage, ignore_errors=True)

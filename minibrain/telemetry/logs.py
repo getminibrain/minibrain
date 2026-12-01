@@ -62,6 +62,24 @@ def json_handler() -> logging.Handler:
     return handler
 
 
+class QuietReads(logging.Filter):
+    def filter(self, record: logging.LogRecord) -> bool:
+        args = record.args
+        if record.name != ACCESS_LOGGER or not isinstance(args, tuple) or len(args) != len(ACCESS_FIELDS):
+            return True
+        method, path, status = args[1], str(args[2]), args[4]
+        if method != "GET" or not path.startswith("/api/") or not isinstance(status, int) or status >= 400:
+            return True
+        record.levelno, record.levelname = logging.DEBUG, "DEBUG"
+        return logging.getLogger(ACCESS_LOGGER).isEnabledFor(logging.DEBUG)
+
+
+def quiet_reads() -> None:
+    logger = logging.getLogger(ACCESS_LOGGER)
+    if not any(isinstance(item, QuietReads) for item in logger.filters):
+        logger.addFilter(QuietReads())
+
+
 def configure_logging() -> None:
     if log_format() != "json":
         return
