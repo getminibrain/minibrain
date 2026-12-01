@@ -2,16 +2,29 @@ import subprocess
 import sys
 import threading
 import time
+from collections.abc import Callable
+from typing import Protocol
 
 RESTART_DELAYS = (1.0, 2.0, 5.0, 10.0, 30.0)
 HEALTHY_SECONDS = 60.0
 
 
+class Run(Protocol):
+    arguments: list[str]
+
+    def attach(self, process: subprocess.Popen[bytes]) -> None: ...
+
+    def ended(self, code: int, stopping: bool) -> None: ...
+
+
 class Supervisor:
-    def __init__(self, name: str, command: list[str], env: dict[str, str]) -> None:
+    def __init__(
+        self, name: str, command: list[str], env: dict[str, str], runs: Callable[[], Run] | None = None
+    ) -> None:
         self.name = name
         self.command = command
         self.env = env
+        self.runs = runs
         self.stop = threading.Event()
         self.process: subprocess.Popen[bytes] | None = None
         self.restarts = 0
@@ -20,12 +33,28 @@ class Supervisor:
     def start(self) -> None:
         self.thread.start()
 
+    def spawn(self, run: Run | None) -> subprocess.Popen[bytes]:
+        if run is None:
+            return subprocess.Popen(self.command, env=self.env, start_new_session=True)
+        return subprocess.Popen(
+            [*self.command, *run.arguments],
+            env=self.env,
+            start_new_session=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+        )
+
     def loop(self) -> None:
         failures = 0
         while not self.stop.is_set():
             started = time.monotonic()
-            self.process = subprocess.Popen(self.command, env=self.env, start_new_session=True)
+            run = self.runs() if self.runs is not None else None
+            self.process = self.spawn(run)
+            if run is not None:
+                run.attach(self.process)
             code = self.process.wait()
+            if run is not None:
+                run.ended(code, self.stop.is_set())
             if self.stop.is_set():
                 return
             self.restarts += 1

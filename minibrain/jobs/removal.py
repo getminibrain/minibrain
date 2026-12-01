@@ -12,6 +12,7 @@ from minibrain.registry.models import (
     ACTIVE_JOB_STATUSES,
     Artifact,
     DatasetVersion,
+    EngineReplica,
     Job,
     JobAttempt,
     JobEvent,
@@ -31,6 +32,7 @@ REFERENCES = (
     DatasetVersion.artifact_id,
     Version.adapter_artifact_id,
     VersionExport.artifact_id,
+    EngineReplica.log_artifact_id,
 )
 
 Refusal = Literal["not_found", "in_use", "active", "state"]

@@ -495,6 +495,9 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 - **Rolling pool moves** · shipped · engineer, admin
   Move a live model to another pool without dropping requests.
   UI: Models › model › Deploy › Pool, Models › model › Overview · API: POST /api/models/{name}/deploy, GET /api/models/{name}/placement, GET /api/models/{name}/overview
+- **Engine failure reasons** · shipped · engineer, admin
+  A failed engine says why, with its log, advice and Retry.
+  UI: Models › model, Models › model › Monitoring, Models › model › Overview › Health, Infrastructure › Machines, Home › Health · API: GET /api/compute/engines/{engine_id}/log, POST /api/compute/engines/{engine_id}/restart, GET /api/problems, GET /api/compute/pools
 - **Serve base models** · shipped · engineer
   Serve a downloaded base model by name through the gateway.
   UI: Models › model › Deploy · API: POST /api/models/{name}/deploy

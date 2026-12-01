@@ -2355,6 +2355,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/compute/engines/{engine_id}/log": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read an engine's log
+         * @description What the engine printed, oldest first: its whole log when main holds it, else its last lines.
+         */
+        get: operations["engine_log_api_compute_engines__engine_id__log_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/compute/engines/{engine_id}/restart": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restart a failed engine
+         * @description A failed engine that still runs restarts within about 10 seconds and tries to load its model again.
+         */
+        post: operations["restart_engine_api_compute_engines__engine_id__restart_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/problems": {
         parameters: {
             query?: never;
@@ -6971,6 +7011,8 @@ export interface components {
              * @description Why the last move to another pool was rolled back, until it is deployed again.
              */
             move_failure?: string | null;
+            /** @description Why its last engine failed, while no engine of it is running. */
+            failure?: components["schemas"]["EngineFailureInfo"] | null;
         };
         /** DeviceInfo */
         DeviceInfo: {
@@ -7246,6 +7288,112 @@ export interface components {
             values: {
                 [key: string]: unknown;
             };
+        };
+        /** EngineFailureInfo */
+        EngineFailureInfo: {
+            /**
+             * Engine Id
+             * @description The engine that failed; /api/compute/engines/{engine_id}/log has its log.
+             */
+            engine_id: string;
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "no_memory" | "weights_missing" | "fetch_failed" | "port_in_use" | "cant_run" | "start_timeout" | "killed" | "crashed";
+            /**
+             * Label
+             * @description The reason in a few words.
+             */
+            label: string;
+            /**
+             * Text
+             * @description What happened, in one line.
+             */
+            text: string;
+            /**
+             * Advice
+             * @description What to do about it.
+             */
+            advice: string;
+            /**
+             * Exit Code
+             * @description The engine process's exit code, or minus the signal that stopped it; null while it still runs.
+             */
+            exit_code?: number | null;
+            /**
+             * Base Model
+             * @description The weights the engine loads: a base model, or name@N for a full version.
+             */
+            base_model: string;
+            /** Pool */
+            pool: string;
+            /** Host */
+            host: string;
+            /**
+             * Failed At
+             * Format: date-time
+             */
+            failed_at: string;
+            /**
+             * Tail
+             * @description The last lines the engine printed, oldest first.
+             * @default []
+             */
+            tail?: components["schemas"]["EngineLogLine"][];
+            /**
+             * Restartable
+             * @description It still runs in its failed state; restarting it retries the start.
+             */
+            restartable: boolean;
+        };
+        /** EngineLog */
+        EngineLog: {
+            /** Engine Id */
+            engine_id: string;
+            /** Base Model */
+            base_model: string;
+            /** Pool */
+            pool: string;
+            /** Host */
+            host: string;
+            /** State */
+            state: string;
+            /**
+             * Complete
+             * @description False when only the last lines reached main; the rest stays on its machine.
+             */
+            complete: boolean;
+            /** Lines */
+            lines: components["schemas"]["EngineLogLine"][];
+            failure?: components["schemas"]["EngineFailureInfo"] | null;
+        };
+        /** EngineLogLine */
+        EngineLogLine: {
+            /**
+             * At
+             * @description When the engine printed it, when recorded.
+             */
+            at: string | null;
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "debug" | "info" | "warning" | "error";
+            /** Message */
+            message: string;
+            /**
+             * Detail
+             * @description The whole traceback, for an error that printed one.
+             */
+            detail?: string | null;
+        };
+        /** EngineRestart */
+        EngineRestart: {
+            /** Engine Id */
+            engine_id: string;
+            /** Message */
+            message: string;
         };
         /** EntityCount */
         EntityCount: {
@@ -11479,6 +11627,8 @@ export interface components {
              * @default []
              */
             actions?: components["schemas"]["ProblemAction"][];
+            /** @description Why the engine failed, when it did. */
+            failure?: components["schemas"]["EngineFailureInfo"] | null;
         };
         /** ProblemAction */
         ProblemAction: {
@@ -12275,6 +12425,8 @@ export interface components {
             weights_bytes: number | null;
             /** Serves */
             serves: components["schemas"]["ServedModel"][];
+            /** @description Why it failed, while it reads failed. */
+            failure?: components["schemas"]["EngineFailureInfo"] | null;
         };
         /** RequestBodiesInfo */
         RequestBodiesInfo: {
@@ -19927,6 +20079,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DevicePricesInfo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    engine_log_api_compute_engines__engine_id__log_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                engine_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EngineLog"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    restart_engine_api_compute_engines__engine_id__restart_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                engine_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EngineRestart"];
                 };
             };
             /** @description Validation Error */

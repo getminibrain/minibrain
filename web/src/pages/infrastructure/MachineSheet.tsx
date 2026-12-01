@@ -17,6 +17,7 @@ import {
 } from "obp-ui";
 import { type ReactNode, useRef } from "react";
 import type { Problem } from "~/api/problemQueries";
+import { EngineFailureActions, EngineFailureDetail } from "~/components/EngineFailure";
 import { Facts } from "~/components/Facts";
 import { PoolLink } from "~/components/PoolLink";
 import { UsageGauge } from "~/components/UsageGauge";
@@ -163,7 +164,7 @@ function EngineItem({ engine }: { engine: ReplicaInfo }) {
                 <span className="flex items-baseline gap-2">
                     <span className="font-medium">{engineLabel(engine.engine)}</span>
                     <StatusText tone={state.tone} active={state.tone === "info"}>
-                        {state.label}
+                        {engine.failure ? `${state.label} · ${engine.failure.label}` : state.label}
                     </StatusText>
                 </span>
                 <span className="text-sm text-muted-foreground tabular-nums">
@@ -173,6 +174,11 @@ function EngineItem({ engine }: { engine: ReplicaInfo }) {
             <span className="truncate font-mono text-sm text-muted-foreground">
                 {engine.base_model}
             </span>
+            {engine.failure && (
+                <div className="pt-2">
+                    <EngineFailureDetail failure={engine.failure} summary={false} />
+                </div>
+            )}
             {engine.serves.length > 0 && (
                 <ul className="flex flex-col gap-0.5">
                     {engine.serves.map((served) => (
@@ -419,6 +425,14 @@ function Fix({ problem, row }: { problem: Problem; row: MachineRow }) {
     if (problem.kind === "disk_low") {
         return <DiskFix problem={problem} node={row.node} />;
     }
+    if (problem.failure) {
+        return (
+            <>
+                <span>{problem.failure.advice}</span>
+                <EngineFailureActions failure={problem.failure} />
+            </>
+        );
+    }
     return (
         <span>
             {"Check the model's deployment and its weights: "}
@@ -436,13 +450,16 @@ function ProblemsBlock({ row, problems }: { row: MachineRow; problems: Problem[]
     return (
         <section aria-label="Problems" className="flex flex-col gap-3 rounded-md border p-3">
             {problems.map((problem) => (
-                <StatusText
-                    key={problem.id}
-                    tone={TONES[problem.severity]}
-                    className="whitespace-normal"
-                >
-                    {problem.text}
-                </StatusText>
+                <div key={problem.id} className="flex min-w-0 flex-col gap-1">
+                    <StatusText tone={TONES[problem.severity]} className="whitespace-normal">
+                        {problem.text}
+                    </StatusText>
+                    {problem.failure && (
+                        <p className="pl-4 text-sm break-words text-muted-foreground">
+                            {problem.failure.text}
+                        </p>
+                    )}
+                </div>
             ))}
             <Collapsible>
                 <CollapsibleTrigger>How to fix</CollapsibleTrigger>

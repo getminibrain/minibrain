@@ -7237,6 +7237,92 @@
         }
       }
     },
+    "/api/compute/engines/{engine_id}/log": {
+      "get": {
+        "tags": [
+          "Infrastructure"
+        ],
+        "summary": "Read an engine's log",
+        "description": "What the engine printed, oldest first: its whole log when main holds it, else its last lines.",
+        "operationId": "engine_log_api_compute_engines__engine_id__log_get",
+        "parameters": [
+          {
+            "name": "engine_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Engine Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EngineLog"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/compute/engines/{engine_id}/restart": {
+      "post": {
+        "tags": [
+          "Infrastructure"
+        ],
+        "summary": "Restart a failed engine",
+        "description": "A failed engine that still runs restarts within about 10 seconds and tries to load its model again.",
+        "operationId": "restart_engine_api_compute_engines__engine_id__restart_post",
+        "parameters": [
+          {
+            "name": "engine_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Engine Id"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EngineRestart"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/problems": {
       "get": {
         "tags": [
@@ -22457,6 +22543,17 @@
             ],
             "title": "Move Failure",
             "description": "Why the last move to another pool was rolled back, until it is deployed again."
+          },
+          "failure": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EngineFailureInfo"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why its last engine failed, while no engine of it is running."
           }
         },
         "type": "object",
@@ -23191,6 +23288,227 @@
           "values"
         ],
         "title": "EncryptionUpdate"
+      },
+      "EngineFailureInfo": {
+        "properties": {
+          "engine_id": {
+            "type": "string",
+            "title": "Engine Id",
+            "description": "The engine that failed; /api/compute/engines/{engine_id}/log has its log."
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "no_memory",
+              "weights_missing",
+              "fetch_failed",
+              "port_in_use",
+              "cant_run",
+              "start_timeout",
+              "killed",
+              "crashed"
+            ],
+            "title": "Reason"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label",
+            "description": "The reason in a few words."
+          },
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "description": "What happened, in one line."
+          },
+          "advice": {
+            "type": "string",
+            "title": "Advice",
+            "description": "What to do about it."
+          },
+          "exit_code": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exit Code",
+            "description": "The engine process's exit code, or minus the signal that stopped it; null while it still runs."
+          },
+          "base_model": {
+            "type": "string",
+            "title": "Base Model",
+            "description": "The weights the engine loads: a base model, or name@N for a full version."
+          },
+          "pool": {
+            "type": "string",
+            "title": "Pool"
+          },
+          "host": {
+            "type": "string",
+            "title": "Host"
+          },
+          "failed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Failed At"
+          },
+          "tail": {
+            "items": {
+              "$ref": "#/components/schemas/EngineLogLine"
+            },
+            "type": "array",
+            "title": "Tail",
+            "description": "The last lines the engine printed, oldest first.",
+            "default": []
+          },
+          "restartable": {
+            "type": "boolean",
+            "title": "Restartable",
+            "description": "It still runs in its failed state; restarting it retries the start."
+          }
+        },
+        "type": "object",
+        "required": [
+          "engine_id",
+          "reason",
+          "label",
+          "text",
+          "advice",
+          "base_model",
+          "pool",
+          "host",
+          "failed_at",
+          "restartable"
+        ],
+        "title": "EngineFailureInfo"
+      },
+      "EngineLog": {
+        "properties": {
+          "engine_id": {
+            "type": "string",
+            "title": "Engine Id"
+          },
+          "base_model": {
+            "type": "string",
+            "title": "Base Model"
+          },
+          "pool": {
+            "type": "string",
+            "title": "Pool"
+          },
+          "host": {
+            "type": "string",
+            "title": "Host"
+          },
+          "state": {
+            "type": "string",
+            "title": "State"
+          },
+          "complete": {
+            "type": "boolean",
+            "title": "Complete",
+            "description": "False when only the last lines reached main; the rest stays on its machine."
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/EngineLogLine"
+            },
+            "type": "array",
+            "title": "Lines"
+          },
+          "failure": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EngineFailureInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "engine_id",
+          "base_model",
+          "pool",
+          "host",
+          "state",
+          "complete",
+          "lines"
+        ],
+        "title": "EngineLog"
+      },
+      "EngineLogLine": {
+        "properties": {
+          "at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "At",
+            "description": "When the engine printed it, when recorded."
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "debug",
+              "info",
+              "warning",
+              "error"
+            ],
+            "title": "Level"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail",
+            "description": "The whole traceback, for an error that printed one."
+          }
+        },
+        "type": "object",
+        "required": [
+          "at",
+          "level",
+          "message"
+        ],
+        "title": "EngineLogLine"
+      },
+      "EngineRestart": {
+        "properties": {
+          "engine_id": {
+            "type": "string",
+            "title": "Engine Id"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "engine_id",
+          "message"
+        ],
+        "title": "EngineRestart"
       },
       "EntityCount": {
         "properties": {
@@ -35397,6 +35715,17 @@
             "type": "array",
             "title": "Actions",
             "default": []
+          },
+          "failure": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EngineFailureInfo"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why the engine failed, when it did."
           }
         },
         "type": "object",
@@ -37662,6 +37991,17 @@
             },
             "type": "array",
             "title": "Serves"
+          },
+          "failure": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EngineFailureInfo"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why it failed, while it reads failed."
           }
         },
         "type": "object",

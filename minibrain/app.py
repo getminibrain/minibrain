@@ -117,6 +117,7 @@ from minibrain.recent_logs import capture
 from minibrain.references.store import ReferenceProblem
 from minibrain.registry.compute import MachineRemovedError, forget_gateway, main_node_id
 from minibrain.registry.db import close_sessions, make_sessions, migrate
+from minibrain.registry.engine_failures import saver
 from minibrain.registry.files import MissingArtifactError, store_for
 from minibrain.registry.models import SYSTEM_ACTOR
 from minibrain.registry.pool_settings import WorkloadError
@@ -326,6 +327,7 @@ def create_app(
             main_url,
             hub_allowed=lambda: hub_allowed(sessions),
             gpus=LocalEngineGpus(app.state.gpus, lambda: local_node(app)),
+            failed=saver(sessions, app.state.store),
         )
         backend = ManagedEngineBackend(
             engines,

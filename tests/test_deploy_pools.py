@@ -217,7 +217,7 @@ def test_engine_token_reaches_only_what_engines_need(harness: Harness) -> None:
     announce = {"id": "e", "host": "h", "url": "http://h:1", "base_model": BASE, "engine": "sglang", "state": "ready"}
     announced = harness.client.post("/internal/gateway/engines", json=announce | {"pool": "rack"}, headers=engine)
     gateway = harness.settings.secret("gateway_token")
-    assert announced.json() == {"call_token": call_token(gateway, "rack"), "tls": True}
+    assert announced.json() == {"call_token": call_token(gateway, "rack"), "tls": True, "restart": False}
     assert call_token(gateway, "rack") != call_token(gateway, "local") and gateway not in announced.text
     elsewhere = harness.client.post("/internal/gateway/engines", json=announce, headers=engine)
     assert elsewhere.status_code == 403 and "pool rack only" in elsewhere.json()["detail"]

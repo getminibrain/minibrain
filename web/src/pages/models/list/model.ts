@@ -301,11 +301,12 @@ function serving(row: ModelRow): StatusLine | null {
         return { kind: "health", text: row.health.label, tone: "destructive", row };
     }
     if (row.deployment.state === "unhealthy") {
+        const failure = row.deployment.failure;
         return {
             kind: "unhealthy",
-            text: "Deployment unhealthy",
+            text: failure ? `Deploy failed · ${failure.label}` : "Deploy failed",
             tone: "destructive",
-            detail: "The engine serving it does not answer health checks.",
+            detail: failure?.text ?? "Its engine failed without saying why.",
             row,
         };
     }

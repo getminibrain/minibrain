@@ -37,11 +37,14 @@ from minibrain.registry.compute import (
     record_engine,
     record_gateway,
 )
+from minibrain.registry.engine_failures import FAILED, clear_failure, note_failure, reason_of, take_restart
 from minibrain.registry.files import ArtifactKind
 from minibrain.registry.models import Artifact, Version
 from minibrain.retrieval.service import Plan, access_of, hit_dict
+from minibrain.serve.engine_output import LOG_LIMIT, TAIL_LINES
 
 MAX_WAIT_SECONDS = 30.0
+ENGINE_EXTRAS = {"error", "code", "metrics", "tail", "log"}
 
 
 NOT_SERVED = "an engine token gets only the adapters of models served in pool"
@@ -130,11 +133,14 @@ class EngineBody(BaseModel):
     error: str | None = None
     code: str | None = None
     metrics: MachineSample | None = None
+    tail: list[str] = Field(default=[], max_length=TAIL_LINES)
+    log: str | None = Field(default=None, max_length=LOG_LIMIT)
 
 
 class EngineRegistered(BaseModel):
     call_token: str
     tls: bool
+    restart: bool = False
 
 
 class CertificateBody(BaseModel):
@@ -165,21 +171,25 @@ def register_engine(
     caller: EngineCaller,
     metrics: MetricsDep,
     settings: SettingsDep,
+    store: StoreDep,
 ) -> EngineRegistered:
     if caller is not None:
         admit(session, caller, body.pool, body.host, ENGINE, address_of(request))
-    record_engine(session, EngineReport(**body.model_dump(exclude={"error", "code", "metrics"})))
+    replica = record_engine(session, EngineReport(**body.model_dump(exclude=ENGINE_EXTRAS)))
     if body.metrics is not None:
         metrics.record(node_id(body.pool, body.host), body.metrics)
-    if body.state == "failed":
+    if body.state == FAILED:
         record_load_failure(session, body.base_model, body.code, body.error, body.host)
+        note_failure(session, store, replica, reason_of(body.code), body.error, tail=body.tail, log=body.log)
     elif body.state == "ready":
         record_loaded(session, body.base_model)
         touch(session, body.base_model)
+        clear_failure(session, store, replica)
+    restart = take_restart(replica)
     session.commit()
     pool = caller.pool if caller is not None else body.pool
     tls = bool(load_policy(session)["engine_tls"])
-    return EngineRegistered(call_token=call_token(settings.secret("gateway_token"), pool), tls=tls)
+    return EngineRegistered(call_token=call_token(settings.secret("gateway_token"), pool), tls=tls, restart=restart)
 
 
 @router.post("/certificates")

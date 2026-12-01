@@ -5,6 +5,10 @@ What changed in each minibrain release, newest first. To move to a new version, 
 
 ## Unreleased
 
+- When a model's engine fails, its page says why, in the header and above every tab: out of memory, stopped by the
+  system, weights missing, could not fetch weights, port in use, can't run here, did not start in time or crashed,
+  with what to do, the engine's last lines, **View engine log** and **Retry**. Health and the machine's sheet under
+  Infrastructure say the same, and a live model with no running engine says so plainly instead of reading as live.
 - The installer puts `minibrain` on the `PATH` of new terminals and prints a start command that works in the
   current one, instead of finishing with a `minibrain serve` that the terminal cannot find.
 - New installs that keep their data in Postgres set up their database again instead of stopping partway.

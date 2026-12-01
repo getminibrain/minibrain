@@ -44,7 +44,7 @@ OTHER = replace(QWEN3_0_6B, key="qwen3-other")
 class Recorded:
     started: ClassVar[list["Recorded"]] = []
 
-    def __init__(self, name: str, command: list[str], env: dict[str, str]) -> None:
+    def __init__(self, name: str, command: list[str], env: dict[str, str], runs: Any = None) -> None:
         self.name, self.command, self.env = name, command, env
         self.down = False
 

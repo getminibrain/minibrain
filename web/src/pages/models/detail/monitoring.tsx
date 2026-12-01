@@ -23,8 +23,10 @@ import { type ReactNode, useState } from "react";
 import { type ModelRow, type VersionInfo, api, unwrap } from "~/api/client";
 import { useModelTraffic } from "~/api/modelPageQueries";
 import { useModel, useModelPage } from "~/api/queries";
+import { EngineFailureDetail } from "~/components/EngineFailure";
 import { SectionError } from "~/components/ErrorState";
 import { ErrorLine, PanelSection, PanelSections } from "~/components/Section";
+import { When } from "~/components/When";
 import { LineChart } from "~/components/charts/LineChart";
 import { StatusText } from "~/components/models/StatusText";
 import { count } from "~/lib/format";
@@ -58,6 +60,7 @@ import { RequestDialog } from "~/pages/monitor/RequestDetail";
 import { REQUEST_COLUMNS } from "~/pages/monitor/RequestsTab";
 import { isDeployed } from "./header";
 import { FailureModesSection, LiveScoreSection } from "./liveScore";
+import { notRunningText } from "./parts";
 import { RangeSwitch, TrafficCharts, useTrafficRange } from "./usage";
 
 const RECENT_ROWS = 20;
@@ -495,6 +498,36 @@ function emptyText(row: ModelRow, range: TrafficRange): string {
     return `No requests ${SPAN[range]}. Connect an app with an API key to see traffic here.`;
 }
 
+function NotRunningSection({ row }: { row: ModelRow }) {
+    const failure = row.deployment.failure;
+    return (
+        <PanelSection
+            icon={IconAlertCircle}
+            title={notRunningText(row)}
+            description={
+                failure ? (
+                    <>
+                        {`Its engine on ${failure.host} failed `}
+                        <When value={failure.failed_at} />
+                    </>
+                ) : undefined
+            }
+        >
+            {failure ? (
+                <EngineFailureDetail failure={failure} />
+            ) : (
+                <p className="text-muted-foreground">
+                    {"Its engine failed without saying why. Its machine is under "}
+                    <Link href="/infrastructure/machines" className="text-primary hover:underline">
+                        Infrastructure › Machines
+                    </Link>
+                    .
+                </p>
+            )}
+        </PanelSection>
+    );
+}
+
 export function MonitoringTab({ row, versions }: { row: ModelRow; versions: VersionInfo[] }) {
     const [range, setRange] = useTrafficRange();
     const traffic = useModelTraffic(row.key, range);
@@ -505,6 +538,9 @@ export function MonitoringTab({ row, versions }: { row: ModelRow; versions: Vers
         <div className="flex flex-col gap-4 pt-4">
             <ErrorLine error={traffic.error} onRetry={traffic.refetch} />
             <PanelSections>
+                {(row.deployment.failure || row.deployment.state === "unhealthy") && (
+                    <NotRunningSection row={row} />
+                )}
                 <PanelSection
                     icon={IconChartLine}
                     title="Traffic"

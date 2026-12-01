@@ -11,13 +11,14 @@ from sqlalchemy.orm import Session
 from minibrain.api.access import viewer
 from minibrain.api.compute import served_models
 from minibrain.api.deps import LocalNodeDep, MetricsDep, SessionDep, SettingsDep, StoreDep, local_node
+from minibrain.api.engine_failures import failure_info, failure_of
 from minibrain.api.live_scoring import RECENT_DAYS, live_report
-from minibrain.api.schemas import StoreInfo
+from minibrain.api.schemas import EngineFailureInfo, StoreInfo
 from minibrain.api.system import main_stores
 from minibrain.auth.identity import current_role
 from minibrain.auth.roles import Role, allows
 from minibrain.ml.planner import gigabytes
-from minibrain.models.deployments import deployed_rows, served_base, served_name, serving_pool
+from minibrain.models.deployments import Owner, deployed_rows, live_version, served_base, served_name, serving_pool
 from minibrain.models.hardware import GIB, NodeReport
 from minibrain.models.machine_metrics import UNIFIED as UNIFIED_MEMORY
 from minibrain.models.machine_metrics import DiskSample, MetricsHistory, measured_memory
@@ -25,6 +26,7 @@ from minibrain.models.placement import weights_of
 from minibrain.policy import load as load_policy
 from minibrain.registry.audit_chain import head_of
 from minibrain.registry.compute import DRAINING, Pool, PoolNode, live_engines, pools, replica_host
+from minibrain.registry.engine_failures import Failures, failure_index, last_failure
 from minibrain.registry.models import (
     AuditChainBreak,
     AuditEvent,
@@ -33,6 +35,7 @@ from minibrain.registry.models import (
     Job,
     JobKind,
     JobStatus,
+    Model,
     now,
 )
 from minibrain.registry.models import BaseModel as BaseRow
@@ -106,6 +109,7 @@ class Problem(BaseModel):
     machine: str | None = Field(default=None, description="The machine involved, as pool/host.")
     models: list[str] = Field(default=[], description="Keys of the models it affects.")
     actions: list[ProblemAction] = []
+    failure: EngineFailureInfo | None = Field(default=None, description="Why the engine failed, when it did.")
 
 
 class AreaCheck(BaseModel):
@@ -208,15 +212,24 @@ def mismatched(found: list[Pool], main: dict[str, str]) -> list[Problem]:
     return problems
 
 
-def failed_engines(session: Session, found: list[Pool]) -> list[Problem]:
+def because(info: EngineFailureInfo | None) -> str:
+    return f": {info.label.lower()}" if info is not None else ""
+
+
+def superseded(replica: EngineReplica, failures: Failures) -> bool:
+    return replica.failed_at is not None and (replica.pool, replica.base_model) not in failures
+
+
+def failed_engines(session: Session, found: list[Pool], failures: Failures, covered: set[str]) -> list[Problem]:
     served = served_models(session)
     problems = []
     for pool in found:
         for replica in pool.engines:
-            if replica.state != FAILED:
+            if replica.state != FAILED or replica.id in covered or superseded(replica, failures):
                 continue
             host = replica_host(replica)
             models = [item.model for item in served.get((pool.name, replica.base_model), [])]
+            info = failure_of(replica)
             problems.append(
                 Problem(
                     id=f"engine_failed:{replica.id}",
@@ -224,12 +237,13 @@ def failed_engines(session: Session, found: list[Pool]) -> list[Problem]:
                     severity="critical",
                     scope="engine",
                     subject=f"{replica.base_model} on {host}",
-                    text=f"The engine for {replica.base_model} on {host} failed",
+                    text=f"The engine for {replica.base_model} on {host} failed{because(info)}",
                     href=model_href(models[0] if models else replica.base_model),
-                    since=None,
+                    since=replica.failed_at,
                     pool=pool.name,
                     machine=replica.node_id,
                     models=models or [replica.base_model],
+                    failure=info,
                 )
             )
     return problems
@@ -306,24 +320,38 @@ def last_seen(session: Session, base: str, pool: str) -> datetime | None:
     return session.scalar(query)
 
 
-def down_models(session: Session) -> list[Problem]:
+def live_subject(row: Owner) -> str:
+    live = live_version(row) if isinstance(row, Model) else None
+    return f"{row.name} v{live.number}" if live is not None else row.name
+
+
+def down_models(session: Session, failures: Failures) -> list[Problem]:
     running = {(replica.pool, replica.base_model) for replica in live_engines(session) if replica.state != FAILED}
-    return [
-        Problem(
-            id=f"model_down:{key}",
-            kind="model_down",
-            severity="critical",
-            scope="model",
-            subject=name,
-            text=f"{name} is live but no replica is running",
-            href=model_href(key),
-            since=last_seen(session, base, pool),
-            pool=pool,
-            models=[key],
+    problems = []
+    for row, found in deployed_rows(session, BaseRow.status == BaseModelStatus.AVAILABLE):
+        base, pool = served_base(row), serving_pool(found)
+        if row.teardown is not None or (pool, base) in running:
+            continue
+        replica = last_failure(failures, base, pool, found.created_at)
+        info = failure_info(replica) if replica is not None else None
+        subject = live_subject(row)
+        problems.append(
+            Problem(
+                id=f"model_down:{served_name(row)}",
+                kind="model_down",
+                severity="critical",
+                scope="model",
+                subject=subject,
+                text=f"{subject} is live, but no engine is running it{because(info)}",
+                href=model_href(served_name(row)),
+                since=last_seen(session, base, pool),
+                pool=pool,
+                machine=replica.node_id if replica is not None else None,
+                models=[served_name(row)],
+                failure=info,
+            )
         )
-        for key, name, base, pool in deployed(session)
-        if (pool, base) not in running
-    ]
+    return problems
 
 
 def retried(session: Session, job: Job) -> bool:
@@ -447,9 +475,12 @@ def collect(
 ) -> list[Problem]:
     moment = now()
     found = pools(session, local)
+    failures = failure_index(session)
+    down = down_models(session, failures)
+    covered = {problem.failure.engine_id for problem in down if problem.failure is not None}
     problems = (
-        down_models(session)
-        + failed_engines(session, found)
+        down
+        + failed_engines(session, found, failures, covered)
         + low_stores(stores, found)
         + low_machine_disks(found, metrics)
         + mismatched(found, local.versions)

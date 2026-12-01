@@ -35,6 +35,16 @@ from minibrain.serve.backend import (
     TransformersBackend,
 )
 from minibrain.serve.dialects import ToolUse
+from minibrain.serve.engine_output import (
+    FETCH_FAILED,
+    START_TIMEOUT,
+    WEIGHTS_MISSING,
+    cause_in,
+    log_size,
+    place_of,
+    read_log,
+    read_tail,
+)
 from minibrain.serve.sampling import Sampling, UnsupportedParameterError
 from minibrain.serve.select import NoEngineError, choose_engine
 from minibrain.serve.structured import Constraint
@@ -53,14 +63,10 @@ from minibrain.worker import HttpClient
 
 FETCHING = "fetching"
 LOADING = "loading"
-FETCH_FAILED = "fetch_failed"
 GIB = 1024**3
+START_TIMEOUT_SECONDS = 1800.0
 PROGRESS_SECONDS = 30.0
 Fetch = Callable[[Progress], Any]
-
-
-def place_of(pool: str, host: str) -> str:
-    return f"pool {pool} ({host})"
 
 
 def fetching_detail(base: str, where: str, progress: Progress) -> dict[str, Any]:
@@ -234,9 +240,17 @@ def out_of_memory(error: BaseException) -> bool:
     return isinstance(error, MemoryError) or type(error).__name__ == "OutOfMemoryError" or "out of memory" in text
 
 
+def first_line(error: BaseException, limit: int = 300) -> str:
+    return str(error).splitlines()[0][:limit].rstrip(".") if str(error).strip() else type(error).__name__
+
+
+def weights_missing(error: BaseException) -> bool:
+    return isinstance(error, FileNotFoundError) or cause_in([f"{type(error).__name__}: {error}"]) == WEIGHTS_MISSING
+
+
 def load_failure(error: BaseException, spec: BaseModelSpec, where: str) -> dict[str, str]:
     if out_of_memory(error):
-        message = f"Ran out of memory loading {spec.key} in {where}: {str(error).splitlines()[0][:200]}."
+        message = f"Ran out of memory loading {spec.key} in {where}: {first_line(error, 200)}."
         return {"code": NO_MEMORY, "error": message}
     if isinstance(error, ModuleNotFoundError) and error.name:
         hint = INSTALL_HINTS.get(error.name.split(".")[0], f"install the Python package {error.name}")
@@ -244,8 +258,43 @@ def load_failure(error: BaseException, spec: BaseModelSpec, where: str) -> dict[
         return {"code": CANT_RUN, "error": message}
     if isinstance(error, NoEngineError):
         return {"code": CANT_RUN, "error": f"Cannot serve {spec.key} in {where}: {error}."}
-    first = str(error).splitlines()[0][:300] if str(error) else type(error).__name__
-    return {"code": CANT_RUN, "error": f"Could not load {spec.key} in {where}: {first}."}
+    if weights_missing(error):
+        message = f"Could not read the weights of {spec.key} in {where}: {first_line(error)}."
+        return {"code": WEIGHTS_MISSING, "error": message}
+    return {"code": CANT_RUN, "error": f"Could not load {spec.key} in {where}: {first_line(error)}."}
+
+
+def start_timeout_failure(spec: BaseModelSpec, where: str, seconds: float) -> dict[str, str]:
+    minutes = max(1, round(seconds / 60))
+    message = f"{spec.key} in {where} was still loading after {minutes} min; minibrain stopped waiting for it."
+    return {"code": START_TIMEOUT, "error": message}
+
+
+class LogShipper:
+    def __init__(self, path: Path | None) -> None:
+        self.path = path
+        self.shipped = -1
+        self.sending = -1
+
+    def tail(self) -> list[str]:
+        return read_tail(self.path) if self.path is not None else []
+
+    def changed(self) -> str | None:
+        if self.path is None:
+            return None
+        size = log_size(self.path)
+        if size == self.shipped:
+            return None
+        self.sending = size
+        return read_log(self.path)
+
+    def delivered(self) -> None:
+        self.shipped = self.sending
+
+    def body(self) -> dict[str, Any]:
+        found = {"tail": self.tail()}
+        text = self.changed()
+        return found | ({"log": text} if text is not None else {})
 
 
 class Announcer:
@@ -442,6 +491,8 @@ def create_engine_app(
     tls: ServingCertificate | None = None,
     restart: Callable[[], None] | None = None,
     refused: dict[str, str] | None = None,
+    log_file: Path | None = None,
+    start_timeout: float = START_TIMEOUT_SECONDS,
 ) -> FastAPI:
     base = spec.key
     store = ArtifactStore(home / "artifacts", home / "cache")
@@ -454,6 +505,7 @@ def create_engine_app(
     flights = Flights()
     progress = Progress()
     phase = {"now": FETCHING if fetch is not None else LOADING}
+    shipper = LogShipper(log_file)
     current: dict[str, Any] = {
         "engine": requested or "transformers",
         "backend": backend,
@@ -464,8 +516,13 @@ def create_engine_app(
     }
 
     def learn(reply: dict[str, Any]) -> None:
+        shipper.delivered()
         current["call_token"] = reply.get("call_token") or current["call_token"]
         current["replies"] += 1
+        if reply.get("restart") and restart is not None:
+            log.warning("restarting this engine: main asked to retry it")
+            restart()
+            return
         if refused is not None and current["replies"] >= RETRY_REFUSED_AFTER:
             log.warning("asking main for this engine's certificate again")
             if restart is not None:
@@ -502,11 +559,23 @@ def create_engine_app(
 
     def announced() -> dict[str, Any]:
         measured = {"metrics": sampler.body()} if sampler is not None else {}
-        return {"engine": current["engine"]} | (current["failure"] or {}) | measured
+        output = shipper.body() if current["failure"] is not None else {}
+        return {"engine": current["engine"]} | (current["failure"] or {}) | measured | output
 
     def fail(failure: dict[str, str]) -> None:
         current["failure"] = failure
         failed.set()
+
+    def recovered() -> None:
+        if current["failure"] is not None and current["failure"].get("code") == START_TIMEOUT:
+            log.info("%s finished loading after all", spec.key)
+            current["failure"] = None
+            failed.clear()
+
+    def too_slow(hardware: NodeReport) -> None:
+        if not ready.is_set() and not failed.is_set():
+            log.error("%s did not finish loading within %.0f s", spec.key, start_timeout)
+            fail(start_timeout_failure(spec, place_of(pool, hardware.host), start_timeout))
 
     def log_progress(stop: threading.Event) -> None:
         while not stop.wait(PROGRESS_SECONDS):
@@ -520,21 +589,26 @@ def create_engine_app(
                 fetch(progress)
             except Exception as error:
                 log.exception("could not fetch the weights of %s", spec.key)
-                first = str(error).splitlines()[0][:300] if str(error) else type(error).__name__
                 where = place_of(pool, hardware.host)
-                fail({"code": FETCH_FAILED, "error": f"Could not fetch {spec.key} in {where}: {first}."})
+                fail({"code": FETCH_FAILED, "error": f"Could not fetch {spec.key} in {where}: {first_line(error)}."})
                 return
             finally:
                 fetched.set()
             log.info("fetched the weights of %s (%d bytes)", spec.key, progress.done)
         phase["now"] = LOADING
         if current["backend"] is None:
+            watchdog = threading.Timer(start_timeout, too_slow, args=(hardware,))
+            watchdog.daemon = True
+            watchdog.start()
             try:
                 current["engine"], current["backend"] = load_backend(held["spec"], hardware, requested, materialize)
             except Exception as error:
                 log.exception("could not load %s", spec.key)
                 fail(load_failure(error, spec, place_of(pool, hardware.host)))
                 return
+            finally:
+                watchdog.cancel()
+            recovered()
         ready.set()
 
     @asynccontextmanager

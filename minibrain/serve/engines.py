@@ -1,6 +1,7 @@
 import json
 import logging
 import os
+import platform
 import socket
 import sys
 import threading
@@ -9,6 +10,7 @@ from collections.abc import Callable, Iterator
 from contextlib import ExitStack
 from contextvars import ContextVar
 from dataclasses import asdict
+from pathlib import Path
 from typing import Any, Protocol
 
 import httpx
@@ -20,6 +22,7 @@ from minibrain.ml.completion import Completion, Piece
 from minibrain.models.gpus import Grant, NoGpuError
 from minibrain.models.hardware import LOCAL_POOL
 from minibrain.serve.backend import CompletionRequest, EngineUnavailableError, Event, OutputFormatError
+from minibrain.serve.engine_output import LOG_FOLDER, FailureReport, Reporter, engine_runs, exits_of
 from minibrain.serve.sampling import UnsupportedParameterError
 from minibrain.serve.tls import EngineTrust, TrustedClient, untrusted_reason
 from minibrain.settings import Settings
@@ -63,12 +66,14 @@ class EngineManager:
         idle_seconds: float = IDLE_SECONDS,
         hub_allowed: Callable[[], bool] = lambda: True,
         gpus: EngineGpus | None = None,
+        failed: Reporter | None = None,
     ) -> None:
         self.settings = settings
         self.main_url = main_url
         self.idle_seconds = idle_seconds
         self.hub_allowed = hub_allowed
         self.gpus = gpus
+        self.failed = failed
         self.engines: dict[str, tuple[str, Supervisor]] = {}
         self.used: dict[str, float] = {}
         self.waits: dict[str, str] = {}
@@ -96,13 +101,21 @@ class EngineManager:
             env |= {"HF_HUB_OFFLINE": "1"}
         if grant is not None:
             env |= grant.engine_env(os.environ)
-        supervisor = Supervisor(f"engine {spec.key}", command, env)
-        supervisor.start()
         url = f"http://127.0.0.1:{port}"
+        exits = exits_of(spec.key, LOCAL_POOL, platform.node() or "localhost", url, self.report)
+        supervisor = Supervisor(f"engine {spec.key}", command, env, runs=engine_runs(self.logs(), exits))
+        supervisor.start()
         self.engines[spec.key] = (url, supervisor)
         self.used[spec.key] = time.monotonic()
         self.waits.pop(spec.key, None)
         return url
+
+    def logs(self) -> Path:
+        return self.settings.home / LOG_FOLDER
+
+    def report(self, failure: FailureReport) -> None:
+        if self.failed is not None:
+            self.failed(failure)
 
     def start_or_wait(self, spec: BaseModelSpec) -> None:
         try:
@@ -180,7 +193,8 @@ class EngineManager:
         if response is not None and fetching(response) is not None:
             return FETCHING
         failed = response is not None and response.status_code == FAILED_STATUS
-        return "unhealthy" if failed or supervisor.restarts > 0 else "starting"
+        restarting = response is None and supervisor.restarts > 0
+        return "unhealthy" if failed or restarting else "starting"
 
     def stop(self) -> None:
         for key, (_, supervisor) in list(self.engines.items()):

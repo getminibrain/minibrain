@@ -200,6 +200,8 @@ ROUTE_ROLES = {
     ("POST", "/api/compute/pools/{pool}/machines/{host}/drain"): "admin",
     ("POST", "/api/compute/pools/{pool}/machines/{host}/undrain"): "admin",
     ("DELETE", "/api/compute/pools/{pool}/machines/{host}"): "admin",
+    ("GET", "/api/compute/engines/{engine_id}/log"): "viewer",
+    ("POST", "/api/compute/engines/{engine_id}/restart"): "builder",
     ("GET", "/api/policies"): "admin",
     ("PUT", "/api/policies/{name}"): "admin",
     ("GET", "/api/settings/encryption"): "admin",

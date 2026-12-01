@@ -125,15 +125,39 @@ def test_library_versions_that_differ_from_main_are_flagged(harness: Harness) ->
     assert f"minibrain 0.0.1 (main has {main})" in found["text"]
 
 
-def test_a_failed_engine_is_critical_and_names_the_models_it_serves(harness: Harness) -> None:
+OUT_OF_MEMORY = "Ran out of memory loading qwen3-0.6b in pool rack (gpu-01): CUDA out of memory."
+
+
+def test_a_model_whose_engine_failed_is_one_critical_problem_that_says_why(harness: Harness) -> None:
     join(harness)
     deploy(harness)
+    tail = ["Traceback (most recent call last):", "torch.OutOfMemoryError: CUDA out of memory."]
+    announce(harness, state="failed", code="no_memory", error=OUT_OF_MEMORY, tail=tail)
+    [found] = problems(harness.client)
+    assert (found["kind"], found["severity"], found["machine"], found["models"]) == (
+        "model_down",
+        "critical",
+        "rack/gpu-01",
+        ["triage"],
+    )
+    assert found["text"] == "Ticket Triage is live, but no engine is running it: out of memory"
+    failure = found["failure"]
+    assert (failure["engine_id"], failure["reason"], failure["label"]) == ("e-1", "no_memory", "Out of memory")
+    assert failure["text"] == OUT_OF_MEMORY and failure["restartable"]
+    [line] = failure["tail"]
+    assert (line["level"], line["message"], line["detail"]) == ("error", tail[1], "\n".join(tail))
+    assert "smaller base" in failure["advice"]
+
+
+def test_a_failed_engine_beside_a_running_one_names_the_models_it_serves(harness: Harness) -> None:
+    join(harness)
+    deploy(harness)
+    announce(harness, id="e-2", url="http://gpu-01:9001")
     announce(harness, state="failed")
-    found = problems(harness.client)
-    assert kinds(found) == ["model_down", "engine_failed"]
-    engine = found[1]
-    assert engine["severity"] == "critical" and engine["models"] == ["triage"]
-    assert engine["text"] == "The engine for qwen3-0.6b on gpu-01 failed" and engine["href"] == "/models/triage"
+    [engine] = problems(harness.client)
+    assert engine["kind"] == "engine_failed" and engine["severity"] == "critical" and engine["models"] == ["triage"]
+    assert engine["text"] == "The engine for qwen3-0.6b on gpu-01 failed: can't run here"
+    assert engine["href"] == "/models/triage" and engine["failure"]["engine_id"] == "e-1"
 
 
 def test_a_live_model_without_a_running_replica_is_critical(harness: Harness) -> None:
@@ -146,7 +170,8 @@ def test_a_live_model_without_a_running_replica_is_critical(harness: Harness) ->
         ["triage"],
         "rack",
     )
-    assert found["text"] == "Ticket Triage is live but no replica is running"
+    assert found["text"] == "Ticket Triage is live, but no engine is running it"
+    assert found["failure"] is None
     announce(harness, state="loading")
     assert problems(harness.client) == []
 

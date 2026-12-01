@@ -7,9 +7,11 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from minibrain import provision
-from minibrain.api.access import admin, viewer
-from minibrain.api.deps import LocalNodeDep, MetricsDep, SessionDep, SettingsDep
+from minibrain.api.access import admin, builder, viewer
+from minibrain.api.deps import LocalNodeDep, MetricsDep, SessionDep, SettingsDep, StoreDep
+from minibrain.api.engine_failures import EngineLog, failure_of, log_lines, tail_lines
 from minibrain.api.job_facts import TRAIN_START
+from minibrain.api.schemas import EngineFailureInfo
 from minibrain.auth.engine_certificates import revoke_machine as revoke_certificates
 from minibrain.auth.identity import current_actor
 from minibrain.auth.join_requests import approved_machines, revoke_machine
@@ -28,6 +30,7 @@ from minibrain.models.machine_metrics import (
 from minibrain.models.placement import weights_of
 from minibrain.models.room import Free, pool_room
 from minibrain.registry.compute import ACTIVE, REMOVED, Pool, PoolNode, node_id, pools, replica_host
+from minibrain.registry.engine_failures import log_text, restartable
 from minibrain.registry.machines import drain, remove, undrain
 from minibrain.registry.models import (
     Artifact,
@@ -165,6 +168,12 @@ class ReplicaInfo(BaseModel):
     seen_at: datetime
     weights_bytes: int | None = Field(description="Size of the base model's weight files.")
     serves: list[ServedModel]
+    failure: EngineFailureInfo | None = Field(default=None, description="Why it failed, while it reads failed.")
+
+
+class EngineRestart(BaseModel):
+    engine_id: str
+    message: str
 
 
 class PoolRoom(BaseModel):
@@ -313,6 +322,7 @@ def replica_info(
         seen_at=replica.seen_at,
         weights_bytes=weights or None,
         serves=served.get((replica.pool, replica.base_model), []),
+        failure=failure_of(replica),
     )
 
 
@@ -650,3 +660,54 @@ def update_prices(body: DevicePricesUpdate, session: SessionDep, node: LocalNode
         session.add(AuditEvent(actor=current_actor(), action="settings.prices", target=KEY, detail=detail))
     session.commit()
     return prices_info(pools(session, node), saved)
+
+
+FORGOTTEN = "minibrain forgets an engine an hour after it stops, and a failed one after 7 days"
+
+
+def replica_of(session: Session, engine_id: str) -> EngineReplica:
+    replica = session.get(EngineReplica, engine_id)
+    if replica is None:
+        raise HTTPException(status_code=404, detail=f"engine {engine_id} not found; {FORGOTTEN}")
+    return replica
+
+
+@router.get(
+    "/engines/{engine_id}/log",
+    dependencies=[Depends(viewer)],
+    summary="Read an engine's log",
+    description="What the engine printed, oldest first: its whole log when main holds it, else its last lines.",
+)
+def engine_log(engine_id: str, session: SessionDep, settings: SettingsDep, store: StoreDep) -> EngineLog:
+    replica = replica_of(session, engine_id)
+    text = log_text(settings.home, store, replica)
+    return EngineLog(
+        engine_id=replica.id,
+        base_model=replica.base_model,
+        pool=replica.pool,
+        host=replica_host(replica),
+        state=replica.state,
+        complete=text is not None,
+        lines=log_lines(text) if text is not None else tail_lines(replica),
+        failure=failure_of(replica),
+    )
+
+
+@router.post(
+    "/engines/{engine_id}/restart",
+    status_code=202,
+    dependencies=[Depends(builder)],
+    summary="Restart a failed engine",
+    description="A failed engine that still runs restarts within about 10 seconds and tries to load its model again.",
+)
+def restart_engine(engine_id: str, session: SessionDep) -> EngineRestart:
+    replica = replica_of(session, engine_id)
+    host = replica_host(replica)
+    if not restartable(replica):
+        detail = f"The engine for {replica.base_model} on {host} is not waiting in a failed state"
+        raise HTTPException(status_code=409, detail=f"{detail}; an engine that exits restarts on its own")
+    replica.restart_requested = True
+    detail = {"pool": replica.pool, "host": host, "base_model": replica.base_model, "reason": replica.reason}
+    session.add(AuditEvent(actor=current_actor(), action="engine.restart", target=replica.id, detail=detail))
+    session.commit()
+    return EngineRestart(engine_id=replica.id, message=f"The engine for {replica.base_model} restarts within 10 s.")

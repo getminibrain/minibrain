@@ -14,6 +14,8 @@ to the page with the detail.
   ([Monitoring](../guides/monitoring.md#health)).
 - A job that failed keeps its reason and its logs: open it under **Jobs** or **Training**. **Show library output**
   adds the libraries' own lines.
+- An engine that failed keeps its reason and its log: the model's header says why, and **View engine log** opens what it
+  printed ([When an engine fails](how-serving-works.md#when-an-engine-fails)).
 - A process that stops prints why. Read the terminal that ran it, or `docker logs minibrain`.
 - For a support request, an admin downloads a zip of versions, settings and recent warnings, without secrets, under
   **Settings** › **This install** › **Download diagnostics**.
@@ -116,6 +118,7 @@ Every status the API answers with, and its body: [Errors](../api/overview.md#err
 | "Fetching weights" stays for a long time | A machine is copying the base weights from the bucket or from main; its engine logs the progress every 30 seconds | Wait, and read the engine's log on that machine ([Weights on other machines](../reference/how-serving-works.md#weights-on-other-machines)) |
 | "Moving to gpu-a10 failed: its engine in pool gpu-a10 failed to start. It stays on local." | The new pool's engine did not start, or none of its machines was online for 5 minutes | The model keeps serving where it was. Fix the pool, then move again ([Move to another pool](../guides/deployments.md#move-to-another-pool)) |
 | A pool reads "Too small", "No machine online" or "Not used for serving" in the Deploy dialog | The model does not fit its machines, none is online, or the pool is used for training only | Pick another pool, add a machine, or change **Used for** ([Pool use](../guides/deployments.md#pool-use)) |
-| Health says "The engine for … on … failed" or "… is live but no replica is running" | An engine failed, or no machine of the model's pool runs it | Open the model and check its deployment and weights ([Machine health](../install/machine-health.md#troubleshooting)) |
+| The model's header says "Deploy failed · Out of memory", or Health says "Support triage v3 · Out of memory" | Its engine could not load the model or its process exited; the part after the dot says why, and the line under it what happened | Follow the advice beside it, read **View engine log**, then **Retry** ([When an engine fails](how-serving-works.md#when-an-engine-fails)) |
+| Health says "… is live, but no engine is running it" with no reason | No machine of the model's pool runs its engine | Start a worker in that pool, or deploy to another pool ([Machine health](../install/machine-health.md#troubleshooting)) |
 | A custom model ignores your system message | It answers after its own instructions and drops `system` and `developer` messages | Change the model's instructions instead ([Messages](../api/chat-completions.md#messages)) |
 | A revoked key still answers for a moment | Gateways pick up key changes within about a second | Nothing to do ([The request path](../reference/how-serving-works.md#the-request-path)) |

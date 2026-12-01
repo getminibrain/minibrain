@@ -144,6 +144,7 @@ function deploymentShown(row: ModelRow, brief = false): Shown {
     const job = row.teardown?.jobs?.[0];
     const jobLink = job ? `/jobs/${job}` : undefined;
     const pool = row.deployment.pool ?? undefined;
+    const failure = row.deployment.failure;
     switch (row.deployment.state) {
         case "running":
             return {
@@ -153,13 +154,20 @@ function deploymentShown(row: ModelRow, brief = false): Shown {
                 joiner: " on ",
             };
         case "starting":
+            if (failure) {
+                return {
+                    tone: "warning",
+                    label: `Restarting after a failure · ${failure.label}`,
+                    href: modelPageHref(row.key, "monitoring"),
+                };
+            }
             return row.deployment.waiting
                 ? { tone: "warning", label: "Waiting for a machine", pool, joiner: " in " }
                 : { tone: "info", label: `Deploying${version}`, pool, joiner: " on " };
         case "unhealthy":
             return {
                 tone: "destructive",
-                label: "Deploy failed",
+                label: failure ? `Deploy failed · ${failure.label}` : "Deploy failed",
                 href: modelPageHref(row.key, "monitoring"),
             };
         case "stopping":

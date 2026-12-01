@@ -1000,6 +1000,13 @@ class EngineReplica(Base):
     managed: Mapped[bool] = mapped_column(default=False)
     started_at: Mapped[datetime] = mapped_column(UtcDateTime, default=now)
     seen_at: Mapped[datetime] = mapped_column(UtcDateTime, default=now)
+    reason: Mapped[str | None] = mapped_column(default=None)
+    error: Mapped[str | None] = mapped_column(default=None)
+    exit_code: Mapped[int | None] = mapped_column(default=None)
+    tail: Mapped[list[str] | None] = mapped_column(JSON, default=None)
+    log_artifact_id: Mapped[str | None] = mapped_column(default=None)
+    failed_at: Mapped[datetime | None] = mapped_column(UtcDateTime, default=None)
+    restart_requested: Mapped[bool] = mapped_column(default=False, server_default=false())
 
 
 class Gateway(Base):

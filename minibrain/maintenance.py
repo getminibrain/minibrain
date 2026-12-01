@@ -13,6 +13,7 @@ from minibrain.registry import playground_sessions
 from minibrain.registry.audit_chain import head_of, prune_cut, seal_all
 from minibrain.registry.audit_checks import check_on_schedule
 from minibrain.registry.compute import forget_stale
+from minibrain.registry.engine_failures import forget_old
 from minibrain.registry.files import store_for
 from minibrain.registry.models import SYSTEM_ACTOR, AuditEvent, RequestLog, now
 from minibrain.settings import Settings
@@ -92,6 +93,7 @@ def purge_forever(sessions: sessionmaker[Session], settings: Settings, stop: thr
                 purge_playground_sessions(session)
                 purge_audit_events(session)
                 forget_stale(session)
+                forget_old(session, store_for(settings))
                 cleanup(session, settings)
                 session.commit()
                 purge_old_job_logs(session, settings)

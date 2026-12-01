@@ -227,7 +227,7 @@ def engine(args: argparse.Namespace) -> None:
     else:
         raise SystemExit("minibrain engine needs --model")
     hardware = report()
-    identity = uuid.uuid4().hex
+    identity = args.identity or uuid.uuid4().hex
     url = advertised_url(args.host, args.port, args.url)
     secured = engine_tls(client, token, url, args.pool, hardware.host, identity, spec.key)
     app = create_engine_app(
@@ -247,6 +247,7 @@ def engine(args: argparse.Namespace) -> None:
         tls=secured.serving,
         restart=terminate_self,
         refused=secured.refused,
+        log_file=Path(args.log) if args.log else None,
     )
     engine_server(app, args.host, args.port, secured.serving).run()
 
@@ -747,6 +748,8 @@ def main() -> None:
     )
     engine_command.add_argument("--spec", default=None, help=argparse.SUPPRESS)
     engine_command.add_argument("--parent", type=int, default=None, help=argparse.SUPPRESS)
+    engine_command.add_argument("--identity", default=None, help=argparse.SUPPRESS)
+    engine_command.add_argument("--log", default=None, help=argparse.SUPPRESS)
     extensions_command = commands.add_parser(
         "extensions",
         help="list, install or download the DuckDB extensions S3, database, Iceberg and Delta Lake sources use",

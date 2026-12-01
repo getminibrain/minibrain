@@ -168,7 +168,8 @@ def live_gateways(session: Session) -> list[Gateway]:
 
 def forget_stale(session: Session) -> None:
     moment = now()
-    session.execute(delete(EngineReplica).where(EngineReplica.seen_at < moment - FORGET_ENGINES))
+    stale = EngineReplica.seen_at < moment - FORGET_ENGINES
+    session.execute(delete(EngineReplica).where(stale, EngineReplica.failed_at.is_(None)))
     session.execute(delete(Gateway).where(Gateway.seen_at < moment - FORGET_GATEWAYS))
     approved = approved_machines(session)
     stale = session.execute(select(Node.id, Node.pool, Node.host).where(Node.seen_at < moment - FORGET_NODES))

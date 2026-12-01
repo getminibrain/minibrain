@@ -38,9 +38,11 @@ from minibrain.policy import PolicyError
 from minibrain.references.claims import claim_env
 from minibrain.references.store import ReferenceProblem
 from minibrain.registry.compute import DRAINING, node_id, record_node
+from minibrain.registry.engine_failures import reason_of, record_failure
 from minibrain.registry.files import register
 from minibrain.registry.models import Artifact, BaseModel, Job, JobKind, JobStatus, Worker
 from minibrain.registry.service import ConflictError, NotFoundError
+from minibrain.serve.engine_output import LOG_LIMIT, TAIL_LINES, UNKNOWN_ENGINE, FailureReport
 from minibrain.settings import Settings
 from minibrain.worker import LEASE_HEADER
 
@@ -162,6 +164,25 @@ class EnginesRequest(pydantic.BaseModel):
 class EnginesResponse(pydantic.BaseModel):
     engines: list[HostedEngine]
     engine_token: str | None
+
+
+class EngineFailureBody(pydantic.BaseModel):
+    id: str = Field(max_length=64)
+    base_model: str
+    pool: str
+    host: str
+    url: str
+    reason: str
+    error: str
+    exit_code: int | None = None
+    tail: list[str] = Field(default=[], max_length=TAIL_LINES)
+    log: str | None = Field(default=None, max_length=LOG_LIMIT)
+    engine: str = UNKNOWN_ENGINE
+
+
+class EngineFailedRequest(pydantic.BaseModel):
+    worker: WorkerBody
+    failure: EngineFailureBody
 
 
 class TokenBody(pydantic.BaseModel):
@@ -349,6 +370,31 @@ def hosted_engines(
     grants = request.app.state.gpus.hosted(session, worker.report(), machine, wanted)
     engines = [hosted(key, grants.get(key)) for key in wanted]
     return EnginesResponse(engines=engines, engine_token=engine_token(settings, caller))
+
+
+@router.post("/engines/failed", status_code=204)
+def engine_failed(
+    body: EngineFailedRequest, request: Request, caller: WorkerCaller, session: SessionDep, store: StoreDep
+) -> None:
+    admitted(session, request, caller, body.worker)
+    failure = body.failure
+    if (failure.pool, failure.host) != (body.worker.pool, body.worker.host):
+        raise HTTPException(status_code=403, detail="a worker reports only the engines on its own machine")
+    report = FailureReport(
+        id=failure.id,
+        base_model=failure.base_model,
+        pool=failure.pool,
+        host=failure.host,
+        url=failure.url,
+        reason=reason_of(failure.reason),
+        error=failure.error,
+        exit_code=failure.exit_code,
+        tail=failure.tail,
+        log=failure.log,
+        engine=failure.engine,
+    )
+    record_failure(session, store, report)
+    session.commit()
 
 
 @router.post("/jobs/{job_id}/heartbeat")

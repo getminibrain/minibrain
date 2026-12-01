@@ -360,6 +360,12 @@ a laptop install is onboarding. A local main can drive remote GPU workers and en
 - [x] Rolling pool moves (2026-11-14): moving a live deployment keeps the old pool serving until the new pool's
   engines are ready, then switches the route and stops the old ones; a failed engine or no machine for 5 minutes
   rolls it back and the model says why.
+- [x] Engine failure reasons (2026-12-01): an engine that cannot load its model, or whose process exits, records why
+  (out of memory, stopped by the system, weights missing, could not fetch weights, port in use, can't run here, did
+  not start in time, crashed), the exit code or signal and its last 50 lines; its supervisor keeps the whole output as
+  a capped log that reaches main. The model's header, a line under its tabs, its Monitoring tab, the machine's sheet
+  and Health show the same reason, advice per reason, View engine log and Retry, and a model with no running engine
+  reads "v3 is live, but no engine is running it" as one problem. Details: `docs/reference/how-serving-works.md`.
 - [x] Pool use (2026-11-18): each pool is used for **Any** work, **Serving** or **Training** (default Any, so one
   machine works out of the box), stored as a list of workloads so more kinds need no schema change. Deployments go
   only to pools used for serving; training and scoring jobs only to pools used for training; downloads, imports,
@@ -2162,7 +2168,9 @@ Order: 1 and 2 together, then 5 and 6, then 3 and 4.
       with no running replica and failed engines (critical), then low disk on main and on machines, library versions
       that differ from main, training that failed in the last 24 hours and offline machines (warnings; past a day,
       admins get Remove). One Health panel shows it, same-kind problems grouped on one line, four lines
-      then Show all. Done on Infrastructure › Machines, the model page and Home (per-area checks since 2026-11-24)
+      then Show all. Done on Infrastructure › Machines, the model page and Home (per-area checks since 2026-11-24).
+      Engine problems carry the failure (reason, line, advice, last lines; since 2026-12-01), and a model whose
+      engines failed is one problem, not one per engine
 - [x] Hash-chained audit log with SIEM export; encryption at rest: hash chain sealed by the leader, prune anchors,
       verify in the UI, API and `minibrain audit verify`, RFC 5424 syslog over TLS, TCP or UDP; every stored file
       under its own AES-256-GCM data key wrapped by a local key file, Vault Transit, a PKCS#11 HSM or AWS KMS, with

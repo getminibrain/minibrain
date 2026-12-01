@@ -13,7 +13,7 @@ import time
 import uuid
 from collections.abc import Callable, Iterator
 from contextlib import AbstractContextManager
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from functools import partial
 from pathlib import Path
 from typing import IO, Any, BinaryIO, Protocol
@@ -32,6 +32,7 @@ from minibrain.models.hardware import LOCAL_POOL
 from minibrain.models.health import size_problems
 from minibrain.models.machine_metrics import Sampler
 from minibrain.registry.models import JobKind
+from minibrain.serve.engine_output import FailureReport
 from minibrain.telemetry.call import CURRENT, Call, current_call
 from minibrain.telemetry.logs import configure_logging
 from minibrain.telemetry.trace import new_span_id, traced
@@ -218,6 +219,10 @@ class MainClient:
 
     def engines(self) -> dict[str, Any]:
         return dict(self.call("POST", "/internal/worker/engines", json={"worker": self.worker_body()}).json())
+
+    def engine_failed(self, failure: FailureReport) -> None:
+        body = {"worker": self.worker_body(), "failure": asdict(failure)}
+        self.call("POST", "/internal/worker/engines/failed", json=body)
 
     def heartbeat(self, job_id: int, token: str) -> dict[str, Any]:
         return self.call("POST", f"/internal/worker/jobs/{job_id}/heartbeat", json={"token": token}).json()

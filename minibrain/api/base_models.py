@@ -14,6 +14,7 @@ from minibrain.api.deps import (
     SettingsDep,
     get_local_node,
 )
+from minibrain.api.engine_failures import deployment_failures
 from minibrain.api.model_health import HealthContext, health_context
 from minibrain.api.model_rows import EngineHealth, all_rows, base_row, model_job
 from minibrain.api.placing import place_base
@@ -57,6 +58,7 @@ from minibrain.models.registry import (
 from minibrain.models.train_facts import base_facts, config_base, trainer_machines
 from minibrain.models.usage import touch
 from minibrain.registry.compute import find_pool, pools
+from minibrain.registry.engine_failures import failure_index
 from minibrain.registry.models import AuditEvent, BaseModel, BaseModelStatus, CatalogModel, Model, now
 from minibrain.registry.service import ConflictError, NotFoundError, check_rename, no_model
 from minibrain.retrieval.embedders import is_embedder
@@ -112,7 +114,10 @@ def context_for(session: Session, settings: Settings, request: Request) -> Healt
 def row_of(session: Session, settings: Settings, request: Request, model: BaseModel) -> ModelRow:
     context = context_for(session, settings, request)
     job = model_job(session, model.id)
-    return base_row(model, job, settings, health_for(request), context=context, teardown=model.teardown)
+    failures = deployment_failures(failure_index(session))
+    return base_row(
+        model, job, settings, health_for(request), context=context, teardown=model.teardown, failures=failures
+    )
 
 
 def model_row(

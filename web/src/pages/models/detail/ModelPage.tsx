@@ -30,7 +30,7 @@ import { KeysTab } from "./keys";
 import { liveOf } from "./makeLive";
 import { MonitoringTab } from "./monitoring";
 import { VersionsPanel } from "./overviewVersions";
-import { HealthNotice, TeardownNotice } from "./parts";
+import { EngineFailureNotice, HealthNotice, TeardownNotice } from "./parts";
 import { IndexTab } from "./retrieval/IndexTab";
 import { SettingsTab } from "./settings";
 import { TAB_LABELS, tabsFor, useModelTab } from "./tabs";
@@ -125,6 +125,7 @@ function Notices({ row }: { row: ModelRow }) {
     const run = row.kind === "base" && can.admin ? health.run : undefined;
     return (
         <>
+            <EngineFailureNotice row={row} />
             <TeardownNotice
                 row={row}
                 canRetry={

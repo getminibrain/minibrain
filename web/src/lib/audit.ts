@@ -59,6 +59,7 @@ const ACTIONS: Record<string, string> = {
     "model.update": "Model changed",
     "settings.judge": "Default judge changed",
     "settings.prices": "Compute prices changed",
+    "engine.restart": "Engine restarted",
     "machine.drain": "Machine drained",
     "machine.undrain": "Machine undrained",
     "machine.remove": "Machine removed from its pool",

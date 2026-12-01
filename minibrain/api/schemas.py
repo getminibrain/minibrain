@@ -1958,6 +1958,36 @@ class Activity(BaseModel):
     job_id: int | None = None
 
 
+EngineFailureReason = Literal[
+    "no_memory", "weights_missing", "fetch_failed", "port_in_use", "cant_run", "start_timeout", "killed", "crashed"
+]
+
+
+class EngineLogLine(BaseModel):
+    at: datetime | None = Field(description="When the engine printed it, when recorded.")
+    level: Literal["debug", "info", "warning", "error"]
+    message: str
+    detail: str | None = Field(default=None, description="The whole traceback, for an error that printed one.")
+
+
+class EngineFailureInfo(BaseModel):
+    engine_id: str = Field(description="The engine that failed; /api/compute/engines/{engine_id}/log has its log.")
+    reason: EngineFailureReason
+    label: str = Field(description="The reason in a few words.")
+    text: str = Field(description="What happened, in one line.")
+    advice: str = Field(description="What to do about it.")
+    exit_code: int | None = Field(
+        default=None,
+        description="The engine process's exit code, or minus the signal that stopped it; null while it still runs.",
+    )
+    base_model: str = Field(description="The weights the engine loads: a base model, or name@N for a full version.")
+    pool: str
+    host: str
+    failed_at: datetime
+    tail: list[EngineLogLine] = Field(default=[], description="The last lines the engine printed, oldest first.")
+    restartable: bool = Field(description="It still runs in its failed state; restarting it retries the start.")
+
+
 class Deployment(BaseModel):
     state: DeploymentState
     label: str
@@ -1970,6 +2000,9 @@ class Deployment(BaseModel):
     )
     move_failure: str | None = Field(
         default=None, description="Why the last move to another pool was rolled back, until it is deployed again."
+    )
+    failure: EngineFailureInfo | None = Field(
+        default=None, description="Why its last engine failed, while no engine of it is running."
     )
 
 

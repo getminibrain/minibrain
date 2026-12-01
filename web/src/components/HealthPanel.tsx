@@ -11,6 +11,7 @@ import {
     useHealthChecks,
     useProblems,
 } from "~/api/problemQueries";
+import { EngineLogButton } from "~/components/EngineFailure";
 import { PoolLink } from "~/components/PoolLink";
 import { RemoveMachineDialog } from "~/components/RemoveMachine";
 import { ErrorLine, PanelSection, errorMessage } from "~/components/Section";
@@ -178,24 +179,34 @@ function ProblemParts({ line, more = 0 }: { line: Line; more?: number }) {
     const text = many
         ? `${group.many(line.problems.length)}: ${line.problems.map((problem) => problem.subject).join(", ")}`
         : first.text;
+    const failure = many ? undefined : first.failure;
+    const facts = !many && !failure;
     return (
         <>
-            <span className="min-w-0 flex-1 truncate" title={text}>
-                {text}
+            <span className="flex min-w-0 flex-1 flex-col">
+                <span className="truncate" title={text}>
+                    {failure ? `${first.subject} · ${failure.label}` : text}
+                </span>
+                {failure && (
+                    <span className="truncate text-sm text-muted-foreground" title={failure.text}>
+                        {failure.text}
+                    </span>
+                )}
             </span>
             {more > 0 && (
                 <span className="shrink-0 text-sm text-muted-foreground tabular-nums">{`+${count(more)} more`}</span>
             )}
-            {!many && first.pool && (
+            {facts && first.pool && (
                 <Meta>
                     <PoolLink name={first.pool} />
                 </Meta>
             )}
-            {!many && first.since && (
+            {facts && first.since && (
                 <Meta>
                     <When value={first.since} />
                 </Meta>
             )}
+            {failure && <EngineLogButton failure={failure} label="Engine log" />}
             {!many &&
                 (first.actions ?? []).map((action) => (
                     <RemoveAction
@@ -210,8 +221,9 @@ function ProblemParts({ line, more = 0 }: { line: Line; more?: number }) {
 }
 
 function ProblemLine({ line }: { line: Line }) {
+    const tall = line.problems.length === 1 && Boolean(line.problems[0].failure);
     return (
-        <li className={LINE}>
+        <li className={cn(LINE, tall && "h-auto min-h-10 py-2")}>
             <Severity severity={worst(line.problems)} />
             <ProblemParts line={line} />
         </li>
@@ -222,7 +234,7 @@ function AreaLine({ check, problems }: { check: AreaCheck; problems: Problem[] }
     const [first] = grouped(problems);
     if (first) {
         return (
-            <li className={cn(LINE, "h-auto min-h-10 flex-1")}>
+            <li className={cn(LINE, "h-auto min-h-10 flex-1 py-2")}>
                 <Severity severity={worst(first.problems)} />
                 <span className="w-20 shrink-0 text-muted-foreground">{check.label}</span>
                 <ProblemParts line={first} more={problems.length - first.problems.length} />

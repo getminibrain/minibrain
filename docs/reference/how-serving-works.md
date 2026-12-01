@@ -85,6 +85,37 @@ While it fetches, Infrastructure and the Models list say "Fetching weights" and 
 seconds. A `/v1` call to a model that is still fetching or loading waits up to 5 seconds, then gets a 503 with
 `Retry-After: 10` that says how far the fetch is. A fetch that fails says so and loads nothing.
 
+## When an engine fails
+
+When an engine cannot load its model, or its process exits, minibrain records why and keeps what the engine printed.
+The same words show wherever the failure does: the model's header ("Deploy failed · Out of memory") and the line under
+its tabs, its **Monitoring** tab, the machine's sheet under **Infrastructure** › **Machines**, and **Health** on
+**Home** and on the model's **Overview**. Each has **View engine log**, and **Retry** (Builder role) while the failed
+engine still runs: it restarts within about 10 seconds and loads the model again.
+
+| Reason | What happened | Do |
+|---|---|---|
+| Out of memory | The engine printed that it ran out of memory while it loaded or answered | Deploy a smaller base or a quantized variant, stop other models on that machine, or deploy to a pool with more memory |
+| Stopped by the system | The operating system ended the process with SIGKILL, most often because the machine ran out of memory | As for out of memory |
+| Weights missing | A weight file is missing or unreadable on that machine | Repair or download the base model again on its model page, then **Retry** |
+| Could not fetch weights | The machine could not copy the weights from main or the bucket | Check that it reaches them and has disk space, then **Retry** |
+| Port in use | Another process listens on the engine's port | Stop that process or restart minibrain on that machine, then **Retry** |
+| Can't run here | The machine lacks a package or engine the model needs, or main refused the engine's certificate; the message names it | Install it there, or deploy to another pool |
+| Did not start in time | It was still loading after 30 minutes | A slow disk or a model too large for the machine: deploy a smaller base, or to a faster pool |
+| Crashed | The process exited with another code or signal | Read the log, fix the cause, then **Retry** |
+
+- minibrain keeps the exit code or the signal that stopped the process, one line that says what happened, and the last
+  50 lines the engine printed. The reason comes from those lines: the last line that names a cause wins.
+- The engine's whole output is its log, up to 1 MB plus the 1 MB before it. Main's own engines write theirs under
+  `engine-logs/` in `MINIBRAIN_HOME`; an engine on another machine writes under `worker/engine-logs/` there and sends
+  its log to main when it fails. `GET /api/compute/engines/{engine_id}/log` reads it.
+- An engine whose process exits starts again on its own after 1 to 30 seconds; while the new one loads, the model reads
+  "Restarting after a failure" with the last reason. An engine that cannot load its model stays up and failed until
+  **Retry**, so a model that does not fit is not loaded again and again.
+- An engine still loading after 30 minutes fails as "Did not start in time"; if it finishes later, it serves after all.
+- A model whose engines all failed reads "v3 is live, but no engine is running it" with the reason, as one problem
+  under **Health**. minibrain keeps the last 5 failures per model and pool, for 7 days.
+
 ## When main is down
 
 | Part | Does |

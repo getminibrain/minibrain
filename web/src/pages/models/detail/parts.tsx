@@ -3,6 +3,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { Button, DataGrid, Tooltip, TooltipContent, TooltipTrigger, cn } from "obp-ui";
 import { type ReactNode, useState } from "react";
 import type { BaseModelDetail, ModelRow } from "~/api/client";
+import { EngineFailureActions, EngineFailureReason } from "~/components/EngineFailure";
 import { ErrorLine } from "~/components/Section";
 import { FILE_STATES, type HealthAction } from "~/components/models/HealthStatus";
 import { StatusText } from "~/components/models/StatusText";
@@ -44,6 +45,47 @@ export function HealthNotice({
                     ))}
                 </div>
             )}
+        </div>
+    );
+}
+
+export function notRunningText(row: ModelRow): string {
+    if (row.deployment.state === "starting") {
+        return "Restarting after a failure";
+    }
+    const live =
+        row.kind === "custom" && row.current_version !== null && row.current_version !== undefined
+            ? `v${row.current_version}`
+            : row.name;
+    return `${live} is live, but no engine is running it`;
+}
+
+export function EngineFailureNotice({ row }: { row: ModelRow }) {
+    const failure = row.deployment.failure;
+    if (!failure) {
+        return null;
+    }
+    const restarting = row.deployment.state === "starting";
+    return (
+        <div
+            className={cn(
+                "flex flex-wrap items-center justify-between gap-3 rounded-md border p-3",
+                restarting
+                    ? "border-warning/40 bg-warning-soft"
+                    : "border-destructive/40 bg-destructive-soft",
+            )}
+        >
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
+                <StatusText
+                    tone={restarting ? "warning" : "destructive"}
+                    active={restarting}
+                    className="font-semibold"
+                >
+                    {notRunningText(row)}
+                </StatusText>
+                <EngineFailureReason failure={failure} />
+            </div>
+            <EngineFailureActions failure={failure} size="default" />
         </div>
     );
 }

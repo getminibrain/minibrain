@@ -6,6 +6,7 @@ from typing import Any
 from sqlalchemy import ColumnElement, func, select
 from sqlalchemy.orm import InstrumentedAttribute, Session, selectinload
 
+from minibrain.api.engine_failures import DeploymentFailure, deployment_failures, no_failures
 from minibrain.api.model_health import HealthContext, base_health, custom_health, version_health
 from minibrain.api.model_traffic import EMPTY, grouped_stats
 from minibrain.api.schemas import (
@@ -15,6 +16,7 @@ from minibrain.api.schemas import (
     DecisionInfo,
     Deployment,
     DeploymentState,
+    EngineFailureInfo,
     Health,
     ImportOrigin,
     ModelDatasetRef,
@@ -30,9 +32,10 @@ from minibrain.artifacts import ArtifactStore
 from minibrain.jobs.side import is_side
 from minibrain.models.deployments import is_deployed, moving_to, serving_base, serving_pool
 from minibrain.models.hardware import LOCAL_POOL, needed_bytes
-from minibrain.models.health import content_hash
+from minibrain.models.health import CANT_RUN, NO_MEMORY, content_hash
 from minibrain.models.registry import base_publisher, files_present
 from minibrain.registry.compute import engines_by_base, replica_host
+from minibrain.registry.engine_failures import failure_index
 from minibrain.registry.models import (
     ACTIVE_JOB_STATUSES,
     ApiKey,
@@ -87,6 +90,7 @@ STATE_LABELS = {
 FETCHING = "fetching"
 FETCHING_LABEL = "Fetching weights"
 WAITING = "waiting"
+LOAD_STATES = frozenset({CANT_RUN, NO_MEMORY})
 WAITING_LABEL = "Waiting for a machine"
 SAFETENSORS = "safetensors"
 USAGE_DAYS = 7
@@ -353,6 +357,7 @@ def deployment(
     versions: list[int],
     teardown: Teardown | None = None,
     where: Placed | None = None,
+    failure: EngineFailureInfo | None = None,
 ) -> Deployment:
     halted = stopping(teardown)
     if halted is not None:
@@ -372,7 +377,12 @@ def deployment(
         waiting=health == WAITING,
         moving_to=where.moving_to,
         move_failure=where.move_failure,
+        failure=failure if state != "running" else None,
     )
+
+
+def unexplained(found: Health | None, failure: EngineFailureInfo | None) -> Health | None:
+    return None if failure is not None and found is not None and found.state in LOAD_STATES else found
 
 
 def latest_moment(*moments: datetime | None) -> datetime:
@@ -392,8 +402,11 @@ def custom_row(
     teardown: tuple[Teardown | None, TeardownInfo | None] = (None, None),
     hashes: dict[str, str | None] | None = None,
     serve_only: ServeOnlyInfo | None = None,
+    failures: DeploymentFailure = no_failures,
 ) -> ModelRow:
     base_name, broken, base_hash, base_state = base or (model.base_model, None, None, None)
+    served = served_health(health, serving_base(model), model)
+    failure = failures(model, served)
     known = {model.base_model: base_hash} | (hashes or {})
     found, info = teardown
     availability = custom_availability(model, store)
@@ -423,10 +436,11 @@ def custom_row(
         deployment=deployment(
             f"v{current}" if current is not None else "Base model",
             is_deployed(model),
-            served_health(health, serving_base(model), model),
+            served,
             [current] if is_deployed(model) and current is not None else [],
             found,
             placed(model),
+            failure,
         ),
         updated_at=updated,
         can_test=any(v.status == VersionStatus.READY for v in model.versions),
@@ -441,7 +455,7 @@ def custom_row(
         score=held_out_score(shown) if shown is not None else None,
         metric=version_metric(shown) if shown is not None else None,
         usage=usage,
-        health=custom_health(broken, base_name),
+        health=custom_health(unexplained(broken, failure), base_name),
         teardown=info,
         serve_only=serve_only,
         dataset=dataset_ref(model),
@@ -485,8 +499,11 @@ def base_row(
     usage: Usage | None = None,
     context: HealthContext | None = None,
     teardown: Teardown | None = None,
+    failures: DeploymentFailure = no_failures,
 ) -> ModelRow:
     availability = base_availability(model, job, settings)
+    served = served_health(health, model.id, model)
+    failure = failures(model, served)
     activity = base_activity(job)
     problem = base_health(model, job, context or HealthContext(settings=settings, hub_ok=False))
     variant = model.variant
@@ -502,14 +519,7 @@ def base_row(
         base_model=None,
         availability=availability,
         activity=activity,
-        deployment=deployment(
-            "",
-            is_deployed(model),
-            served_health(health, model.id, model),
-            [],
-            teardown,
-            placed(model),
-        ),
+        deployment=deployment("", is_deployed(model), served, [], teardown, placed(model), failure),
         updated_at=updated,
         can_test=availability.state == "available" and problem is None,
         update_available=latest is not None and model.revision is not None and latest != model.revision,
@@ -521,7 +531,7 @@ def base_row(
         size_bytes=model.size_bytes or None,
         usage=usage,
         revision=model.revision,
-        health=problem,
+        health=unexplained(problem, failure),
         catalog_id=model.catalog_id,
         last_used_at=model.last_used_at or model.created_at,
         teardown=teardown_info(teardown),
@@ -615,6 +625,7 @@ def all_rows(
     custom_teardowns = {item.model_id: item for item in teardowns if item.model_id is not None}
     base_teardowns = {item.base_model_id: item for item in teardowns if item.base_model_id is not None}
     bases_found = list(session.scalars(select(BaseModel).options(selectinload(BaseModel.variant))))
+    failures = deployment_failures(failure_index(session))
     base_rows = [
         base_row(
             base,
@@ -624,6 +635,7 @@ def all_rows(
             usage.base.get(base.id),
             context,
             base_teardowns.get(base.id),
+            failures,
         )
         for base in bases_found
     ]
@@ -662,6 +674,7 @@ def all_rows(
             prices,
             custom_teardown(model),
             hashes,
+            failures=failures,
         )
         for model in models
     ]

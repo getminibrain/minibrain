@@ -1,0 +1,285 @@
+import os
+import signal
+import sys
+import textwrap
+import threading
+from pathlib import Path
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import select
+
+from minibrain.auth.engine_calls import call_headers
+from minibrain.base_models import QWEN3_0_6B, BaseModelSpec
+from minibrain.models.hardware import LOCAL_POOL
+from minibrain.registry.engine_failures import saver
+from minibrain.registry.models import AuditEvent, EngineReplica
+from minibrain.serve import engine as engine_module
+from minibrain.serve.engine import create_engine_app
+from minibrain.serve.engine_output import (
+    LOG_FOLDER,
+    Ended,
+    EngineRun,
+    OutputLog,
+    Reporter,
+    engine_runs,
+    exit_failure,
+    exits_of,
+    older,
+    read_log,
+    read_tail,
+)
+from minibrain.serve.engine_output import FailureReport as Report
+from minibrain.supervise import Supervisor
+from tests.conftest import ENGINE_CALL_TOKEN, ENGINE_CALLS, Harness
+from tests.test_compute import RACK, announce
+from tests.test_deploy_pools import deploy, deployment, host, join
+from tests.test_engines import CPU, wait_until, with_engines
+from tests.test_flow import create_model
+
+BASE = QWEN3_0_6B.key
+OUT_OF_MEMORY = "torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 2.00 GiB"
+CRASH = textwrap.dedent(
+    f"""
+    import sys
+    print("loading {BASE}", flush=True)
+    print("Traceback (most recent call last):", file=sys.stderr, flush=True)
+    print('  File "load.py", line 1, in <module>', file=sys.stderr, flush=True)
+    print("{OUT_OF_MEMORY}", file=sys.stderr, flush=True)
+    sys.exit(1)
+    """
+)
+
+
+def crash_once(folder: Path, reporter: Reporter, pool: str = "rack", where: str = RACK.host) -> Report:
+    reported: list[Report] = []
+    done = threading.Event()
+
+    def record(failure: Report) -> None:
+        reported.append(failure)
+        reporter(failure)
+        done.set()
+
+    runs = engine_runs(folder, exits_of(BASE, pool, where, f"http://{where}:9000", record))
+    supervisor = Supervisor("engine", [sys.executable, "-c", CRASH], dict(os.environ), runs=runs)
+    supervisor.start()
+    assert done.wait(30)
+    supervisor.shutdown()
+    return reported[0]
+
+
+def problems(harness: Harness) -> list[dict[str, Any]]:
+    return harness.client.get("/api/problems").json()
+
+
+def test_an_engine_that_crashes_says_why_keeps_its_log_and_shows_on_the_model(harness: Harness, tmp_path: Path) -> None:
+    body = join(harness, "rack")
+    create_model(harness)
+    assert deploy(harness, "rack").status_code == 200
+    engines, _ = host(harness, body)
+    failure = crash_once(tmp_path, engines.report)
+    assert (failure.reason, failure.exit_code) == ("no_memory", 1)
+    assert failure.error == f"The engine for {BASE} in pool rack (gpu-01) exited with code 1: {OUT_OF_MEMORY}."
+    assert failure.tail[0] == f"loading {BASE}" and failure.tail[-1] == OUT_OF_MEMORY
+
+    found = deployment(harness)
+    assert found["state"] == "unhealthy"
+    info = found["failure"]
+    assert (info["engine_id"], info["reason"], info["label"]) == (failure.id, "no_memory", "Out of memory")
+    assert (info["exit_code"], info["host"], info["pool"]) == (1, "gpu-01", "rack")
+    assert info["text"] == failure.error and not info["restartable"]
+    assert [line["message"] for line in info["tail"]] == [f"loading {BASE}", OUT_OF_MEMORY]
+
+    log = harness.client.get(f"/api/compute/engines/{failure.id}/log").json()
+    assert log["complete"] and log["lines"][0]["message"] == f"loading {BASE}"
+    error = log["lines"][-1]
+    assert error["level"] == "error" and error["message"] == OUT_OF_MEMORY and "load.py" in error["detail"]
+
+    [problem] = problems(harness)
+    assert problem["kind"] == "model_down" and problem["failure"]["engine_id"] == failure.id
+    assert problem["text"] == "Support Triage is live, but no engine is running it: out of memory"
+    assert problem["machine"] == "rack/gpu-01"
+
+    announce(harness, id="e-2", url="http://gpu-01:9001")
+    assert deployment(harness)["failure"] is None and problems(harness) == []
+
+
+def test_a_worker_reports_only_engines_on_its_own_machine(harness: Harness) -> None:
+    body = join(harness, "rack")
+    failure = Report("e-9", BASE, "rack", "other-host", "http://other-host:9000", "crashed", "it stopped")
+    response = harness.client.post(
+        "/internal/worker/engines/failed",
+        json={"worker": body, "failure": failure.__dict__},
+        headers={"Authorization": f"Bearer {harness.join_token('rack')}"},
+    )
+    assert response.status_code == 403
+    with harness.sessions() as session:
+        assert session.get(EngineReplica, "e-9") is None
+
+
+class OutOfMemory:
+    def load(self, spec: BaseModelSpec) -> None:
+        raise RuntimeError("MPS backend out of memory (MPS allocated: 9.10 GB, max allowed: 9.07 GB)")
+
+
+def written(path: Path, *lines: str) -> Path:
+    output = OutputLog(path)
+    for line in lines:
+        output.write(line)
+    return path
+
+
+def engine_on_main(harness: Harness, tmp_path: Path, log_file: Path, restarted: threading.Event) -> Any:
+    return create_engine_app(
+        QWEN3_0_6B,
+        "http://testserver",
+        harness.settings.secret("gateway_token"),
+        tmp_path / "engine",
+        http=harness.client,
+        url="http://127.0.0.1:9",
+        node=with_engines(CPU, "transformers"),
+        managed=True,
+        call_token=ENGINE_CALL_TOKEN,
+        identity="e-oom",
+        restart=restarted.set,
+        log_file=log_file,
+    )
+
+
+def failed_row(harness: Harness) -> EngineReplica | None:
+    with harness.sessions() as session:
+        found = session.get(EngineReplica, "e-oom")
+        return found if found is not None and found.failed_at is not None and found.tail else None
+
+
+def test_an_engine_that_cannot_load_sends_its_last_lines_and_log_and_restarts_when_asked(
+    harness: Harness, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(engine_module, "ANNOUNCE_SECONDS", 0.05)
+    monkeypatch.setattr(engine_module, "make_backend", lambda _engine, _materialize: OutOfMemory())
+    log_file = written(tmp_path / "e-oom.log", "Loading checkpoint shards: 100%", "RuntimeError: out of memory")
+    restarted = threading.Event()
+    calls = call_headers(harness.settings.secret("gateway_token"), LOCAL_POOL)
+    with TestClient(engine_on_main(harness, tmp_path, log_file, restarted), headers=calls) as engine:
+        assert wait_until(lambda: failed_row(harness) is not None)
+        assert engine.get("/health").status_code == 500
+        replica = failed_row(harness)
+        assert replica is not None and replica.reason == "no_memory" and replica.log_artifact_id is not None
+        assert replica.tail == ["Loading checkpoint shards: 100%", "RuntimeError: out of memory"]
+        assert replica.error is not None and replica.error.startswith(f"Ran out of memory loading {BASE}")
+
+        log = harness.client.get("/api/compute/engines/e-oom/log").json()
+        assert log["complete"] and [line["message"] for line in log["lines"]] == replica.tail
+        assert log["failure"]["restartable"] and log["failure"]["label"] == "Out of memory"
+
+        viewer = harness.person(None)
+        assert viewer.post("/api/compute/engines/e-oom/restart").status_code in (401, 403)
+        assert harness.client.post("/api/compute/engines/e-oom/restart").status_code == 202
+        assert restarted.wait(10)
+    with harness.sessions() as session:
+        [event] = session.scalars(select(AuditEvent).where(AuditEvent.action == "engine.restart"))
+        assert event.target == "e-oom" and event.detail["reason"] == "no_memory"
+        replica = session.get(EngineReplica, "e-oom")
+        assert replica is not None and not replica.restart_requested
+
+
+def test_an_engine_that_runs_has_nothing_to_restart(harness: Harness) -> None:
+    announce(harness)
+    refused = harness.client.post("/api/compute/engines/e-1/restart")
+    assert refused.status_code == 409 and "not waiting in a failed state" in refused.json()["detail"]
+    assert harness.client.get("/api/compute/engines/nope/log").status_code == 404
+
+
+def test_an_engine_that_loads_too_slowly_fails_then_recovers_when_it_finishes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    release = threading.Event()
+
+    class Slow:
+        def load(self, spec: BaseModelSpec) -> None:
+            release.wait(10)
+
+        def status(self) -> list[dict[str, Any]]:
+            return [{"base_model": BASE, "adapters": []}]
+
+    monkeypatch.setattr(engine_module, "make_backend", lambda _engine, _materialize: Slow())
+    app = create_engine_app(
+        QWEN3_0_6B,
+        "http://main",
+        "t",
+        tmp_path / "engine",
+        node=with_engines(CPU, "transformers"),
+        call_token=ENGINE_CALL_TOKEN,
+        start_timeout=0.05,
+    )
+    with TestClient(app, headers=ENGINE_CALLS) as engine:
+        assert wait_until(lambda: engine.get("/health").status_code == 500)
+        assert "was still loading after 1 min" in engine.get("/health").json()["detail"]
+        release.set()
+        assert wait_until(lambda: engine.get("/health").status_code == 200)
+
+
+@pytest.mark.parametrize(
+    ("code", "tail", "reason", "detail"),
+    [
+        (-signal.SIGKILL, ["loading"], "killed", "was stopped by SIGKILL: the system ends a process this way"),
+        (
+            1,
+            ["ERROR:    [Errno 48] error while attempting to bind on address: address already in use"],
+            "port_in_use",
+            "exited with code 1: ERROR:",
+        ),
+        (
+            1,
+            ["OSError: /srv/models/qwen does not appear to have a file named config.json."],
+            "weights_missing",
+            "OSError: /srv",
+        ),
+        (1, ["ModuleNotFoundError: No module named 'vllm'"], "cant_run", "No module named 'vllm'"),
+        (-signal.SIGSEGV, ["loading"], "crashed", "was stopped by SIGSEGV."),
+        (3, [], "crashed", "exited with code 3."),
+        (-signal.SIGKILL, ["nvidia-smi: No such file or directory", "loading"], "killed", "SIGKILL"),
+        (-signal.SIGKILL, ["[METAL] Command buffer execution failed: Insufficient Memory"], "no_memory", "SIGKILL"),
+    ],
+)
+def test_an_exit_is_named_by_what_the_engine_printed_last(code: int, tail: list[str], reason: str, detail: str) -> None:
+    found = exit_failure(code, tail, BASE, "pool local (mac)")
+    assert found.reason == reason
+    assert found.error.startswith(f"The engine for {BASE} in pool local (mac) ") and detail in found.error
+
+
+@pytest.mark.parametrize("code", [0, -signal.SIGTERM, -signal.SIGINT])
+def test_an_engine_that_was_asked_to_stop_is_not_a_failure(tmp_path: Path, code: int) -> None:
+    reported: list[Ended] = []
+    run = EngineRun(tmp_path, reported.append)
+    run.ended(code, stopping=False)
+    run.ended(1, stopping=True)
+    assert reported == []
+    run.ended(1, stopping=False)
+    assert [found.code for found in reported] == [1]
+
+
+def test_an_engine_log_keeps_its_newest_lines_within_its_cap(tmp_path: Path) -> None:
+    path = tmp_path / "e.log"
+    output = OutputLog(path, limit=200)
+    for number in range(20):
+        output.write(f"line {number}")
+    assert older(path).is_file() and path.stat().st_size <= 200
+    text = read_log(path) or ""
+    assert text.splitlines()[-1].endswith("line 19")
+    assert read_tail(path, 2) == ["line 18", "line 19"]
+    assert len((read_log(path, 100) or "").encode()) <= 100
+
+
+def test_an_engine_main_runs_writes_its_log_into_main_home_and_its_exit_into_the_database(
+    harness: Harness,
+) -> None:
+    folder = harness.settings.home / LOG_FOLDER
+    failure = crash_once(folder, saver(harness.sessions, harness.app.state.store), LOCAL_POOL, "mac")
+    assert (folder / f"{failure.id}.log").is_file()
+    with harness.sessions() as session:
+        replica = session.get(EngineReplica, failure.id)
+        assert replica is not None and (replica.state, replica.reason, replica.pool) == ("failed", "no_memory", "local")
+    log = harness.client.get(f"/api/compute/engines/{failure.id}/log").json()
+    assert log["complete"] and log["host"] == "mac" and log["lines"][-1]["message"] == OUT_OF_MEMORY

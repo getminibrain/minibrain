@@ -9,6 +9,7 @@ from typing import Any, Protocol
 from urllib.parse import urlsplit
 
 from minibrain.models.gpus import Grant
+from minibrain.serve.engine_output import LOG_FOLDER, FailureReport, engine_runs, exits_of
 from minibrain.serve.engines import free_port
 from minibrain.supervise import Supervisor
 from minibrain.worker import MainClient, WorkerConfig, WorkerStoppedError
@@ -142,10 +143,17 @@ class EngineHost:
         self.lock = threading.Lock()
 
     def start(self, key: str, token: str, env: dict[str, str]) -> Running:
-        command = engine_command(self.config, key, free_port(), self.advertise, self.bind)
-        supervisor = Supervisor(f"engine {key}", command, os.environ | {ENGINE_KEY_ENV: token} | env)
+        port = free_port()
+        command = engine_command(self.config, key, port, self.advertise, self.bind)
+        exits = exits_of(key, self.config.pool, self.config.host, f"http://{self.advertise}:{port}", self.report)
+        runs = engine_runs(self.config.home / LOG_FOLDER, exits)
+        supervisor = Supervisor(f"engine {key}", command, os.environ | {ENGINE_KEY_ENV: token} | env, runs=runs)
         supervisor.start()
         return supervisor
+
+    def report(self, failure: FailureReport) -> None:
+        log.warning("%s", failure.error)
+        self.client.engine_failed(failure)
 
     def wait(self, key: str, reason: str) -> None:
         if self.waits.get(key) != reason:
