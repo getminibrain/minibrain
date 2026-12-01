@@ -5,6 +5,10 @@ What changed in each minibrain release, newest first. To move to a new version, 
 
 ## Unreleased
 
+- The dataset editor builds in three tabs beside the preview, in order: Query (Pick columns or Write SQL, the source,
+  the columns, the rows to keep), Steps and Details. The title bar keeps only Run, Cancel and Save, and Steps no longer
+  cover the preview.
+- Transcripts show the system prompt once above the examples and fit about twice as many examples on screen.
 - A trained version's page lists what changed from the version it is compared with as the two biggest changes plus
   **+N more**, which opens a table of every setting before and after. The method and the rows added from feedback
   are named, and a version trained on the CPU says CPU-hours instead of GPU-hours.
