@@ -852,7 +852,7 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   One job's progress, inputs, loss, result and log; delete it.
   UI: Training › job, Jobs › job, Models › model › Versions › version · API: GET /api/jobs/{job_id}, GET /api/jobs/{job_id}/metrics, GET /api/jobs/{job_id}/events, POST /api/jobs/{job_id}/cancel, POST /api/jobs/{job_id}/retry, DELETE /api/jobs/{job_id}
 - **Job log** · shipped · ml, admin
-  Read a job's own events apart from library output, by level.
+  Read a job's events by level, from the last line, with jumps.
   UI: Jobs › job › Logs · API: GET /api/jobs/{job_id}/events
 - **OpenTelemetry export** · shipped · admin
   Send traces and metrics to your own collector only.

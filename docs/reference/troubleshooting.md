@@ -13,7 +13,8 @@ to the page with the detail.
 - **Home** › **Health** lists what needs attention, worst first, each with a link to the page that fixes it
   ([Monitoring](../guides/monitoring.md#health)).
 - A job that failed keeps its reason and its logs: open it under **Jobs** or **Training**. **Show library output**
-  adds the libraries' own lines.
+  adds the libraries' own lines. A finished job's log opens at its last line, and a running one follows new lines
+  until you scroll up; the arrows above the log jump to the first and last lines.
 - An engine that failed keeps its reason and its log: the model's header says why, and **View engine log** opens what it
   printed ([When an engine fails](how-serving-works.md#when-an-engine-fails)).
 - A process that stops prints why. Read the terminal that ran it, or `docker logs minibrain`.
