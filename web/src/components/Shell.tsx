@@ -18,7 +18,6 @@ import {
     NavItem,
     Rail,
     SectionLabel,
-    useRailCollapsed,
 } from "obp-ui/shell";
 import { type MouseEvent, type ReactNode, useEffect } from "react";
 import { usePerson, useSession, useSignOut } from "~/api/authQueries";
@@ -179,11 +178,20 @@ function Account() {
 
 function Version() {
     const version = useSession().data?.version;
-    const collapsed = useRailCollapsed();
-    if (!version || collapsed) {
+    if (!version) {
         return null;
     }
-    return <p className="truncate px-1.5 text-sm text-faint tabular-nums">{`v${version}`}</p>;
+    return (
+        <a
+            href={changelogUrl(version)}
+            target="_blank"
+            rel="noopener noreferrer"
+            title="Release notes"
+            className="text-sm text-faint tabular-nums hover:text-foreground hover:underline"
+        >
+            {`v${version}`}
+        </a>
+    );
 }
 
 function Gate({ pathname, children }: { pathname: string; children: ReactNode }) {
@@ -224,14 +232,10 @@ export function Shell() {
             brandCollapsed={<BrandMark size={20} />}
             brandHref="/"
             brandLabel="Home"
+            brandAside={<Version />}
             toggleIcon="panel"
             togglePlacement="header"
-            footer={
-                <>
-                    <Version />
-                    <Account />
-                </>
-            }
+            footer={<Account />}
         >
             {settings ? (
                 <SettingsNavigation pathname={pathname} />
