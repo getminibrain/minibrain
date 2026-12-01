@@ -366,7 +366,11 @@ export function EditDialog({
                         <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
                             Cancel
                         </Button>
-                        <Button type="submit" disabled={!name.trim() || !!clash || save.isPending}>
+                        <Button
+                            type="submit"
+                            disabled={!name.trim() || !!clash}
+                            loading={save.isPending}
+                        >
                             Save
                         </Button>
                     </DialogFooter>

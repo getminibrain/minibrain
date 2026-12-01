@@ -149,10 +149,10 @@ export function RowsPreview({
                             variant="link"
                             size="sm"
                             className="h-auto px-0"
-                            disabled={loadingMore}
+                            loading={loadingMore}
                             onClick={onMore}
                         >
-                            {loadingMore ? "Loading…" : "Show more"}
+                            Show more
                         </Button>
                     )}
                 </div>

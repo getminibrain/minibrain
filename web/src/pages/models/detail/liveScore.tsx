@@ -409,7 +409,8 @@ function ModeDialog({
                             Close
                         </Button>
                         <Button
-                            disabled={!mode || send.isPending || waiting === 0}
+                            disabled={!mode || waiting === 0}
+                            loading={send.isPending}
                             onClick={() => mode && send.mutate(mode.id)}
                         >
                             <IconSend />

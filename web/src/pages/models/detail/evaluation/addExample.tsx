@@ -135,7 +135,8 @@ export function AddExampleDialog({
                         </Button>
                         <Button
                             type="submit"
-                            disabled={save.isPending || !input.trim() || !expected.trim()}
+                            disabled={!input.trim() || !expected.trim()}
+                            loading={save.isPending}
                         >
                             Add test example
                         </Button>

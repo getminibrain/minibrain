@@ -147,7 +147,8 @@ export function SaveExample({
                         </Button>
                         <Button
                             type="submit"
-                            disabled={save.isPending || !messages || !expected.trim()}
+                            disabled={!messages || !expected.trim()}
+                            loading={save.isPending}
                         >
                             Save test example
                         </Button>

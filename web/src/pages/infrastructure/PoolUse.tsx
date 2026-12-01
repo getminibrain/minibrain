@@ -171,8 +171,8 @@ export function PoolSettingsDialog({
                         <Button type="button" variant="outline" onClick={onClose}>
                             Cancel
                         </Button>
-                        <Button type="submit" disabled={!changed || save.isPending}>
-                            {save.isPending ? "Saving…" : "Save"}
+                        <Button type="submit" disabled={!changed} loading={save.isPending}>
+                            Save
                         </Button>
                     </DialogFooter>
                 </form>

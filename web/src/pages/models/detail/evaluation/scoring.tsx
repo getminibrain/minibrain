@@ -205,9 +205,8 @@ export function ScoringPanel({
             actions={
                 <Button
                     variant="outline"
-                    disabled={
-                        (!scoring && !ruleChanged) || blocked || save.isPending || beingDeleted(row)
-                    }
+                    disabled={(!scoring && !ruleChanged) || blocked || beingDeleted(row)}
+                    loading={save.isPending}
                     onClick={submit}
                 >
                     {scoring && count > 0 ? "Save and re-score" : "Save"}

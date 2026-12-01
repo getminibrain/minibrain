@@ -229,12 +229,12 @@ export function SwitchBaseDialog({
                         <Button type="button" variant="outline" onClick={close}>
                             Cancel
                         </Button>
-                        <Button type="submit" disabled={!chosen || blocked || switching.isPending}>
-                            {switching.isPending
-                                ? "Switching…"
-                                : downloading
-                                  ? "Download and switch"
-                                  : "Switch base"}
+                        <Button
+                            type="submit"
+                            disabled={!chosen || blocked}
+                            loading={switching.isPending}
+                        >
+                            {downloading ? "Download and switch" : "Switch base"}
                         </Button>
                     </DialogFooter>
                 </form>

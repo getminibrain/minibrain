@@ -706,11 +706,12 @@ function DatasetWorkbench({
                 </Button>
                 <Button
                     className="tabular-nums"
-                    disabled={!ready || save.isPending}
+                    disabled={!ready}
+                    loading={save.isPending}
                     onClick={() => save.mutate({ details: described(details), body })}
                 >
                     {creating ? <IconPlus /> : <IconDeviceFloppy />}
-                    {save.isPending ? "Saving…" : saveLabel}
+                    {saveLabel}
                 </Button>
             </div>
         </header>

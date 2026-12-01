@@ -99,7 +99,8 @@ function ApproveDialog({
                         </Button>
                         <Button
                             type="submit"
-                            disabled={approve.isPending || (touched && Boolean(problem))}
+                            disabled={touched && Boolean(problem)}
+                            loading={approve.isPending}
                         >
                             Approve
                         </Button>
@@ -157,7 +158,7 @@ function RequestRow({
                     <Button
                         type="button"
                         variant="outline"
-                        disabled={deny.isPending}
+                        loading={deny.isPending}
                         onClick={() => deny.mutate(request.id)}
                         aria-label={`Deny ${request.host}`}
                     >

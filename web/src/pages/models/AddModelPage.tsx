@@ -636,10 +636,11 @@ export function AddModelPage() {
                 submit={
                     <>
                         <IconCubePlus />
-                        {add.isPending ? "Creating…" : "Create model"}
+                        Create model
                     </>
                 }
-                disabled={add.isPending || outputPending || shown.length > 0}
+                disabled={outputPending || shown.length > 0}
+                loading={add.isPending}
                 status={
                     shown.length > 1
                         ? `Fix the ${shown.length} fields marked in red`

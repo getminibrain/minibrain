@@ -247,7 +247,7 @@ function GroupAddButton({
         );
     }
     return (
-        <Button className="shrink-0" disabled={busy} onClick={() => onAdd(kind)}>
+        <Button className="shrink-0" loading={busy} onClick={() => onAdd(kind)}>
             {icon}
             {GROUP_ADD[kind]}
         </Button>
@@ -266,7 +266,7 @@ function AddSourceButton({
     return (
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
-                <Button className="shrink-0" disabled={busy}>
+                <Button className="shrink-0" loading={busy}>
                     <IconPlus />
                     Add source
                     <IconChevronDown />

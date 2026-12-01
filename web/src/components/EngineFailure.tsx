@@ -122,7 +122,7 @@ export function RetryEngineButton({
                 }),
         );
     return (
-        <Button variant="outline" size={size} disabled={restart.isPending} onClick={retry}>
+        <Button variant="outline" size={size} loading={restart.isPending} onClick={retry}>
             <IconRotate />
             Retry
         </Button>

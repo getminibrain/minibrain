@@ -296,6 +296,7 @@ function Review({ item, ids, total, hasMore, loadMore, onOpen }: Props & { item:
     const next = index >= 0 && index + 1 < ids.length ? ids[index + 1] : null;
     const fixed = answer.trim();
     const busy = review.isPending;
+    const deciding = review.isPending ? review.variables.decision : null;
     const choosing = item.labels.length > 0;
     useEffect(() => {
         if (index >= 0 && index + 2 >= ids.length && hasMore) {
@@ -441,7 +442,7 @@ function Review({ item, ids, total, hasMore, loadMore, onOpen }: Props & { item:
                     <div className="flex flex-wrap items-center gap-2">
                         {editing ? (
                             <>
-                                <Button onClick={saveEdit} disabled={busy || !fixed}>
+                                <Button onClick={saveEdit} disabled={!fixed} loading={busy}>
                                     <IconCheck aria-hidden="true" />
                                     Accept edited answer <Kbd>⌘↵</Kbd>
                                 </Button>
@@ -451,7 +452,11 @@ function Review({ item, ids, total, hasMore, loadMore, onOpen }: Props & { item:
                             </>
                         ) : (
                             <>
-                                <Button onClick={accept} disabled={busy || !item.suggestion}>
+                                <Button
+                                    onClick={accept}
+                                    disabled={busy || !item.suggestion}
+                                    loading={deciding === "accept"}
+                                >
                                     <IconCheck aria-hidden="true" />
                                     Accept <Kbd>A</Kbd>
                                 </Button>
@@ -467,6 +472,7 @@ function Review({ item, ids, total, hasMore, loadMore, onOpen }: Props & { item:
                                     variant="outline"
                                     onClick={() => decide("reject")}
                                     disabled={busy}
+                                    loading={deciding === "reject"}
                                 >
                                     <IconX aria-hidden="true" />
                                     Reject <Kbd>R</Kbd>
@@ -483,7 +489,7 @@ function Review({ item, ids, total, hasMore, loadMore, onOpen }: Props & { item:
                         </span>
                         <Button
                             variant="ghost"
-                            disabled={assign.isPending}
+                            loading={assign.isPending}
                             onClick={() => assign.mutate({ id: item.id, mine: !item.assignee })}
                         >
                             {item.assignee ? "Unassign" : "Assign to me"}

@@ -274,9 +274,8 @@ export function DeployVersionDialog({
                         Cancel
                     </Button>
                     <Button
-                        disabled={
-                            !version || !target || already || Boolean(blocked) || promote.isPending
-                        }
+                        disabled={!version || !target || already || Boolean(blocked)}
+                        loading={promote.isPending}
                         onClick={() => version && promote.mutate(version.number)}
                     >
                         {version ? `Deploy v${version.number}` : "Deploy"}

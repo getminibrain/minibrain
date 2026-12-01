@@ -265,7 +265,8 @@ function ContractEditor({ detail, onDone }: { detail: ModelDetail; onDone: () =>
             </p>
             <Actions>
                 <Button
-                    disabled={!next || unchanged || changer.pending || (queries && !database)}
+                    disabled={!next || unchanged || (queries && !database)}
+                    loading={changer.pending}
                     onClick={() =>
                         next &&
                         changer.change(
@@ -323,7 +324,7 @@ function SchemaPreview({ detail }: { detail: ModelDetail }) {
                 <Button
                     variant="outline"
                     size="sm"
-                    disabled={reread.isPending}
+                    loading={reread.isPending}
                     onClick={() => reread.mutate()}
                 >
                     <IconRefresh aria-hidden="true" />
@@ -365,7 +366,8 @@ function RubricEditor({ detail, onDone }: { detail: ModelDetail; onDone: () => v
             />
             <Actions>
                 <Button
-                    disabled={!rubric.trim() || unchanged || save.isPending}
+                    disabled={!rubric.trim() || unchanged}
+                    loading={save.isPending}
                     onClick={() => save.mutate(configs)}
                 >
                     Save

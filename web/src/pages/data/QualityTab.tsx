@@ -383,6 +383,7 @@ function FindingRow({
                                 size="icon-sm"
                                 aria-label={`Dismiss ${check.title} for this dataset`}
                                 disabled={dismiss.dismiss.isPending}
+                                loading={dismiss.dismissing(check)}
                                 onClick={() => dismiss.dismiss.mutate(check)}
                             >
                                 <IconX />
@@ -502,6 +503,7 @@ function Settled({
                             variant="link"
                             className="h-auto shrink-0 px-0"
                             disabled={dismiss.restore.isPending}
+                            loading={dismiss.restoring(check)}
                             onClick={() => dismiss.restore.mutate(check)}
                         >
                             Show again

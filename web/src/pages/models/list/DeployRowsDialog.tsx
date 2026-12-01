@@ -201,7 +201,8 @@ function BulkDeployDialog({
                         Cancel
                     </Button>
                     <Button
-                        disabled={loading || runnable.length === 0 || deploy.isPending}
+                        disabled={loading || runnable.length === 0}
+                        loading={deploy.isPending}
                         onClick={() => deploy.mutate()}
                     >
                         {runnable.length === rows.length

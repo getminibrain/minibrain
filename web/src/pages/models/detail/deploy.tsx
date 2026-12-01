@@ -182,7 +182,8 @@ export function DeployBaseDialog({
                         <Button onClick={() => close(false)}>Done</Button>
                     ) : (
                         <Button
-                            disabled={!target || deploy.isPending}
+                            disabled={!target}
+                            loading={deploy.isPending}
                             onClick={() => deploy.mutate()}
                         >
                             {moving

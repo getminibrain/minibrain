@@ -99,7 +99,7 @@ function EditForm({
                 <Button type="button" variant="outline" onClick={onDone}>
                     Cancel
                 </Button>
-                <Button type="submit" disabled={save.isPending}>
+                <Button type="submit" loading={save.isPending}>
                     Save
                 </Button>
             </div>

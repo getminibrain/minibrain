@@ -16,6 +16,8 @@ What changed in each minibrain release, newest first. To move to a new version, 
   slow, and names the workers it leaves out. Setup drops the main process devices and in-process models, and the
   diagram shows main's address. Disk bars show other files first, then minibrain, then free space.
 - A source that can't be read shows one note and keeps its saved columns and facts on screen instead of three errors.
+- A button that is working shows a spinner in place of its label and keeps its size, instead of only turning grey
+  or changing its label to "Saving…". A button in a list spins only on the row it was pressed in.
 - The dataset editor builds in three tabs beside the preview, in order: Query (Pick columns or Write SQL, the source,
   the columns, the rows to keep), Steps and Details. The title bar keeps only Run, Cancel and Save, and Steps no longer
   cover the preview.

@@ -196,8 +196,8 @@ export function AddDialog({
                         <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
                             Cancel
                         </Button>
-                        <Button type="submit" disabled={!ready || pending}>
-                            {pending ? "Reading…" : submitLabel}
+                        <Button type="submit" disabled={!ready} loading={pending}>
+                            {submitLabel}
                         </Button>
                     </DialogFooter>
                 </form>

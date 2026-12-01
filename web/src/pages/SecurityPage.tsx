@@ -241,7 +241,7 @@ function TextRow({ policy }: { policy: PolicyInfo }) {
                             }
                         />
                         {draft !== null && draft !== current && (
-                            <Button type="submit" disabled={change.isPending}>
+                            <Button type="submit" loading={change.isPending}>
                                 Save
                             </Button>
                         )}
@@ -283,7 +283,7 @@ function HeadersRow({ policy }: { policy: PolicyInfo }) {
                         </Button>
                         <Button
                             variant="ghost"
-                            disabled={change.isPending}
+                            loading={change.isPending}
                             onClick={() => change.mutate("")}
                         >
                             Clear
@@ -314,7 +314,7 @@ function HeadersRow({ policy }: { policy: PolicyInfo }) {
                             placeholder={PLACEHOLDERS[policy.name]}
                         />
                         {draft && (
-                            <Button type="submit" disabled={change.isPending}>
+                            <Button type="submit" loading={change.isPending}>
                                 Save
                             </Button>
                         )}

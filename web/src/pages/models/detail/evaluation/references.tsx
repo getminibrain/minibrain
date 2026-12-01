@@ -341,11 +341,13 @@ function ScoreDialog({
                             <IconX aria-hidden="true" />
                             Cancel
                         </Button>
-                        <Button type="submit" disabled={start.isPending || chosen.length === 0}>
+                        <Button
+                            type="submit"
+                            disabled={chosen.length === 0}
+                            loading={start.isPending}
+                        >
                             <IconSend aria-hidden="true" />
-                            {start.isPending
-                                ? "Sending…"
-                                : `Send ${count(plan.rows)} rows and score`}
+                            {`Send ${count(plan.rows)} rows and score`}
                         </Button>
                     </DialogFooter>
                 </form>

@@ -246,7 +246,8 @@ export function MappingSection({
                         />
                         <Button
                             size="default"
-                            disabled={!input || !label || save.isPending}
+                            disabled={!input || !label}
+                            loading={save.isPending}
                             onClick={() =>
                                 save.mutate({ input_column: input, label_column: label })
                             }
@@ -350,12 +351,8 @@ function DatasetSection({ detail }: { detail: ModelDetail }) {
             title="Dataset version"
             caption="The saved copy of the dataset's rows that new versions train on, split into a test set, a held-out set, few-shot examples and training rows."
             actions={
-                <Button
-                    size="sm"
-                    onClick={() => build.mutate(undefined)}
-                    disabled={build.isPending}
-                >
-                    {build.isPending ? "Saving…" : datasetVersion ? "Update" : "Save version 1"}
+                <Button size="sm" onClick={() => build.mutate(undefined)} loading={build.isPending}>
+                    {datasetVersion ? "Update" : "Save version 1"}
                 </Button>
             }
         >

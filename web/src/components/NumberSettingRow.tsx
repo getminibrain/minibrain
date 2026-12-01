@@ -82,7 +82,7 @@ export function NumberSettingRow({
                             {...options}
                         />
                         {dirty && (
-                            <Button type="submit" disabled={pending || draft === null}>
+                            <Button type="submit" disabled={draft === null} loading={pending}>
                                 Save
                             </Button>
                         )}

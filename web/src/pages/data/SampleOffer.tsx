@@ -107,10 +107,8 @@ export function SampleOffer({
                         }
                     }}
                 />
-                <Button type="button" disabled={!valid || pending} onClick={take}>
-                    {pending
-                        ? "Sampling…"
-                        : `Take a random sample of ${valid ? count(rows) : "…"} rows`}
+                <Button type="button" disabled={!valid} loading={pending} onClick={take}>
+                    {`Take a random sample of ${valid ? count(rows) : "…"} rows`}
                 </Button>
                 {can.admin && (
                     <Link

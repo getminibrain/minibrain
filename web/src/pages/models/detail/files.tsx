@@ -112,10 +112,17 @@ function storageFacts(model: BaseModelDetail): [string, ReactNode][] {
 export function BaseFiles({ model, verify }: { model: BaseModelDetail; verify: () => void }) {
     const can = useCan();
     const busy = ["running", "queued"].includes(model.activity.state);
+    const verifying = busy && model.activity.kind === "verify";
     return (
         <div className="flex flex-col gap-4">
             {can.admin && model.availability.state === "available" && (
-                <Button variant="outline" className="w-fit" onClick={verify} disabled={busy}>
+                <Button
+                    variant="outline"
+                    className="w-fit"
+                    onClick={verify}
+                    disabled={busy}
+                    loading={verifying}
+                >
                     Verify files
                 </Button>
             )}

@@ -118,7 +118,7 @@ export function EditModelDialog({
                         <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
                             Cancel
                         </Button>
-                        <Button type="submit" disabled={!name.trim() || save.isPending}>
+                        <Button type="submit" disabled={!name.trim()} loading={save.isPending}>
                             Save
                         </Button>
                     </DialogFooter>
@@ -179,7 +179,8 @@ export function ConfirmAction({
                     <Button
                         variant={confirmation?.destructive ? "destructive" : "default"}
                         onClick={() => action.mutate()}
-                        disabled={blocked || action.isPending}
+                        disabled={blocked}
+                        loading={action.isPending}
                     >
                         {confirmation?.confirmLabel}
                     </Button>
@@ -242,8 +243,12 @@ export function TestBaseDialog({
                     <Button variant="outline" onClick={() => onOpenChange(false)}>
                         Close
                     </Button>
-                    <Button onClick={() => test.mutate()} disabled={!text.trim() || test.isPending}>
-                        {test.isPending ? "Running…" : "Run"}
+                    <Button
+                        onClick={() => test.mutate()}
+                        disabled={!text.trim()}
+                        loading={test.isPending}
+                    >
+                        Run
                     </Button>
                 </DialogFooter>
             </DialogContent>

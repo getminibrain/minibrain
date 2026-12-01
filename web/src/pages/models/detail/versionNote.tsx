@@ -69,7 +69,7 @@ function NoteEditor({
                 }}
                 className="h-8"
             />
-            <Button type="submit" disabled={save.isPending}>
+            <Button type="submit" loading={save.isPending}>
                 Save
             </Button>
             <Button type="button" variant="ghost" onClick={onDone}>

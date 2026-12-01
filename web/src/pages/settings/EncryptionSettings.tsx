@@ -231,14 +231,14 @@ function ProviderForm({ status }: { status: EncryptionStatus }) {
                         <Button
                             type="button"
                             variant="outline"
-                            disabled={test.isPending}
+                            loading={test.isPending}
                             onClick={() => test.mutate()}
                         >
-                            {test.isPending ? "Testing…" : "Test key"}
+                            Test key
                         </Button>
                     )}
-                    <Button type="submit" disabled={save.isPending}>
-                        {save.isPending ? "Saving…" : "Save"}
+                    <Button type="submit" loading={save.isPending}>
+                        Save
                     </Button>
                     <Button
                         type="button"
@@ -314,6 +314,7 @@ function Files({ status }: { status: EncryptionStatus }) {
     });
     const task = status.task;
     const running = active(status);
+    const starting = start.isPending ? start.variables : null;
     const last = status.last;
     const sealing = status.provider !== "off";
     return (
@@ -365,6 +366,7 @@ function Files({ status }: { status: EncryptionStatus }) {
                 <Button
                     variant="outline"
                     disabled={running || start.isPending}
+                    loading={starting === "check"}
                     onClick={() => start.mutate("check")}
                 >
                     Check now
@@ -373,6 +375,7 @@ function Files({ status }: { status: EncryptionStatus }) {
                     <Button
                         variant="outline"
                         disabled={running || start.isPending}
+                        loading={starting === "encrypt"}
                         onClick={() => start.mutate("encrypt")}
                     >
                         Encrypt existing files

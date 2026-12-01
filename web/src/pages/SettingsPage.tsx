@@ -78,9 +78,10 @@ function ModelCatalogue() {
                         <Button
                             variant="outline"
                             onClick={() => sync.mutate()}
-                            disabled={data?.online === false || Boolean(syncing) || sync.isPending}
+                            disabled={data?.online === false}
+                            loading={Boolean(syncing) || sync.isPending}
                         >
-                            {syncing ? "Checking…" : "Check for updates"}
+                            Check for updates
                         </Button>
                     }
                 />

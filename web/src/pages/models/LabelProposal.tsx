@@ -75,7 +75,6 @@ export function LabelProposalNotice({ detail }: { detail: ModelDetail }) {
     if (!proposal) {
         return null;
     }
-    const busy = changer.pending || dismiss.isPending;
     return (
         <section
             aria-label="Label proposal"
@@ -92,14 +91,16 @@ export function LabelProposalNotice({ detail }: { detail: ModelDetail }) {
             </div>
             <div className="flex flex-wrap items-center gap-2">
                 <Button
-                    disabled={busy}
+                    disabled={dismiss.isPending}
+                    loading={changer.pending}
                     onClick={() => changer.change({ kind: "json", labels: proposal.labels })}
                 >
                     Restrict answers
                 </Button>
                 <Button
                     variant="outline"
-                    disabled={busy}
+                    disabled={changer.pending}
+                    loading={dismiss.isPending}
                     onClick={() => dismiss.mutate(proposal.dataset_version_id)}
                 >
                     Keep free text

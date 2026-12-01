@@ -241,7 +241,7 @@ function Actions({ job }: { job: JobDetail }) {
             {canCancel(job) && (
                 <Button
                     variant="destructive-outline"
-                    disabled={cancel.isPending}
+                    loading={cancel.isPending}
                     onClick={() => cancel.mutate()}
                 >
                     <IconCircleX />
@@ -249,7 +249,7 @@ function Actions({ job }: { job: JobDetail }) {
                 </Button>
             )}
             {canRetry(job) && (
-                <Button disabled={retry.isPending} onClick={() => retry.mutate()}>
+                <Button loading={retry.isPending} onClick={() => retry.mutate()}>
                     <IconRotate />
                     Retry
                 </Button>

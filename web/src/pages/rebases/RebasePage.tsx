@@ -147,12 +147,16 @@ function RowActions({
     onCancel,
     onRetry,
     busy,
+    cancelling,
+    retrying,
 }: {
     line: Line;
     onMakeLive: (chosen: VersionToDeploy) => void;
     onCancel: (model: string) => void;
     onRetry: (item: RebaseModelInfo) => void;
     busy: boolean;
+    cancelling: boolean;
+    retrying: boolean;
 }) {
     const { item, row } = line;
     if (isRunning(item.state) && item.state !== "cancelling") {
@@ -161,6 +165,7 @@ function RowActions({
                 variant="outline"
                 size="sm"
                 disabled={busy}
+                loading={cancelling}
                 onClick={() => onCancel(item.model)}
             >
                 <IconPlayerStop />
@@ -170,7 +175,13 @@ function RowActions({
     }
     if ((item.state === "failed" || item.state === "cancelled") && item.version) {
         return (
-            <Button variant="outline" size="sm" disabled={busy} onClick={() => onRetry(item)}>
+            <Button
+                variant="outline"
+                size="sm"
+                disabled={busy}
+                loading={retrying}
+                onClick={() => onRetry(item)}
+            >
                 <IconRotateClockwise />
                 Retry
             </Button>
@@ -261,6 +272,7 @@ function Loaded({ rebase }: { rebase: RebaseDetail }) {
                         <Button
                             variant="outline"
                             disabled={busy}
+                            loading={cancel.isPending && cancel.variables === null}
                             onClick={() => cancel.mutate(null)}
                         >
                             <IconPlayerStop />
@@ -290,6 +302,15 @@ function Loaded({ rebase }: { rebase: RebaseDetail }) {
                                       <RowActions
                                           line={line}
                                           busy={busy}
+                                          cancelling={
+                                              cancel.isPending &&
+                                              (cancel.variables === null ||
+                                                  cancel.variables.includes(line.item.model))
+                                          }
+                                          retrying={
+                                              retry.isPending &&
+                                              retry.variables.model === line.item.model
+                                          }
                                           onMakeLive={setDeploying}
                                           onCancel={(model) => cancel.mutate([model])}
                                           onRetry={(item) => retry.mutate(item)}

@@ -30,11 +30,13 @@ function RateButton({
     chosen,
     onClick,
     disabled,
+    loading,
 }: {
     rating: Rating;
     chosen: boolean;
     onClick: () => void;
     disabled: boolean;
+    loading: boolean;
 }) {
     const Icon = rating === "up" ? IconThumbUp : IconThumbDown;
     const label = rating === "up" ? "Right answer" : "Wrong answer";
@@ -48,6 +50,7 @@ function RateButton({
                     aria-pressed={chosen}
                     onClick={onClick}
                     disabled={disabled}
+                    loading={loading}
                 >
                     <Icon aria-hidden="true" className={chosen ? "fill-current" : undefined} />
                 </Button>
@@ -100,7 +103,7 @@ function Correction({
                     autoFocus
                 />
             )}
-            <Button type="submit" disabled={busy || !value.trim()}>
+            <Button type="submit" disabled={!value.trim()} loading={busy}>
                 Send correction
             </Button>
             <Button type="button" variant="ghost" onClick={onCancel}>
@@ -127,6 +130,7 @@ export function AnswerFeedback({
     const send = useSendFeedback(slug);
     const [rating, setRating] = useState<Rating | null>(null);
     const [correcting, setCorrecting] = useState(false);
+    const sending = send.isPending && !send.variables?.correction ? send.variables?.rating : null;
     const rate = (next: Rating, correction?: string) =>
         send.mutate(
             {
@@ -161,12 +165,14 @@ export function AnswerFeedback({
                     chosen={rating === "up"}
                     onClick={() => rate("up")}
                     disabled={send.isPending}
+                    loading={sending === "up"}
                 />
                 <RateButton
                     rating="down"
                     chosen={rating === "down"}
                     onClick={() => rate("down")}
                     disabled={send.isPending}
+                    loading={sending === "down"}
                 />
                 <Button variant="ghost" onClick={() => setCorrecting(true)} disabled={correcting}>
                     Correct it

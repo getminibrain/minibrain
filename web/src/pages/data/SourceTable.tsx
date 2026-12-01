@@ -201,14 +201,11 @@ function DeleteSourcesDialog({
                     </Button>
                     <Button
                         variant="destructive"
-                        disabled={deletable.length === 0 || remove.isPending}
+                        disabled={deletable.length === 0}
+                        loading={remove.isPending}
                         onClick={() => remove.mutate()}
                     >
-                        {remove.isPending
-                            ? "Deleting…"
-                            : deletable.length === 0
-                              ? "Delete"
-                              : `Delete ${what}`}
+                        {deletable.length === 0 ? "Delete" : `Delete ${what}`}
                     </Button>
                 </DialogFooter>
             </DialogContent>

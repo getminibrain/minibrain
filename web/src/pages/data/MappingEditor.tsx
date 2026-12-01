@@ -266,11 +266,11 @@ function ProposeButton({ actions }: { actions: ProposalActions }) {
         <Button
             variant="outline"
             size="sm"
-            disabled={actions.busy}
+            loading={actions.busy}
             onClick={() => actions.onPropose(null)}
         >
             <IconSparkles />
-            {actions.busy ? "Proposing…" : "Propose columns"}
+            Propose columns
         </Button>
     );
 }

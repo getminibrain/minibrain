@@ -82,7 +82,8 @@ function General({ row }: { row: ModelRow }) {
             actions={
                 <Button
                     variant="outline"
-                    disabled={!dirty || !name.trim() || locked || save.isPending}
+                    disabled={!dirty || !name.trim() || locked}
+                    loading={save.isPending}
                     onClick={() => save.mutate()}
                 >
                     Save
@@ -175,7 +176,8 @@ function ReplicasSetting({ row, busy }: { row: ModelRow; busy: string | null }) 
             <Tip tip={blocked}>
                 <Button
                     variant="outline"
-                    disabled={Boolean(blocked) || chosen === current || save.isPending}
+                    disabled={Boolean(blocked) || chosen === current}
+                    loading={save.isPending}
                     onClick={() => save.mutate()}
                 >
                     Save

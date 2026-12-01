@@ -504,7 +504,7 @@ function VersionActions({
                 <Button
                     variant="outline"
                     size="sm"
-                    disabled={again.isPending}
+                    loading={again.isPending}
                     onClick={() => again.mutate()}
                 >
                     <IconRotate aria-hidden="true" />

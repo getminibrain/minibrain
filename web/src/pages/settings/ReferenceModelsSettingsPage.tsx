@@ -324,20 +324,20 @@ function ReferenceForm({
                 <Button
                     type="button"
                     variant="outline"
-                    disabled={test.isPending}
+                    loading={test.isPending}
                     onClick={() => test.mutate()}
                 >
                     <IconPlayerPlay aria-hidden="true" />
-                    {test.isPending ? "Testing…" : "Test"}
+                    Test
                 </Button>
                 <div className="flex flex-wrap items-center gap-2">
                     <Button type="button" variant="outline" onClick={onDone}>
                         <IconX aria-hidden="true" />
                         Cancel
                     </Button>
-                    <Button type="submit" disabled={save.isPending || !draft.name.trim()}>
+                    <Button type="submit" disabled={!draft.name.trim()} loading={save.isPending}>
                         <IconDeviceFloppy aria-hidden="true" />
-                        {save.isPending ? "Saving…" : editing ? "Save" : "Add reference model"}
+                        {editing ? "Save" : "Add reference model"}
                     </Button>
                 </div>
             </DialogFooter>
@@ -388,11 +388,11 @@ function ReferenceRow({
                 <div className="flex shrink-0 flex-wrap items-center gap-2">
                     <Button
                         variant="outline"
-                        disabled={test.isPending}
+                        loading={test.isPending}
                         onClick={() => test.mutate()}
                     >
                         <IconPlayerPlay aria-hidden="true" />
-                        {test.isPending ? "Testing…" : "Test"}
+                        Test
                     </Button>
                     <Button variant="outline" onClick={onEdit}>
                         <IconPencil aria-hidden="true" />

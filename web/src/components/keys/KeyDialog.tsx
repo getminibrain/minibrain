@@ -397,7 +397,8 @@ export function KeyDialog({
                         </Button>
                         <Button
                             type="submit"
-                            disabled={empty || save.isPending || (touched && Boolean(problem))}
+                            disabled={empty || (touched && Boolean(problem))}
+                            loading={save.isPending}
                         >
                             {creating ? (
                                 <IconKey aria-hidden="true" />

@@ -328,10 +328,11 @@ function LabelDialog({
                         </Button>
                         <Button
                             type="submit"
-                            disabled={!ready || !estimate.data || start.isPending}
+                            disabled={!ready || !estimate.data}
+                            loading={start.isPending}
                         >
                             <IconTags aria-hidden="true" />
-                            {start.isPending ? "Starting…" : "Start labelling"}
+                            Start labelling
                         </Button>
                     </DialogFooter>
                 </form>

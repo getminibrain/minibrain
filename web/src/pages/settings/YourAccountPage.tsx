@@ -67,7 +67,8 @@ function ProfileSection({ profile }: { profile: Profile }) {
                     type="submit"
                     form={PROFILE_FORM}
                     variant="outline"
-                    disabled={!dirty || !cleaned || rename.isPending}
+                    disabled={!dirty || !cleaned}
+                    loading={rename.isPending}
                 >
                     Save
                 </Button>
@@ -144,8 +145,13 @@ function PasswordForm({ profile }: { profile: Profile }) {
             title={PASSWORD.title}
             description="Changing it signs you out everywhere else."
             actions={
-                <Button type="submit" form={PASSWORD_FORM} disabled={!ready || change.isPending}>
-                    {change.isPending ? "Changing…" : "Change password"}
+                <Button
+                    type="submit"
+                    form={PASSWORD_FORM}
+                    disabled={!ready}
+                    loading={change.isPending}
+                >
+                    Change password
                 </Button>
             }
         >
@@ -236,7 +242,6 @@ function PasswordSection({ profile }: { profile: Profile }) {
 
 function SessionRow({ row }: { row: SignInSession }) {
     const end = useEndSession();
-    const ending = end.isPending;
     return (
         <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-panel py-3">
             <div className="flex min-w-0 flex-col gap-0.5">
@@ -261,10 +266,10 @@ function SessionRow({ row }: { row: SignInSession }) {
                 <Button
                     variant="outline"
                     size="sm"
-                    disabled={ending}
+                    loading={end.isPending}
                     onClick={() => end.mutate(row.id)}
                 >
-                    {ending ? "Signing out…" : "Sign out"}
+                    Sign out
                 </Button>
             )}
         </li>
@@ -302,7 +307,8 @@ function SessionsSection({ profile }: { profile: Profile }) {
                 proxied ? undefined : (
                     <Button
                         variant="outline"
-                        disabled={others === 0 || endOthers.isPending}
+                        disabled={others === 0}
+                        loading={endOthers.isPending}
                         onClick={signOutOthers}
                     >
                         {SESSIONS.settings.signOutOthers.label}

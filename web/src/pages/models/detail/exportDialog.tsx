@@ -184,7 +184,7 @@ function MergedRow({ row, version, open }: { row: ModelRow; version: VersionInfo
         action = <DownloadButton id={found.artifact_id} filename={found.filename} />;
     } else if (ended) {
         action = (
-            <Button variant="outline" disabled={start.isPending} onClick={() => start.mutate()}>
+            <Button variant="outline" loading={start.isPending} onClick={() => start.mutate()}>
                 <IconRefresh aria-hidden="true" />
                 Try again
             </Button>
@@ -193,7 +193,8 @@ function MergedRow({ row, version, open }: { row: ModelRow; version: VersionInfo
         action = (
             <Button
                 variant="outline"
-                disabled={start.isPending || exports.isPending}
+                disabled={exports.isPending}
+                loading={start.isPending}
                 onClick={() => start.mutate()}
             >
                 Export

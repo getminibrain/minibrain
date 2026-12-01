@@ -188,7 +188,7 @@ function AddPersonDialog({
                         <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
                             Cancel
                         </Button>
-                        <Button type="submit" disabled={add.isPending}>
+                        <Button type="submit" loading={add.isPending}>
                             <IconUserPlus />
                             Invite
                         </Button>
@@ -283,7 +283,7 @@ function EditPersonDialog({
                         <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
                             Cancel
                         </Button>
-                        <Button type="submit" disabled={save.isPending}>
+                        <Button type="submit" loading={save.isPending}>
                             Save
                         </Button>
                     </DialogFooter>

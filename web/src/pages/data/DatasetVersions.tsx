@@ -134,9 +134,9 @@ export function UpdateVersion({
                 variant="outline"
                 size="sm"
                 onClick={() => update.mutate(undefined)}
-                disabled={update.isPending}
+                loading={update.isPending}
             >
-                {update.isPending ? "Saving…" : label}
+                {label}
             </Button>
             {over ? (
                 <div className="basis-full">
@@ -250,10 +250,10 @@ export function SampleLine({ dataset, save }: { dataset: DatasetSummary; save: S
                         <Button
                             variant="outline"
                             size="sm"
-                            disabled={save.isPending}
+                            loading={save.isPending}
                             onClick={() => save.mutate(undefined)}
                         >
-                            {save.isPending ? "Saving…" : FULL_VERSION}
+                            {FULL_VERSION}
                         </Button>
                     ))}
             </div>

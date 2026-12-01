@@ -174,9 +174,8 @@ function StatusSection({
                         </Button>
                         <Button
                             size="sm"
-                            disabled={
-                                sync.isPending || syncing(index) || index.sources.length === 0
-                            }
+                            disabled={index.sources.length === 0}
+                            loading={sync.isPending || syncing(index)}
                             onClick={() => sync.mutate()}
                         >
                             <IconRefresh aria-hidden="true" />
@@ -314,7 +313,7 @@ function SettingsSection({ row, index }: { row: ModelRow; index: IndexInfo }) {
                 <ErrorLine error={save.error} />
                 {can.build && (
                     <div>
-                        <Button type="submit" size="sm" disabled={!dirty || save.isPending}>
+                        <Button type="submit" size="sm" disabled={!dirty} loading={save.isPending}>
                             <IconDeviceFloppy aria-hidden="true" />
                             Save
                         </Button>
@@ -520,7 +519,8 @@ function SearchSection({ row, index }: { row: ModelRow; index: IndexInfo }) {
                         type="submit"
                         size="sm"
                         variant="outline"
-                        disabled={!ready || !query.trim() || search.isPending}
+                        disabled={!ready || !query.trim()}
+                        loading={search.isPending}
                     >
                         <IconSearch aria-hidden="true" />
                         Search

@@ -112,7 +112,8 @@ function ScoreButton({ slug, version }: { slug: string; version: VersionInfo }) 
     return (
         <Button
             variant="outline"
-            disabled={start.isPending || version.status !== "ready"}
+            disabled={version.status !== "ready"}
+            loading={start.isPending}
             onClick={() => start.mutate()}
         >
             <IconPlayerPlay />

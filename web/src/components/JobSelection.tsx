@@ -114,7 +114,7 @@ function BulkButton({
 }) {
     const button =
         jobs.length > 0 ? (
-            <Button variant={variant} disabled={pending} onClick={onClick}>
+            <Button variant={variant} loading={pending} onClick={onClick}>
                 <Icon aria-hidden="true" />
                 <span className="tabular-nums">{`${label} ${jobs.length.toLocaleString()}`}</span>
             </Button>

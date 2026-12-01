@@ -185,9 +185,10 @@ export function AddFolderDialog({
                         </Button>
                         <Button
                             type="submit"
-                            disabled={!path.trim() || !!nameProblem || add.isPending}
+                            disabled={!path.trim() || !!nameProblem}
+                            loading={add.isPending}
                         >
-                            {add.isPending ? "Reading…" : "Add folder"}
+                            Add folder
                         </Button>
                     </DialogFooter>
                 </form>

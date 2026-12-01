@@ -1,5 +1,5 @@
 import { IconRotateClockwise } from "@tabler/icons-react";
-import { Button, cn } from "obp-ui";
+import { Button } from "obp-ui";
 import { useState } from "react";
 
 export function useRetry(retry: () => unknown): { pending: boolean; run: () => void } {
@@ -27,14 +27,10 @@ export function RetryButton({
         <Button
             variant={primary ? "default" : "outline"}
             size={size}
-            disabled={pending}
-            aria-busy={pending}
+            loading={pending}
             onClick={run}
         >
-            <IconRotateClockwise
-                aria-hidden="true"
-                className={cn(pending && "animate-spin motion-reduce:animate-none")}
-            />
+            <IconRotateClockwise aria-hidden="true" />
             {label}
         </Button>
     );

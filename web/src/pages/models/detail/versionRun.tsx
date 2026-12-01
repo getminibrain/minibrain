@@ -333,7 +333,7 @@ function RetryRun({ slug, version }: { slug: string; version: VersionInfo }) {
         return null;
     }
     return (
-        <Button variant="outline" disabled={again.isPending} onClick={() => again.mutate()}>
+        <Button variant="outline" loading={again.isPending} onClick={() => again.mutate()}>
             <IconRotate aria-hidden="true" />
             Retry
         </Button>
@@ -377,7 +377,7 @@ function CancelRun({ slug, job }: { slug: string; job: JobInfo }) {
             <ErrorLine error={cancel.error} />
             <Button
                 variant="destructive-outline"
-                disabled={cancel.isPending}
+                loading={cancel.isPending}
                 onClick={() => cancel.mutate()}
             >
                 Cancel

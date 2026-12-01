@@ -146,7 +146,7 @@ export function RotateToken({
                 type="button"
                 variant="outline"
                 size={size}
-                disabled={issue.isPending}
+                loading={issue.isPending}
                 onClick={() => (exists ? setConfirming(true) : run())}
                 aria-label={
                     exists

@@ -213,7 +213,7 @@ function EditDialog({
                         <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
                             Cancel
                         </Button>
-                        <Button type="submit" disabled={save.isPending}>
+                        <Button type="submit" loading={save.isPending}>
                             Save
                         </Button>
                     </DialogFooter>

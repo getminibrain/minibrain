@@ -3,7 +3,6 @@ import {
     IconArrowRight,
     IconFolderPlus,
     IconLayoutGridAdd,
-    IconLoader2,
     IconPlus,
 } from "@tabler/icons-react";
 import { useRouter } from "@tanstack/react-router";
@@ -223,16 +222,12 @@ export function AddMenu({
                         <Button
                             variant="outline"
                             size="icon"
-                            disabled={!idle}
+                            loading={!idle}
                             aria-label={label}
                             aria-keyshortcuts="n"
                             className="shrink-0"
                         >
-                            {idle ? (
-                                <IconPlus />
-                            ) : (
-                                <IconLoader2 className="animate-spin motion-reduce:animate-none" />
-                            )}
+                            <IconPlus />
                         </Button>
                     </DropdownMenuTrigger>
                 </TooltipTrigger>

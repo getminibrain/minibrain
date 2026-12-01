@@ -54,10 +54,10 @@ export function ModelsEmpty() {
             <Button
                 type="button"
                 variant="outline"
-                disabled={demo.isPending}
+                loading={demo.isPending}
                 onClick={() => demo.mutate()}
             >
-                {demo.isPending ? "Adding demo data…" : "Try with demo data"}
+                Try with demo data
             </Button>
         </div>
     );

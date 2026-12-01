@@ -244,8 +244,8 @@ function AcknowledgeDialog({ found, onClose }: { found: ChainBreak | null; onClo
                         <Button type="button" variant="outline" onClick={close}>
                             Cancel
                         </Button>
-                        <Button type="submit" disabled={acknowledge.isPending || !text}>
-                            {acknowledge.isPending ? "Acknowledging…" : "Acknowledge"}
+                        <Button type="submit" disabled={!text} loading={acknowledge.isPending}>
+                            Acknowledge
                         </Button>
                     </DialogFooter>
                 </form>
@@ -406,10 +406,10 @@ export function AuditIntegrity() {
             actions={
                 <Button
                     variant="outline"
-                    disabled={chain.isFetching}
+                    loading={chain.isFetching}
                     onClick={() => void chain.refetch()}
                 >
-                    {chain.isFetching ? "Verifying…" : "Verify again"}
+                    Verify again
                 </Button>
             }
         >

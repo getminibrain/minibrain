@@ -229,7 +229,11 @@ function LocationDialog({
                         <Button type="button" variant="outline" onClick={onClose}>
                             Cancel
                         </Button>
-                        <Button type="submit" disabled={!location.trim() || submit.isPending}>
+                        <Button
+                            type="submit"
+                            disabled={!location.trim()}
+                            loading={submit.isPending}
+                        >
                             {relocating ? "Point and verify" : "Re-import"}
                         </Button>
                     </DialogFooter>
@@ -275,7 +279,7 @@ function AccessDialog({
                     <Button variant="outline" onClick={onClose}>
                         Cancel
                     </Button>
-                    <Button onClick={() => again.mutate()} disabled={again.isPending}>
+                    <Button onClick={() => again.mutate()} loading={again.isPending}>
                         Retry
                     </Button>
                 </DialogFooter>

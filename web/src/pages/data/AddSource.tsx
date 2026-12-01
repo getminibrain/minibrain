@@ -149,12 +149,8 @@ function NameTakenDialog({
                         <Button type="button" variant="outline" onClick={onCancel}>
                             Cancel
                         </Button>
-                        <Button type="submit" disabled={pending}>
-                            {pending
-                                ? "Uploading…"
-                                : choice === "replace"
-                                  ? "Replace"
-                                  : "Keep both"}
+                        <Button type="submit" loading={pending}>
+                            {choice === "replace" ? "Replace" : "Keep both"}
                         </Button>
                     </DialogFooter>
                 </form>

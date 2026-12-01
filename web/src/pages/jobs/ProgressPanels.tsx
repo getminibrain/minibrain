@@ -238,7 +238,7 @@ function Result({ slug, number }: { slug: string; number: number }) {
                     {can.build && line && (
                         <DeployButton
                             version={line}
-                            pending={promote.isPending}
+                            loading={promote.isPending}
                             onDeploy={() => promote.mutate({ slug, number })}
                         />
                     )}

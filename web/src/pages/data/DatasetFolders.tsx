@@ -230,7 +230,11 @@ export function NameDialog({
                         <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
                             Cancel
                         </Button>
-                        <Button type="submit" disabled={!name.trim() || !!clash || save.isPending}>
+                        <Button
+                            type="submit"
+                            disabled={!name.trim() || !!clash}
+                            loading={save.isPending}
+                        >
                             {submitLabel}
                         </Button>
                     </DialogFooter>
@@ -434,7 +438,8 @@ export function MoveDialog({
                         </Button>
                         <Button
                             type="submit"
-                            disabled={unchanged || !!problem || moveAll.isPending}
+                            disabled={unchanged || !!problem}
+                            loading={moveAll.isPending}
                         >
                             Move
                         </Button>
@@ -597,10 +602,10 @@ function DeleteContentsDialog({
                     </Button>
                     <Button
                         variant="destructive"
-                        disabled={remove.isPending}
+                        loading={remove.isPending}
                         onClick={() => remove.mutate()}
                     >
-                        {remove.isPending ? "Deleting…" : `Delete ${contentsLabel(chosen)}`}
+                        {`Delete ${contentsLabel(chosen)}`}
                     </Button>
                 </DialogFooter>
             </DialogContent>

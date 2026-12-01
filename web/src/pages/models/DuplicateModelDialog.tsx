@@ -120,8 +120,12 @@ export function DuplicateModelDialog({
                         <Button type="button" variant="outline" onClick={close}>
                             Cancel
                         </Button>
-                        <Button type="submit" disabled={Boolean(problem) || duplicate.isPending}>
-                            {duplicate.isPending ? "Duplicating…" : "Duplicate"}
+                        <Button
+                            type="submit"
+                            disabled={Boolean(problem)}
+                            loading={duplicate.isPending}
+                        >
+                            Duplicate
                         </Button>
                     </DialogFooter>
                 </form>

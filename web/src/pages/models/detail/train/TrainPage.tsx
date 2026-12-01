@@ -754,7 +754,8 @@ function TrainForm({
                         {training ? `Train v${run.number}` : `Create v${run.number}`}
                     </>
                 }
-                disabled={run.create.isPending || run.planning}
+                disabled={run.planning}
+                loading={run.create.isPending}
                 status={
                     attempted && marked.length > 1
                         ? `Fix the ${marked.length} fields marked in red`

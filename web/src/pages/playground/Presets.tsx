@@ -103,7 +103,7 @@ function NameDialog({
                         <Button type="button" variant="outline" onClick={onClose}>
                             Cancel
                         </Button>
-                        <Button type="submit" disabled={busy || !name.trim()}>
+                        <Button type="submit" disabled={!name.trim()} loading={busy}>
                             {naming?.mode === "rename" ? "Rename" : "Save"}
                         </Button>
                     </DialogFooter>
@@ -252,7 +252,7 @@ export function Presets({
                             <IconArrowBackUp />
                             Revert
                         </Button>
-                        <Button size="sm" disabled={save.isPending} onClick={saveChanges}>
+                        <Button size="sm" loading={save.isPending} onClick={saveChanges}>
                             <IconDeviceFloppy />
                             Save
                         </Button>

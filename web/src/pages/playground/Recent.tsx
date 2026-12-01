@@ -71,7 +71,7 @@ function RenameDialog({ chat, onClose }: { chat: ChatSummary | null; onClose: ()
                         <Button type="button" variant="outline" onClick={onClose}>
                             Cancel
                         </Button>
-                        <Button type="submit" disabled={save.isPending || !title.trim()}>
+                        <Button type="submit" disabled={!title.trim()} loading={save.isPending}>
                             Rename
                         </Button>
                     </DialogFooter>

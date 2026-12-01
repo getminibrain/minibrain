@@ -65,7 +65,7 @@ function Asking({ request, pool }: { request: JoinRequestInfo; pool: string }) {
             <Button
                 type="button"
                 variant="outline"
-                disabled={approve.isPending}
+                loading={approve.isPending}
                 onClick={() => approve.mutate({ id: request.id, pool })}
             >
                 {`Approve into ${pool}`}

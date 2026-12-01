@@ -156,10 +156,11 @@ export function DeleteJobsDialog({
                     </Button>
                     <Button
                         variant="destructive"
-                        disabled={sent.length === 0 || start.isPending}
+                        disabled={sent.length === 0}
+                        loading={start.isPending}
                         onClick={() => start.mutate()}
                     >
-                        {start.isPending ? "Deleting…" : `Delete ${plural(sent.length, "job")}`}
+                        {`Delete ${plural(sent.length, "job")}`}
                     </Button>
                 </DialogFooter>
             </DialogContent>

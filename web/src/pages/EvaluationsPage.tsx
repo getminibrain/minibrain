@@ -398,12 +398,14 @@ function FactGroup({
 export function DeployButton({
     version,
     size,
-    pending,
+    disabled,
+    loading,
     onDeploy,
 }: {
     version: ModelVersionRow;
     size?: "xs";
-    pending: boolean;
+    disabled?: boolean;
+    loading: boolean;
     onDeploy: () => void;
 }) {
     const reason = blockedReason(version);
@@ -412,7 +414,8 @@ export function DeployButton({
             <Button
                 variant={size ? "outline" : "default"}
                 size={size}
-                disabled={pending}
+                disabled={disabled}
+                loading={loading}
                 onClick={onDeploy}
             >
                 <IconRocket />
@@ -571,7 +574,7 @@ function VersionDetail({ line, onDone }: { line: Line; onDone: () => void }) {
                 {can.build && (
                     <DeployButton
                         version={version}
-                        pending={promote.isPending}
+                        loading={promote.isPending}
                         onDeploy={() =>
                             promote.mutate(
                                 { slug: model.key, number: version.number },
@@ -791,7 +794,12 @@ export function EvaluationsPage() {
                         <DeployButton
                             version={row.line.version}
                             size={row.child ? "xs" : undefined}
-                            pending={promote.isPending}
+                            disabled={promote.isPending}
+                            loading={
+                                promote.isPending &&
+                                promote.variables.slug === row.line.model.key &&
+                                promote.variables.number === row.line.version.number
+                            }
                             onDeploy={() =>
                                 promote.mutate({
                                     slug: row.line.model.key,

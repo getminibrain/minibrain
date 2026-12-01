@@ -171,10 +171,11 @@ function RouteForm({
                 </Button>
                 <Button
                     type="submit"
-                    disabled={save.isPending || !draft.name.trim() || draft.reference === null}
+                    disabled={!draft.name.trim() || draft.reference === null}
+                    loading={save.isPending}
                 >
                     <IconDeviceFloppy aria-hidden="true" />
-                    {save.isPending ? "Saving…" : editing ? "Save" : "Add route"}
+                    {editing ? "Save" : "Add route"}
                 </Button>
             </DialogFooter>
         </form>

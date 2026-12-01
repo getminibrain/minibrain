@@ -223,7 +223,7 @@ export function EntryAction({
                 <Button
                     variant="outline"
                     onClick={() => retry.mutate(failed.key)}
-                    disabled={retry.isPending}
+                    loading={retry.isPending}
                 >
                     <IconRotate />
                     Retry

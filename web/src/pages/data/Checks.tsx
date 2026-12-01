@@ -69,7 +69,11 @@ export function useDismiss(dataset: string) {
             ),
         onSuccess: refresh,
     });
-    return { dismiss, restore };
+    const dismissing = (check: CheckInfo) =>
+        dismiss.isPending && dismiss.variables.check === check.check;
+    const restoring = (check: CheckInfo) =>
+        restore.isPending && restore.variables.check === check.check;
+    return { dismiss, restore, dismissing, restoring };
 }
 
 function Finding({
@@ -92,6 +96,7 @@ function Finding({
                         variant="ghost"
                         size="sm"
                         disabled={actions.dismiss.isPending}
+                        loading={actions.dismissing(check)}
                         onClick={() => actions.dismiss.mutate(check)}
                     >
                         Dismiss for this dataset
@@ -169,6 +174,7 @@ export function ChecksReport({
                                 variant="link"
                                 className="h-auto px-0"
                                 disabled={actions.restore.isPending}
+                                loading={actions.restoring(check)}
                                 onClick={() => actions.restore.mutate(check)}
                             >
                                 Show again
@@ -206,6 +212,7 @@ function CompactFinding({
                                     size="icon-sm"
                                     aria-label={`Dismiss ${check.title}`}
                                     disabled={actions.dismiss.isPending}
+                                    loading={actions.dismissing(check)}
                                     onClick={() => actions.dismiss.mutate(check)}
                                     className="opacity-0 group-hover/finding:opacity-100 focus-visible:opacity-100"
                                 >
@@ -312,6 +319,7 @@ export function ChecksList({
                             variant="link"
                             className="h-auto shrink-0 px-0"
                             disabled={actions.restore.isPending}
+                            loading={actions.restoring(check)}
                             onClick={() => actions.restore.mutate(check)}
                         >
                             Show again

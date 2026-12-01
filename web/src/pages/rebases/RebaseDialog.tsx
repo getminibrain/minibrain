@@ -264,13 +264,10 @@ export function RebaseDialog({
                         </Button>
                         <Button
                             type="submit"
-                            disabled={!target || picked.size === 0 || starting.isPending}
+                            disabled={!target || picked.size === 0}
+                            loading={starting.isPending}
                         >
-                            {starting.isPending
-                                ? "Starting…"
-                                : picked.size === 1
-                                  ? "Rebase 1 model"
-                                  : `Rebase ${picked.size} models`}
+                            {picked.size === 1 ? "Rebase 1 model" : `Rebase ${picked.size} models`}
                         </Button>
                     </DialogFooter>
                 </form>

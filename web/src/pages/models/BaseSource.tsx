@@ -196,9 +196,9 @@ export function HubResult({ repo }: { repo: string }) {
                     type="button"
                     variant="outline"
                     onClick={() => lookup.mutate()}
-                    disabled={lookup.isPending}
+                    loading={lookup.isPending}
                 >
-                    {lookup.isPending ? "Looking up…" : "Look it up"}
+                    Look it up
                 </Button>
             </div>
             <ErrorLine error={lookup.error} />

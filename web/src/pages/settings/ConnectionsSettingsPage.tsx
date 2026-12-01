@@ -415,17 +415,17 @@ function ConnectionForm({
                 <Button
                     type="button"
                     variant="outline"
-                    disabled={test.isPending}
+                    loading={test.isPending}
                     onClick={() => test.mutate()}
                 >
-                    {test.isPending ? "Testing…" : "Test connection"}
+                    Test connection
                 </Button>
                 <div className="flex flex-wrap items-center gap-2">
                     <Button type="button" variant="outline" onClick={onDone}>
                         Cancel
                     </Button>
-                    <Button type="submit" disabled={save.isPending || !draft.name.trim()}>
-                        {save.isPending ? "Saving…" : editing ? "Save" : "Add connection"}
+                    <Button type="submit" disabled={!draft.name.trim()} loading={save.isPending}>
+                        {editing ? "Save" : "Add connection"}
                     </Button>
                 </div>
             </DialogFooter>
@@ -498,10 +498,10 @@ function ConnectionRow({
                 <div className="flex shrink-0 flex-wrap items-center gap-2">
                     <Button
                         variant="outline"
-                        disabled={test.isPending}
+                        loading={test.isPending}
                         onClick={() => test.mutate()}
                     >
-                        {test.isPending ? "Testing…" : "Test"}
+                        Test
                     </Button>
                     {!connection.locked && (
                         <Button variant="outline" onClick={onEdit}>

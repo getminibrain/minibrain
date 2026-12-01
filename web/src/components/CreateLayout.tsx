@@ -10,6 +10,7 @@ export function CreateLayout({
     summaryLabel = "Summary",
     submit,
     disabled,
+    loading = false,
     status,
     problem = false,
     onSubmit,
@@ -21,6 +22,7 @@ export function CreateLayout({
     summaryLabel?: string;
     submit: ReactNode;
     disabled: boolean;
+    loading?: boolean;
     status: ReactNode;
     problem?: boolean;
     onSubmit: () => void;
@@ -47,7 +49,7 @@ export function CreateLayout({
                 <IconX aria-hidden="true" />
                 Cancel
             </Button>
-            <Button type="submit" disabled={disabled}>
+            <Button type="submit" disabled={disabled} loading={loading}>
                 {submit}
             </Button>
         </>

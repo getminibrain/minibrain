@@ -126,14 +126,14 @@ function StorageForm({ settings }: { settings: StorageSettings }) {
                 <Button
                     type="button"
                     variant="outline"
-                    disabled={test.isPending}
+                    loading={test.isPending}
                     onClick={() => test.mutate()}
                 >
-                    {test.isPending ? "Testing…" : "Test connection"}
+                    Test connection
                 </Button>
             )}
-            <Button type="submit" form={formId} disabled={save.isPending}>
-                {save.isPending ? "Saving…" : "Save"}
+            <Button type="submit" form={formId} loading={save.isPending}>
+                Save
             </Button>
         </>
     );

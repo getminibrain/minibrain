@@ -256,9 +256,9 @@ function KeyStep({
     return (
         <div className="flex min-w-0 flex-col gap-2">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                <Button type="button" disabled={create.isPending} onClick={() => create.mutate()}>
+                <Button type="button" loading={create.isPending} onClick={() => create.mutate()}>
                     <IconKey aria-hidden="true" />
-                    {create.isPending ? "Creating…" : "Create a key"}
+                    Create a key
                 </Button>
                 <ExistingKeys row={row} href={keysHref} onLeave={onLeave} />
             </div>
@@ -442,7 +442,6 @@ function LiveCheck({
     const can = useCan();
     const blocked = blockedReason(row, secret, can.build);
     const { send } = check;
-    const label = send.isPending ? "Sending…" : "Send test request";
     return (
         <div className="flex min-w-0 items-center justify-between gap-4 rounded-md border py-2.5 pr-2.5 pl-3">
             <div aria-live="polite" className="min-w-0 flex-1">
@@ -451,17 +450,17 @@ function LiveCheck({
             {blocked ? (
                 <BlockedButton reason={blocked} variant="outline">
                     <IconSend aria-hidden="true" />
-                    {label}
+                    Send test request
                 </BlockedButton>
             ) : (
                 <Button
                     type="button"
                     variant="outline"
-                    disabled={send.isPending}
+                    loading={send.isPending}
                     onClick={() => send.mutate()}
                 >
                     <IconSend aria-hidden="true" />
-                    {label}
+                    Send test request
                 </Button>
             )}
         </div>

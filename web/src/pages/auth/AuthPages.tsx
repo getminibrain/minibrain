@@ -378,9 +378,9 @@ export function SignInPage({ session }: { session?: SessionInfo }) {
                     <Button
                         type="submit"
                         variant={sso ? "outline" : "default"}
-                        disabled={signIn.isPending}
+                        loading={signIn.isPending}
                     >
-                        {signIn.isPending ? "Signing in…" : "Sign in"}
+                        Sign in
                     </Button>
                 </FieldGroup>
             </form>
@@ -457,9 +457,10 @@ function AdminForm({ linkToken }: { linkToken: string }) {
                 <Button
                     type="submit"
                     className="w-fit"
-                    disabled={setup.isPending || password !== again}
+                    disabled={password !== again}
+                    loading={setup.isPending}
                 >
-                    {setup.isPending ? "Creating…" : "Create admin account"}
+                    Create admin account
                 </Button>
             </FieldGroup>
         </form>
@@ -551,8 +552,12 @@ export function SetPasswordPage({ onDone }: { onDone: () => void }) {
                         onAgain={setAgain}
                     />
                     <ErrorLine error={setPassword.error} />
-                    <Button type="submit" disabled={setPassword.isPending || password !== again}>
-                        {setPassword.isPending ? "Saving…" : "Save password"}
+                    <Button
+                        type="submit"
+                        disabled={password !== again}
+                        loading={setPassword.isPending}
+                    >
+                        Save password
                     </Button>
                 </FieldGroup>
             </form>
@@ -580,7 +585,7 @@ export function NoAccessPage({ session }: { session: SessionInfo }) {
                         <Button
                             variant="outline"
                             onClick={() => signOut.mutate()}
-                            disabled={signOut.isPending}
+                            loading={signOut.isPending}
                         >
                             Sign out
                         </Button>

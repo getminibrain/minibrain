@@ -238,10 +238,11 @@ export function AddRouteCallsDialog({
                         </Button>
                         <Button
                             type="submit"
-                            disabled={route === null || !!nameProblem || add.isPending}
+                            disabled={route === null || !!nameProblem}
+                            loading={add.isPending}
                         >
                             <IconPlus aria-hidden="true" />
-                            {add.isPending ? "Copying…" : "Add calls"}
+                            Add calls
                         </Button>
                     </DialogFooter>
                 </form>

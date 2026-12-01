@@ -361,9 +361,9 @@ export function AddSourceDialog({
                             <IconX aria-hidden="true" />
                             Cancel
                         </Button>
-                        <Button type="submit" disabled={!ready || add.isPending}>
+                        <Button type="submit" disabled={!ready} loading={add.isPending}>
                             <IconPlus aria-hidden="true" />
-                            {add.isPending ? "Adding…" : "Add source"}
+                            Add source
                         </Button>
                     </DialogFooter>
                 </form>

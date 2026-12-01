@@ -321,20 +321,11 @@ export function DeleteModelsDialog({
                     </Button>
                     <Button
                         variant="destructive"
-                        disabled={
-                            needsCascade ||
-                            needsUndeploy ||
-                            needsCancel ||
-                            active.isPending ||
-                            start.isPending
-                        }
+                        disabled={needsCascade || needsUndeploy || needsCancel || active.isPending}
+                        loading={start.isPending}
                         onClick={() => start.mutate()}
                     >
-                        {start.isPending
-                            ? cancelling
-                                ? `Cancelling ${plural(jobs.length, "job")}…`
-                                : "Deleting…"
-                            : `${live > 0 ? "Undeploy and delete" : "Delete"} ${parts}`}
+                        {`${live > 0 ? "Undeploy and delete" : "Delete"} ${parts}`}
                     </Button>
                 </DialogFooter>
             </DialogContent>
