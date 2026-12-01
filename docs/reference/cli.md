@@ -16,10 +16,10 @@ page, with examples for `admin`, `run`, `backup` and `restore`. On a terminal th
 and the home folder. A worker started on its own adds one line once main accepts it:
 
 ```text
-minibrain 0.1.2 · main on http://127.0.0.1:8000 · home /data/minibrain
-minibrain 0.1.2 · worker in pool gpu-a10 · main http://minibrain.internal:8000 · home /data/minibrain
+minibrain v0.1.2 · main on http://127.0.0.1:8000 · home /data/minibrain
+minibrain v0.1.2 · worker in pool gpu-a10 · main http://minibrain.internal:8000 · home /data/minibrain
 minibrain worker: connected to main
-minibrain 0.1.2 · gateway on http://127.0.0.1:8100 · main http://127.0.0.1:8000 · home /data/minibrain
+minibrain v0.1.2 · gateway on http://127.0.0.1:8100 · main http://127.0.0.1:8000 · home /data/minibrain
 ```
 
 Other commands print no banner, so their output stays fit for scripts.

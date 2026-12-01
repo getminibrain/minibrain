@@ -93,7 +93,7 @@ def paint(text: str, style: str, on: bool) -> str:
 
 def help_text(styled: bool) -> str:
     width = max(len(name) for name in SUMMARIES) + 2
-    lines = [f"{paint('minibrain', BOLD, styled)} {version()} — {SLOGAN}"]
+    lines = [f"{paint('minibrain', BOLD, styled)} v{version()}", paint(SLOGAN, DIM, styled)]
     for group, commands in GROUPS.items():
         lines += ["", paint(group, BOLD, styled)]
         lines += [f"  {name.ljust(width)}{paint(summary, DIM, styled)}" for name, summary in commands.items()]
@@ -128,7 +128,7 @@ def about(name: str) -> dict[str, Any]:
 
 
 def start_line(role: str, home: Path) -> str:
-    return f"minibrain {version()} · {role} · home {home}"
+    return f"minibrain v{version()} · {role} · home {home}"
 
 
 def say(line: str) -> None:

@@ -58,7 +58,7 @@ def test_help_lists_every_command_exactly_once_under_a_group() -> None:
     assert sorted(names) == sorted(parser_commands())
     assert len(names) == len(set(names))
     lines = text.splitlines()
-    assert lines[0] == f"minibrain {cli_output.version()} — Own your intelligence."
+    assert lines[:2] == [f"minibrain v{cli_output.version()}", "Own your intelligence."]
     assert lines[-2:] == FOOTER
     assert [line for line in lines if line in cli_output.GROUPS] == list(cli_output.GROUPS)
     assert max(len(line) for line in lines) <= 80
@@ -117,7 +117,7 @@ def test_piped_help_is_plain_text_and_exits_zero() -> None:
 def test_start_line_format(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(cli_output, "library_version", lambda name: "0.1.2")
     line = cli_output.start_line("main on http://localhost:8000", Path("/data/minibrain"))
-    assert line == "minibrain 0.1.2 · main on http://localhost:8000 · home /data/minibrain"
+    assert line == "minibrain v0.1.2 · main on http://localhost:8000 · home /data/minibrain"
 
 
 def test_serve_says_one_start_line_on_stderr(capsys: pytest.CaptureFixture[str]) -> None:
