@@ -90,6 +90,7 @@ PLACES = (
 )
 EMAIL_DOMAINS = ("example.com", "example.org", "example.net")
 CARD_PREFIX = "4"
+NATIONAL_PREFIX_DIGITS = 3
 
 
 def digits_of(value: str) -> str:
@@ -152,7 +153,19 @@ def email(_value: str, stream: Stream) -> str:
     return f"{first}.{last}{stream.digit()}{stream.digit()}@{stream.pick(EMAIL_DOMAINS)}"
 
 
+def after_digits(value: str, count: int) -> int:
+    seen = 0
+    for index, char in enumerate(value):
+        seen += char.isdigit()
+        if seen == count:
+            return index + 1
+    return len(value)
+
+
 def phone(value: str, stream: Stream) -> str:
+    if value.startswith("0"):
+        kept = after_digits(value, NATIONAL_PREFIX_DIGITS)
+        return value[:kept] + shaped(value[kept:], stream, letters=False)
     lead = len(value) - len(value.lstrip("+0"))
     return value[:lead] + shaped(value[lead:], stream, letters=False)
 
@@ -174,7 +187,8 @@ def iban(value: str, stream: Stream) -> str:
     compact = bban.replace(" ", "")
     moved = compact + country + "00"
     check = 98 - int("".join(str(int(char, 36)) for char in moved)) % 97
-    return f"{country}{check:02d}{bban}"
+    fake = f"{country}{check:02d}{bban}"
+    return fake.lower() if value[:2].islower() else fake
 
 
 def shape_only(value: str, stream: Stream) -> str:

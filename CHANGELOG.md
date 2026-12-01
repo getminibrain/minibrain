@@ -20,6 +20,9 @@ What changed in each minibrain release, newest first. To move to a new version, 
   add up to two GPUs and twice its memory.
 - When a dataset version's rows are missing from storage, its pages say so and how to fix it instead of "Something
   went wrong on the server".
+- Personal data checks and the scrub step find national phone numbers written in one run of digits, such as
+  `07700900123`, `0612345678` and `015112345678`, IBANs in lower case such as `gb82west12345698765432`, and a value
+  written right after another one. Order numbers, timestamps and codes are still left alone.
 - Dataset SQL can no longer read the server's settings or DuckDB's catalog, which showed server paths:
   `duckdb_settings()`, `current_setting()`, the other `duckdb_*` and `pragma_*` functions, file readers, logging and
   checkpoint functions are refused. Only DuckDB's own functions for shaping data are allowed, and in `FROM` only

@@ -9,7 +9,7 @@ import pytest
 
 from minibrain.data.fakes import FIRST_NAMES, KEY_NAME, LAST_NAMES, PLACES, Faker, digits_of
 from minibrain.data.patterns import iban_valid, luhn
-from minibrain.data.personal import Recogniser, Scanner, Span, scanner
+from minibrain.data.personal import NameFinder, Recogniser, Scanner, Span, scanner
 from minibrain.data.sources import ExampleRow
 from minibrain.data.splits import read_rows
 from minibrain.data.steps import Context, apply_steps, checked_steps, row_of, texts_of
@@ -61,6 +61,10 @@ PHONES = (
     "+86 138 0013 8000",
     "+7 495 123-45-67",
     "+55 11 91234-5678",
+    "07700900123",
+    "0612345678",
+    "015112345678",
+    "02079460958",
 )
 CARDS = (
     "4111 1111 1111 1111",
@@ -84,6 +88,11 @@ IBANS = (
     "DE65 4286 1790 7444 3260 67",
     "ES64 3449 4728 5761 3963 4101",
     "GB24WVHI17684878706524",
+    "gb82west12345698765432",
+    "gb82 west 1234 5698 7654 32",
+    "de89 3704 0044 0532 0130 00",
+    "nl91abna0417164300",
+    "fr14 2004 1010 0505 0001 3m02 606",
 )
 CLAIMED = (
     [("EMAIL_ADDRESS", value) for value in EMAILS]
@@ -104,15 +113,32 @@ LOOKALIKES = (
     "1.5 kg for 12.99",
     "user@localhost",
     "@handle",
-    "02079460958",
     "1733011200000",
+    "1733011200",
+    "20261201103000",
+    "0000123456",
+    "order 100245789",
+    "036000291452",
+    "012345678901234",
+    "06123456",
+    "3.0612345678",
+    "0612345678.5",
+    "INV-0612345678",
+    "/files/0612345678",
+    "0111111111",
     "ISO 9001",
+    "id42 and then some more words",
+    "is12 the best offer we have seen in years",
+    "ab12cdef12345678901234",
+    "gb82west1234569876543",
 )
 NOT_AS = (
     ("GB82 WEST 1234 5698 7654 33", "IBAN_CODE"),
     ("GB82WEST12345698765433", "IBAN_CODE"),
     ("4111 1111 1111 1112", "CREDIT_CARD"),
     ("1234-5678-9012-3456", "CREDIT_CARD"),
+    ("gb82west12345698765433", "IBAN_CODE"),
+    ("de89 3704 0044 0532 0130 01", "IBAN_CODE"),
 )
 NATIONAL = (
     Recogniser("US_SSN", r"\b\d{3}-\d{2}-\d{4}\b"),
@@ -243,7 +269,12 @@ FAKE_CHECKS: dict[str, Callable[[str, str], bool]] = {
         and fake.startswith("4")
         and [c.isdigit() for c in fake] == [c.isdigit() for c in value]
     ),
-    "IBAN_CODE": lambda value, fake: iban_valid(fake) and fake[:2] == value[:2].upper() and len(fake) == len(value),
+    "IBAN_CODE": lambda value, fake: (
+        iban_valid(fake.upper())
+        and fake[:2] == value[:2]
+        and len(fake) == len(value)
+        and fake.islower() == value.islower()
+    ),
 }
 
 
@@ -331,6 +362,9 @@ class Values:
                 f"+{self.chooser.randint(30, 99)} {self.chooser.randint(1, 9)} "
                 + " ".join(self.digits(2) for _ in range(4))
             ),
+            lambda: f"07{self.chooser.randint(1, 9)}{self.digits(8)}",
+            lambda: f"0{self.chooser.choice('67')}{self.digits(8)}",
+            lambda: f"01{self.chooser.choice('567')}{self.digits(9)}",
         )
         return self.chooser.choice(shapes)()
 
@@ -353,6 +387,8 @@ class Values:
         bban = shapes[country]()
         check = 98 - int("".join(str(int(char, 36)) for char in bban + country + "00")) % 97
         compact = f"{country}{check:02d}{bban}"
+        if self.chooser.random() < 0.3:
+            compact = compact.lower()
         if self.chooser.random() < 0.5:
             return compact
         return " ".join(compact[index : index + 4] for index in range(0, len(compact), 4))
@@ -514,3 +550,49 @@ def test_no_original_value_shows_in_any_response_or_file_after_a_scrub(harness: 
     fakes = [faker.fake("EMAIL_ADDRESS", email) for email in box.emails]
     for place in ("first version file", "second version file"):
         assert all(fake in places[place] for fake in fakes), place
+
+
+NEW_SHAPES = (
+    ("PHONE_NUMBER", "07700900123"),
+    ("PHONE_NUMBER", "0612345678"),
+    ("PHONE_NUMBER", "015112345678"),
+    ("IBAN_CODE", "gb82west12345698765432"),
+    ("IBAN_CODE", "fr14 2004 1010 0505 0001 3m02 606"),
+)
+PATTERN_KINDS = {"EMAIL_ADDRESS", "PHONE_NUMBER", "CREDIT_CARD", "IBAN_CODE"}
+
+
+class TaggingFinder(NameFinder):
+    def __init__(self) -> None:
+        self.model = "tagging"
+
+    def spans(self, texts: Sequence[str]) -> list[list[Span]]:
+        return [[Span(0, 3, "PERSON"), Span(text.index(" ") + 1, len(text), "LOCATION")] for text in texts]
+
+
+@pytest.mark.parametrize(("entity", "value"), NEW_SHAPES)
+def test_the_presidio_path_keeps_compact_phones_and_lowercase_ibans(entity: str, value: str) -> None:
+    text = f"Ana {value}"
+    spans = Scanner(finder=TaggingFinder()).spans([text])[0]
+    assert [(span.entity, text[span.start : span.end]) for span in spans] == [("PERSON", "Ana"), (entity, value)]
+
+
+def test_presidio_flags_no_lookalike_as_a_pattern(presidio: str) -> None:
+    found = scanner()
+    for text in LOOKALIKES:
+        line = f"Note: {text} done"
+        assert {span.entity for span in found.spans([line])[0]} & PATTERN_KINDS == set(), text
+
+
+def test_values_side_by_side_are_each_found() -> None:
+    text = (
+        "+43988058683 07754433099 and ES79 7348 0230 5690 6740 3350 04974 329356 or gb82west12345698765432 0612345678"
+    )
+    assert [value for _, value in found_in(Scanner(), text)] == [
+        "+43988058683",
+        "07754433099",
+        "ES79 7348 0230 5690 6740 3350",
+        "04974 329356",
+        "gb82west12345698765432",
+        "0612345678",
+    ]

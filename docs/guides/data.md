@@ -255,6 +255,14 @@ you can judge what it found before you choose what **Scrub personal data** does 
 | Your own patterns, such as `CUSTOMER_ID` | A regular expression you add under **Steps › Your patterns** |
 | Names and places | Presidio with a spaCy language model, when they are installed |
 
+- Phone numbers are found written with spaces, dashes, dots or brackets, with a `+` country code, or as national
+  numbers in one run of digits: a 0 then 9 or 10 digits, such as `07700900123` or `0612345678`, or a German mobile
+  such as `015112345678`. A run of digits without a leading 0 (an order number, a timestamp), a run that starts with
+  `00` and one inside a longer code such as `INV-0612345678` are not taken for a phone number, nor is a national
+  number written as 4 and 8 digits (`0151 12345678`).
+- IBANs are found in capitals or lower case, with or without spaces. A lower-case IBAN must also have its country's
+  length.
+
 - Your patterns belong to the dataset, so every model on it shares them. Each is a name (letters, digits and
   underscores, such as `EMPLOYEE_ID`) and a regular expression for one value, such as `CUST-\d{6}`. A pattern that
   takes too long on a row stops the version with its name.
