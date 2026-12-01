@@ -659,7 +659,7 @@ export function TrainingSection({
                 {!prompt && detail?.fallback && (
                     <Note tone="warning">
                         <span title={detail.fallback}>
-                            {`Moved to the CPU, so it ran slower: ${detail.fallback}.`}
+                            {`Moved to the CPU, so it ran slower: ${detail.fallback.replace(/\.+$/, "")}.`}
                         </span>
                     </Note>
                 )}

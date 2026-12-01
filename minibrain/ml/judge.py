@@ -1,7 +1,8 @@
 from typing import Any
 
 from minibrain.ml.context import JobSpec, emit, run_child, write_result
-from minibrain.ml.devices import cap_to_grant
+from minibrain.ml.devices import cap_to_grant, pick_device
+from minibrain.ml.metal import take_metal_turn
 from minibrain.ml.runtime import Runtime
 from minibrain.serve.dialects import answer_text
 from minibrain.tasks.judge import Item, grade_value, messages_for, name_of, naming_messages, reason_of
@@ -33,6 +34,7 @@ def main(spec: JobSpec) -> None:
     items = [Item.from_dict(item) for item in spec.raw["items"]]
     rubric = str(spec.raw["rubric"])
     instructions = str(spec.raw.get("instructions") or "")
+    take_metal_turn(pick_device())
     runtime = Runtime(spec.base)
     groups = list(spec.raw.get("naming") or [])
     if groups:

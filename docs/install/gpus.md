@@ -95,8 +95,9 @@ split. GPU sharing has not been run on an NVIDIA GPU yet.
 Use a Mac for development and for trying minibrain on smaller models; the native install gets the Metal build of
 torch. On the Apple GPU, training runs one example at a time with gradient accumulation, which keeps the Metal GPU from
 hanging. If a run still fails or stops making steps there, the job starts again on the CPU and stays there, and its
-version and job pages say why. A slow step while another training or scoring job uses the same GPU doesn't count: the
-run waits for it instead.
+version and job pages say why. GPU jobs on one Mac take turns: training, scoring, general ability and export each wait
+for the one before to finish ("Waiting for another job to finish on the Metal GPU"), even across workers in different
+pools, so two runs never share the Metal GPU.
 `PYTORCH_ENABLE_MPS_FALLBACK=1` is set, so an operation MPS lacks runs on the CPU.
 
 The `mlx` extra adds the MLX engine for serving on Apple silicon: `uv tool install --python 3.12 'minibrain[mlx]'`.

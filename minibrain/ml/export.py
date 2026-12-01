@@ -10,6 +10,7 @@ from minibrain.artifacts import CHUNK
 from minibrain.base_models import BaseModelSpec
 from minibrain.ml.context import FinalError, JobSpec, emit, run_child, write_result
 from minibrain.ml.devices import cap_to_grant, device_name, training_device, weights_dtype
+from minibrain.ml.metal import take_metal_turn
 from minibrain.ml.methods import FULL
 from minibrain.ml.runtime import load_base_model, load_tokenizer
 
@@ -77,6 +78,7 @@ def main(spec: JobSpec) -> None:
     adapter = spec.path("adapter")
     out = spec.path("out")
     device = training_device()
+    take_metal_turn(device)
     precision = str(weights_dtype(device)).removeprefix("torch.")
     if spec.raw.get("version_kind") == FULL:
         copy_weights(adapter, out)

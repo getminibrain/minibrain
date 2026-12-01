@@ -1,6 +1,7 @@
 from minibrain.ml.context import FinalError, JobSpec, emit, run_child, write_result
-from minibrain.ml.devices import cap_to_grant
+from minibrain.ml.devices import cap_to_grant, pick_device
 from minibrain.ml.evaluate import scored_spec
+from minibrain.ml.metal import take_metal_turn
 from minibrain.ml.runtime import Runtime
 from minibrain.registry.models import VersionKind
 from minibrain.registry.service import adapter_name
@@ -44,6 +45,7 @@ def main(spec: JobSpec) -> None:
     wanted = str(spec.raw.get("suite") or "")
     if wanted != suite_digest():
         raise FinalError("this worker carries another release's general set; update it to the main's release")
+    take_metal_turn(pick_device())
     runtime = Runtime(scored_spec(spec))
     answering = Answering(spec, runtime)
     answers = {suite.key: answering.suite(suite) for suite in SUITES}

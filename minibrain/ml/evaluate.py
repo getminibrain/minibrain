@@ -7,7 +7,8 @@ from minibrain.base_models import BaseModelSpec, trained_spec
 from minibrain.data.splits import read_split
 from minibrain.ml.completion import Completion
 from minibrain.ml.context import JobSpec, emit, run_child, write_result
-from minibrain.ml.devices import cap_to_grant, device_name
+from minibrain.ml.devices import cap_to_grant, device_name, pick_device
+from minibrain.ml.metal import take_metal_turn
 from minibrain.ml.runtime import Runtime
 from minibrain.registry.models import VersionKind
 from minibrain.registry.prices import DEVICE_TIME
@@ -119,6 +120,7 @@ def main(spec: JobSpec) -> None:
     dataset_version = spec.path("dataset_version")
     golden = read_split(dataset_version, "golden")
     held_out = read_split(dataset_version, "eval")
+    take_metal_turn(pick_device())
     runtime = Runtime(scored_spec(spec))
     evaluation = Evaluation(spec, runtime, len(golden) + len(held_out))
     sources = spec.raw.get("sources") or {}

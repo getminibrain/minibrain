@@ -1,0 +1,29 @@
+import tempfile
+from pathlib import Path
+from typing import IO
+
+from minibrain.ml.context import emit
+from minibrain.ml.devices import kind_of
+
+TURN_FILE = "minibrain-metal-gpu.lock"
+HELD: list[IO[str]] = []
+
+
+def turn_path() -> Path:
+    return Path(tempfile.gettempdir()) / TURN_FILE
+
+
+def take_metal_turn(device: str, path: Path | None = None) -> bool:
+    if kind_of(device) != "mps" or HELD:
+        return False
+    import fcntl
+
+    handle = (path or turn_path()).open("a")
+    try:
+        fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        emit("job.gpu_wait", "Waiting for another job to finish on the Metal GPU", device=device)
+        fcntl.flock(handle, fcntl.LOCK_EX)
+        emit("job.gpu_turn", "The Metal GPU is free; starting", device=device)
+    HELD.append(handle)
+    return True

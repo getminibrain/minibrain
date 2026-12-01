@@ -8,7 +8,6 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, NoReturn, Protocol
 
-import psutil
 from datasets import Dataset
 from peft import PeftModel
 from transformers import (
@@ -29,6 +28,7 @@ from minibrain.ml.arguments import lora_config, shared_arguments
 from minibrain.ml.context import JobSpec, emit, run_child, write_result
 from minibrain.ml.devices import cap_to_grant, forced_training_device, kind_of, training_device
 from minibrain.ml.examples import Encoded, encode_all
+from minibrain.ml.metal import take_metal_turn
 from minibrain.ml.methods import DPO, FULL, GRPO, SFT, label_of, method_of
 from minibrain.ml.planner import EVAL_ROWS
 from minibrain.ml.preference import dpo_config, dpo_trainer, encoded_pairs, pair_rows, stored_pairs, without_reference
@@ -44,9 +44,6 @@ FIRST_STEP_SECONDS = 900.0
 STALL_SECONDS = 180.0
 STALL_FACTOR = 10.0
 WATCH_SECONDS = 5.0
-GPU_JOBS = frozenset(
-    {"minibrain.ml.train", "minibrain.ml.evaluate", "minibrain.ml.judge", "minibrain.ml.general", "minibrain.ml.export"}
-)
 
 
 class Trainer(Protocol):
@@ -139,49 +136,10 @@ class StallWatch(TrainerCallback):
     def stalled(self) -> bool:
         return self.since is not None and self.clock() - self.since > self.limit()
 
-    def wait_again(self) -> None:
-        self.since = self.clock()
 
-
-def other_gpu_jobs() -> int:
-    own = os.getpid()
-    found = 0
-    for process in psutil.process_iter(["pid", "cmdline"]):
-        line = process.info.get("cmdline") or []
-        if process.info.get("pid") != own and GPU_JOBS.intersection(line):
-            found += 1
-    return found
-
-
-def jobs_text(others: int) -> str:
-    return "another job" if others == 1 else f"{others} other jobs"
-
-
-def stalled_alone(stall: StallWatch, sharing: Callable[[], int]) -> bool:
-    if not stall.stalled():
-        return False
-    others = sharing()
-    if others == 0:
-        return True
-    emit(
-        "train.gpu_shared",
-        f"No step finished on the Metal GPU in {stall.limit():.0f} s while {jobs_text(others)} used it; "
-        "waiting instead of moving to the CPU",
-        "warning",
-        others=others,
-    )
-    stall.wait_again()
-    return False
-
-
-def watch(
-    stall: StallWatch,
-    on_stall: Callable[[str], None],
-    stop: threading.Event,
-    sharing: Callable[[], int] = other_gpu_jobs,
-) -> None:
+def watch(stall: StallWatch, on_stall: Callable[[str], None], stop: threading.Event) -> None:
     while not stop.wait(WATCH_SECONDS):
-        if stalled_alone(stall, sharing):
+        if stall.stalled():
             on_stall(f"no training step finished on the Metal GPU in {stall.limit():.0f} s")
             return
 
@@ -353,6 +311,7 @@ def main(spec: JobSpec) -> None:
     method = method_of(stored)
     checkpoints = spec.path("checkpoints")
     device = chosen_device(checkpoints.with_name(DEVICE_MARK), checkpoints)
+    take_metal_turn(device)
     prompting = Prompting.from_dict(spec.raw["prompting"])
     inputs = method_inputs(spec, method, stored, prompting)
     recipe = fitted_recipe(spec, stored, planned_rows(inputs), device)
