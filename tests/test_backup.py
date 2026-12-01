@@ -122,7 +122,7 @@ def test_a_live_backup_restores_into_a_new_home_with_everything(
     original = populate(harness.client, harness)
     archive = tmp_path / "minibrain-backup.tar"
     monkeypatch.setenv("MINIBRAIN_HOME", str(harness.settings.home))
-    cli.backup(argparse.Namespace(output=str(archive), no_keys=False, with_base_models=False))
+    cli.backup(argparse.Namespace(output=str(archive), with_master_key=True, with_base_models=False))
     assert f"to {archive}" in capsys.readouterr().out
     held = members(archive)
     manifest = manifest_from(held[MANIFEST])
@@ -203,7 +203,9 @@ def test_a_backup_without_the_key_restores_once_the_key_is_back(
     harness: Harness, fresh: Settings, tmp_path: Path
 ) -> None:
     populate(harness.client, harness)
-    archive = backed_up(harness.settings, tmp_path / "no-keys.tar", keys=False)
+    archive = tmp_path / "no-keys.tar"
+    with archive.open("wb") as sink:
+        create_backup(harness.settings, sink)
     held = members(archive)
     manifest = manifest_from(held[MANIFEST])
     assert not any(name.startswith("home/keys/") for name in held) and manifest.master_key["in_archive"] is False
@@ -287,7 +289,7 @@ def test_backup_to_standard_output(
     harness: Harness, fresh: Settings, monkeypatch: pytest.MonkeyPatch, capsysbinary: pytest.CaptureFixture[bytes]
 ) -> None:
     monkeypatch.setenv("MINIBRAIN_HOME", str(harness.settings.home))
-    cli.backup(argparse.Namespace(output="-", no_keys=False, with_base_models=False))
+    cli.backup(argparse.Namespace(output="-", with_master_key=True, with_base_models=False))
     captured = capsysbinary.readouterr()
     assert captured.out[:512].find(MANIFEST.encode()) == 0 and b"store it as carefully" in captured.err
     restore_backup(fresh, io.BytesIO(captured.out))

@@ -179,14 +179,14 @@ Run `minibrain backup` on one main on a schedule, for example from cron or a sys
 tools installed. main keeps running and serving while it does:
 
 ```sh
-minibrain backup --no-keys --output /backups/minibrain-$(date +%F).tar
+minibrain backup --output /backups/minibrain-$(date +%F).tar
 ```
 
 | What | Where it is kept |
 |---|---|
 | Postgres | In the archive, as a `pg_dump` snapshot |
 | main's home folder | In the archive: what is not rebuilt on use, and `minibrain.yaml` |
-| The master key | Apart from the data, or in Vault, an HSM or KMS. `--no-keys` leaves a local key file out |
+| The master key | Apart from the data, or in Vault, an HSM or KMS. A backup leaves the local key file out unless `--with-master-key` |
 | The bucket | In the bucket. Keep versioning on, so objects deleted after the backup can be found |
 
 `minibrain restore` puts an archive back into an empty home folder and database, checks the audit chain and the master

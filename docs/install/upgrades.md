@@ -53,9 +53,9 @@ docker exec minibrain minibrain backup --output - > minibrain-before-upgrade.tar
 docker compose exec -T minibrain minibrain backup --output - > minibrain-before-upgrade.tar
 ```
 
-main can keep running while it does. The archive holds the database (`pg_dump` with Postgres), the master key unless
-`--no-keys`, the artifacts and base models in the home folder, and `minibrain.yaml`; store it as carefully as the
-master key. Objects in a bucket stay there: keep versioning on, so objects deleted after the backup can be found.
+main can keep running while it does. The archive holds the database (`pg_dump` with Postgres), the artifacts in the home
+folder and `minibrain.yaml`; the master key only with `--with-master-key`, and base models only with
+`--with-base-models`. Objects in a bucket stay there: keep versioning on, so objects deleted after the backup can be found.
 What the archive holds, Postgres and restore: [Where data lives](data-folder.md#back-up).
 
 Every other command that opens the database migrates it: `minibrain serve` and the `admin`, `audit`, `keys`,

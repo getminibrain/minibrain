@@ -275,7 +275,7 @@ def collect(settings: Settings, stage: Path, keys: bool, base_models: bool) -> t
 
 
 def create_backup(
-    settings: Settings, sink: BinaryIO, keys: bool = True, compress: bool = False, base_models: bool = False
+    settings: Settings, sink: BinaryIO, keys: bool = False, compress: bool = False, base_models: bool = False
 ) -> Written:
     stage = staging(settings.home, ".backup-")
     try:

@@ -81,7 +81,7 @@ holds and what it left out.
 | `manifest.json` | The first file: the minibrain release, the database's schema revision, SQLite or Postgres, the storage bucket and where the master key lives |
 | `database/minibrain.db` | A copy of SQLite, taken with its online backup API |
 | `database/minibrain.dump` | With Postgres instead: `pg_dump --format=custom` |
-| `home/keys/` | The local master key, unless `--no-keys` |
+| `home/keys/` | The local master key, only with `--with-master-key` |
 | `home/artifacts/` | Uploads, dataset versions, adapters and job logs in the folder, still encrypted |
 | `home/models/` | Base model files on main's disk, only with `--with-base-models` |
 | `home/secrets/` | Only token files the database does not hold yet: main moves them into the database when it starts |
@@ -90,9 +90,10 @@ holds and what it left out.
 
 It holds no decrypted data: artifacts stay encrypted, and the tokens, connection secrets and the bucket's secret key
 stay encrypted in the database. The database itself is not encrypted, as on disk
-([What is encrypted](../security/encryption.md#what-is-encrypted)). With the master key in the archive, anyone who
-holds it can read everything, so store it as carefully as the master key. `--no-keys` leaves the key out: keep a copy
-of the key apart and put it back before main starts. With Vault, an HSM or KMS the key stays there, and the archive
+([What is encrypted](../security/encryption.md#what-is-encrypted)). The master key stays out by default: keep a copy
+of it apart (a password manager, Vault or KMS) and put it back before main starts, or the stored connection secrets
+and provider keys cannot be read. `--with-master-key` puts it in the archive; then anyone who holds the archive can
+read everything, so store it as carefully as the key itself. With Vault, an HSM or KMS the key stays there, and the archive
 holds only older local key versions, if any.
 
 Not in it: the folders minibrain rebuilds ([above](#what-is-inside)); base models, unless `--with-base-models` (after a

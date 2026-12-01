@@ -460,7 +460,7 @@ def backup(args: argparse.Namespace) -> None:
     from minibrain.settings import load_settings
 
     settings = load_settings()
-    keys = not args.no_keys
+    keys = args.with_master_key
     output = None if args.output == "-" else Path(args.output or default_name()).expanduser()
     written: Written
     try:
@@ -483,7 +483,7 @@ def backup(args: argparse.Namespace) -> None:
         *left_out(manifest.not_copied),
         "It holds the master key with the data: store it as carefully as the key itself."
         if manifest.master_key.get("in_archive")
-        else "Store it as carefully as the master key.",
+        else "The master key is not in it: keep a copy of the key apart, or the stored secrets cannot be read.",
     ]
     print("\n".join(lines), file=sys.stderr if output is None else sys.stdout, flush=True)
 
@@ -820,7 +820,9 @@ def main() -> None:
         "--output", default=None, help="file to write, or - for standard output (default minibrain-backup-<time>.tar)"
     )
     backup_command.add_argument(
-        "--no-keys", action="store_true", help="leave the local master key out; keep it apart and put it back yourself"
+        "--with-master-key",
+        action="store_true",
+        help="also put the local master key in the archive (by default it stays out: keep it apart and put it back)",
     )
     backup_command.add_argument(
         "--with-base-models",

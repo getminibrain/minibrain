@@ -119,13 +119,13 @@ writes them to a file. Format: [Configuration](../install/configuration.md).
 ## minibrain backup
 
 ```text
-minibrain backup [--output FILE] [--no-keys] [--with-base-models]
+minibrain backup [--output FILE] [--with-master-key] [--with-base-models]
 ```
 
 Writes one archive with a consistent copy of the database (`pg_dump` with Postgres), the home folder's artifacts, the
 local master key and token files the database does not hold yet, `minibrain.yaml` and a manifest with the
 SHA-256 of every file. main can keep running. `--output` names the file (default `minibrain-backup-<time>.tar`, `-`
-for standard output); `--no-keys` leaves the local master key out; `--with-base-models` also copies downloaded base
+for standard output); the local master key stays out unless `--with-master-key`; `--with-base-models` also copies downloaded base
 models, which are otherwise downloaded again after a restore. It prints the home folder it backs up. It never migrates the database. Store the archive
 as carefully as the master key. More: [Where data lives](../install/data-folder.md#back-up).
 

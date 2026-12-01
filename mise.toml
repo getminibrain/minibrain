@@ -1,3 +1,7 @@
+[env]
+MINIBRAIN_HOME = "{{config_root}}/.minibrain"
+_.path = ["{{config_root}}/.venv/bin"]
+
 [tasks.setup]
 description = "Install Python and web dependencies, and the DuckDB extensions into .minibrain/"
 run = ["uv sync --all-extras", "pnpm --dir web install", "uv run minibrain extensions install"]
@@ -20,11 +24,6 @@ depends = ["dev:api", "dev:web"]
 [tasks.setup-link]
 description = "Print a fresh one-time link to create the first admin of the dev install in .minibrain/"
 run = "uv run minibrain admin setup-link --url http://localhost:5173"
-env = { MINIBRAIN_HOME = "{{config_root}}/.minibrain" }
-
-[tasks.mb]
-description = "Run any minibrain command against the dev install in .minibrain/ (mise run mb -- backup)"
-run = "uv run minibrain"
 env = { MINIBRAIN_HOME = "{{config_root}}/.minibrain" }
 
 [tasks.serve]
