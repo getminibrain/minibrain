@@ -15,7 +15,7 @@ import {
     modelState,
     replicasOf,
 } from "./byModel";
-import { Dash, Lead, MachineLabel } from "./cells";
+import { Dash, Lead, MachineLabel, Tip } from "./cells";
 import type { MachineRow } from "./machines";
 import { type OpenRows, RowToggle, rowEvents } from "./parts";
 
@@ -103,6 +103,10 @@ function ModelLine({
     );
 }
 
+function slowOnMac(row: MachineRow, engine: string): boolean {
+    return engine === "transformers" && row.node.accelerator === "mps";
+}
+
 function MachineSubRow({
     machine,
     problems,
@@ -136,8 +140,13 @@ function MachineSubRow({
                         {state.label}
                     </StatusText>
                     <span className="truncate text-muted-foreground">
-                        {engineLabel(engine.engine)}
+                        {`· ${engineLabel(engine.engine)}`}
                     </span>
+                    {slowOnMac(row, engine.engine) && (
+                        <Tip tip="Transformers is the slow fallback on a Mac. Install the mlx extra on this machine (uv tool install 'minibrain[mlx]') and redeploy to serve with MLX.">
+                            <span className="shrink-0 text-sm text-warning">Slow on a Mac</span>
+                        </Tip>
+                    )}
                 </span>
             </TableCell>
             <TableCell className={CELL} />

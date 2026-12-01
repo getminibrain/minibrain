@@ -127,6 +127,8 @@ function ViewMenu({ sizing }: { sizing: ColumnSizing }) {
     );
 }
 
+const UNLISTED_NAMES = 3;
+
 function unlistedParts(rows: MachineRow[], groups: ShownGroup[]): string[] {
     const listed = new Set(
         groups.flatMap(({ places }) =>
@@ -134,12 +136,14 @@ function unlistedParts(rows: MachineRow[], groups: ShownGroup[]): string[] {
         ),
     );
     const unlisted = rows.filter((row) => !listed.has(row.node.id));
-    const idle = unlisted.filter((row) => row.node.jobs.length === 0).length;
-    const jobsOnly = unlisted.length - idle;
-    return [
-        idle > 0 ? plural(idle, "idle machine") : null,
-        jobsOnly > 0 ? `${plural(jobsOnly, "machine")} running jobs only` : null,
-    ].filter((part): part is string => part !== null);
+    const named = unlisted
+        .slice(0, UNLISTED_NAMES)
+        .map(
+            (row) =>
+                `${row.pool.name} on ${row.node.host}, ${row.node.jobs.length > 0 ? "running jobs only" : "idle"}`,
+        );
+    const rest = unlisted.length - named.length;
+    return rest > 0 ? [...named, `${count(rest)} more`] : named;
 }
 
 export function MachinesTab({
@@ -254,7 +258,7 @@ export function MachinesTab({
                 )}
                 {unlisted.length > 0 && (
                     <p className="border-t px-3 py-2 text-sm text-muted-foreground">
-                        {"Not listed, nothing deployed: "}
+                        {"Not listed because nothing is deployed there: "}
                         {unlisted.map((part, index) => (
                             <Fragment key={part}>
                                 {index > 0 && " · "}
