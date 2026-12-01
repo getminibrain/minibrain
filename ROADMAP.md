@@ -2272,6 +2272,10 @@ Moved back from v2: a team with no labelled data can still start, from the model
 - Arbitrary Python transforms (admin-only, sandboxed)
 - Teams, sharing
 - Multi-node training (Ray) and serving pools across nodes; multi-GPU on one machine is v1
+- Resource limits per worker (added 2026-12-01): cap the GPUs, GPU memory, CPU and RAM a worker may use, so one
+  machine can be split into pools (for example training on one, serving on the other) without the two overcommitting
+  it. In v1, split a multi-GPU machine with `CUDA_VISIBLE_DEVICES` per worker, and Infrastructure warns when two
+  workers report the same machine
 - Launchers: Kubernetes (training as Jobs, engine replicas as autoscaled Deployments), Slurm, and cloud VMs
   started for a run and stopped after it
 - Guided setup: describe the task in plain language or point at a table; a model on this install proposes the
