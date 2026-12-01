@@ -2,7 +2,7 @@ import tempfile
 from pathlib import Path
 from typing import IO
 
-from minibrain.ml.context import emit
+from minibrain.ml.context import JOB_PROCESS, emit
 from minibrain.ml.devices import kind_of
 
 TURN_FILE = "minibrain-metal-gpu.lock"
@@ -14,7 +14,7 @@ def turn_path() -> Path:
 
 
 def take_metal_turn(device: str, path: Path | None = None) -> bool:
-    if kind_of(device) != "mps" or HELD:
+    if kind_of(device) != "mps" or HELD or not JOB_PROCESS.is_set():
         return False
     import fcntl
 

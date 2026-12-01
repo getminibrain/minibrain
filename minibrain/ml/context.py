@@ -1,5 +1,6 @@
 import json
 import sys
+import threading
 import traceback
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -10,6 +11,7 @@ from minibrain.base_models import BaseModelSpec, base_model
 from minibrain.jobs.output import stamp, utc_now
 
 FINAL_EXIT = 2
+JOB_PROCESS = threading.Event()
 
 
 class FinalError(Exception):
@@ -59,6 +61,7 @@ def write_result(spec: JobSpec, result: dict[str, Any]) -> None:
 
 def run_child(main: Callable[[JobSpec], None], final_errors: tuple[type[Exception], ...] = ()) -> None:
     spec = load_spec(Path(sys.argv[1]))
+    JOB_PROCESS.set()
     try:
         main(spec)
     except (FinalError, *final_errors) as error:

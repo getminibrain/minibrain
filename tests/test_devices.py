@@ -121,7 +121,16 @@ def test_the_watch_reports_a_stall_once(monkeypatch: pytest.MonkeyPatch, tmp_pat
     assert reasons == [f"no training step finished on the Metal GPU in {train.FIRST_STEP_SECONDS:.0f} s"]
 
 
-def test_metal_jobs_take_turns(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+def test_only_job_processes_take_a_metal_turn(tmp_path: Path):
+    metal.HELD.clear()
+    assert not metal.take_metal_turn("mps", tmp_path / "turn.lock")
+    assert metal.HELD == []
+
+
+def test_metal_jobs_take_turns(tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch):
+    job = threading.Event()
+    job.set()
+    monkeypatch.setattr(metal, "JOB_PROCESS", job)
     lock = tmp_path / "turn.lock"
     other = lock.open("a")
     fcntl.flock(other, fcntl.LOCK_EX)
@@ -144,7 +153,10 @@ def test_metal_jobs_take_turns(tmp_path: Path, capsys: pytest.CaptureFixture[str
     metal.HELD.clear()
 
 
-def test_only_metal_jobs_take_a_turn(tmp_path: Path):
+def test_only_metal_jobs_take_a_turn(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    job = threading.Event()
+    job.set()
+    monkeypatch.setattr(metal, "JOB_PROCESS", job)
     metal.HELD.clear()
     assert not metal.take_metal_turn("cpu", tmp_path / "turn.lock")
     assert not metal.take_metal_turn("cuda:0", tmp_path / "turn.lock")
