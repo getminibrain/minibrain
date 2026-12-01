@@ -227,3 +227,23 @@ Docs: `docs/security/network.md`.
   address. Switch it on again: `https://`.
 - [ ] Start a worker in another pool advertising the same address: its model shows "an address serves one pool at a
   time".
+
+## Upstream routes, distillation data and labelling
+
+Docs: `docs/guides/reference-models.md`, `docs/guides/distillation.md`, `docs/guides/labelling.md`.
+
+- [ ] Settings › Security: turn Reference models on. The Reference models page shows an Upstream routes section.
+- [ ] **[paid]** Add a reference model and press Test: it answers.
+- [ ] Add a route called `support-gpt` with Keep request inputs and answers on. This install › Network lists
+  "Upstream route support-gpt to …".
+- [ ] API keys › Create key: `support-gpt` can be picked.
+- [ ] **[paid]** Call `/v1/chat/completions` with `model: support-gpt`, plain and with `stream: true`. You get the
+  provider's answer, and Monitoring › Requests shows both calls with their content and trace IDs.
+- [ ] Turn the policy off and call again: 403 with code `upstream_not_allowed`.
+- [ ] Data › Add › Upstream route calls: the dialog counts the calls; Add calls, then Create dataset. Input and output
+  are mapped.
+- [ ] **[paid]** Add a Classify model on that dataset, then Evaluation › Score reference models.
+- [ ] **[paid]** Upload a CSV with some empty labels and add a model on it. Feedback › Label rows: ask 3 times, check
+  the cost estimate and the provider warning, then Start labelling. Rows marked "Answers disagree" come first.
+- [ ] Audit log shows "Rows labelled by a reference model" and "Rows sent to a reference model".
+- [ ] Restart with `MINIBRAIN_OFFLINE=1`: Label rows is disabled and route calls get 403.

@@ -2222,11 +2222,11 @@ Gaps found against comparable platforms.
 
 Moved back from v2: a team with no labelled data can still start, from the model it already calls.
 
-- [ ] Upstream routes to a reference model: apps send their existing OpenAI-style calls through the gateway, which
+- [x] Upstream routes to a reference model: apps send their existing OpenAI-style calls through the gateway, which
       forwards them and logs the request and the answer (API and access).
-- [ ] Distillation data: those logs as a dataset source for any preset, so a smaller model is trained on them and
+- [x] Distillation data: those logs as a dataset source for any preset, so a smaller model is trained on them and
       scored against the reference model on the same held-out rows (Labelling, Reference models).
-- [ ] Labelling by a reference model: rows without answers get one from a reference model, with the task's prompt and
+- [x] Labelling by a reference model: rows without answers get one from a reference model, with the task's prompt and
       output schema, then go to the review queue, uncertain rows first. Opt-in and off with `MINIBRAIN_OFFLINE=1`,
       like every use of a reference model; the page says those rows go to that provider, and each run is audited
       (Labelling).
