@@ -208,7 +208,15 @@ function policyId(policy: PolicyInfo): string {
     return `policy-${policy.name.replaceAll("_", "-")}`;
 }
 
-function TextRow({ policy }: { policy: PolicyInfo }) {
+function inactiveReason(name: string, byName: Policies): string | undefined {
+    const network = byName.get("network");
+    if (name !== "allowed_hosts" || !network || network.value === "allowlist") {
+        return undefined;
+    }
+    return `Off while Network is ${display(network, network.value)}. Choose Allowlist above to edit them; the list is kept.`;
+}
+
+function TextRow({ policy, inactive }: { policy: PolicyInfo; inactive?: string }) {
     const change = useChange(policy.name);
     const id = policyId(policy);
     const current =
@@ -225,14 +233,16 @@ function TextRow({ policy }: { policy: PolicyInfo }) {
                 id={id}
                 anchor={policyAnchor(policy.name)}
                 wide
+                disabled={Boolean(inactive)}
                 label={<PolicyLabel policy={policy} />}
-                description={policy.description}
+                description={inactive ?? policy.description}
                 error={errorMessage(change.error)}
                 control={
                     <>
                         <Input
                             id={id}
                             value={value}
+                            disabled={Boolean(inactive)}
                             aria-describedby={`${id}-description`}
                             onChange={(event) => setDraft(event.target.value)}
                             placeholder={PLACEHOLDERS[policy.name]}
@@ -240,7 +250,7 @@ function TextRow({ policy }: { policy: PolicyInfo }) {
                                 policy.kind === "text" ? (policy.maximum ?? undefined) : undefined
                             }
                         />
-                        {draft !== null && draft !== current && (
+                        {!inactive && draft !== null && draft !== current && (
                             <Button type="submit" loading={change.isPending}>
                                 Save
                             </Button>
@@ -461,7 +471,7 @@ function LockedRow({ policy }: { policy: PolicyInfo }) {
     );
 }
 
-function PolicyRow({ policy }: { policy: PolicyInfo }) {
+function PolicyRow({ policy, inactive }: { policy: PolicyInfo; inactive?: string }) {
     if (policy.locked) {
         return <LockedRow policy={policy} />;
     }
@@ -480,7 +490,7 @@ function PolicyRow({ policy }: { policy: PolicyInfo }) {
     if (policy.choices.length > 0) {
         return <ChoiceListRow policy={policy} />;
     }
-    return <TextRow policy={policy} />;
+    return <TextRow policy={policy} inactive={inactive} />;
 }
 
 function LicenceList({ policy }: { policy: PolicyInfo }) {
@@ -613,7 +623,11 @@ export function SecurityPage() {
                                                 list={byName.get("licences")}
                                             />
                                         ) : (
-                                            <PolicyRow key={name} policy={policy} />
+                                            <PolicyRow
+                                                key={name}
+                                                policy={policy}
+                                                inactive={inactiveReason(name, byName)}
+                                            />
                                         );
                                     })}
                                 </SettingsGroup>

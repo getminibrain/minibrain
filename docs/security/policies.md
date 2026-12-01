@@ -37,7 +37,7 @@ In the order Settings › Security shows them:
 | Policy (name) | Values | Enforced at |
 |---|---|---|
 | Network (`network`) | Open (default), Allowlist or Offline | Model downloads and retries, S3 imports, catalogue updates, Add from Hugging Face, connections to buckets and databases, DuckDB extension installs from a URL ([what leaves your network](network.md#what-leaves-your-network)) |
-| Allowed hosts (`allowed_hosts`) | Host names, such as your Hugging Face mirror | The same, when Network is Allowlist |
+| Allowed hosts (`allowed_hosts`) | Host names, such as your Hugging Face mirror; the field is disabled, and the list kept, unless Network is Allowlist | The same, when Network is Allowlist |
 | Engine TLS (`engine_tls`) | On (default) or off | Certificates for engines on other machines, and every gateway call to them: while it is on, gateways send nothing to such an engine over plain HTTP ([Engine TLS](network.md#engine-tls)) |
 | Reference models (`reference_models`) | Off (default) or on; `MINIBRAIN_OFFLINE=1` forces it off | Adding, changing and testing reference models, adding and changing upstream routes and every call through one, and every reference scoring and labelling run when it is queued and again when its key is handed to the job ([Reference models](../guides/reference-models.md), [Labelling](../guides/labelling.md)) |
 | Model sources (`model_sources`) | Approved publishers (default), Any model or Imports only | Download and retry; Add from Hugging Face is offered only with Any model |
