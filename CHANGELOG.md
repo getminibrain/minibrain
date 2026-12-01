@@ -12,6 +12,8 @@ What changed in each minibrain release, newest first. To move to a new version, 
   waits instead. When a run does move to the CPU, the version and job pages say so and why.
 - A version that is already live no longer shows a Deploy button, and the Evaluation table and By label box no
   longer leave empty space under their last row.
+- Infrastructure's Total counts a machine once when it is in more than one pool, so two workers on one Mac no longer
+  add up to two GPUs and twice its memory.
 - When a dataset version's rows are missing from storage, its pages say so and how to fix it instead of "Something
   went wrong on the server".
 - When a model's engine fails, its page says why, in the header and above every tab: out of memory, stopped by the

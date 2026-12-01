@@ -33,6 +33,7 @@ import {
 import {
     capacityOf,
     cpuOf,
+    distinctMachines,
     gpuCount,
     gpuText,
     jobChips,
@@ -324,8 +325,11 @@ function MachineLine({
 }
 
 function TotalsRow({ pools, rows }: { pools: PoolInfo[]; rows: MachineRow[] }) {
-    const online = rows.filter((row) => row.node.online).length;
-    const gpus = rows.reduce((sum, row) => sum + gpuCount(row.node), 0);
+    const machines = distinctMachines(rows);
+    const online = machines.filter((row) => row.node.online).length;
+    const gpus = machines.reduce((sum, row) => sum + gpuCount(row.node), 0);
+    const shared = rows.length - machines.length;
+    const onlineText = `${count(online)} of ${count(machines.length)} online`;
     return (
         <TableFooter className="bg-transparent font-normal text-muted-foreground">
             <TableRow className={cn(ROW, "hover:bg-transparent")}>
@@ -336,15 +340,23 @@ function TotalsRow({ pools, rows }: { pools: PoolInfo[]; rows: MachineRow[] }) {
                     </span>
                 </TableCell>
                 <TableCell data-column="status" className={CELL}>
-                    {`${count(online)} of ${count(rows.length)} online`}
+                    {shared > 0 ? (
+                        <Tip
+                            tip={`${plural(rows.length, "worker")} on ${plural(machines.length, "machine")}. A machine in more than one pool is counted once here; its workers share its GPU and memory.`}
+                        >
+                            <span>{onlineText}</span>
+                        </Tip>
+                    ) : (
+                        onlineText
+                    )}
                 </TableCell>
                 <TableCell data-column="gpu" className={CELL}>
                     {plural(gpus, "GPU")}
                 </TableCell>
                 <TableCell data-column="memory" className={CELL}>
                     <MemoryCell
-                        memory={poolMemory(rows)}
-                        offline={offlineCapacity(rows)}
+                        memory={poolMemory(machines)}
+                        offline={offlineCapacity(machines)}
                         label="Total GPU memory"
                     />
                 </TableCell>

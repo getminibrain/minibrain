@@ -246,6 +246,17 @@ export function poolMemory(rows: MachineRow[]): Memory | null {
     };
 }
 
+export function distinctMachines(rows: MachineRow[]): MachineRow[] {
+    const byHost = new Map<string, MachineRow>();
+    for (const row of rows) {
+        const seen = byHost.get(row.node.host);
+        if (!seen || (!seen.node.online && row.node.online)) {
+            byHost.set(row.node.host, row);
+        }
+    }
+    return [...byHost.values()];
+}
+
 export function offlineCapacity(rows: MachineRow[]): number | null {
     const total = rows
         .filter((row) => !row.node.online)
