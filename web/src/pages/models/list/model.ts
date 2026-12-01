@@ -230,10 +230,17 @@ export function candidateOf(model: ListModel): ModelVersionRow | undefined {
     return best && beatsLive(model, best) ? best : undefined;
 }
 
+function isBusy(version: ModelVersionRow): boolean {
+    return version.status === "training" || version.status === "evaluating";
+}
+
+export function busyVersions(model: ListModel): ModelVersionRow[] {
+    return model.versions.filter(isBusy);
+}
+
 export function busyVersion(model: ListModel): ModelVersionRow | undefined {
-    return model.versions.find(
-        (version) => version.status === "training" || version.status === "evaluating",
-    );
+    const busy = busyVersions(model);
+    return busy.find((version) => !version.queued) ?? busy[0];
 }
 
 export function isBaseline(version: Pick<ModelVersionRow, "number" | "kind">): boolean {
@@ -349,9 +356,10 @@ function customLine(model: ListModel): StatusLine {
     const busy = busyVersion(model);
     if (busy) {
         const verb = busy.queued ? "queued" : busy.status === "training" ? "training" : "scoring";
+        const others = busyVersions(model).length - 1;
         return {
             kind: "training",
-            text: `v${busy.number} ${verb}${percentage(busy.progress)}`,
+            text: `v${busy.number} ${verb}${percentage(busy.progress)}${others > 0 ? ` · ${others} more` : ""}`,
             tone: busy.queued ? "neutral" : "info",
             version: busy.number,
             progress: busy.progress,
@@ -541,7 +549,10 @@ export function updatedAt(model: ListModel): string {
 }
 
 export function shownVersions(model: ListModel): ModelVersionRow[] {
-    const pinned = model.versions.filter((version) => version.live || beatsLive(model, version));
+    const pinned = model.versions.filter(
+        (version) =>
+            version.live || (isBusy(version) && !version.queued) || beatsLive(model, version),
+    );
     const rest = model.versions.filter((version) => !pinned.includes(version));
     const picked = [...pinned, ...rest.slice(0, Math.max(0, SHOWN_VERSIONS - pinned.length))];
     return model.versions.filter((version) => picked.includes(version));
