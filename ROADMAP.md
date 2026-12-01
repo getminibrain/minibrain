@@ -2101,13 +2101,16 @@ Order: 1 and 2 together, then 5 and 6, then 3 and 4.
       Save as test example in the Playground → held-out rows of the next version's data
 - [ ] Review queue for domain experts: plain language, assignment, reviewer agreement (plain language,
       Assign to me, keyboard review and disagreement first done; agreement between reviewers not yet)
-- [ ] Label picker (added 2026-12-01): "Correct it", test examples and the review queue pick a label from a
-      searchable list: the model's answer first, then the labels the latest eval confuses with it, then the rest by
-      how often they occur. Each label has a display name (from its value: `card_arrival` → "Card arrival") and an
-      optional description, shown in the list. Both are edited in Evaluation › How it's scored › Answers, drafted by
-      the teacher from a few rows per label for the owner to confirm, or set in `minibrain.yaml`. They sit beside the
-      contract, not in it, so editing them never changes the contract; descriptions also go into new version 0
-      prompts and the teacher's labelling prompt
+- [ ] Labels at scale (added 2026-12-01): reviewers confirm rather than choose. In the review queue and "Correct it",
+      each row shows two or three suggested labels on keys 1, 2 and 3 (the model's answer, the teacher's or a reference
+      model's answer, and the label the latest eval most often confuses with it), and a search over every label is
+      the "Other…" choice. Similar rows are reviewed as a group ("38 inputs answered `card_arrival`, users suggest
+      `card_delivery_estimate`") and accepted or rejected together. A label guide gives each label a display name
+      (from its value: `card_arrival` → "Card arrival"), a description and two example inputs, drafted by the teacher
+      for the owner to confirm, edited in Evaluation › How it's scored › Answers or set in `minibrain.yaml`; reviewers
+      see it beside the suggestions, and pairs often corrected into each other are flagged as candidates to merge. The
+      guide sits beside the contract, not in it, so editing it never changes the contract; descriptions also go into new
+      version 0 prompts and the teacher's labelling prompt
 - [x] SBOM, AI bill of materials per version, signed images (Python and web SBOMs in CI, image SBOMs per release,
       the per-version AI-BOM, and keyless cosign signatures, SBOM attestations and SLSA provenance on every image and
       release file; ran for real on the v0.1.0 and v0.1.1 tags)
@@ -2288,6 +2291,9 @@ Moved back from v2: a team with no labelled data can still start, from the model
   machine can be split into pools (for example training on one, serving on the other) without the two overcommitting
   it. In v1, split a multi-GPU machine with `CUDA_VISIBLE_DEVICES` per worker, and Infrastructure warns when two
   workers report the same machine
+- Review only what is uncertain (added 2026-12-01): rows where the model and the teacher agree, or where the model is
+  confident, skip the review queue, and suggestions are ranked by the model's probability for each label (SGLang and
+  vLLM return it); v1 ranks them by the model's answer, the teacher's and the eval's confusions
 - Launchers: Kubernetes (training as Jobs, engine replicas as autoscaled Deployments), Slurm, and cloud VMs
   started for a run and stopped after it
 - Guided setup: describe the task in plain language or point at a table; a model on this install proposes the
