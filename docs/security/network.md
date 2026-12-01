@@ -186,7 +186,8 @@ So minibrain reads Delta tables only from server folders listed under Settings â
 **Folder sources**: local disk, NFS or SMB, or a bucket mounted by a client whose TLS you control.
 
 - `s3://`, `https://` and every other URL is refused when the source is added, and dataset SQL cannot call `delta_*`
-  functions.
+  functions: in `FROM` it calls only `range`, `generate_series`, `unnest`, `json_each` and `json_tree`, and no
+  function that reads settings, DuckDB's catalog or files.
 - On a local path the extension opens no connection and does no cryptography, and may read only the table's folder.
 - A `_delta_log` that is a symbolic link is refused.
 - DuckDB's unsigned extensions setting stays off.

@@ -141,8 +141,11 @@ going back to columns drops the SQL you wrote.
 For joins, unions or anything else columns cannot show, switch to **Write SQL**: DuckDB SQL over your sources that
 returns a column named `input` and one named `label`, or a `messages` column. A `split` column whose value is `eval`
 holds that row out. Each source is a table named after it, listed beside the editor. Versions keep only these
-columns. Queries are read-only and cannot reach other files or the network. For a `tickets` source with `subject`,
-`body` and `category` columns:
+columns. Queries are read-only and cannot reach other files or the network. They call DuckDB's own functions for
+text, numbers, dates, lists and JSON, and only `range`, `generate_series`, `unnest`, `json_each` and `json_tree` in
+`FROM`; functions that read the server's settings or DuckDB's catalog, such as `current_setting()`,
+`duckdb_settings()` or `pragma_version()`, file readers and extension functions are refused. For a `tickets` source
+with `subject`, `body` and `category` columns:
 
 ```sql
 SELECT subject || ' ' || body AS input, category AS label

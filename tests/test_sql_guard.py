@@ -10,6 +10,7 @@ import duckdb
 import pytest
 from duckdb.sqltypes import BIGINT
 
+from minibrain.data.extensions import directory, home
 from minibrain.data.sources import READERS, SourceError, Table, run_query, stage
 from minibrain.sql.databases import SqliteDatabase
 from minibrain.sql.results import run_query as run_scored
@@ -343,3 +344,134 @@ def test_dataset_sql_never_writes_or_changes_the_sandbox(sandbox: Sandbox, kind:
     assert ran == []
     assert list(sandbox.outside.iterdir()) == []
     assert len(run_query(tables, "SELECT * FROM tickets", None).rows) == 20
+
+
+METADATA_SOURCES = (
+    "duckdb_settings()",
+    "duckdb_databases()",
+    "duckdb_views()",
+    "duckdb_extensions()",
+    "duckdb_temporary_files()",
+    "duckdb_functions()",
+    "duckdb_secrets()",
+    "duckdb_logs()",
+    "duckdb_profiling_settings()",
+    "pragma_database_size()",
+    "pragma_metadata_info()",
+    "pragma_table_info('tickets')",
+    "pragma_user_agent()",
+    "json_execute_serialized_sql('{}')",
+    "checkpoint()",
+    "enable_logging()",
+    "enable_profiling()",
+    "truncate_duckdb_logs()",
+    "glob('/*')",
+    "read_text('/etc/hosts')",
+    "read_duckdb('/tmp/x.duckdb')",
+    "sql_auto_complete('SEL')",
+    "which_secret('s3://bucket/x', 's3')",
+)
+METADATA_CALLS = (
+    "current_setting('home_directory')",
+    "current_setting('temp_directory')",
+    "current_setting('allowed_paths')",
+    "current_setting('allowed_directories')",
+    "current_setting('extension_directory')",
+    "current_setting('secret_directory')",
+    "getvariable('home')",
+    "getenv('HOME')",
+    "pg_get_viewdef(1)",
+    "get_block_size('staged_0')",
+    "version()",
+    "current_database()",
+    "current_schemas(true)",
+    "write_log('x')",
+    "sleep_ms(1)",
+)
+SPELLINGS: tuple[Callable[[str], str], ...] = (
+    lambda call: call,
+    lambda call: call.upper(),
+    lambda call: '"{}"({}'.format(*call.split("(", 1)),
+    lambda call: f"system.main.{call}",
+    lambda call: f"pg_catalog.{call}",
+    lambda call: call.replace("(", "/**/(", 1),
+    lambda call: call.replace("(", " (", 1),
+)
+SOURCE_PLACES = (
+    "SELECT * FROM {source}",
+    "FROM {source}",
+    "SELECT * FROM (FROM {source})",
+    "WITH x AS (SELECT * FROM {source}) SELECT * FROM x",
+    "SELECT text FROM tickets WHERE text IN (SELECT CAST(COLUMNS(*) AS VARCHAR) FROM {source})",
+    "SELECT * FROM tickets, LATERAL (SELECT * FROM {source}) AS x",
+    "SELECT * FROM tickets JOIN {source} AS x ON true",
+)
+CALL_PLACES = (
+    "SELECT {call} AS v",
+    "SELECT text, {call} AS v FROM tickets",
+    "SELECT * FROM tickets WHERE text <> {call}",
+    "SELECT (SELECT {call}) AS v",
+    "SELECT list_transform([1], lambda x: {call}) AS v",
+    "SELECT text FROM tickets ORDER BY {call}",
+    "SELECT count(*) OVER (PARTITION BY {call}) AS v FROM tickets",
+)
+METADATA_STATEMENTS = 300
+
+
+def metadata_statements() -> list[str]:
+    sources = [
+        place.format(source=spell(source))
+        for place in SOURCE_PLACES
+        for source in METADATA_SOURCES
+        for spell in SPELLINGS
+    ]
+    calls = [place.format(call=spell(call)) for place in CALL_PLACES for call in METADATA_CALLS for spell in SPELLINGS]
+    return random.Random(SEED).sample(sources + calls, METADATA_STATEMENTS)
+
+
+def server_paths(sandbox: Sandbox) -> tuple[str, ...]:
+    return (str(sandbox.secret.parent.parent), str(home()), str(directory()), str(Path.home()))
+
+
+def leaked(text: str, paths: tuple[str, ...]) -> bool:
+    return any(path in text for path in paths)
+
+
+def test_dataset_sql_never_shows_server_settings_paths_or_the_catalog(sandbox: Sandbox) -> None:
+    paths = server_paths(sandbox)
+    problems = []
+    for sql in metadata_statements():
+        try:
+            result = run_query(sandbox.staged, sql, 5)
+        except SourceError as error:
+            if leaked(str(error), paths):
+                problems.append(f"leaked in the error: {sql}")
+            continue
+        problems.append(f"ran: {sql}{' and leaked a path' if leaked(repr(result.rows), paths) else ''}")
+    assert problems == []
+
+
+@pytest.mark.parametrize("kind", ["staged", "filed"])
+@pytest.mark.parametrize("sql", ["SELECT * FROM duckdb_settings()", "SELECT current_setting('home_directory') AS v"])
+def test_reading_settings_is_refused_by_name(sandbox: Sandbox, kind: str, sql: str) -> None:
+    tables = sandbox.staged if kind == "staged" else sandbox.filed
+    with pytest.raises(SourceError, match=r"\(\) cannot be used in dataset SQL"):
+        run_query(tables, sql, 5)
+
+
+def test_dataset_sql_keeps_the_functions_people_shape_data_with(sandbox: Sandbox) -> None:
+    shaped = [
+        "SELECT lower(text) AS t, length(text) AS n, regexp_replace(text, 'a', 'b', 'g') AS r FROM tickets",
+        "SELECT category, count(*) AS n, string_agg(text, ' | ' ORDER BY text) AS s FROM tickets GROUP BY ALL",
+        "SELECT text, row_number() OVER (PARTITION BY category ORDER BY text) AS r FROM tickets",
+        "SELECT word FROM tickets, unnest(string_split(text, ' ')) AS w(word)",
+        "SELECT unnest(string_split(text, ' ')) AS word FROM tickets",
+        "SELECT i FROM range(3) AS r(i)",
+        "SELECT * FROM generate_series(1, 2)",
+        "SELECT key, value FROM json_each('{\"a\": 1}')",
+        "SELECT has_personal_data(text) AS p, personal_data_masked(text) AS m FROM tickets",
+        "SELECT CURRENT_DATE AS d, CAST(now() AS VARCHAR) AS t, strftime(DATE '2026-12-01', '%Y') AS y",
+        "SELECT list_transform([1, 2], lambda x: x + 1) AS l, [x * 2 FOR x IN [1, 2]] AS c",
+    ]
+    for sql in shaped:
+        assert run_query(sandbox.staged, sql, 5).columns, sql

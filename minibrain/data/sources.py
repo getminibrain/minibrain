@@ -34,10 +34,42 @@ ERROR_FILE = re.compile(r"^\s*file = (.+)$", re.MULTILINE)
 SOURCE_TABLE = "source"
 QUERY_TIMEOUT_SECONDS = 30
 TABLE_NAME_LENGTH = 48
-BLOCKED_FUNCTIONS = ("query", "query_table", "which_secret")
-BLOCKED_PREFIXES = ("postgres_", "mysql_", "iceberg_", "delta_", "sqlite_", "duckdb_secrets")
 HAS_PERSONAL_DATA = "has_personal_data"
 PERSONAL_DATA_MASKED = "personal_data_masked"
+TABLE_FUNCTIONS = frozenset({"range", "generate_series", "unnest", "json_each", "json_tree"})
+OWN_FUNCTIONS = frozenset({HAS_PERSONAL_DATA, PERSONAL_DATA_MASKED, "unnest"})
+CATALOG_KINDS = ("scalar", "aggregate", "macro", "window")
+READS_THE_SERVER = frozenset(
+    {
+        "current_setting",
+        "getvariable",
+        "getenv",
+        "version",
+        "current_catalog",
+        "current_database",
+        "current_schema",
+        "current_schemas",
+        "current_query",
+        "current_query_id",
+        "current_connection_id",
+        "current_transaction_id",
+        "current_role",
+        "current_user",
+        "session_user",
+        "user",
+        "txid_current",
+        "in_search_path",
+        "get_block_size",
+        "nextval",
+        "currval",
+        "setval",
+        "stats",
+        "write_log",
+        "parse_duckdb_log_message",
+        "sleep_ms",
+    }
+)
+INTERNAL_PREFIX = "__internal"
 PREVIEW_OUT_OF_MEMORY = (
     "this preview needs more memory than previews are allowed; press Run on a smaller query, or save the dataset to "
     "check the full data"
@@ -264,23 +296,58 @@ def sandbox(
             connection.close()
 
 
-def check_reference(node: dict[str, Any]) -> None:
-    if node.get("type") == "BASE_TABLE":
-        catalog, schema = str(node.get("catalog_name") or ""), str(node.get("schema_name") or "")
-        if catalog or schema.lower() not in ("", "main"):
-            qualified = ".".join(part for part in (catalog, schema, str(node.get("table_name") or "")) if part)
-            raise SourceError(f"refer to sources by their table name alone, not {qualified}")
-    function = node.get("function") if node.get("type") == "TABLE_FUNCTION" else None
-    name = str(function.get("function_name") or "").lower() if isinstance(function, dict) else ""
-    if name in BLOCKED_FUNCTIONS or name.startswith(BLOCKED_PREFIXES):
-        raise SourceError(f"{name} cannot be used in dataset SQL; read sources by their table names")
+@lru_cache(maxsize=1)
+def allowed_functions() -> frozenset[str]:
+    with duckdb.connect(config={"enable_external_access": False, "autoload_known_extensions": False}) as connection:
+        found = connection.execute(
+            "SELECT DISTINCT function_name FROM duckdb_functions() "
+            "WHERE schema_name = 'main' AND list_contains(?, function_type)",
+            [list(CATALOG_KINDS)],
+        ).fetchall()
+    names = {str(row[0]).lower() for row in found}
+    built_in = {name for name in names if name not in READS_THE_SERVER and not name.startswith(INTERNAL_PREFIX)}
+    return frozenset(built_in | OWN_FUNCTIONS)
+
+
+def function_name(node: dict[str, Any]) -> str:
+    return str(node.get("function_name") or "").lower()
+
+
+def check_table(node: dict[str, Any]) -> None:
+    catalog, schema = str(node.get("catalog_name") or ""), str(node.get("schema_name") or "")
+    if catalog or schema.lower() not in ("", "main"):
+        qualified = ".".join(part for part in (catalog, schema, str(node.get("table_name") or "")) if part)
+        raise SourceError(f"refer to sources by their table name alone, not {qualified}")
+
+
+def check_table_function(function: Any) -> None:
+    name = function_name(function) if isinstance(function, dict) else ""
+    if name not in TABLE_FUNCTIONS:
+        raise SourceError(f"{name or 'this'}() cannot be used in dataset SQL; read sources by their table names")
+
+
+def check_function(node: dict[str, Any]) -> None:
+    name = function_name(node)
+    if name not in allowed_functions():
+        raise SourceError(f"{name}() cannot be used in dataset SQL")
 
 
 def base_tables(node: Any, found: set[str]) -> set[str]:
     if isinstance(node, dict):
-        check_reference(node)
-        if node.get("type") == "BASE_TABLE" and isinstance(node.get("table_name"), str):
-            found.add(node["table_name"].lower())
+        kind = node.get("type")
+        if kind == "BASE_TABLE":
+            check_table(node)
+            if isinstance(node.get("table_name"), str):
+                found.add(node["table_name"].lower())
+        if kind == "TABLE_FUNCTION":
+            function = node.get("function")
+            check_table_function(function)
+            arguments = function.get("children") if isinstance(function, dict) else None
+            for value in [arguments, *(value for key, value in node.items() if key != "function")]:
+                base_tables(value, found)
+            return found
+        if node.get("class") in ("FUNCTION", "WINDOW") and node.get("function_name") is not None:
+            check_function(node)
         for value in node.values():
             base_tables(value, found)
     elif isinstance(node, list):

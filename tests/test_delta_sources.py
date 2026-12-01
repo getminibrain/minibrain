@@ -117,7 +117,7 @@ def test_a_missing_delta_extension_is_named_and_never_downloaded(harness: Harnes
 
 
 def test_dataset_sql_cannot_call_the_delta_scanner() -> None:
-    with pytest.raises(SourceError, match="delta_scan cannot be used"):
+    with pytest.raises(SourceError, match=r"delta_scan\(\) cannot be used"):
         statement_tables("SELECT * FROM delta_scan('/srv/lake/tickets')")
 
 

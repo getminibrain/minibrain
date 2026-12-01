@@ -20,6 +20,10 @@ What changed in each minibrain release, newest first. To move to a new version, 
   add up to two GPUs and twice its memory.
 - When a dataset version's rows are missing from storage, its pages say so and how to fix it instead of "Something
   went wrong on the server".
+- Dataset SQL can no longer read the server's settings or DuckDB's catalog, which showed server paths:
+  `duckdb_settings()`, `current_setting()`, the other `duckdb_*` and `pragma_*` functions, file readers, logging and
+  checkpoint functions are refused. Only DuckDB's own functions for shaping data are allowed, and in `FROM` only
+  `range`, `generate_series`, `unnest`, `json_each` and `json_tree`.
 - `POST /v1/feedback` takes a `response_id` only from the key that made the response. Another key on the same model
   gets the answer it would get for an unknown ID, and can no longer replace that response's feedback or reuse its
   kept input and answer.

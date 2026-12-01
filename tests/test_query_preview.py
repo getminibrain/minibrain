@@ -25,7 +25,7 @@ from minibrain.data.runs import (
     running,
     spill_root,
 )
-from minibrain.data.sources import PREVIEW_OUT_OF_MEMORY, ShapeLimits, SourceError, run_query
+from minibrain.data.sources import PREVIEW_OUT_OF_MEMORY, ShapeLimits, SourceError, run_query, sandbox
 from tests.conftest import Harness, tickets_csv
 
 SLOW = "SELECT count(*) AS n FROM range(200000) a, range(200000) b"
@@ -201,6 +201,12 @@ BIG_AGGREGATE = (
 )
 
 
+def sandbox_settings() -> list[object]:
+    with sandbox([]) as connection:
+        found = connection.execute(SETTINGS).fetchone()
+    return list(found or ())
+
+
 def formatted_memory(limit: str) -> str:
     with duckdb.connect() as connection:
         connection.execute(f"SET memory_limit = '{limit}'")
@@ -233,14 +239,14 @@ def test_a_preview_run_takes_its_share_and_spills_into_its_own_folder() -> None:
     caps = preview_caps()
     assert caps == caps_for(psutil.virtual_memory().total, os.cpu_count() or 1)
     with running("ana", "editor.rows"):
-        capped = run_query([], SETTINGS, None).rows
-    assert capped[0][:2] == [caps.threads, formatted_memory(caps.memory)]
-    spill = Path(capped[0][2])
+        capped = sandbox_settings()
+    assert capped[:2] == [caps.threads, formatted_memory(caps.memory)]
+    spill = Path(str(capped[2]))
     assert spill.parent == spill_root()
     assert not spill.exists()
     with running("ana", None):
-        assert run_query([], SETTINGS, None).rows[0][:2] == capped[0][:2]
-    assert run_query([], SETTINGS, None).rows[0][:2] != capped[0][:2]
+        assert sandbox_settings()[:2] == capped[:2]
+    assert sandbox_settings()[:2] != capped[:2]
 
 
 def test_a_preview_reads_no_other_preview_spill() -> None:
@@ -255,7 +261,7 @@ def test_a_preview_reads_no_other_preview_spill() -> None:
 
 
 def test_a_query_outside_previews_spills_into_its_own_folder_and_reads_no_other() -> None:
-    spill = Path(run_query([], SETTINGS, None).rows[0][2])
+    spill = Path(str(sandbox_settings()[2]))
     assert spill.parent == spill_root(preview=False)
     assert not spill.exists()
     other = spill_root(preview=False) / "1-other"
