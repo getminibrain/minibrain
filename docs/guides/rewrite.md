@@ -14,9 +14,9 @@ data and the results you read. The answer is free text.
 
 Each row is an original and the rewrite you expect from it.
 
-- **Two columns**: the original and the rewrite. Column names such as `draft`, `text` or `input` and `reply`,
-  `output` or `answer` are picked up by themselves; otherwise choose the input and label columns on the dataset
-  ([Data](data.md)).
+- **Two columns**: the original and the rewrite. Two texts of similar length that share most of their words are
+  proposed by themselves, named like `draft` and `final` or not; otherwise choose the input and answer columns on
+  the dataset ([Data](data.md#proposed-columns)).
 - **Chat JSON Lines** (`messages`): the last assistant message is the expected rewrite.
 
 The rewrites teach the style, so they should all be in it: the same greeting, structure, tone and sign-off you want

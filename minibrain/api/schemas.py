@@ -3,6 +3,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, Field, StringConstraints, model_validator
 
+from minibrain.api.mapping_schemas import ColumnMapping
 from minibrain.auth.roles import Role
 from minibrain.data.checks import CHARS_PER_TOKEN, LONG_TOKENS
 from minibrain.ml.planner import MAX_RANK
@@ -335,6 +336,9 @@ class MappingInfo(BaseModel):
     skip_empty: bool = False
     cleanup: Cleanup = Field(default_factory=Cleanup)
     sql: str | None
+    columns: ColumnMapping | None = Field(
+        default=None, description="The picked columns, filters and held-out rows, when columns were picked."
+    )
 
 
 SourceKind = Literal["upload", "folder", "s3", "database", "iceberg", "delta", "route"]
@@ -604,6 +608,9 @@ class DatasetCreate(BaseModel):
         max_length=20,
         description="Several sources whose rows are combined by column name before the columns are picked.",
     )
+    mapping: ColumnMapping | None = Field(
+        default=None, description="Picked columns, filters and held-out rows, compiled into the dataset's SQL."
+    )
     input_column: str | None = None
     label_column: str | None = None
     template: dict[str, str] | None = None
@@ -684,6 +691,9 @@ class MappingUpdate(BaseModel):
         default=None,
         max_length=20,
         description="Several sources whose rows are combined by column name before the columns are picked.",
+    )
+    mapping: ColumnMapping | None = Field(
+        default=None, description="Picked columns, filters and held-out rows, compiled into the dataset's SQL."
     )
     input_column: str | None = None
     label_column: str | None = None

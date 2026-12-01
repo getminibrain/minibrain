@@ -1,6 +1,6 @@
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from functools import lru_cache
 from typing import Any, cast
 
@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session, object_session
 from minibrain import provision
 from minibrain.api.access import admin, builder
 from minibrain.api.deps import SessionDep, SettingsDep, StoreDep
+from minibrain.api.mapping_schemas import column_map
 from minibrain.api.schemas import (
     RUN_NAME,
     AppliedStepInfo,
@@ -92,6 +93,16 @@ from minibrain.data.fakes import Faker
 from minibrain.data.feedback import example_counts
 from minibrain.data.folders import allowed_roots
 from minibrain.data.limits import DataLimits, load_limits, save_limits
+from minibrain.data.mapping import (
+    ColumnMap,
+    checked,
+    mapping_sql,
+    missing_columns,
+    pair_map,
+    read_map,
+    shown_as_columns,
+    stored,
+)
 from minibrain.data.personal import checked_recognisers, installed_model, scanner, stored_recognisers
 from minibrain.data.remote import REMOTE_KINDS
 from minibrain.data.runs import PREVIEW_SLOTS, PREVIEW_WAIT_SECONDS, RUNS_PER_PAGE, PreviewsBusy, cancel, running
@@ -143,14 +154,6 @@ from minibrain.data.sources import (
 )
 from minibrain.data.splits import counted_labels
 from minibrain.data.steps import Context, apply_steps, checked_steps
-from minibrain.data.templates import (
-    Template,
-    cleaning,
-    nested_columns,
-    pair_template,
-    skipping_empty,
-    template_sql,
-)
 from minibrain.data.transcoded import drop_fallbacks
 from minibrain.data.transcripts import SHOWN, Viewpoint, model_view, preset_view, suggested_preset, transcripts
 from minibrain.policy import PolicyError, locked_sources
@@ -329,7 +332,7 @@ def dataset_shape(
 
 def dataset_summary(settings: Settings, store: ArtifactStore, dataset: Dataset) -> DatasetSummary:
     columns, rows, problem = dataset_shape(settings, store, dataset)
-    columns_mode = bool(dataset.template) or not dataset.sql
+    columns_mode = shown_as_columns(read_map(dataset.template)) or not dataset.sql
     latest = latest_of(dataset)
     changed = dataset_changes(settings, dataset, latest)
     session = object_session(dataset)
@@ -390,17 +393,31 @@ def check_mapping(tables: Sequence[Table], aliases: dict[str, str], sql: str) ->
     run_query(tables, sql, 1, aliases)
 
 
-def requested_template(body: MappingUpdate) -> Template | None:
+def requested_cleanup(body: MappingUpdate) -> dict[str, str] | None:
+    if body.cleanup is None:
+        return None
+    return {key: str(value) for key, value in body.cleanup.model_dump(exclude_none=True).items()}
+
+
+def requested_map(body: MappingUpdate) -> ColumnMap | None:
+    cleanup = requested_cleanup(body)
+    if body.mapping is not None:
+        return column_map(body.mapping, cleanup)
     if body.template is not None:
-        found = skipping_empty(dict(body.template), body.skip_empty)
+        found = read_map(body.template) or ColumnMap()
     elif body.input_column and body.label_column:
-        found = skipping_empty(pair_template(body.input_column, body.label_column), body.skip_empty)
+        found = pair_map(body.input_column, body.label_column)
     else:
         return None
-    if body.cleanup is None:
-        return found
-    steps = body.cleanup.model_dump(exclude_none=True)
-    return cleaning(found, {key: str(value) for key, value in steps.items()})
+    return replace(found, skip_empty=body.skip_empty, cleanup=found.cleanup if cleanup is None else cleanup)
+
+
+def mapped_sql(mapping: ColumnMap, sources: Sequence[Source], tables: Sequence[Table]) -> str:
+    types = {column.name: column.type for table in tables for column in cached_describe(table)[0]}
+    missing = missing_columns(mapping, list(types))
+    if missing:
+        raise SourceError(f"the sources have no column called {', '.join(missing)}")
+    return mapping_sql(mapping, [source.table_name for source in sources], types)
 
 
 def step_configs(steps: Sequence[DatasetStep]) -> list[dict[str, Any]]:
@@ -424,7 +441,7 @@ def apply_mapping(
     session: Session, settings: Settings, store: ArtifactStore, dataset: Dataset, body: MappingUpdate
 ) -> None:
     apply_step_choices(dataset, body.steps, body.recognisers)
-    template = requested_template(body)
+    mapping = requested_map(body)
     if body.sql is not None:
         sources = sources_in(session, body.sql, dataset.sources)
         check_mapping(tables_of(settings, store, sources), aliases_for(sources), body.sql)
@@ -432,17 +449,16 @@ def apply_mapping(
         dataset.sources = sources
         dataset.source = sources[0] if len(sources) == 1 else None
         dataset.template = None
-    elif template is not None:
+    elif mapping is not None:
         sources = column_sources(session, dataset, body)
         for source in sources:
             require_rows(settings, store, source)
         tables = tables_of(settings, store, sources)
-        typed = [(column.name, column.type) for table in tables for column in cached_describe(table)[0]]
-        sql = template_sql(template, [source.table_name for source in sources], nested_columns(typed))
+        sql = mapped_sql(mapping, sources, tables)
         check_mapping(tables, {}, sql)
         dataset.source = sources[0] if len(sources) == 1 else None
         dataset.sources = sources
-        dataset.template = template
+        dataset.template = stored(checked(mapping))
         dataset.sql = sql
     else:
         raise ConflictError("send an input column and a label column, a template, or SQL")
@@ -789,14 +805,12 @@ def create_dataset(body: DatasetCreate, session: SessionDep, settings: SettingsD
     require_free_dataset_name(session, body.name, folder)
     if source is not None:
         require_rows(settings, store, source)
-    dataset = add_dataset(session, settings, store, body.name, source, folder)
-    dataset.description = (body.description or "").strip() or None
-    dataset.tags = tags or None
     mapping = MappingUpdate(
         source_id=body.source_id,
         source_ids=body.source_ids,
         input_column=body.input_column,
         label_column=body.label_column,
+        mapping=body.mapping,
         template=body.template,
         skip_empty=body.skip_empty,
         cleanup=body.cleanup,
@@ -804,8 +818,15 @@ def create_dataset(body: DatasetCreate, session: SessionDep, settings: SettingsD
         steps=body.steps,
         recognisers=body.recognisers,
     )
+    requested = mapping.sql is not None or requested_map(mapping) is not None
+    dataset = add_dataset(session, settings, store, body.name, None if requested else source, folder)
+    if requested and source is not None:
+        dataset.source = source
+        dataset.sources = [source]
+    dataset.description = (body.description or "").strip() or None
+    dataset.tags = tags or None
     apply_step_choices(dataset, body.steps, body.recognisers)
-    if mapping.sql is not None or requested_template(mapping) is not None:
+    if requested:
         apply_mapping(session, settings, store, dataset, mapping)
     version_if_mapped(session, settings, dataset, sample_of(body.sample))
     session.commit()

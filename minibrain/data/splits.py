@@ -110,18 +110,22 @@ def read_rows(path: Path | str) -> list[Row]:
     return [(messages, text, expected) for messages, text, expected in found]
 
 
-def held_out_inputs(path: Path | str) -> frozenset[str]:
+def held_out_rows(path: Path | str) -> list[Row]:
     with duckdb.connect() as connection:
         register(connection)
         columns = connection.execute("SELECT * FROM read_parquet(?) LIMIT 0", [str(path)]).description or []
         if SPLIT_COLUMN not in {column[0] for column in columns}:
-            return frozenset()
+            return []
         found = connection.execute(
             "SELECT CAST(messages AS VARCHAR), CAST(input AS VARCHAR), CAST(expected AS VARCHAR) "
             "FROM read_parquet(?) WHERE split = ?",
             [str(path), HELD_OUT],
         ).fetchall()
-    examples = (example_of(messages, text, expected) for messages, text, expected in found)
+    return [(messages, text, expected) for messages, text, expected in found]
+
+
+def held_out_inputs(path: Path | str) -> frozenset[str]:
+    examples = (example_of(messages, text, expected) for messages, text, expected in held_out_rows(path))
     return frozenset(example.input for example in examples if example is not None)
 
 

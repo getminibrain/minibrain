@@ -15,6 +15,7 @@ from duckdb.sqltypes import BOOLEAN, VARCHAR
 from minibrain.data.extensions import ExtensionMissingError, load, offline_config
 from minibrain.data.patterns import has_personal_data, personal_data_masked
 from minibrain.data.runs import QueryCancelled, cancelled, cap, previewing, spill_space, watched
+from minibrain.data.splits import HELD_OUT, SPLIT_COLUMN
 from minibrain.encryption.duck import register
 
 MAX_ROW_BYTES = 64 * 1024 * 1024
@@ -460,31 +461,44 @@ def require_mapping(columns: Sequence[Column]) -> None:
     shape_of(columns)
 
 
-def pair_examples(sql: str, limit: int | None = None) -> str:
+def split_of(held: bool) -> str:
+    if not held:
+        return ""
+    value = quote_literal(HELD_OUT)
+    return f", CASE WHEN CAST({SPLIT_COLUMN} AS VARCHAR) = {value} THEN {value} END AS {SPLIT_COLUMN}"
+
+
+def pair_examples(sql: str, limit: int | None = None, held: bool = False) -> str:
     text, answer = "trim(CAST(input AS VARCHAR))", "trim(CAST(label AS VARCHAR))"
     return (
         f"SELECT to_json([{{'role': 'user', 'content': {text}}}])::VARCHAR AS messages, {text} AS input, "
-        f"{answer} AS expected FROM ({wrapped(sql, limit)})"
+        f"{answer} AS expected{split_of(held)} FROM ({wrapped(sql, limit)})"
     )
 
 
-def chat_examples(sql: str, column: Column, limit: int | None = None) -> str:
+def chat_examples(sql: str, column: Column, limit: int | None = None, held: bool = False) -> str:
     raw = "CAST(messages AS VARCHAR)" if column.type in TEXT_TYPES else "to_json(messages)::VARCHAR"
     prompt = "list_slice(t, 1, len(t) - 1)"
     lines = f"array_to_string(list_transform({prompt}, lambda x: x.role || ': ' || x.content), chr(10))"
+    kept = f", {SPLIT_COLUMN}" if held else ""
     return (
         f"WITH parsed AS (SELECT list_filter(from_json(try_cast({raw} AS JSON), {quote_literal(CHAT_SHAPE)}), "
-        f"lambda x: x.role <> 'system') AS t FROM ({wrapped(sql, limit)})) "
+        f"lambda x: x.role <> 'system') AS t{split_of(held)} FROM ({wrapped(sql, limit)})) "
         f"SELECT to_json({prompt})::VARCHAR AS messages, "
         f"CASE WHEN len(t) = 2 THEN t[1].content ELSE {lines} END AS input, "
-        "CASE WHEN t[len(t)].role = 'assistant' THEN t[len(t)].content END AS expected FROM parsed"
+        f"CASE WHEN t[len(t)].role = 'assistant' THEN t[len(t)].content END AS expected{kept} FROM parsed"
     )
 
 
-def examples_query(sql: str, columns: Sequence[Column], limit: int | None = None) -> str:
+def holds_out(columns: Sequence[Column]) -> bool:
+    return any(column.name == SPLIT_COLUMN for column in columns)
+
+
+def examples_query(sql: str, columns: Sequence[Column], limit: int | None = None, held: bool = False) -> str:
+    keep = held and holds_out(columns)
     if shape_of(columns) == CHAT:
-        return chat_examples(sql, next(column for column in columns if column.name == MESSAGES_COLUMN), limit)
-    return pair_examples(sql, limit)
+        return chat_examples(sql, next(column for column in columns if column.name == MESSAGES_COLUMN), limit, keep)
+    return pair_examples(sql, limit, keep)
 
 
 WHITESPACE = "".join(character for character in map(chr, range(0x3001)) if character.isspace())
@@ -703,8 +717,10 @@ def saved_rows(location: str, offset: int, limit: int) -> SavedRows:
 def copy_rows(
     tables: Sequence[Table], sql: str, target: Path, limit: int, aliases: dict[str, str] | None = None
 ) -> int:
-    examples = examples_query(sql, output_columns(tables, sql, aliases), limit + 1)
-    rows = f"SELECT messages, input, expected FROM ({examples}) ORDER BY ALL"
+    columns = output_columns(tables, sql, aliases)
+    examples = examples_query(sql, columns, limit + 1, held=True)
+    kept = f", {SPLIT_COLUMN}" if holds_out(columns) else ""
+    rows = f"SELECT messages, input, expected{kept} FROM ({examples}) ORDER BY ALL"
     with sandbox(tables, aliases, target.parent) as connection:
         connection.execute(
             f"COPY ({rows}) TO {quote_literal(str(target))} (FORMAT parquet, COMPRESSION zstd, ROW_GROUP_SIZE 100000)"
@@ -714,10 +730,12 @@ def copy_rows(
     return int(found[0]) if found else 0
 
 
-def write_rows(target: Path, rows: Sequence[ExampleRow]) -> None:
+def write_rows(target: Path, rows: Sequence[ExampleRow], splits: Sequence[str | None] | None = None) -> None:
     columns = {
         name: pa.array([row[index] for row in rows], type=pa.string()) for index, name in enumerate(EXAMPLE_COLUMNS)
     }
+    if splits is not None:
+        columns[SPLIT_COLUMN] = pa.array(list(splits), type=pa.string())
     with duckdb.connect() as connection:
         connection.register("stepped", pa.table(columns))
         connection.execute(

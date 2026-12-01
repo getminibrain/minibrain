@@ -1,7 +1,7 @@
 import json
 import math
 from collections import Counter
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from typing import Any
 
 from sqlalchemy import select
@@ -9,9 +9,9 @@ from sqlalchemy.orm import Session
 
 from minibrain.artifacts import ArtifactStore
 from minibrain.data.feedback import ORIGIN_LABELLING, UP, input_key, refresh_group
+from minibrain.data.mapping import PAIR, mapping_sql, read_map
 from minibrain.data.shared import dataset_sql, dataset_tables
 from minibrain.data.sources import SourceError, sandbox
-from minibrain.data.templates import is_chat, skipping_empty, template_sql
 from minibrain.jobs.queue import enqueue
 from minibrain.labelling.job import PER_MINUTE
 from minibrain.labelling.queries import answer_length_sql, unanswered_sql
@@ -104,12 +104,12 @@ def tokens_of(text: str) -> int:
 
 
 def labelling_sql(model: Model, dataset: Dataset) -> str:
-    template = dataset.template
-    if template is None:
+    mapping = read_map(dataset.template)
+    if mapping is None:
         return dataset_sql(dataset)
-    if is_chat(template):
+    if mapping.kind != PAIR:
         raise ConflictError(CHAT_DATA.format(name=model.name))
-    return template_sql(skipping_empty(template, False), [source.table_name for source in dataset.sources])
+    return mapping_sql(replace(mapping, skip_empty=False), [source.table_name for source in dataset.sources])
 
 
 def dedupe(texts: list[str]) -> list[str]:

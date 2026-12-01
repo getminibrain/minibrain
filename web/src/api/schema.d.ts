@@ -2899,6 +2899,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/data/mappings/proposal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Propose which columns are the input and the answer
+         * @description Reads up to 200 rows sampled from the first 2,000 of the sources and proposes the input, the answer and, for chat data, the turns, with one line on each choice. Deterministic: the same rows give the same proposal. Without a preset it also says which preset the data looks like.
+         */
+        post: operations["propose_mapping_api_data_mappings_proposal_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data/mappings/sql": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Write the SQL of picked columns
+         * @description The DuckDB SQL a dataset with these picked columns, filters and held-out rows saves, and the same SQL keeping the sources' other columns for the preview. The SQL passes the same sandbox as written SQL.
+         */
+        post: operations["mapping_sql_of_api_data_mappings_sql_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data/mappings/parse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read picked columns back from SQL
+         * @description Whether SQL is simple enough to show as picked columns, filters and held-out rows, and if so which. The answer is checked by writing the SQL of the columns again and comparing the two queries' parsed forms, so a mapping is only returned when it means exactly what the SQL does.
+         */
+        post: operations["parse_mapping_of_api_data_mappings_parse_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/models/{name}/versions/{number}/card": {
         parameters: {
             query?: never;
@@ -5680,6 +5740,47 @@ export interface components {
             /** Type */
             type: string;
         };
+        /** ColumnMapping */
+        ColumnMapping: {
+            /**
+             * Inputs
+             * @description Text the model reads, one line each. Column names, in the order they are read.
+             */
+            inputs?: string[];
+            /**
+             * Context
+             * @description Extra columns added below the input as 'name: value' lines.
+             */
+            context?: string[];
+            /**
+             * Answers
+             * @description The answer: one column, or several written as one JSON object with a field for each.
+             */
+            answers?: string[];
+            /**
+             * Messages
+             * @description A column of chat turns, in place of inputs.
+             */
+            messages?: string | null;
+            /** @description One row per turn, grouped into conversations. */
+            turns?: components["schemas"]["MappingTurns"] | null;
+            /**
+             * Filters
+             * @description Keep only rows where every filter matches.
+             */
+            filters?: components["schemas"]["MappingCondition"][];
+            /**
+             * Hold Out
+             * @description Rows where every condition matches are always held out for scoring and never trained on.
+             */
+            hold_out?: components["schemas"]["MappingCondition"][];
+            /**
+             * Skip Empty
+             * @description Leave out rows whose answer is empty.
+             * @default true
+             */
+            skip_empty?: boolean;
+        };
         /** ColumnStats */
         ColumnStats: {
             /** Name */
@@ -6063,6 +6164,8 @@ export interface components {
              * @description Several sources whose rows are combined by column name before the columns are picked.
              */
             source_ids?: number[] | null;
+            /** @description Picked columns, filters and held-out rows, compiled into the dataset's SQL. */
+            mapping?: components["schemas"]["ColumnMapping"] | null;
             /** Input Column */
             input_column?: string | null;
             /** Label Column */
@@ -8963,6 +9066,23 @@ export interface components {
             /** Picked */
             picked: boolean;
         };
+        /** MappingCondition */
+        MappingCondition: {
+            /** Column */
+            column: string;
+            /**
+             * Op
+             * @description is, is_not, contains (any case), empty, filled, at_least or at_most; the value is compared as the column's type.
+             * @enum {string}
+             */
+            op: "is" | "is_not" | "contains" | "empty" | "filled" | "at_least" | "at_most";
+            /**
+             * Value
+             * @description Ignored for empty and filled.
+             * @default
+             */
+            value?: string;
+        };
         /** MappingInfo */
         MappingInfo: {
             /** Input Column */
@@ -8981,6 +9101,116 @@ export interface components {
             cleanup?: components["schemas"]["Cleanup"];
             /** Sql */
             sql: string | null;
+            /** @description The picked columns, filters and held-out rows, when columns were picked. */
+            columns?: components["schemas"]["ColumnMapping"] | null;
+        };
+        /** MappingParseRequest */
+        MappingParseRequest: {
+            /** Sql */
+            sql: string;
+            /**
+             * Dataset
+             * @description A dataset whose single source the SQL may call source.
+             */
+            dataset?: string | null;
+        };
+        /** MappingParsed */
+        MappingParsed: {
+            mapping: components["schemas"]["ColumnMapping"] | null;
+            /** Source Ids */
+            source_ids?: number[];
+            /** @description Clean-up steps the SQL ends with. */
+            cleanup?: components["schemas"]["Cleanup"];
+            /**
+             * Reason
+             * @description Why the SQL cannot be shown as picked columns.
+             */
+            reason?: string | null;
+        };
+        /** MappingProposal */
+        MappingProposal: {
+            /**
+             * Preset
+             * @description The preset the proposal is for, or the one the data looks like.
+             */
+            preset: string;
+            /** @description Null when no mapping fits the preset; the note says why. */
+            mapping: components["schemas"]["ColumnMapping"] | null;
+            /** Reasons */
+            reasons: components["schemas"]["MappingReason"][];
+            /** Note */
+            note?: string | null;
+        };
+        /** MappingReason */
+        MappingReason: {
+            /**
+             * Role
+             * @description input, context, answer, messages, conversation, role, content, order or hold_out.
+             */
+            role: string;
+            /** Columns */
+            columns: string[];
+            /**
+             * Text
+             * @description One line on why the columns were picked.
+             */
+            text: string;
+        };
+        /** MappingSqlInfo */
+        MappingSqlInfo: {
+            /**
+             * Sql
+             * @description The SQL a dataset saves.
+             */
+            sql: string;
+            /**
+             * Preview Sql
+             * @description The same SQL keeping the sources' other columns, for the preview.
+             */
+            preview_sql: string;
+        };
+        /** MappingSqlRequest */
+        MappingSqlRequest: {
+            /** Source Ids */
+            source_ids: number[];
+            mapping: components["schemas"]["ColumnMapping"];
+            /** @description Clean-up steps compiled after the picked columns. */
+            cleanup?: components["schemas"]["Cleanup"] | null;
+        };
+        /** MappingTurns */
+        MappingTurns: {
+            /**
+             * Conversation
+             * @description The column that groups rows into conversations.
+             */
+            conversation: string;
+            /**
+             * Role
+             * @description The column that says who wrote each turn.
+             */
+            role: string;
+            /**
+             * Content
+             * @description The column with each turn's text.
+             */
+            content: string;
+            /**
+             * Order
+             * @description The column that orders the turns of a conversation.
+             */
+            order: string;
+            /**
+             * User
+             * @description The role value of the user's turns.
+             * @default user
+             */
+            user?: string;
+            /**
+             * Assistant
+             * @description The role value of the assistant's turns.
+             * @default assistant
+             */
+            assistant?: string;
         };
         /** MappingUpdate */
         MappingUpdate: {
@@ -8991,6 +9221,8 @@ export interface components {
              * @description Several sources whose rows are combined by column name before the columns are picked.
              */
             source_ids?: number[] | null;
+            /** @description Picked columns, filters and held-out rows, compiled into the dataset's SQL. */
+            mapping?: components["schemas"]["ColumnMapping"] | null;
             /** Input Column */
             input_column?: string | null;
             /** Label Column */
@@ -10643,6 +10875,16 @@ export interface components {
              * @description When set, a version's general ability may be at most this much below v0's (0.02 is 2 points).
              */
             general_drop?: number | null;
+        };
+        /** ProposalRequest */
+        ProposalRequest: {
+            /** Source Ids */
+            source_ids: number[];
+            /**
+             * Preset
+             * @description The preset to propose for; empty to pick the one the data fits.
+             */
+            preset?: string | null;
         };
         /** QualityInfo */
         QualityInfo: {
@@ -20242,6 +20484,105 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PreferencePairs"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    propose_mapping_api_data_mappings_proposal_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProposalRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MappingProposal"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mapping_sql_of_api_data_mappings_sql_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MappingSqlRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MappingSqlInfo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    parse_mapping_of_api_data_mappings_parse_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MappingParseRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MappingParsed"];
                 };
             };
             /** @description Validation Error */

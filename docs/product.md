@@ -53,11 +53,14 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   Query and preview side by side at full height; resizable divider.
   UI: Data › Add › New dataset, Data › dataset › … › Edit dataset, Data › dataset › Query › Edit · API: POST /api/datasets, PATCH /api/datasets/{slug}, PUT /api/datasets/{slug}/mapping
 - **Column picker** · shipped · product, ml
-  Pick text and answer columns by type, sample values and suggestions.
+  Pick input, context and answer columns by type and sample values.
   UI: Data › Add › New dataset › Pick columns, Data › dataset › … › Edit dataset › Pick columns, Data › dataset › … › Edit dataset › Preview › Table · API: GET /api/sources/{source_id}/stats, POST /api/datasets, PUT /api/datasets/{slug}/mapping
 - **SQL editor** · shipped · product, ml
-  DuckDB function help, example recipes, format, run a selection, column values.
+  Completions, DuckDB errors on their line, recipes, format, run a selection.
   UI: Data › Add › New dataset › Write SQL, Data › dataset › … › Edit dataset › Write SQL · API: GET /api/sources/{source_id}/stats
+- **Proposed columns** · shipped · product, ml
+  Get the input, answer or chat turns proposed per preset, each explained.
+  UI: Data › Add › New dataset › Pick columns › Proposed for, Data › dataset › … › Edit dataset › Pick columns › Propose columns, Models › Add model › Dataset › Upload new · API: POST /api/data/mappings/proposal, POST /api/datasets
 - **Live query preview** · shipped · product, ml
   See rows and quick checks as you type; large sources on Run.
   UI: Data › Add › New dataset, Data › dataset › … › Edit dataset · API: POST /api/query, POST /api/query/shape, DELETE /api/query/runs/{run}, POST /api/datasets/{slug}/query, POST /api/datasets/{slug}/query/shape
@@ -103,9 +106,9 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 - **Mapping templates** · shipped · product, ml
   Turn columns or chat JSONL into chat examples, compiled to SQL.
   UI: Data › dataset › … › Edit dataset › Pick columns · API: PUT /api/datasets/{slug}/mapping
-- **Mapping editor** · planned · product, ml
-  Edit message templates in the UI, proposed by a model.
-  Roadmap: Transforms
+- **Mapping editor** · shipped · product, ml
+  Map columns, filters, held-out rows and chat turns; see the SQL.
+  UI: Data › Add › New dataset › Pick columns, Data › dataset › … › Edit dataset › Pick columns › Edit SQL, Data › dataset › … › Edit dataset › Write SQL › Back to columns · API: POST /api/data/mappings/sql, POST /api/data/mappings/parse, PUT /api/datasets/{slug}/mapping
 - **Built-in steps** · shipped · product, ml
   Strip HTML, chunk, scrub personal data and drop near duplicates on save.
   UI: Data › Add › New dataset › Steps, Data › dataset › … › Edit dataset › Steps, Data › dataset › Steps, Data › dataset › version › Steps · API: POST /api/datasets, PUT /api/datasets/{slug}/mapping, GET /api/datasets/{slug}, GET /api/datasets/{slug}/versions

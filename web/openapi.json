@@ -9504,6 +9504,132 @@
         }
       }
     },
+    "/api/data/mappings/proposal": {
+      "post": {
+        "tags": [
+          "Data"
+        ],
+        "summary": "Propose which columns are the input and the answer",
+        "description": "Reads up to 200 rows sampled from the first 2,000 of the sources and proposes the input, the answer and, for chat data, the turns, with one line on each choice. Deterministic: the same rows give the same proposal. Without a preset it also says which preset the data looks like.",
+        "operationId": "propose_mapping_api_data_mappings_proposal_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProposalRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MappingProposal"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/data/mappings/sql": {
+      "post": {
+        "tags": [
+          "Data"
+        ],
+        "summary": "Write the SQL of picked columns",
+        "description": "The DuckDB SQL a dataset with these picked columns, filters and held-out rows saves, and the same SQL keeping the sources' other columns for the preview. The SQL passes the same sandbox as written SQL.",
+        "operationId": "mapping_sql_of_api_data_mappings_sql_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MappingSqlRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MappingSqlInfo"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/data/mappings/parse": {
+      "post": {
+        "tags": [
+          "Data"
+        ],
+        "summary": "Read picked columns back from SQL",
+        "description": "Whether SQL is simple enough to show as picked columns, filters and held-out rows, and if so which. The answer is checked by writing the SQL of the columns again and comparing the two queries' parsed forms, so a mapping is only returned when it means exactly what the SQL does.",
+        "operationId": "parse_mapping_of_api_data_mappings_parse_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MappingParseRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MappingParsed"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/models/{name}/versions/{number}/card": {
       "get": {
         "tags": [
@@ -18878,6 +19004,86 @@
         ],
         "title": "ColumnInfo"
       },
+      "ColumnMapping": {
+        "properties": {
+          "inputs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Inputs",
+            "description": "Text the model reads, one line each. Column names, in the order they are read."
+          },
+          "context": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Context",
+            "description": "Extra columns added below the input as 'name: value' lines."
+          },
+          "answers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Answers",
+            "description": "The answer: one column, or several written as one JSON object with a field for each."
+          },
+          "messages": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Messages",
+            "description": "A column of chat turns, in place of inputs."
+          },
+          "turns": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MappingTurns"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "One row per turn, grouped into conversations."
+          },
+          "filters": {
+            "items": {
+              "$ref": "#/components/schemas/MappingCondition"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Filters",
+            "description": "Keep only rows where every filter matches."
+          },
+          "hold_out": {
+            "items": {
+              "$ref": "#/components/schemas/MappingCondition"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Hold Out",
+            "description": "Rows where every condition matches are always held out for scoring and never trained on."
+          },
+          "skip_empty": {
+            "type": "boolean",
+            "title": "Skip Empty",
+            "description": "Leave out rows whose answer is empty.",
+            "default": true
+          }
+        },
+        "type": "object",
+        "title": "ColumnMapping"
+      },
       "ColumnStats": {
         "properties": {
           "name": {
@@ -19884,6 +20090,17 @@
             ],
             "title": "Source Ids",
             "description": "Several sources whose rows are combined by column name before the columns are picked."
+          },
+          "mapping": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ColumnMapping"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Picked columns, filters and held-out rows, compiled into the dataset's SQL."
           },
           "input_column": {
             "anyOf": [
@@ -28334,6 +28551,43 @@
         ],
         "title": "MachinePlanInfo"
       },
+      "MappingCondition": {
+        "properties": {
+          "column": {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Column"
+          },
+          "op": {
+            "type": "string",
+            "enum": [
+              "is",
+              "is_not",
+              "contains",
+              "empty",
+              "filled",
+              "at_least",
+              "at_most"
+            ],
+            "title": "Op",
+            "description": "is, is_not, contains (any case), empty, filled, at_least or at_most; the value is compared as the column's type."
+          },
+          "value": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Value",
+            "description": "Ignored for empty and filled.",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "column",
+          "op"
+        ],
+        "title": "MappingCondition"
+      },
       "MappingInfo": {
         "properties": {
           "input_column": {
@@ -28390,6 +28644,17 @@
               }
             ],
             "title": "Sql"
+          },
+          "columns": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ColumnMapping"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The picked columns, filters and held-out rows, when columns were picked."
           }
         },
         "type": "object",
@@ -28399,6 +28664,250 @@
           "sql"
         ],
         "title": "MappingInfo"
+      },
+      "MappingParseRequest": {
+        "properties": {
+          "sql": {
+            "type": "string",
+            "maxLength": 200000,
+            "title": "Sql"
+          },
+          "dataset": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dataset",
+            "description": "A dataset whose single source the SQL may call source."
+          }
+        },
+        "type": "object",
+        "required": [
+          "sql"
+        ],
+        "title": "MappingParseRequest"
+      },
+      "MappingParsed": {
+        "properties": {
+          "mapping": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ColumnMapping"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Source Ids"
+          },
+          "cleanup": {
+            "$ref": "#/components/schemas/Cleanup",
+            "description": "Clean-up steps the SQL ends with."
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason",
+            "description": "Why the SQL cannot be shown as picked columns."
+          }
+        },
+        "type": "object",
+        "required": [
+          "mapping"
+        ],
+        "title": "MappingParsed"
+      },
+      "MappingProposal": {
+        "properties": {
+          "preset": {
+            "type": "string",
+            "title": "Preset",
+            "description": "The preset the proposal is for, or the one the data looks like."
+          },
+          "mapping": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ColumnMapping"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null when no mapping fits the preset; the note says why."
+          },
+          "reasons": {
+            "items": {
+              "$ref": "#/components/schemas/MappingReason"
+            },
+            "type": "array",
+            "title": "Reasons"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "preset",
+          "mapping",
+          "reasons"
+        ],
+        "title": "MappingProposal"
+      },
+      "MappingReason": {
+        "properties": {
+          "role": {
+            "type": "string",
+            "title": "Role",
+            "description": "input, context, answer, messages, conversation, role, content, order or hold_out."
+          },
+          "columns": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Columns"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "description": "One line on why the columns were picked."
+          }
+        },
+        "type": "object",
+        "required": [
+          "role",
+          "columns",
+          "text"
+        ],
+        "title": "MappingReason"
+      },
+      "MappingSqlInfo": {
+        "properties": {
+          "sql": {
+            "type": "string",
+            "title": "Sql",
+            "description": "The SQL a dataset saves."
+          },
+          "preview_sql": {
+            "type": "string",
+            "title": "Preview Sql",
+            "description": "The same SQL keeping the sources' other columns, for the preview."
+          }
+        },
+        "type": "object",
+        "required": [
+          "sql",
+          "preview_sql"
+        ],
+        "title": "MappingSqlInfo"
+      },
+      "MappingSqlRequest": {
+        "properties": {
+          "source_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Source Ids"
+          },
+          "mapping": {
+            "$ref": "#/components/schemas/ColumnMapping"
+          },
+          "cleanup": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Cleanup"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Clean-up steps compiled after the picked columns."
+          }
+        },
+        "type": "object",
+        "required": [
+          "source_ids",
+          "mapping"
+        ],
+        "title": "MappingSqlRequest"
+      },
+      "MappingTurns": {
+        "properties": {
+          "conversation": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Conversation",
+            "description": "The column that groups rows into conversations."
+          },
+          "role": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Role",
+            "description": "The column that says who wrote each turn."
+          },
+          "content": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Content",
+            "description": "The column with each turn's text."
+          },
+          "order": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Order",
+            "description": "The column that orders the turns of a conversation."
+          },
+          "user": {
+            "type": "string",
+            "minLength": 1,
+            "title": "User",
+            "description": "The role value of the user's turns.",
+            "default": "user"
+          },
+          "assistant": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Assistant",
+            "description": "The role value of the assistant's turns.",
+            "default": "assistant"
+          }
+        },
+        "type": "object",
+        "required": [
+          "conversation",
+          "role",
+          "content",
+          "order"
+        ],
+        "title": "MappingTurns"
       },
       "MappingUpdate": {
         "properties": {
@@ -28428,6 +28937,17 @@
             ],
             "title": "Source Ids",
             "description": "Several sources whose rows are combined by column name before the columns are picked."
+          },
+          "mapping": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ColumnMapping"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Picked columns, filters and held-out rows, compiled into the dataset's SQL."
           },
           "input_column": {
             "anyOf": [
@@ -33296,6 +33816,37 @@
         },
         "type": "object",
         "title": "PromotionInfo"
+      },
+      "ProposalRequest": {
+        "properties": {
+          "source_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Source Ids"
+          },
+          "preset": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preset",
+            "description": "The preset to propose for; empty to pick the one the data fits."
+          }
+        },
+        "type": "object",
+        "required": [
+          "source_ids"
+        ],
+        "title": "ProposalRequest"
       },
       "QualityInfo": {
         "properties": {

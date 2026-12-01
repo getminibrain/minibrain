@@ -3,9 +3,6 @@ import { plural, stem } from "./catalogue";
 
 const INPUT_NAMES = /text|message|input|question|prompt|content|body|utterance|query/i;
 const LABEL_NAMES = /label|intent|category|class|target|tag|topic|answer/i;
-const MAPPED = new Set(["input", "label"]);
-
-export type Picks = { tables: string[]; input: string; label: string; skipEmpty: boolean };
 
 export function quoted(name: string): string {
     return `"${name.replaceAll('"', '""')}"`;
@@ -19,22 +16,6 @@ export function fromSql(tables: string[]): string {
         .map((table) => `  SELECT * FROM ${quoted(table)}`)
         .join("\n  UNION ALL BY NAME\n");
     return `(\n${union}\n)`;
-}
-
-function text(column: string): string {
-    return `CAST(${quoted(column)} AS VARCHAR)`;
-}
-
-export function columnsSql(picks: Picks, kept: string[] = []): string {
-    const others = kept
-        .filter((name) => !MAPPED.has(name) && name !== picks.input && name !== picks.label)
-        .map(quoted);
-    const listed = [`${text(picks.input)} AS input`, `${text(picks.label)} AS label`, ...others];
-    const query = `SELECT ${listed.join(", ")}\nFROM ${fromSql(picks.tables)}`;
-    if (!picks.skipEmpty) {
-        return query;
-    }
-    return `${query}\nWHERE ${quoted(picks.label)} IS NOT NULL AND trim(${text(picks.label)}) <> ''`;
 }
 
 export function everythingSql(tables: string[]): string {

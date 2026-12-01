@@ -79,7 +79,7 @@ def test_creating_a_dataset_saves_version_1_as_a_content_hashed_parquet_copy(har
 
 
 def test_a_dataset_with_no_columns_picked_has_no_version_until_it_is_mapped(harness: Harness) -> None:
-    rows = "\n".join(["question,team", *(f"ticket {n},{'ab'[n % 2]}" for n in range(120))]).encode()
+    rows = "\n".join(["question,team", *(f"ticket {n},note {n} on the order" for n in range(120))]).encode()
     response = harness.client.post("/api/sources", files={"file": ("plain.csv", rows, "text/csv")})
     assert response.status_code == 201, response.text
     created = harness.client.post("/api/datasets", json={"name": "Plain", "source_id": response.json()["id"]})
@@ -334,5 +334,5 @@ def test_a_dataset_version_keeps_the_query_and_sources_it_was_saved_with(harness
     remap(harness, "category <> 'bug'")
     older = next(item for item in versions(harness) if item["id"] == first["id"])
     assert (older["sql"], older["sources"]) == (first["sql"], 1)
-    assert "WHERE" not in (older["sql"] or "")
+    assert "category <> 'bug'" not in (older["sql"] or "")
     assert "category <> 'bug'" in (versions(harness)[0]["sql"] or "")

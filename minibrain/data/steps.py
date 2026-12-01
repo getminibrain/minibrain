@@ -389,6 +389,7 @@ class Applied:
     rows: list[ExampleRow]
     effects: list[Effect]
     changed_by: list[tuple[str, ...]]
+    sources: list[ExampleRow]
 
     def recorded(self, steps: Sequence[Step]) -> list[dict[str, Any]]:
         return [config_of(step) | effect.as_dict() for step, effect in zip(steps, self.effects, strict=True)]
@@ -402,4 +403,9 @@ def apply_steps(raw: Sequence[ExampleRow], steps: Sequence[Step], context: Conte
         rows, detail = RUNNERS[step["step"]](rows, step, context)
         changed = sum(1 for row in rows if step["step"] in row.changed_by)
         effects.append(Effect(step["step"], before, len(rows), changed, detail))
-    return Applied(rows=[row.encoded() for row in rows], effects=effects, changed_by=[row.changed_by for row in rows])
+    return Applied(
+        rows=[row.encoded() for row in rows],
+        effects=effects,
+        changed_by=[row.changed_by for row in rows],
+        sources=[row.raw for row in rows],
+    )

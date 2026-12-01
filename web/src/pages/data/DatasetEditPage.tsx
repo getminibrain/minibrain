@@ -7,7 +7,7 @@ import {
     IconPlus,
     IconX,
 } from "@tabler/icons-react";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useBlocker, useRouter } from "@tanstack/react-router";
 import {
     Button,
@@ -31,6 +31,7 @@ import {
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { type DatasetSummary, type SourceSummary, api, unwrap } from "~/api/client";
 import { useDataSettings } from "~/api/dataQueries";
+import { fetchCompiled, proposalOf, useCompiled, useParsed } from "~/api/mappingQueries";
 import { ErrorLine } from "~/components/Section";
 import { TAGS_HINT, editableTags } from "~/components/Tags";
 import { sqlProblem } from "~/lib/sqlError";
@@ -38,20 +39,7 @@ import { useResizableWidth } from "~/lib/useResizableWidth";
 import { splitTags } from "../models/dialogs";
 import { useDatasetRefresh } from "./DatasetDetail";
 import { type Fix, type FixContext, type Limits, limitsOf } from "./QualityTab";
-import {
-    type Draft,
-    MODES,
-    type MappingBody,
-    QueryEditor,
-    chosenSources,
-    draftBody,
-    pickedDraft,
-    previewSql,
-    sameDraft,
-    savedDraft,
-    switchedDraft,
-    withRole,
-} from "./QueryEditor";
+import { QueryEditor } from "./QueryEditor";
 import {
     AUTO_RUN_ROWS,
     type Focus,
@@ -74,23 +62,30 @@ import {
     itemHref,
     sourceRef,
 } from "./catalogue";
-import { NO_CLEANUP, affectedStep, wrappedSql } from "./cleanup";
+import { affectedStep, wrappedSql } from "./cleanup";
+import {
+    type Draft,
+    EMPTY_DRAFT,
+    MODES,
+    type MappingBody,
+    chosenSources,
+    compilingOf,
+    draftBody,
+    parsedDraft,
+    pickedDraft,
+    previewSql,
+    proposedDraft,
+    sameDraft,
+    savedDraft,
+    sqlDraft,
+    withColumnRole,
+} from "./draft";
+import { EMPTY_MAPPING, complete, shapeOf } from "./mapping";
 import { type Described, ResizeHandle, useDataRefresh } from "./parts";
 import { defaultName, mentions, sharedColumns, unionSql } from "./sql";
 import { NO_STEPS, type Steps, cleanSteps, sameSteps, stepsOf } from "./steps";
 
 const QUERY_WIDTH = { key: "minibrain.data.editorQueryWidth", initial: null, min: 416, max: 2400 };
-
-const EMPTY_DRAFT: Draft = {
-    mode: "columns",
-    sources: [],
-    input: "",
-    label: "",
-    skipEmpty: true,
-    cleanup: NO_CLEANUP,
-    sql: "",
-    guessed: [],
-};
 
 type Details = { name: string; description: string; tags: string };
 
@@ -449,9 +444,13 @@ function DatasetWorkbench({
     const limits = limitsOf(settings);
     const stepsProblem = patternsProblem(steps.recognisers);
     const checkedPatterns = stepsProblem ? [] : steps.recognisers;
-    const chars = limits?.charsPerToken ?? null;
     const sqlEditor = useRef<SqlEditorHandle>(null);
-    const live = previewSql(draft, sources, chars);
+    const client = useQueryClient();
+    const compiling = compilingOf(draft, sources);
+    const { compiled, error: compileError } = useCompiled(compiling);
+    const parsing = useParsed(draft.sql, dataset, draft.mode === "sql");
+    const [discarding, setDiscarding] = useState(false);
+    const live = previewSql(draft, sources, compiled);
     const reading = rowsToRead(queriedSources(draft, sources, alias));
     const auto = reading !== null && reading < AUTO_RUN_ROWS;
     const [completing, setCompleting] = useState(false);
@@ -494,7 +493,8 @@ function DatasetWorkbench({
             if (draft.mode === "columns") {
                 const changed = { ...draft, cleanup: { ...draft.cleanup, ...fix.cleanup } };
                 setDraft(changed);
-                next = previewSql(changed, sources, chars);
+                const info = await fetchCompiled(client, compilingOf(changed, sources));
+                next = info.preview_sql;
             } else {
                 const text = await sqlEditor.current?.replace(wrappedSql(draft.sql, fix.step), {
                     format: true,
@@ -550,11 +550,94 @@ function DatasetWorkbench({
         setStepsState(next);
         freshen();
     };
-    const suggest = (next: Draft) => {
-        if (sameDraft(draft, baseline)) {
-            setBaseline(next);
+    const latest = useRef({ draft, baseline });
+    latest.current = { draft, baseline };
+    const proposing = useRef(0);
+    const [proposeBusy, setProposeBusy] = useState(false);
+    const [proposeError, setProposeError] = useState<unknown>(null);
+    const propose = async (from: Draft, preset: string | null) => {
+        const ids = chosenSources(from, sources).map((item) => item.id);
+        if (ids.length === 0) {
+            return;
         }
-        setDraftState(next);
+        proposing.current += 1;
+        const token = proposing.current;
+        setProposeBusy(true);
+        setProposeError(null);
+        try {
+            const found = await proposalOf(ids, preset);
+            const now = latest.current;
+            if (token !== proposing.current || now.draft.sources.join() !== from.sources.join()) {
+                return;
+            }
+            const next = proposedDraft(now.draft, preset, found);
+            if (sameDraft(now.draft, now.baseline)) {
+                setBaseline(next);
+            }
+            setDraftState(next);
+        } catch (error) {
+            setProposeError(error);
+        } finally {
+            if (token === proposing.current) {
+                setProposeBusy(false);
+            }
+        }
+    };
+    const proposeFirst = useRef(propose);
+    proposeFirst.current = propose;
+    useEffect(() => {
+        const first = latest.current.draft;
+        if (creating && first.mode === "columns" && !complete(first.mapping)) {
+            void proposeFirst.current(first, null);
+        }
+    }, [creating]);
+    const pickSources = (ids: string[]) => {
+        const next: Draft = { ...draft, sources: ids, mapping: EMPTY_MAPPING, proposed: null };
+        setDraft(next);
+        void propose(next, draft.proposed?.preset ?? null);
+    };
+    const proposal = {
+        busy: proposeBusy,
+        error: proposeError,
+        onPropose: (preset: string | null) => void propose(draft, preset),
+        onAccept: () => setDraft({ ...draft, proposed: null }),
+        onRestore: () =>
+            draft.proposed &&
+            setDraft({
+                ...draft,
+                mapping: {
+                    ...draft.proposed.mapping,
+                    filters: draft.mapping.filters,
+                    skip_empty: draft.mapping.skip_empty,
+                },
+            }),
+        onDismiss: () => setDraft({ ...draft, proposed: null }),
+    };
+    const toSql = () => setDraft(sqlDraft(draft, compiled?.sql ?? null));
+    const parsedMapping = parsing.current ? (parsing.parsed?.mapping ?? null) : null;
+    const backToColumns = () => {
+        if (parsing.parsed && parsedMapping) {
+            setDraft(parsedDraft(draft, parsing.parsed));
+        }
+    };
+    const switchMode = (next: string) => {
+        if (next === draft.mode) {
+            return;
+        }
+        if (next === "sql") {
+            toSql();
+            return;
+        }
+        if (parsedMapping) {
+            backToColumns();
+            return;
+        }
+        const untouched = compiled !== null && draft.sql.trim() === compiled.sql.trim();
+        if (!draft.sql.trim() || untouched) {
+            setDraft({ ...draft, mode: "columns" });
+            return;
+        }
+        setDiscarding(true);
     };
     const over = useOverLimit(save.error, save.isPending && Boolean(save.variables?.body?.sample));
     const drafted = queryChanged ? draftBody(draft, sources) : null;
@@ -621,12 +704,7 @@ function DatasetWorkbench({
                 problem={stepsProblem !== null}
                 onOpen={() => setStepsOpen(true)}
             />
-            <SegmentedTabs
-                size="sm"
-                tabs={MODES}
-                active={draft.mode}
-                onSelect={(next) => setDraft(switchedDraft(draft, next, sources, chars))}
-            />
+            <SegmentedTabs size="sm" tabs={MODES} active={draft.mode} onSelect={switchMode} />
             <div className="ml-auto flex shrink-0 items-center gap-2">
                 <Button variant="outline" disabled={live === null} onClick={run}>
                     <IconPlayerPlay />
@@ -673,15 +751,23 @@ function DatasetWorkbench({
                             problem={draft.mode === "sql" ? (runProblem ?? saveProblem) : null}
                             invalid={draft.mode === "sql" && !runProblem && saveProblem !== null}
                             onCompletingChange={setCompleting}
-                            chars={chars}
                             cleanupDefaults={{
                                 rare: limits?.minLabelRows ?? 10,
                                 maxTokens: limits?.longTokens ?? 2048,
                                 perLabel: context.perLabel,
                             }}
                             editor={sqlEditor}
+                            compiled={compiled}
+                            compileError={compileError}
+                            proposal={proposal}
+                            mapping={{
+                                parsed: parsing.parsed,
+                                current: parsing.current,
+                                onBack: backToColumns,
+                            }}
                             onChange={setDraft}
-                            onSuggest={suggest}
+                            onPick={pickSources}
+                            onToSql={toSql}
                             onRun={(text) => runNow(text, live)}
                         />
                         {over && body ? (
@@ -712,11 +798,20 @@ function DatasetWorkbench({
                             : "Pick a source to see its rows."
                     }
                     pickable={
-                        draft.mode === "columns"
+                        draft.mode === "columns" && shapeOf(draft.mapping) === "pair"
                             ? sharedColumns(chosenSources(draft, sources))
                             : undefined
                     }
-                    onPick={(column, role) => setDraft(withRole(draft, column, role))}
+                    onPick={(column, role) =>
+                        setDraft(
+                            withColumnRole(
+                                draft,
+                                sources,
+                                column,
+                                role === "label" ? "answer" : "input",
+                            ),
+                        )
+                    }
                     quality={{
                         dataset,
                         context,
@@ -753,6 +848,17 @@ function DatasetWorkbench({
                 value={steps}
                 namesModel={settings?.names_model}
                 onChange={setSteps}
+            />
+            <ConfirmDialog
+                open={discarding}
+                onOpenChange={setDiscarding}
+                title="Go back to picked columns?"
+                description={`Columns cannot show this SQL${
+                    parsing.parsed?.reason ? `: ${parsing.parsed.reason}` : ""
+                }. The columns come back as you last picked them, and the SQL you wrote is dropped.`}
+                confirmLabel="Pick columns"
+                destructive
+                onConfirm={() => setDraft({ ...draft, mode: "columns" })}
             />
             {guard.dialog}
         </div>

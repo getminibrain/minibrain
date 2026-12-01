@@ -70,16 +70,18 @@ def checked_cleanup(cleanup: Cleanup) -> dict[str, str]:
     return found
 
 
+STEP_BUILDERS: dict[str, Callable[[str], Callable[[str], str]]] = {
+    PERSONAL_DATA: personal_step,
+    MAX_TOKENS: lambda value: long_step(int(value)),
+    CONFLICTS: conflicts_step,
+    RARE: lambda value: rare_step(int(value)),
+    PER_LABEL: lambda value: per_label_step(int(value)),
+}
+
+
 def steps_of(cleanup: Cleanup) -> list[Callable[[str], str]]:
     found = checked_cleanup(cleanup)
-    builders: dict[str, Callable[[str], Callable[[str], str]]] = {
-        PERSONAL_DATA: personal_step,
-        MAX_TOKENS: lambda value: long_step(int(value)),
-        CONFLICTS: conflicts_step,
-        RARE: lambda value: rare_step(int(value)),
-        PER_LABEL: lambda value: per_label_step(int(value)),
-    }
-    return [builders[key](found[key]) for key in CLEANUP_KEYS if key in found]
+    return [STEP_BUILDERS[key](found[key]) for key in CLEANUP_KEYS if key in found]
 
 
 def cleaned_sql(sql: str, cleanup: Cleanup) -> str:

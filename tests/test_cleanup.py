@@ -1,9 +1,9 @@
 import pytest
 
 from minibrain.data.cleanup import cleaned_sql
+from minibrain.data.mapping import mapping_sql, pair_map, read_map, stored
 from minibrain.data.patterns import matches
 from minibrain.data.sources import SourceError, connect
-from minibrain.data.templates import cleanup_of, pair_template, template_sql
 from tests.conftest import Harness
 
 ROWS = [
@@ -82,12 +82,13 @@ def test_cleanup_values_are_checked() -> None:
         cleaned_sql("SELECT 1", {"rare": "٣"})
 
 
-def test_a_template_compiles_its_cleanup_into_the_query() -> None:
-    template = {**pair_template("text", "category"), "conflicts": "drop", "rare": "3"}
-    sql = template_sql(template, ["tickets"])
+def test_a_mapping_compiles_its_cleanup_into_the_query() -> None:
+    mapping = read_map({"input_column": "text", "label_column": "category", "conflicts": "drop", "rare": "3"})
+    assert mapping is not None
+    sql = mapping_sql(mapping, ["tickets"])
     assert sql.startswith("WITH base AS (\nSELECT")
     assert "count(DISTINCT nullif(trim(CAST(label AS VARCHAR)" in sql and ">= 3" in sql
-    assert cleanup_of(template) == {"conflicts": "drop", "rare": "3"}
+    assert stored(mapping)["cleanup"] == {"conflicts": "drop", "rare": "3"}
 
 
 PERSONAL_ROWS = [
@@ -131,9 +132,8 @@ def test_the_query_may_end_in_a_line_comment() -> None:
 
 
 def test_column_names_with_braces_compile_to_quoted_columns() -> None:
-    template = pair_template("text}x", "{category")
-    assert template_sql(template, ["tickets"]) == (
-        'SELECT CAST("text}x" AS VARCHAR) AS input, CAST("{category" AS VARCHAR) AS label FROM tickets'
+    assert mapping_sql(pair_map("text}x", "{category"), ["tickets"]) == (
+        'SELECT\n  CAST("text}x" AS VARCHAR) AS input,\n  CAST("{category" AS VARCHAR) AS label\nFROM tickets'
     )
 
 

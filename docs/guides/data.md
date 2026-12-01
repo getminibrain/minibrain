@@ -65,13 +65,17 @@ the rows on the right. **From sources…** in the same menu starts one from seve
 shared: several models can train on the same one. **New folder** groups them; drag a dataset onto a folder, or use
 **Move to…** in its menu.
 
-1. Under **Pick columns**, choose the **Source**. **Plus** combines more sources by column name.
-2. Check **Text the model reads** and **Answer it should give**. Columns named like `text`, `input` or `question`, and
-   `label`, `category`, `intent` or `answer`, are picked for you; change them in the column list under **Use as**.
+1. Under **Pick columns**, choose the **Source**. **Combine** adds more sources, joined by column name.
+2. minibrain proposes the columns and says why, one line each ([Proposed columns](#proposed-columns)). **Accept**
+   keeps them, or change any column under **Use as**: **Input** (text the model reads), **Context** (added below the
+   input as `name: value`), **Answer** (what it should give) or **—** (not used).
 3. Keep **Skip rows with no answer** on unless the empty answers mean something.
-4. Optionally turn on **Clean up** steps and [built-in steps](#built-in-steps), then check the preview's **Quality**
-   findings and **Transcripts**.
+4. Optionally add [filters and held-out rows](#filters-and-held-out-rows), turn on **Clean up** steps and
+   [built-in steps](#built-in-steps), then check the preview's **Quality** findings and **Transcripts**.
 5. Name the dataset and click **Create dataset**. This saves version 1.
+
+Several **Input** columns are read one after the other, a line each. Several **Answer** columns become one JSON
+object with a field for each, the answer an [Extract](extract.md) model gives.
 
 | Clean-up step | What it does |
 |---|---|
@@ -81,15 +85,60 @@ shared: several models can train on the same one. **New folder** groups them; dr
 | Long inputs | Drop inputs over this many tokens (2,048 by default) |
 | Personal data | Mask or drop rows with emails, phone numbers, card numbers and IBANs |
 
-When you add a model, **Dataset › Upload new…** uploads a file and makes its dataset in one step, with the columns
-guessed from their names or a `messages` column.
+When you add a model, **Dataset › Upload new…** uploads a file and makes its dataset in one step with the proposed
+columns, when the column names, values or shape back the proposal up. Otherwise the dataset waits for you to pick
+them.
+
+### Proposed columns
+
+When you pick a source, minibrain reads up to 200 rows sampled from its first 2,000 and proposes the columns from
+their names, types and values. No model is involved, and the same rows always give the same proposal. **Proposed
+for** shows the preset the data looks like (**Best fit**); pick another preset to see what it would use.
+
+| Preset | Proposes |
+|---|---|
+| Classify | The longest text as the input, after a `subject` or `title` column when there is one, and a short column whose values repeat as the answer |
+| Extract | A column of JSON objects as the answer, or else the columns whose values appear in the text, as JSON fields |
+| Rewrite | Two texts of similar length that share most of their words: the original and its rewrite |
+| Text-to-SQL | A column whose values read as SQL as the answer, the questions as the input, and a `schema` or `context` column as context |
+| Chat assistant, Custom | A column of chat turns, rows of turns that make conversations, or a question and an answer column |
+
+For every preset, a `split` column with a value such as `test` holds those rows out. **Use proposal** puts the
+proposed columns back after you change them; **Propose columns** proposes again on a dataset you are editing.
+
+### Filters and held-out rows
+
+- **Filters** keep only the rows where every filter matches: **is**, **is not**, **contains** (any case), **is
+  filled**, **is empty**, **is at least** or **is at most** a value. Values compare as the column's type, so
+  `created_at is at least 2026-01-01` compares dates and `total is at least 9` compares numbers.
+- **Held-out rows** are always [held out](#splits): scored, never trained on. Use them for a `split` column, a time
+  period or one customer you want to test on. The usual share is still held out at random from the rest, and the
+  [built-in steps](#built-in-steps) keep them held out.
+
+### Conversations
+
+**Rows hold** says what one row is:
+
+- **Input and answer**: one example a row, as above.
+- **Chat column**: a column of user and assistant turns in OpenAI's chat format.
+- **One row a turn**: a log with a row per message. Pick the **Conversation** column that groups the rows, the
+  **Role** column and its values for the user's and the assistant's turns (turns with other roles are left out), the
+  **Text** and the **Order**. Each conversation becomes one example, answered by its last assistant turn.
+
+### From columns to SQL and back
+
+**SQL** under the columns shows the DuckDB SQL they write. It runs in the same locked-down sandbox as SQL you write.
+**Edit SQL**, or **Write SQL** in the title bar, opens it in the SQL editor. While the SQL is still only picked
+columns, filters, held-out rows and clean-up steps over whole sources, **Back to columns** shows it as columns again;
+otherwise the editor says why it cannot, such as "it joins tables", and going back to columns drops the SQL you wrote.
 
 ### Write SQL
 
-For joins, filters or conversations, switch to **Write SQL**: DuckDB SQL over your sources that returns a column
-named `input` and one named `label`, or a `messages` column. Each source is a table named after it, listed beside the
-editor. Other columns are kept in each version. Queries are read-only and cannot reach other files or the network.
-For a `tickets` source with `subject`, `body` and `category` columns:
+For joins, unions or anything else columns cannot show, switch to **Write SQL**: DuckDB SQL over your sources that
+returns a column named `input` and one named `label`, or a `messages` column. A `split` column whose value is `eval`
+holds that row out. Each source is a table named after it, listed beside the editor. Versions keep only these
+columns. Queries are read-only and cannot reach other files or the network. For a `tickets` source with `subject`,
+`body` and `category` columns:
 
 ```sql
 SELECT subject || ' ' || body AS input, category AS label
@@ -97,7 +146,9 @@ FROM tickets
 WHERE category IS NOT NULL
 ```
 
-The preview runs as you type on sources under a million rows; on larger ones, press **Run** (Cmd/Ctrl+Enter).
+The editor completes table and column names and DuckDB functions, shows a column's type and values when you hover
+it, and marks DuckDB's errors on their line. The preview runs as you type on sources under a million rows; on larger
+ones, press **Run** (Cmd/Ctrl+Enter).
 
 ### Built-in steps
 
@@ -162,8 +213,9 @@ same rows:
 | Few-shot | One row per label, up to 10 (3 for free text) | The examples in prompt-only versions such as v0 |
 | Training | The rest | What training fits the adapter to |
 
-[Test examples](evaluation.md#test-examples) you add to a model join the held-out rows of its next version. How the
-splits are scored: [Evaluation](evaluation.md).
+[Test examples](evaluation.md#test-examples) you add to a model join the held-out rows of its next version, and so do
+the [rows you hold out](#filters-and-held-out-rows) in the dataset. How the splits are scored:
+[Evaluation](evaluation.md).
 
 ## Data quality
 

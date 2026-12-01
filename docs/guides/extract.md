@@ -17,10 +17,10 @@ Each row is one piece of text and the JSON object you expect from it.
 
 - **Two columns**: the text, and the expected object. The answer column can hold JSON text (a CSV cell or a string
   field) or a nested object (JSON Lines or Parquet); a nested object is written as JSON when the dataset is mapped.
-  Column names such as `text` and `output`, `answer` or `fields` are picked up by themselves; otherwise choose the
-  input and label columns on the dataset ([Data](data.md)).
-- **Fields in several columns**: build the object in the dataset's query, for example
-  `SELECT text AS input, json_object('total', total, 'due_date', due_date) AS label FROM invoices`.
+  A column of JSON objects is proposed as the answer by itself; otherwise choose the input and answer columns on the
+  dataset ([Data](data.md#proposed-columns)).
+- **Fields in several columns**: pick each of them as an **Answer** on the dataset and they become one object with a
+  field for each. Columns whose values appear in the text are proposed as fields by themselves.
 - **Chat JSON Lines** (`messages`): the last assistant message is the expected object.
 
 Fields the text does not give can be `null` or left out: the two count as the same answer.

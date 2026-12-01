@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from minibrain.data import feedback as store
 from minibrain.data.cleanup import CLEANUP_KEYS
-from minibrain.data.templates import SKIP_EMPTY
+from minibrain.data.mapping import legacy_template, read_map
 from minibrain.model_file.spec import (
     ExampleSpec,
     GraderSpec,
@@ -33,15 +33,15 @@ TEMPLATE_FIELDS |= {"user": "user", "assistant": "assistant"}
 def source_of(dataset: Dataset | None) -> tuple[SourceSpec, StepsSpec | None]:
     if dataset is None:
         raise ValueError("the model has no dataset")
-    template = dataset.template or {}
-    if not template:
+    mapping = read_map(dataset.template)
+    template = legacy_template(mapping)
+    if mapping is None or template is None:
         return SourceSpec(dataset=dataset.slug, sql=dataset.sql), None
     columns = {TEMPLATE_FIELDS[key]: value for key, value in template.items() if key in TEMPLATE_FIELDS}
     tables = [source.table_name for source in dataset.sources]
-    source = SourceSpec.model_validate(
-        {"dataset": dataset.slug, "tables": tables, "skip_empty": template.get(SKIP_EMPTY) == "true", **columns}
-    )
-    cleanup = {key: template[key] for key in CLEANUP_KEYS if key in template}
+    skip_empty = mapping.skip_empty and mapping.messages is None
+    source = SourceSpec.model_validate({"dataset": dataset.slug, "tables": tables, "skip_empty": skip_empty, **columns})
+    cleanup = {key: mapping.cleanup[key] for key in CLEANUP_KEYS if key in mapping.cleanup}
     return source, StepsSpec.model_validate(cleanup) if cleanup else None
 
 

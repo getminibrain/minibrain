@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session, object_session
 
 from minibrain.api.general_info import general_info
 from minibrain.api.job_facts import job_facts
+from minibrain.api.mapping_schemas import column_mapping
 from minibrain.api.schemas import (
     AppliedStepInfo,
     AttemptInfo,
@@ -54,9 +55,9 @@ from minibrain.api.schemas import (
 )
 from minibrain.auth.roles import role_of
 from minibrain.data.dataset_versions import Changes, Sample, changes_since, too_few_rows, version_number
+from minibrain.data.mapping import legacy_template, plain_columns, read_map, shown_as_columns
 from minibrain.data.shared import table_of
 from minibrain.data.sources import SourceError, describe
-from minibrain.data.templates import cleanup_of, plain_columns, skips_empty
 from minibrain.jobs.removal import kept_by
 from minibrain.jobs.side import is_side
 from minibrain.ml.methods import label_of
@@ -182,14 +183,16 @@ def source_info(settings: Settings, model: Model) -> SourceInfo | None:
 def mapping_info(dataset: Dataset | None) -> MappingInfo:
     if dataset is None:
         return MappingInfo(input_column=None, label_column=None, sql=None)
-    input_column, label_column = plain_columns(dataset.template)
+    mapping = read_map(dataset.template)
+    input_column, label_column = plain_columns(mapping)
     return MappingInfo(
         input_column=input_column,
         label_column=label_column,
-        template=dataset.template,
-        skip_empty=skips_empty(dataset.template),
-        cleanup=Cleanup.model_validate(cleanup_of(dataset.template)),
+        template=legacy_template(mapping),
+        skip_empty=mapping.skip_empty if mapping is not None else False,
+        cleanup=Cleanup.model_validate(mapping.cleanup if mapping is not None else {}),
         sql=dataset.sql,
+        columns=column_mapping(mapping) if mapping is not None and shown_as_columns(mapping) else None,
     )
 
 

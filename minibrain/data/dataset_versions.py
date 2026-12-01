@@ -29,6 +29,7 @@ from minibrain.data.sources import (
     write_rows,
 )
 from minibrain.data.splits import (
+    HELD_OUT,
     MIN_ROWS,
     SPLITS,
     DatasetVersionError,
@@ -36,6 +37,7 @@ from minibrain.data.splits import (
     answer_labels,
     clean,
     held_out_inputs,
+    held_out_rows,
     pairs,
     read_rows,
     split,
@@ -188,6 +190,7 @@ def stepped(settings: Settings, dataset: Dataset, target: Path, limit: int) -> l
     steps = dataset.steps or []
     if not steps:
         return None
+    held = set(held_out_rows(target))
     applied = apply_steps(read_rows(target), steps, step_context(settings, dataset.recognisers))
     if len(applied.rows) > limit:
         raise ConflictError(
@@ -196,7 +199,7 @@ def stepped(settings: Settings, dataset: Dataset, target: Path, limit: int) -> l
         )
     if not applied.rows:
         raise ConflictError("The steps leave no rows, so there is no version to save.")
-    write_rows(target, applied.rows)
+    write_rows(target, applied.rows, [HELD_OUT if row in held else None for row in applied.sources] if held else None)
     return applied.recorded(steps)
 
 

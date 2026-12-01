@@ -15,7 +15,9 @@ from minibrain.connections.store import get_connection, resolve
 from minibrain.data.delta import DELTA, LOG, delta_state, local_path, refuse_remote
 from minibrain.data.encoding import EncodingCheck, is_text, transcode, transcoded
 from minibrain.data.folders import FolderScan, allowed_roots, check_folder, detect_format, inside, scan
+from minibrain.data.mapping import ColumnMap, mapping_sql, missing_columns, stored
 from minibrain.data.names import free_name, same_name
+from minibrain.data.proposal import profiles_of, propose
 from minibrain.data.remote import (
     DATABASE,
     ICEBERG,
@@ -44,15 +46,6 @@ from minibrain.data.sources import (
     statement_tables,
     table_name_base,
 )
-from minibrain.data.templates import (
-    MESSAGES,
-    Template,
-    chat_template,
-    missing_columns,
-    nested_columns,
-    pair_template,
-    template_sql,
-)
 from minibrain.data.transcoded import (
     fallback_staging,
     folder_build,
@@ -66,7 +59,6 @@ from minibrain.registry.models import Artifact, Dataset, DatasetFolder, DatasetV
 from minibrain.registry.service import ConflictError, NameTakenError, NotFoundError, slugify
 from minibrain.settings import Settings
 
-INPUT_NAMES = ("input", "text", "message", "question", "query", "prompt", "utterance", "body", "content", "draft")
 LABEL_NAMES = ("label", "category", "intent", "class", "target", "topic", "tag")
 ANSWER_NAMES = ("answer", "response", "output", "completion", "reply", "expected", "fields", "sql")
 FOLDER = "folder"
@@ -93,11 +85,6 @@ class NameTaken(StrEnum):
 class Added:
     source: Source
     outcome: Outcome
-
-
-def guess(columns: list[str], names: tuple[str, ...]) -> str | None:
-    lowered = {column.lower(): column for column in columns}
-    return next((lowered[name] for name in names if name in lowered), None)
 
 
 def staging_key(artifact_id: str, filename: str) -> str:
@@ -503,12 +490,9 @@ def free_slug(session: Session, name: str) -> str:
     return next(candidate for candidate in candidates if candidate not in taken)
 
 
-def guessed_template(columns: list[str]) -> Template | None:
-    if MESSAGES in columns:
-        return chat_template()
-    input_column = guess(columns, INPUT_NAMES)
-    answer_column = guess(columns, LABEL_NAMES) or guess(columns, ANSWER_NAMES)
-    return pair_template(input_column, answer_column) if input_column and answer_column else None
+def proposed_map(tables: Sequence[Table]) -> ColumnMap | None:
+    found = propose(profiles_of(tables))
+    return found.mapping if found.confident else None
 
 
 ANSWER_VALUES = (2, 200)
@@ -537,23 +521,21 @@ def suggested_pair(columns: Sequence[ColumnSummary]) -> tuple[str | None, str | 
     return text.name, answer.name if answer is not None else None
 
 
-def apply_template(
-    dataset: Dataset, source: Source, template: Template | None, nested: frozenset[str] = frozenset()
-) -> None:
+def apply_map(dataset: Dataset, source: Source, mapping: ColumnMap | None, types: dict[str, str]) -> None:
     dataset.source = source
     dataset.sources = [source]
-    dataset.template = template
-    dataset.sql = template_sql(template, [source.table_name], nested) if template else None
+    dataset.template = stored(mapping) if mapping else None
+    dataset.sql = mapping_sql(mapping, [source.table_name], types) if mapping else None
     dataset.updated_at = now()
 
 
 def map_columns(
-    settings: Settings, store: ArtifactStore, dataset: Dataset, source: Source, template: Template | None = None
+    settings: Settings, store: ArtifactStore, dataset: Dataset, source: Source, mapping: ColumnMap | None = None
 ) -> None:
-    described = describe(table_of(settings, store, source))[0]
-    columns = [column.name for column in described]
-    chosen = template if template and not missing_columns(template, columns) else guessed_template(columns)
-    apply_template(dataset, source, chosen, nested_columns([(column.name, column.type) for column in described]))
+    table = table_of(settings, store, source)
+    types = {column.name: column.type for column in describe(table)[0]}
+    chosen = mapping if mapping and not missing_columns(mapping, list(types)) else proposed_map([table])
+    apply_map(dataset, source, chosen, types)
 
 
 def add_dataset(
@@ -563,13 +545,13 @@ def add_dataset(
     name: str,
     source: Source | None,
     folder: DatasetFolder | None = None,
-    template: Template | None = None,
+    mapping: ColumnMap | None = None,
 ) -> Dataset:
     dataset = Dataset(slug=free_slug(session, name), name=name, folder_id=folder.id if folder is not None else None)
     session.add(dataset)
     session.flush()
     if source is not None:
-        map_columns(settings, store, dataset, source, template)
+        map_columns(settings, store, dataset, source, mapping)
     return dataset
 
 

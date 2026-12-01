@@ -7,7 +7,8 @@ from sqlalchemy.orm import Session
 from minibrain.artifacts import ArtifactStore
 from minibrain.data.dataset_folders import free_dataset_name
 from minibrain.data.dataset_versions import take_version
-from minibrain.data.shared import Added, NameTaken, Outcome, add_dataset, add_source, guessed_template, source_columns
+from minibrain.data.mapping import read_map
+from minibrain.data.shared import Added, NameTaken, Outcome, add_dataset, add_source, proposed_map, table_of
 from minibrain.registry.models import Dataset
 from minibrain.registry.service import NotFoundError, latest_version
 from minibrain.settings import Settings, demo_file
@@ -147,9 +148,9 @@ def add_demo(session: Session, store: ArtifactStore, file: str, name_taken: Name
 def demo_dataset(session: Session, settings: Settings, store: ArtifactStore, file: str) -> Dataset:
     demo = find_demo(file)
     source = add_demo(session, store, file).source
-    template = guessed_template(source_columns(settings, store, source))
+    mapping = proposed_map([table_of(settings, store, source)])
     found = session.scalars(select(Dataset).where(Dataset.source_id == source.id))
-    dataset = next((item for item in found if template is not None and item.template == template), None)
+    dataset = next((item for item in found if mapping is not None and read_map(item.template) == mapping), None)
     if dataset is None:
         dataset = add_dataset(session, settings, store, free_dataset_name(session, demo.name, None), source)
         dataset.description = demo.description
