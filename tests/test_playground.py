@@ -6,7 +6,8 @@ from minibrain.registry.models import AuditEvent, BaseModel, RequestLog
 from tests.conftest import Harness
 from tests.test_flow import SLUG, create_on_data, deploy, finish
 from tests.test_safety import ASK, GUARD, guarded, import_base
-from tests.test_tools import QWEN_TEMPLATE, tool_base
+from tests.test_tools import ASK as WEATHER_ASK
+from tests.test_tools import CLOCK, QWEN_CALLS, QWEN_TEMPLATE, WEATHER, tool_base
 
 CHAT = "/api/playground/chat/completions"
 PRESETS = "/api/playground/presets"
@@ -86,3 +87,31 @@ def test_presets_are_per_person_with_one_default(harness: Harness) -> None:
     assert saved["settings"] == {"temperature": 0.3, "seed": 7}
     assert harness.client.delete(f"{PRESETS}/{preset_id}").status_code == 204
     assert [item["name"] for item in harness.client.get(PRESETS).json()] == ["Creative"]
+
+
+def test_functions_in_the_playground_return_tool_calls_and_take_their_results(harness: Harness, tmp_path: Path) -> None:
+    tool_base(harness, tmp_path, QWEN_TEMPLATE)
+    harness.backend.output = QWEN_CALLS
+    asked = {"model": "tool-base", "messages": WEATHER_ASK, "tools": [WEATHER, CLOCK]}
+    reply = harness.client.post(CHAT, json=asked)
+    assert reply.status_code == 200, reply.text
+    choice = reply.json()["choices"][0]
+    assert choice["finish_reason"] == "tool_calls" and choice["message"]["content"] == "Let me check.\n"
+    calls = choice["message"]["tool_calls"]
+    assert [call["function"]["name"] for call in calls] == ["get_weather", "get_time"]
+    assert json.loads(calls[0]["function"]["arguments"]) == {"city": "Paris"}
+    streamed = harness.client.post(CHAT, json=asked | {"stream": True})
+    events = [json.loads(part.removeprefix("data: ")) for part in streamed.text.strip().split("\n\n")[:-1]]
+    deltas = [event["choices"][0] for event in events if event["choices"]]
+    names = [call["function"].get("name") for delta in deltas for call in delta["delta"].get("tool_calls") or []]
+    assert [name for name in names if name] == ["get_weather", "get_time"]
+    assert deltas[-1]["finish_reason"] == "tool_calls"
+    harness.backend.output = "It is sunny in Paris."
+    called = {"role": "assistant", "content": None, "tool_calls": [calls[0]]}
+    result = {"role": "tool", "tool_call_id": calls[0]["id"], "content": '{"sky": "sunny"}'}
+    follow = harness.client.post(CHAT, json=asked | {"messages": [*WEATHER_ASK, called, result]})
+    assert follow.json()["choices"][0]["message"]["content"] == "It is sunny in Paris."
+    assert [message["role"] for message in harness.backend.requests[-1].messages] == ["user", "assistant", "tool"]
+    import_base(harness, tmp_path, "Spare Base", "spare-base")
+    refused = harness.client.post(CHAT, json=asked | {"model": "spare-base"})
+    assert refused.status_code == 400 and "no tool-call format" in refused.json()["error"]["message"]

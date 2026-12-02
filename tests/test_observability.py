@@ -24,10 +24,12 @@ from minibrain.telemetry.prometheus import (
 )
 from minibrain.telemetry.setup import main_telemetry
 from tests.conftest import Harness
-from tests.test_flow import SLUG
+from tests.test_flow import SLUG, add_version
 from tests.test_gateway import CHAT, servable
 
 TOKEN = "scrape-" + "x" * 32
+DASHBOARD = Path(__file__).resolve().parent.parent / "docs" / "grafana" / "minibrain.json"
+SERIES_SUFFIX = re.compile(r"_(bucket|sum|count)$")
 
 
 def scraped(harness: Harness, access: MetricsAccess) -> None:
@@ -69,6 +71,31 @@ def test_a_scrape_needs_the_token_and_no_session(harness: Harness, monkeypatch: 
     assert "charged twice" not in text
     install = harness.client.get("/api/system/install").json()["observability"]
     assert install["metrics"] is True and install["metrics_token"] is True
+
+
+def dashboard_queries() -> list[str]:
+    found = json.loads(DASHBOARD.read_text())
+    return [target["expr"] for panel in found["panels"] for target in panel.get("targets", [])]
+
+
+def test_the_grafana_dashboard_reads_only_metrics_and_labels_a_scrape_returns(
+    harness: Harness, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("MINIBRAIN_METRICS_TOKEN", TOKEN)
+    scraped(harness, load_metrics_access())
+    headers = servable(harness)
+    assert harness.client.post("/v1/chat/completions", headers=headers, json=CHAT).status_code == 200
+    add_version(harness, "lora")
+    text = TestClient(harness.app).get("/metrics", headers={"Authorization": f"Bearer {TOKEN}"}).text
+    families = set(re.findall(r"^# TYPE (\S+) ", text, re.MULTILINE))
+    queries = dashboard_queries()
+    assert queries
+    for query in queries:
+        for name in re.findall(r"([a-zA-Z_:][a-zA-Z0-9_:]*)\{", query):
+            assert name in families or SERIES_SUFFIX.sub("", name) in families, (name, query)
+        for grouped in re.findall(r"\bby \(([^)]*)\)", query):
+            for label in grouped.replace(" ", "").split(","):
+                assert f'{label}="' in text, (label, query)
 
 
 def test_a_scrape_can_be_limited_to_addresses(harness: Harness) -> None:

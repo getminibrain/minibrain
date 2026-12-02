@@ -342,3 +342,21 @@ def test_a_version_row_says_when_it_was_last_scored(harness: Harness) -> None:
     assert scored["status"] == "ready"
     assert scored["scored_at"] is not None
     assert scored["scored_at"] >= scored["created_at"]
+
+
+def test_the_version_picker_lists_versions_newest_first_without_deleted_ones(harness: Harness) -> None:
+    create_with_dataset(harness)
+    add_version(harness, "prompt")
+    finish(harness, "eval", accuracy=0.5)
+    add_version(harness, "lora")
+    finish(harness, "train")
+    finish(harness, "eval", accuracy=0.6)
+    add_version(harness, "prompt")
+    finish(harness, "eval", accuracy=0.7)
+    assert harness.client.delete(f"/api/models/{SLUG}/versions/2").status_code == 204
+    listed = harness.client.get(f"/api/models/{SLUG}/versions").json()
+    assert [(item["number"], item["kind"], item["score"]) for item in listed] == [
+        (3, "prompt", 0.7),
+        (1, "prompt", 0.5),
+        (0, "prompt", None),
+    ]
