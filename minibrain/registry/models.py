@@ -457,7 +457,6 @@ class Job(Base):
     delete_requested: Mapped[bool] = mapped_column(default=False, server_default=false())
     pool: Mapped[str | None] = mapped_column(default=None)
     gpu: Mapped[dict[str, Any] | None] = mapped_column(JSON, default=None)
-    waiting: Mapped[str | None] = mapped_column(default=None)
     trace_id: Mapped[str | None] = mapped_column(default=None)
     pause_requested: Mapped[bool] = mapped_column(default=False, server_default=false())
     pinned_node: Mapped[str | None] = mapped_column(default=None)
