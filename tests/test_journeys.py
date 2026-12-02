@@ -1,5 +1,6 @@
 import threading
 import time
+from collections.abc import Iterator
 from datetime import timedelta
 from typing import Any
 
@@ -12,17 +13,30 @@ from minibrain.notifications.pressure import MainPressure
 from minibrain.registry.models import JobKind
 from minibrain.tasks.sources import Source, with_sources
 from tests.conftest import Harness, tickets_csv
+from tests.fake_documents import pdf_bytes
+from tests.fake_embedder import FakeEmbedder, fake_embedder
+from tests.test_extract import answer_all
 from tests.test_feedback import played, review
 from tests.test_flow import SLUG, add_key, create_with_dataset, finish
+from tests.test_index_files import LEAVE_PAGES
 from tests.test_job_waits import line_of, wait_of
 from tests.test_notifications import of_kind, serve_current, sync
 from tests.test_own_rag import SLUG as HANDBOOK
-from tests.test_own_rag import TOPICS, create_handbook, expected_answers, layout, splits_of
+from tests.test_own_rag import TOPICS, answer_eval, create_handbook, expected_answers, layout, splits_of
+from tests.test_retrieval import create_answerer
+from tests.test_retrieval import sync as sync_index
 from tests.test_schema_changes import tickets, upload
 from tests.test_worker import FAKE, train_job
 
 TRAINER = "bea@example.com"
 CHARGED_TWICE = "I was charged twice for one order"
+EXPENSES = "# Expenses\n\nClaim travel expenses within 30 days in the finance portal. Keep every receipt."
+
+
+@pytest.fixture
+def embedder() -> Iterator[FakeEmbedder]:
+    with fake_embedder() as found:
+        yield found
 
 
 def model_page(client: TestClient, slug: str = SLUG) -> dict[str, Any]:
@@ -52,6 +66,13 @@ def key_for(client: TestClient, name: str, *slugs: str) -> dict[str, str]:
     made = client.post("/api/keys", json=body)
     assert made.status_code == 201, made.text
     return {"Authorization": f"Bearer {made.json()['secret']}"}
+
+
+def wait_until_running(harness: Harness) -> None:
+    deadline = time.monotonic() + 30
+    while train_job(harness)["status"] != "running":
+        assert time.monotonic() < deadline, "the training run never started"
+        time.sleep(0.1)
 
 
 def ask(harness: Harness, headers: dict[str, str], model: str, text: str) -> Any:
@@ -127,11 +148,57 @@ def test_core_journey_from_a_csv_to_a_live_model_that_learns_from_feedback(
     assert model_page(bea)["next"]["label"] == "Train v2 with 1 new answer"
 
 
+def test_answers_cite_the_page_of_an_indexed_pdf_and_scoring_checks_the_citations(
+    harness: Harness, embedder: FakeEmbedder
+) -> None:
+    created = create_answerer(harness)
+    assert created["preset"] == "answer"
+    index = harness.client.get(f"/api/models/{HANDBOOK}/index").json()
+    assert (index["retrieval"], index["documents"], index["synced_at"]) == ("on", 0, None)
+
+    files = {"Leave policy.pdf": pdf_bytes(LEAVE_PAGES, title="Leave policy"), "expenses.md": EXPENSES.encode()}
+    sent = [("files", (name, raw, "application/octet-stream")) for name, raw in files.items()]
+    added = harness.client.post(f"/api/models/{HANDBOOK}/index/files", files=sent, data={"labels": ""})
+    assert added.status_code == 201, added.text
+
+    status = sync_index(harness)
+    assert (status["documents"], status["problems"], status["sync_error"]) == (2, [], None)
+    assert status["job"]["status"] == "succeeded"
+    documents = harness.client.get(f"/api/models/{HANDBOOK}/index/documents").json()
+    assert {item["location"]: item["pages"] for item in documents} == {"Leave policy.pdf": 3, "expenses.md": None}
+
+    found = harness.client.post(f"/api/models/{HANDBOOK}/index/search", json={"query": "annual leave days carry over"})
+    assert found.status_code == 200, found.text
+    top = found.json()["hits"][0]
+    assert (top["location"], top["page"]) == ("Leave policy.pdf", 3)
+
+    answer_all(harness)
+    baseline = versions(harness.client, HANDBOOK)[0]
+    assert baseline["status"] == "ready"
+    scores = {item["metric"]: item["value"] for item in baseline["held_out"]["scores"]}
+    assert scores["cited"] == 1.0 and 0.0 <= scores["citation_support"] <= 1.0
+    shown = harness.client.get(f"/api/models/{HANDBOOK}/versions/0/answers").json()["examples"][0]["version"]
+    assert shown["sources"] and "citation_support" in shown["scores"]
+
+    assert promote(harness.client, 0, HANDBOOK).status_code == 200
+    harness.backend.output = "Staff get 25 days of paid annual leave each year [1]."
+    reply = ask(harness, key_for(harness.client, "intranet", HANDBOOK), HANDBOOK, "How many days of annual leave?")
+    assert reply.status_code == 200, reply.text
+    first = reply.json()["citations"][0]
+    assert (first["index"], first["title"], first["document"], first["page"], first["cited"]) == (
+        1,
+        "Leave policy",
+        "Leave policy.pdf",
+        3,
+        True,
+    )
+
+
 def test_answers_with_citations_from_your_own_passages(harness: Harness) -> None:
     created = create_handbook(harness)
     assert created["preset"] == "answer"
     _, splits = splits_of(harness, 0)
-    finish_eval_with(harness, expected_answers(splits))
+    answer_eval(harness, expected_answers(splits))
     assert versions(harness.client, HANDBOOK)[0]["status"] == "ready"
 
     assert train(harness.client, HANDBOOK)["number"] == 1
@@ -141,7 +208,7 @@ def test_answers_with_citations_from_your_own_passages(harness: Harness) -> None
     assert shown["request"]["model"] == f"{HANDBOOK}@1"
     finish(harness, JobKind.TRAIN)
     _, splits = splits_of(harness, 1)
-    finish_eval_with(harness, expected_answers(splits))
+    answer_eval(harness, expected_answers(splits))
     trained = versions(harness.client, HANDBOOK)[1]
     assert trained["status"] == "ready"
     scores = {item["metric"]: item["value"] for item in trained["held_out"]["scores"]}
@@ -158,14 +225,6 @@ def test_answers_with_citations_from_your_own_passages(harness: Harness) -> None
         (2, "Sick pay", False),
     ]
     assert harness.backend.requests[-1].adapter is not None
-
-
-def finish_eval_with(harness: Harness, answers: dict[str, list[str]]) -> None:
-    claim = harness.claim([JobKind.EVAL])
-    assert claim is not None, "no eval job queued"
-    result = {"metrics": {"latency": {"p50_ms": 40.0, "p95_ms": 80.0}}, "answers": answers}
-    body = {"token": claim["token"], "result": result, "outputs": {}}
-    assert harness.internal(f"/jobs/{claim['job_id']}/complete", body).status_code == 204
 
 
 def test_a_renamed_source_column_blocks_new_versions_until_it_is_remapped(harness: Harness) -> None:
@@ -228,8 +287,7 @@ def test_a_training_run_waits_in_line_pauses_resumes_and_finishes(
     worker = harness.worker(kinds=["train"], modules=FAKE)
     runner = threading.Thread(target=worker.run_once)
     runner.start()
-    while train_job(harness)["status"] != "running":
-        time.sleep(0.1)
+    wait_until_running(harness)
     asked = bea.post(f"/api/jobs/{job['id']}/pause")
     assert asked.status_code == 200 and asked.json()["pause_requested"]
     runner.join(timeout=30)
