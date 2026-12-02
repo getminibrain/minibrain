@@ -8,7 +8,18 @@ from minibrain.registry.models import BaseModel, BaseModelStatus
 from tests.conftest import LABELS, Harness, blank_dataset, give_data
 from tests.test_flow import SLUG, add_version, bearer, build_dataset, deploy, finish
 from tests.test_model_page import page
-from tests.test_teardown import BASE, add_base, events, shown, trained_and_live
+from tests.test_teardown import (
+    BASE,
+    FakeEngines,
+    add_base,
+    drained,
+    events,
+    register_engine,
+    report_gateway,
+    row,
+    shown,
+    trained_and_live,
+)
 
 pytestmark = pytest.mark.both_stores
 
@@ -236,3 +247,45 @@ def test_monitoring_lists_the_replicas_of_the_live_base_in_its_pool(harness: Har
             announce(harness, base, pool)
     replicas = harness.client.get(f"/api/models/{SLUG}/traffic").json()["replicas"]
     assert [(replica["host"], replica["pool"]) for replica in replicas] == [("local-1", "local")]
+
+
+def live_on_the_old_base(harness: Harness) -> FakeEngines:
+    trained_and_live(harness)
+    register_engine(harness, FULL)
+    report_gateway(harness, [SLUG, f"{SLUG}@1"])
+    engines = FakeEngines(drained(loaded=[f"{SLUG}-v1"]))
+    harness.app.state.teardowns.http = engines
+    add_base(harness)
+    return engines
+
+
+def waits_for_the_old_engine_then_goes(harness: Harness, engines: FakeEngines) -> None:
+    report_gateway(harness, [])
+    harness.app.state.teardowns.run_once()
+    assert shown(harness, SLUG)["teardown"]["waiting"] == [f"the engine in pool local (gpu-1) to unload {SLUG}-v1"]
+    url, sent = engines.calls[-1]
+    assert url == "https://gpu-1:8300/drain" and sent["adapters"] == [f"{SLUG}-v1"]
+    assert {SLUG, f"{SLUG}@1", f"{SLUG}@2"} <= set(sent["routes"])
+    engines.reports = [drained()]
+    harness.settle()
+    assert row(harness, SLUG) is None
+    assert [event.detail["outcome"] for event in events(harness, "model.delete_finished")] == ["done"]
+
+
+def test_undeploy_then_delete_across_a_base_switch_waits_for_the_engine_on_the_old_base(harness: Harness) -> None:
+    engines = live_on_the_old_base(harness)
+    assert harness.client.post(f"/api/models/{SLUG}/deploy", json={"deployed": False}).status_code == 202
+    assert switch(harness, BASE).status_code == 200
+    finish(harness, "eval", accuracy=0.95)
+    assert harness.client.delete(f"/api/models/{SLUG}").status_code == 202
+    waits_for_the_old_engine_then_goes(harness, engines)
+
+
+def test_a_model_live_on_its_old_base_is_undeployed_and_deleted_in_one_step(harness: Harness) -> None:
+    engines = live_on_the_old_base(harness)
+    assert switch(harness, BASE).status_code == 200
+    finish(harness, "eval", accuracy=0.95)
+    assert routes(harness)[SLUG]["base_model"] == FULL
+    started = harness.client.delete(f"/api/models/{SLUG}", params={"undeploy": True})
+    assert started.status_code == 202 and started.json()["teardown"]["undeploy"] is True
+    waits_for_the_old_engine_then_goes(harness, engines)

@@ -220,6 +220,7 @@ need. Deploying a LoRA version, or rolling back to one, moves the model back to 
 On the model's **Settings** tab, **Base and copies › Switch base** moves it to another base. New versions are made
 on it, starting with a prompt-only version scored at once; then train as above. The live version keeps serving on the
 old base until a version on the new base is deployed. Versions made on the old base stay as history and cannot be
-deployed. A model on a quantized base shows **Move to** its full-precision format instead, which downloads first.
+deployed. Undeploying or deleting the model then waits for the engines of every base it used, the old one included,
+to unload it. A model on a quantized base shows **Move to** its full-precision format instead, which downloads first.
 To rebuild many models on a newer base at once and compare each with its live version, use a
 [rebase](models.md#rebase-onto-a-newer-base).

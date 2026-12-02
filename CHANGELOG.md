@@ -63,6 +63,8 @@ What changed in each minibrain release, newest first. To move to a new version, 
 - The Playground and the **Test** buttons run on 8 threads of their own, so a busy Playground slows neither your
   apps' `/v1` calls nor the rest of the UI. A ninth Playground chat gets "The Playground is answering 8 calls, as many
   as it takes at once; try again in 5 s"; a Test waits its turn.
+- Undeploying or deleting a model after **Switch base** waits for the engine of the old base, where its live
+  version still ran, to unload it before its files go; now covered by tests for both orders.
 
 - **What's new** in the menu under your name opens a dialog with up to five highlights of the release you run, read
   from the changelog that ships inside it, so it works offline; **Read all release notes** opens the full changelog.
