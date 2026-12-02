@@ -9,6 +9,32 @@ sidebar:
 that need you. Click a machine's row to open its sheet: problems with **How to fix**, hardware, what runs there, live
 usage, library versions, the last heartbeat and, for admins, the actions to drain or remove it.
 
+## The machine list
+
+**Infrastructure › Machines** lists each pool with its machines under it. A pool's row shows its name, what it is
+used for, its problems, how many of its machines are online and its description, then its GPUs, GPU memory, CPU and
+RAM across its online machines and what runs there; its **…** menu holds the pool settings and the join token. **All
+pools** at the bottom adds them up, counting a machine in two pools once. Each machine shows:
+
+| Column | Shows |
+|---|---|
+| **Machine** | Its name, **Main** on main's own machine, and its cores and RAM; hover the icon for the operating system |
+| **Status** | Online, Offline, Draining or Drained, with its problems such as **Version drift** |
+| **GPU** and **GPU memory** | The accelerator, and each GPU's memory in use against its size |
+| **CPU** and **RAM** | The latest load and memory in use |
+| **Running** | The engines and jobs on it now |
+
+Bars turn amber at 85% and red at 95%. Click a machine's row for its details.
+
+- Search by machine name, and filter by status, pool, role and accelerator under **Filters**.
+- Click a column header to sort, and drag a column's edge to resize it; **View options** › **Reset column widths**
+  puts the widths back.
+- **Group by** › **Model** lists each deployed model with the machines that serve it, and the search then also finds
+  models. **Group by** › **Pool** is the default.
+- When an online machine runs at 90% CPU or memory for a minute, or has a disk with less than 10 GB free, the
+  sidebar says so above your account, such as "gpu-01 is busy · Memory 94% · Training Support triage v3", and links
+  here. Several busy machines read "and N more", worst first.
+
 ## Heartbeats and offline
 
 Workers check in with main every 10 to 25 seconds and engines every 10 seconds. Each check-in carries the machine's

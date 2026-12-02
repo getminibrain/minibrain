@@ -42,6 +42,9 @@ every release between yours and the one you install; main applies the migrations
 `minibrain.yaml` against them: main stops on a value it rejects and names the key, and logs a key it no longer knows
 as a warning ([Configuration](configuration.md)).
 
+**What's new** in the account menu opens the changelog on getminibrain.com at the release you run, in a new tab: a
+few plain sentences per release on what changed for people using it.
+
 ## Back up first
 
 Back up before main starts on the new release. `minibrain backup` never migrates the database, it copies it at the

@@ -69,10 +69,18 @@ password, or read it with `--password-stdin`, and record `command line` as the a
 - Every state-changing `/api` call from a signed-in person carries `X-CSRF-Token`, an HMAC-SHA256 of the session (or
   proxy identity) under a per-install key. The UI adds it.
 
+## Your account
+
 **Settings › Your account** is open to everyone signed in, with no role needed: change your name, see your sessions
 and end any other one, and change your password (password accounts only). A password change needs the current
 password, counts wrong ones toward the same lockout as sign-in, follows the same rules, and ends every other session
 of the account while keeping this one.
+
+- **Theme** picks **Light**, **Dark** or **System**, which follows your device. The choice is kept in this browser;
+  the sign-in page has the same switch.
+- **Search settings**, at the top of the Settings sidebar, finds a setting by its name or a word for it, such as
+  "retention", "keys" or "storage", and opens it. Press `/`, or Cmd-K or Ctrl-K, to jump to it. It lists only the
+  settings your role can open.
 
 ## Single sign-on with OIDC
 

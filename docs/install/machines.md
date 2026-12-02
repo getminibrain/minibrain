@@ -27,20 +27,10 @@ decides what runs there and who may join:
 underscores. Put machines that should be placed and priced alike in one pool, such as one per GPU type or rack.
 Placing models on pools: [Deployments](../guides/deployments.md).
 
-## Read the Machines table
-
-**Infrastructure › Machines** lists each pool with its machines under it:
-
-- **Pool row:** the pool's name, what it is used for, any problems, how many of its machines are online and its
-  description. Then its GPUs, the GPU memory in use across its online machines, their average CPU load, their RAM in
-  use and what runs there. Its **…** menu holds the pool settings and the join token.
-- **Machine row:** the machine's name (**Main** marks main's own machine), its cores and RAM, its status, its GPUs, its
-  GPU memory (one bar segment per GPU), its CPU and RAM load, and the models and jobs running on it. Hover the icon for
-  the operating system; click the row for the machine's details.
-- **All pools:** the totals. A machine in two pools counts once.
-
-Bars turn amber at 85% and red at 95%. **Group by › Model** lists each deployed model with the machines serving it
-instead.
+Wherever the UI says where something runs or is stored, such as a deployment, a training run, a job or a base
+model's files, it names the pool, with the machine after it when one is known. Hover or click the pool's name for its
+card: how many machines are online, each machine's accelerator and memory, its description, what it is used for,
+the engines it runs and **Open in Infrastructure**.
 
 ## Add a machine
 

@@ -74,6 +74,25 @@ and dataset versions are still stored once, a re-saved version still matches its
 AI-BOMs keep hashes you can check against your own files. The hash reveals only what any copy of the same content
 would hash to, which the content-addressed file name already revealed.
 
+## FIPS-approved algorithms
+
+Every cryptographic step in minibrain, at rest and elsewhere, uses an algorithm FIPS 140-3 approves, through OpenSSL
+or the `cryptography` library and never code of its own:
+
+| Use | Algorithm |
+|---|---|
+| Files and secrets at rest | AES-256-GCM |
+| Content hashes, model files, audit chain | SHA-256 |
+| Session CSRF tokens, engine call tokens | HMAC-SHA256 |
+| Local passwords | PBKDF2-HMAC-SHA256 |
+| TLS to engines, S3, Iceberg, OIDC providers and the SIEM | OpenSSL, through Python's `ssl` and DuckDB's httpfs |
+
+MD5, SHA-1, BLAKE2, ChaCha20, scrypt, bcrypt and argon2 are not used; MinHash for near duplicates is not security
+and is marked so. Every change is checked for them before it is merged. Delta Lake tables read only from folders on
+the server because DuckDB's Delta reader brings its own TLS, outside OpenSSL
+([TLS in DuckDB extensions](network.md#tls-in-duckdb-extensions)). This makes minibrain ready for a validated
+OpenSSL; a FIPS mode with validated modules is not part of this release.
+
 ## Turn it off or on later
 
 Set the master key to Off (`MINIBRAIN_POLICY_ENCRYPTION=off`) only for an install with several mains that do not

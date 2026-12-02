@@ -40,9 +40,6 @@ Open **Data** and click **Add** (the + button, or press N). Each source becomes 
 | Folder on the server | Every file of one format in a folder on the minibrain server, read in place | An admin allows the folder under Settings › Security › Folder sources |
 | Object storage | Parquet, CSV, TSV, JSON or JSON Lines objects under a bucket path or pattern (S3, MinIO, Ceph) | An S3 connection under Settings › Connections |
 | Database | A PostgreSQL or MySQL table, or one read-only query | A database connection under Settings › Connections |
-
-A database connection is also what a Text-to-SQL model queries ([Text-to-SQL](text-to-sql.md)); a connection a
-source or a model uses cannot be deleted.
 | Lakehouse table | An Iceberg table on S3, or a Delta Lake table in a server folder | An S3 connection, or an allowed folder |
 | Upstream route calls | The kept inputs and answers of the calls through an upstream route, in a range of time ([Distillation](distillation.md)) | An upstream route that keeps request inputs and answers |
 
@@ -56,7 +53,48 @@ source or a model uses cannot be deleted.
 - A choice an admin has not set up yet is greyed out and says what is missing.
 
 **Demo data** in the same menu adds a ready-made labelled file the same way: Demo travel intents (750 rows, 5 labels),
-Demo Banking77 (13,083 rows, 77 labels) or Demo CLINC150 (23,850 rows, 151 labels).
+Demo Banking77 (13,083 rows, 77 labels) or Demo CLINC150 (23,850 rows, 151 labels). Two larger sets for realistic
+runs are too big to ship: Demo DBpedia-14 (630,000 rows, 14 labels) and Demo Amazon reviews (4,000,000 rows, 2
+labels). In a checkout of the minibrain repository, `uv run python demo_data/build.py --large` downloads them from
+Hugging Face into `demo_data/large/`, and the menu lists them from then on. Both are over the row limit of one
+version, so their datasets save a [sampled version](#dataset-versions) unless an admin raises the limit.
+
+### Connections
+
+Object storage, database and lakehouse sources read through a named connection, so nobody types a bucket key or a
+database password into a source. Admins add them under **Settings › Connections** (**New connection**); Builders pick
+them by name.
+
+| Kind | Fields |
+|---|---|
+| S3-compatible bucket | **Endpoint** (empty for AWS), **Region**, **Bucket** (when set, sources and imports must be in it), **Access key**, **Secret key** and **Path-style addressing** for MinIO and Ceph |
+| PostgreSQL, MySQL | **Host**, **Port**, **Database**, **User** (one that can only read) and **Password**, with an **SSL mode** |
+
+- The secret is encrypted on the server and never shown again; typing a new one replaces it. **Test connection**
+  checks the settings before saving, and **Test** checks a saved connection. Tests are audited.
+- Each endpoint must be allowed by the network policy ([What leaves your network](../security/network.md#what-leaves-your-network)).
+- Each row says which sources use the connection. A connection a source uses keeps its kind and cannot be deleted
+  until those sources are, nor a database connection a [Text-to-SQL](text-to-sql.md) model queries. Model imports
+  from a bucket read through a connection too ([Import a model](models.md#import-a-model)).
+- Connections can be set in the `connections:` section of `minibrain.yaml` instead, with the secret in a file or an
+  environment variable; those are locked in the UI ([Configuration](../install/configuration.md#example)).
+- **DuckDB extensions**, on the same page, lists the readers S3, database, Iceberg and Delta Lake sources need and
+  whether each is installed, with the commands to install them online or from a copied folder
+  ([Air-gapped installs](../install/air-gapped.md#carry-the-duckdb-extensions)).
+
+## Find your data
+
+**Data** lists **Datasets**, in their folders, and **Sources**, grouped by kind: **Uploads**, **Folders**, **Object
+storage**, **Databases**, **Lakehouse** and **Upstream routes**.
+
+- **Search…** above the list looks in names, column names, descriptions and tags.
+- A source opens on its facts (rows, columns, size, and a file's encoding), **Schema** with each column's type and how
+  many of its values are empty or distinct, a preview of its rows and **Used by datasets**. Its **…** menu renames it
+  or edits its description and tags; **Create dataset** starts a dataset on it.
+- Every dataset, folder, source and group has its own address: a link opens it, and Cmd- or Ctrl-click opens it in a
+  new tab.
+- Names are unique, ignoring case: no two sources share a name, nor two datasets or two folders in the same folder.
+  A taken name is refused with the next free one, such as `tickets (2).csv`.
 
 ## Create a dataset
 

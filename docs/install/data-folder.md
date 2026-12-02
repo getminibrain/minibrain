@@ -57,6 +57,30 @@ backup.
 copy of the data with its key is readable to anyone who holds both. With Vault, an HSM or a cloud KMS, the key stays
 there instead ([Key providers](../security/key-providers.md)).
 
+## See what uses space
+
+**Infrastructure › Storage** shows where the space goes, to every role; deleting is for admins.
+
+- **Disks on main**: each disk minibrain uses, what minibrain keeps on it and what is left.
+- **What's using it**: minibrain's files and records by what they belong to, such as base models, dataset versions,
+  adapters and exports, job logs and checkpoints, uploads and the database. Open a group for its biggest items and
+  what uses each.
+- **Free up space**: what could go without breaking any model, dataset or source, each with why: a base model no
+  model is built on, that judges and checks nothing and is not deployed; dataset versions no model version trained on
+  and that are not the dataset's latest; uploads no dataset reads; and the logs and checkpoints of jobs that finished
+  over 7 days ago. Each item is deleted on its own page, which refuses anything in use. **Delete logs** removes those
+  job logs at once; the jobs' results, versions and history stay, and a retry starts from the beginning.
+- **Disks on other machines**: each worker's and engine's disks as it last reported them, with its cache of model
+  copies and downloads, which it can fetch again.
+
+**Settings › Storage › Job logs** › **Keep job logs for** removes the logs and training checkpoints of finished jobs
+after that many days, 30 by default; 0 keeps them. Queued and running jobs keep theirs, and models, adapters and
+datasets are never touched.
+
+**Infrastructure › Setup › Stores** lists where each kind of file and record lives: the database (an SQLite file or
+Postgres), base model files, dataset versions, and uploads, adapters and results, each in a folder or an S3 bucket,
+with how much it holds.
+
 ## Back up
 
 `minibrain backup` writes one archive of what a restore needs, while main keeps running. Run it on main's machine as

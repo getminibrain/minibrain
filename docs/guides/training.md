@@ -119,6 +119,9 @@ job ([Why a queued job waits](#why-a-queued-job-waits)).
   loss behind it.
 - A note under the figures names what changed against the version the run started from, or the live one, such as
   "Changed from Balanced: …" or "Same settings and data as v3".
+- **Training** in the sidebar lists every run across your models with its status, score and change, dataset version,
+  GPU-hours, duration and method. Search by model or job ID, and filter by model, status and method. Tick runs to
+  cancel, retry or delete them together; each is audited.
 
 ### Why a queued job waits
 
@@ -140,8 +143,6 @@ The progress panel and the version page repeat the line for the pool where the j
 "Waiting for a GPU in pool gpu-a100 · 1 job ahead" or "Pool local: needs 14 GB, 6.0 GB free (live model Fast Orchid
 v3 holds 8.0 GB)". A job waiting to retry says "Retrying in 40 s". It is worked out when the page asks, from what
 workers last reported, so it can lag a check-in behind.
-- **Training** in the sidebar lists every run across your models with its status, score and change, base, dataset
-  version and GPU-hours. Tick runs to cancel, retry or delete them together.
 
 ## Pause, cancel and retry
 

@@ -17,9 +17,16 @@ to the page with the detail.
   until you scroll up; the arrows above the log jump to the first and last lines.
 - An engine that failed keeps its reason and its log: the model's header says why, and **View engine log** opens what it
   printed ([When an engine fails](how-serving-works.md#when-an-engine-fails)).
+- A part of a page that fails to load says so in place, with **Retry**, and the rest of the page keeps working.
+  **Details** beside it shows the HTTP status, the API path and the request ID, with **Copy details**; search main's
+  log for that request ID ([Logs](../observability/logs.md#fields)).
 - A process that stops prints why. Read the terminal that ran it, or `docker logs minibrain`.
-- For a support request, an admin downloads a zip of versions, settings and recent warnings, without secrets, under
-  **Settings** › **This install** › **Download diagnostics**.
+- **Settings** › **This install** (admins) puts the whole install on one page: **Software** (minibrain, its libraries
+  and the build), **Locations** (settings, database and files), **Model catalogue**, **Compute** (pools, machines,
+  workers and engines), **Network** (each address it may reach, and whether the network policy allows it) and
+  **Observability**.
+- For a support request, an admin downloads a zip of versions, settings, policies and recent warnings, without
+  secrets, under **Settings** › **This install** › **Download diagnostics**.
 
 ## Install and start
 

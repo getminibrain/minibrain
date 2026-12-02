@@ -12,6 +12,8 @@ covers what to watch in the UI. To send the same figures to your own tools, see
 | Question | Where to look |
 |---|---|
 | Is anything wrong right now? | **Home** › **Health** |
+| How far along is the install, and what does each model need next? | **Home** |
+| Which jobs run, wait or failed, and why? | **Jobs** |
 | How much traffic, how fast, how many errors, across models? | **Monitoring** › **Overview** |
 | What happened to one call? | **Monitoring** › **Requests** |
 | How does one model behave, version by version? | The model's **Monitoring** tab |
@@ -123,6 +125,42 @@ judge's reason, the schema field that broke, or "not one of the labels". Each gr
   turns one answer into a test example with the answer it should give.
 - Names and answers come from kept content, so Viewers see the groups' sizes only.
 
+## Home
+
+**Home** opens first, for every role. It shows how far the install has come, each model with its next step, the
+latest jobs and [Health](#health). Builders also get **Add model** in the header.
+
+### From data to an app
+
+The strip on top counts seven steps on this install. The title line says how many have run, or "Every step has run.
+Improve with feedback and new data."
+
+| Step | Counts | Done when |
+|---|---|---|
+| **Data** | Datasets | There is a dataset |
+| **Models** | Custom models | There is a custom model |
+| **Trained** | Custom models with a trained version | A trained version is ready |
+| **Evaluated** | Custom models with a scored trained version | A trained version has a score |
+| **Live** | Custom models serving | A custom model is deployed |
+| **Connected** | API keys for custom models | A custom model has a key |
+| **Requests** | `/v1` requests in the last 7 days | There are requests, and a custom model has a key |
+
+- A done step has a tick. The first step not done has an arrow and, for Builders, its button: **Add data**,
+  **Add model**, **Train**, **Open Evaluation**, **Deploy**, **Create a key** or **Open Monitoring**. The buttons open
+  the most recently changed custom model.
+- Each count opens its page. Viewers do not see the **Data** step or the buttons.
+
+### Models and jobs
+
+- **Models** lists up to eight: live models first, then the most recently changed custom models. A base model shows
+  only while it is deployed. Each row has the base, the state, **Score** (the headline version, with its gain over
+  v0), **Requests, 7 days** and **p50**. **All models** opens the full list.
+- For Builders, **Next step** names the one thing the model needs, such as "Deploy v4", "v4 is better than live,
+  deploy it", "Add training data", "Train v5 with 12 new answers", "Train v5 on new data" or "3 feedback rows to
+  review", and links to it. It is empty while a job runs on the model.
+- **Jobs** shows the six latest jobs, running ones first, with progress. Click one for its page
+  ([Jobs](#jobs)). For Builders, **All jobs** opens the list.
+
 ## Health
 
 **Home** › **Health** runs a check per area each time it loads and says what it found:
@@ -154,6 +192,51 @@ problem.
 
 Fixes for the machine problems: [Machine health](../install/machine-health.md#troubleshooting). A model's
 **Overview** has its own **Health**, with the problems of that model only, or "All healthy".
+
+## Jobs
+
+**Jobs** in the sidebar (Builder role) lists every job on the install, newest first: training, scoring, judging,
+downloads, imports, exports and the rest. Training runs are also under **Training**
+([Follow the run](training.md#follow-the-run)).
+
+- Columns: **Job**, **Kind** (such as "Training v3"), **Model**, **Status**, **Pool**, **Started**, **Duration**, and
+  **Attempt** ("1 of 3") from the column picker. **Status** also reads **Retrying**, **Cancelling**, **Pausing** or
+  **Deleting** while that happens; hover **Failed** for the error.
+- Search by model or job ID, and filter by **Kind** and **Status**. The page address keeps the filters and the sort.
+- Click a column heading to sort. **Jobs**, **Training**, **Monitoring** › **Requests** and **Settings** ›
+  **Audit log** sort on the server, across every row. Data previews and the SQL editor's results sort numbers, dates
+  and yes/no values by their type, with empty cells last.
+
+Tick jobs on **Jobs** or **Training** to act on them together (Builder role). Each button counts the jobs it applies
+to, and a notice sums up the outcome, such as "Cancelled 3 jobs; 1 had already finished".
+
+| Action | Applies to | Does |
+|---|---|---|
+| **Retry** | Failed or cancelled jobs whose model still exists | Queues each again as a new job |
+| **Cancel** | Queued and running jobs | Asks first. A running job shows **Cancelling** until its worker stops it |
+| **Delete** | Jobs nothing still uses | Removes each with its events, logs and metrics. **Cancel running jobs first**, on by default, stops queued and running ones, which go once stopped. A finished job whose version still exists stays: "Used by Support triage v3. Delete the version first." |
+
+Each job is audited on its own as `job.retry`, `job.cancel` or `job.delete` ([Audit log](../security/audit.md)). The
+API takes `{"ids": [...]}` on `POST /api/jobs/retry`, `/api/jobs/cancel` and `/api/jobs/delete` (with
+`"cancel_jobs": true` for running ones) and answers per job. Pausing a run:
+[Pause, cancel and retry](training.md#pause-cancel-and-retry).
+
+### The job page
+
+A job's page says what it does, such as "Trains Support triage → v3". Builders get **Pause**, **Resume**,
+**Cancel**, **Retry** and **…** › **Delete job**, greyed out with the reason when the job cannot go. Viewers see the
+page without the actions or the result.
+
+- The summary gives **Kind**, **Status**, **Attempt**, the pool and machine, the **Device**, the **Duration** and the
+  **Trace ID**, which finds the job's lines in main's and the worker's logs
+  ([Follow a request](../observability/logs.md#follow-a-request)). A failure shows "Failed:" with the error.
+- Then **Progress**, **Inputs** (what it ran with), **Where it can start** while queued
+  ([Why a queued job waits](training.md#why-a-queued-job-waits)), **Loss** for training, **Result** for training and
+  scoring, and **Logs**.
+- **Logs** opens a finished job on its last line. **Level** picks **All levels**, **Info and above** (the default),
+  **Warnings and errors** or **Errors only**; **Search** narrows the lines; **Show library output** adds what the
+  libraries printed. **Follow** keeps a running job's newest line in view, **Jump to the first line** and **Jump to
+  the last line** move through it, and **Download** saves it as `job-N.log`.
 
 ## Your own monitoring tools
 

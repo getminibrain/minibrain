@@ -119,4 +119,6 @@ oldest first.
   see an event twice, with the same `seq` and `hash`, and can drop the copy.
 - UDP (RFC 5426) sends one message per datagram, cannot tell whether it arrived, and has none of the checks above.
 - While the SIEM is unreachable, minibrain retries every 15 seconds and events wait in the database. Audit integrity
-  shows the error and how many events wait, and Home shows Audit events are not reaching the SIEM.
+  shows the error and how many events wait, and Home shows Audit events are not reaching the SIEM. An event that has
+  waited over 15 minutes without an error, such as behind a slow receiver, raises "N audit events have waited over 15
+  minutes for the SIEM" there too.
