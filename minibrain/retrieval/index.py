@@ -25,7 +25,7 @@ from minibrain.registry.models import (
     now,
 )
 from minibrain.registry.service import ConflictError
-from minibrain.retrieval.chunks import chunk
+from minibrain.retrieval.chunks import chunked
 from minibrain.retrieval.documents import Document, DocumentError, Listed, listed
 from minibrain.retrieval.embedders import Embedder, Embedders, EmbedderSpec, is_embedder
 from minibrain.retrieval.search import Passage, Snapshot
@@ -251,7 +251,7 @@ class Sync:
             return
         batch, self.pending = self.pending, []
         changed = [item for item in batch if item.known is None or item.known.content_hash != item.content_hash]
-        pieces = {id(item): chunk(item.document.text) for item in changed}
+        pieces = {id(item): chunked(item.document.text, item.document.breaks) for item in changed}
         texts = [f"{item.document.title}\n{piece.text}" for item in changed for piece in pieces[id(item)]]
         added = len(texts) - sum(self.chunk_count(item) for item in changed if item.known is not None)
         if self.chunks + added > MAX_CHUNKS:
@@ -285,6 +285,7 @@ class Sync:
         row.title = item.document.title[:500]
         row.location = item.document.location
         row.labels = list(item.document.labels)
+        row.pages = item.document.pages
         row.stamp = item.stamp
         row.content_hash = item.content_hash
         row.synced_at = now()
@@ -317,6 +318,7 @@ class Sync:
                     document_id=row.id,
                     position=position,
                     start=piece.start,
+                    page=piece.page,
                     text=piece.text,
                     vector=np.asarray(vector, dtype=np.float32).tobytes(),
                 )
@@ -379,6 +381,7 @@ def load_snapshot(session: Session, model_id: int) -> Snapshot:
             IndexChunk.id,
             IndexChunk.document_id,
             IndexChunk.position,
+            IndexChunk.page,
             IndexChunk.text,
             IndexChunk.vector,
             IndexDocument.title,
@@ -390,8 +393,8 @@ def load_snapshot(session: Session, model_id: int) -> Snapshot:
         .order_by(IndexChunk.id)
     ).all()
     passages = [
-        Passage(chunk_id, document_id, title, location, tuple(sorted(labels or [])), position, text)
-        for chunk_id, document_id, position, text, _vector, title, location, labels in rows
+        Passage(chunk_id, document_id, title, location, tuple(sorted(labels or [])), position, text, page)
+        for chunk_id, document_id, position, page, text, _vector, title, location, labels in rows
     ]
     vectors = [np.frombuffer(row.vector, dtype=np.float32) for row in rows]
     matrix = np.vstack(vectors) if vectors else np.zeros((0, 0), dtype=np.float32)

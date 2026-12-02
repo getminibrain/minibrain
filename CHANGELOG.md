@@ -31,6 +31,11 @@ What changed in each minibrain release, newest first. To move to a new version, 
   sent with and show **Data stayed inside your network**.
 - Anthropic requests no longer carry `temperature`, which API version `2026-10-21` refuses: rows asked 3 times when
   labelling were refused one by one.
+- The search index reads PDF and Word (`.docx`) files from uploads, server folders and buckets, on this install, with
+  `pypdf` and `python-docx`. A PDF chunk keeps its page and citations name it: "Leave policy.pdf, p. 4" in the
+  Playground and `page` in `/v1` `citations`. Word headings start new sections. A scanned PDF says "No text in this
+  PDF: scanned pages need OCR, which minibrain does not do yet."; an encrypted, damaged or too large file (over 15 MB
+  or 2,000 pages) fails on its own with its reason, and the rest of the sync goes on.
 - **Forgot password?** on the sign-in page opens a small note beside the card that says one thing: ask an admin.
 - The name in the logo sits level with the icon; it sat a little low.
 - The sidebar header holds the logo, the bell and the collapse button; the version moved to **What's new** in your menu.

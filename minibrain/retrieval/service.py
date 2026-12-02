@@ -69,7 +69,7 @@ def model_plan(session: Session, model: Model) -> Plan | None:
 
 def source_of(hit: Hit) -> Source:
     passage = hit.passage
-    return Source(0, passage.title, passage.location, passage.chunk, passage.text, hit.score)
+    return Source(0, passage.title, passage.location, passage.chunk, passage.text, hit.score, passage.page)
 
 
 def grounded(plan: Plan, hits: Sequence[Hit]) -> list[Source]:
@@ -130,11 +130,16 @@ def hit_dict(hit: Hit) -> dict[str, Any]:
         "location": passage.location,
         "labels": list(passage.labels),
         "position": passage.position,
+        "page": passage.page,
         "text": passage.text,
         "score": hit.score,
         "similarity": hit.similarity,
         "lexical": hit.lexical,
     }
+
+
+def page_of(value: Any) -> int | None:
+    return int(value) if isinstance(value, int) and not isinstance(value, bool) else None
 
 
 def hit_of(data: dict[str, Any]) -> Hit:
@@ -146,6 +151,7 @@ def hit_of(data: dict[str, Any]) -> Hit:
         tuple(data.get("labels") or ()),
         int(data.get("position") or 0),
         str(data["text"]),
+        page_of(data.get("page")),
     )
     return Hit(passage, float(data["score"]), float(data["similarity"]), float(data["lexical"]))
 

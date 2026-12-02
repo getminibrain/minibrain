@@ -325,15 +325,13 @@ export async function uploadFile(
     return body as SourceAdded;
 }
 
-export async function uploadDocuments(
+async function uploadDocument(
     slug: string,
-    files: File[],
+    file: File,
     labels: string,
 ): Promise<Schemas["IndexInfo"]> {
     const form = new FormData();
-    for (const file of files) {
-        form.append("files", file);
-    }
+    form.append("files", file);
     form.append("labels", labels);
     const response = await apiFetch(`/api/models/${encodeURIComponent(slug)}/index/files`, {
         method: "POST",
@@ -344,6 +342,21 @@ export async function uploadDocuments(
         throw failed(body, response);
     }
     return body as Schemas["IndexInfo"];
+}
+
+export async function uploadDocuments(
+    slug: string,
+    files: File[],
+    labels: string,
+): Promise<Schemas["IndexInfo"]> {
+    let last: Schemas["IndexInfo"] | null = null;
+    for (const file of files) {
+        last = await uploadDocument(slug, file, labels);
+    }
+    if (last === null) {
+        throw new Error("Pick at least one file.");
+    }
+    return last;
 }
 
 export type JobEvent = {

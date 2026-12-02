@@ -1215,6 +1215,10 @@ ongoing monitoring model-risk rules ask for.
 ## Retrieval
 
 - Each model has an index built from its sources: chunks, embeddings, full-text terms, source and access metadata.
+- Files (2026-12-02): text, Markdown, reStructuredText, HTML, PDF and Word `.docx`, read on the install (`pypdf`,
+  `python-docx`). A PDF chunk stays on one page and citations name it ("Leave policy.pdf, p. 4", `page` in `/v1`);
+  Word headings start sections. Scanned PDFs report that OCR is not done; encrypted, damaged or too large files (15 MB,
+  2,000 pages) fail on their own.
 - Sync is incremental: dlt state for API sources, change columns or file hashes otherwise. Rows deleted at the source
   leave the index.
 - At answer time the gateway's context step retrieves top chunks (hybrid search, filtered by the caller's access),

@@ -151,6 +151,7 @@ class IndexDocumentInfo(BaseModel):
     labels: list[str]
     chunks: int
     characters: int
+    pages: int | None = Field(default=None, description="A PDF's page count; null for other documents.")
     synced_at: datetime
 
 
@@ -168,6 +169,7 @@ class IndexHit(BaseModel):
     location: str
     labels: list[str]
     position: int
+    page: int | None = Field(default=None, description="The PDF page the chunk is on; null for other documents.")
     text: str
     score: float = Field(description="Hybrid rank: 1 when it ranks first by meaning and by words.")
     similarity: float
@@ -334,8 +336,9 @@ def checked_source(session: Session, settings: Settings, store: Any, body: Index
     dependencies=[Depends(builder)],
     summary="Add a source to a custom model's index",
     description="A server folder inside the Folder sources policy, an S3 path through a connection, or a data "
-    "source's table with a text column. Text, Markdown, reStructuredText and HTML files are read as documents; a "
-    "table reads one document a row. Labels limit every document from it to callers holding one of them.",
+    "source's table with a text column. Text, Markdown, reStructuredText, HTML, PDF and Word (.docx) files are read "
+    "as documents; a table reads one document a row. Labels limit every document from it to callers holding one of "
+    "them.",
 )
 def create_source(
     name: str, body: IndexSourceCreate, session: SessionDep, settings: SettingsDep, store: StoreDep
@@ -369,8 +372,9 @@ def delete_source(name: str, source_id: str, session: SessionDep, store: StoreDe
     status_code=201,
     dependencies=[Depends(builder)],
     summary="Upload documents to a custom model's index",
-    description="Text, Markdown, reStructuredText or HTML files of up to 5 MB each, stored once by content. Files "
-    "sent with the same labels share one source; one with the name of a file already there replaces it.",
+    description="Text, Markdown, reStructuredText or HTML files of up to 5 MB each, or PDF and Word (.docx) files "
+    "of up to 15 MB and 2,000 pages, stored once by content. Files sent with the same labels share one source; one "
+    "with the name of a file already there replaces it.",
 )
 def upload_files(
     name: str,
@@ -465,6 +469,7 @@ def list_documents(
             labels=list(row.labels),
             chunks=row.chunks,
             characters=row.characters,
+            pages=row.pages,
             synced_at=row.synced_at,
         )
         for row in session.scalars(query)

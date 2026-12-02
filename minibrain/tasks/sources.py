@@ -1,6 +1,6 @@
 import re
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 CITATION = re.compile(r"\[(\d+(?:\s*,\s*\d+)*)\]")
@@ -22,9 +22,10 @@ class Source:
     chunk: int
     text: str
     score: float = 0.0
+    page: int | None = None
 
     def as_dict(self) -> dict[str, Any]:
-        return {
+        found: dict[str, Any] = {
             "number": self.number,
             "title": self.title,
             "document": self.document,
@@ -32,6 +33,7 @@ class Source:
             "text": self.text,
             "score": self.score,
         }
+        return found if self.page is None else found | {"page": self.page}
 
     @staticmethod
     def from_dict(data: dict[str, Any]) -> "Source":
@@ -42,6 +44,7 @@ class Source:
             chunk=int(data.get("chunk") or 0),
             text=str(data.get("text") or ""),
             score=float(data.get("score") or 0.0),
+            page=int(data["page"]) if isinstance(data.get("page"), int) else None,
         )
 
 
@@ -69,7 +72,7 @@ def fitted(candidates: Sequence[Source], budget: int, most: int) -> list[Source]
             break
         if spent + cost(source) > budget:
             continue
-        kept.append(Source(len(kept) + 1, source.title, source.document, source.chunk, source.text, source.score))
+        kept.append(replace(source, number=len(kept) + 1))
         spent += cost(source)
     return kept
 

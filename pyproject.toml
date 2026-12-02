@@ -23,6 +23,8 @@ dependencies = [
     "peft",
     "psutil",
     "pyarrow>=26.0.0",
+    "pypdf>=7.2.0",
+    "python-docx>=1.2.0",
     "python-multipart>=0.0.32",
     "regex>=2026.9.29",
     "s3fs>=2026.7.0",

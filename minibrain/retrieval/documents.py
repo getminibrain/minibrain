@@ -18,7 +18,8 @@ from minibrain.data.remote import hidden, listing, parse_s3, plain_message
 from minibrain.data.shared import table_of
 from minibrain.data.sources import SourceError, quote_identifier, run_query, select_from
 from minibrain.registry.models import Source
-from minibrain.retrieval.chunks import is_document, readable
+from minibrain.retrieval.chunks import Break, is_document, is_packed, readable
+from minibrain.retrieval.extract import Unreadable, extracted, size_problem
 from minibrain.settings import Settings
 
 FOLDER = "folder"
@@ -41,6 +42,8 @@ class Document:
     location: str
     text: str
     labels: tuple[str, ...]
+    breaks: tuple[Break, ...] = ()
+    pages: int | None = None
 
 
 @dataclass(frozen=True)
@@ -76,14 +79,21 @@ def decoded(raw: bytes) -> str:
 
 
 def document_of(name: str, location: str, raw: bytes, labels: tuple[str, ...]) -> Document | None:
-    found = readable(name, decoded(raw))
+    try:
+        found = extracted(name, raw) if is_packed(name) else readable(name, decoded(raw))
+    except Unreadable as error:
+        raise DocumentError(str(error)) from error
     if not found.text:
         return None
-    return Document(name, found.title, location, found.text, labels)
+    return Document(name, found.title, location, found.text, labels, found.breaks, found.pages)
 
 
-def too_large(size: int, location: str) -> None:
-    if size > MAX_DOCUMENT_BYTES:
+def too_large(name: str, size: int, location: str) -> None:
+    if is_packed(name):
+        problem = size_problem(name, size)
+        if problem is not None:
+            raise DocumentError(f"{location} is {problem}")
+    elif size > MAX_DOCUMENT_BYTES:
         raise DocumentError(f"{location} is larger than {MAX_DOCUMENT_BYTES // 1_000_000} MB; split it")
 
 
@@ -106,7 +116,7 @@ def folder_documents(session: Session, source: dict[str, Any]) -> Iterator[Liste
 
 def folder_reader(path: Path, relative: str, labels: tuple[str, ...]) -> Callable[[], Document | None]:
     def read() -> Document | None:
-        too_large(path.stat().st_size, relative)
+        too_large(relative, path.stat().st_size, relative)
         return document_of(relative, relative, path.read_bytes(), labels)
 
     return read
@@ -138,7 +148,7 @@ def bucket_documents(session: Session, settings: Settings, source: dict[str, Any
 
 def bucket_reader(fs: Any, name: str, key: str, size: int, labels: tuple[str, ...]) -> Callable[[], Document | None]:
     def read() -> Document | None:
-        too_large(size, key)
+        too_large(key, size, key)
         return document_of(key, f"s3://{name}", bytes(fs.cat_file(name)), labels)
 
     return read

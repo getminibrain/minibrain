@@ -2105,7 +2105,7 @@
           "Retrieval"
         ],
         "summary": "Add a source to a custom model's index",
-        "description": "A server folder inside the Folder sources policy, an S3 path through a connection, or a data source's table with a text column. Text, Markdown, reStructuredText and HTML files are read as documents; a table reads one document a row. Labels limit every document from it to callers holding one of them.",
+        "description": "A server folder inside the Folder sources policy, an S3 path through a connection, or a data source's table with a text column. Text, Markdown, reStructuredText, HTML, PDF and Word (.docx) files are read as documents; a table reads one document a row. Labels limit every document from it to callers holding one of them.",
         "operationId": "create_source_api_models__name__index_sources_post",
         "parameters": [
           {
@@ -2209,7 +2209,7 @@
           "Retrieval"
         ],
         "summary": "Upload documents to a custom model's index",
-        "description": "Text, Markdown, reStructuredText or HTML files of up to 5 MB each, stored once by content. Files sent with the same labels share one source; one with the name of a file already there replaces it.",
+        "description": "Text, Markdown, reStructuredText or HTML files of up to 5 MB each, or PDF and Word (.docx) files of up to 15 MB and 2,000 pages, stored once by content. Files sent with the same labels share one source; one with the name of a file already there replaces it.",
         "operationId": "upload_files_api_models__name__index_files_post",
         "parameters": [
           {
@@ -15807,6 +15807,18 @@
             "type": "integer",
             "title": "Chunk"
           },
+          "page": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page",
+            "description": "The PDF page the chunk is on; null for other documents."
+          },
           "text": {
             "type": "string",
             "title": "Text"
@@ -27108,6 +27120,18 @@
             "type": "integer",
             "title": "Characters"
           },
+          "pages": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pages",
+            "description": "A PDF's page count; null for other documents."
+          },
           "synced_at": {
             "type": "string",
             "format": "date-time",
@@ -27173,6 +27197,18 @@
           "position": {
             "type": "integer",
             "title": "Position"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page",
+            "description": "The PDF page the chunk is on; null for other documents."
           },
           "text": {
             "type": "string",

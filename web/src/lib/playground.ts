@@ -56,6 +56,7 @@ export type Citation = {
     index: number;
     document: string;
     title: string;
+    page?: number | null;
     chunk: number;
     score: number;
     cited: boolean;

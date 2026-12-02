@@ -10,6 +10,7 @@ import {
 } from "obp-ui/chat";
 import { useState } from "react";
 import { AnswerFeedback } from "~/components/AnswerFeedback";
+import { placeOf } from "~/lib/citations";
 import { count, milliseconds } from "~/lib/format";
 import {
     type AssistantTurn,
@@ -33,7 +34,7 @@ function Citations({ citations }: { citations: Citation[] }) {
                         <span className="text-sm">
                             <span className="font-medium">{`[${item.index}] ${item.title}`}</span>
                             <span className="ml-2 font-mono text-muted-foreground">
-                                {item.document}
+                                {placeOf(item.document, item.page)}
                             </span>
                             {item.cited && <span className="ml-2 text-success">cited</span>}
                         </span>

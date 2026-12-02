@@ -28,6 +28,7 @@ class Grounding:
                 "index": source.number,
                 "document": source.document,
                 "title": source.title,
+                "page": source.page,
                 "chunk": source.chunk,
                 "score": source.score,
                 "cited": source.number in used,

@@ -145,8 +145,9 @@ numbered `[1]`, `[2]` and so on, and come back in `citations`:
   "citations": [
     {
       "index": 1,
-      "document": "policies/leave.md",
+      "document": "policies/Leave policy.pdf",
       "title": "Leave policy",
+      "page": 4,
       "chunk": 412,
       "score": 1.0,
       "cited": true,
@@ -161,6 +162,7 @@ numbered `[1]`, `[2]` and so on, and come back in `citations`:
 | `index` | The number the answer cites the chunk by |
 | `document` | Where it comes from: a file's path in its folder, an object's s3:// path, an uploaded file's name, or a table and row key |
 | `title` | The document's title: its first heading, its HTML title, its file name or the table's title column |
+| `page` | The PDF page the chunk is on, from 1, shown as "Leave policy.pdf, p. 4"; `null` for every other document ([PDF and Word files](../guides/answer.md#pdf-and-word-files)) |
 | `chunk` | The chunk's id in the model's index |
 | `score` | Its hybrid rank, 1 when it ranked first both by meaning and by words |
 | `cited` | The answer cites it, as `[1]` or `[1, 2]` |

@@ -21,6 +21,7 @@ import { useVersionAnswers } from "~/api/queries";
 import { SectionError } from "~/components/ErrorState";
 import { ErrorLine } from "~/components/Section";
 import { useCan } from "~/lib/access";
+import { placeOf } from "~/lib/citations";
 import { percent } from "~/lib/format";
 import { checkSentence } from "~/lib/judging";
 import { metricName } from "~/lib/metrics";
@@ -972,7 +973,9 @@ function SourceItem({ source }: { source: AnswerSourceInfo }) {
                         {source.supports ? "Cited, supports" : "Cited, unsupported"}
                     </Badge>
                 )}
-                <span className="font-mono text-sm text-muted-foreground">{source.document}</span>
+                <span className="font-mono text-sm text-muted-foreground">
+                    {placeOf(source.document, source.page)}
+                </span>
             </span>
             <p className="line-clamp-4 whitespace-pre-wrap break-words text-sm text-muted-foreground">
                 {source.text}

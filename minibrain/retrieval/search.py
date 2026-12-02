@@ -109,6 +109,7 @@ class Passage:
     labels: tuple[str, ...]
     position: int
     text: str
+    page: int | None = None
 
 
 @dataclass(frozen=True)

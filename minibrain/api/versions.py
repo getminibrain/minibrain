@@ -242,6 +242,7 @@ def source_answers(side: Side) -> list[AnswerSource]:
             title=source.title,
             document=source.document,
             chunk=source.chunk,
+            page=source.page,
             text=source.text,
             score=source.score,
             cited=source.number in used,

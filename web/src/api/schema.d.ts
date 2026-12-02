@@ -745,7 +745,7 @@ export interface paths {
         put?: never;
         /**
          * Add a source to a custom model's index
-         * @description A server folder inside the Folder sources policy, an S3 path through a connection, or a data source's table with a text column. Text, Markdown, reStructuredText and HTML files are read as documents; a table reads one document a row. Labels limit every document from it to callers holding one of them.
+         * @description A server folder inside the Folder sources policy, an S3 path through a connection, or a data source's table with a text column. Text, Markdown, reStructuredText, HTML, PDF and Word (.docx) files are read as documents; a table reads one document a row. Labels limit every document from it to callers holding one of them.
          */
         post: operations["create_source_api_models__name__index_sources_post"];
         delete?: never;
@@ -782,7 +782,7 @@ export interface paths {
         put?: never;
         /**
          * Upload documents to a custom model's index
-         * @description Text, Markdown, reStructuredText or HTML files of up to 5 MB each, stored once by content. Files sent with the same labels share one source; one with the name of a file already there replaces it.
+         * @description Text, Markdown, reStructuredText or HTML files of up to 5 MB each, or PDF and Word (.docx) files of up to 15 MB and 2,000 pages, stored once by content. Files sent with the same labels share one source; one with the name of a file already there replaces it.
          */
         post: operations["upload_files_api_models__name__index_files_post"];
         delete?: never;
@@ -4792,6 +4792,11 @@ export interface components {
             document: string;
             /** Chunk */
             chunk: number;
+            /**
+             * Page
+             * @description The PDF page the chunk is on; null for other documents.
+             */
+            page?: number | null;
             /** Text */
             text: string;
             /** Score */
@@ -8668,6 +8673,11 @@ export interface components {
             /** Characters */
             characters: number;
             /**
+             * Pages
+             * @description A PDF's page count; null for other documents.
+             */
+            pages?: number | null;
+            /**
              * Synced At
              * Format: date-time
              */
@@ -8694,6 +8704,11 @@ export interface components {
             labels: string[];
             /** Position */
             position: number;
+            /**
+             * Page
+             * @description The PDF page the chunk is on; null for other documents.
+             */
+            page?: number | null;
             /** Text */
             text: string;
             /**

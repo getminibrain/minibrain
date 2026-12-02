@@ -27,9 +27,10 @@ from minibrain.registry.models import (
     now,
 )
 from minibrain.registry.service import NotFoundError
-from minibrain.retrieval.chunks import is_document
+from minibrain.retrieval.chunks import is_document, is_packed
 from minibrain.retrieval.documents import BUCKET, FILES, FOLDER, TABLE, clean_labels
 from minibrain.retrieval.embedders import DEFAULT_EMBEDDER, is_embedder
+from minibrain.retrieval.extract import size_problem
 from minibrain.retrieval.index import IndexProblem, index_of
 from minibrain.settings import Settings
 
@@ -191,16 +192,25 @@ def files_source(index: ModelIndex, labels: Sequence[str]) -> dict[str, Any]:
     return add_source(index, {"kind": FILES, "files": []}, wanted)
 
 
+def file_size_problem(name: str, size: int) -> str | None:
+    if is_packed(name):
+        return size_problem(name, size)
+    return f"larger than {MAX_FILE_BYTES // 1_000_000} MB; split it" if size > MAX_FILE_BYTES else None
+
+
 def add_file(
     session: Session, store: ArtifactStore, index: ModelIndex, name: str, stream: BinaryIO, labels: Sequence[str]
 ) -> dict[str, Any]:
     clean = name.replace("\\", "/").rsplit("/", 1)[-1].strip()
     if not clean or not is_document(clean):
-        raise IndexProblem(f"{name or 'the file'} is not a text, Markdown, reStructuredText or HTML document")
+        raise IndexProblem(
+            f"{name or 'the file'} is not a text, Markdown, reStructuredText, HTML, PDF or Word (.docx) document"
+        )
     stored = store.put_stream(stream)
-    if stored.size > MAX_FILE_BYTES:
+    problem = file_size_problem(clean, stored.size)
+    if problem is not None:
         release_stored(session, store, stored.id)
-        raise IndexProblem(f"{clean} is larger than {MAX_FILE_BYTES // 1_000_000} MB; split it")
+        raise IndexProblem(f"{clean} is {problem}")
     register(session, stored.id, DOCUMENT_KIND, Packing.FILE, clean, stored.size)
     found = files_source(index, labels)
     files = [item for item in found.get("files") or [] if item.get("name") != clean]

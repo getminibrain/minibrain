@@ -48,6 +48,7 @@ import { ErrorLine, PanelColumns, PanelSection, PanelSections } from "~/componen
 import { When } from "~/components/When";
 import { labelList } from "~/components/keys/KeyDialog";
 import { useCan } from "~/lib/access";
+import { placeOf } from "~/lib/citations";
 import { count } from "~/lib/format";
 import { jobPageHref } from "~/lib/jobs";
 import { ConfirmAction, type Confirmation } from "~/pages/models/dialogs";
@@ -450,7 +451,7 @@ function Hit({ hit, number }: { hit: IndexHit; number: number }) {
                 <span className="font-medium">
                     {`[${number}] ${hit.title}`}
                     <span className="ml-2 font-mono text-sm text-muted-foreground">
-                        {hit.location}
+                        {placeOf(hit.location, hit.page)}
                     </span>
                 </span>
                 <span className="text-sm tabular-nums text-muted-foreground">{`score ${hit.score.toFixed(2)}`}</span>
@@ -572,6 +573,16 @@ function documentColumns(): ColumnDef<IndexDocumentInfo, unknown>[] {
             cell: ({ row }) => <Labels labels={row.original.labels} />,
         },
         {
+            id: "pages",
+            header: "Pages",
+            accessorFn: (document) => document.pages ?? -1,
+            cell: ({ row }) => (
+                <span className="tabular-nums">
+                    {row.original.pages == null ? "–" : count(row.original.pages)}
+                </span>
+            ),
+        },
+        {
             id: "chunks",
             header: "Chunks",
             accessorFn: (document) => document.chunks,
@@ -614,14 +625,24 @@ function DocumentsSection({ row, index }: { row: ModelRow; index: IndexInfo }) {
                 }
             />
             {index.problems.length > 0 && (
-                <div className="flex flex-col gap-1">
-                    <h3 className="font-medium">{`${index.problems.length} documents could not be read`}</h3>
-                    <ul className="flex flex-col gap-1 text-sm text-muted-foreground">
+                <div className="flex flex-col gap-2">
+                    <h3 className="font-medium">
+                        {index.problems.length === 1
+                            ? "1 document could not be read"
+                            : `${count(index.problems.length)} documents could not be read`}
+                    </h3>
+                    <ul className="flex flex-col divide-y rounded-md border">
                         {index.problems.map((problem) => (
-                            <li key={`${problem.source}:${problem.document}:${problem.problem}`}>
-                                {problem.document
-                                    ? `${problem.document}: ${problem.problem}`
-                                    : problem.problem}
+                            <li
+                                key={`${problem.source}:${problem.document}:${problem.problem}`}
+                                className="grid grid-cols-[minmax(0,16rem)_minmax(0,1fr)] gap-x-4 px-3 py-2"
+                            >
+                                <span className="truncate font-mono text-sm">
+                                    {problem.document || "Source"}
+                                </span>
+                                <span className="text-sm text-muted-foreground">
+                                    {problem.problem}
+                                </span>
                             </li>
                         ))}
                     </ul>

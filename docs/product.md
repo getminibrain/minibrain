@@ -606,6 +606,9 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 - **Retrieval index** · shipped · product, engineer
   Answer from a per-model index of files, folders, buckets or tables.
   UI: Models › model › Index · API: GET /api/models/{name}/index, PUT /api/models/{name}/index, POST /api/models/{name}/index/sources, DELETE /api/models/{name}/index/sources/{source_id}, POST /api/models/{name}/index/files, DELETE /api/models/{name}/index/sources/{source_id}/files/{file_name}, GET /api/models/{name}/index/documents · Docs: guides/answer.md#the-index
+- **PDF and Word documents** · shipped · product, engineer
+  Index PDF and Word files; citations name the PDF page.
+  UI: Models › model › Index › Add source, Models › model › Index › Documents, Playground · API: POST /api/models/{name}/index/files, POST /api/models/{name}/index/sources, GET /api/models/{name}/index/documents, POST /v1/chat/completions · Docs: guides/answer.md#pdf-and-word-files
 - **Index sync** · shipped · product, engineer
   Sync as a job that re-embeds only changed documents.
   UI: Models › model › Index › Sync, Jobs · API: POST /api/models/{name}/index/sync · Docs: guides/answer.md#the-index

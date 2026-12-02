@@ -1,4 +1,5 @@
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass
 from html.parser import HTMLParser
 
@@ -13,12 +14,30 @@ BLOCK_TAGS = frozenset(
 SKIPPED_TAGS = frozenset({"script", "style", "head", "noscript", "template"})
 HTML_SUFFIXES = (".html", ".htm")
 TEXT_SUFFIXES = (".txt", ".md", ".markdown", ".rst", *HTML_SUFFIXES)
+PDF_SUFFIX = ".pdf"
+WORD_SUFFIX = ".docx"
+PACKED_SUFFIXES = (PDF_SUFFIX, WORD_SUFFIX)
+DOCUMENT_SUFFIXES = (*TEXT_SUFFIXES, *PACKED_SUFFIXES)
+GAP = "\n\n"
 
 
 @dataclass(frozen=True)
 class Piece:
     start: int
     text: str
+    page: int | None = None
+
+
+@dataclass(frozen=True)
+class Section:
+    text: str
+    page: int | None = None
+
+
+@dataclass(frozen=True)
+class Break:
+    start: int
+    page: int | None = None
 
 
 def tokens(text: str) -> int:
@@ -103,6 +122,8 @@ class TextOfHtml(HTMLParser):
 class Readable:
     title: str
     text: str
+    breaks: tuple[Break, ...] = ()
+    pages: int | None = None
 
 
 def tidy(text: str) -> str:
@@ -122,5 +143,42 @@ def readable(name: str, raw: str) -> Readable:
     return Readable(heading.group(1).strip() if heading else stem, tidy(raw))
 
 
+def joined(title: str, sections: Sequence[Section], pages: int | None = None) -> Readable:
+    parts: list[str] = []
+    breaks: list[Break] = []
+    start = 0
+    for section in sections:
+        text = tidy(section.text)
+        if not text:
+            continue
+        if parts:
+            start += len(GAP)
+        breaks.append(Break(start, section.page))
+        parts.append(text)
+        start += len(text)
+    return Readable(title, GAP.join(parts), tuple(breaks), pages)
+
+
+def chunked(text: str, breaks: Sequence[Break]) -> list[Piece]:
+    if not breaks:
+        return chunk(text)
+    ends = [mark.start for mark in breaks[1:]] + [len(text)]
+    return [
+        Piece(mark.start + piece.start, piece.text, mark.page)
+        for mark, end in zip(breaks, ends, strict=True)
+        for piece in chunk(text[mark.start : end])
+    ]
+
+
+def suffix_of(name: str) -> str:
+    leaf = name.rsplit("/", 1)[-1].lower()
+    dot = leaf.rfind(".")
+    return leaf[dot:] if dot >= 0 else ""
+
+
+def is_packed(name: str) -> bool:
+    return suffix_of(name) in PACKED_SUFFIXES
+
+
 def is_document(name: str) -> bool:
-    return name.lower().endswith(TEXT_SUFFIXES)
+    return suffix_of(name) in DOCUMENT_SUFFIXES

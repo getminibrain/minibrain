@@ -1835,6 +1835,7 @@ class AnswerSource(BaseModel):
     title: str
     document: str
     chunk: int
+    page: int | None = Field(default=None, description="The PDF page the chunk is on; null for other documents.")
     text: str
     score: float
     cited: bool = Field(description="The answer cites it.")

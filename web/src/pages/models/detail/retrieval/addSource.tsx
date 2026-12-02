@@ -37,13 +37,13 @@ const KINDS: { key: Kind; label: string }[] = [
 ];
 
 const DESCRIPTIONS: Record<Kind, string> = {
-    files: "Text, Markdown, reStructuredText or HTML files, up to 5 MB each, stored on this install.",
-    folder: "Every text, Markdown, reStructuredText and HTML file under a folder the Folder sources policy allows, read in place on each sync.",
-    bucket: "Every text, Markdown, reStructuredText and HTML object under an s3:// path, read through a connection on each sync.",
+    files: "Text, Markdown, reStructuredText or HTML files up to 5 MB each, or PDF and Word (.docx) files up to 15 MB and 2,000 pages, stored on this install. Scanned PDFs need OCR first.",
+    folder: "Every text, Markdown, reStructuredText, HTML, PDF and Word (.docx) file under a folder the Folder sources policy allows, read in place on each sync.",
+    bucket: "Every text, Markdown, reStructuredText, HTML, PDF and Word (.docx) object under an s3:// path, read through a connection on each sync.",
     table: "One document a row from a data source: a text column, and optionally a title, a key that names the row and its access labels.",
 };
 
-const DOCUMENT_TYPES = ".txt,.md,.markdown,.rst,.html,.htm";
+const DOCUMENT_TYPES = ".txt,.md,.markdown,.rst,.html,.htm,.pdf,.docx";
 const NONE = "none";
 
 function ColumnSelect({

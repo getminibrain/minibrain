@@ -44,25 +44,50 @@ The model's **Index** tab (`/models/<name>/index`) holds its sources, its status
 
 | Source | Reads |
 |---|---|
-| Upload files | Text, Markdown, reStructuredText or HTML files of up to 5 MB each, stored on this install |
+| Upload files | Text, Markdown, reStructuredText or HTML files of up to 5 MB each, and PDF and Word (`.docx`) files of up to 15 MB, stored on this install |
 | Server folder | Every such file under a folder the Folder sources policy allows ([Policies](../security/policies.md)), read in place |
 | Object storage | Every such object under an `s3://` path, read through an S3 connection ([Data](data.md)) |
 | Table | One document a row from a data source: a text column, and optionally a title, a key and access labels |
 
 Hidden files are skipped, and a folder or bucket path holds at most 10,000 documents. A table reads at most the row
-limit (Settings › Data). PDF and Word files are not read; convert them to text or HTML first.
+limit (Settings › Data).
 
 **Sync** runs an `index_sync` job, which shows on the Jobs page with its progress and can be cancelled:
 
 1. Each source is read. A folder or bucket file whose size and modification time (or ETag) have not changed since the
    last sync is not read again.
 2. A document is split into chunks of about 1,200 characters, on paragraph and sentence breaks, with about 200
-   characters shared between neighbouring chunks.
+   characters shared between neighbouring chunks. A chunk never spans two pages of a PDF or two sections of a Word
+   file.
 3. Only documents whose text changed are embedded again. Documents that left their source leave the index; a source
    that cannot be read keeps its documents and shows its problem.
-4. The tab shows the documents, the chunks, the last sync and anything that could not be read.
+4. The tab shows the documents, the chunks, the last sync and each file that could not be read, with the reason.
 
 An index holds at most 200,000 chunks. Nothing syncs on its own: press **Sync** when the documents change.
+
+### PDF and Word files
+
+PDF and Word files are read on this install, with `pypdf` and `python-docx`. Nothing is sent anywhere, so
+`MINIBRAIN_OFFLINE=1` changes nothing.
+
+- **PDF**: the text of each page. Each chunk carries its page, and citations name it: "Leave policy.pdf, p. 4" in the
+  Playground's sources and in **Try a search**, and `page` in `/v1`
+  [citations](../api/chat-completions.md#citations). The title is the PDF's own title, or its file name. The
+  **Documents** list shows each PDF's page count.
+- **Word** (`.docx`): paragraphs and tables, in order. Each heading starts a new section. The title is the file's own
+  title, its first heading, or its file name. Older `.doc` files are not read; save them as `.docx`.
+
+A file that cannot be read fails on its own, with its reason under **Documents**, and the rest of the sync goes on:
+
+| File | Reason shown |
+|---|---|
+| A scanned PDF, with no text layer | No text in this PDF: scanned pages need OCR, which minibrain does not do yet. |
+| A PDF or Word file with a password | This PDF is encrypted (or: This Word file is password-protected): save a copy without a password and index that. |
+| A damaged file, or a `.doc` renamed to `.docx` | This PDF (or Word file) cannot be read: it may be damaged. |
+| Over 15 MB, or a PDF over 2,000 pages | It is larger than 15 MB, or has more pages than minibrain reads in one file: split it. |
+
+A PDF with some scanned pages is indexed from the pages that have text. Run OCR on scanned PDFs first, for example with
+`ocrmypdf`, and index the result.
 
 ### The embedding model
 

@@ -1322,6 +1322,7 @@ class IndexDocument(Base):
     chunks: Mapped[int] = mapped_column(default=0)
     characters: Mapped[int] = mapped_column(BigInteger, default=0)
     synced_at: Mapped[datetime] = mapped_column(UtcDateTime, default=now)
+    pages: Mapped[int | None] = mapped_column(default=None)
 
 
 class IndexChunk(Base):
@@ -1339,6 +1340,7 @@ class IndexChunk(Base):
     start: Mapped[int] = mapped_column(default=0)
     text: Mapped[str]
     vector: Mapped[bytes] = mapped_column(LargeBinary)
+    page: Mapped[int | None] = mapped_column(default=None)
 
 
 ONE_RECIPIENT = "(person_id IS NULL) <> (role IS NULL)"
