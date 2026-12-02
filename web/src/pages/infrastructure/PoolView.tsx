@@ -1,5 +1,13 @@
-import { IconStack2, IconSum } from "@tabler/icons-react";
 import {
+    IconChevronRight,
+    IconCpu,
+    IconDeviceLaptop,
+    IconServer,
+    IconStack2,
+    IconSum,
+} from "@tabler/icons-react";
+import {
+    Badge,
     type ColumnSize,
     type ColumnSizing,
     StatusDot,
@@ -7,6 +15,7 @@ import {
     TableBody,
     TableCell,
     TableFooter,
+    TableHead,
     TableHeader,
     TableRow,
     cn,
@@ -15,27 +24,33 @@ import {
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import type { PoolToken } from "~/api/joinTokenQueries";
 import { type Problem, problemsOfMachine } from "~/api/problemQueries";
+import { PublisherLogo } from "~/components/PublisherLogo";
 import { count } from "~/lib/format";
 import { bytes } from "~/lib/time";
 import { PoolRowMenu } from "./PoolRowMenu";
 import { PoolDescription, UseBadge } from "./PoolUse";
 import { hasGpuMemory, versioned } from "./activity";
 import {
+    Dash,
     FitText,
     MemoryCell,
     RunningChips,
     SortHead,
     StatusCell,
     Tip,
-    UsagePercent,
+    UsageMeter,
 } from "./cells";
 import {
     capacityOf,
     cpuOf,
     distinctMachines,
+    fleetCpu,
+    fleetGpuText,
+    fleetRam,
     gpuCount,
     gpuText,
     jobChips,
+    machineFacts,
     machineStatuses,
     memoryOf,
     modelChips,
@@ -45,44 +60,41 @@ import {
     ramOf,
     runningText,
     shareOf,
+    systemText,
 } from "./fleet";
 import type { MachineRow } from "./machines";
-import {
-    OfflineCount,
-    type OpenRows,
-    type PoolInfo,
-    ProblemBadge,
-    RowToggle,
-    plural,
-    rowEvents,
-} from "./parts";
+import { type NodeInfo, type OpenRows, type PoolInfo, RowToggle, plural, rowEvents } from "./parts";
 import { type Sort, type SortKey, sortRows } from "./sorting";
 
 type Column = ColumnSize & { id: SortKey; label: string; numeric?: boolean };
 
 const COLUMNS: Column[] = [
-    { id: "host", label: "Machine", width: 192, min: 104 },
-    { id: "status", label: "Status", width: 120, min: 96 },
+    { id: "host", label: "Machine", width: 296, min: 200 },
+    { id: "status", label: "Status", width: 128, min: 96 },
     { id: "gpu", label: "GPU", width: 96, min: 80 },
-    { id: "memory", label: "GPU memory", width: 168, min: 136 },
-    { id: "cpu", label: "CPU", width: 74, min: 74, numeric: true },
-    { id: "ram", label: "RAM", width: 76, min: 76, numeric: true },
-    { id: "running", label: "Running", width: 240, min: 240, flex: true },
+    { id: "memory", label: "GPU memory", width: 168, min: 144 },
+    { id: "cpu", label: "CPU", width: 104, min: 96 },
+    { id: "ram", label: "RAM", width: 104, min: 96 },
+    { id: "running", label: "Running", width: 184, min: 184, flex: true },
 ];
 
-const RUNNING_MIN = 240;
-const RUNNING_SHARE = 0.3;
+const ACTIONS: ColumnSize = { id: "actions", width: 40, min: 40, max: 40 };
+
+const RUNNING_MIN = 184;
+const RUNNING_SHARE = 0.16;
 const SHARE_FROM = 1100;
 
-const SPAN = COLUMNS.length;
-const POOL_LEAD = 3;
-const ROW = "h-10";
+const SPAN = COLUMNS.length + 1;
+const POOL_LEAD = 2;
+const ROW = "h-12";
 const BAND = "h-14";
-const ICON_BOX = "flex size-8 shrink-0 items-center justify-center";
+const ICON_BOX = "flex size-8 shrink-0 items-center justify-center rounded-md";
 const CELL = "py-1";
-const NUMBER = "py-1 text-right tabular-nums";
 const LEADING = "flex min-w-0 items-center gap-2";
-const WIDTHS_KEY = "minibrain.machines.columns";
+const TWO_LINES = "flex min-w-0 flex-col";
+const SUBLINE = "min-w-0 truncate text-sm text-muted-foreground";
+const WIDTHS_KEY = "minibrain.machines.columns.v2";
+const STACKED = 3;
 
 function runningMin(width: number): number {
     if (width < SHARE_FROM) {
@@ -115,10 +127,12 @@ export function usePoolSizing(
     const { width, setBox } = useBoxWidth();
     const running = runningMin(width);
     const columns = useMemo(
-        () =>
-            COLUMNS.map((column) =>
+        () => [
+            ...COLUMNS.map((column) =>
                 column.flex ? { ...column, width: running, min: running } : column,
             ),
+            ACTIONS,
+        ],
         [running],
     );
     const ids = rows.map((row) => row.node.id).join(",");
@@ -143,20 +157,32 @@ function jobsOf(rows: MachineRow[]): number {
     return rows.reduce((sum, row) => sum + (row.node.online ? row.node.jobs.length : 0), 0);
 }
 
-function RunningSummary({
-    models,
-    jobs,
-}: {
-    models: { key: string; text: string }[];
-    jobs: number;
-}) {
-    const text = runningText(models.length, jobs);
-    if (text === "") {
+type Deployed = { key: string; name: string; text: string };
+
+function LogoStack({ models }: { models: Deployed[] }) {
+    if (models.length === 0) {
         return null;
     }
+    return (
+        <span className="flex shrink-0 -space-x-1">
+            {models.slice(0, STACKED).map((model) => (
+                <span key={model.key} className="flex rounded-md ring-2 ring-muted">
+                    <PublisherLogo name={model.name} modelKey={model.key} size="sm" />
+                </span>
+            ))}
+        </span>
+    );
+}
+
+function RunningSummary({ models, jobs }: { models: Deployed[]; jobs: number }) {
+    const text = runningText(models.length, jobs);
+    if (text === "") {
+        return <Dash />;
+    }
     const summary = (
-        <span className="min-w-0 cursor-default truncate text-muted-foreground tabular-nums">
-            {text}
+        <span className="flex min-w-0 cursor-default items-center gap-2">
+            <LogoStack models={models} />
+            <span className="min-w-0 truncate text-muted-foreground tabular-nums">{text}</span>
         </span>
     );
     if (models.length === 0) {
@@ -177,14 +203,117 @@ function RunningSummary({
     );
 }
 
-function deployedOf(pools: PoolInfo[]): { key: string; text: string }[] {
-    const found = new Map<string, string>();
+function deployedOf(pools: PoolInfo[]): Deployed[] {
+    const found = new Map<string, Deployed>();
     for (const pool of pools) {
         for (const model of pool.deployed ?? []) {
-            found.set(model.model, versioned(model.name, model.version));
+            found.set(model.model, {
+                key: model.model,
+                name: model.name,
+                text: versioned(model.name, model.version),
+            });
         }
     }
-    return [...found.entries()].map(([key, text]) => ({ key, text }));
+    return [...found.values()];
+}
+
+function onlineTone(online: number, machines: number): "success" | "warning" | "neutral" {
+    if (online === machines) {
+        return "success";
+    }
+    return online === 0 ? "neutral" : "warning";
+}
+
+function OnlineLine({ rows }: { rows: MachineRow[] }) {
+    const online = rows.filter((row) => row.node.online).length;
+    const text = online === 0 ? "All offline" : onlineText(online, rows.length);
+    return (
+        <span className="flex shrink-0 items-center gap-1.5">
+            <StatusDot tone={onlineTone(online, rows.length)} size="sm" label={text} />
+            <span className="tabular-nums">{text}</span>
+        </span>
+    );
+}
+
+function ProblemCount({ problems }: { problems: Problem[] }) {
+    if (problems.length === 0) {
+        return null;
+    }
+    const tone = problems.some((problem) => problem.severity === "critical")
+        ? "destructive"
+        : "warning";
+    return (
+        <Tip
+            tip={
+                <ul className="flex flex-col gap-1">
+                    {problems.map((problem) => (
+                        <li key={problem.id}>{problem.text}</li>
+                    ))}
+                </ul>
+            }
+        >
+            <button
+                type="button"
+                className="shrink-0 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+                <Badge variant={tone} className="tabular-nums">
+                    {plural(problems.length, "problem")}
+                </Badge>
+            </button>
+        </Tip>
+    );
+}
+
+function CpuCell({ value, tip }: { value: number | null; tip: string }) {
+    return value === null ? (
+        <Dash />
+    ) : (
+        <UsageMeter fraction={value / 100} tip={tip} label="CPU busy" />
+    );
+}
+
+function RamCell({ ram, tip }: { ram: { used: number; total: number } | null; tip: string }) {
+    return ram === null ? (
+        <Dash />
+    ) : (
+        <UsageMeter fraction={shareOf(ram.used, ram.total)} tip={tip} label="RAM in use" />
+    );
+}
+
+function DeviceGlyph({ node }: { node: NodeInfo }) {
+    if (node.system === "darwin") {
+        return <IconDeviceLaptop aria-hidden="true" className="size-4" />;
+    }
+    return node.gpus.length > 0 ? (
+        <IconServer aria-hidden="true" className="size-4" />
+    ) : (
+        <IconCpu aria-hidden="true" className="size-4" />
+    );
+}
+
+function DeviceIcon({ node }: { node: NodeInfo }) {
+    return (
+        <Tip tip={systemText(node)}>
+            <span
+                className={cn(
+                    ICON_BOX,
+                    "cursor-default border bg-card text-muted-foreground",
+                    node.online && "text-foreground",
+                )}
+            >
+                <DeviceGlyph node={node} />
+            </span>
+        </Tip>
+    );
+}
+
+function TreeGuide({ last }: { last: boolean }) {
+    return (
+        <span aria-hidden="true" className="pointer-events-none">
+            <span className={cn("absolute left-6 top-0 border-l", last ? "h-1/2" : "bottom-0")} />
+            <span className="absolute left-6 top-1/2 w-5 border-t" />
+        </span>
+    );
 }
 
 function PoolBand({
@@ -204,6 +333,8 @@ function PoolBand({
     open: boolean;
     onToggle: (open: boolean) => void;
 }) {
+    const cpu = fleetCpu(rows);
+    const ram = fleetRam(rows);
     return (
         <TableRow
             id={`pool-${pool.name}`}
@@ -219,23 +350,29 @@ function PoolBand({
                         label={`${open ? "Hide" : "Show"} machines of ${pool.name}`}
                         onToggle={() => onToggle(!open)}
                     />
-                    <span className={cn(ICON_BOX, "rounded-md border bg-card")}>
+                    <span className={cn(ICON_BOX, "border bg-card")}>
                         <IconStack2 aria-hidden="true" className="size-5 text-muted-foreground" />
                     </span>
-                    <span className="flex min-w-0 flex-col">
+                    <span className={TWO_LINES}>
                         <span className="flex min-w-0 items-center gap-2">
                             <span className="shrink-0 font-semibold">{pool.name}</span>
                             <UseBadge workloads={pool.workloads} />
-                            <ProblemBadge problems={problems} />
-                            <OfflineCount nodes={pool.nodes} />
+                            <ProblemCount problems={problems} />
                         </span>
-                        <PoolDescription
-                            text={[plural(pool.nodes.length, "machine"), pool.description]
-                                .filter(Boolean)
-                                .join(" · ")}
-                        />
+                        <span className="flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground">
+                            <OnlineLine rows={rows} />
+                            {pool.description && (
+                                <>
+                                    <span aria-hidden="true">·</span>
+                                    <PoolDescription text={pool.description} />
+                                </>
+                            )}
+                        </span>
                     </span>
                 </span>
+            </TableCell>
+            <TableCell data-column="gpu" className={CELL}>
+                <span className="block truncate text-muted-foreground">{fleetGpuText(rows)}</span>
             </TableCell>
             <TableCell data-column="memory" className={CELL}>
                 <MemoryCell
@@ -245,52 +382,85 @@ function PoolBand({
                     cpuOnly={rows.length > 0 && !rows.some((row) => hasGpuMemory(row.node))}
                 />
             </TableCell>
-            <TableCell className={CELL} />
-            <TableCell className={CELL} />
+            <TableCell data-column="cpu" className={CELL}>
+                <CpuCell
+                    value={cpu}
+                    tip={`Average CPU load of the online machines in ${pool.name}`}
+                />
+            </TableCell>
+            <TableCell data-column="ram" className={CELL}>
+                <RamCell
+                    ram={ram}
+                    tip={
+                        ram
+                            ? `${bytes(ram.used)} of ${bytes(ram.total)} RAM in use across ${pool.name}`
+                            : ""
+                    }
+                />
+            </TableCell>
             <TableCell className={CELL}>
-                <span className="flex min-w-0 items-center justify-between gap-2">
-                    <RunningSummary models={deployedOf([pool])} jobs={jobsOf(rows)} />
-                    {admin && (
-                        <span className="ml-auto flex shrink-0">
-                            <PoolRowMenu pool={pool} token={token} />
-                        </span>
-                    )}
-                </span>
+                <RunningSummary models={deployedOf([pool])} jobs={jobsOf(rows)} />
+            </TableCell>
+            <TableCell className={cn(CELL, "px-1 text-right")}>
+                {admin && <PoolRowMenu pool={pool} token={token} />}
             </TableCell>
         </TableRow>
+    );
+}
+
+function MainBadge({ node }: { node: NodeInfo }) {
+    if (!node.roles.includes("main")) {
+        return null;
+    }
+    return (
+        <Tip tip="Runs main: the UI, the API and the job queue">
+            <Badge variant="outline" className="shrink-0 cursor-default">
+                Main
+            </Badge>
+        </Tip>
     );
 }
 
 function MachineLine({
     row,
     problems,
+    last,
     onOpen,
 }: {
     row: MachineRow;
     problems: Problem[];
+    last: boolean;
     onOpen: (row: MachineRow) => void;
 }) {
     const { node } = row;
     const cpu = cpuOf(node);
     const ram = ramOf(node);
+    const known = ram.used !== null && ram.total ? { used: ram.used, total: ram.total } : null;
     return (
         <TableRow
             {...rowEvents(() => onOpen(row))}
             aria-label={node.host}
             className={cn(
                 ROW,
-                "cursor-pointer outline-none focus-visible:bg-secondary",
+                "group/row cursor-pointer outline-none focus-visible:bg-secondary",
                 !node.online && "text-muted-foreground",
             )}
         >
-            <TableCell data-column="host" className={CELL}>
+            <TableCell data-column="host" className={cn(CELL, "relative")}>
+                <TreeGuide last={last} />
                 <span className={LEADING}>
                     <span className="w-6 shrink-0" />
-                    <span className="w-8 shrink-0" />
-                    <FitText
-                        text={node.host}
-                        className={cn("font-mono", node.online && "text-foreground")}
-                    />
+                    <DeviceIcon node={node} />
+                    <span className={TWO_LINES}>
+                        <span className="flex min-w-0 items-center gap-2">
+                            <FitText
+                                text={node.host}
+                                className={cn("font-mono", node.online && "text-foreground")}
+                            />
+                            <MainBadge node={node} />
+                        </span>
+                        <span className={SUBLINE}>{machineFacts(node)}</span>
+                    </span>
                 </span>
             </TableCell>
             <TableCell data-column="status" className={CELL}>
@@ -309,26 +479,34 @@ function MachineLine({
                     cpuOnly={!hasGpuMemory(node)}
                 />
             </TableCell>
-            <TableCell data-column="cpu" className={NUMBER}>
-                {cpu !== null && (
-                    <UsagePercent
-                        fraction={cpu / 100}
-                        tip={`CPU ${Math.round(cpu)}% busy across ${plural(node.cpu_count, "core")}`}
-                    />
-                )}
+            <TableCell data-column="cpu" className={CELL}>
+                <CpuCell
+                    value={cpu}
+                    tip={
+                        cpu === null
+                            ? ""
+                            : `CPU ${Math.round(cpu)}% busy across ${plural(node.cpu_count, "core")}`
+                    }
+                />
             </TableCell>
-            <TableCell data-column="ram" className={NUMBER}>
-                {ram.used !== null && ram.total ? (
-                    <UsagePercent
-                        fraction={shareOf(ram.used, ram.total)}
-                        tip={`${bytes(ram.used)} of ${bytes(ram.total)} RAM in use`}
-                    />
-                ) : null}
+            <TableCell data-column="ram" className={CELL}>
+                <RamCell
+                    ram={known}
+                    tip={known ? `${bytes(known.used)} of ${bytes(known.total)} RAM in use` : ""}
+                />
             </TableCell>
             <TableCell className={CELL}>
-                {node.online && (
+                {node.online ? (
                     <RunningChips models={modelChips(row)} jobs={jobChips(node)} host={node.host} />
+                ) : (
+                    <Dash />
                 )}
+            </TableCell>
+            <TableCell className={cn(CELL, "px-1 text-right")}>
+                <IconChevronRight
+                    aria-hidden="true"
+                    className="ml-auto size-4 text-muted-foreground opacity-0 transition-opacity duration-150 group-hover/row:opacity-100 group-focus-visible/row:opacity-100 motion-reduce:transition-none"
+                />
             </TableCell>
         </TableRow>
     );
@@ -345,10 +523,12 @@ function TotalsRow({ pools, rows }: { pools: PoolInfo[]; rows: MachineRow[] }) {
     const online = machines.filter((row) => row.node.online).length;
     const gpus = machines.reduce((sum, row) => sum + gpuCount(row.node), 0);
     const shared = rows.length - machines.length;
+    const cpu = fleetCpu(rows);
+    const ram = fleetRam(rows);
     const status = (
         <span className="flex min-w-0 items-center gap-2">
             <StatusDot
-                tone={online === machines.length ? "success" : "warning"}
+                tone={onlineTone(online, machines.length)}
                 label={onlineText(online, machines.length)}
             />
             <span className="truncate">{onlineText(online, machines.length)}</span>
@@ -356,14 +536,19 @@ function TotalsRow({ pools, rows }: { pools: PoolInfo[]; rows: MachineRow[] }) {
     );
     return (
         <TableFooter className="border-t bg-transparent font-normal text-foreground">
-            <TableRow className={cn(ROW, "hover:bg-transparent")}>
+            <TableRow className={cn(BAND, "hover:bg-transparent")}>
                 <TableCell data-column="host" className={CELL}>
                     <span className={LEADING}>
                         <span className="w-6 shrink-0" />
-                        <span className={ICON_BOX}>
+                        <span className={cn(ICON_BOX, "border bg-card")}>
                             <IconSum aria-hidden="true" className="size-5 text-muted-foreground" />
                         </span>
-                        <span className="truncate font-medium">All pools</span>
+                        <span className={TWO_LINES}>
+                            <span className="truncate font-semibold">All pools</span>
+                            <span className={SUBLINE}>
+                                {`${plural(pools.length, "pool")} · ${plural(machines.length, "machine")}`}
+                            </span>
+                        </span>
                     </span>
                 </TableCell>
                 <TableCell data-column="status" className={CELL}>
@@ -378,7 +563,9 @@ function TotalsRow({ pools, rows }: { pools: PoolInfo[]; rows: MachineRow[] }) {
                     )}
                 </TableCell>
                 <TableCell data-column="gpu" className={cn(CELL, "tabular-nums")}>
-                    {plural(gpus, "GPU")}
+                    <Tip tip={fleetGpuText(rows)}>
+                        <span className="cursor-default">{plural(gpus, "GPU")}</span>
+                    </Tip>
                 </TableCell>
                 <TableCell data-column="memory" className={CELL}>
                     <MemoryCell
@@ -387,11 +574,23 @@ function TotalsRow({ pools, rows }: { pools: PoolInfo[]; rows: MachineRow[] }) {
                         label="Total GPU memory"
                     />
                 </TableCell>
-                <TableCell className={CELL} />
-                <TableCell className={CELL} />
+                <TableCell data-column="cpu" className={CELL}>
+                    <CpuCell value={cpu} tip="Average CPU load of every online machine" />
+                </TableCell>
+                <TableCell data-column="ram" className={CELL}>
+                    <RamCell
+                        ram={ram}
+                        tip={
+                            ram
+                                ? `${bytes(ram.used)} of ${bytes(ram.total)} RAM in use across every machine`
+                                : ""
+                        }
+                    />
+                </TableCell>
                 <TableCell className={CELL}>
                     <RunningSummary models={deployedOf(pools)} jobs={jobsOf(rows)} />
                 </TableCell>
+                <TableCell className={CELL} />
             </TableRow>
         </TableFooter>
     );
@@ -434,11 +633,12 @@ function bodyRows({
         }
         return [
             band,
-            ...sortRows(rows, sort, problems).map((row) => (
+            ...sortRows(rows, sort, problems).map((row, index) => (
                 <MachineLine
                     key={`machine:${row.node.id}`}
                     row={row}
                     problems={problemsOfMachine(problems, row.node.id)}
+                    last={index === rows.length - 1}
                     onOpen={onOpen}
                 />
             )),
@@ -483,10 +683,11 @@ export function PoolTable({
                 {COLUMNS.map((column) => (
                     <col key={column.id} style={sizing.colStyle(column.id)} />
                 ))}
+                <col style={sizing.colStyle(ACTIONS.id)} />
             </colgroup>
             <TableHeader>
                 <TableRow className="hover:bg-transparent">
-                    {COLUMNS.map((column, index) => (
+                    {COLUMNS.map((column) => (
                         <SortHead
                             key={column.id}
                             label={column.label}
@@ -495,9 +696,11 @@ export function PoolTable({
                             sort={sort}
                             onSort={onSort}
                             sizing={sizing}
-                            action={index === COLUMNS.length - 1 ? menu : undefined}
                         />
                     ))}
+                    <TableHead data-column={ACTIONS.id} className="px-1 text-right">
+                        {menu}
+                    </TableHead>
                 </TableRow>
             </TableHeader>
             <TableBody>

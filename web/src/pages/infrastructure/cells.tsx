@@ -39,7 +39,6 @@ import type { Sort, SortKey } from "./sorting";
 
 const CHIP_GAP = 8;
 const MIN_CHIP = 80;
-const WARN_AT = 0.9;
 const MORE =
     "shrink-0 rounded-sm text-sm text-muted-foreground tabular-nums outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring";
 const CHIP = "flex min-w-0 max-w-48 items-center gap-1.5";
@@ -354,21 +353,64 @@ export function RunningChips({
     );
 }
 
-export function UsagePercent({ fraction, tip }: { fraction: number; tip: string }) {
+const TRACK = "block h-full min-w-0 flex-1 overflow-hidden rounded-sm bg-secondary";
+
+function Fill({ fraction }: { fraction: number }) {
+    return (
+        <span
+            className={cn("block h-full", fillOf(fraction))}
+            style={{ width: `${Math.min(100, fraction * 100)}%` }}
+        />
+    );
+}
+
+export function UsageMeter({
+    fraction,
+    tip,
+    label,
+}: {
+    fraction: number;
+    tip: string;
+    label: string;
+}) {
     return (
         <Tip tip={tip}>
-            <span className={cn("cursor-default", fraction >= WARN_AT && "text-warning")}>
-                {percentText(fraction)}
+            <span className="flex min-w-0 cursor-default items-center gap-2">
+                <span
+                    role="meter"
+                    aria-label={label}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={Math.round(Math.min(fraction, 1) * 100)}
+                    className="flex h-1.5 w-10 shrink-0"
+                >
+                    <span className={TRACK}>
+                        <Fill fraction={fraction} />
+                    </span>
+                </span>
+                <span className={cn("w-9 shrink-0 text-right tabular-nums", toneOf(fraction))}>
+                    {percentText(fraction)}
+                </span>
             </span>
         </Tip>
     );
 }
 
+const FULL_AT = 0.95;
+const HIGH_AT = 0.85;
+
 function fillOf(fraction: number): string {
-    if (fraction >= 0.95) {
+    if (fraction >= FULL_AT) {
         return "bg-destructive";
     }
-    return fraction >= 0.85 ? "bg-warning" : "bg-primary";
+    return fraction >= HIGH_AT ? "bg-warning" : "bg-primary";
+}
+
+function toneOf(fraction: number): string | false {
+    if (fraction >= FULL_AT) {
+        return "text-destructive";
+    }
+    return fraction >= HIGH_AT && "text-warning";
 }
 
 function barParts(memory: Memory): { key: string; fraction: number }[] {
@@ -394,14 +436,8 @@ function MeterBar({ memory, label }: { memory: Memory; label: string }) {
             className="flex h-1.5 w-12 shrink-0 gap-0.5"
         >
             {barParts(memory).map((part) => (
-                <span
-                    key={part.key}
-                    className="block h-full min-w-0 flex-1 overflow-hidden rounded-sm bg-secondary"
-                >
-                    <span
-                        className={cn("block h-full", fillOf(part.fraction))}
-                        style={{ width: `${Math.min(100, part.fraction * 100)}%` }}
-                    />
+                <span key={part.key} className={TRACK}>
+                    <Fill fraction={part.fraction} />
                 </span>
             ))}
         </span>
@@ -459,8 +495,17 @@ export function MemoryCell({
         );
     }
     return offline ? (
-        <span className="text-muted-foreground tabular-nums">{sizeText(offline)}</span>
-    ) : null;
+        <Tip tip="Offline: its GPU memory counts again once it is back">
+            <span className="flex min-w-0 cursor-default items-center gap-2 text-muted-foreground">
+                <span className="flex h-1.5 w-12 shrink-0">
+                    <span className={TRACK} />
+                </span>
+                <span className="truncate tabular-nums">{sizeText(offline)}</span>
+            </span>
+        </Tip>
+    ) : (
+        <Dash />
+    );
 }
 
 export function SortHead({

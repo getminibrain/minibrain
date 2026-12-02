@@ -30,6 +30,7 @@ function shortGpu(name: string): string {
 
 function briefGpu(name: string): string {
     return shortGpu(name)
+        .replace(/\s*\([^)]*\)$/, "")
         .replace(/\s*\d+\s?GB\b.*$/i, "")
         .replace(/\s+Ada$/i, "");
 }
@@ -262,6 +263,50 @@ export function distinctMachines(rows: MachineRow[]): MachineRow[] {
         }
     }
     return [...byHost.values()];
+}
+
+const SYSTEMS: Record<string, string> = { darwin: "macOS", linux: "Linux", windows: "Windows" };
+
+export function systemText(node: NodeInfo): string {
+    return [SYSTEMS[node.system] ?? node.system, node.arch].filter(Boolean).join(" · ");
+}
+
+export function machineFacts(node: NodeInfo): string {
+    return [
+        node.cpu_count ? plural(node.cpu_count, "core") : null,
+        node.ram_bytes ? `${sizeText(node.ram_bytes)} RAM` : null,
+    ]
+        .filter(Boolean)
+        .join(" · ");
+}
+
+export function fleetGpuText(rows: MachineRow[]): string {
+    const machines = distinctMachines(rows);
+    const names = machines.flatMap((row) => row.node.gpus.map((gpu) => briefGpu(gpu.name)));
+    if (names.length > 0) {
+        return counted(names, " + ");
+    }
+    return machines.every((row) => row.node.accelerator === "cpu") ? "CPU only" : "–";
+}
+
+export function fleetCpu(rows: MachineRow[]): number | null {
+    const values = distinctMachines(rows)
+        .map((row) => cpuOf(row.node))
+        .filter((value): value is number => value !== null);
+    return values.length > 0 ? values.reduce((sum, value) => sum + value, 0) / values.length : null;
+}
+
+export function fleetRam(rows: MachineRow[]): { used: number; total: number } | null {
+    const found = distinctMachines(rows)
+        .map((row) => ramOf(row.node))
+        .filter((ram): ram is { used: number; total: number } => ram.used !== null && !!ram.total);
+    if (found.length === 0) {
+        return null;
+    }
+    return {
+        used: found.reduce((sum, ram) => sum + ram.used, 0),
+        total: found.reduce((sum, ram) => sum + ram.total, 0),
+    };
 }
 
 export function offlineCapacity(rows: MachineRow[]): number | null {

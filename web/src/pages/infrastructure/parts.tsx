@@ -1,7 +1,6 @@
-import { IconAlertTriangle, IconChevronRight } from "@tabler/icons-react";
-import { Badge, Tooltip, TooltipContent, TooltipTrigger, cn } from "obp-ui";
+import { IconChevronRight } from "@tabler/icons-react";
+import { cn } from "obp-ui";
 import { type KeyboardEvent, type MouseEvent, useState } from "react";
-import type { Problem } from "~/api/problemQueries";
 import type { components } from "~/api/schema";
 import { StatusText } from "~/components/models/StatusText";
 import { count } from "~/lib/format";
@@ -40,19 +39,6 @@ export function OnlineCount({ nodes }: { nodes: NodeInfo[] }) {
     );
 }
 
-export function OfflineCount({ nodes }: { nodes: NodeInfo[] }) {
-    const offline = nodes.filter((node) => !node.online).length;
-    if (offline === 0) {
-        return null;
-    }
-    const all = offline === nodes.length;
-    return (
-        <StatusText tone={all ? "neutral" : "warning"} className="shrink-0 text-sm tabular-nums">
-            {all ? "All offline" : `${count(offline)} offline`}
-        </StatusText>
-    );
-}
-
 export function RowToggle({
     open,
     label,
@@ -78,35 +64,6 @@ export function RowToggle({
                 )}
             />
         </button>
-    );
-}
-
-export function ProblemBadge({ problems }: { problems: Problem[] }) {
-    if (problems.length === 0) {
-        return null;
-    }
-    const label = problems.map((problem) => problem.text).join(", ");
-    const tone = problems.some((problem) => problem.severity === "critical")
-        ? "destructive"
-        : "warning";
-    return (
-        <Tooltip>
-            <TooltipTrigger asChild>
-                <button type="button" aria-label={label} className="shrink-0 rounded-sm">
-                    <Badge variant={tone} className="tabular-nums">
-                        <IconAlertTriangle aria-hidden="true" />
-                        {problems.length > 1 ? count(problems.length) : null}
-                    </Badge>
-                </button>
-            </TooltipTrigger>
-            <TooltipContent className="max-w-sm whitespace-normal">
-                <ul className="flex flex-col gap-1">
-                    {problems.map((problem) => (
-                        <li key={problem.id}>{problem.text}</li>
-                    ))}
-                </ul>
-            </TooltipContent>
-        </Tooltip>
     );
 }
 

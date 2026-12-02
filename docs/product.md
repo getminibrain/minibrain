@@ -664,7 +664,7 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   The sidebar names a busy machine and what runs on it.
   UI: Sidebar · API: GET /api/compute/pools
 - **Machine list** · shipped · admin
-  Status, per-GPU memory and running work per machine; sort, filter, resize.
+  Pools and machines with GPU memory, CPU, RAM, running work and totals.
   UI: Infrastructure › Machines · API: GET /api/compute/pools
 - **Machines by pool or model** · shipped · admin
   Group machines by pool, or by the models they serve.
