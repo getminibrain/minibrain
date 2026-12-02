@@ -57,6 +57,9 @@ What changed in each minibrain release, newest first. To move to a new version, 
   **Models** and on its page. Hover it for each reference model run and teacher labelling run that sent rows,
   with the rows, the date and the job. Runs to an address marked **Inside your network** do not count, and removing a
   run keeps it listed: the list comes from the audit log. `GET /api/models` returns it as `data_sent`.
+- The API docs say what a call to a pinned version of a model that is not live, such as `support-triage@2`, gets
+  while its engine starts: a 503 with `Retry-After: 10` after up to 5 seconds, as for a live model whose engine is
+  starting, never a hang or an error 500.
 
 - **What's new** in the menu under your name opens a dialog with up to five highlights of the release you run, read
   from the changelog that ships inside it, so it works offline; **Read all release notes** opens the full changelog.

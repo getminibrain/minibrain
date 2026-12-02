@@ -152,6 +152,9 @@ and so on), with `param` and `code` set when the body has them. Keys are not rat
   `Retry-After: 5`, so model traffic never slows the UI, workers or jobs on main.
 - A call to a model whose engine is still starting or fetching weights waits up to 5 seconds, then gets a 503 with
   `Retry-After: 10`; the engine keeps starting.
+- A pinned version of a model that is not live, such as `support-triage@2`, has no engine running until it is
+  called: the first call starts its engine and gets the same 503 with `Retry-After: 10`, and so does every call until
+  the engine is up. It stops again after 15 idle minutes.
 - The OpenAI SDKs retry a 503 twice by default and wait as `Retry-After` says. Raise `max_retries` for models that
   take longer than about half a minute to start.
 

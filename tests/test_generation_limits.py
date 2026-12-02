@@ -13,16 +13,18 @@ import pytest
 from anyio import to_thread
 from fastapi.testclient import TestClient
 
+from minibrain.base_models import BaseModelSpec
 from minibrain.gateway import capacity
 from minibrain.gateway.capacity import BUSY_RETRY_SECONDS, Generations
 from minibrain.gateway.standalone import create_gateway_app
 from minibrain.ml.completion import Completion
 from minibrain.registry.models import RequestLog
 from minibrain.serve.backend import CompletionRequest
-from minibrain.serve.engines import START_RETRY_SECONDS, EngineBackend
-from minibrain.settings import GATEWAY_CONCURRENCY, GATEWAY_CONCURRENCY_ENV, gateway_concurrency
+from minibrain.serve.engines import START_RETRY_SECONDS, EngineBackend, EngineManager, ManagedEngineBackend
+from minibrain.settings import GATEWAY_CONCURRENCY, GATEWAY_CONCURRENCY_ENV, Settings, gateway_concurrency
+from minibrain.supervise import Supervisor
 from tests.conftest import FakeBackend, Harness
-from tests.test_flow import SLUG, add_version
+from tests.test_flow import SLUG, add_version, bearer, create_on_data, finish
 from tests.test_gateway import CHAT, servable
 
 LIMIT = 6
@@ -144,6 +146,53 @@ def test_a_call_to_an_engine_still_starting_answers_503_with_retry_after(
         assert reply.status_code == 503
         assert reply.headers["Retry-After"] == str(START_RETRY_SECONDS)
         assert "qwen3-0.6b is starting" in reply.json()["detail"]
+    assert harness.app.state.generations.in_use == 0
+
+
+class Refused:
+    def request(self, method: str, url: str, *, content: Any = None, json: Any = None, headers: Any = None) -> Any:
+        raise httpx.ConnectError("connection refused", request=httpx.Request(method, url))
+
+    @contextmanager
+    def stream(self, method: str, url: str, *, headers: Any = None, json: Any = None) -> Iterator[Any]:
+        yield self.request(method, url)
+
+
+class Starting(EngineManager):
+    def __init__(self, settings: Settings) -> None:
+        super().__init__(settings, "http://main")
+        self.starts: list[str] = []
+
+    def start(self, spec: BaseModelSpec) -> str:
+        self.starts.append(spec.key)
+        url = "http://127.0.0.1:9"
+        self.engines[spec.key] = (url, Supervisor(f"engine {spec.key}", ["true"], {}))
+        return url
+
+
+@pytest.mark.parametrize("engine", [Loading, Refused])
+def test_a_pinned_version_of_a_model_that_is_not_live_answers_503_with_retry_after_while_its_engine_starts(
+    harness: Harness, monkeypatch: pytest.MonkeyPatch, engine: type[Loading | Refused]
+) -> None:
+    create_on_data(harness)
+    finish(harness, "eval", accuracy=0.4)
+    add_version(harness, "lora")
+    finish(harness, "train")
+    finish(harness, "eval", accuracy=0.8)
+    key = bearer(harness)
+    monkeypatch.setattr(capacity, "START_WAIT_SECONDS", 0.5)
+    manager = Starting(harness.settings)
+    config = harness.app.state.gateway_config
+    harness.app.state.backend = ManagedEngineBackend(
+        manager, lambda: config.current().engines, http=engine(), placements=lambda: config.current().placements
+    )
+    pinned = CHAT | {"model": f"{SLUG}@1"}
+    for body in (pinned, pinned | {"stream": True}):
+        reply = harness.client.post("/v1/chat/completions", headers=key, json=body)
+        assert reply.status_code == 503, reply.text
+        assert reply.headers["Retry-After"] == str(START_RETRY_SECONDS)
+        assert "qwen3-0.6b is starting" in reply.json()["detail"]
+    assert manager.starts == ["qwen3-0.6b"]
     assert harness.app.state.generations.in_use == 0
 
 
