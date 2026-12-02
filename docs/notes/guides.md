@@ -4,7 +4,21 @@ Unpublished. Content from the old `docs/models.md`, `docs/training.md`, `docs/se
 Routing, Compute pools, Pool use) and the code that is true but too internal for the Guides pages
 (`docs/guides/`). Verbatim where marked.
 
-## Catalogue
+## Docs coverage
+
+The feature inventory, `docs/product.md`, ties every feature to the user docs that describe it, so the published
+docs never lag the product. `scripts/check_product.py` enforces it in CI and in `mise run check`:
+
+- Every shipped or partial feature carries a `Docs:` key on its where line, before `Roadmap:`: the page under
+  `docs/`, and the heading that describes the feature, as in `Docs: guides/training.md#pause-cancel-and-retry`. A
+  feature a whole page covers names the page alone (`Docs: api/reasoning.md`). Planned features need none.
+- The page must be a published one, under `get-started`, `install`, `guides`, `api`, `security`, `observability` or
+  `reference`; never `docs/notes/` or the internal pages at the top of `docs/`.
+- The anchor is the GitHub-style slug of a heading in that page, as Starlight builds it: lower case, punctuation
+  dropped, spaces as dashes, `-1`, `-2` for repeated headings. Renaming or removing a heading fails the check on every
+  feature that names it, with the feature and the line.
+- `Docs: none (<reason>)` is only for internal or admin-only plumbing nobody reads about. When a shipped feature has
+  no page or section yet, write the section in the right guide in the same commit instead.
 
 From `docs/models.md` › Catalogue:
 

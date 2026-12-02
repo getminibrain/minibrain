@@ -3,7 +3,7 @@ import os
 import re
 import sys
 import tempfile
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -26,12 +26,20 @@ AREAS = (
 )
 USE_CASES = "Use cases"
 STATUSES = ("shipped", "partial", "planned")
-WHERE_KEYS = ("UI", "API", "CLI", "Config", "Policy", "Roadmap")
+WHERE_KEYS = ("UI", "API", "CLI", "Config", "Policy", "Docs", "Roadmap")
+ONE_VALUE_KEYS = ("Docs", "Roadmap")
+DOCS = Path("docs")
+DOC_GROUPS = ("get-started", "install", "guides", "api", "security", "observability", "reference")
 MAX_VALUE_WORDS = 12
 PUBLIC_PREFIXES = ("/api/", "/v1/")
 
 BULLET = re.compile(r"^- \*\*(?P<name>[^*]+)\*\* · (?P<status>\S+) · (?P<rest>.+)$")
 ENV_NAME = re.compile(r"^[A-Z][A-Z0-9_]*$")
+NO_DOCS = re.compile(r"^none \(.+\)$")
+HEADING = re.compile(r"^#{1,6} (?P<title>.+?)(?: #+)?\s*$")
+FENCE = re.compile(r"^\s*(```|~~~)")
+LINK = re.compile(r"\[(?P<text>[^\]]*)\]\([^)]*\)")
+NOT_IN_SLUG = re.compile(r"[^\w\- ]")
 
 
 @dataclass(frozen=True)
@@ -41,6 +49,7 @@ class Surface:
     sections: frozenset[str]
     policies: frozenset[str]
     roadmap: frozenset[str]
+    docs: Mapping[str, frozenset[str]]
 
 
 @dataclass
@@ -72,7 +81,7 @@ def where_of(text: str) -> dict[str, list[str]] | None:
         key, colon, value = part.partition(": ")
         if not colon or key not in WHERE_KEYS or key in found:
             return None
-        found[key] = [value.strip()] if key == "Roadmap" else items(value)
+        found[key] = [value.strip()] if key in ONE_VALUE_KEYS else items(value)
     return found
 
 
@@ -130,6 +139,28 @@ def stale(feature: Feature, surface: Surface) -> Iterator[str]:
                 yield f"{feature.line}: {feature.name}: {key} {entry}: {reason}"
 
 
+def docs_problem(entry: str, pages: Mapping[str, frozenset[str]]) -> str | None:
+    if entry.partition(" ")[0] == "none":
+        return None if NO_DOCS.match(entry) else "Docs: none needs a reason, as in Docs: none (<reason>)"
+    page, _, anchor = entry.partition("#")
+    if page not in pages:
+        return f"Docs {page}: no such page under {DOCS}/"
+    if page.split("/")[0] not in DOC_GROUPS:
+        return f"Docs {page}: not a user docs page; name one under {', '.join(DOC_GROUPS)}"
+    if anchor and anchor not in pages[page]:
+        return f"Docs {entry}: no heading in {page} has the anchor #{anchor}"
+    return None
+
+
+def docs_problems(feature: Feature, surface: Surface) -> Iterator[str]:
+    where = f"{feature.line}: {feature.name}"
+    if feature.status in ("shipped", "partial") and "Docs" not in feature.where:
+        yield f"{where}: {feature.status} features name their docs: Docs: <page>#<anchor>, or Docs: none (<reason>)"
+    for entry in feature.where.get("Docs", []):
+        if problem := docs_problem(entry, surface.docs):
+            yield f"{where}: {problem}"
+
+
 def feature_problems(feature: Feature, users: list[str], surface: Surface) -> Iterator[str]:
     where = f"{feature.line}: {feature.name}"
     if feature.status not in STATUSES:
@@ -151,6 +182,7 @@ def feature_problems(feature: Feature, users: list[str], surface: Surface) -> It
             yield f"{where}: Roadmap {roadmap[0]} is not a ROADMAP.md section"
     if feature.status in ("shipped", "partial"):
         yield from stale(feature, surface)
+    yield from docs_problems(feature, surface)
 
 
 def use_case_problems(case: Feature, names: set[str]) -> Iterator[str]:
@@ -257,6 +289,34 @@ def app_routes() -> frozenset[str]:
         return frozenset(f"{method} {route.path}" for route in routes for method in (route.methods or set()) - {"HEAD"})
 
 
+def slug(title: str) -> str:
+    text = LINK.sub(lambda link: link["text"], title).strip().lower()
+    return NOT_IN_SLUG.sub("", text).replace(" ", "-")
+
+
+def unique(name: str, seen: set[str]) -> str:
+    candidate, count = name, 0
+    while candidate in seen:
+        count += 1
+        candidate = f"{name}-{count}"
+    return candidate
+
+
+def anchors(text: str) -> frozenset[str]:
+    seen: set[str] = set()
+    fenced = False
+    for line in text.splitlines():
+        if FENCE.match(line):
+            fenced = not fenced
+        elif not fenced and (heading := HEADING.match(line)):
+            seen.add(unique(slug(heading["title"]), seen))
+    return frozenset(seen)
+
+
+def doc_pages(docs: Path) -> dict[str, frozenset[str]]:
+    return {page.relative_to(docs).as_posix(): anchors(page.read_text()) for page in sorted(docs.rglob("*.md"))}
+
+
 def surface(root: Path) -> Surface:
     from minibrain.policy import FIELDS
     from minibrain.provision import SECTIONS
@@ -268,6 +328,7 @@ def surface(root: Path) -> Surface:
         sections=frozenset(SECTIONS),
         policies=frozenset(item.name for item in FIELDS),
         roadmap=frozenset(title.strip() for title in roadmap),
+        docs=doc_pages(root / DOCS),
     )
 
 

@@ -1,4 +1,4 @@
-from scripts.check_product import AREAS, INVENTORY, ROOT, Surface, check, cli_commands, surface
+from scripts.check_product import AREAS, INVENTORY, ROOT, Surface, anchors, check, cli_commands, surface
 
 SURFACE = Surface(
     routes=frozenset({"GET /api/datasets", "POST /api/datasets/{slug}/versions", "POST /v1/chat/completions"}),
@@ -6,21 +6,27 @@ SURFACE = Surface(
     sections=frozenset({"data", "auth"}),
     policies=frozenset({"network"}),
     roadmap=frozenset({"Recipes", "Retrieval"}),
+    docs={
+        "guides/data.md": frozenset({"dataset-versions", "splits"}),
+        "api/overview.md": frozenset({"base-url"}),
+        "state.md": frozenset({"database"}),
+    },
 )
 
 DATA = """\
 - **Dataset versions** · shipped · product, ml
   Train on exactly the rows you checked.
-  UI: Data · API: GET /api/datasets, POST /api/datasets/{slug}/versions · Config: data.row_limit
+  API: GET /api/datasets, POST /api/datasets/{slug}/versions · Config: data.row_limit · Docs: guides/data.md#splits
 - **Recipes** · planned · product
   Start a model from a worked use case.
   Roadmap: Recipes
 """
-SERVING = """\
-- **Gateway** · shipped · engineer
-  Call any model through one OpenAI-compatible endpoint.
-  API: POST /v1/chat/completions · CLI: minibrain serve, minibrain keys rotate · Config: auth.oidc · Policy: network
-"""
+SERVING = (
+    "- **Gateway** · shipped · engineer\n"
+    "  Call any model through one OpenAI-compatible endpoint.\n"
+    "  API: POST /v1/chat/completions · CLI: minibrain serve, minibrain keys rotate · Config: auth.oidc"
+    " · Policy: network · Docs: api/overview.md\n"
+)
 USE_CASES = "- **Ticket routing** · planned · uses: Dataset versions, Recipes\n"
 
 
@@ -39,7 +45,7 @@ def test_a_complete_inventory_passes() -> None:
 
 
 def test_every_route_command_section_and_policy_needs_a_feature() -> None:
-    serving = "- **Gateway** · shipped · engineer\n  Call any model.\n  CLI: minibrain serve\n"
+    serving = "- **Gateway** · shipped · engineer\n  Call any model.\n  CLI: minibrain serve · Docs: api/overview.md\n"
     assert check(inventory({"Serving": serving}), SURFACE) == [
         "route POST /v1/chat/completions is in no feature",
         "command minibrain keys rotate is in no feature",
@@ -69,7 +75,7 @@ def test_features_keep_the_shape() -> None:
   UI: Models
 - **Index** · partial · product
   Answer from documents.
-  Roadmap: Indexing
+  Docs: guides/data.md#splits · Roadmap: Indexing
 """
     assert check(inventory({"Data": data}), SURFACE) == [
         "7: Dataset versions: status done is not one of shipped, partial, planned",
@@ -87,6 +93,73 @@ def test_shipped_features_name_only_what_exists() -> None:
         "7: Dataset versions: Config nope.x: no such config section",
         "config section data is in no feature",
     ]
+
+
+def test_shipped_and_partial_features_name_their_docs() -> None:
+    data = """\
+- **Dataset versions** · shipped · product, ml
+  Train on exactly the rows you checked.
+  UI: Data · API: GET /api/datasets, POST /api/datasets/{slug}/versions · Config: data.row_limit
+- **Recipes** · partial · product
+  Start a model from a worked use case.
+  Roadmap: Recipes
+- **Splits** · planned · ml
+  Hold rows out for scoring.
+  Roadmap: Recipes
+"""
+    hint = "Docs: <page>#<anchor>, or Docs: none (<reason>)"
+    assert check(inventory({"Data": data}), SURFACE) == [
+        f"7: Dataset versions: shipped features name their docs: {hint}",
+        f"10: Recipes: partial features name their docs: {hint}",
+    ]
+
+
+def test_docs_name_a_user_page_and_one_of_its_headings() -> None:
+    lines = [
+        "guides/data.md#splits",
+        "api/overview.md",
+        "none (internal plumbing)",
+        "none",
+        "guides/gone.md#splits",
+        "state.md#database",
+        "guides/data.md#gone",
+    ]
+    data = "".join(
+        f"- **Feature {index}** · shipped · ml\n  Hold rows out for scoring.\n  Docs: {docs}\n"
+        for index, docs in enumerate(lines)
+    )
+    found = [problem for problem in check(inventory({"Data": data}), SURFACE) if "Docs" in problem]
+    assert found == [
+        "16: Feature 3: Docs: none needs a reason, as in Docs: none (<reason>)",
+        "19: Feature 4: Docs guides/gone.md: no such page under docs/",
+        "22: Feature 5: Docs state.md: not a user docs page; name one under "
+        "get-started, install, guides, api, security, observability, reference",
+        "25: Feature 6: Docs guides/data.md#gone: no heading in guides/data.md has the anchor #gone",
+    ]
+
+
+def test_anchors_are_github_slugs_of_the_headings() -> None:
+    page = """\
+# Train a version
+## Pause, cancel and retry
+### `minibrain serve` options
+## PKCS#11 HSM
+## Read the [API reference](../api/overview.md)
+## Errors
+## Errors
+```sh
+# not a heading
+```
+"""
+    assert anchors(page) == {
+        "train-a-version",
+        "pause-cancel-and-retry",
+        "minibrain-serve-options",
+        "pkcs11-hsm",
+        "read-the-api-reference",
+        "errors",
+        "errors-1",
+    }
 
 
 def test_areas_come_in_order() -> None:
