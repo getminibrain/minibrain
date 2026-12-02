@@ -2,13 +2,16 @@ from dataclasses import replace
 from typing import Any
 
 import pytest
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
 
+from minibrain.api import internal
 from minibrain.api.problems import shared as shared_problems
 from minibrain.auth.roles import Role
 from minibrain.models import hardware
 from minibrain.models.hardware import GIB, Gpu, NodeReport
 from minibrain.registry.compute import Pool, PoolNode
-from minibrain.registry.models import now
+from minibrain.registry.models import Node, Worker, now
 from tests.conftest import Harness
 from tests.test_compute import RACK, by_name
 from tests.test_notifications import inbox, sync
@@ -116,3 +119,28 @@ def test_the_hardware_report_names_the_visible_cuda_devices(monkeypatch: pytest.
     assert detected(monkeypatch, "cuda").visible_devices == ["2", "3"]
     assert detected(monkeypatch, "cuda").as_dict()["visible_devices"] == ["2", "3"]
     assert detected(monkeypatch, "mps").visible_devices == []
+
+
+def test_two_workers_with_one_name_joining_one_pool_at_once_refuse_the_second(
+    harness: Harness, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    original = internal.record_node
+
+    def racing(session: Session, pool: str, host: str, *args: Any) -> Node:
+        node = original(session, pool, host, *args)
+        with harness.sessions() as other:
+            other.add(Node(id=node.id, pool=pool, host=host, roles=["worker"], hardware={}, state="active"))
+            other.commit()
+        return node
+
+    monkeypatch.setattr(internal, "record_node", racing)
+    body = {"id": "w-second", "host": "studio", "kinds": ["train"], "pool": "local", "hardware": MAC.as_dict()}
+    response = harness.internal("/register", body)
+    assert response.status_code == 403
+    assert response.json()["detail"] == (
+        "another worker named studio joined pool local at the same moment; run one worker per machine, "
+        "and give machines in one pool different names"
+    )
+    with harness.sessions() as session:
+        assert session.scalar(select(func.count()).select_from(Node).where(Node.id == "local/studio")) == 1
+        assert session.get(Worker, "w-second") is None

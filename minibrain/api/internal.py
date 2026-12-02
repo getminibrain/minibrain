@@ -12,6 +12,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response
 from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import Field
 from sqlalchemy import or_, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from minibrain.api.bases import BaseWeights, LiveBases, live
@@ -261,10 +262,21 @@ def job_secrets(session: SessionDep, settings: Settings, job_id: int) -> dict[st
     return job_env(resolve(session, settings, get_connection(session, int(connection_id))))
 
 
+def same_moment(pool: str, host: str) -> str:
+    return (
+        f"another worker named {host} joined pool {pool} at the same moment; run one worker per machine, "
+        "and give machines in one pool different names"
+    )
+
+
 def report_worker(session: SessionDep, metrics: MetricsDep, body: WorkerBody, rejoin: bool = False) -> str:
     node = record_node(session, body.pool, body.host, "worker", body.hardware, rejoin)
     state = node.state
-    session.commit()
+    try:
+        session.commit()
+    except IntegrityError as error:
+        session.rollback()
+        raise HTTPException(status_code=403, detail=same_moment(body.pool, body.host)) from error
     if body.metrics is not None:
         metrics.record(node_id(body.pool, body.host), body.metrics)
     return state

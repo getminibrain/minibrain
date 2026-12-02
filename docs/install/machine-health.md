@@ -145,6 +145,7 @@ refused credential:
 | `this approval is for gpu-01 only, not gpu-02` | The machine was renamed: delete `worker/approval.json` under `MINIBRAIN_HOME` and ask again |
 | `5 machines from this address already wait for approval` | Approve or deny the waiting requests |
 | `This machine's name gpu-01 resolves to 127.0.1.1, …` | Pass `--advertise` with an address other machines reach |
+| `another worker named gpu-01 joined pool gpu-a10 at the same moment; …` | Two workers with one name joined one pool at once. Run one worker per machine, and give machines in a pool different names |
 | `cannot reach main at https://minibrain.corp (…); …` | Only while asking for approval: check `--main`, that main runs and the [network](machines.md#network) |
 | `main at https://minibrain.corp answered 404 to POST /internal/worker/register: Not Found; check that --main is main's address` | `--main` points at another server: give main's address |
 | `--gpus device=0,1 found 1 of 2 NVIDIA GPUs on this machine (…); check the ids with nvidia-smi` | Use the GPU ids `nvidia-smi` lists |

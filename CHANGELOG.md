@@ -31,6 +31,8 @@ What changed in each minibrain release, newest first. To move to a new version, 
   to run one worker per machine, or to give each worker its own GPUs.
 - `minibrain worker --gpus device=0,1` runs a worker on those NVIDIA GPUs only, like `CUDA_VISIBLE_DEVICES`, so one
   machine can be split between pools. The machine's sheet lists its **Visible GPUs** and names each GPU by its id.
+- Two workers with one machine name joining one pool at the same moment no longer fail with an error 500: main
+  refuses the second, which stops with "another worker named gpu-01 joined pool local at the same moment".
 
 - **What's new** in the menu under your name opens a dialog with up to five highlights of the release you run, read
   from the changelog that ships inside it, so it works offline; **Read all release notes** opens the full changelog.
