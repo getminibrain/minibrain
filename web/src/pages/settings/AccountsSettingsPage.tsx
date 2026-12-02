@@ -549,6 +549,7 @@ function People() {
                 rows={list.data?.people ?? []}
                 getRowId={(row) => String(row.id)}
                 loading={list.isPending}
+                loadingLabel="Loading accounts"
                 empty="No accounts yet."
                 rowActions={(row) => (
                     <PersonMenu

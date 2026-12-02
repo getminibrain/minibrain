@@ -12,6 +12,7 @@ import {
 import { useEffect, useState } from "react";
 import { type QueryResponse, api, unwrap } from "~/api/client";
 import type { components } from "~/api/schema";
+import { SkeletonRecords } from "~/components/Skeletons";
 import { StatusText } from "~/components/models/StatusText";
 import { count, errorText } from "~/lib/format";
 import { sqlMessage } from "~/lib/sqlError";
@@ -510,10 +511,10 @@ export function QueryPreviewPanel({
                         minWidth={result.columns.length > 4 ? "min-w-[960px]" : undefined}
                         empty={empty}
                     />
+                ) : loading ? (
+                    <SkeletonRecords label="Loading rows" />
                 ) : (
-                    <p className="px-3 py-2 text-muted-foreground">
-                        {loading ? "Loading rows…" : empty}
-                    </p>
+                    <p className="px-3 py-2 text-muted-foreground">{empty}</p>
                 )
             }
             example={<EditorTranscripts preview={preview} transcripts={transcripts} />}

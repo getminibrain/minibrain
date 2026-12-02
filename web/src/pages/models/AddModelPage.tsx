@@ -18,6 +18,7 @@ import { FormControl, FormGroup, FormRow } from "~/components/FormRows";
 import { PageHeader } from "~/components/PageHeader";
 import { PickSelect } from "~/components/PickSelect";
 import { ErrorLine, Page, errorMessage } from "~/components/Section";
+import { SkeletonText } from "~/components/Skeletons";
 import { type Identity, NameAvatarField, newIdentity } from "~/components/avatar/NameAvatarField";
 import { avatarBody } from "~/components/avatar/avatarSvg";
 import { generateName } from "~/lib/avatarNames";
@@ -522,9 +523,11 @@ export function AddModelPage() {
                             onImport={importPick}
                         />
                         {catalog.isLoading && (
-                            <span className="text-sm text-muted-foreground">
-                                Loading the catalogue…
-                            </span>
+                            <SkeletonText
+                                label="Loading the catalogue"
+                                lines={1}
+                                className="text-sm"
+                            />
                         )}
                         <ErrorLine error={catalog.error} onRetry={catalog.refetch} />
                         <BaseSummary option={option} plan={plan} />

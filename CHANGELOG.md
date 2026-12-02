@@ -12,6 +12,10 @@ What changed in each minibrain release, newest first. To move to a new version, 
   planned", in amber above it. A finished run shows its total time, GPU-hours and cost. The version's **Training**
   panel shows the same beside the loss chart. `GET /api/jobs/{job_id}/usage`.
 - A resumed or retried run's GPU-hours, in the **Training** list too, count every attempt; time paused is left out.
+- Pages and panels that wait for data show a grey outline of what is coming instead of "Loading…": the rows, facts,
+  charts and cards in their place and at their size, so nothing moves when the data arrives. It appears only when
+  loading takes longer than 300 ms and stays still when the system asks for reduced motion. Home's step strip, the
+  model page's About and Versions, and Monitoring's summary no longer show zeros or "No versions yet" before their data.
 - **Eval first.** **Add model** leads with **Test examples**: paste or drop 20 to 50 inputs with the answer each
   should get, and pick **Dataset › No data yet** to start without data. They become the model's golden set; v0 is
   scored on them at once, and **Output** is suggested from their answers. `POST /api/models` takes `test_examples` or

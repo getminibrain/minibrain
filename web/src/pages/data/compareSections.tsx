@@ -531,6 +531,7 @@ export function ChangedRows({
                 rows={list.rows}
                 getRowId={(row) => `${row.change}:${row.input}`}
                 loading={list.isLoading}
+                loadingLabel="Loading rows"
                 sortable={false}
                 hasMore={list.hasMore}
                 loadingMore={list.loadingMore}

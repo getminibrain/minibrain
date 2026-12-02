@@ -465,6 +465,7 @@ function RecentRequests({ row }: { row: ModelRow }) {
                 rows={items}
                 getRowId={(item) => String(item.id)}
                 loading={latest.isLoading}
+                loadingLabel="Loading requests"
                 storageKey="minibrain.model-requests.columns"
                 columnPicker
                 hiddenColumns={["kind", "finish", "response"]}

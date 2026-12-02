@@ -1,8 +1,9 @@
 import { IconArrowRight, IconCheck, IconRoute } from "@tabler/icons-react";
-import { Button, Link, cn } from "obp-ui";
+import { Button, Link, Skeleton, cn } from "obp-ui";
 import type { ModelRow } from "~/api/client";
 import { useDatasets } from "~/api/queries";
 import { PanelSection } from "~/components/Section";
+import { SkeletonBar } from "~/components/Skeletons";
 import { useCan } from "~/lib/access";
 import { count } from "~/lib/format";
 import type { HomeData } from "./data";
@@ -135,6 +136,19 @@ function StageTitle({ stage, band }: { stage: Stage; band: Band }) {
     );
 }
 
+function StagePlaceholder({ stage, button }: { stage: Stage; button: boolean }) {
+    return (
+        <li className="flex min-w-0 flex-col justify-between gap-3 px-4 py-3">
+            <div className="flex min-w-0 flex-col gap-0.5">
+                <StageTitle stage={stage} band="todo" />
+                <SkeletonBar className="w-10 text-2xl" />
+                <SkeletonBar small className="w-24" />
+            </div>
+            {button && <Skeleton className="h-8 w-32" />}
+        </li>
+    );
+}
+
 function StageCell({ stage, next, actions }: { stage: Stage; next: boolean; actions: boolean }) {
     return (
         <li className="flex min-w-0 flex-col justify-between gap-3 px-4 py-3">
@@ -169,7 +183,8 @@ export function JourneyStrip({ data }: { data: HomeData }) {
     const stages = stagesOf(models, datasets.data?.length, data.usage?.total ?? 0).filter(
         (stage) => can.build || stage.id !== "data",
     );
-    const next = stages.find((stage) => !stage.done);
+    const loading = data.custom.isLoading || data.all.isLoading || datasets.isLoading;
+    const next = loading ? undefined : stages.find((stage) => !stage.done);
     const done = stages.filter((stage) => stage.done).length;
     return (
         <PanelSection
@@ -179,24 +194,38 @@ export function JourneyStrip({ data }: { data: HomeData }) {
             description={
                 <span className="flex items-center gap-3">
                     <Progress stages={stages} />
-                    {done === stages.length
-                        ? "Every step has run. Improve with feedback and new data."
-                        : `${done} of ${stages.length} steps have run on this install.`}
+                    {loading ? (
+                        <SkeletonBar className="w-64" />
+                    ) : done === stages.length ? (
+                        "Every step has run. Improve with feedback and new data."
+                    ) : (
+                        `${done} of ${stages.length} steps have run on this install.`
+                    )}
                 </span>
             }
         >
+            {loading && <output className="sr-only">Loading the steps</output>}
             <ol
+                aria-busy={loading || undefined}
                 className="grid divide-x overflow-clip rounded-lg border bg-card"
                 style={{ gridTemplateColumns: columnsOf(stages, can.build ? next : undefined) }}
             >
-                {stages.map((stage) => (
-                    <StageCell
-                        key={stage.id}
-                        stage={stage}
-                        next={stage === next}
-                        actions={can.build}
-                    />
-                ))}
+                {stages.map((stage, index) =>
+                    loading ? (
+                        <StagePlaceholder
+                            key={stage.id}
+                            stage={stage}
+                            button={can.build && index === 0}
+                        />
+                    ) : (
+                        <StageCell
+                            key={stage.id}
+                            stage={stage}
+                            next={stage === next}
+                            actions={can.build}
+                        />
+                    ),
+                )}
             </ol>
         </PanelSection>
     );

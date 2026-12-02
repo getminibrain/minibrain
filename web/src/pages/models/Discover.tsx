@@ -39,6 +39,7 @@ import { type CatalogEntry, type CatalogResponse, api, unwrap } from "~/api/clie
 import { useCatalog } from "~/api/queries";
 import { QueryError } from "~/components/ErrorState";
 import { PublisherLogo } from "~/components/PublisherLogo";
+import { SkeletonBar } from "~/components/Skeletons";
 import { StatusText, percentOf } from "~/components/models/StatusText";
 import { useCan } from "~/lib/access";
 import { modelPageHref } from "~/lib/modelLinks";
@@ -713,7 +714,9 @@ function DiscoverSkeleton({
                             className="w-64"
                         />
                         <Skeleton className="h-8 w-28 min-[1400px]:hidden" />
-                        <span className="w-32 text-sm text-muted-foreground">Loading…</span>
+                        <span className="flex w-32">
+                            <SkeletonBar small className="w-20" />
+                        </span>
                         <Skeleton className="ml-auto h-8 w-44" />
                     </div>
                     <DataGrid
@@ -722,6 +725,7 @@ function DiscoverSkeleton({
                         loading
                         loadingRows="fill"
                         loadingLines={3}
+                        loadingLabel="Loading models"
                         storageKey={COLUMNS_KEY}
                         columnPicker
                         hiddenColumns={HIDDEN_COLUMNS}

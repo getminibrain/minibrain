@@ -24,6 +24,7 @@ import { QueryError } from "~/components/ErrorState";
 import { type Fact, Facts } from "~/components/Facts";
 import { PageHeader } from "~/components/PageHeader";
 import { ErrorLine, Page, PanelColumns, PanelSection, PanelSections } from "~/components/Section";
+import { SkeletonFacts } from "~/components/Skeletons";
 import { When } from "~/components/When";
 import { useCan } from "~/lib/access";
 import { modelPageHref } from "~/lib/modelLinks";
@@ -347,7 +348,16 @@ export function RebasePage() {
             {found.error ? (
                 <QueryError error={found.error} retry={found.refetch} />
             ) : (
-                <p className="text-muted-foreground">Loading…</p>
+                <PanelSections>
+                    <PanelColumns>
+                        <PanelSection icon={IconBoxMultiple} title="Progress">
+                            <SkeletonFacts label="Loading the rebase" rows={4} />
+                        </PanelSection>
+                        <PanelSection icon={IconRefresh} title="About this rebase">
+                            <SkeletonFacts label="Loading the rebase" rows={4} />
+                        </PanelSection>
+                    </PanelColumns>
+                </PanelSections>
             )}
         </Page>
     );

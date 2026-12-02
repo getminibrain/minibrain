@@ -1,6 +1,6 @@
 import { useRouter } from "@tanstack/react-router";
 import type { ColumnDef } from "@tanstack/react-table";
-import { Button, CheckboxSelect, DataGrid } from "obp-ui";
+import { Busy, Button, Card, CardContent, CardHeader, CheckboxSelect, DataGrid } from "obp-ui";
 import { Suspense, lazy, useEffect, useMemo, useRef } from "react";
 import {
     type OverviewFilter,
@@ -14,7 +14,9 @@ import {
 import { ModelName, withDeleted } from "~/components/ModelName";
 import { modelOption } from "~/components/PublisherLogo";
 import { ErrorLine, Section } from "~/components/Section";
+import { SkeletonBar, SkeletonChart } from "~/components/Skeletons";
 import type { ChartSeries } from "~/components/charts/TimeChart";
+import { CHART_HEIGHT } from "~/components/charts/size";
 import { count, milliseconds, percent } from "~/lib/format";
 import { listHref, splitList, useListSearch } from "~/lib/listSearch";
 import {
@@ -153,8 +155,24 @@ const COLUMNS: ColumnDef<OverviewModel, unknown>[] = [
     },
 ];
 
+const CHARTS = ["requests", "errors", "latency", "tokens"];
+
 function ChartsLoading() {
-    return <div aria-hidden="true" className="h-96" />;
+    return (
+        <Busy label="Loading charts" className="grid grid-cols-1 gap-panel-gap xl:grid-cols-2">
+            {CHARTS.map((key) => (
+                <Card key={key}>
+                    <CardHeader>
+                        <SkeletonBar className="w-44" />
+                        <SkeletonBar small className="w-72" />
+                    </CardHeader>
+                    <CardContent>
+                        <SkeletonChart height={CHART_HEIGHT} />
+                    </CardContent>
+                </Card>
+            ))}
+        </Busy>
+    );
 }
 
 export function OverviewTab({ paused }: { paused: boolean }) {
@@ -211,12 +229,18 @@ export function OverviewTab({ paused }: { paused: boolean }) {
                     </Button>
                 )}
             </div>
-            <SummaryStrip summary={summary.data} note={nothing ? empty : undefined} />
+            <SummaryStrip
+                summary={summary.data}
+                loading={summary.isLoading}
+                note={nothing ? empty : undefined}
+            />
             <ErrorLine error={overview.error ?? summary.error} />
             {nothing ? null : data ? (
                 <Suspense fallback={<ChartsLoading />}>
                     <Charts overview={data} series={series} dimmed={overview.isPlaceholderData} />
                 </Suspense>
+            ) : overview.isLoading ? (
+                <ChartsLoading />
             ) : null}
             {!nothing && (
                 <Section
@@ -229,6 +253,7 @@ export function OverviewTab({ paused }: { paused: boolean }) {
                         rows={data?.models ?? []}
                         getRowId={(row) => row.key}
                         loading={overview.isLoading}
+                        loadingLabel="Loading models"
                         storageKey="minibrain.overview.columns"
                         initialSort={[{ id: "requests", desc: true }]}
                         onOpen={(row) =>

@@ -12,6 +12,7 @@ import type { ModelRow } from "~/api/client";
 import { type ModelActivityEvent, useModelActivity } from "~/api/modelPageQueries";
 import { SectionError } from "~/components/ErrorState";
 import { ErrorLine, PanelSection, PanelSections } from "~/components/Section";
+import { SkeletonRows } from "~/components/Skeletons";
 import { useCan } from "~/lib/access";
 import { percent } from "~/lib/format";
 import { auditHref, jobHref, modelPageHref, modelVersionHref } from "~/lib/modelLinks";
@@ -337,6 +338,18 @@ function EntryRow({ row, entry }: { row: ModelRow; entry: Entry }) {
     );
 }
 
+function ActivityLoading({ rows }: { rows: number }) {
+    return (
+        <SkeletonRows
+            label="Loading activity"
+            rows={rows}
+            columns={["dot", "fill", "w-16"]}
+            className="divide-y-0"
+            rowClassName="py-1"
+        />
+    );
+}
+
 function Timeline({ row, shown }: { row: ModelRow; shown: Entry[] }) {
     return (
         <ol className="relative flex flex-col before:absolute before:top-3 before:bottom-3 before:left-[0.21875rem] before:w-px before:bg-border">
@@ -375,7 +388,7 @@ export function ActivityTab({ row }: { row: ModelRow }) {
                         <ErrorLine error={activity.error} onRetry={activity.refetch} />
                     )}
                     {activity.isLoading ? (
-                        <p className="text-muted-foreground">Loading…</p>
+                        <ActivityLoading rows={8} />
                     ) : shown.length === 0 && activity.error ? (
                         <SectionError error={activity.error} retry={activity.refetch} />
                     ) : shown.length === 0 ? (
@@ -420,7 +433,7 @@ function RecentBody({ row }: { row: ModelRow }) {
     const activity = useModelActivity(row.key, 40);
     const shown = entries(activity.data?.events ?? []).slice(0, RECENT);
     if (activity.isLoading) {
-        return <p className="text-muted-foreground">Loading…</p>;
+        return <ActivityLoading rows={RECENT} />;
     }
     if (shown.length === 0) {
         return activity.error ? (

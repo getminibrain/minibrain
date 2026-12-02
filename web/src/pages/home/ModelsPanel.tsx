@@ -176,6 +176,8 @@ export function ModelsPanel({ data }: { data: HomeData }) {
                     sortable={false}
                     loading={data.all.isLoading}
                     loadingRows={3}
+                    loadingLines={2}
+                    loadingLabel="Loading models"
                     empty={
                         data.all.error ? (
                             <SectionError error={data.all.error} retry={data.all.refetch} />

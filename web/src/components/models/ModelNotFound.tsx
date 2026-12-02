@@ -1,5 +1,6 @@
 import { useReservedName } from "~/api/queries";
 import { NotFoundState } from "~/components/ErrorState";
+import { SkeletonPlate } from "~/components/Skeletons";
 import { useCan } from "~/lib/access";
 import { modelsHref } from "~/lib/modelsSearch";
 import { relativeTime } from "~/lib/time";
@@ -12,7 +13,7 @@ export function ModelNotFound({ name }: { name: string }) {
     const can = useCan();
     const reserved = useReservedName(name);
     if (reserved.isLoading) {
-        return <p className="text-muted-foreground">Loading…</p>;
+        return <SkeletonPlate label="Looking up the model" />;
     }
     const gone = reserved.data;
     return (

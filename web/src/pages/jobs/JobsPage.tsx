@@ -111,6 +111,7 @@ function Queue() {
                 rows={jobs.rows}
                 getRowId={(job) => String(job.id)}
                 loading={jobs.isLoading}
+                loadingLabel="Loading jobs"
                 storageKey="minibrain.jobs.queue"
                 columnPicker
                 hiddenColumns={["attempt"]}

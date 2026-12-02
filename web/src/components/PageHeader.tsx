@@ -1,6 +1,8 @@
 import { useRouterState } from "@tanstack/react-router";
+import { Busy, Skeleton } from "obp-ui";
 import type { ReactNode } from "react";
 import { type Crumb, PageCrumbs } from "~/components/PageCrumbs";
+import { SkeletonBar } from "~/components/Skeletons";
 import { navEntryFor } from "~/components/navigation";
 
 export type { Crumb };
@@ -57,6 +59,27 @@ export function PageHeader({
                 </div>
                 {actionsBox}
             </div>
+        </header>
+    );
+}
+
+export function PageHeaderSkeleton({ label, crumbs }: { label: string; crumbs: Crumb[] }) {
+    return (
+        <header className="flex flex-col gap-8 pb-3">
+            <PageCrumbs items={crumbs} />
+            <Busy label={label} className="flex flex-wrap items-end justify-between gap-3">
+                <div className="flex min-w-0 grow basis-48 items-center gap-4">
+                    <Skeleton className="size-12 shrink-0 rounded-lg" />
+                    <div className="flex min-w-0 flex-1 flex-col gap-1">
+                        <SkeletonBar className="w-64 text-3xl" />
+                        <SkeletonBar className="w-96 max-w-full" />
+                    </div>
+                </div>
+                <div className="ml-auto flex min-h-8 shrink-0 items-center gap-2">
+                    <Skeleton className="h-8 w-24" />
+                    <Skeleton className="h-8 w-28" />
+                </div>
+            </Busy>
         </header>
     );
 }

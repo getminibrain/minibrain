@@ -22,6 +22,7 @@ import { type FormEvent, useState } from "react";
 import { api, succeed, unwrap } from "~/api/client";
 import type { components } from "~/api/schema";
 import { ErrorLine } from "~/components/Section";
+import { SkeletonFields } from "~/components/Skeletons";
 import { count } from "~/lib/format";
 
 type Kind = components["schemas"]["ProductFeedbackRequest"]["kind"];
@@ -194,7 +195,7 @@ export function FeedbackDialog({
                 {info.error ? (
                     <ErrorLine error={info.error} />
                 ) : !info.data ? (
-                    <p className="text-muted-foreground">Loading…</p>
+                    <SkeletonFields label="Loading the form" fields={["area", "input"]} />
                 ) : info.data.can_send ? (
                     <FeedbackForm key={String(open)} info={info.data} onDone={close} />
                 ) : (

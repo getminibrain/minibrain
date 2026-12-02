@@ -9,6 +9,7 @@ import {
 } from "@tabler/icons-react";
 import {
     Badge,
+    Busy,
     Button,
     Card,
     CardContent,
@@ -33,6 +34,7 @@ import {
 } from "~/api/feedbackQueries";
 import { NotFoundState, QueryError } from "~/components/ErrorState";
 import { ErrorLine } from "~/components/Section";
+import { SkeletonBar, SkeletonFields, SkeletonText } from "~/components/Skeletons";
 import { When } from "~/components/When";
 import { StatusText } from "~/components/models/StatusText";
 import {
@@ -525,7 +527,24 @@ export function FeedbackReview(props: Props) {
         );
     }
     if (!item.data) {
-        return <p className="text-muted-foreground">Loading…</p>;
+        return (
+            <Busy label="Loading the feedback">
+                <Card>
+                    <CardContent className="flex flex-col gap-panel">
+                        <div className="flex flex-col gap-1">
+                            <SkeletonBar className="w-48" />
+                            <SkeletonBar small className="w-64" />
+                        </div>
+                        <div className="grid grid-cols-3 gap-4">
+                            <SkeletonText lines={4} />
+                            <SkeletonText lines={4} />
+                            <SkeletonText lines={4} />
+                        </div>
+                        <SkeletonFields fields={["area"]} />
+                    </CardContent>
+                </Card>
+            </Busy>
+        );
     }
     return <Review {...props} item={item.data} />;
 }

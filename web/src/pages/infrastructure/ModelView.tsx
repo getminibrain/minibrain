@@ -3,6 +3,7 @@ import { Fragment, type ReactNode } from "react";
 import { type Problem, problemsOfMachine } from "~/api/problemQueries";
 import { PoolLink } from "~/components/PoolLink";
 import { PublisherLogo } from "~/components/PublisherLogo";
+import { SkeletonTableRows } from "~/components/Skeletons";
 import { StatusText } from "~/components/models/StatusText";
 import { count } from "~/lib/format";
 import { modelPageHref, modelVersionHref } from "~/lib/modelLinks";
@@ -208,12 +209,14 @@ export function ModelTable({
     groups,
     problems,
     open,
+    loading,
     empty,
     onOpen,
 }: {
     groups: ShownGroup[];
     problems: Problem[] | undefined;
     open: OpenRows;
+    loading: boolean;
     empty: ReactNode;
     onOpen: (row: MachineRow) => void;
 }) {
@@ -236,7 +239,14 @@ export function ModelTable({
                 </TableRow>
             </TableHeader>
             <TableBody>
-                {groups.length > 0 ? (
+                {loading ? (
+                    <SkeletonTableRows
+                        label="Loading models"
+                        rows={4}
+                        columns={["fill", "w-24", "w-16", "w-8", "w-28"]}
+                        cellClassName="h-12"
+                    />
+                ) : groups.length > 0 ? (
                     groups.map(({ group, places }) => {
                         const key = `model:${group.model.model}`;
                         const expanded = open.isOpen(key, true);

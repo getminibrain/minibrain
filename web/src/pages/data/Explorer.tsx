@@ -48,6 +48,7 @@ import { DeleteMenuItem } from "~/components/DeleteMenuItem";
 import { NotFoundState, QueryError } from "~/components/ErrorState";
 import { PageHeader } from "~/components/PageHeader";
 import { ErrorLine, Stat, pageFrame } from "~/components/Section";
+import { SkeletonDetail, SkeletonTree } from "~/components/Skeletons";
 import { useCan } from "~/lib/access";
 import { DATA_FILE_TYPES } from "~/lib/dataFiles";
 import { count } from "~/lib/format";
@@ -762,7 +763,7 @@ export function DataExplorer() {
     } else if (listError) {
         detail = <QueryError heading="h2" error={listError} retry={retryLists} />;
     } else if (loading) {
-        detail = null;
+        detail = <SkeletonDetail label="Loading data" className="px-6 py-6" />;
     } else if (queryPage?.kind === "new") {
         split = true;
         detail = (
@@ -891,11 +892,7 @@ export function DataExplorer() {
     }
 
     if (queryPage) {
-        return (
-            <div className="@container/data flex min-h-0 flex-1 flex-col">
-                {detail ?? (loading && <p className="px-6 py-4 text-muted-foreground">Loading…</p>)}
-            </div>
-        );
+        return <div className="@container/data flex min-h-0 flex-1 flex-col">{detail}</div>;
     }
 
     return (
@@ -954,7 +951,7 @@ export function DataExplorer() {
                     </div>
                     <div ref={treeBox} className="min-h-0 flex-1 overflow-y-auto">
                         {loading ? (
-                            <p className="p-3 text-muted-foreground">Loading…</p>
+                            <SkeletonTree label="Loading datasets and sources" className="p-1" />
                         ) : (
                             <>
                                 <Tree

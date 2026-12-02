@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { type ExampleAnswer, type VersionInfo, api, unwrap } from "~/api/client";
 import { keys } from "~/api/queries";
 import { ErrorLine } from "~/components/Section";
+import { SkeletonRows } from "~/components/Skeletons";
 import { useCan } from "~/lib/access";
 import { count, percent } from "~/lib/format";
 import { type Peers, type Phase, UNSCORED, pts, referenceOf } from "./versionState";
@@ -292,9 +293,11 @@ function Moved({
     theirs,
     metric,
     empty,
+    loading,
 }: {
     title: string;
     tip: string;
+    loading: boolean;
     rows: ExampleAnswer[] | null;
     mine: string;
     theirs: string;
@@ -340,6 +343,14 @@ function Moved({
                         </li>
                     ))}
                 </ul>
+            ) : loading ? (
+                <SkeletonRows
+                    label="Comparing answers"
+                    rows={4}
+                    columns={["fill", "w-24", "w-24"]}
+                    className={BOX}
+                    rowClassName="h-10 shrink-0 px-3"
+                />
             ) : (
                 <Reserved>{empty}</Reserved>
             )}
@@ -396,14 +407,15 @@ export function AnswerChanges({
     const examples = answers.data?.examples ?? [];
     const metric = answers.data?.metric;
     const missing = answers.isSuccess && examples.length === 0 ? NO_ROWS : null;
-    const loading = answers.isLoading ? "Comparing answers…" : null;
-    const listEmpty = blocked ?? missing ?? loading ?? (answers.error ? NO_ROWS : null);
-    const groups = listEmpty
-        ? null
-        : {
-              better: examples.filter((answer) => verdictOf(answer, metric) === "better"),
-              worse: examples.filter((answer) => verdictOf(answer, metric) === "worse"),
-          };
+    const loading = !blocked && answers.isLoading;
+    const listEmpty = blocked ?? missing ?? (answers.error ? NO_ROWS : null);
+    const groups =
+        listEmpty || loading
+            ? null
+            : {
+                  better: examples.filter((answer) => verdictOf(answer, metric) === "better"),
+                  worse: examples.filter((answer) => verdictOf(answer, metric) === "worse"),
+              };
     const scoredWith = phase === "ready" && version.score !== null;
     return (
         <div className="flex flex-col gap-6">
@@ -427,6 +439,7 @@ export function AnswerChanges({
                     mine={mine}
                     theirs={theirs}
                     metric={metric}
+                    loading={loading}
                     empty={listEmpty ?? `${mine} fixed nothing ${theirs} got wrong.`}
                 />
                 <Moved
@@ -436,6 +449,7 @@ export function AnswerChanges({
                     mine={mine}
                     theirs={theirs}
                     metric={metric}
+                    loading={loading}
                     empty={listEmpty ?? `${mine} broke nothing ${theirs} got right.`}
                 />
             </div>

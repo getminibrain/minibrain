@@ -4,7 +4,7 @@ import "./scalar.css";
 import { IconKey } from "@tabler/icons-react";
 import { useQuery } from "@tanstack/react-query";
 import { useRouterState } from "@tanstack/react-router";
-import { Button, Link, TabNav, type TabNavItem, getTheme, onThemeChange } from "obp-ui";
+import { Busy, Button, Link, TabNav, type TabNavItem, getTheme, onThemeChange } from "obp-ui";
 import { type ComponentProps, useMemo, useSyncExternalStore } from "react";
 import { usePerson } from "~/api/authQueries";
 import { type ModelRow, api, unwrap, withCsrf } from "~/api/client";
@@ -12,6 +12,7 @@ import { useAllModels } from "~/api/queries";
 import { QueryError } from "~/components/ErrorState";
 import { PageHeader } from "~/components/PageHeader";
 import { Page } from "~/components/Section";
+import { SkeletonFacts, SkeletonText, SkeletonTree } from "~/components/Skeletons";
 import { ROLE_LABELS, useCan } from "~/lib/access";
 import { API_KEYS_PATH, API_REFERENCE_PATH, MANAGEMENT_REFERENCE_PATH } from "~/lib/modelLinks";
 import {
@@ -170,7 +171,21 @@ export function ApiReferencePage() {
                 }
             />
             <TabNav label="API reference pages" tabs={TABS} />
-            {!document && <QueryError heading="h2" error={error} />}
+            {!document &&
+                (error ? (
+                    <QueryError heading="h2" error={error} />
+                ) : (
+                    <Busy
+                        label="Loading the API reference"
+                        className="grid grid-cols-[16rem_minmax(0,1fr)] gap-8 pt-4"
+                    >
+                        <SkeletonTree />
+                        <div className="flex flex-col gap-6">
+                            <SkeletonText lines={3} className="text-lg" />
+                            <SkeletonFacts rows={6} />
+                        </div>
+                    </Busy>
+                ))}
             {document && <Reference key={kind} kind={kind} document={document} />}
         </Page>
     );

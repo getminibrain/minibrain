@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { api, unwrap } from "~/api/client";
 import type { components } from "~/api/schema";
 import { ErrorLine, PanelSection } from "~/components/Section";
+import { SkeletonRows } from "~/components/Skeletons";
 import { useCan } from "~/lib/access";
 import { count } from "~/lib/format";
 import { modelPageHref } from "~/lib/modelLinks";
@@ -116,7 +117,13 @@ function FreeRowLine({ row }: { row: FreeRow }) {
 
 function FreeUpBody({ rows, loading }: { rows: FreeRow[]; loading: boolean }) {
     if (loading) {
-        return <p className="px-4 py-3 text-muted-foreground">…</p>;
+        return (
+            <SkeletonRows
+                label="Loading what can be freed"
+                rows={3}
+                columns={["fill", "w-16", "w-40", "w-20"]}
+            />
+        );
     }
     if (rows.length === 0) {
         return (

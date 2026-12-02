@@ -13,6 +13,7 @@ import type { ReactNode } from "react";
 import { api, unwrap } from "~/api/client";
 import { useModelPage } from "~/api/queries";
 import type { components } from "~/api/schema";
+import { SkeletonRows } from "~/components/Skeletons";
 import { Sparkline } from "~/components/Sparkline";
 import { When } from "~/components/When";
 import { Requests } from "~/components/models/ModelMetrics";
@@ -21,7 +22,7 @@ import type { Abilities } from "~/lib/access";
 import { playgroundHref, trainHref } from "~/lib/modelLinks";
 import { REQUESTS_PATH, STATUS_TONES } from "~/lib/requests";
 import { bytes } from "~/lib/time";
-import { LiveStatus, ModelAvatar, Muted, StatusLineText, StatusLines } from "./cells";
+import { LiveStatus, ModelAvatar, StatusLineText, StatusLines } from "./cells";
 import {
     type ListModel,
     candidateOf,
@@ -141,7 +142,15 @@ function Latest({ model }: { model: ListModel }) {
     const found = useLatest(keys);
     const rows = found.data?.items ?? [];
     if (found.isLoading) {
-        return <Muted>Loading…</Muted>;
+        return (
+            <SkeletonRows
+                label="Loading requests"
+                rows={3}
+                columns={["w-10", "fill", "w-24"]}
+                className="rounded-md border"
+                rowClassName="px-3 py-2"
+            />
+        );
     }
     if (rows.length === 0) {
         return <p className="text-muted-foreground">No requests yet.</p>;

@@ -16,6 +16,7 @@ import {
 import { useState } from "react";
 import { type BaseChoice, type BaseOptions, type ModelRow, api, unwrap } from "~/api/client";
 import { ErrorLine } from "~/components/Section";
+import { SkeletonRows } from "~/components/Skeletons";
 import { StatusText } from "~/components/models/StatusText";
 import { bytes } from "~/lib/time";
 import { Licence } from "./AddModelSummary";
@@ -194,7 +195,14 @@ export function SwitchBaseDialog({
                         <DialogDescription>{KEPT}</DialogDescription>
                     </DialogHeader>
                     {options.isLoading ? (
-                        <p className="text-muted-foreground">Loading the bases…</p>
+                        <SkeletonRows
+                            label="Loading the bases"
+                            rows={3}
+                            lines={2}
+                            columns={["dot", "fill"]}
+                            className="gap-2 divide-y-0"
+                            rowClassName="items-start rounded-lg border px-3 py-2.5"
+                        />
                     ) : (
                         <RadioGroup
                             aria-label="Base"

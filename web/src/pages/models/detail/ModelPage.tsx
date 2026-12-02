@@ -1,13 +1,15 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useParams, useRouter } from "@tanstack/react-router";
-import { TabNav } from "obp-ui";
+import { Skeleton, TabNav } from "obp-ui";
 import { type ReactNode, useEffect, useState } from "react";
 import type { BaseModelDetail, ModelDetail, ModelRow, VersionInfo } from "~/api/client";
 import { keys, useAllModels, useBaseModel, useModel, useVersions } from "~/api/queries";
 import { NotFoundState, QueryError } from "~/components/ErrorState";
 import { ModelHealth } from "~/components/HealthPanel";
 import { PageCrumbs } from "~/components/PageCrumbs";
-import { Page, PanelSections } from "~/components/Section";
+import { PageHeaderSkeleton } from "~/components/PageHeader";
+import { Page, PanelSections, SkeletonPanel } from "~/components/Section";
+import { SkeletonBar, SkeletonRows, SkeletonTabs } from "~/components/Skeletons";
 import { ModelNotFound } from "~/components/models/ModelNotFound";
 import { useCan } from "~/lib/access";
 import { modelPageHref } from "~/lib/modelLinks";
@@ -59,8 +61,86 @@ function useRow(): Lookup {
     };
 }
 
+const STRIP = ["requests", "latency", "errors", "cost"];
+const FACTS = ["task", "live", "target", "base", "data", "deployed", "api", "tags", "created"];
+
+function ModelLoading({ name }: { name: string }) {
+    return (
+        <Page wide>
+            <PageHeaderSkeleton
+                label="Loading the model"
+                crumbs={[{ label: "Models", href: modelsHref() }, { label: name }]}
+            />
+            <SkeletonTabs />
+            <div aria-hidden="true" className="@container">
+                <div className="grid items-start gap-6 @4xl:grid-cols-[minmax(0,1fr)_24rem]">
+                    <PanelSections>
+                        <SkeletonPanel flush>
+                            <div className="flex divide-x">
+                                {STRIP.map((key) => (
+                                    <div
+                                        key={key}
+                                        className="flex min-w-0 flex-1 flex-col gap-1 px-4 py-3"
+                                    >
+                                        <SkeletonBar small className="w-20" />
+                                        <SkeletonBar className="w-16 text-lg" />
+                                        <Skeleton className="h-6 w-full rounded-sm" />
+                                    </div>
+                                ))}
+                            </div>
+                            <div className="flex min-h-9 items-center border-t px-4 py-1 text-sm">
+                                <SkeletonBar className="w-72" />
+                            </div>
+                        </SkeletonPanel>
+                        <SkeletonPanel>
+                            <div className="grid grid-cols-3 gap-x-4 gap-y-3">
+                                {FACTS.map((key) => (
+                                    <div key={key} className="flex flex-col gap-0.5">
+                                        <SkeletonBar small className="w-16" />
+                                        <span className="flex h-6 items-center">
+                                            <SkeletonBar className="w-28" />
+                                        </span>
+                                    </div>
+                                ))}
+                            </div>
+                        </SkeletonPanel>
+                    </PanelSections>
+                    <PanelSections>
+                        <div className="flex h-8 items-center gap-2">
+                            <Skeleton className="size-3 shrink-0 rounded-full" />
+                            <SkeletonBar className="w-24" />
+                        </div>
+                        <SkeletonPanel flush>
+                            <div className="h-51 px-4 py-3">
+                                <SkeletonRows
+                                    rows={5}
+                                    columns={["dot", "fill", "w-16"]}
+                                    className="divide-y-0"
+                                    rowClassName="py-1"
+                                />
+                            </div>
+                        </SkeletonPanel>
+                        <SkeletonPanel flush>
+                            <div className="h-51">
+                                <SkeletonRows
+                                    rows={4}
+                                    columns={["fill", "w-12", "w-24"]}
+                                    rowClassName="h-10 px-4"
+                                />
+                            </div>
+                        </SkeletonPanel>
+                    </PanelSections>
+                </div>
+            </div>
+        </Page>
+    );
+}
+
 function Missing({ lookup }: { lookup: Lookup }) {
     const { row, loading, error, retry, name } = lookup;
+    if (loading) {
+        return <ModelLoading name={name} />;
+    }
     return (
         <Page wide>
             <PageCrumbs
@@ -69,9 +149,7 @@ function Missing({ lookup }: { lookup: Lookup }) {
                     { label: row?.name ?? name, href: row ? modelPageHref(row.key) : undefined },
                 ]}
             />
-            {loading ? (
-                <p className="text-muted-foreground">Loading…</p>
-            ) : error ? (
+            {error ? (
                 <QueryError error={error} retry={retry} />
             ) : row ? (
                 <NotFoundState

@@ -5,6 +5,7 @@ import { isActiveJob } from "~/api/queries";
 import { SectionError } from "~/components/ErrorState";
 import { ModelName } from "~/components/ModelName";
 import { PanelSection } from "~/components/Section";
+import { SkeletonRows } from "~/components/Skeletons";
 import { JobStatus } from "~/components/StatusBadge";
 import { When } from "~/components/When";
 import { useCan } from "~/lib/access";
@@ -54,13 +55,12 @@ function Body({ data }: { data: HomeData }) {
     if (data.jobs.error) {
         return <SectionError error={data.jobs.error} retry={data.jobs.refetch} />;
     }
+    if (data.jobs.isLoading) {
+        return <SkeletonRows label="Loading jobs" rows={6} lines={2} columns={["fill", "w-20"]} />;
+    }
     const jobs = ordered(data.jobs.data ?? []);
     if (jobs.length === 0) {
-        return (
-            <p className="px-4 py-3 text-muted-foreground">
-                {data.jobs.isLoading ? "Loading…" : "No jobs yet."}
-            </p>
-        );
+        return <p className="px-4 py-3 text-muted-foreground">No jobs yet.</p>;
     }
     return (
         <ul className="divide-y">

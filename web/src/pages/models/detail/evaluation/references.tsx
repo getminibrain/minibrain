@@ -495,6 +495,7 @@ export function ReferencesPanel({ row, versions }: { row: ModelRow; versions: Ve
                 columns={columns(latest)}
                 rows={data?.runs ?? []}
                 loading={found.isLoading}
+                loadingLabel="Loading reference models"
                 getRowId={(run) => String(run.id)}
                 rowLabel={(run) => `Reference model ${run.name}`}
                 rowActions={

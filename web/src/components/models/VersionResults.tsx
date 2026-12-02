@@ -20,6 +20,7 @@ import type {
 import { useVersionAnswers } from "~/api/queries";
 import { SectionError } from "~/components/ErrorState";
 import { ErrorLine } from "~/components/Section";
+import { SkeletonRows } from "~/components/Skeletons";
 import { useCan } from "~/lib/access";
 import { placeOf } from "~/lib/citations";
 import { percent } from "~/lib/format";
@@ -300,6 +301,18 @@ function Conversation({ example }: { example: ExampleAnswer }) {
     );
 }
 
+function AnswersLoading() {
+    return (
+        <SkeletonRows
+            label="Loading answers"
+            rows={4}
+            lines={3}
+            className="rounded-md border px-4"
+            rowClassName="py-4"
+        />
+    );
+}
+
 function AnswerRow({
     example,
     number,
@@ -379,7 +392,7 @@ function FreeTextResults({ slug, version }: { slug: string; version: VersionInfo
             ) : (
                 <SectionError error={answers.error} retry={answers.refetch} />
             )}
-            {answers.isLoading && <p className="text-muted-foreground">Loading…</p>}
+            {answers.isLoading && <AnswersLoading />}
             {found && rows.length === 0 && (
                 <p className="text-muted-foreground">
                     {worseOnly
@@ -549,7 +562,7 @@ function WrongFields({ slug, version }: ViewProps) {
             ) : (
                 <SectionError error={answers.error} retry={answers.refetch} />
             )}
-            {answers.isLoading && <p className="text-muted-foreground">Loading…</p>}
+            {answers.isLoading && <AnswersLoading />}
             {found && rows.length === 0 && (
                 <p className="text-muted-foreground">Every held-out row has every field right.</p>
             )}
@@ -734,7 +747,7 @@ function RewriteResults({ slug, version }: ViewProps) {
             ) : (
                 <SectionError error={answers.error} retry={answers.refetch} />
             )}
-            {answers.isLoading && <p className="text-muted-foreground">Loading…</p>}
+            {answers.isLoading && <AnswersLoading />}
             {found && rows.length === 0 && (
                 <p className="text-muted-foreground">
                     {worseOnly
@@ -926,7 +939,7 @@ function SqlResults({ slug, version }: ViewProps) {
             ) : (
                 <SectionError error={answers.error} retry={answers.refetch} />
             )}
-            {answers.isLoading && <p className="text-muted-foreground">Loading…</p>}
+            {answers.isLoading && <AnswersLoading />}
             {found && rows.length === 0 && (
                 <p className="text-muted-foreground">
                     {wrongOnly
@@ -1068,7 +1081,7 @@ function AnswerResults({ slug, version }: ViewProps) {
             ) : (
                 <SectionError error={answers.error} retry={answers.refetch} />
             )}
-            {answers.isLoading && <p className="text-muted-foreground">Loading…</p>}
+            {answers.isLoading && <AnswersLoading />}
             {found && rows.length === 0 && (
                 <p className="text-muted-foreground">No answers were kept for this version.</p>
             )}

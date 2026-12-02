@@ -1,6 +1,7 @@
 import type { VersionInfo } from "~/api/client";
 import { FormControl, FormRow } from "~/components/FormRows";
 import { PickSelect } from "~/components/PickSelect";
+import { SkeletonText } from "~/components/Skeletons";
 import { count } from "~/lib/format";
 import { methodShort } from "~/lib/trainingMethods";
 import { GENERATION_CHOICES } from "./recipe";
@@ -89,7 +90,11 @@ function RewardsRows({ run, error }: { run: TrainRun; error: string | undefined 
                 tip="Each sampled answer is scored by the graders set on the Evaluation tab; their main scores are the rewards. Change the graders there."
             >
                 <FormControl width="wide">
-                    <p>{facts ? rewardsText(facts.rewards ?? [], facts.judge) : "Loading…"}</p>
+                    {facts ? (
+                        <p>{rewardsText(facts.rewards ?? [], facts.judge)}</p>
+                    ) : (
+                        <SkeletonText label="Loading the rewards" lines={1} />
+                    )}
                     <FieldError text={error} />
                 </FormControl>
             </FormRow>

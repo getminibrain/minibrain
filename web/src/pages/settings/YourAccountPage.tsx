@@ -20,6 +20,7 @@ import { FormControl, FormRow, FormRows } from "~/components/FormRows";
 import { ErrorLine, errorMessage } from "~/components/Section";
 import { SettingsLayout } from "~/components/SettingsLayout";
 import { SettingsSection, SettingsSections } from "~/components/SettingsSection";
+import { SkeletonRows } from "~/components/Skeletons";
 import { ThemeChoice } from "~/components/ThemeChoice";
 import { When } from "~/components/When";
 import { ROLE_LABELS, SOURCE_LABELS } from "~/lib/access";
@@ -333,10 +334,15 @@ function SessionsSection({ profile }: { profile: Profile }) {
                         <SessionRow key={row.id} row={row} />
                     ))}
                 </ul>
+            ) : sessions.isPending ? (
+                <SkeletonRows
+                    label="Loading sessions"
+                    rows={2}
+                    lines={2}
+                    columns={["fill", "w-24"]}
+                />
             ) : (
-                <p className="text-muted-foreground">
-                    {sessions.isPending ? "Loading sessions…" : "No sessions."}
-                </p>
+                <p className="text-muted-foreground">No sessions.</p>
             )}
             {(sessions.error || endOthers.error) && (
                 <div className={rows.length > 0 ? "border-t px-panel py-3" : "pt-3"}>

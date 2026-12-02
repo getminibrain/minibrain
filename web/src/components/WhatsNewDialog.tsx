@@ -9,11 +9,11 @@ import {
     DialogHeader,
     DialogTitle,
     Markdown,
-    Skeleton,
 } from "obp-ui";
 import { api, unwrap } from "~/api/client";
 import type { components } from "~/api/schema";
 import { ErrorLine } from "~/components/Section";
+import { SkeletonText } from "~/components/Skeletons";
 import { GITHUB_URL, changelogUrl } from "~/components/navigation";
 
 type WhatsNew = components["schemas"]["WhatsNew"];
@@ -43,11 +43,11 @@ function describe(found: WhatsNew | undefined): string {
 
 function Loading() {
     return (
-        <div aria-hidden="true" className="flex flex-col gap-3">
-            {SKELETON_ROWS.map((row) => (
-                <Skeleton key={row} className="h-4 w-4/5" />
-            ))}
-        </div>
+        <SkeletonText
+            label="Loading the release notes"
+            lines={SKELETON_ROWS.length}
+            className="gap-3 pl-5"
+        />
     );
 }
 

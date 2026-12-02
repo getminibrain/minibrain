@@ -29,9 +29,18 @@ import { type ReactNode, useState } from "react";
 import { api, unwrap } from "~/api/client";
 import { NotFoundState, QueryError } from "~/components/ErrorState";
 import { type Crumb, PageCrumbs } from "~/components/PageCrumbs";
-import { PageHeader } from "~/components/PageHeader";
+import { PageHeader, PageHeaderSkeleton } from "~/components/PageHeader";
 import { PublisherLogo } from "~/components/PublisherLogo";
-import { ErrorLine, Page, PanelSections, Stat, errorMessage } from "~/components/Section";
+import {
+    ErrorLine,
+    Page,
+    PanelColumns,
+    PanelSections,
+    SkeletonPanel,
+    Stat,
+    errorMessage,
+} from "~/components/Section";
+import { SkeletonFacts, SkeletonText } from "~/components/Skeletons";
 import { useCan } from "~/lib/access";
 import { percent, pointsSize } from "~/lib/format";
 import {
@@ -380,6 +389,29 @@ function CardPage({ target }: { target: Target }) {
             />
         );
     }
+    if (card.isLoading) {
+        return (
+            <>
+                <PageHeaderSkeleton
+                    label="Loading the model card"
+                    crumbs={cardCrumbs(target.slug, target.number)}
+                />
+                <PanelSections>
+                    <PanelColumns>
+                        <SkeletonPanel>
+                            <SkeletonFacts rows={5} />
+                        </SkeletonPanel>
+                        <SkeletonPanel>
+                            <SkeletonFacts rows={5} />
+                        </SkeletonPanel>
+                    </PanelColumns>
+                    <SkeletonPanel>
+                        <SkeletonText lines={4} />
+                    </SkeletonPanel>
+                </PanelSections>
+            </>
+        );
+    }
     return (
         <>
             <PageCrumbs items={cardCrumbs(target.slug, target.number)} />
@@ -395,9 +427,7 @@ function CardPage({ target }: { target: Target }) {
                         />
                     }
                 />
-            ) : (
-                <p className="text-muted-foreground">Loading…</p>
-            )}
+            ) : null}
         </>
     );
 }

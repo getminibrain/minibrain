@@ -28,6 +28,7 @@ import { HeadlineTable } from "~/components/HeadlineTable";
 import { PageHeader } from "~/components/PageHeader";
 import { modelOption } from "~/components/PublisherLogo";
 import { ErrorLine, Page, Stat } from "~/components/Section";
+import { SkeletonBar, SkeletonFacts } from "~/components/Skeletons";
 import {
     VERSION_STATES,
     VersionState,
@@ -349,14 +350,21 @@ function VersionDialog({
                 {line ? (
                     <VersionDetail line={line} onDone={onClose} />
                 ) : (
-                    <DialogHeader>
-                        <DialogTitle>
-                            {target ? `${target.slug} v${target.number}` : ""}
-                        </DialogTitle>
-                        <DialogDescription>
-                            {loading ? "Loading…" : "This version is not on this install."}
-                        </DialogDescription>
-                    </DialogHeader>
+                    <>
+                        <DialogHeader>
+                            <DialogTitle>
+                                {target ? `${target.slug} v${target.number}` : ""}
+                            </DialogTitle>
+                            {loading ? (
+                                <SkeletonBar className="w-72" />
+                            ) : (
+                                <DialogDescription>
+                                    This version is not on this install.
+                                </DialogDescription>
+                            )}
+                        </DialogHeader>
+                        {loading && <SkeletonFacts label="Loading the version" rows={6} />}
+                    </>
                 )}
             </DialogContent>
         </Dialog>
@@ -563,6 +571,7 @@ export function EvaluationsPage() {
                 columns={columns}
                 rows={rows}
                 loading={models.isLoading}
+                loadingLabel="Loading evaluations"
                 loadingLines={2}
                 getRowId={(row) => row.id}
                 initialSort={grouped ? [] : [{ id: "scored", desc: true }]}

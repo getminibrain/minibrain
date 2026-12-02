@@ -105,6 +105,7 @@ export function TestExamples({ slug }: { slug: string }) {
                 columns={COLUMNS}
                 rows={examples.data ?? []}
                 loading={examples.isLoading}
+                loadingLabel="Loading examples"
                 getRowId={(item) => String(item.id)}
                 onOpen={(item) => router.history.push(feedbackHref(item.id))}
                 rowLabel={(item) => `Test example ${lastMessage(item)}`}

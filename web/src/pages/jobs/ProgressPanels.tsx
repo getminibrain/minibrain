@@ -1,11 +1,12 @@
 import { IconGauge, IconHourglass } from "@tabler/icons-react";
-import { Button, Link } from "obp-ui";
+import { Busy, Button, Link } from "obp-ui";
 import type { ReactNode } from "react";
 import type { JobDetail, JobMetrics, ModelVersionRow, VersionInfo } from "~/api/client";
 import { isActiveJob, useAllModels, useVersions } from "~/api/queries";
 import { Facts } from "~/components/Facts";
 import { WaitLineText } from "~/components/JobWait";
 import { ErrorLine, PanelSection, Stat } from "~/components/Section";
+import { SkeletonBar } from "~/components/Skeletons";
 import { When } from "~/components/When";
 import { ProgressBar } from "~/components/models/StatusText";
 import { useCan } from "~/lib/access";
@@ -191,9 +192,9 @@ function PendingResult({ error, onRetry }: { error: unknown; onRetry: () => unkn
                 error ? (
                     <ErrorLine error={error} onRetry={onRetry} />
                 ) : (
-                    <p className="flex h-6 items-center text-muted-foreground">
-                        Loading the result…
-                    </p>
+                    <Busy label="Loading the result" className="flex h-6 items-center">
+                        <SkeletonBar className="w-64" />
+                    </Busy>
                 )
             }
             actions={null}

@@ -362,6 +362,7 @@ export function FeedbackPage() {
                 rows={list.rows}
                 getRowId={(item) => String(item.id)}
                 loading={list.isLoading}
+                loadingLabel="Loading feedback"
                 sortable={false}
                 storageKey="minibrain.feedback.columns"
                 columnPicker

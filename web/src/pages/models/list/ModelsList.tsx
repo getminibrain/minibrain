@@ -83,7 +83,7 @@ import {
     MoreLine,
     ROW_GRID,
     type RowProps,
-    SkeletonLines,
+    SkeletonModelRows,
     VariantLine,
     VersionLine,
 } from "./rows";
@@ -598,10 +598,7 @@ export function ModelsList() {
         />
     );
     const body = all.isLoading ? (
-        <>
-            <output className="sr-only">Loading models</output>
-            <SkeletonLines columns={shownColumns} nested={nested} />
-        </>
+        <SkeletonModelRows columns={shownColumns} nested={nested} />
     ) : all.error ? (
         <div className="col-span-full flex min-h-72">
             <SectionError error={all.error} retry={all.refetch} />

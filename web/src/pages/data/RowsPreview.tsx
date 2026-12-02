@@ -1,6 +1,7 @@
 import { Button, RecordList, RecordListToggle, SegmentedTabs } from "obp-ui";
 import { type ReactNode, useState } from "react";
 import { ErrorLine, FLUSH_GRID } from "~/components/Section";
+import { SkeletonBar, SkeletonRecords } from "~/components/Skeletons";
 import { count } from "~/lib/format";
 
 export type View = "records" | "table" | "example" | "quality";
@@ -77,7 +78,7 @@ export function RowsPreview({
     const status = idle
         ? "Not run"
         : loading
-          ? "Loading…"
+          ? ""
           : counting
             ? `${shown} shown · counting…`
             : whole
@@ -128,7 +129,7 @@ export function RowsPreview({
                     ) : active === "example" ? (
                         example
                     ) : loading ? (
-                        <p className="px-3 py-2 text-muted-foreground">Loading rows…</p>
+                        <SkeletonRecords label="Loading rows" />
                     ) : (
                         <RecordList
                             records={records}
@@ -143,7 +144,11 @@ export function RowsPreview({
             )}
             {rowsShown && !failed && (
                 <div className="flex h-9 shrink-0 items-center gap-3 border-t px-3 text-sm text-muted-foreground tabular-nums">
-                    <span className="truncate">{status}</span>
+                    {loading && !idle ? (
+                        <SkeletonBar className="w-24" />
+                    ) : (
+                        <span className="truncate">{status}</span>
+                    )}
                     {onMore && !loading && !whole && (
                         <Button
                             variant="link"

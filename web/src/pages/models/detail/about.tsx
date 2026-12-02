@@ -23,7 +23,14 @@ import {
 } from "~/api/client";
 import { useFeedbackSummary, useTestExamples } from "~/api/feedbackQueries";
 import { useModelTraffic } from "~/api/modelPageQueries";
-import { useAllModels, useModelPage, usePresets, useVersionFiles } from "~/api/queries";
+import {
+    useAllModels,
+    useModel,
+    useModelPage,
+    usePresets,
+    useVersionFiles,
+    useVersions,
+} from "~/api/queries";
 import { type Place, PoolLink, PoolPlaces } from "~/components/PoolLink";
 import { ErrorLine, PanelSection } from "~/components/Section";
 import { TAGS_HINT, editableTags, isSystemTag } from "~/components/Tags";
@@ -318,6 +325,9 @@ export function About({
     const models = useAllModels();
     const presets = usePresets();
     const page = useModelPage(row.key);
+    const model = useModel(row.key);
+    const pending = !detail && model.isLoading;
+    const versionsPending = useVersions(row.key).isLoading;
     const [range] = useTrafficRange();
     const traffic = useModelTraffic(row.key, range);
     const preset = presets.data?.presets.find((item) => item.key === detail?.preset);
@@ -329,7 +339,7 @@ export function About({
         <AboutSection
             notes={
                 <>
-                    <Row label="Live version note">
+                    <Row label="Live version note" loading={versionsPending}>
                         {live?.note ? (
                             <Clipped
                                 text={live.note}
@@ -345,17 +355,17 @@ export function About({
                 </>
             }
         >
-            <Fact label="Task">
+            <Fact label="Task" loading={pending}>
                 <Clipped text={taskText(detail, preset?.label)} href={evaluationHref(row.key)} />
             </Fact>
-            <Fact label="Live">
+            <Fact label="Live" loading={versionsPending}>
                 {live ? (
                     <Clipped text={scoreText(live)} href={modelVersionHref(row.key, live.number)} />
                 ) : (
                     <Muted>Not deployed</Muted>
                 )}
             </Fact>
-            <Fact label="Target">
+            <Fact label="Target" loading={pending || versionsPending}>
                 {target ? (
                     <Clipped text={target} href={evaluationHref(row.key, "scores")} />
                 ) : (
@@ -368,7 +378,7 @@ export function About({
                     href={modelPageHref(row.base_model ?? "")}
                 />
             </Fact>
-            <Fact label="Data">
+            <Fact label="Data" loading={pending}>
                 {data && detail?.dataset ? (
                     <Clipped
                         text={`${detail.dataset_name ?? detail.dataset} v${data.number ?? "–"} · ${count(data.rows)} rows`}
@@ -396,7 +406,7 @@ export function About({
             <Fact label="Tags" edit={edit("tags")}>
                 {tags.length > 0 ? <Clipped text={tags.join(", ")} /> : <Muted>None</Muted>}
             </Fact>
-            <Fact label="Created">
+            <Fact label="Created" loading={page.isLoading}>
                 <Clipped text={createdText(page.data)} />
             </Fact>
             <Fact label="Updated">

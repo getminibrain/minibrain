@@ -2,6 +2,7 @@ import { IconArrowRight, IconCubePlus, IconExternalLink } from "@tabler/icons-re
 import { useRouter } from "@tanstack/react-router";
 import {
     Badge,
+    Busy,
     Button,
     InfoTip,
     Link,
@@ -33,6 +34,7 @@ import { useCatalog } from "~/api/queries";
 import { ErrorState, SectionError } from "~/components/ErrorState";
 import { PoolLink } from "~/components/PoolLink";
 import { PublisherLogo } from "~/components/PublisherLogo";
+import { SkeletonBar } from "~/components/Skeletons";
 import { StatusText } from "~/components/models/StatusText";
 import { useCan } from "~/lib/access";
 import { modelPageHref } from "~/lib/modelLinks";
@@ -486,17 +488,17 @@ function Header({ entry, on }: { entry: CatalogEntry; on: Actions }) {
 
 function Loading() {
     return (
-        <div className="flex flex-col gap-5">
+        <Busy label="Loading the model" className="flex flex-col gap-5">
             <div className="flex items-center gap-3">
                 <Skeleton className="size-12" />
-                <div className="flex flex-col gap-2">
-                    <Skeleton className="h-6 w-56" />
-                    <Skeleton className="h-4 w-72" />
+                <div className="flex flex-col gap-1">
+                    <SkeletonBar className="w-56 text-xl" />
+                    <SkeletonBar small className="w-72" />
                 </div>
             </div>
             <Skeleton className="h-48 w-full" />
             <Skeleton className="h-32 w-full" />
-        </div>
+        </Busy>
     );
 }
 

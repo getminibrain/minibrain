@@ -13,6 +13,7 @@ import { useAnswerChecks } from "~/api/queries";
 import type { components } from "~/api/schema";
 import { FormRow } from "~/components/FormRows";
 import { ErrorLine } from "~/components/Section";
+import { SkeletonRows } from "~/components/Skeletons";
 import { StatusText, type Tone } from "~/components/models/StatusText";
 import { count } from "~/lib/format";
 
@@ -98,7 +99,15 @@ export function AnswerChecksRow({ slug, enabled }: { slug: string; enabled: bool
                         {`${count(found.data.rows)} rows of data version ${version ?? "–"} checked.`}
                     </p>
                 )}
-                {found.isLoading && <p className="text-muted-foreground">Checking…</p>}
+                {found.isLoading && (
+                    <SkeletonRows
+                        label="Checking the answers"
+                        rows={3}
+                        columns={["dot", "fill"]}
+                        className="divide-y-0"
+                        rowClassName="py-1"
+                    />
+                )}
                 <ErrorLine error={found.error} onRetry={found.refetch} />
                 <ul className="flex flex-col">
                     {checks.map((check) => (

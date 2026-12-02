@@ -31,6 +31,7 @@ import { SectionError } from "~/components/ErrorState";
 import { ModelName, withDeleted } from "~/components/ModelName";
 import { modelOption } from "~/components/PublisherLogo";
 import { ErrorLine } from "~/components/Section";
+import { SkeletonBar } from "~/components/Skeletons";
 import { StatusText } from "~/components/models/StatusText";
 import { count, milliseconds, percent } from "~/lib/format";
 import { splitList, useListSearch } from "~/lib/listSearch";
@@ -281,28 +282,43 @@ export function RangeSelect({
     );
 }
 
-function StripStat({ label, children }: { label: string; children: ReactNode }) {
+function StripStat({
+    label,
+    loading,
+    children,
+}: {
+    label: string;
+    loading: boolean;
+    children: ReactNode;
+}) {
     return (
         <div className="flex min-w-0 flex-col gap-0.5 px-panel py-3">
             <dt className="truncate text-sm text-muted-foreground">{label}</dt>
-            <dd className="truncate font-semibold tabular-nums">{children}</dd>
+            <dd className="truncate font-semibold tabular-nums">
+                {loading ? <SkeletonBar className="w-16" /> : children}
+            </dd>
         </div>
     );
 }
 
 export function SummaryStrip({
     summary,
+    loading = false,
     note,
 }: {
     summary: RequestSummary | undefined;
+    loading?: boolean;
     note?: ReactNode;
 }) {
     const errors = summary?.errors ?? 0;
     return (
         <Card className="gap-0 overflow-clip py-0">
-            <dl className="grid grid-cols-6 divide-x">
-                <StripStat label="Requests">{count(summary?.requests)}</StripStat>
-                <StripStat label="Error rate">
+            {loading && <output className="sr-only">Loading the summary</output>}
+            <dl aria-busy={loading || undefined} className="grid grid-cols-6 divide-x">
+                <StripStat label="Requests" loading={loading}>
+                    {count(summary?.requests)}
+                </StripStat>
+                <StripStat label="Error rate" loading={loading}>
                     {percent(summary?.error_rate)}
                     {errors > 0 && (
                         <span className="ml-1.5 text-sm font-normal text-muted-foreground">
@@ -310,10 +326,18 @@ export function SummaryStrip({
                         </span>
                     )}
                 </StripStat>
-                <StripStat label="Latency p50">{milliseconds(summary?.p50_ms)}</StripStat>
-                <StripStat label="Latency p95">{milliseconds(summary?.p95_ms)}</StripStat>
-                <StripStat label="Tokens in">{count(summary?.prompt_tokens)}</StripStat>
-                <StripStat label="Tokens out">{count(summary?.completion_tokens)}</StripStat>
+                <StripStat label="Latency p50" loading={loading}>
+                    {milliseconds(summary?.p50_ms)}
+                </StripStat>
+                <StripStat label="Latency p95" loading={loading}>
+                    {milliseconds(summary?.p95_ms)}
+                </StripStat>
+                <StripStat label="Tokens in" loading={loading}>
+                    {count(summary?.prompt_tokens)}
+                </StripStat>
+                <StripStat label="Tokens out" loading={loading}>
+                    {count(summary?.completion_tokens)}
+                </StripStat>
             </dl>
             {note && <div className="border-t px-panel py-3">{note}</div>}
         </Card>
@@ -442,7 +466,7 @@ export function RequestsTab({ paused }: { paused: boolean }) {
                     onRange={(next) => update({ range: next === DEFAULT_RANGE ? "" : next })}
                 />
             </div>
-            <SummaryStrip summary={summary.data} />
+            <SummaryStrip summary={summary.data} loading={summary.isLoading} />
             <ErrorLine
                 error={(list.rows.length > 0 ? list.error : null) ?? facets.error ?? summary.error}
             />
@@ -451,6 +475,7 @@ export function RequestsTab({ paused }: { paused: boolean }) {
                 rows={list.rows}
                 getRowId={(row) => String(row.id)}
                 loading={list.isLoading}
+                loadingLabel="Loading requests"
                 sorting={sortingOf(sort)}
                 onSortingChange={(next) => update(sortSearch(next, NEWEST_REQUESTS))}
                 storageKey="minibrain.requests.columns"

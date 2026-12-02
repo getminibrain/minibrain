@@ -19,6 +19,7 @@ import {
     useRestartEngine,
 } from "~/api/engineQueries";
 import { ErrorLine, errorMessage } from "~/components/Section";
+import { SkeletonText } from "~/components/Skeletons";
 import { StatusText } from "~/components/models/StatusText";
 import { useCan } from "~/lib/access";
 
@@ -69,7 +70,13 @@ function EngineLogDialog({
                     entries={logEntries(found?.lines ?? [])}
                     fileName={`engine-${failure.engine_id}.log`}
                     label={`Log of the engine for ${failure.base_model} on ${failure.host}`}
-                    empty={log.isLoading ? "Loading…" : "The engine printed nothing."}
+                    empty={
+                        log.isLoading ? (
+                            <SkeletonText label="Loading the log" lines={8} className="font-mono" />
+                        ) : (
+                            "The engine printed nothing."
+                        )
+                    }
                     maxHeight="32rem"
                 />
             </DialogContent>

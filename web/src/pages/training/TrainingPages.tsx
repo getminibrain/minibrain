@@ -319,6 +319,7 @@ function Runs() {
                 rows={jobs.rows}
                 getRowId={(job) => String(job.id)}
                 loading={jobs.isLoading}
+                loadingLabel="Loading training runs"
                 storageKey="minibrain.training.runs"
                 columnPicker
                 hiddenColumns={["attempt", "method", "duration"]}

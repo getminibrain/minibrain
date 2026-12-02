@@ -225,6 +225,7 @@ export function FileTable({
             rows={files}
             getRowId={(file) => file.path}
             loading={loading}
+            loadingLabel="Loading files"
             empty={empty}
         />
     );

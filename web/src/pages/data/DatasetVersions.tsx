@@ -460,6 +460,7 @@ function AllVersionsDialog({
                     selectedIds={selected}
                     onSelectedIdsChange={(ids) => setSelected(ids.slice(-2))}
                     loading={loading}
+                    loadingLabel="Loading versions"
                     loadingRows={2}
                     maxHeight="420px"
                     storageKey="minibrain.data.versions"

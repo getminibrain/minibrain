@@ -198,6 +198,7 @@ export function KeysTable({
             rows={rows}
             getRowId={(key) => String(key.id)}
             loading={loading}
+            loadingLabel="Loading API keys"
             storageKey={storageKey}
             empty={empty}
             minWidth="min-w-[900px]"

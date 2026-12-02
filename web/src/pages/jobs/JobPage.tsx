@@ -32,7 +32,7 @@ import { canCancel, canPause, canResume, canRetry } from "~/components/JobSelect
 import { WaitSection } from "~/components/JobWait";
 import { ModelName } from "~/components/ModelName";
 import { type Crumb, PageCrumbs } from "~/components/PageCrumbs";
-import { PageHeader } from "~/components/PageHeader";
+import { PageHeader, PageHeaderSkeleton } from "~/components/PageHeader";
 import { PoolLink } from "~/components/PoolLink";
 import {
     ErrorLine,
@@ -40,8 +40,10 @@ import {
     PanelColumns,
     PanelSection,
     PanelSections,
+    SkeletonPanel,
     Stat,
 } from "~/components/Section";
+import { SkeletonFacts, SkeletonText } from "~/components/Skeletons";
 import { StatusText } from "~/components/models/StatusText";
 import { useCan } from "~/lib/access";
 import { count } from "~/lib/format";
@@ -677,6 +679,27 @@ function useCanonical(job: JobDetail | undefined, pathname: string) {
     }, [canonical, here, onThisJob, router]);
 }
 
+function JobLoading({ crumbs }: { crumbs: Crumb[] }) {
+    return (
+        <Page wide>
+            <PageHeaderSkeleton label="Loading the job" crumbs={crumbs} />
+            <PanelSections>
+                <PanelColumns>
+                    <SkeletonPanel>
+                        <SkeletonFacts rows={5} />
+                    </SkeletonPanel>
+                    <SkeletonPanel>
+                        <SkeletonFacts rows={5} />
+                    </SkeletonPanel>
+                </PanelColumns>
+                <SkeletonPanel>
+                    <SkeletonText lines={8} className="font-mono text-sm" />
+                </SkeletonPanel>
+            </PanelSections>
+        </Page>
+    );
+}
+
 function JobNotFound({ id, section }: { id: string; section: { label: string; href: string } }) {
     return (
         <NotFoundState
@@ -704,6 +727,9 @@ export function JobPage() {
             </Page>
         );
     }
+    if (jobId !== null && job.isLoading) {
+        return <JobLoading crumbs={crumbs} />;
+    }
     return (
         <Page wide>
             <PageCrumbs items={crumbs} />
@@ -715,9 +741,7 @@ export function JobPage() {
                     retry={job.refetch}
                     notFound={<JobNotFound id={id ?? ""} section={section} />}
                 />
-            ) : (
-                <p className="text-muted-foreground">Loading…</p>
-            )}
+            ) : null}
         </Page>
     );
 }

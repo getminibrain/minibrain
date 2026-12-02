@@ -53,6 +53,7 @@ import { SectionError } from "~/components/ErrorState";
 import { type Fact, Facts } from "~/components/Facts";
 import { ErrorLine } from "~/components/Section";
 import { SettingsLayout } from "~/components/SettingsLayout";
+import { SkeletonBar, SkeletonFacts } from "~/components/Skeletons";
 import {
     AUDIT_KEYS,
     AUDIT_PATH,
@@ -502,15 +503,16 @@ function EventSheet({
             <SheetContent className="flex flex-col gap-6 overflow-y-auto sm:max-w-xl">
                 <SheetHeader>
                     <SheetTitle>{event ? actionLabel(event.action) : `Event ${id}`}</SheetTitle>
-                    <SheetDescription>
-                        {event
-                            ? `${targetLabel(event, policies)} · ${actorOf(event)} · ${relativeTime(event.at)}`
-                            : fetched.error
-                              ? null
-                              : "Loading…"}
-                    </SheetDescription>
+                    {event ? (
+                        <SheetDescription>
+                            {`${targetLabel(event, policies)} · ${actorOf(event)} · ${relativeTime(event.at)}`}
+                        </SheetDescription>
+                    ) : (
+                        !fetched.error && <SkeletonBar className="w-72" />
+                    )}
                 </SheetHeader>
                 {!event && <SectionError error={fetched.error} retry={fetched.refetch} />}
+                {!event && !fetched.error && <SkeletonFacts label="Loading the event" rows={6} />}
                 {event && (
                     <div className="flex flex-wrap gap-2">
                         {href && (
@@ -662,6 +664,7 @@ export function AuditLogPage() {
                     rows={page.data?.events ?? []}
                     getRowId={(event) => String(event.id)}
                     loading={page.isLoading}
+                    loadingLabel="Loading events"
                     sorting={sortingOf(sort)}
                     onSortingChange={(next) => filter(sortSearch(next, NEWEST_EVENTS))}
                     storageKey="minibrain.audit.columns.v2"

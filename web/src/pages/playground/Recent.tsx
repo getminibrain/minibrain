@@ -1,5 +1,6 @@
 import { IconDots, IconPencil, IconTrash } from "@tabler/icons-react";
 import {
+    Busy,
     Button,
     ConfirmDialog,
     Dialog,
@@ -268,11 +269,11 @@ export function Recent({
             )}
             <div className="min-h-0 flex-1 overflow-y-auto p-2">
                 {chats.isLoading && (
-                    <div className="flex flex-col gap-1 p-2">
+                    <Busy label="Loading chats" className="flex flex-col gap-1 p-2">
                         {PLACEHOLDERS.map((name) => (
                             <Skeleton key={name} className="h-8 w-full" />
                         ))}
-                    </div>
+                    </Busy>
                 )}
                 {chats.data && items.length === 0 && (
                     <p className="truncate p-2 text-muted-foreground">No chats yet.</p>

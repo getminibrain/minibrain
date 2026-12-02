@@ -1,5 +1,6 @@
 import type { TablerIcon } from "@tabler/icons-react";
 import {
+    Busy,
     Card,
     CardAction,
     CardContent,
@@ -8,10 +9,12 @@ import {
     CardTitle,
     InfoTip,
     InlineError,
+    Skeleton,
     cn,
 } from "obp-ui";
 import type { ReactNode } from "react";
 import { RetryButton } from "~/components/RetryButton";
+import { SkeletonBar } from "~/components/Skeletons";
 import { errorDetails } from "~/lib/errorDetails";
 
 export const FLUSH_GRID =
@@ -91,7 +94,7 @@ export function PanelSection({
                         )}
                     </h2>
                     {description && (
-                        <p className="pl-7 text-sm text-muted-foreground">{description}</p>
+                        <div className="pl-7 text-sm text-muted-foreground">{description}</div>
                     )}
                 </div>
                 {actions && <div className="flex items-center gap-2">{actions}</div>}
@@ -200,5 +203,26 @@ export function Page({
         >
             {children}
         </div>
+    );
+}
+
+export function SkeletonPanel({
+    children,
+    flush = false,
+}: { children: ReactNode; flush?: boolean }) {
+    return (
+        <Busy className="flex flex-col gap-4">
+            <div className="flex items-center gap-2 text-lg">
+                <Skeleton className="size-5 shrink-0 rounded-sm" />
+                <SkeletonBar className="w-32" />
+            </div>
+            {flush ? (
+                <Card className="flex-1 gap-0 overflow-clip py-0">{children}</Card>
+            ) : (
+                <Card className="flex-1">
+                    <CardContent>{children}</CardContent>
+                </Card>
+            )}
+        </Busy>
     );
 }

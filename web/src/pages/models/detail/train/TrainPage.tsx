@@ -26,11 +26,11 @@ import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react"
 import { type ModelDetail, type ModelRow, type VersionInfo, api, unwrap } from "~/api/client";
 import { useFeedbackTrainingRows } from "~/api/feedbackQueries";
 import { useAllModels, useModel, useVersions } from "~/api/queries";
-import { CreateLayout, FormCard } from "~/components/CreateLayout";
+import { CreateLayout, CreateLayoutSkeleton, FormCard } from "~/components/CreateLayout";
 import { NotFoundState, QueryError } from "~/components/ErrorState";
 import { FormControl, FormGroup, FormRow } from "~/components/FormRows";
 import { PageCrumbs } from "~/components/PageCrumbs";
-import { PageHeader } from "~/components/PageHeader";
+import { PageHeader, PageHeaderSkeleton } from "~/components/PageHeader";
 import { PickSelect } from "~/components/PickSelect";
 import { Page } from "~/components/Section";
 import { ModelNotFound } from "~/components/models/ModelNotFound";
@@ -787,7 +787,7 @@ function Loaded({
                             retry={() => Promise.all([detail.refetch(), versions.refetch()])}
                         />
                     ) : (
-                        <p className="text-muted-foreground">Loading…</p>
+                        <CreateLayoutSkeleton label="Loading the training form" />
                     )}
                 </>
             )}
@@ -800,6 +800,21 @@ export function TrainPage() {
     const models = useAllModels();
     const [method, setMethod] = useMethod();
     const row = models.data?.find((item) => item.key === name);
+    if (models.isLoading) {
+        return (
+            <Page>
+                <PageHeaderSkeleton
+                    label="Loading the model"
+                    crumbs={[
+                        { label: "Models", href: modelsHref() },
+                        { label: name },
+                        { label: "Train" },
+                    ]}
+                />
+                <CreateLayoutSkeleton label="Loading the training form" />
+            </Page>
+        );
+    }
     if (!row || row.kind !== "custom") {
         return (
             <Page>
@@ -810,9 +825,7 @@ export function TrainPage() {
                         { label: "Train" },
                     ]}
                 />
-                {models.isLoading ? (
-                    <p className="text-muted-foreground">Loading…</p>
-                ) : models.error ? (
+                {models.error ? (
                     <QueryError error={models.error} retry={models.refetch} />
                 ) : row ? (
                     <NotFoundState

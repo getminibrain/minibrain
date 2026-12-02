@@ -15,6 +15,7 @@ import { type ReactNode, useEffect, useState } from "react";
 import { type ModelRow, api, unwrap } from "~/api/client";
 import { useCatalog } from "~/api/queries";
 import { ErrorLine } from "~/components/Section";
+import { SkeletonText } from "~/components/Skeletons";
 import type { HealthAction } from "~/components/models/HealthStatus";
 import { modelPageHref, trainHref } from "~/lib/modelLinks";
 import { discoverModelHref } from "~/lib/modelsSearch";
@@ -262,7 +263,7 @@ function AccessDialog({
             onClose();
         },
     });
-    let steps: ReactNode = <p className="text-muted-foreground">Loading…</p>;
+    let steps: ReactNode = <SkeletonText label="Loading the steps" lines={4} />;
     if (catalog.data) {
         steps = <AccessSteps entry={entry} catalog={catalog.data} />;
     }

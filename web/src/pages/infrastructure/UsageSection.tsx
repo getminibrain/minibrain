@@ -12,6 +12,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger, Link, cn } from "o
 import type { ReactNode } from "react";
 import type { components } from "~/api/schema";
 import { PanelSection } from "~/components/Section";
+import { SkeletonBar } from "~/components/Skeletons";
 import { count } from "~/lib/format";
 import { JOBS_PATH, modelPageHref } from "~/lib/modelLinks";
 import { bytes, relativeTime } from "~/lib/time";
@@ -172,9 +173,13 @@ function GroupRow({ kind, group }: { kind: UsageKind; group: UsageGroup | undefi
                         {count(group.count)}
                     </span>
                 )}
-                <span className="ml-auto font-medium tabular-nums">
-                    {group ? bytes(group.size_bytes) : "…"}
-                </span>
+                {group ? (
+                    <span className="ml-auto font-medium tabular-nums">
+                        {bytes(group.size_bytes)}
+                    </span>
+                ) : (
+                    <SkeletonBar className="ml-auto w-16" />
+                )}
             </CollapsibleTrigger>
             <CollapsibleContent>
                 {group && <GroupItems view={view} group={group} />}
@@ -192,7 +197,8 @@ export function UsageSection({ info }: { info: InfrastructureInfo | undefined })
             title="What's using it"
             description="minibrain's files and records by what they belong to. Open a group for its biggest items."
         >
-            <div className="flex flex-col divide-y">
+            <div aria-busy={!info || undefined} className="flex flex-col divide-y">
+                {!info && <output className="sr-only">Loading storage use</output>}
                 {ORDER.map((kind) => (
                     <GroupRow key={kind} kind={kind} group={info ? groups.get(kind) : undefined} />
                 ))}

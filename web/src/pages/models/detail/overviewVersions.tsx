@@ -1,7 +1,9 @@
 import { IconHistory } from "@tabler/icons-react";
 import { Link, cn } from "obp-ui";
 import type { ModelRow, VersionInfo } from "~/api/client";
+import { useVersions } from "~/api/queries";
 import { PanelSection } from "~/components/Section";
+import { SkeletonRows } from "~/components/Skeletons";
 import { percent, points } from "~/lib/format";
 import { modelCardHref, modelPageHref, modelVersionHref } from "~/lib/modelLinks";
 import { Tip, isDeployed } from "./header";
@@ -112,6 +114,7 @@ function recent(versions: VersionInfo[], live: VersionInfo | undefined): Version
 }
 
 export function VersionsPanel({ row, versions }: { row: ModelRow; versions: VersionInfo[] }) {
+    const loading = useVersions(row.key).isLoading;
     const live = isDeployed(row) ? liveOf(versions) : undefined;
     const shown = recent(versions, live);
     return (
@@ -139,7 +142,16 @@ export function VersionsPanel({ row, versions }: { row: ModelRow; versions: Vers
             flush
         >
             <ol className="grid h-51 auto-rows-min grid-cols-[minmax(0,auto)_1fr_auto_auto] gap-x-3 divide-y">
-                {shown.length === 0 ? (
+                {loading ? (
+                    <li className="col-span-4">
+                        <SkeletonRows
+                            label="Loading versions"
+                            rows={4}
+                            columns={["fill", "w-12", "w-24"]}
+                            rowClassName="h-10 px-4"
+                        />
+                    </li>
+                ) : shown.length === 0 ? (
                     <li className="col-span-4 flex h-10 items-center px-4 text-muted-foreground">
                         No versions yet.
                     </li>

@@ -1,8 +1,10 @@
 import { IconCylinder, IconServer } from "@tabler/icons-react";
+import { Busy, Skeleton } from "obp-ui";
 import { CopyButton } from "~/components/CopyButton";
 import { MiddleTruncate } from "~/components/MiddleTruncate";
 import { PoolLink } from "~/components/PoolLink";
 import { PanelColumns, PanelSection, PanelSections } from "~/components/Section";
+import { SkeletonBar, SkeletonRows } from "~/components/Skeletons";
 import { UsageGauge } from "~/components/UsageGauge";
 import { bytes, relativeTime } from "~/lib/time";
 import { FreeUpSection } from "./FreeUpSection";
@@ -73,10 +75,15 @@ function MainDisksSection({ info }: { info: InfrastructureInfo | undefined }) {
             title="Disks on main"
             description="What minibrain keeps on each disk, and what is left."
         >
-            {disks.length === 0 ? (
-                <p className="px-4 py-3 text-muted-foreground">
-                    {info ? "No store is on a local disk." : "…"}
-                </p>
+            {!info ? (
+                <Busy label="Loading disks" className="flex flex-col gap-2 px-4 py-3">
+                    <SkeletonBar className="w-32" />
+                    <SkeletonBar small className="w-72" />
+                    <Skeleton className="h-2 w-full" />
+                    <SkeletonBar small className="w-56" />
+                </Busy>
+            ) : disks.length === 0 ? (
+                <p className="px-4 py-3 text-muted-foreground">No store is on a local disk.</p>
             ) : (
                 <div className="flex flex-col divide-y">
                     {disks.map((disk) => (
@@ -162,7 +169,7 @@ function MachineDiskRow({ disk }: { disk: MachineDisk }) {
     );
 }
 
-function MachineDisksSection({ pools }: { pools: PoolInfo[] }) {
+function MachineDisksSection({ pools, loading }: { pools: PoolInfo[]; loading: boolean }) {
     const disks = machineDisks(pools);
     return (
         <PanelSection
@@ -172,7 +179,14 @@ function MachineDisksSection({ pools }: { pools: PoolInfo[] }) {
             description="Where each worker and engine keeps model copies, downloads and job files."
             tip="As each machine last reported. The cache holds model copies and downloads it can fetch again."
         >
-            {disks.length === 0 ? (
+            {loading ? (
+                <SkeletonRows
+                    label="Loading machine disks"
+                    rows={2}
+                    lines={2}
+                    columns={["fill", "w-40"]}
+                />
+            ) : disks.length === 0 ? (
                 <p className="px-4 py-3 text-muted-foreground">
                     No other machine has reported its disk.
                 </p>
@@ -190,15 +204,17 @@ function MachineDisksSection({ pools }: { pools: PoolInfo[] }) {
 export function StorageTab({
     info,
     pools,
+    poolsLoading,
 }: {
     info: InfrastructureInfo | undefined;
     pools: PoolInfo[];
+    poolsLoading: boolean;
 }) {
     return (
         <PanelSections>
             <PanelColumns>
                 <MainDisksSection info={info} />
-                <MachineDisksSection pools={pools} />
+                <MachineDisksSection pools={pools} loading={poolsLoading} />
             </PanelColumns>
             <PanelColumns>
                 <UsageSection info={info} />

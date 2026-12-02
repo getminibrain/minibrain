@@ -1,6 +1,7 @@
 import { IconX, type TablerIcon } from "@tabler/icons-react";
-import { Button, Card, cn } from "obp-ui";
+import { Busy, Button, Card, CardContent, cn } from "obp-ui";
 import type { FormEvent, KeyboardEvent, ReactNode } from "react";
+import { SkeletonFacts, SkeletonFields } from "~/components/Skeletons";
 import { FORM_GROUP_GAP } from "./FormRows";
 import { NewTabLinks } from "./NewTab";
 
@@ -167,5 +168,24 @@ export function BlockedReasons({ reasons }: { reasons: string[] }) {
                 <li key={reason}>{reason}</li>
             ))}
         </ul>
+    );
+}
+
+export function CreateLayoutSkeleton({ label }: { label: string }) {
+    return (
+        <Busy label={label} className="@container">
+            <div className="grid gap-6 @3xl:grid-cols-[minmax(0,1fr)_20rem]">
+                <Card>
+                    <CardContent>
+                        <SkeletonFields fields={["input", "input", "input", "area"]} />
+                    </CardContent>
+                </Card>
+                <Card className="self-start">
+                    <CardContent>
+                        <SkeletonFacts rows={4} />
+                    </CardContent>
+                </Card>
+            </div>
+        </Busy>
     );
 }

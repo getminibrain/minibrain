@@ -25,9 +25,10 @@ import { useJobMetrics, useJobUsage } from "~/api/jobPageQueries";
 import { isActiveJob, useJob, useJobs, useVersions } from "~/api/queries";
 import { DeleteMenuItem } from "~/components/DeleteMenuItem";
 import { NotFoundState, QueryError } from "~/components/ErrorState";
-import { PageCrumbs } from "~/components/PageCrumbs";
-import { PageHeader } from "~/components/PageHeader";
-import { Page, PanelSections } from "~/components/Section";
+import { type Crumb, PageCrumbs } from "~/components/PageCrumbs";
+import { PageHeader, PageHeaderSkeleton } from "~/components/PageHeader";
+import { Page, PanelColumns, PanelSections, SkeletonPanel } from "~/components/Section";
+import { SkeletonFacts, SkeletonRows } from "~/components/Skeletons";
 import { useCan } from "~/lib/access";
 import { percent } from "~/lib/format";
 import {
@@ -270,6 +271,27 @@ function captionOf(version: VersionInfo): string {
     return `${kind} · created ${relativeTime(version.created_at)}`;
 }
 
+function VersionLoading({ crumbs }: { crumbs: Crumb[] }) {
+    return (
+        <>
+            <PageHeaderSkeleton label="Loading the version" crumbs={crumbs} />
+            <PanelSections>
+                <PanelColumns>
+                    <SkeletonPanel>
+                        <SkeletonFacts rows={5} />
+                    </SkeletonPanel>
+                    <SkeletonPanel>
+                        <SkeletonFacts rows={5} />
+                    </SkeletonPanel>
+                </PanelColumns>
+                <SkeletonPanel flush>
+                    <SkeletonRows rows={4} lines={2} columns={["fill", "w-20", "w-24"]} />
+                </SkeletonPanel>
+            </PanelSections>
+        </>
+    );
+}
+
 export function VersionView({ row, number }: { row: ModelRow; number: number | null }) {
     const versions = useVersions(row.key);
     const jobs = useJobs(row.key);
@@ -291,24 +313,29 @@ export function VersionView({ row, number }: { row: ModelRow; number: number | n
     if (!version) {
         return (
             <Page wide>
-                <PageCrumbs items={crumbs} />
                 {versions.isLoading ? (
-                    <p className="text-muted-foreground">Loading…</p>
+                    <VersionLoading crumbs={crumbs} />
                 ) : versions.error ? (
-                    <QueryError error={versions.error} retry={versions.refetch} />
+                    <>
+                        <PageCrumbs items={crumbs} />
+                        <QueryError error={versions.error} retry={versions.refetch} />
+                    </>
                 ) : (
-                    <NotFoundState
-                        title="Version not found"
-                        primary={{
-                            label: "Go to Versions",
-                            href: modelPageHref(row.key, "versions"),
-                        }}
-                        secondary={{ label: `Go to ${row.name}`, href: modelPageHref(row.key) }}
-                    >
-                        {number !== null
-                            ? `${row.name} has no v${number}. It may have been deleted.`
-                            : `${row.name} has no version with that number.`}
-                    </NotFoundState>
+                    <>
+                        <PageCrumbs items={crumbs} />
+                        <NotFoundState
+                            title="Version not found"
+                            primary={{
+                                label: "Go to Versions",
+                                href: modelPageHref(row.key, "versions"),
+                            }}
+                            secondary={{ label: `Go to ${row.name}`, href: modelPageHref(row.key) }}
+                        >
+                            {number !== null
+                                ? `${row.name} has no v${number}. It may have been deleted.`
+                                : `${row.name} has no version with that number.`}
+                        </NotFoundState>
+                    </>
                 )}
             </Page>
         );

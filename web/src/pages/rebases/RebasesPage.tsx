@@ -83,6 +83,7 @@ export function RebaseList({ base, empty }: { base: string | null; empty: string
             columns={COLUMNS}
             rows={rebases.data ?? []}
             loading={rebases.isLoading}
+            loadingLabel="Loading rebases"
             getRowId={(rebase) => String(rebase.id)}
             rowLabel={(rebase) => `Rebase #${rebase.id}`}
             onOpen={(rebase) => router.history.push(rebaseHref(rebase.id))}

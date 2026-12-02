@@ -220,6 +220,7 @@ function SourcePreview({ source }: { source: SourceSummary }) {
                     columns={rows.data ? resultColumns(rows.data) : []}
                     rows={rows.data?.rows ?? []}
                     loading={rows.isLoading}
+                    loadingLabel="Loading rows"
                     maxHeight="100%"
                     minWidth={
                         rows.data && rows.data.columns.length > 4 ? "min-w-[960px]" : undefined

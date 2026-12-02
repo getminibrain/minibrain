@@ -20,6 +20,7 @@ import { SectionError } from "~/components/ErrorState";
 import { Facts } from "~/components/Facts";
 import { ModelName } from "~/components/ModelName";
 import { ErrorLine } from "~/components/Section";
+import { SkeletonBar, SkeletonFacts } from "~/components/Skeletons";
 import { StatusText } from "~/components/models/StatusText";
 import { useCan } from "~/lib/access";
 import {
@@ -316,19 +317,20 @@ export function RequestDialog({
             <DialogContent className="sm:max-w-2xl">
                 <DialogHeader>
                     <DialogTitle>{row ? modelLabel(row) : `Request ${id}`}</DialogTitle>
-                    <DialogDescription>
-                        {row
-                            ? `Request ${row.id}, ${exactTime(row.at)}, key ${row.key_name ?? "deleted"}`
-                            : detail.error
-                              ? null
-                              : "Loading…"}
-                    </DialogDescription>
+                    {row ? (
+                        <DialogDescription>
+                            {`Request ${row.id}, ${exactTime(row.at)}, key ${row.key_name ?? "deleted"}`}
+                        </DialogDescription>
+                    ) : (
+                        !detail.error && <SkeletonBar className="w-96" />
+                    )}
                 </DialogHeader>
                 {row ? (
                     <ErrorLine error={detail.error} onRetry={detail.refetch} />
                 ) : (
                     <SectionError error={detail.error} retry={detail.refetch} />
                 )}
+                {!row && !detail.error && <SkeletonFacts label="Loading the request" rows={8} />}
                 {row && (
                     <div className="flex min-w-0 flex-col gap-6">
                         <Facts items={facts(row)} />

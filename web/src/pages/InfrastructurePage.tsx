@@ -86,7 +86,11 @@ export function InfrastructurePage() {
                 </PanelSections>
             )}
             {active === STORAGE && (
-                <StorageTab info={infrastructure.data} pools={pools.data ?? []} />
+                <StorageTab
+                    info={infrastructure.data}
+                    pools={pools.data ?? []}
+                    poolsLoading={pools.isLoading}
+                />
             )}
             {active === SETUP && (
                 <SetupTab info={infrastructure.data} pools={pools.data ?? []} system={data} />

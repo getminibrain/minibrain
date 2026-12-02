@@ -18,6 +18,7 @@ import { SectionError } from "~/components/ErrorState";
 import { PageCrumbs } from "~/components/PageCrumbs";
 import { PageHeader } from "~/components/PageHeader";
 import { ErrorLine, Page, Section } from "~/components/Section";
+import { SkeletonRows } from "~/components/Skeletons";
 import { useCan } from "~/lib/access";
 import { count, deltaPoints, percent, points } from "~/lib/format";
 import { useSearchParam } from "~/lib/listSearch";
@@ -237,7 +238,12 @@ function Answers({ row, a, b }: { row: ModelRow; a: VersionInfo; b: VersionInfo 
             }
         >
             {answers.isLoading ? (
-                <p className="text-muted-foreground">Comparing answers…</p>
+                <SkeletonRows
+                    label="Comparing answers"
+                    rows={5}
+                    lines={2}
+                    columns={["fill", "w-24", "w-24"]}
+                />
             ) : answers.error && !answers.data ? (
                 <SectionError error={answers.error} retry={answers.refetch} />
             ) : differing.length === 0 ? (

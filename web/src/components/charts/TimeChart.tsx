@@ -13,12 +13,13 @@ import {
     XAxis,
     YAxis,
 } from "recharts";
+import { CHART_HEIGHT } from "./size";
 
 export type ChartSeries = { key: string; label: string; color: string };
 export type ChartRow = { at: number; [series: string]: number | null };
 export type ChartKind = "stacked-area" | "lines" | "stacked-bars";
 
-const HEIGHT = 180;
+const HEIGHT = CHART_HEIGHT;
 const AXIS_WIDTH = 60;
 const TICK = { fill: "var(--muted-foreground)", fontSize: "var(--type-sm)" };
 const GRID = "var(--border)";

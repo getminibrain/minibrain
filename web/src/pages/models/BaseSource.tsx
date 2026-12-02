@@ -20,6 +20,7 @@ import {
 import { useConnections } from "~/api/connectionQueries";
 import { keys, useCatalog } from "~/api/queries";
 import { ErrorLine } from "~/components/Section";
+import { SkeletonText } from "~/components/Skeletons";
 import { StatusText } from "~/components/models/StatusText";
 import { bytes } from "~/lib/time";
 import { bestFit } from "./DiscoverFilters";
@@ -242,7 +243,7 @@ export function PathResult({ plan }: { plan: SourcePlan }) {
         return null;
     }
     if (plan.checking || !plan.found) {
-        return <span className="text-muted-foreground">Checking…</span>;
+        return <SkeletonText label="Checking the path" lines={1} className="w-48" />;
     }
     const { found } = plan;
     if (!found.checks?.length) {

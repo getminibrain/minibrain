@@ -18,7 +18,6 @@ import {
     PopoverContent,
     PopoverTrigger,
     SegmentedTabs,
-    Skeleton,
     Tooltip,
     TooltipContent,
     TooltipTrigger,
@@ -36,6 +35,7 @@ import {
     useMarkRead,
 } from "~/api/notificationQueries";
 import { ErrorLine } from "~/components/Section";
+import { SkeletonRows } from "~/components/Skeletons";
 import { ACCOUNT_PATH } from "~/components/navigation";
 import { exactTime, relativeTime } from "~/lib/time";
 import { YOUR_ACCOUNT } from "~/pages/settings/settingsIndex";
@@ -219,17 +219,14 @@ function NotificationRow({
 
 function LoadingRows() {
     return (
-        <ul aria-hidden="true" className="flex flex-col gap-1 p-2">
-            {SKELETON_ROWS.map((row) => (
-                <li key={row} className="flex gap-3 px-3 py-2.5">
-                    <Skeleton className="size-8 rounded-md" />
-                    <span className="flex flex-1 flex-col gap-2">
-                        <Skeleton className="h-4 w-4/5" />
-                        <Skeleton className="h-3 w-2/5" />
-                    </span>
-                </li>
-            ))}
-        </ul>
+        <SkeletonRows
+            label="Loading notifications"
+            rows={SKELETON_ROWS.length}
+            lines={2}
+            columns={["avatar", "fill"]}
+            className="gap-1 divide-y-0 p-2"
+            rowClassName="items-start px-3 py-2.5"
+        />
     );
 }
 

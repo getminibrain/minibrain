@@ -1,10 +1,19 @@
 import { IconChartLine } from "@tabler/icons-react";
-import { Link, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "obp-ui";
+import {
+    Link,
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+    Skeleton,
+} from "obp-ui";
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { ModelRow, VersionInfo } from "~/api/client";
 import { useModelTraffic } from "~/api/modelPageQueries";
 import { PoolPlaces } from "~/components/PoolLink";
 import { ErrorLine, PanelSection } from "~/components/Section";
+import { SkeletonBar } from "~/components/Skeletons";
 import { type SparkPoint, Sparkline } from "~/components/Sparkline";
 import { LineChart } from "~/components/charts/LineChart";
 import { ChartLegend } from "~/components/charts/TimeChart";
@@ -251,9 +260,11 @@ function useWidth<T extends HTMLElement>() {
 function StripCell({
     metric,
     report,
+    loading,
 }: {
     metric: TrafficMetric;
     report: TrafficReport | undefined;
+    loading: boolean;
 }) {
     const [ref, width] = useWidth<HTMLDivElement>();
     const label = METRICS.find((item) => item.key === metric)?.label ?? "";
@@ -262,19 +273,27 @@ function StripCell({
     return (
         <div className="flex min-w-0 flex-1 flex-col gap-1 px-4 py-3">
             <span className="truncate text-sm text-muted-foreground">{label}</span>
-            <span className="truncate text-lg tabular-nums">
-                {report ? metricText(metric, report.totals) : "–"}
-            </span>
+            {loading ? (
+                <SkeletonBar className="w-16 text-lg" />
+            ) : (
+                <span className="truncate text-lg tabular-nums">
+                    {report ? metricText(metric, report.totals) : "–"}
+                </span>
+            )}
             <div ref={ref} className="h-6">
-                {width > 0 && (
-                    <Sparkline
-                        points={points}
-                        width={width}
-                        height={24}
-                        label={label}
-                        format={formatOf(metric)}
-                        domain={flat ? FLAT : undefined}
-                    />
+                {loading ? (
+                    <Skeleton className="h-full w-full rounded-sm" />
+                ) : (
+                    width > 0 && (
+                        <Sparkline
+                            points={points}
+                            width={width}
+                            height={24}
+                            label={label}
+                            format={formatOf(metric)}
+                            domain={flat ? FLAT : undefined}
+                        />
+                    )
                 )}
             </div>
         </div>
@@ -322,14 +341,22 @@ export function UsagePanel({ row }: { row: ModelRow }) {
             }
             flush
         >
-            <div className="flex divide-x">
+            {traffic.isLoading && <output className="sr-only">Loading usage</output>}
+            <div aria-busy={traffic.isLoading || undefined} className="flex divide-x">
                 {METRICS.map((item) => (
-                    <StripCell key={item.key} metric={item.key} report={report} />
+                    <StripCell
+                        key={item.key}
+                        metric={item.key}
+                        report={report}
+                        loading={traffic.isLoading}
+                    />
                 ))}
             </div>
             <div className="flex min-h-9 items-center gap-3 border-t px-4 py-1 text-sm text-muted-foreground tabular-nums">
                 {traffic.error ? (
                     <ErrorLine error={traffic.error} onRetry={traffic.refetch} />
+                ) : traffic.isLoading ? (
+                    <SkeletonBar className="w-72" />
                 ) : (
                     <span className="min-w-0 truncate">
                         <Footer row={row} report={report} />

@@ -9,6 +9,7 @@ import {
 } from "~/api/client";
 import { FormControl, FormRow } from "~/components/FormRows";
 import { PickSelect } from "~/components/PickSelect";
+import { SkeletonText } from "~/components/Skeletons";
 import { DATABASE_PROBLEM, DatabasePicker, databaseChoice } from "./DatabasePicker";
 import {
     ANSWER_CHOICES,
@@ -102,7 +103,7 @@ export function outputBody(draft: OutputDraft): {
 
 function SuggestionLine({ draft, loading }: { draft: OutputDraft; loading: boolean }) {
     if (loading) {
-        return <p className="text-sm text-muted-foreground">Reading the dataset's answers…</p>;
+        return <SkeletonText label="Reading the dataset's answers" lines={1} className="text-sm" />;
     }
     if (!draft.suggested || !draft.basis) {
         return null;

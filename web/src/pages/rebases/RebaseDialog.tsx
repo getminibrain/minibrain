@@ -28,6 +28,7 @@ import { FormRow, FormRows } from "~/components/FormRows";
 import { type PickOption, PickSelect } from "~/components/PickSelect";
 import { PublisherLogo } from "~/components/PublisherLogo";
 import { ErrorLine } from "~/components/Section";
+import { SkeletonRows } from "~/components/Skeletons";
 
 const ABOUT = "Move your models to a newer base model. Nothing goes live until you choose.";
 const STEPS = [
@@ -246,7 +247,13 @@ export function RebaseDialog({
                         </FormRows>
                     )}
                     {target === "" ? null : plan.isLoading ? (
-                        <p className="text-muted-foreground">Checking each model…</p>
+                        <SkeletonRows
+                            label="Checking each model"
+                            rows={3}
+                            columns={["icon", "fill", "w-24"]}
+                            className="rounded-md border"
+                            rowClassName="h-10 px-3"
+                        />
                     ) : (
                         plan.data && (
                             <ModelList

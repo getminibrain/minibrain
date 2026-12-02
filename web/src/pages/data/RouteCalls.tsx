@@ -28,6 +28,7 @@ import {
 import { useRouteCalls, useUpstreamRoutes } from "~/api/upstreamQueries";
 import { FormControl, FormRow, FormRows } from "~/components/FormRows";
 import { ErrorLine, Stat } from "~/components/Section";
+import { SkeletonText } from "~/components/Skeletons";
 import { useCan } from "~/lib/access";
 import { count } from "~/lib/format";
 import { ProviderMark } from "~/pages/models/detail/evaluation/references";
@@ -69,7 +70,11 @@ export function callsText(source: SourceSummary): string | null {
 function CallCount({ route, since, until }: { route: number; since: string; until: string }) {
     const calls = useRouteCalls(route, startOf(since), endOf(until));
     if (!calls.data) {
-        return <ErrorLine error={calls.error} />;
+        return calls.error ? (
+            <ErrorLine error={calls.error} />
+        ) : (
+            <SkeletonText label="Counting the calls" lines={1} />
+        );
     }
     const { calls: answered, kept } = calls.data;
     const left = answered - kept;

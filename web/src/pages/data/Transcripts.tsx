@@ -5,6 +5,7 @@ import { api, unwrap } from "~/api/client";
 import { usePresets } from "~/api/queries";
 import type { components } from "~/api/schema";
 import { ErrorLine } from "~/components/Section";
+import { SkeletonRows } from "~/components/Skeletons";
 import { asCode, count } from "~/lib/format";
 import { type AppliedStep, STEP_TITLES, type Steps, namedSteps } from "./steps";
 
@@ -254,10 +255,10 @@ export function TranscriptsView({
             <div className="p-panel">
                 <ErrorLine error={error} />
             </div>
+        ) : loading ? (
+            <SkeletonRows label="Loading examples" rows={5} lines={2} rowClassName="px-3 py-2" />
         ) : (
-            <p className="px-3 py-2 text-muted-foreground">
-                {loading ? "Loading examples…" : "No examples yet."}
-            </p>
+            <p className="px-3 py-2 text-muted-foreground">No examples yet.</p>
         );
     }
     return (

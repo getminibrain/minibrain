@@ -3,6 +3,7 @@ import { Link, cn } from "obp-ui";
 import type { ReactNode } from "react";
 import { poolHref } from "~/components/PoolLink";
 import { PanelSection } from "~/components/Section";
+import { SkeletonBar } from "~/components/Skeletons";
 import { type InfrastructureInfo, OnlineCount, type PoolInfo, plural } from "./parts";
 
 const SETUPS: Record<InfrastructureInfo["setup"], { title: string; body: string }> = {
@@ -92,14 +93,20 @@ export function SetupDiagram({
         <PanelSection
             icon={IconSitemap}
             title="Setup"
-            description={setup ? `${setup.title}. ${setup.body}` : undefined}
+            description={
+                setup ? `${setup.title}. ${setup.body}` : <SkeletonBar small className="w-96" />
+            }
         >
             <div className="overflow-x-auto">
                 <div className="flex min-w-[38rem] items-center">
                     <Node title="main" className="w-44 shrink-0">
-                        <span className="truncate font-mono text-sm text-muted-foreground">
-                            {info?.host ?? "…"}
-                        </span>
+                        {info ? (
+                            <span className="truncate font-mono text-sm text-muted-foreground">
+                                {info.host}
+                            </span>
+                        ) : (
+                            <SkeletonBar small className="w-28" />
+                        )}
                         {info?.web && (
                             <span className="truncate font-mono text-sm text-muted-foreground">
                                 {info.web}

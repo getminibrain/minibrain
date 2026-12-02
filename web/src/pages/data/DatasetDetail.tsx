@@ -32,6 +32,7 @@ import { BlockedButton } from "~/components/BlockedButton";
 import { DeleteMenuItem } from "~/components/DeleteMenuItem";
 import { PublisherLogo } from "~/components/PublisherLogo";
 import { ErrorLine } from "~/components/Section";
+import { SkeletonRows } from "~/components/Skeletons";
 import { datasetDeleteNote } from "~/lib/datasetUse";
 import { count } from "~/lib/format";
 import { modelVersionHref } from "~/lib/modelLinks";
@@ -390,7 +391,13 @@ export function SavedLabelBalance({
         return stats.error ? (
             <ErrorLine error={stats.error} />
         ) : (
-            <p className="text-muted-foreground">Loading…</p>
+            <SkeletonRows
+                label="Loading the label balance"
+                rows={5}
+                columns={["w-24", "fill", "w-12"]}
+                className="divide-y-0"
+                rowClassName="py-1"
+            />
         );
     }
     const { quality, label_counts } = stats.data;
@@ -481,6 +488,7 @@ function DatasetPreview({ dataset }: { dataset: DatasetSummary }) {
                     columns={PREVIEW_COLUMNS}
                     rows={preview.data?.rows ?? []}
                     loading={preview.isLoading}
+                    loadingLabel="Loading rows"
                     loadingRows={6}
                     maxHeight="100%"
                     empty={empty}

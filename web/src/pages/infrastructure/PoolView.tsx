@@ -25,6 +25,7 @@ import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react
 import type { PoolToken } from "~/api/joinTokenQueries";
 import { type Problem, problemsOfMachine } from "~/api/problemQueries";
 import { PublisherLogo } from "~/components/PublisherLogo";
+import { SkeletonTableRows } from "~/components/Skeletons";
 import { count } from "~/lib/format";
 import { bytes } from "~/lib/time";
 import { PoolRowMenu } from "./PoolRowMenu";
@@ -657,6 +658,7 @@ export function PoolTable({
     open,
     onOpen,
     sizing,
+    loading,
     empty,
     menu,
 }: {
@@ -670,6 +672,7 @@ export function PoolTable({
     open: OpenRows;
     onOpen: (row: MachineRow) => void;
     sizing: ColumnSizing;
+    loading: boolean;
     empty: ReactNode;
     menu?: ReactNode;
 }) {
@@ -704,7 +707,15 @@ export function PoolTable({
                 </TableRow>
             </TableHeader>
             <TableBody>
-                {body.length > 0 ? (
+                {loading ? (
+                    <SkeletonTableRows
+                        label="Loading machines"
+                        rows={4}
+                        lines={2}
+                        columns={["fill", "w-16", "w-10", "w-24", "w-12", "w-12", "w-28", ""]}
+                        cellClassName={cn(ROW, CELL)}
+                    />
+                ) : body.length > 0 ? (
                     body
                 ) : (
                     <TableRow className="hover:bg-transparent">

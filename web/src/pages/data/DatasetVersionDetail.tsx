@@ -24,6 +24,7 @@ import { BlockedButton } from "~/components/BlockedButton";
 import { NotFoundState } from "~/components/ErrorState";
 import { PublisherLogo } from "~/components/PublisherLogo";
 import { ErrorLine } from "~/components/Section";
+import { SkeletonDetail } from "~/components/Skeletons";
 import { count } from "~/lib/format";
 import { modelVersionHref, trainHref } from "~/lib/modelLinks";
 import { relativeTime } from "~/lib/time";
@@ -294,6 +295,7 @@ function VersionPreview({
                     columns={PREVIEW_COLUMNS}
                     rows={records}
                     loading={rows.isLoading}
+                    loadingLabel="Loading rows"
                     loadingRows={6}
                     maxHeight="100%"
                     empty={empty}
@@ -406,7 +408,7 @@ export function DatasetVersionDetail({
     const rows = versions.data ?? [];
     const found = rows.find((item) => item.number === number);
     if (versions.isLoading) {
-        return <p className="p-6 text-muted-foreground">Loading…</p>;
+        return <SkeletonDetail label="Loading the version" className="p-6" />;
     }
     if (versions.error) {
         return (

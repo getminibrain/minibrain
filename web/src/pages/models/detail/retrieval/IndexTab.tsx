@@ -12,6 +12,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
 import {
     Badge,
+    Busy,
     Button,
     DataGrid,
     Input,
@@ -44,7 +45,14 @@ import {
 import { SectionError } from "~/components/ErrorState";
 import { type Fact, Facts } from "~/components/Facts";
 import { FormControl, FormRow, FormRows } from "~/components/FormRows";
-import { ErrorLine, PanelColumns, PanelSection, PanelSections } from "~/components/Section";
+import {
+    ErrorLine,
+    PanelColumns,
+    PanelSection,
+    PanelSections,
+    SkeletonPanel,
+} from "~/components/Section";
+import { SkeletonFacts, SkeletonRows } from "~/components/Skeletons";
 import { When } from "~/components/When";
 import { labelList } from "~/components/keys/KeyDialog";
 import { useCan } from "~/lib/access";
@@ -614,6 +622,7 @@ function DocumentsSection({ row, index }: { row: ModelRow; index: IndexInfo }) {
                 columns={documentColumns()}
                 rows={documents.data ?? []}
                 loading={documents.isLoading}
+                loadingLabel="Loading documents"
                 getRowId={(document) => String(document.id)}
                 rowLabel={(document) => `Document ${document.title}`}
                 empty={
@@ -660,7 +669,23 @@ export function IndexTab({ row }: { row: ModelRow }) {
         return <SectionError error={index.error} retry={index.refetch} />;
     }
     if (!index.data) {
-        return <p className="pt-4 text-muted-foreground">Loading…</p>;
+        return (
+            <Busy label="Loading the index">
+                <PanelSections>
+                    <PanelColumns>
+                        <SkeletonPanel>
+                            <SkeletonFacts rows={5} />
+                        </SkeletonPanel>
+                        <SkeletonPanel>
+                            <SkeletonFacts rows={5} />
+                        </SkeletonPanel>
+                    </PanelColumns>
+                    <SkeletonPanel flush>
+                        <SkeletonRows rows={4} lines={2} columns={["icon", "fill", "w-24"]} />
+                    </SkeletonPanel>
+                </PanelSections>
+            </Busy>
+        );
     }
     return (
         <PanelSections>

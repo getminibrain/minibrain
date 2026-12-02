@@ -413,6 +413,7 @@ export function FailuresPanel({ row, versions }: { row: ModelRow; versions: Vers
                         )}
                         rows={rows}
                         loading={answers.isLoading}
+                        loadingLabel="Loading answers"
                         getRowId={(item) => item.id}
                         onOpen={setOpen}
                         rowLabel={(item) => `Held-out row ${inputOf(item.answer)}`}

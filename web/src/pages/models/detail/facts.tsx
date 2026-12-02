@@ -1,6 +1,7 @@
 import { Link, Tooltip, TooltipContent, TooltipTrigger, cn } from "obp-ui";
 import { type ReactNode, useRef, useState } from "react";
 import { CopyButton } from "~/components/CopyButton";
+import { SkeletonBar } from "~/components/Skeletons";
 
 export function parametersText(count: number): string {
     return count >= 1e9
@@ -99,16 +100,21 @@ export function Fact({
     label,
     children,
     edit,
+    loading = false,
 }: {
     label: string;
     children: ReactNode;
     edit?: ReactNode;
+    loading?: boolean;
 }) {
     return (
         <div className="group/row flex min-w-0 flex-col gap-0.5">
             <dt className="truncate text-sm text-muted-foreground">{label}</dt>
-            <dd className="flex h-6 min-w-0 items-center gap-1 tabular-nums">
-                {children}
+            <dd
+                aria-busy={loading || undefined}
+                className="flex h-6 min-w-0 items-center gap-1 tabular-nums"
+            >
+                {loading ? <SkeletonBar className="w-28" /> : children}
                 {edit && <span className="-my-1 shrink-0">{edit}</span>}
             </dd>
         </div>
@@ -119,16 +125,21 @@ export function Row({
     label,
     children,
     edit,
+    loading = false,
 }: {
     label: string;
     children: ReactNode;
     edit?: ReactNode;
+    loading?: boolean;
 }) {
     return (
         <div className="group/row flex min-h-7 items-center gap-3">
             <dt className="w-32 shrink-0 truncate text-sm text-muted-foreground">{label}</dt>
-            <dd className="flex min-w-0 flex-1 items-center gap-1 tabular-nums">
-                {children}
+            <dd
+                aria-busy={loading || undefined}
+                className="flex min-w-0 flex-1 items-center gap-1 tabular-nums"
+            >
+                {loading ? <SkeletonBar className="w-40" /> : children}
                 {edit}
             </dd>
         </div>

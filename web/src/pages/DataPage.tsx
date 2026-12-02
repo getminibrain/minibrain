@@ -27,6 +27,7 @@ import { keys, useDatasets, useGolden, useModel, useModels, usePreview } from "~
 import { NotFoundState, QueryError } from "~/components/ErrorState";
 import { PageHeader } from "~/components/PageHeader";
 import { ErrorLine, Page, Section, Stat } from "~/components/Section";
+import { SkeletonCards } from "~/components/Skeletons";
 import { asCode, count, dateTime } from "~/lib/format";
 import { useSearchParam } from "~/lib/listSearch";
 import { modelsHref } from "~/lib/modelsSearch";
@@ -482,7 +483,9 @@ export function DataSections({ slug }: { slug: string }) {
     const mapped = Boolean(data?.mapping.sql);
     const preview = usePreview(slug, mapped);
     if (!data) {
-        return null;
+        return (
+            <SkeletonCards label="Loading the model's data" count={2} lines={3} className="gap-4" />
+        );
     }
     const path = { params: { path: { name: slug } } };
     return (

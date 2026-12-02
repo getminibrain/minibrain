@@ -21,6 +21,7 @@ import {
     unwrap,
 } from "~/api/client";
 import { keys, useVersionExports, useVersionFiles } from "~/api/queries";
+import { SkeletonText } from "~/components/Skeletons";
 import { StatusText, percentOf } from "~/components/models/StatusText";
 import { bytes } from "~/lib/time";
 import { Mono } from "./facts";
@@ -104,7 +105,11 @@ function AdapterRow({ files }: { files: VersionFiles | undefined }) {
             meta={files?.size ? `safetensors · ${bytes(files.size)}` : "safetensors"}
             runs="Loads on the same base in minibrain, vLLM or PEFT."
             status={
-                sha ? <Sha value={sha} /> : <span className="text-muted-foreground">Loading</span>
+                sha ? (
+                    <Sha value={sha} />
+                ) : (
+                    <SkeletonText label="Loading the file" lines={1} className="w-40" />
+                )
             }
             action={<DownloadButton id={sha} filename={null} />}
         />

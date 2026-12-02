@@ -1,6 +1,7 @@
 import { IconArrowsLeftRight } from "@tabler/icons-react";
 import { useParams, useRouter } from "@tanstack/react-router";
 import {
+    Busy,
     Button,
     Card,
     Select,
@@ -24,7 +25,8 @@ import { useDatasets } from "~/api/queries";
 import { NotFoundState, SectionError } from "~/components/ErrorState";
 import { type Crumb, PageHeader } from "~/components/PageHeader";
 import { Redirect } from "~/components/Redirect";
-import { ErrorLine, Page, PanelColumns, PanelSections } from "~/components/Section";
+import { ErrorLine, Page, PanelColumns, PanelSections, SkeletonPanel } from "~/components/Section";
+import { SkeletonFacts, SkeletonRows, SkeletonText } from "~/components/Skeletons";
 import { When } from "~/components/When";
 import { count } from "~/lib/format";
 import { openWarnings, takenAt, versionTitle } from "./DatasetVersions";
@@ -308,7 +310,16 @@ export function DatasetComparePage() {
         <Page wide>
             <PageHeader title={title} crumbs={crumbsOf(dataset, slug, title)} />
             {loading ? (
-                <p className="text-muted-foreground">Loading…</p>
+                <Busy label="Loading the comparison">
+                    <PanelSections>
+                        <SkeletonPanel>
+                            <SkeletonFacts rows={4} />
+                        </SkeletonPanel>
+                        <SkeletonPanel flush>
+                            <SkeletonRows rows={5} columns={["fill", "w-20", "w-20"]} />
+                        </SkeletonPanel>
+                    </PanelSections>
+                </Busy>
             ) : error ? (
                 <ErrorLine
                     error={error}
@@ -346,7 +357,7 @@ export function compareParamOf(search: string): [number, number] | null {
 export function OldCompareLink({ slug, ids }: { slug: string; ids: [number, number] }) {
     const versions = useDatasetVersions(slug);
     if (!versions.data && !versions.error) {
-        return <p className="px-6 py-4 text-muted-foreground">Loading…</p>;
+        return <SkeletonText label="Loading versions" lines={2} className="px-6 py-4" />;
     }
     const list = versions.data ?? [];
     const [from, to] = ids.map((id) => list.find((item) => item.id === id)?.number);

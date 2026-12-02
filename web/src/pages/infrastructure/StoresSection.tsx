@@ -4,6 +4,7 @@ import { DataGrid } from "obp-ui";
 import { CopyButton } from "~/components/CopyButton";
 import { MiddleTruncate } from "~/components/MiddleTruncate";
 import { PanelSection } from "~/components/Section";
+import { SkeletonBar } from "~/components/Skeletons";
 import { bytes } from "~/lib/time";
 import type { InfrastructureInfo, StoreInfo } from "./parts";
 
@@ -70,10 +71,20 @@ export function StoresSection({ info }: { info: InfrastructureInfo | undefined }
             description="Where each kind of file and record lives."
         >
             <div className="flex flex-col gap-3">
-                <DataGrid columns={storeColumns(home)} rows={info?.stores ?? []} />
+                <DataGrid
+                    columns={storeColumns(home)}
+                    rows={info?.stores ?? []}
+                    loading={!info}
+                    loadingRows={6}
+                    loadingLabel="Loading stores"
+                />
                 <p className="flex min-w-0 items-baseline gap-1 text-sm text-muted-foreground">
                     <span className="shrink-0">Everything lives under</span>
-                    <MiddleTruncate text={home || "…"} className="text-foreground" />
+                    {home ? (
+                        <MiddleTruncate text={home} className="text-foreground" />
+                    ) : (
+                        <SkeletonBar className="w-64" />
+                    )}
                     <span className="shrink-0">
                         {"· set "}
                         <span className="font-mono text-foreground">MINIBRAIN_HOME</span>

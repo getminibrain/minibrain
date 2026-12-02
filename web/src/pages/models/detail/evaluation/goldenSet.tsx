@@ -28,6 +28,7 @@ import {
     useScoreGoldenSet,
 } from "~/api/goldenQueries";
 import { ErrorLine, errorMessage } from "~/components/Section";
+import { SkeletonText } from "~/components/Skeletons";
 import { count } from "~/lib/format";
 
 const ACCEPTED = ".jsonl,.json,.csv,.tsv,.txt";
@@ -68,7 +69,7 @@ export function GoldenSetSummary({
     const toast = useToast();
     const score = useScoreGoldenSet(slug);
     if (!golden) {
-        return <span className="text-muted-foreground">Loading</span>;
+        return <SkeletonText label="Loading the golden set" lines={1} className="w-32" />;
     }
     const run = () =>
         score.mutate(undefined, {
@@ -327,6 +328,7 @@ export function PickExamplesDialog({
                     selectedIds={picked}
                     onSelectedIdsChange={setPicked}
                     loading={page.isLoading}
+                    loadingLabel="Loading the golden set"
                     maxHeight="24rem"
                     sortable={false}
                     empty={

@@ -1,6 +1,6 @@
 import { IconHeartbeat } from "@tabler/icons-react";
 import { useLocation } from "@tanstack/react-router";
-import { Button, Link, StatusDot, cn, useToast } from "obp-ui";
+import { Busy, Button, Link, Skeleton, StatusDot, cn, useToast } from "obp-ui";
 import { type ReactNode, useState } from "react";
 import { useMachineAction } from "~/api/machineQueries";
 import {
@@ -16,7 +16,9 @@ import { EngineLogButton } from "~/components/EngineFailure";
 import { PoolLink } from "~/components/PoolLink";
 import { RemoveMachineDialog } from "~/components/RemoveMachine";
 import { ErrorLine, PanelSection, errorMessage } from "~/components/Section";
+import { SkeletonBar, SkeletonRows } from "~/components/Skeletons";
 import { When } from "~/components/When";
+import { useCan } from "~/lib/access";
 import { count } from "~/lib/format";
 
 const COLLAPSED_LINES = 4;
@@ -295,7 +297,16 @@ function Lines({
         );
     }
     if (!problems) {
-        return <p className={`${LINE} text-muted-foreground`}>{loading ? "Checking…" : ""}</p>;
+        return loading ? (
+            <SkeletonRows
+                label="Loading health"
+                rows={1}
+                columns={["dot", "fill"]}
+                rowClassName={LINE}
+            />
+        ) : (
+            <p className={LINE} />
+        );
     }
     const lines = expanded ? single(problems) : grouped(problems).slice(0, COLLAPSED_LINES);
     return (
@@ -330,16 +341,18 @@ function ShowAll({
 }
 
 function HealthyLine({ loading }: { loading: boolean }) {
+    if (loading) {
+        return (
+            <Busy label="Loading health" className="flex h-8 items-center gap-2">
+                <Skeleton className="size-3 shrink-0 rounded-full" />
+                <SkeletonBar className="w-24" />
+            </Busy>
+        );
+    }
     return (
         <p className="flex h-8 items-center gap-2">
-            {loading ? (
-                <span className="text-muted-foreground">Checking…</span>
-            ) : (
-                <>
-                    <StatusDot tone="success" className="shrink-0" />
-                    All healthy
-                </>
-            )}
+            <StatusDot tone="success" className="shrink-0" />
+            All healthy
         </p>
     );
 }
@@ -356,6 +369,7 @@ function areaLines(areas: AreaCheck[], problems: Problem[]): number {
 }
 
 export function HealthPanel() {
+    const can = useCan();
     const found = useHealthChecks();
     const [expanded, setExpanded] = useState(false);
     const areas = found.data?.areas ?? [];
@@ -373,6 +387,8 @@ export function HealthPanel() {
                         {"Checked "}
                         <When value={found.data.checked_at} />
                     </>
+                ) : found.isLoading ? (
+                    <SkeletonBar small className="w-28" />
                 ) : undefined
             }
             actions={
@@ -384,7 +400,15 @@ export function HealthPanel() {
                 />
             }
         >
-            {found.error || !found.data || open ? (
+            {found.isLoading ? (
+                <SkeletonRows
+                    label="Loading health checks"
+                    rows={can.admin ? 6 : 5}
+                    columns={["dot", "w-20", "fill"]}
+                    className="flex-1"
+                    rowClassName="min-h-10 flex-1 px-4 py-2.5"
+                />
+            ) : found.error || !found.data || open ? (
                 <Lines
                     problems={found.data?.problems}
                     expanded={open}
