@@ -1,6 +1,7 @@
 import re
 from collections.abc import Iterator
 from dataclasses import dataclass
+from datetime import timedelta
 from typing import Any
 
 import pytest
@@ -8,8 +9,11 @@ from fastapi.routing import APIRoute
 from fastapi.testclient import TestClient
 
 from minibrain.api.access import CSRF_MISSING, Guard
-from minibrain.auth.accounts import CSRF_HEADER, SESSION_COOKIE
+from minibrain.api.key_reach import KEY_ROUTES
+from minibrain.auth.accounts import CSRF_HEADER, SESSION_COOKIE, find_local
 from minibrain.auth.roles import Role
+from minibrain.registry.models import ApiKey, now
+from minibrain.registry.service import KEY_PREFIX
 from tests.conftest import Harness, blank_dataset
 from tests.test_accounts import csrf
 from tests.test_flow import SLUG, add_version, create_with_dataset, finish
@@ -502,26 +506,144 @@ def test_every_response_refuses_framing_and_sniffing(harness: Harness) -> None:
 
 RANKS = {"signed_in": 0, "viewer": 1, "builder": 2, "admin": 3}
 OPEN_PATHS = {"/healthz", "/readyz", "/metrics", "/{path:path}"}
+REFUSED = frozenset({401, 403})
 
 
 def filled(path: str) -> str:
     return re.sub(r"\{[^}]+\}", "1", path)
 
 
-def test_every_guarded_api_route_refuses_lower_roles(harness: Harness, team: Team) -> None:
-    anonymous = TestClient(harness.app)
-    callers = ((anonymous, -1), (team.nobody, 0), (team.viewer, 1), (team.builder, 2))
+@dataclass(frozen=True)
+class Caller:
+    name: str
+    client: TestClient
+    rank: int
+    has_role: bool = True
+
+
+def quiet(client: TestClient) -> TestClient:
+    client.raise_server_exceptions = False
+    return client
+
+
+def callers_below_admin(harness: Harness, team: Team) -> list[Caller]:
+    return [
+        Caller("no session", quiet(TestClient(harness.app)), -1, has_role=False),
+        Caller("no role", quiet(team.nobody), 0, has_role=False),
+        Caller("viewer", quiet(team.viewer), RANKS["viewer"]),
+        Caller("builder", quiet(team.builder), RANKS["builder"]),
+    ]
+
+
+def below(caller: Caller, role: str) -> bool:
+    if role == "public":
+        return False
+    needed = RANKS[role] if caller.has_role or role == "signed_in" else RANKS["viewer"]
+    return caller.rank < needed
+
+
+def refusals(callers: list[Caller], routes: dict[tuple[str, str], str]) -> list[tuple[str, str, str, int]]:
     let_through = []
-    for (method, path), role in sorted(ROUTE_ROLES.items()):
-        if role == "public":
-            continue
-        for client, rank in callers:
-            needed = RANKS[role] if client is not team.nobody or role == "signed_in" else 1
-            if rank >= needed or (method, path) == ("POST", "/api/auth/logout"):
+    for (method, path), role in sorted(routes.items()):
+        for caller in callers:
+            if not below(caller, role):
                 continue
-            if client.request(method, filled(path), json={}).status_code not in (401, 403):
-                let_through.append((rank, method, path))
+            found = caller.client.request(method, filled(path), json={}).status_code
+            if found not in REFUSED:
+                let_through.append((caller.name, method, path, found))
+    return let_through
+
+
+def test_every_guarded_api_route_refuses_lower_roles(harness: Harness, team: Team) -> None:
+    callers = callers_below_admin(harness, team)
+    routes = {route: role for route, role in ROUTE_ROLES.items() if route != ("POST", "/api/auth/logout")}
+    assert refusals(callers, routes) == []
+    checked = sum(below(caller, role) for role in routes.values() for caller in callers)
+    assert checked > 600
+
+
+def key_secret(client: TestClient, body: dict[str, Any]) -> tuple[int, str]:
+    created = client.post("/api/keys", json=body)
+    assert created.status_code == 201, created.text
+    return created.json()["id"], created.json()["secret"]
+
+
+def keyed(harness: Harness, secret: str) -> TestClient:
+    return quiet(TestClient(harness.app, headers={"Authorization": f"Bearer {secret}"}))
+
+
+def change_key(harness: Harness, key_id: int, **values: Any) -> None:
+    with harness.sessions() as session:
+        key = session.get(ApiKey, key_id)
+        assert key is not None
+        for name, value in values.items():
+            setattr(key, name, value)
+        session.commit()
+
+
+def change_person(harness: Harness, email: str, **values: Any) -> None:
+    with harness.sessions() as session:
+        user = find_local(session, email)
+        assert user is not None
+        for name, value in values.items():
+            setattr(user, name, value)
+        session.commit()
+
+
+def owned_key(harness: Harness, email: str, role: Role | None, body: dict[str, Any]) -> str:
+    harness.person(Role.BUILDER, email)
+    key_id, secret = key_secret(harness.client, body | {"all_models": True, "all_documents": True})
+    with harness.sessions() as session:
+        person = find_local(session, email)
+        key = session.get(ApiKey, key_id)
+        assert person is not None and key is not None
+        key.created_by_id = person.id
+        person.role = role.value if role is not None else None
+        session.commit()
+    return secret
+
+
+def keys_without_access(harness: Harness) -> dict[str, TestClient]:
+    everything = {"all_models": True, "all_documents": True}
+    _, models_only = key_secret(harness.client, {"name": "models only"} | everything)
+    expired_id, expired = key_secret(harness.client, {"name": "expired", "role": "builder"} | everything)
+    change_key(harness, expired_id, expires_at=now() - timedelta(minutes=1))
+    revoked_id, revoked = key_secret(harness.client, {"name": "revoked", "role": "builder"} | everything)
+    assert harness.client.delete(f"/api/keys/{revoked_id}").status_code == 204
+    orphaned = owned_key(harness, "leaver@example.com", Role.BUILDER, {"name": "orphaned", "role": "builder"})
+    change_person(harness, "leaver@example.com", disabled=True)
+    return {
+        "a key for /v1 only": keyed(harness, models_only),
+        "an expired key": keyed(harness, expired),
+        "a revoked key": keyed(harness, revoked),
+        "a key whose owner was turned off": keyed(harness, orphaned),
+        "a made-up key": keyed(harness, KEY_PREFIX + "x" * 43),
+    }
+
+
+def test_every_api_route_refuses_a_key_without_access(harness: Harness) -> None:
+    let_through = []
+    for name, client in keys_without_access(harness).items():
+        for method, path in sorted(ROUTE_ROLES):
+            found = client.request(method, filled(path), json={}).status_code
+            if found not in REFUSED:
+                let_through.append((name, method, path, found))
     assert let_through == []
+
+
+def test_a_key_never_reaches_past_its_own_role_or_its_owners(harness: Harness) -> None:
+    everything = {"all_models": True, "all_documents": True}
+    _, viewer_key = key_secret(harness.client, {"name": "viewer key", "role": "viewer"} | everything)
+    demoted_key = owned_key(harness, "demoted@example.com", Role.VIEWER, {"name": "demoted", "role": "builder"})
+    roleless_key = owned_key(harness, "roleless@example.com", None, {"name": "roleless", "role": "viewer"})
+    callers = [
+        Caller("a viewer key", keyed(harness, viewer_key), RANKS["viewer"]),
+        Caller("a builder key of a viewer", keyed(harness, demoted_key), RANKS["viewer"]),
+        Caller("a key of a person with no role", keyed(harness, roleless_key), 0, has_role=False),
+    ]
+    routes = {route: ROUTE_ROLES[route] for route in KEY_ROUTES}
+    assert refusals(callers, routes) == []
+    assert sum(below(caller, role) for role in routes.values() for caller in callers) > 20
 
 
 UNSAFE = frozenset({"POST", "PUT", "PATCH", "DELETE"})
