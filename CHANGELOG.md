@@ -5,6 +5,8 @@ What changed in each minibrain release, newest first. To move to a new version, 
 
 ## Unreleased
 
+- A machine's sheet in **Infrastructure** charts the last hour: CPU and GPU busy, and memory in use, with peaks and a
+  readout on hover. Macs now report how busy their GPU is.
 - Train and serve the model behind your own retrieval (LangChain, LlamaIndex, Elasticsearch, a vector database). A
   dataset's **Context** columns now lay their values below the input as numbered sources, the same `Sources:` block the
   built-in index uses: `[1] title`, then the text, a blank line between them. A column can hold one passage, a list of

@@ -54,10 +54,13 @@ restart.
 
 ## Usage
 
-The sheet's **Live** section shows GPU busy and memory in use over the last hour, with each GPU's memory and
-utilisation, RAM and CPU. **Hardware** shows the disk under `MINIBRAIN_HOME` with its free space.
+The sheet's **Live** section charts the last hour, one point a minute: **CPU and GPU busy**, and memory in use (GPU
+memory and RAM on a GPU machine, the shared memory on a Mac), each with its peak. Hover a chart for the values at
+that minute. Below them, a machine with several GPUs lists each GPU's memory and how busy it is. **Hardware** shows
+the disk under `MINIBRAIN_HOME` with its free space.
 
-- GPU figures come from `nvidia-smi` or `rocm-smi` when either is on the machine's `PATH`.
+- GPU figures come from `nvidia-smi` or `rocm-smi` when either is on the machine's `PATH`. On a Mac, how busy the
+  GPU is comes from `ioreg`, which needs no administrator rights.
 - Apple silicon and CPU machines report no GPU entry; their model memory is host RAM.
 - A value the machine cannot read shows as "Not reported" rather than a guess.
 - main keeps the hour of history in memory: restarting main starts it again.

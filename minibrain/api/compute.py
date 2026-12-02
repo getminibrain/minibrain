@@ -107,6 +107,8 @@ class MetricsPoint(BaseModel):
     memory_used_bytes: int | None
     memory_total_bytes: int | None
     cpu_percent: float | None
+    ram_used_bytes: int | None = None
+    ram_total_bytes: int | None = None
 
 
 class MachineMetricsInfo(BaseModel):
@@ -516,6 +518,8 @@ def metrics_point(found: NodeMetrics) -> MetricsPoint:
         memory_used_bytes=found.memory_used_bytes,
         memory_total_bytes=found.memory_total_bytes,
         cpu_percent=found.cpu_percent,
+        ram_used_bytes=found.ram_used_bytes,
+        ram_total_bytes=found.ram_total_bytes,
     )
 
 

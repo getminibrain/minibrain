@@ -686,7 +686,7 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   Compare each machine's libraries, CUDA and NVIDIA driver with main.
   UI: Infrastructure › Machines · API: GET /api/compute/pools · Docs: install/machine-health.md#version-drift
 - **Live machine metrics** · shipped · admin
-  See measured GPU memory, GPU and CPU load, and the last hour.
+  Charts of CPU, GPU and memory over the last hour, per machine.
   UI: Infrastructure › Machines · API: GET /api/compute/pools, GET /api/compute/pools/{pool}/machines/{host}/metrics · Docs: install/machine-health.md#usage
 - **Drain and remove machines** · shipped · admin
   Drain a machine of new work, undrain it, or remove it.

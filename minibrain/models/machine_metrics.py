@@ -1,8 +1,10 @@
 import json
 import logging
 import os
+import re
 import shutil
 import subprocess
+import sys
 import threading
 import time
 from collections import deque
@@ -31,6 +33,8 @@ NVIDIA_QUERY = [
     "--format=csv,noheader,nounits",
 ]
 ROCM_QUERY = ["rocm-smi", "--showmeminfo", "vram", "--showuse", "--json"]
+APPLE_QUERY = ["ioreg", "-r", "-d", "1", "-w", "0", "-c", "IOAccelerator"]
+APPLE_BUSY = re.compile(r'"Device Utilization %"\s*=\s*(\d+(?:\.\d+)?)')
 UNIFIED = ("mps", "cpu")
 MAX_GPUS = 64
 CACHE_FOLDERS = (("worker", "models"), ("worker", "artifacts"), ("worker", "cache"), ("engines",))
@@ -143,12 +147,22 @@ def rocm_gpus(output: str) -> list[GpuSample]:
     return found[:MAX_GPUS]
 
 
-def gpu_samples(run: Run) -> list[GpuSample]:
+def apple_gpus(output: str) -> list[GpuSample]:
+    found = [percent(float(value)) for value in APPLE_BUSY.findall(output)]
+    return [GpuSample(index=index, utilization=busy) for index, busy in enumerate(found)][:MAX_GPUS]
+
+
+def gpu_samples(run: Run, platform: str = sys.platform) -> list[GpuSample]:
     output = run(NVIDIA_QUERY)
     if output is not None:
         return nvidia_gpus(output)
     output = run(ROCM_QUERY)
-    return rocm_gpus(output) if output is not None else []
+    if output is not None:
+        return rocm_gpus(output)
+    if platform != "darwin":
+        return []
+    output = run(APPLE_QUERY)
+    return apple_gpus(output) if output is not None else []
 
 
 def folder_bytes(folder: Path) -> int:

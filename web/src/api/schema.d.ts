@@ -10274,6 +10274,10 @@ export interface components {
             memory_total_bytes: number | null;
             /** Cpu Percent */
             cpu_percent: number | null;
+            /** Ram Used Bytes */
+            ram_used_bytes?: number | null;
+            /** Ram Total Bytes */
+            ram_total_bytes?: number | null;
         };
         /** Mistake */
         Mistake: {

@@ -4,12 +4,15 @@ from typing import Any
 
 from minibrain.models.hardware import GIB
 from minibrain.models.machine_metrics import (
+    APPLE_QUERY,
     NVIDIA_QUERY,
     ROCM_QUERY,
     GpuSample,
     MachineSample,
     MetricsHistory,
     Sampler,
+    apple_gpus,
+    gpu_samples,
     measured_memory,
     nvidia_gpus,
     rocm_gpus,
@@ -101,6 +104,22 @@ def test_machines_without_a_gpu_tool_report_no_gpus_rather_than_guesses() -> Non
     assert ROCM_QUERY[0] == "rocm-smi"
 
 
+def test_a_mac_reports_how_busy_its_gpu_is_from_ioreg() -> None:
+    ioreg = '+-o AGXAcceleratorG13X\n  "PerformanceStatistics" = {"Device Utilization %"=39,"In use system memory"=3}\n'
+    assert apple_gpus(ioreg) == [GpuSample(index=0, utilization=39.0)]
+    assert apple_gpus("no accelerator") == []
+    asked: list[str] = []
+
+    def run(command: list[str]) -> str | None:
+        asked.append(command[0])
+        return ioreg if command == APPLE_QUERY else None
+
+    assert gpu_samples(run, "darwin") == [GpuSample(index=0, utilization=39.0)]
+    assert asked == ["nvidia-smi", "rocm-smi", "ioreg"]
+    asked.clear()
+    assert gpu_samples(run, "linux") == [] and "ioreg" not in asked
+
+
 def test_history_keeps_one_hour_at_the_heartbeat_spacing() -> None:
     history = MetricsHistory(window=timedelta(hours=1), spacing=timedelta(seconds=10))
     start = now() - timedelta(minutes=90)
@@ -129,6 +148,8 @@ def test_workers_report_measured_memory_with_each_heartbeat(harness: Harness) ->
     found = harness.client.get("/api/compute/pools/rack/machines/gpu-01/metrics").json()
     assert found["current"]["memory_used_bytes"] == 160 * GIB
     assert [point["gpu_percent"] for point in found["history"]] == [51.5]
+    point = found["history"][0]
+    assert (point["cpu_percent"], point["ram_used_bytes"], point["ram_total_bytes"]) == (12.5, 100 * GIB, 512 * GIB)
 
 
 def test_engines_report_metrics_too_and_unreported_values_stay_null(harness: Harness) -> None:
