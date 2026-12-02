@@ -12,7 +12,7 @@ from sqlalchemy.dialects.postgresql import insert as postgresql_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.orm import Session, sessionmaker
 
-from minibrain.jobs.checkpoints import checkpoint_node, machine_gone, place_of
+from minibrain.jobs.checkpoints import CHECKPOINT_WAIT, checkpoint_node, machine_gone, place_of, retry_node
 from minibrain.jobs.output import EVENT, STATE
 from minibrain.jobs.policy import LEASE, backoff, policy
 from minibrain.models.gpus import GRANT_NODE, Grant, shared
@@ -322,7 +322,7 @@ class SqlJobQueue:
             Job.run_after <= moment,
             Job.kind.in_(worker.kinds),
             or_(Job.pool.is_(None), Job.pool == worker.pool),
-            or_(Job.pinned_node.is_(None), Job.pinned_node == machine),
+            or_(Job.pinned_node.is_(None), Job.pinned_node == machine, Job.pinned_until <= moment),
         )
         if TRAINING not in workloads_of(session, worker.pool):
             candidate = candidate.where(Job.kind.not_in(TRAINING_KINDS))
@@ -370,6 +370,7 @@ class SqlJobQueue:
                     started_at=func.coalesce(Job.started_at, moment),
                     gpu=gpu,
                     pinned_node=None,
+                    pinned_until=None,
                 )
                 .returning(Job.id)
             )
@@ -447,6 +448,7 @@ class SqlJobQueue:
     def hold(self, session: Session, job: Job, reason: str) -> None:
         job.status = JobStatus.PAUSED
         job.pinned_node = checkpoint_node(session, job)
+        job.pinned_until = None
         self.release(job)
         add_state(session, job, held_text(job, reason))
 
@@ -509,9 +511,19 @@ class SqlJobQueue:
             job.run_after = self.clock() + wait
             job.error = error
             self.release(job)
-            add_state(session, job, f"retrying in {int(wait.total_seconds())} s: {error}", "warning")
+            where = self.back_to_checkpoint(session, job)
+            add_state(session, job, f"retrying in {int(wait.total_seconds())} s{where}: {error}", "warning")
             return
         self.finish(session, job, JobStatus.FAILED, error)
+
+    def back_to_checkpoint(self, session: Session, job: Job) -> str:
+        node = retry_node(session, job, self.clock())
+        job.pinned_node = node
+        job.pinned_until = job.run_after + CHECKPOINT_WAIT if node is not None else None
+        if node is None:
+            return ""
+        minutes = int(CHECKPOINT_WAIT.total_seconds() // 60)
+        return f" on {place_of(node)[1]}, where its checkpoint is (any machine after {minutes} minutes)"
 
     def fail(
         self, job_id: int, token: str, error: str, retryable: bool, log: str | None, code: str | None = None

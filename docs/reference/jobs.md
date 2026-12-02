@@ -59,7 +59,9 @@ stateDiagram-v2
   attempts left. A worker that reports after its lease ran out is turned away, so two workers never finish the same
   job.
 - Results count only when main records them, all at once. Training continues from its last checkpoint on the machine
-  that saved it. Pausing and resuming a run: [Pause, cancel and retry](../guides/training.md#pause-cancel-and-retry).
+  that saved it. A retry of a run with a checkpoint waits up to 5 minutes for that machine, when it is online in a
+  pool still used for training, then runs on any machine from step 1. Pausing and resuming a run:
+  [Pause, cancel and retry](../guides/training.md#pause-cancel-and-retry).
 - A queued job's page says, for each pool that could run it, why it waits there
   ([Why a queued job waits](../guides/training.md#why-a-queued-job-waits)). `GET /api/jobs/{job_id}` returns the
   same reasons in its `wait` field.

@@ -181,6 +181,10 @@ workers last reported, so it can lag a check-in behind.
   are saved every 50 steps and at least every 10 minutes, and an attempt on the machine that saved one continues from
   the last one instead of step 1, saying "Resumed from step N". An attempt that stops before its first checkpoint
   starts over.
+- A retry of a run with a checkpoint goes back to the machine that holds it, when that machine is online in a pool
+  still used for training. It waits there up to 5 minutes, through a worker restart or a busy GPU; the job page says
+  "Pool gpu-a100: waiting for gpu-01, where its checkpoint is; any machine in 4 min". After that, or at once when the
+  machine is offline or has left its pool, any machine takes it and it starts from step 1.
 - An attempt that runs past 24 hours fails and is not retried.
 
 ## What a version keeps

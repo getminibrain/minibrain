@@ -9,11 +9,14 @@ from sqlalchemy import select
 
 from minibrain import worker as worker_module
 from minibrain.auth.roles import Role
+from minibrain.jobs.checkpoints import CHECKPOINT_WAIT
+from minibrain.jobs.output import EVENT, STATE
 from minibrain.jobs.queue import enqueue
 from minibrain.ml import train
-from minibrain.ml.checkpoints import STATE_FILE, resume_point
+from minibrain.ml.checkpoints import SAVED, STATE_FILE, resume_point
 from minibrain.registry.compute import REMOVED, node_id
-from minibrain.registry.models import AuditEvent, Job, JobKind, Node, now
+from minibrain.registry.models import AuditEvent, Job, JobEvent, JobKind, Node, now
+from minibrain.registry.models import Worker as WorkerRow
 from minibrain.worker import Worker
 from tests.conftest import Harness
 from tests.test_accounts import csrf
@@ -73,6 +76,65 @@ def test_a_retry_after_a_crash_resumes_from_its_checkpoint(harness: Harness, mon
     assert worker.run_once()
     job = train_job(harness)
     assert (job["status"], job["attempt"], job["resumed_from"]) == ("succeeded", 2, 3)
+
+
+def test_a_retry_waits_for_the_machine_with_its_checkpoint_then_runs_anywhere(
+    harness: Harness, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    queued_training(harness)
+    monkeypatch.setenv("FAKE_JOB_CHECKPOINT", "3")
+    monkeypatch.setenv("FAKE_JOB_EXIT", "1")
+    worker = harness.worker(kinds=["train"], modules=FAKE)
+    assert worker.run_once()
+    crashed = train_job(harness)
+    assert (crashed["status"], crashed["checkpoint_host"]) == ("queued", worker.config.host)
+    assert crashed["wait"]["line"]["pool"] == "local"
+    assert crashed["wait"]["line"]["after"].startswith(
+        f": waiting for {worker.config.host}, where its checkpoint is; any machine in "
+    )
+    assert harness.claim(["train"], worker_id="elsewhere") is None
+    later = now() + CHECKPOINT_WAIT + timedelta(seconds=1)
+    monkeypatch.setattr(harness.queue, "clock", lambda: later)
+    claim = harness.claim(["train"], worker_id="elsewhere")
+    assert claim is not None and claim["job_id"] == crashed["id"]
+    assert train_job(harness)["checkpoint_host"] is None
+
+
+def lost_after_a_checkpoint(harness: Harness, seen_minutes_ago: int) -> int:
+    queued_training(harness)
+    body = {"worker": {"id": "gone", "host": "gpu-gone", "kinds": ["train"], "gpus": 1, "pool": "local"}, "wait": 0}
+    claim = harness.internal("/claim", body).json()
+    with harness.sessions() as session:
+        session.add(
+            JobEvent(job_id=claim["job_id"], attempt=1, kind=EVENT, name=SAVED, message="saved", data={"step": 3})
+        )
+        gone = session.get(WorkerRow, "gone")
+        stale = session.get(Job, claim["job_id"])
+        assert gone is not None and stale is not None
+        gone.seen_at = now() - timedelta(minutes=seen_minutes_ago)
+        stale.lease_expires_at = now() - timedelta(minutes=1)
+        session.commit()
+    assert harness.queue.expire() == 1
+    return claim["job_id"]
+
+
+def test_a_retry_runs_anywhere_at_once_when_the_machine_with_its_checkpoint_is_offline(harness: Harness) -> None:
+    job_id = lost_after_a_checkpoint(harness, seen_minutes_ago=5)
+    lost = train_job(harness)
+    assert (lost["status"], lost["checkpoint_host"], lost["error"]) == ("queued", None, "the worker stopped responding")
+    claim = harness.claim(["train"], worker_id="elsewhere")
+    assert claim is not None and claim["job_id"] == job_id
+
+
+def test_a_lost_run_whose_machine_is_still_online_waits_for_it(harness: Harness) -> None:
+    job_id = lost_after_a_checkpoint(harness, seen_minutes_ago=0)
+    assert train_job(harness)["checkpoint_host"] == "gpu-gone"
+    assert harness.claim(["train"], worker_id="elsewhere") is None
+    with harness.sessions() as session:
+        states = session.scalars(select(JobEvent.message).where(JobEvent.job_id == job_id, JobEvent.kind == STATE))
+        assert any("on gpu-gone, where its checkpoint is (any machine after 5 minutes)" in item for item in states)
+    back = {"worker": {"id": "gone", "host": "gpu-gone", "kinds": ["train"], "gpus": 1, "pool": "local"}, "wait": 0}
+    assert harness.internal("/claim", back).json()["job_id"] == job_id
 
 
 def test_a_run_whose_worker_stopped_responding_resumes_on_that_machine(harness: Harness) -> None:

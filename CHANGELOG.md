@@ -47,6 +47,11 @@ What changed in each minibrain release, newest first. To move to a new version, 
 - **Pause** and **Resume** on the selection bar of **Training** and **Jobs**: tick runs to pause or resume them
   together, each audited, with a notice that sums up what happened. `POST /api/jobs/pause` and
   `POST /api/jobs/resume` take `{"ids": [...]}`, and the MCP server has `pause_job` and `resume_job` for Builder keys.
+- A training run retried after a crash, a restarted worker or out of memory goes back to the machine that holds its
+  checkpoint and continues from there, instead of starting from step 1 wherever a worker was free. It waits up to 5
+  minutes for that machine, when the machine is online in a pool still used for training, then runs anywhere. The
+  job page says "waiting for gpu-01, where its checkpoint is; any machine in 4 min", and `GET /api/jobs/{job_id}`
+  adds `checkpoint_until`.
 
 - **What's new** in the menu under your name opens a dialog with up to five highlights of the release you run, read
   from the changelog that ships inside it, so it works offline; **Read all release notes** opens the full changelog.

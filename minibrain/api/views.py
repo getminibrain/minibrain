@@ -258,11 +258,12 @@ def model_changes(settings: Settings, model: Model) -> ChangeInfo | None:
         return None
 
 
-def checkpoint_place(job: Job) -> dict[str, str | None]:
-    if job.pinned_node is None:
-        return {"checkpoint_pool": None, "checkpoint_host": None}
+def checkpoint_place(job: Job) -> dict[str, Any]:
+    lapsed = job.pinned_until is not None and job.pinned_until <= now()
+    if job.pinned_node is None or lapsed:
+        return {"checkpoint_pool": None, "checkpoint_host": None, "checkpoint_until": None}
     pool, host = place_of(job.pinned_node)
-    return {"checkpoint_pool": pool, "checkpoint_host": host}
+    return {"checkpoint_pool": pool, "checkpoint_host": host, "checkpoint_until": job.pinned_until}
 
 
 def job_fields(job: Job) -> dict:

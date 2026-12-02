@@ -464,6 +464,7 @@ class Job(Base):
     started_by_id: Mapped[int | None] = mapped_column(
         ForeignKey("users.id", ondelete="SET NULL", name="fk_jobs_started_by_id"), default=None
     )
+    pinned_until: Mapped[datetime | None] = mapped_column(UtcDateTime, default=None)
 
     model: Mapped[Model | None] = relationship(back_populates="jobs")
     version: Mapped[Version | None] = relationship()

@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from minibrain.api.card_export import duration
 from minibrain.api.schemas import JobWait, PoolState, PoolWait, ServedModel, WaitLine
 from minibrain.api.served import served_models
+from minibrain.jobs.checkpoints import place_of
 from minibrain.ml.planner import gigabytes
 from minibrain.models.gpu_book import GpuBook, engine_holder, job_holds, job_least, roomiest
 from minibrain.models.gpus import Hold, choose, holders_of, room_bytes, shared
@@ -215,9 +216,22 @@ def used_pools(job: Job) -> str:
     return "pool" if workload is None else f"pool used for {NOUNS[workload]}"
 
 
+def pinned_line(job: Job, moment: datetime) -> WaitLine | None:
+    if job.pinned_node is None or (job.pinned_until is not None and job.pinned_until <= moment):
+        return None
+    pool, host = place_of(job.pinned_node)
+    after = f": waiting for {host}, where its checkpoint is"
+    if job.pinned_until is not None:
+        after += f"; any machine in {duration((job.pinned_until - moment).total_seconds())}"
+    return WaitLine(before="Pool ", pool=pool, after=after)
+
+
 def summary(job: Job, moment: datetime, rows: list[tuple[PoolWait, Reason]]) -> WaitLine:
     if job.run_after > moment:
         return WaitLine(before=f"Retrying in {duration((job.run_after - moment).total_seconds())}")
+    pinned = pinned_line(job, moment)
+    if pinned is not None:
+        return pinned
     if not rows:
         return WaitLine(before=f"No {used_pools(job)}")
     wait, reason = min(rows, key=lambda row: (row[1].rank, row[0].ahead, -(row[0].free_bytes or 0)))

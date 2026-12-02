@@ -128,6 +128,7 @@ what exists is in `product.md`; what is not built yet is in `ROADMAP.md`.
 - 2026-11-24 · A training job waits only for its smallest workable plan, and is held to its GPU grant · because waiting for the fastest plan meant it never started beside a live model.
 - 2026-12-02 · A run's time and GPU-hours count every attempt and leave pauses out, and its cost is GPU-hours at the price of the pool it ran in · because a resumed or retried run used the GPU in each attempt, and paused time used none.
 - 2026-12-02 · A run's GPU memory is the machine's measure on the GPUs it holds, less what live models and other jobs hold there, set against the planner's peak · because nvidia-smi counts a whole GPU, and the plan is for the run alone.
+- 2026-12-02 · An automatic retry of a training run with a checkpoint waits up to 5 minutes for the machine holding it, when that machine has a training worker online in a pool still used for training, then runs on any machine from step 1 · because a worker restart or a freed GPU comes back within minutes, while a run that went elsewhere at once lost every step since the start, and waiting longer for a busy or lost machine costs more than the steps it saves.
 
 ## Evaluation
 

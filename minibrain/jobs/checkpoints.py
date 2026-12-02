@@ -1,12 +1,15 @@
+from datetime import datetime, timedelta
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from minibrain.ml.checkpoints import SAVED
-from minibrain.registry.compute import REMOVED
-from minibrain.registry.models import Job, JobEvent, Node
+from minibrain.registry.compute import ACTIVE, NODE_FRESH, REMOVED
+from minibrain.registry.models import Job, JobEvent, JobKind, Node, Worker
 from minibrain.registry.pool_settings import TRAINING, allows
 
 STARTED = "train.start"
+CHECKPOINT_WAIT = timedelta(minutes=5)
 
 
 def place_of(node: str) -> tuple[str, str]:
@@ -41,6 +44,22 @@ def machine_gone(session: Session, node: str | None) -> str | None:
             "Cancel this run and train again."
         )
     return None
+
+
+def takes_training(session: Session, node: str, moment: datetime) -> bool:
+    pool, host = place_of(node)
+    found = session.get(Node, node)
+    if found is None or found.state != ACTIVE or not allows(session, pool, TRAINING):
+        return False
+    online = select(Worker.kinds).where(Worker.pool == pool, Worker.host == host, Worker.seen_at >= moment - NODE_FRESH)
+    return any(JobKind.TRAIN in (kinds or []) for kinds in session.scalars(online))
+
+
+def retry_node(session: Session, job: Job, moment: datetime) -> str | None:
+    if job.kind != JobKind.TRAIN:
+        return None
+    node = checkpoint_node(session, job)
+    return node if node is not None and takes_training(session, node, moment) else None
 
 
 def resumed_from(session: Session, job: Job) -> int | None:

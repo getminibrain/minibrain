@@ -960,10 +960,15 @@ class JobInfo(BaseModel):
         default=None, description="The trace id of the request that started the job, as in the JSON logs."
     )
     checkpoint_pool: str | None = Field(
-        default=None, description="Pool of the machine that holds a paused or resumed run's checkpoint."
+        default=None, description="Pool of the machine that holds a paused, resumed or retrying run's checkpoint."
     )
     checkpoint_host: str | None = Field(
-        default=None, description="Machine that holds a paused or resumed run's checkpoint; it resumes only there."
+        default=None,
+        description="Machine that holds a paused, resumed or retrying run's checkpoint; it runs only there, a retry "
+        "until checkpoint_until.",
+    )
+    checkpoint_until: datetime | None = Field(
+        default=None, description="When a retrying run stops waiting for its checkpoint's machine and may run anywhere."
     )
 
 

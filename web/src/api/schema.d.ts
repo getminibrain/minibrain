@@ -9850,14 +9850,19 @@ export interface components {
             trace_id?: string | null;
             /**
              * Checkpoint Pool
-             * @description Pool of the machine that holds a paused or resumed run's checkpoint.
+             * @description Pool of the machine that holds a paused, resumed or retrying run's checkpoint.
              */
             checkpoint_pool?: string | null;
             /**
              * Checkpoint Host
-             * @description Machine that holds a paused or resumed run's checkpoint; it resumes only there.
+             * @description Machine that holds a paused, resumed or retrying run's checkpoint; it runs only there, a retry until checkpoint_until.
              */
             checkpoint_host?: string | null;
+            /**
+             * Checkpoint Until
+             * @description When a retrying run stops waiting for its checkpoint's machine and may run anywhere.
+             */
+            checkpoint_until?: string | null;
             /** Attempts */
             attempts: components["schemas"]["AttemptInfo"][];
             /** Result */
@@ -10059,14 +10064,19 @@ export interface components {
             trace_id?: string | null;
             /**
              * Checkpoint Pool
-             * @description Pool of the machine that holds a paused or resumed run's checkpoint.
+             * @description Pool of the machine that holds a paused, resumed or retrying run's checkpoint.
              */
             checkpoint_pool?: string | null;
             /**
              * Checkpoint Host
-             * @description Machine that holds a paused or resumed run's checkpoint; it resumes only there.
+             * @description Machine that holds a paused, resumed or retrying run's checkpoint; it runs only there, a retry until checkpoint_until.
              */
             checkpoint_host?: string | null;
+            /**
+             * Checkpoint Until
+             * @description When a retrying run stops waiting for its checkpoint's machine and may run anywhere.
+             */
+            checkpoint_until?: string | null;
         };
         /** JobLogPurge */
         JobLogPurge: {
