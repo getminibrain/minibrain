@@ -182,11 +182,15 @@ export const YOUR_ACCOUNT = {
     }),
     notifications: section("Notifications", {
         mutes: onSection(
-            setting(
-                "Notifications",
-                "Choose which kinds of notification the bell shows you.",
-                ["bell", "inbox", "mute", "alerts", "unread", "training finished", "deployed"],
-            ),
+            setting("Notifications", "Choose which kinds of notification the bell shows you.", [
+                "bell",
+                "inbox",
+                "mute",
+                "alerts",
+                "unread",
+                "training finished",
+                "deployed",
+            ]),
         ),
     }),
     appearance: section("Appearance", {
