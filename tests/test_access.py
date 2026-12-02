@@ -14,7 +14,7 @@ from minibrain.auth.accounts import CSRF_HEADER, SESSION_COOKIE, find_local
 from minibrain.auth.roles import Role
 from minibrain.registry.models import ApiKey, now
 from minibrain.registry.service import KEY_PREFIX
-from tests.conftest import Harness, blank_dataset
+from tests.conftest import Harness, blank_dataset, sign_in
 from tests.test_accounts import csrf
 from tests.test_flow import SLUG, add_version, create_with_dataset, finish
 from tests.test_teardown import BASE, add_base
@@ -521,17 +521,17 @@ class Caller:
     has_role: bool = True
 
 
-def quiet(client: TestClient) -> TestClient:
-    client.raise_server_exceptions = False
-    return client
+def signed_in_as(harness: Harness, role: Role | None) -> TestClient:
+    client = TestClient(harness.app, raise_server_exceptions=False)
+    return sign_in(harness.app, client, f"{role.value if role is not None else 'nobody'}@example.com", role)
 
 
-def callers_below_admin(harness: Harness, team: Team) -> list[Caller]:
+def callers_below_admin(harness: Harness) -> list[Caller]:
     return [
-        Caller("no session", quiet(TestClient(harness.app)), -1, has_role=False),
-        Caller("no role", quiet(team.nobody), 0, has_role=False),
-        Caller("viewer", quiet(team.viewer), RANKS["viewer"]),
-        Caller("builder", quiet(team.builder), RANKS["builder"]),
+        Caller("no session", TestClient(harness.app, raise_server_exceptions=False), -1, has_role=False),
+        Caller("no role", signed_in_as(harness, None), 0, has_role=False),
+        Caller("viewer", signed_in_as(harness, Role.VIEWER), RANKS["viewer"]),
+        Caller("builder", signed_in_as(harness, Role.BUILDER), RANKS["builder"]),
     ]
 
 
@@ -554,8 +554,8 @@ def refusals(callers: list[Caller], routes: dict[tuple[str, str], str]) -> list[
     return let_through
 
 
-def test_every_guarded_api_route_refuses_lower_roles(harness: Harness, team: Team) -> None:
-    callers = callers_below_admin(harness, team)
+def test_every_guarded_api_route_refuses_lower_roles(harness: Harness) -> None:
+    callers = callers_below_admin(harness)
     routes = {route: role for route, role in ROUTE_ROLES.items() if route != ("POST", "/api/auth/logout")}
     assert refusals(callers, routes) == []
     checked = sum(below(caller, role) for role in routes.values() for caller in callers)
@@ -569,7 +569,7 @@ def key_secret(client: TestClient, body: dict[str, Any]) -> tuple[int, str]:
 
 
 def keyed(harness: Harness, secret: str) -> TestClient:
-    return quiet(TestClient(harness.app, headers={"Authorization": f"Bearer {secret}"}))
+    return TestClient(harness.app, headers={"Authorization": f"Bearer {secret}"}, raise_server_exceptions=False)
 
 
 def change_key(harness: Harness, key_id: int, **values: Any) -> None:
