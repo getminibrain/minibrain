@@ -5,7 +5,7 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from minibrain.api.key_reach import ALL_MODELS_NEEDED, KEY_ROUTES, NOT_FOR_KEYS
+from minibrain.api.key_reach import ALL_MODELS_NEEDED, KEY_ROUTES, NOT_FOR_KEYS, Reach
 from minibrain.api.sections import routes_of
 from tests.conftest import Harness
 from tests.fake_embedder import FakeEmbedder, fake_embedder
@@ -70,6 +70,40 @@ def test_a_key_reaches_only_its_own_models_on_the_api(harness: Harness) -> None:
     ):
         refused = client.request(method, path, json=body)
         assert (refused.status_code, refused.json()["detail"]) == (403, ALL_MODELS_NEEDED), (method, path)
+
+
+def other_models_path(path: str, other: str, job: int) -> str:
+    values = {"name": other, "number": "0", "job_id": str(job)}
+    return PARAMETER.sub(lambda found: values[found.group(1)], path)
+
+
+def test_a_key_for_one_model_is_refused_on_every_route_of_another(harness: Harness) -> None:
+    dataset = dataset_slug(harness)
+    mine = model_on(harness, "Triage", dataset)
+    other = model_on(harness, "Routing", dataset)
+    jobs = harness.client.get("/api/jobs").json()["items"]
+    hidden = next(job["id"] for job in jobs if job["model"] == other)
+    client = TestClient(harness.app, headers=bearer(scoped_key(harness, mine)), raise_server_exceptions=False)
+    expected = {
+        Reach.MODEL: (403, f"This API key does not cover {other}"),
+        Reach.ROWS: (403, f"This API key does not cover {other}"),
+        Reach.ALL_MODELS: (403, ALL_MODELS_NEEDED),
+        Reach.JOB: (404, f"No job {hidden}"),
+    }
+    let_through = []
+    for (method, path), reach in sorted(KEY_ROUTES.items()):
+        if reach not in expected:
+            continue
+        found = client.request(method, other_models_path(path, other, hidden), json={})
+        if (found.status_code, found.json().get("detail")) != expected[reach]:
+            let_through.append((method, path, found.status_code))
+    assert let_through == []
+    assert other not in {row["key"] for row in client.get("/api/models").json()}
+    assert other not in {job["model"] for job in client.get("/api/jobs").json()["items"]}
+    body = {"model": f"{other}@0", "messages": [{"role": "user", "content": "hello"}]}
+    refused = client.post("/api/playground/chat/completions", json=body)
+    assert (refused.status_code, refused.json()["detail"]) == (403, f"This API key does not cover {other}@0")
+    assert {reach for reach in KEY_ROUTES.values()} == {Reach.OPEN, Reach.NARROWED, *expected}
 
 
 def test_mcp_tools_see_only_the_keys_models(harness: Harness) -> None:

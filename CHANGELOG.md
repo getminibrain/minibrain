@@ -273,6 +273,9 @@ What changed in each minibrain release, newest first. To move to a new version, 
 - `POST /v1/feedback` takes a `response_id` only from the key that made the response. Another key on the same model
   gets the answer it would get for an unknown ID, and can no longer replace that response's feedback or reuse its
   kept input and answer.
+- A key scoped to some models that asks the Playground (`POST /api/playground/chat/completions`) for another model
+  is refused with "This API key does not cover" before anything else is looked up. Before, it learned whether that
+  model's version existed, was being undeployed or could not run.
 - An API key with MCP access stays within its own models and document labels on `/api` and `/mcp`, as on `/v1`:
   before, it acted with its creator's full reach there, so an agent could read every model and search every document.
   Keys now reach only the `/api` routes MCP tools and `minibrain run` call. Adding a model, listing datasets and

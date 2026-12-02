@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from minibrain.api.access import viewer
 from minibrain.api.deps import SessionDep, SettingsDep
-from minibrain.api.key_reach import not_covered
+from minibrain.api.key_reach import model_reach, not_covered
 from minibrain.api.safety import guards
 from minibrain.api.schemas import GuardInfo
 from minibrain.auth.identity import current_actor, current_person
@@ -268,8 +268,10 @@ async def playground_chat(body: ChatCompletionRequest, request: Request) -> dict
 
 def planned_chat(session: Session, body: ChatCompletionRequest, request: Request) -> tuple[Route, ChatPlan]:
     config: GatewayConfig = request.app.state.gateway_config.current()
-    route, base, adapter = playground_route(session, request.app.state.settings, config, body.model)
     key = current_key()
+    if key is not None and model_reach(session, key, body.model.partition("@")[0], False).refused is not None:
+        raise HTTPException(status_code=403, detail=not_covered(body.model))
+    route, base, adapter = playground_route(session, request.app.state.settings, config, body.model)
     if key is not None and not key.grant.covers(route):
         raise HTTPException(status_code=403, detail=not_covered(body.model))
     chat = plan(body, route, base, adapter, safety_of(body, route, config))
