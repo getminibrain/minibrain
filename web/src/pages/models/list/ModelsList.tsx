@@ -1,7 +1,16 @@
 import { useRouter } from "@tanstack/react-router";
-import { Button, SearchInput, SortButton, cn } from "obp-ui";
+import {
+    Button,
+    ColumnResizer,
+    type ColumnSizing,
+    SearchInput,
+    SortButton,
+    cn,
+    useColumnSizing,
+} from "obp-ui";
 import {
     type KeyboardEvent,
+    type ReactNode,
     type RefObject,
     useLayoutEffect,
     useMemo,
@@ -43,6 +52,8 @@ import {
     HEADER_SORTS,
     type KindKey,
     NO_FILTERS,
+    SIZED_COLUMNS,
+    type Sized,
     type SortKey,
     activeCount,
     filterSearch,
@@ -199,6 +210,28 @@ function GroupBand({ group }: { group: Group }) {
     );
 }
 
+const WIDTHS_KEY = "minibrain.models.columns";
+
+function HeaderCell({
+    id,
+    label,
+    sizing,
+    children,
+}: {
+    id: Sized;
+    label: string;
+    sizing: ColumnSizing;
+    children: ReactNode;
+}) {
+    const handle = sizing.handle(id, label);
+    return (
+        <span data-column={id} className="relative flex h-full items-center whitespace-nowrap">
+            {children}
+            {handle && <ColumnResizer {...handle} className="-right-2" />}
+        </span>
+    );
+}
+
 function HeaderLabel({
     id,
     label,
@@ -279,7 +312,12 @@ export function ModelsList() {
     const sort = readSort(search);
     const table = useRef<HTMLDivElement>(null);
     const chosenColumns = COLUMNS.map((column) => column.id).filter((id) => columns.includes(id));
-    const tableLayout = fitTable(chosenColumns, useWidthInRem(table));
+    const sizing = useColumnSizing({
+        columns: SIZED_COLUMNS,
+        storageKey: WIDTHS_KEY,
+        fitKey: `${chosenColumns.join(",")}|${models.length}|${all.isLoading}`,
+    });
+    const tableLayout = fitTable(chosenColumns, useWidthInRem(table), sizing.width);
     const shownColumns = tableLayout.columns;
     const text = (search.q ?? "").trim().toLowerCase();
     const searchToggles = toggled.q === text ? toggled.open : {};
@@ -538,12 +576,14 @@ export function ModelsList() {
                 update({ ...filterSearch(NO_FILTERS), sort: "" });
                 setNested(false);
                 setColumns(DEFAULT_COLUMNS);
+                sizing.reset();
             }}
             pristine={
                 activeCount(filters) === 0 &&
                 sort === DEFAULT_SORT &&
                 !nested &&
-                sameColumns(chosenColumns, DEFAULT_COLUMNS)
+                sameColumns(chosenColumns, DEFAULT_COLUMNS) &&
+                !sizing.customized
             }
             nested={nested}
             onNested={(value) => {
@@ -598,31 +638,44 @@ export function ModelsList() {
         <div className="flex flex-col gap-3">
             {toolbar}
             <div
-                ref={table}
+                ref={(node) => {
+                    table.current = node;
+                    sizing.tableRef(node);
+                }}
                 aria-busy={all.isLoading}
                 className="grid gap-x-3 overflow-x-auto rounded-lg border bg-card lg:overflow-x-clip"
                 style={{ gridTemplateColumns: tableLayout.template }}
             >
                 <div
+                    data-resize-row=""
                     className={cn(
                         ROW_GRID,
                         "sticky top-0 z-[15] h-10 border-b bg-secondary font-medium text-muted-foreground",
                     )}
                 >
-                    <span className={nested ? "pl-8" : undefined}>
-                        <HeaderLabel id="model" label="Model" sort={sort} onSort={chooseSort} />
-                    </span>
+                    <HeaderCell id="model" label="Model" sizing={sizing}>
+                        <span className={nested ? "pl-8" : undefined}>
+                            <HeaderLabel id="model" label="Model" sort={sort} onSort={chooseSort} />
+                        </span>
+                    </HeaderCell>
                     {COLUMNS.filter((column) => shownColumns.includes(column.id)).map((column) => (
-                        <span key={column.id} className="whitespace-nowrap">
+                        <HeaderCell
+                            key={column.id}
+                            id={column.id}
+                            label={column.label}
+                            sizing={sizing}
+                        >
                             <HeaderLabel
                                 id={column.id}
                                 label={column.label}
                                 sort={sort}
                                 onSort={chooseSort}
                             />
-                        </span>
+                        </HeaderCell>
                     ))}
-                    <span>Status</span>
+                    <HeaderCell id="status" label="Status" sizing={sizing}>
+                        Status
+                    </HeaderCell>
                     <span className="flex justify-end">{viewOptions}</span>
                 </div>
                 {body}

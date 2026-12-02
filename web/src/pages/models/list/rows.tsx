@@ -165,7 +165,7 @@ function Cells({
     return (
         <>
             {COLUMNS.filter((column) => columns.includes(column.id)).map((column) => (
-                <div key={column.id} className="min-w-0">
+                <div key={column.id} data-column={column.id} className="min-w-0">
                     {cells[column.id] ?? null}
                 </div>
             ))}
@@ -653,7 +653,7 @@ export function ModelLine({
             aria-label={model.name}
             className={cn(ROW_GRID, ROW_STATE, "gap-y-1 py-3", deleting && "opacity-60")}
         >
-            <div className="flex min-w-0 items-center gap-2 self-stretch">
+            <div data-column="model" className="flex min-w-0 items-center gap-2 self-stretch">
                 {props.nested && (
                     <Chevron
                         name={model.name}
@@ -696,7 +696,7 @@ export function ModelLine({
                     p95: <Milliseconds value={usage?.p95_ms} />,
                 }}
             />
-            <div className="min-w-0">
+            <div data-column="status" className="min-w-0">
                 <ModelStatus model={model} />
             </div>
             <ModelActions model={model} on={on} can={props.can} />
@@ -831,7 +831,7 @@ export function VersionLine({
                 version.status === "deleting" && "opacity-60",
             )}
         >
-            <div className="flex min-w-0 items-center gap-2 self-stretch">
+            <div data-column="model" className="flex min-w-0 items-center gap-2 self-stretch">
                 <ChildBox
                     label={`Select ${model.name} v${version.number}`}
                     selected={props.selected}
@@ -882,7 +882,7 @@ export function VersionLine({
                     p95: version.usage ? <Milliseconds value={version.usage.p95_ms} /> : null,
                 }}
             />
-            <div className="min-w-0">
+            <div data-column="status" className="min-w-0">
                 <VersionStatus version={version} replicas={replicas} />
             </div>
             <ActionsCell
@@ -937,7 +937,7 @@ export function VariantLine({
             aria-label={`${model.name} ${label}`}
             className={cn(ROW_GRID, ROW_STATE, "py-1.5")}
         >
-            <div className="flex min-w-0 items-center gap-2 self-stretch">
+            <div data-column="model" className="flex min-w-0 items-center gap-2 self-stretch">
                 <ChildBox
                     label={`Select ${model.name} ${label}`}
                     selected={props.selected}
@@ -976,7 +976,7 @@ export function VariantLine({
                     p95: row.usage ? <Milliseconds value={row.usage.p95_ms} /> : null,
                 }}
             />
-            <div className="min-w-0">
+            <div data-column="status" className="min-w-0">
                 <VariantStatus row={row} />
             </div>
             <ActionsCell

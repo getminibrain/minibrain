@@ -144,7 +144,7 @@ export function usePoolSizing(
     });
     const { tableRef } = sizing;
     const observe = useCallback(
-        (table: HTMLTableElement | null) => {
+        (table: HTMLElement | null) => {
             tableRef(table);
             setBox(table?.parentElement ?? null);
         },

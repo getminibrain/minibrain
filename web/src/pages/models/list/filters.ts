@@ -1,3 +1,4 @@
+import type { ColumnSize } from "obp-ui";
 import type { ModelsSearch } from "~/lib/modelsSearch";
 import {
     type ListModel,
@@ -64,14 +65,35 @@ export const COLUMNS: { id: Column; label: string; min: number; roomy?: number }
 export const DEFAULT_COLUMNS: Column[] = ["data", "quality", "requests"];
 
 const MODEL_MIN = 15;
+const MODEL_WIDTH = 20;
+const MODEL_MAX = 30;
 const STATUS_MIN = 8.5;
-const STATUS_MAX = 14;
 const MENU = 3;
 const GAP = 0.75;
 const PADDING = 2;
 const DROP_FIRST: Column[] = ["p95", "cost", "data", "requests", "quality"];
 
 export type TableLayout = { columns: Column[]; template: string };
+
+export type Sized = Column | "model" | "status";
+
+type Widths = (id: Sized) => number | undefined;
+
+const REM = 16;
+
+export const SIZED_COLUMNS: ColumnSize[] = [
+    { id: "model", width: MODEL_WIDTH * REM, min: MODEL_MIN * REM, max: MODEL_MAX * REM },
+    ...COLUMNS.map((column) => ({
+        id: column.id,
+        width: (column.roomy ?? column.min) * REM,
+        min: column.min * REM,
+    })),
+    { id: "status", width: STATUS_MIN * REM, min: STATUS_MIN * REM, flex: true },
+];
+
+function track(min: number, width: number | undefined, fallback: string): string {
+    return `minmax(${min}rem,${width === undefined ? fallback : `${width}px`})`;
+}
 
 function tracks(shown: Column[], roomy: boolean): number[] {
     return COLUMNS.filter((column) => shown.includes(column.id)).map((column) =>
@@ -84,19 +106,25 @@ function neededRem(shown: Column[], roomy: boolean): number {
     return PADDING + MODEL_MIN + columns + STATUS_MIN + MENU + GAP * (shown.length + 2);
 }
 
-function layout(shown: Column[], roomy: boolean): TableLayout {
+function layout(shown: Column[], roomy: boolean, widths: Widths): TableLayout {
+    const sized = COLUMNS.filter((column) => shown.includes(column.id));
+    const mins = tracks(shown, roomy);
     const template = [
-        `minmax(${MODEL_MIN}rem,1fr)`,
-        ...tracks(shown, roomy).map((width) => `minmax(${width}rem,auto)`),
-        `minmax(${STATUS_MIN}rem,${STATUS_MAX}rem)`,
+        track(MODEL_MIN, widths("model"), `${MODEL_WIDTH}rem`),
+        ...sized.map((column, index) => track(mins[index], widths(column.id), "auto")),
+        `minmax(${STATUS_MIN}rem,1fr)`,
         "auto",
     ].join(" ");
     return { columns: shown, template };
 }
 
-export function fitTable(shown: Column[], widthRem: number | null): TableLayout {
+export function fitTable(
+    shown: Column[],
+    widthRem: number | null,
+    widths: Widths = () => undefined,
+): TableLayout {
     if (widthRem === null || neededRem(shown, true) <= widthRem) {
-        return layout(shown, true);
+        return layout(shown, true, widths);
     }
     let fitted = shown;
     for (const id of DROP_FIRST) {
@@ -105,7 +133,7 @@ export function fitTable(shown: Column[], widthRem: number | null): TableLayout 
         }
         fitted = fitted.filter((item) => item !== id);
     }
-    return layout(fitted, false);
+    return layout(fitted, false, widths);
 }
 
 function listOf<T extends string>(value: string | undefined, known: readonly T[]): T[] {
