@@ -5,7 +5,14 @@ export type SourceKind = SourceSummary["kind"];
 
 export type TableFormat = Extract<SourceKind, "iceberg" | "delta">;
 
-export type SourceGroupId = "upload" | "folder" | "s3" | "database" | "lakehouse" | "route";
+export type SourceGroupId =
+    | "upload"
+    | "folder"
+    | "s3"
+    | "database"
+    | "lakehouse"
+    | "https"
+    | "route";
 
 export type GroupId = SourceGroupId | "datasets" | "sources";
 
@@ -41,6 +48,7 @@ export const SOURCE_GROUPS: SourceGroup[] = [
         noun: "table",
         kinds: ["iceberg", "delta"],
     },
+    { id: "https", path: "https", label: "HTTPS JSON", noun: "URL", kinds: ["https"] },
     { id: "route", path: "routes", label: "Upstream routes", noun: "range", kinds: ["route"] },
 ];
 

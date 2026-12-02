@@ -156,6 +156,8 @@ const ACTIONS: Record<string, string> = {
     "upstream_route.update": "Upstream route changed",
     "safety.block": "Blocked by the safety model",
     "settings.safety": "Safety model setting changed",
+    "source.https_add": "HTTPS JSON source added",
+    "source.https_update": "HTTPS JSON source changed",
     "storage.test": "Storage tested",
     "storage.update": "Storage changed",
     "version.card": "Model card edited",

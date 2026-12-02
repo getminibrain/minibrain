@@ -71,6 +71,7 @@ import { DatasetsRoot, FolderDetail, folderOf, useMoveItem } from "./DatasetFold
 import { DatasetVersionDetail } from "./DatasetVersionDetail";
 import { FileDetail } from "./FileDetail";
 import { AddFolderDialog, FoldersGroup } from "./Folders";
+import { HttpsDialog, HttpsGroup } from "./HttpsJson";
 import { AddLakehouseDialog, LakehouseGroup } from "./Lakehouse";
 import { AddRouteCallsDialog, RouteCallsGroup } from "./RouteCalls";
 import { SourceTable } from "./SourceTable";
@@ -224,6 +225,7 @@ const GROUP_ADD: Record<SourceGroupId, string> = {
     s3: "Add bucket path",
     database: "Add database table",
     lakehouse: "Add lakehouse table",
+    https: "Add URL",
     route: "Add route calls",
 };
 
@@ -321,6 +323,8 @@ function GroupDetail({
                     <LakehouseGroup sources={sources} datasets={datasets} action={action} />
                 ) : kind === "route" ? (
                     <RouteCallsGroup sources={sources} datasets={datasets} action={action} />
+                ) : kind === "https" ? (
+                    <HttpsGroup sources={sources} datasets={datasets} action={action} />
                 ) : (
                     <ConnectedGroup
                         kind={kind}
@@ -1035,6 +1039,11 @@ export function DataExplorer() {
                 open={adding === "lakehouse"}
                 roots={roots.data?.roots ?? []}
                 onOpenChange={(open) => setAdding(open ? "lakehouse" : null)}
+                onAdded={onUploaded}
+            />
+            <HttpsDialog
+                open={adding === "https"}
+                onOpenChange={(open) => setAdding(open ? "https" : null)}
                 onAdded={onUploaded}
             />
             <AddRouteCallsDialog

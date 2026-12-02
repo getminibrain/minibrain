@@ -1193,6 +1193,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sources/https": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add an HTTPS JSON source
+         * @description Reads one https:// URL that answers with JSON: the list at the JSON path, or the whole response when it is a list, one row an item. The optional header (such as Authorization) is stored encrypted and never returned. The host must be allowed by the Network policy. One GET a read, no paging and no incremental sync; the response is at most 64 MB and the row limit, within 30 seconds.
+         */
+        post: operations["add_https_source_api_sources_https_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sources/{source_id}/https": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change an HTTPS JSON source
+         * @description Changes the URL, JSON path or header. Leave the header value empty to keep the stored one; leave the header name empty to send no header. Reads one https:// URL that answers with JSON: the list at the JSON path, or the whole response when it is a list, one row an item. The optional header (such as Authorization) is stored encrypted and never returned. The host must be allowed by the Network policy. One GET a read, no paging and no incremental sync; the response is at most 64 MB and the row limit, within 30 seconds.
+         */
+        put: operations["change_https_source_api_sources__source_id__https_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/demo-data": {
         parameters: {
             query?: never;
@@ -8544,6 +8584,48 @@ export interface components {
             /** Entity */
             entity?: string | null;
         };
+        /** HttpsSourceCreate */
+        HttpsSourceCreate: {
+            /**
+             * Url
+             * @description An https:// URL that answers with JSON.
+             */
+            url: string;
+            /**
+             * Json Path
+             * @description Dotted path to the list of rows, such as data.items.
+             */
+            json_path?: string | null;
+            /**
+             * Header Name
+             * @description A header to send, such as Authorization.
+             */
+            header_name?: string | null;
+            /**
+             * Header Value
+             * @description The header's value; stored encrypted and never returned.
+             */
+            header_value?: string | null;
+            /** Name */
+            name?: string | null;
+        };
+        /** HttpsSourceUpdate */
+        HttpsSourceUpdate: {
+            /** Url */
+            url: string;
+            /** Json Path */
+            json_path?: string | null;
+            /**
+             * Header Name
+             * @description Leave it empty to send no header; the stored value is removed.
+             */
+            header_name?: string | null;
+            /**
+             * Header Value
+             * @description A new value; leave it empty to keep the stored one.
+             */
+            header_value?: string | null;
+        };
         /** HubAddRequest */
         HubAddRequest: {
             /** Repo */
@@ -14082,7 +14164,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "upload" | "folder" | "s3" | "database" | "iceberg" | "delta" | "route";
+            kind: "upload" | "folder" | "s3" | "database" | "iceberg" | "delta" | "route" | "https";
             /** Name */
             name: string;
             /** Filename */
@@ -14136,6 +14218,22 @@ export interface components {
             /** @description For a source copied from an upstream route's calls: which route and range. */
             upstream?: components["schemas"]["RouteCallsOrigin"] | null;
             /**
+             * Json Path
+             * @description For an HTTPS JSON source: the dotted path to the list of rows, such as data.items.
+             */
+            json_path?: string | null;
+            /**
+             * Header Name
+             * @description For an HTTPS JSON source: the header sent with each request, such as Authorization.
+             */
+            header_name?: string | null;
+            /**
+             * Header Set
+             * @description An HTTPS JSON source has a header value stored, encrypted; it is never returned.
+             * @default false
+             */
+            header_set?: boolean;
+            /**
              * Outcome
              * @enum {string}
              */
@@ -14162,7 +14260,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "upload" | "folder" | "s3" | "database" | "iceberg" | "delta" | "route";
+            kind: "upload" | "folder" | "s3" | "database" | "iceberg" | "delta" | "route" | "https";
         };
         /** SourceSpec */
         SourceSpec: {
@@ -14215,7 +14313,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "upload" | "folder" | "s3" | "database" | "iceberg" | "delta" | "route";
+            kind: "upload" | "folder" | "s3" | "database" | "iceberg" | "delta" | "route" | "https";
             /** Name */
             name: string;
             /** Filename */
@@ -14268,6 +14366,22 @@ export interface components {
             encoding?: string | null;
             /** @description For a source copied from an upstream route's calls: which route and range. */
             upstream?: components["schemas"]["RouteCallsOrigin"] | null;
+            /**
+             * Json Path
+             * @description For an HTTPS JSON source: the dotted path to the list of rows, such as data.items.
+             */
+            json_path?: string | null;
+            /**
+             * Header Name
+             * @description For an HTTPS JSON source: the header sent with each request, such as Authorization.
+             */
+            header_name?: string | null;
+            /**
+             * Header Set
+             * @description An HTTPS JSON source has a header value stored, encrypted; it is never returned.
+             * @default false
+             */
+            header_set?: boolean;
         };
         /** SplitScore */
         SplitScore: {
@@ -18360,6 +18474,92 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NameTakenInfo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_https_source_api_sources_https_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HttpsSourceCreate"];
+            };
+        };
+        responses: {
+            /** @description Already added, so nothing new was stored; or replaced */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceAdded"];
+                };
+            };
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceAdded"];
+                };
+            };
+            /** @description The name is taken */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NameTakenInfo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_https_source_api_sources__source_id__https_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HttpsSourceUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceSummary"];
                 };
             };
             /** @description Validation Error */

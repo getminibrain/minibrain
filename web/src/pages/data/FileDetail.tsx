@@ -1,4 +1,4 @@
-import { IconLayoutGridAdd, IconPencil, IconTable, IconTags } from "@tabler/icons-react";
+import { IconApi, IconLayoutGridAdd, IconPencil, IconTable, IconTags } from "@tabler/icons-react";
 import { useMutation } from "@tanstack/react-query";
 import {
     Button,
@@ -27,6 +27,7 @@ import { count } from "~/lib/format";
 import { fileSize, relativeTime } from "~/lib/time";
 import { ConnectedFacts } from "./Connected";
 import { FORMAT_LABELS } from "./Folders";
+import { HttpsDialog, HttpsFacts } from "./HttpsJson";
 import { LakehouseFacts } from "./Lakehouse";
 import { callsText } from "./RouteCalls";
 import { RowsPreview } from "./RowsPreview";
@@ -271,6 +272,7 @@ function SourceStats({ source, datasets }: { source: SourceSummary; datasets: nu
             {(source.kind === "upload" ||
                 source.kind === "folder" ||
                 source.kind === "s3" ||
+                source.kind === "https" ||
                 source.kind === "route") && <Fact label="Size" value={fileSize(source.size)} />}
             <Fact label="Datasets" value={count(datasets)} />
             {source.upstream && (
@@ -286,9 +288,10 @@ function SourceStats({ source, datasets }: { source: SourceSummary; datasets: nu
                     value={`${count(source.files)} ${FORMAT_LABELS[source.format ?? ""] ?? ""}`}
                 />
             )}
-            {(source.kind === "folder" || source.kind === "s3" || tableFormat(source.kind)) && (
-                <Fact label="Last change" value={lastChange} />
-            )}
+            {(source.kind === "folder" ||
+                source.kind === "s3" ||
+                source.kind === "https" ||
+                tableFormat(source.kind)) && <Fact label="Last change" value={lastChange} />}
             {source.encoding && (
                 <Fact
                     label="Encoding"
@@ -313,6 +316,7 @@ export function FileDetail({
     const refresh = useDataRefresh();
     const [editing, setEditing] = useState<EditFocus | null>(null);
     const [deleting, setDeleting] = useState(false);
+    const [changing, setChanging] = useState(false);
     const path = { params: { path: { source_id: source.id } } };
     const remove = useMutation({
         mutationFn: () => succeed(api.DELETE("/api/sources/{source_id}", path)),
@@ -349,6 +353,12 @@ export function FileDetail({
                             <IconTags />
                             Edit description and tags
                         </DropdownMenuItem>
+                        {source.kind === "https" && (
+                            <DropdownMenuItem onSelect={() => setChanging(true)}>
+                                <IconApi />
+                                Change URL and header
+                            </DropdownMenuItem>
+                        )}
                         <DeleteMenuItem
                             blocked={
                                 datasets.length
@@ -369,6 +379,7 @@ export function FileDetail({
             <SourceStats source={source} datasets={datasets.length} />
             <ConnectedFacts source={source} />
             <LakehouseFacts source={source} />
+            <HttpsFacts source={source} />
             <Schema source={source} />
             <Datasets datasets={datasets} />
         </>
@@ -390,6 +401,9 @@ export function FileDetail({
                     unwrap(api.PATCH("/api/sources/{source_id}", { ...path, body })).then(refresh)
                 }
             />
+            {source.kind === "https" && (
+                <HttpsDialog open={changing} source={source} onOpenChange={setChanging} />
+            )}
             <ConfirmDialog
                 open={deleting}
                 onOpenChange={setDeleting}

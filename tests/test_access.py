@@ -171,6 +171,8 @@ ROUTE_ROLES = {
     ("POST", "/api/sources/database"): "builder",
     ("POST", "/api/sources/iceberg"): "builder",
     ("POST", "/api/sources/delta"): "builder",
+    ("POST", "/api/sources/https"): "builder",
+    ("PUT", "/api/sources/{source_id}/https"): "builder",
     ("POST", "/api/models/inspect"): "admin",
     ("POST", "/api/models/import"): "admin",
     ("POST", "/api/models/{name}/verify"): "admin",

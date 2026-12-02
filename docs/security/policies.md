@@ -36,7 +36,7 @@ In the order Settings › Security shows them:
 
 | Policy (name) | Values | Enforced at |
 |---|---|---|
-| Network (`network`) | Open (default), Allowlist or Offline | Model downloads and retries, S3 imports, catalogue updates, Add from Hugging Face, connections to buckets and databases, DuckDB extension installs from a URL ([what leaves your network](network.md#what-leaves-your-network)) |
+| Network (`network`) | Open (default), Allowlist or Offline | Model downloads and retries, S3 imports, catalogue updates, Add from Hugging Face, connections to buckets and databases, HTTPS JSON sources, DuckDB extension installs from a URL ([what leaves your network](network.md#what-leaves-your-network)) |
 | Allowed hosts (`allowed_hosts`) | Host names, such as your Hugging Face mirror; the field is disabled, and the list kept, unless Network is Allowlist | The same, when Network is Allowlist |
 | Engine TLS (`engine_tls`) | On (default) or off | Certificates for engines on other machines, and every gateway call to them: while it is on, gateways send nothing to such an engine over plain HTTP ([Engine TLS](network.md#engine-tls)) |
 | Usage statistics (`usage_statistics`) | On (default) or off; `MINIBRAIN_TELEMETRY=0`, `telemetry: false` in `minibrain.yaml` and `MINIBRAIN_OFFLINE=1` force it off | The once-a-day send of anonymous usage counts from main, which also needs the network policy to allow `getminibrain.com` ([Usage statistics](../observability/usage-statistics.md)) |

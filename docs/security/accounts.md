@@ -11,7 +11,9 @@ Audit events name the person who acted.
 
 The one exception is a key an admin gives MCP access: agents use it on `/mcp` and the few `/api` routes MCP tools call
 as that admin, with the key's role (Viewer or Builder) or the admin's own when it is lower, and never beyond the key's
-own models and documents. Audit events name the person and the key ([MCP server](../api/mcp.md#security-model)).
+own models and documents. Audit events name the person and the key ([MCP server](../api/mcp.md#security-model)). A
+Builder key on all models can also upload a data file to `POST /api/sources`, so a script can send rows on a schedule
+([Send rows from a script](../guides/data.md#send-rows-from-a-script)).
 
 The first account is the admin made at install: see [First admin](../install/first-admin.md).
 

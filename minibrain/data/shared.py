@@ -12,9 +12,21 @@ from sqlalchemy.orm import Session, object_session
 
 from minibrain.artifacts import CHUNK, ArtifactStore, Packing
 from minibrain.connections.store import get_connection, resolve
+from minibrain.connections.vault import VaultError, seal, unseal
 from minibrain.data.delta import DELTA, LOG, delta_state, local_path, refuse_remote
 from minibrain.data.encoding import EncodingCheck, is_text, transcode, transcoded
 from minibrain.data.folders import FolderScan, allowed_roots, check_folder, detect_format, inside, scan
+from minibrain.data.https_json import (
+    HTTPS_SOURCE,
+    JSON_FORMAT,
+    HttpsRequest,
+    HttpsRows,
+    check_header_name,
+    check_json_path,
+    check_url,
+    https_state,
+)
+from minibrain.data.limits import load_limits
 from minibrain.data.mapping import ColumnMap, mapping_sql, missing_columns, stored
 from minibrain.data.names import free_name, same_name
 from minibrain.data.proposal import profiles_of, propose
@@ -54,6 +66,8 @@ from minibrain.data.transcoded import (
     s3_build,
     s3_encodings,
 )
+from minibrain.policy import PolicyError
+from minibrain.policy import load as load_policy
 from minibrain.registry.files import ArtifactKind, register
 from minibrain.registry.models import Artifact, Dataset, DatasetFolder, DatasetVersion, Model, Source, Version, now
 from minibrain.registry.service import ConflictError, NameTakenError, NotFoundError, slugify
@@ -126,6 +140,51 @@ def delta_of(source: Source) -> RemoteState:
     return delta_state(allowed_folder(source))
 
 
+def https_context(source: Source) -> str:
+    return f"minibrain.source.{source.id}"
+
+
+def allowed_url(session: Session, name: str, url: str) -> None:
+    policy = load_policy(session)
+    try:
+        policy.outbound(url)
+    except PolicyError as error:
+        hint = ". An admin adds it under Settings, Security, Allowed hosts" if policy["network"] == "allowlist" else ""
+        raise PolicyError(f"{name}: {error}{hint}") from error
+
+
+def header_value(settings: Settings, source: Source) -> str | None:
+    if not source.header_name or not source.secret:
+        return None
+    try:
+        return unseal(settings, source.secret, https_context(source))
+    except VaultError as error:
+        raise SourceError(f"{source.name}: the header value {error}") from error
+
+
+def https_request(settings: Settings, source: Source) -> HttpsRequest:
+    return HttpsRequest(source.path or "", source.json_path, source.header_name, header_value(settings, source))
+
+
+def https_of(settings: Settings, source: Source) -> RemoteState:
+    session = object_session(source)
+    if session is None:
+        raise SourceError(f"{source.name} is not loaded")
+    allowed_url(session, source.name, source.path or "")
+    request = https_request(settings, source)
+    limit = load_limits(session).row_limit
+    key = (source.id, HTTPS_SOURCE, source.path, source.json_path, source.header_name, source.secret, limit)
+    return cached(key, lambda: https_state(request, limit, source.name))
+
+
+def https_table(store: ArtifactStore, source: Source, state: RemoteState) -> Table:
+    reader = state.reader
+    if not isinstance(reader, HttpsRows):
+        raise SourceError(f"{source.name} could not be read")
+    staging = fallback_staging(store, source.table_name, state.fingerprint, reader.build)
+    return Table(name=source.table_name, staging=staging, fingerprint=state.fingerprint)
+
+
 def remote_state(settings: Settings, source: Source) -> RemoteState:
     session = object_session(source)
     if session is None or source.connection is None:
@@ -181,6 +240,8 @@ def folder_table(store: ArtifactStore, source: Source) -> Table:
 
 
 def table_of(settings: Settings, store: ArtifactStore, source: Source) -> Table:
+    if source.kind == HTTPS_SOURCE:
+        return https_table(store, source, https_of(settings, source))
     if source.kind == S3_SOURCE:
         return s3_table(store, source, remote_state(settings, source))
     if source.kind in REMOTE_KINDS or source.kind == DELTA:
@@ -192,6 +253,8 @@ def table_of(settings: Settings, store: ArtifactStore, source: Source) -> Table:
 
 
 def fingerprint(settings: Settings, source: Source) -> str:
+    if source.kind == HTTPS_SOURCE:
+        return https_of(settings, source).fingerprint
     if source.kind in REMOTE_KINDS:
         return remote_state(settings, source).fingerprint
     if source.kind == DELTA:
@@ -478,6 +541,88 @@ def same_remote(
     if format is not None:
         conditions.append(Source.format == format)
     return first_source(session, *conditions)
+
+
+@dataclass(frozen=True)
+class HttpsChoice:
+    url: str
+    json_path: str | None = None
+    header_name: str | None = None
+    header_value: str | None = None
+
+
+def checked_https(choice: HttpsChoice, keeps_value: bool) -> HttpsChoice:
+    url = check_url(choice.url)
+    json_path = check_json_path(choice.json_path)
+    name = check_header_name(choice.header_name)
+    value = (choice.header_value or "").strip() or None
+    if name is None and value is not None:
+        raise SourceError("give the header name for the header value, such as Authorization")
+    if name is not None and value is None and not keeps_value:
+        raise SourceError(f"give the value of the {name} header, or leave both header fields empty")
+    return HttpsChoice(url, json_path, name, value)
+
+
+def seal_header(settings: Settings, source: Source, value: str | None) -> None:
+    if source.header_name is None:
+        source.secret = None
+    elif value is not None:
+        try:
+            source.secret = seal(settings, value, https_context(source))
+        except VaultError as error:
+            raise SourceError(f"the header value cannot be stored: {error}") from error
+
+
+def add_https(
+    session: Session, settings: Settings, store: ArtifactStore, choice: HttpsChoice, name: str | None
+) -> Added:
+    checked = checked_https(choice, keeps_value=False)
+    allowed_url(session, name or checked.url, checked.url)
+    same = first_source(
+        session,
+        Source.kind == HTTPS_SOURCE,
+        Source.path == checked.url,
+        Source.json_path.is_not_distinct_from(checked.json_path),
+    )
+    if same is not None:
+        return Added(same, Outcome.EXISTING)
+    label = checked.url.split("?", 1)[0].rstrip("/").rsplit("/", 1)[-1] or checked.url
+    title = source_name(session, name, label)
+    source = Source(
+        name=title,
+        filename=label,
+        table_name=free_table_name(session, title),
+        kind=HTTPS_SOURCE,
+        path=checked.url,
+        format=JSON_FORMAT,
+        json_path=checked.json_path,
+        header_name=checked.header_name,
+    )
+    session.add(source)
+    session.flush()
+    seal_header(settings, source, checked.header_value)
+    state = https_of(settings, source)
+    source.size = state.size
+    describe(https_table(store, source, state))
+    return Added(source, Outcome.CREATED)
+
+
+def update_https(
+    session: Session, settings: Settings, store: ArtifactStore, source: Source, choice: HttpsChoice
+) -> Source:
+    if source.kind != HTTPS_SOURCE:
+        raise ConflictError(f"{source.name} is not an HTTPS JSON source")
+    keeps = bool(source.secret) and choice.header_name is not None
+    checked = checked_https(choice, keeps_value=keeps)
+    allowed_url(session, source.name, checked.url)
+    source.path = checked.url
+    source.json_path = checked.json_path
+    source.header_name = checked.header_name
+    seal_header(settings, source, checked.header_value)
+    state = https_of(settings, source)
+    source.size = state.size
+    describe(https_table(store, source, state))
+    return source
 
 
 RESERVED_SLUGS = frozenset({"new"})

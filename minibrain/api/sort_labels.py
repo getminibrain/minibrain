@@ -142,6 +142,8 @@ ACTION_LABELS = {
     "settings.judge": "Default judge changed",
     "settings.prices": "Compute prices changed",
     "settings.safety": "Safety model setting changed",
+    "source.https_add": "HTTPS JSON source added",
+    "source.https_update": "HTTPS JSON source changed",
     "storage.test": "Storage tested",
     "storage.update": "Storage changed",
     "upstream_route.create": "Upstream route added",

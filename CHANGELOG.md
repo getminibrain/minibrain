@@ -31,6 +31,15 @@ What changed in each minibrain release, newest first. To move to a new version, 
   sent with and show **Data stayed inside your network**.
 - Anthropic requests no longer carry `temperature`, which API version `2026-10-21` refuses: rows asked 3 times when
   labelling were refused one by one.
+- **Data** › **Add** › **HTTPS JSON** reads the rows of an `https://` URL that answers with JSON: the list at a JSON
+  path such as `data.items`, with an optional header such as `Authorization`, stored encrypted and never returned. One
+  `GET` a read, within 30 seconds, up to 64 MB and the row limit; no paging and no incremental sync. Changes are
+  tracked by a SHA-256 of the response, and dataset versions copy the rows. The host must pass the Network policy
+  (Offline refuses it) and shows under **Settings** › **This install** › **Network**. `POST /api/sources/https`,
+  `PUT /api/sources/{source_id}/https`.
+- A script can send rows on a schedule: an API key on all models with Builder MCP access may now upload to
+  `POST /api/sources`, and `name_taken=replace` replaces the file in place. The data guide has a `curl`, Python, cron
+  and Airflow recipe under **Send rows from a script**.
 - The search index reads PDF and Word (`.docx`) files from uploads, server folders and buckets, on this install, with
   `pypdf` and `python-docx`. A PDF chunk keeps its page and citations name it: "Leave policy.pdf, p. 4" in the
   Playground and `page` in `/v1` `citations`. Word headings start new sections. A scanned PDF says "No text in this

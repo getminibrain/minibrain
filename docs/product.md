@@ -31,6 +31,12 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 - **Lakehouse tables** · shipped · ml
   Read Iceberg tables on S3 and Delta Lake tables in folders.
   UI: Data › Add › Lakehouse table · API: POST /api/sources/iceberg, POST /api/sources/delta · Docs: guides/data.md#add-a-source
+- **HTTPS JSON sources** · shipped · engineer, ml
+  Read the rows of an HTTPS JSON API, with an encrypted header.
+  UI: Data › Add › HTTPS JSON, Data › HTTPS JSON, Settings › This install › Network · API: POST /api/sources/https, PUT /api/sources/{source_id}/https · Policy: network, allowed_hosts · Docs: guides/data.md#https-json
+- **Rows from a script** · shipped · engineer
+  Replace a data file from a scheduled script with an API key.
+  UI: API keys › Create key · API: POST /api/sources · Docs: guides/data.md#send-rows-from-a-script
 - **Connections** · shipped · admin
   Name buckets and databases once, with write-only encrypted secrets.
   UI: Settings › Connections · API: GET /api/connections, POST /api/connections, PUT /api/connections/{connection_id}, DELETE /api/connections/{connection_id}, POST /api/connections/test, POST /api/connections/{connection_id}/test, GET /api/connections/{connection_id}/tables · Config: connections · Docs: guides/data.md#connections

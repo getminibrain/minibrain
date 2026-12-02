@@ -15,7 +15,7 @@ from minibrain.policy import load as load_policy
 from minibrain.providers.chat import secrets_of
 from minibrain.redaction import REDACTED, scrub, secret_name
 from minibrain.references.store import ReferenceProblem, key_of
-from minibrain.registry.models import Connection, ReferenceModel
+from minibrain.registry.models import Connection, ReferenceModel, Source
 from minibrain.registry.service import KEY_PREFIX
 from minibrain.settings import Settings
 from minibrain.telemetry.target import header_text
@@ -35,6 +35,12 @@ def connection_secrets(session: Session, settings: Settings) -> Iterator[str]:
     for connection in session.scalars(select(Connection)):
         with contextlib.suppress(ConnectionProblem):
             yield secret_of(settings, connection)
+
+
+def source_headers(session: Session, settings: Settings) -> Iterator[str]:
+    for source in session.scalars(select(Source).where(Source.secret.is_not(None))):
+        with contextlib.suppress(VaultError):
+            yield unseal(settings, source.secret or "", f"minibrain.source.{source.id}")
 
 
 def reference_keys(session: Session, settings: Settings) -> Iterator[str]:
@@ -66,6 +72,7 @@ def known_secrets(session: Session, settings: Settings) -> list[str]:
     found += shared_secrets.known_values(session, settings)
     found += folder_secrets(settings)
     found += connection_secrets(session, settings)
+    found += source_headers(session, settings)
     found += reference_keys(session, settings)
     found += header_secrets(session, settings)
     found += master_keys(settings)

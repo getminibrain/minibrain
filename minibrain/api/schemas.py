@@ -370,7 +370,7 @@ class MappingInfo(BaseModel):
     )
 
 
-SourceKind = Literal["upload", "folder", "s3", "database", "iceberg", "delta", "route"]
+SourceKind = Literal["upload", "folder", "s3", "database", "iceberg", "delta", "route", "https"]
 FileFormat = Literal[".csv", ".tsv", ".json", ".jsonl", ".parquet"]
 
 
@@ -436,6 +436,15 @@ class SourceSummary(BaseModel):
     upstream: RouteCallsOrigin | None = Field(
         default=None, description="For a source copied from an upstream route's calls: which route and range."
     )
+    json_path: str | None = Field(
+        default=None, description="For an HTTPS JSON source: the dotted path to the list of rows, such as data.items."
+    )
+    header_name: str | None = Field(
+        default=None, description="For an HTTPS JSON source: the header sent with each request, such as Authorization."
+    )
+    header_set: bool = Field(
+        default=False, description="An HTTPS JSON source has a header value stored, encrypted; it is never returned."
+    )
 
 
 class SourceAdded(SourceSummary):
@@ -473,6 +482,31 @@ class IcebergSourceCreate(BaseModel):
 class DeltaSourceCreate(BaseModel):
     path: str = Field(min_length=1, max_length=4096)
     name: str | None = Field(default=None, max_length=120)
+
+
+class HttpsSourceCreate(BaseModel):
+    url: str = Field(min_length=9, max_length=4096, description="An https:// URL that answers with JSON.")
+    json_path: str | None = Field(
+        default=None, max_length=1000, description="Dotted path to the list of rows, such as data.items."
+    )
+    header_name: str | None = Field(
+        default=None, max_length=128, description="A header to send, such as Authorization."
+    )
+    header_value: str | None = Field(
+        default=None, max_length=8192, description="The header's value; stored encrypted and never returned."
+    )
+    name: str | None = Field(default=None, max_length=120)
+
+
+class HttpsSourceUpdate(BaseModel):
+    url: str = Field(min_length=9, max_length=4096)
+    json_path: str | None = Field(default=None, max_length=1000)
+    header_name: str | None = Field(
+        default=None, max_length=128, description="Leave it empty to send no header; the stored value is removed."
+    )
+    header_value: str | None = Field(
+        default=None, max_length=8192, description="A new value; leave it empty to keep the stored one."
+    )
 
 
 class FolderCreate(BaseModel):

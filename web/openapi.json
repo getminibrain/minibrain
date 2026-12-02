@@ -3460,6 +3460,121 @@
         }
       }
     },
+    "/api/sources/https": {
+      "post": {
+        "tags": [
+          "Data"
+        ],
+        "summary": "Add an HTTPS JSON source",
+        "description": "Reads one https:// URL that answers with JSON: the list at the JSON path, or the whole response when it is a list, one row an item. The optional header (such as Authorization) is stored encrypted and never returned. The host must be allowed by the Network policy. One GET a read, no paging and no incremental sync; the response is at most 64 MB and the row limit, within 30 seconds.",
+        "operationId": "add_https_source_api_sources_https_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HttpsSourceCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourceAdded"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Already added, so nothing new was stored; or replaced",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourceAdded"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The name is taken",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NameTakenInfo"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sources/{source_id}/https": {
+      "put": {
+        "tags": [
+          "Data"
+        ],
+        "summary": "Change an HTTPS JSON source",
+        "description": "Changes the URL, JSON path or header. Leave the header value empty to keep the stored one; leave the header name empty to send no header. Reads one https:// URL that answers with JSON: the list at the JSON path, or the whole response when it is a list, one row an item. The optional header (such as Authorization) is stored encrypted and never returned. The host must be allowed by the Network policy. One GET a read, no paging and no incremental sync; the response is at most 64 MB and the row limit, within 30 seconds.",
+        "operationId": "change_https_source_api_sources__source_id__https_put",
+        "parameters": [
+          {
+            "name": "source_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Source Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HttpsSourceUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourceSummary"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/demo-data": {
       "get": {
         "tags": [
@@ -26707,6 +26822,126 @@
         ],
         "title": "HighlightPart"
       },
+      "HttpsSourceCreate": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "maxLength": 4096,
+            "minLength": 9,
+            "title": "Url",
+            "description": "An https:// URL that answers with JSON."
+          },
+          "json_path": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Json Path",
+            "description": "Dotted path to the list of rows, such as data.items."
+          },
+          "header_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 128
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Header Name",
+            "description": "A header to send, such as Authorization."
+          },
+          "header_value": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 8192
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Header Value",
+            "description": "The header's value; stored encrypted and never returned."
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "title": "HttpsSourceCreate"
+      },
+      "HttpsSourceUpdate": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "maxLength": 4096,
+            "minLength": 9,
+            "title": "Url"
+          },
+          "json_path": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Json Path"
+          },
+          "header_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 128
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Header Name",
+            "description": "Leave it empty to send no header; the stored value is removed."
+          },
+          "header_value": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 8192
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Header Value",
+            "description": "A new value; leave it empty to keep the stored one."
+          }
+        },
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "title": "HttpsSourceUpdate"
+      },
       "HubAddRequest": {
         "properties": {
           "repo": {
@@ -42135,7 +42370,8 @@
               "database",
               "iceberg",
               "delta",
-              "route"
+              "route",
+              "https"
             ],
             "title": "Kind"
           },
@@ -42341,6 +42577,36 @@
             ],
             "description": "For a source copied from an upstream route's calls: which route and range."
           },
+          "json_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Json Path",
+            "description": "For an HTTPS JSON source: the dotted path to the list of rows, such as data.items."
+          },
+          "header_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Header Name",
+            "description": "For an HTTPS JSON source: the header sent with each request, such as Authorization."
+          },
+          "header_set": {
+            "type": "boolean",
+            "title": "Header Set",
+            "description": "An HTTPS JSON source has a header value stored, encrypted; it is never returned.",
+            "default": false
+          },
           "outcome": {
             "type": "string",
             "enum": [
@@ -42418,7 +42684,8 @@
               "database",
               "iceberg",
               "delta",
-              "route"
+              "route",
+              "https"
             ],
             "title": "Kind"
           }
@@ -42610,7 +42877,8 @@
               "database",
               "iceberg",
               "delta",
-              "route"
+              "route",
+              "https"
             ],
             "title": "Kind"
           },
@@ -42815,6 +43083,36 @@
               }
             ],
             "description": "For a source copied from an upstream route's calls: which route and range."
+          },
+          "json_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Json Path",
+            "description": "For an HTTPS JSON source: the dotted path to the list of rows, such as data.items."
+          },
+          "header_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Header Name",
+            "description": "For an HTTPS JSON source: the header sent with each request, such as Authorization."
+          },
+          "header_set": {
+            "type": "boolean",
+            "title": "Header Set",
+            "description": "An HTTPS JSON source has a header value stored, encrypted; it is never returned.",
+            "default": false
           }
         },
         "type": "object",

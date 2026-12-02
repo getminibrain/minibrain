@@ -20,6 +20,7 @@ from minibrain.api.deps import LocalNodeDep, SessionDep, SettingsDep, StoreDep
 from minibrain.api.system import database_store, storage_settings
 from minibrain.artifacts import ArtifactStore
 from minibrain.auth.engine_certificates import summary as authority_summary
+from minibrain.data.https_json import HTTPS_SOURCE, origin_of
 from minibrain.data.limits import load_limits
 from minibrain.data.splits import EVAL_MAX, GOLDEN_MAX, MIN_ROWS, SHOTS_MAX
 from minibrain.known_secrets import known_secrets, scrubbed
@@ -36,7 +37,7 @@ from minibrain.recipes import DEFAULT_RECIPE
 from minibrain.redaction import redact
 from minibrain.references.store import reference_destinations, reference_label
 from minibrain.registry.compute import NODE_FRESH, pools
-from minibrain.registry.models import BaseModel, CatalogModel, Job, JobStatus, Node, now
+from minibrain.registry.models import BaseModel, CatalogModel, Job, JobStatus, Node, Source, now
 from minibrain.registry.settings_store import read
 from minibrain.settings import REPO_ROOT, Settings
 from minibrain.siem import target_of
@@ -315,6 +316,15 @@ def network(session: Session, settings: Settings, store: ArtifactStore) -> Insta
         )
         for route, allowed in route_destinations(session)
         if route.reference_model is not None
+    ]
+    endpoints += [
+        InstallEndpoint(
+            name=f"HTTPS JSON source {source.name}",
+            url=origin_of(source.path or ""),
+            allowed=policy.outbound_allowed(source.path or ""),
+            by_policy=True,
+        )
+        for source in session.scalars(select(Source).where(Source.kind == HTTPS_SOURCE).order_by(Source.name))
     ]
     storage = storage_settings(session, settings, store)
     if storage.kind == "s3" and storage.endpoint:

@@ -44,6 +44,8 @@ from minibrain.api.schemas import (
     DismissRequest,
     FolderCreate,
     FolderRoots,
+    HttpsSourceCreate,
+    HttpsSourceUpdate,
     LabelCount,
     LabelShiftInfo,
     MappingUpdate,
@@ -102,6 +104,7 @@ from minibrain.data.fakes import KEY_NAME as FAKE_KEY
 from minibrain.data.fakes import Faker
 from minibrain.data.feedback import example_counts
 from minibrain.data.folders import allowed_roots
+from minibrain.data.https_json import HTTPS_SOURCE
 from minibrain.data.limits import DataLimits, load_limits, save_limits
 from minibrain.data.mapping import (
     ColumnMap,
@@ -128,11 +131,13 @@ from minibrain.data.schema_changes import (
 from minibrain.data.shared import (
     FOLDER,
     Added,
+    HttpsChoice,
     NameTaken,
     Outcome,
     add_dataset,
     add_delta,
     add_folder,
+    add_https,
     add_source,
     aliases_for,
     dataset_sql,
@@ -141,6 +146,7 @@ from minibrain.data.shared import (
     folder_scan,
     get_dataset,
     get_source,
+    https_of,
     release_upload,
     remote_state,
     require_free_source_name,
@@ -148,6 +154,7 @@ from minibrain.data.shared import (
     suggested_pair,
     table_of,
     tables_of,
+    update_https,
 )
 from minibrain.data.sources import (
     ColumnSummary,
@@ -229,7 +236,7 @@ def cached_describe(table: Table) -> tuple[tuple[ColumnInfo, ...], int]:
 
 
 def source_kind(source: Source) -> SourceKind:
-    if source.kind in REMOTE_KINDS or source.kind in (DELTA, ROUTE_SOURCE):
+    if source.kind in REMOTE_KINDS or source.kind in (DELTA, ROUTE_SOURCE, HTTPS_SOURCE):
         return cast(SourceKind, source.kind)
     return "folder" if source.kind == FOLDER else "upload"
 
@@ -294,9 +301,35 @@ def remote_fields(settings: Settings, source: Source) -> dict[str, Any]:
     }
 
 
+def https_fields(settings: Settings, source: Source) -> dict[str, Any]:
+    if source.kind != HTTPS_SOURCE:
+        return {}
+    fields: dict[str, Any] = {
+        "path": source.path,
+        "format": source.format,
+        "json_path": source.json_path,
+        "header_name": source.header_name,
+        "header_set": bool(source.header_name and source.secret),
+    }
+    try:
+        state = https_of(settings, source)
+    except (SourceError, PolicyError) as error:
+        return fields | {"error": str(error)}
+    return fields | {
+        "size": state.size or source.size,
+        "modified_at": state.modified_at,
+        "fingerprint": state.fingerprint,
+        "fingerprint_detail": state.detail,
+    }
+
+
 def source_summary(settings: Settings, store: ArtifactStore, source: Source) -> SourceSummary:
     fields: dict[str, Any] = (
-        {"size": source.size} | folder_fields(source) | delta_fields(source) | remote_fields(settings, source)
+        {"size": source.size}
+        | folder_fields(source)
+        | delta_fields(source)
+        | remote_fields(settings, source)
+        | https_fields(settings, source)
     )
     columns: tuple[ColumnInfo, ...] = ()
     rows: int | None = None
@@ -718,6 +751,62 @@ def add_delta_source(
 ) -> SourceAdded:
     added = add_delta(session, body.path, body.name)
     return added_source(session, settings, store, added, response)
+
+
+HTTPS_DESCRIPTION = (
+    "Reads one https:// URL that answers with JSON: the list at the JSON path, or the whole response when it is a "
+    "list, one row an item. The optional header (such as Authorization) is stored encrypted and never returned. The "
+    "host must be allowed by the Network policy. One GET a read, no paging and no incremental sync; the response is "
+    "at most 64 MB and the row limit, within 30 seconds."
+)
+
+
+@router.post(
+    "/sources/https",
+    status_code=201,
+    responses=ADDED_RESPONSES,
+    dependencies=[Depends(builder)],
+    summary="Add an HTTPS JSON source",
+    description=HTTPS_DESCRIPTION,
+)
+def add_https_source(
+    body: HttpsSourceCreate, response: Response, session: SessionDep, settings: SettingsDep, store: StoreDep
+) -> SourceAdded:
+    choice = HttpsChoice(body.url, body.json_path, body.header_name, body.header_value)
+    added = add_https(session, settings, store, choice, body.name)
+    if added.outcome == Outcome.CREATED:
+        audit_https(session, "source.https_add", added.source)
+    return added_source(session, settings, store, added, response)
+
+
+def audit_https(session: Session, action: str, source: Source, **detail: Any) -> None:
+    session.add(
+        AuditEvent(
+            actor=current_actor(),
+            action=action,
+            target=f"source:{source.id}",
+            detail={"name": source.name, "url": source.path, "header": source.header_name} | detail,
+        )
+    )
+
+
+@router.put(
+    "/sources/{source_id}/https",
+    dependencies=[Depends(builder)],
+    summary="Change an HTTPS JSON source",
+    description="Changes the URL, JSON path or header. Leave the header value empty to keep the stored one; leave "
+    "the header name empty to send no header. " + HTTPS_DESCRIPTION,
+)
+def change_https_source(
+    source_id: int, body: HttpsSourceUpdate, session: SessionDep, settings: SettingsDep, store: StoreDep
+) -> SourceSummary:
+    source = get_source(session, source_id)
+    choice = HttpsChoice(body.url, body.json_path, body.header_name, body.header_value)
+    replaced = bool((body.header_value or "").strip())
+    update_https(session, settings, store, source, choice)
+    audit_https(session, "source.https_update", source, secret="replaced" if replaced else "kept")
+    session.commit()
+    return source_summary(settings, store, source)
 
 
 @router.get("/demo-data", dependencies=[Depends(builder)], summary="List demo data files")

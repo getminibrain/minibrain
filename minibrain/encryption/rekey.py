@@ -26,7 +26,16 @@ from minibrain.encryption.sealed import (
 )
 from minibrain.encryption.secrets import needs_reseal, open_text, seal_text, wrapped_of
 from minibrain.leader import Leader
-from minibrain.registry.models import SYSTEM_ACTOR, Artifact, AuditEvent, Connection, PlaygroundSession, Setting, now
+from minibrain.registry.models import (
+    SYSTEM_ACTOR,
+    Artifact,
+    AuditEvent,
+    Connection,
+    PlaygroundSession,
+    Setting,
+    Source,
+    now,
+)
 from minibrain.registry.playground_sessions import CONTENT, TITLE, context_of
 from minibrain.registry.settings_store import read, write
 
@@ -213,6 +222,15 @@ def visit_secrets(session: Session, keys: Keys, plan: Plan, tally: Tally) -> Non
                 lambda token, row=connection: setattr(row, "secret", token),
                 f"minibrain.connection.{connection.id}",
                 f"connection {connection.name}",
+            )
+        )
+    for source in session.scalars(select(Source).where(Source.secret.is_not(None))):
+        targets.append(
+            (
+                lambda row=source: row.secret or "",
+                lambda token, row=source: setattr(row, "secret", token),
+                f"minibrain.source.{source.id}",
+                f"source {source.name}",
             )
         )
     for chat in session.scalars(select(PlaygroundSession)):

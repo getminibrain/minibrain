@@ -1,4 +1,5 @@
 import {
+    IconApi,
     IconBuildingWarehouse,
     IconCloud,
     IconDatabase,
@@ -17,6 +18,7 @@ export const GROUP_ICONS: Record<SourceGroupId, TablerIcon> = {
     s3: IconCloud,
     database: IconDatabase,
     lakehouse: IconBuildingWarehouse,
+    https: IconApi,
     route: IconRoute,
 };
 

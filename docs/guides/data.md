@@ -41,6 +41,7 @@ Open **Data** and click **Add** (the + button, or press N). Each source becomes 
 | Object storage | Parquet, CSV, TSV, JSON or JSON Lines objects under a bucket path or pattern (S3, MinIO, Ceph) | An S3 connection under Settings › Connections |
 | Database | A PostgreSQL or MySQL table, or one read-only query | A database connection under Settings › Connections |
 | Lakehouse table | An Iceberg table on S3, or a Delta Lake table in a server folder | An S3 connection, or an allowed folder |
+| HTTPS JSON | The rows of an `https://` URL that answers with JSON, such as an internal API ([HTTPS JSON](#https-json)) | Its host allowed by the network policy |
 | Upstream route calls | The kept inputs and answers of the calls through an upstream route, in a range of time ([Distillation](distillation.md)) | An upstream route that keeps request inputs and answers |
 
 - An uploaded file opens **New dataset** with the file as its source. You can also drop files on **Uploads**. A file
@@ -82,10 +83,116 @@ them by name.
   whether each is installed, with the commands to install them online or from a copied folder
   ([Air-gapped installs](../install/air-gapped.md#carry-the-duckdb-extensions)).
 
+### HTTPS JSON
+
+**Add › HTTPS JSON** reads the rows of one URL that answers with JSON, such as an internal API or a report export.
+
+| Field | Holds |
+|---|---|
+| **URL** | An `https://` address, with its query string: `https://api.example.com/v1/tickets?status=closed`. Plain `http://` and user names or passwords in the URL are refused |
+| **JSON path** | The keys to the list of rows, joined by dots, such as `data.items` for `{"data": {"items": [...]}}`. Empty when the response is the list itself. A number picks a list item: `results.0.rows` |
+| **Header** and **Header value** | Optional, for an API key or token, such as `Authorization` and `Bearer …`. The value is encrypted on the server like a connection's secret and never shown again; **Replace** types a new one |
+| **Name** | Taken from the URL if empty |
+
+- Each item of the list is a row and its keys are the columns, as in a JSON Lines upload; a list of plain values
+  becomes one `value` column. A wrong JSON path is refused with the keys found at that level.
+- The source is read like a file when a query runs or a dataset version is saved, at most once every 30 seconds: one
+  `GET`, which must answer within 30 seconds, with at most 64 MB and at most the row limit of one version
+  (Settings › Data). Redirects are refused: give the final URL.
+- Changes are tracked by a SHA-256 of the response, so datasets reading it say **Sources changed since vN** when the
+  response changes, and **Update** saves the next version. Dataset versions copy the rows, like any source.
+- **No paging and no incremental sync**: minibrain reads the whole response every time and follows no `next` link or
+  cursor. For an API that pages, export the rows to a file and upload it
+  ([Send rows from a script](#send-rows-from-a-script)), or point the URL at an endpoint that returns them all.
+- The host must be allowed by the network policy: with **Allowlist** it must be under **Allowed hosts**, and
+  **Offline** (or `MINIBRAIN_OFFLINE=1`) refuses it with that reason. **Settings › This install › Network** lists each
+  HTTPS JSON source's host and whether it is allowed
+  ([What leaves your network](../security/network.md#what-leaves-your-network)).
+- The source's **…** menu has **Change URL and header**. Adding a source and every change to one are audited, without
+  the header value.
+
+### Send rows from a script
+
+A script or scheduler can send rows to minibrain instead: it uploads a CSV or JSON Lines file to the same endpoint as
+**Upload file**, `POST /api/sources`, with an API key.
+
+1. An admin creates the key under **API keys**: **Scope** on **All models**, **MCP access** set to **Builder**
+   ([Create a key with MCP access](../api/mcp.md#create-a-key-with-mcp-access)). A key for some models only, or with
+   no MCP access, is refused. The upload acts as the admin who made the key, with the Builder role.
+2. The script sends the file as the multipart field `file`. The first upload adds the source, and its table name comes
+   from the file name: `tickets.jsonl` becomes `tickets`.
+3. Later runs send `name_taken=replace`: the source keeps its id, name and table, so dataset SQL keeps working, and the
+   datasets reading it say their sources changed. Content that is already uploaded is not stored twice
+   (`outcome: existing`).
+
+```sh
+curl -X POST "https://minibrain.example.com/api/sources?name_taken=replace" \
+  -H "Authorization: Bearer $MINIBRAIN_API_KEY" \
+  -F "file=@tickets.jsonl"
+```
+
+```python
+import os
+
+import httpx
+
+with open("tickets.jsonl", "rb") as rows:
+    reply = httpx.post(
+        "https://minibrain.example.com/api/sources",
+        params={"name_taken": "replace"},
+        headers={"Authorization": f"Bearer {os.environ['MINIBRAIN_API_KEY']}"},
+        files={"file": ("tickets.jsonl", rows, "application/jsonl")},
+        timeout=300,
+    )
+reply.raise_for_status()
+source = reply.json()
+print(source["outcome"], source["name"], source["rows"])
+```
+
+The answer is the source, with `outcome` `created`, `replaced` or `existing`, its `table` and its `rows`, and an
+`error` that says why when its rows cannot be read. An empty file answers 422.
+
+To replace the file on a schedule, run the same command from cron, or from a task in Airflow or any other scheduler:
+
+```text title="crontab"
+15 2 * * * cd /srv/exports && ./export-tickets > tickets.jsonl && curl -fsS -X POST "https://minibrain.example.com/api/sources?name_taken=replace" -H "Authorization: Bearer $MINIBRAIN_API_KEY" -F "file=@tickets.jsonl"
+```
+
+```python title="dags/tickets_to_minibrain.py"
+import os
+from datetime import datetime
+
+import httpx
+from airflow.decorators import dag, task
+
+
+@dag(schedule="15 2 * * *", start_date=datetime(2026, 12, 1), catchup=False)
+def tickets_to_minibrain():
+    @task
+    def upload() -> None:
+        with open("/srv/exports/tickets.jsonl", "rb") as rows:
+            reply = httpx.post(
+                "https://minibrain.example.com/api/sources",
+                params={"name_taken": "replace"},
+                headers={"Authorization": f"Bearer {os.environ['MINIBRAIN_API_KEY']}"},
+                files={"file": ("tickets.jsonl", rows, "application/jsonl")},
+                timeout=300,
+            )
+        reply.raise_for_status()
+
+    upload()
+
+
+tickets_to_minibrain()
+```
+
+A replaced file does not train anything by itself: the datasets reading it show **Update**, and a new dataset version
+is what the next training run uses ([Dataset versions](#dataset-versions)).
+
 ## Find your data
 
 **Data** lists **Datasets**, in their folders, and **Sources**, grouped by kind: **Uploads**, **Folders**, **Object
-storage**, **Databases**, **Lakehouse** and **Upstream routes**.
+storage**, **Databases**, **Lakehouse**, **HTTPS JSON** and **Upstream routes**.
 
 - **Search…** above the list looks in names, column names, descriptions and tags.
 - A source opens on its facts (rows, columns, size, and a file's encoding), **Schema** with each column's type and how

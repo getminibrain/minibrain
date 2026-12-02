@@ -16,8 +16,9 @@ from minibrain.registry.models import BaseModel, IndexDocument, Job, Model
 
 API_PREFIX = "/api/"
 NOT_FOR_KEYS = (
-    "An API key reaches only the /api routes MCP tools and minibrain run use, within the key's own models and "
-    "documents: it cannot manage API keys, accounts or sign-ins, or reach the rest of /api. Sign in to do that."
+    "An API key reaches only the /api routes MCP tools, minibrain run and file uploads use, within the key's own "
+    "models and documents: it cannot manage API keys, accounts or sign-ins, or reach the rest of /api. Sign in to do "
+    "that."
 )
 ALL_MODELS_NEEDED = "This needs an API key for all models: it reaches data and models beyond the key's own."
 
@@ -48,6 +49,7 @@ KEY_ROUTES: dict[tuple[str, str], Reach] = {
     ("GET", "/api/models/{name}/versions/{number}/answers"): Reach.ROWS,
     ("GET", "/api/jobs/{job_id}"): Reach.JOB,
     ("GET", "/api/datasets"): Reach.ALL_MODELS,
+    ("POST", "/api/sources"): Reach.ALL_MODELS,
     ("POST", "/api/models"): Reach.ALL_MODELS,
     ("PUT", "/api/models/{name}/file"): Reach.ALL_MODELS,
 }

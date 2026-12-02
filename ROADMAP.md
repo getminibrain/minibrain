@@ -558,6 +558,12 @@ Data is shared across models:
     delta-kernel-rs reads the log over its own rustls and ring TLS, outside OpenSSL, so it is not FIPS-ready
     (`docs/security/network.md`, TLS in DuckDB extensions); those paths are refused with that reason. A folder holding
     `_delta_log` cannot be added as a plain folder source.
+- HTTPS JSON (2026-12-02): an `https://` URL, an optional header (encrypted like a connection's secret, never
+  returned) and a JSON path to the list of rows. main fetches it with httpx (no redirects, 64 MB, the row limit,
+  30 seconds) and stages the rows into DuckDB keyed by a SHA-256 of the response, the fingerprint. The host passes the
+  Network policy on add and on every read and shows under This install › Network. One response, no paging and no
+  incremental sync; SaaS APIs wait for dlt. Scripts push files instead: a Builder API key on all models may call
+  `POST /api/sources` (`name_taken=replace`), documented as a cron and Airflow recipe.
 - Remote fingerprints are cached for 30 seconds per source so listing pages does not hit a bucket or database on
   every request. Everything goes through the row limit and the 30-second timeout, and dataset versions copy the
   rows to Parquet like any other source.
