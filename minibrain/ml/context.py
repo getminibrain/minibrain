@@ -11,6 +11,7 @@ from minibrain.base_models import BaseModelSpec, base_model
 from minibrain.jobs.output import stamp, utc_now
 
 FINAL_EXIT = 2
+PAUSED_EXIT = 3
 JOB_PROCESS = threading.Event()
 
 

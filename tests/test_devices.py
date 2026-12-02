@@ -202,12 +202,12 @@ def test_an_error_on_the_metal_gpu_restarts_on_the_cpu(monkeypatch: pytest.Monke
         raise Restarted
 
     class Failing:
-        def train(self, resume_from_checkpoint: bool):
+        def train(self, resume_from_checkpoint: str | None):
             raise RuntimeError("command buffer error")
 
     monkeypatch.setattr(train, "restart_on_cpu", restart)
     with pytest.raises(Restarted):
-        train.train(Failing(), False, train.StallWatch())
+        train.train(Failing(), None, train.StallWatch())
     assert reasons == ["the Metal GPU failed: RuntimeError: command buffer error"]
     with pytest.raises(RuntimeError):
-        train.train(Failing(), False, None)
+        train.train(Failing(), None, None)

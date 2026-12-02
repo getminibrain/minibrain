@@ -7,7 +7,8 @@ import pytest
 from minibrain.base_models import BaseModelSpec, trained_spec
 from minibrain.data.preferences import Pair
 from minibrain.ml import train
-from minibrain.ml.context import JobSpec
+from minibrain.ml.checkpoints import PAUSED, SAVED, resume_point
+from minibrain.ml.context import PAUSED_EXIT, JobSpec
 from minibrain.ml.devices import TRAIN_DEVICE_ENV
 from minibrain.ml.methods import DPO, FULL, GRPO, MIN_PAIRS, SFT
 from minibrain.ml.planner import Base
@@ -134,3 +135,31 @@ def test_grpo_trains_an_adapter_with_the_graders_as_rewards(
     train.main(spec)
     assert (spec.path("adapter_out") / "adapter_model.safetensors").is_file()
     assert summary(spec)["method"] == GRPO and summary(spec)["generations"] == 2
+
+
+def emitted(text: str, name: str) -> list[dict[str, Any]]:
+    lines = (json.loads(line) for line in text.splitlines() if line.startswith("{"))
+    return [line for line in lines if line.get("event") == name]
+
+
+def test_a_paused_run_keeps_its_checkpoint_and_resumes_from_that_step(
+    tmp_path: Path, base: BaseModelSpec, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    use_splits(monkeypatch, 16)
+    spec = job(tmp_path, base, SFT, recipe={"epochs": 3})
+    pause = train.PauseWatch()
+    pause.asked.set()
+    with pytest.raises(SystemExit) as stopped:
+        train.main(spec, pause)
+    assert stopped.value.code == PAUSED_EXIT
+    paused = capsys.readouterr().out
+    assert [line["step"] for line in emitted(paused, SAVED)] == [1]
+    assert emitted(paused, PAUSED)[0]["message"] == "Paused at step 1; its checkpoint is kept"
+    assert resume_point(spec.path("checkpoints")) == spec.path("checkpoints") / "checkpoint-1"
+    assert not spec.path("adapter_out").exists()
+    train.main(spec)
+    resumed = capsys.readouterr().out
+    [start] = emitted(resumed, "train.start")
+    assert (start["resumed_from"], start["message"].startswith("Resuming training from step 1")) == (1, True)
+    assert emitted(resumed, "train.step")[0]["step"] == 2
+    assert (spec.path("adapter_out") / "adapter_model.safetensors").is_file()

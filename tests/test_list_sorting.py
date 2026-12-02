@@ -32,7 +32,7 @@ from minibrain.registry.models import (
 )
 from tests.conftest import Harness, blank_dataset
 
-STATUS_RANK = {"running": 0, "queued": 1, "succeeded": 2, "failed": 3, "cancelled": 4}
+STATUS_RANK = {"running": 0, "queued": 1, "paused": 2, "succeeded": 3, "failed": 4, "cancelled": 5}
 JOB_SORTS = [
     "id",
     "kind",

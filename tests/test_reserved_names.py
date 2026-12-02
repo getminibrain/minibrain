@@ -198,6 +198,12 @@ INSERT INTO models (slug, name, preset, base_model, contract, breaking_confirmed
 VALUES ('kept', 'Kept', 'general', 'tiny', '{}', 0, '[]', '{}', 0, -1, '', '[]', 0, CURRENT_TIMESTAMP)
 RETURNING id
 """
+JOB_AT_0013 = """
+INSERT INTO jobs (kind, params, needs_gpu, status, priority, attempt, max_attempts, run_after, cancel_requested,
+    progress, outputs, created_at, model_id, model_slug, model_name, base_model_key, delete_requested)
+VALUES (:kind, '{}', 0, 'succeeded', 0, 0, 3, CURRENT_TIMESTAMP, 0, 0.0, '{}', :created_at, :model_id, :model_slug,
+    :model_name, :base_model_key, 0)
+"""
 
 
 def test_the_migration_reserves_names_that_history_still_mentions(tmp_path: Path) -> None:
@@ -208,13 +214,14 @@ def test_the_migration_reserves_names_that_history_still_mentions(tmp_path: Path
     sessions = sessionmaker(create_engine(url))
     with sessions() as session:
         kept = session.scalar(text(MODEL_AT_0013))
-        done = {"kind": "train", "status": "succeeded"}
+        stamp = seen.replace(tzinfo=None).isoformat(sep=" ")
+        done = {"kind": "train", "created_at": stamp, "model_id": None, "model_slug": None, "model_name": None}
         session.execute(
-            insert(Job),
+            text(JOB_AT_0013),
             [
-                done | {"created_at": seen, "model_slug": "gone", "model_name": "Gone"},
-                done | {"kind": "download", "created_at": seen, "base_model_key": "tiny"},
-                done | {"model_id": kept, "model_slug": "kept", "model_name": "Kept"},
+                done | {"model_slug": "gone", "model_name": "Gone", "base_model_key": None},
+                done | {"kind": "download", "base_model_key": "tiny"},
+                done | {"model_id": kept, "model_slug": "kept", "model_name": "Kept", "base_model_key": None},
             ],
         )
         logged = {"at": seen, "status": 200, "latency_ms": 1.0, "kind": "chat", "model_slug": None, "model_name": None}

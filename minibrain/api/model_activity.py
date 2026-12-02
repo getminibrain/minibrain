@@ -173,7 +173,13 @@ def job_said(session: Session, event: AuditEvent) -> Said:
     kind = event.detail.get("kind") if isinstance(event.detail.get("kind"), str) else None
     exists = number is not None and session.get(Job, number) is not None
     link = ActivityLink(kind="job", label=label, job_id=number, job_kind=kind) if exists else None
-    verbs = {"job.cancel": f"cancelled {label}", "job.retry": f"retried {label}", "job.delete": f"deleted {label}"}
+    verbs = {
+        "job.cancel": f"cancelled {label}",
+        "job.pause": f"paused {label}",
+        "job.resume": f"resumed {label}",
+        "job.retry": f"retried {label}",
+        "job.delete": f"deleted {label}",
+    }
     return Said(verbs.get(event.action, f"{humanised(event.action)} {label}"), link)
 
 

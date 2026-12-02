@@ -12201,6 +12201,92 @@
         }
       }
     },
+    "/api/jobs/{job_id}/pause": {
+      "post": {
+        "tags": [
+          "Training and jobs"
+        ],
+        "summary": "Pause a training run",
+        "description": "A running run saves a checkpoint at its current step and stops, freeing its GPU; a queued run waits.",
+        "operationId": "pause_job_api_jobs__job_id__pause_post",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobInfo"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/jobs/{job_id}/resume": {
+      "post": {
+        "tags": [
+          "Training and jobs"
+        ],
+        "summary": "Resume a paused training run",
+        "description": "Queues it again on the machine that holds its checkpoint, where it continues from that step.",
+        "operationId": "resume_job_api_jobs__job_id__resume_post",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobInfo"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/jobs/{job_id}/retry": {
       "post": {
         "tags": [
@@ -14888,6 +14974,7 @@
             "enum": [
               "running",
               "queued",
+              "paused",
               "failed",
               "ready",
               "needs_examples",
@@ -27814,6 +27901,12 @@
             "type": "boolean",
             "title": "Cancel Requested"
           },
+          "pause_requested": {
+            "type": "boolean",
+            "title": "Pause Requested",
+            "description": "Asked to pause; it stops after saving a checkpoint.",
+            "default": false
+          },
           "delete_requested": {
             "type": "boolean",
             "title": "Delete Requested",
@@ -28029,6 +28122,30 @@
             "title": "Trace Id",
             "description": "The trace id of the request that started the job, as in the JSON logs."
           },
+          "checkpoint_pool": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checkpoint Pool",
+            "description": "Pool of the machine that holds a paused or resumed run's checkpoint."
+          },
+          "checkpoint_host": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checkpoint Host",
+            "description": "Machine that holds a paused or resumed run's checkpoint; it resumes only there."
+          },
           "attempts": {
             "items": {
               "$ref": "#/components/schemas/AttemptInfo"
@@ -28077,6 +28194,18 @@
             ],
             "title": "Fallback",
             "description": "Why training left the Metal GPU for the CPU, if it did."
+          },
+          "resumed_from": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resumed From",
+            "description": "The checkpoint step the current attempt resumed training from, if it resumed."
           },
           "host": {
             "anyOf": [
@@ -28318,6 +28447,12 @@
             "type": "boolean",
             "title": "Cancel Requested"
           },
+          "pause_requested": {
+            "type": "boolean",
+            "title": "Pause Requested",
+            "description": "Asked to pause; it stops after saving a checkpoint.",
+            "default": false
+          },
           "delete_requested": {
             "type": "boolean",
             "title": "Delete Requested",
@@ -28532,6 +28667,30 @@
             ],
             "title": "Trace Id",
             "description": "The trace id of the request that started the job, as in the JSON logs."
+          },
+          "checkpoint_pool": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checkpoint Pool",
+            "description": "Pool of the machine that holds a paused or resumed run's checkpoint."
+          },
+          "checkpoint_host": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checkpoint Host",
+            "description": "Machine that holds a paused or resumed run's checkpoint; it resumes only there."
           }
         },
         "type": "object",
@@ -36546,6 +36705,7 @@
               "training",
               "scoring",
               "cancelling",
+              "paused",
               "passes",
               "below_rule",
               "live",
@@ -45676,6 +45836,12 @@
             "type": "boolean",
             "title": "Queued",
             "description": "Its training or scoring job waits for a worker.",
+            "default": false
+          },
+          "paused": {
+            "type": "boolean",
+            "title": "Paused",
+            "description": "Its training run is paused; Resume continues it.",
             "default": false
           },
           "error": {

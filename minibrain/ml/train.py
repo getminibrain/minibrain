@@ -1,10 +1,12 @@
 import os
 import shutil
+import signal
 import sys
 import threading
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
 from typing import Any, NoReturn, Protocol
 
@@ -25,7 +27,8 @@ from trl.trainer.sft_trainer import SFTTrainer
 from minibrain.data.preferences import Pair
 from minibrain.data.splits import read_split
 from minibrain.ml.arguments import lora_config, shared_arguments
-from minibrain.ml.context import JobSpec, emit, run_child, write_result
+from minibrain.ml.checkpoints import PAUSED, SAVED, resume_point, step_of
+from minibrain.ml.context import PAUSED_EXIT, JobSpec, emit, run_child, write_result
 from minibrain.ml.devices import cap_to_grant, forced_training_device, kind_of, training_device
 from minibrain.ml.examples import Encoded, encode_all
 from minibrain.ml.metal import take_metal_turn
@@ -40,6 +43,7 @@ from minibrain.tasks.examples import Example, assistant_turns
 from minibrain.tasks.prompting import Prompting
 
 DEVICE_MARK = "training-device"
+CHECKPOINT_SECONDS = 600.0
 FIRST_STEP_SECONDS = 900.0
 STALL_SECONDS = 180.0
 STALL_FACTOR = 10.0
@@ -47,7 +51,7 @@ WATCH_SECONDS = 5.0
 
 
 class Trainer(Protocol):
-    def train(self, resume_from_checkpoint: bool) -> Any: ...
+    def train(self, resume_from_checkpoint: str | None) -> Any: ...
 
 
 def rounded(value: Any, digits: int = 6) -> float | None:
@@ -105,6 +109,57 @@ class MetricsCallback(TrainerCallback):
             eta_seconds=self.eta(moment, step, total),
             elapsed_seconds=round(moment - self.began, 1),
         )
+
+
+class CheckpointClock(TrainerCallback):
+    def __init__(self, clock: Callable[[], float] = time.monotonic) -> None:
+        self.clock = clock
+        self.last = 0.0
+
+    def on_train_begin(self, args: TrainingArguments, state: TrainerState, control: TrainerControl, **_: Any) -> None:
+        self.last = self.clock()
+
+    def on_step_end(self, args: TrainingArguments, state: TrainerState, control: TrainerControl, **_: Any) -> None:
+        if self.clock() - self.last >= CHECKPOINT_SECONDS:
+            control.should_save = True
+
+    def on_save(self, args: TrainingArguments, state: TrainerState, control: TrainerControl, **_: Any) -> None:
+        self.last = self.clock()
+        step = state.global_step
+        emit(SAVED, f"Saved a checkpoint at step {step}", step=step)
+
+
+class PauseWatch(TrainerCallback):
+    def __init__(self) -> None:
+        self.asked = threading.Event()
+        self.training = False
+        self.mark: Path | None = None
+        self.stopped_at: int | None = None
+
+    def ask(self, *_: Any) -> None:
+        self.asked.set()
+        if not self.training:
+            self.forget_device()
+            sys.exit(PAUSED_EXIT)
+
+    def forget_device(self) -> None:
+        if self.mark is not None:
+            self.mark.unlink(missing_ok=True)
+
+    def on_train_begin(self, args: TrainingArguments, state: TrainerState, control: TrainerControl, **_: Any) -> None:
+        self.training = True
+
+    def on_step_end(self, args: TrainingArguments, state: TrainerState, control: TrainerControl, **_: Any) -> None:
+        if self.asked.is_set() and state.global_step < state.max_steps:
+            control.should_save = True
+            control.should_training_stop = True
+            self.stopped_at = state.global_step
+
+    def stop(self, step: int) -> NoReturn:
+        self.forget_device()
+        emit(PAUSED, f"Paused at step {step}; its checkpoint is kept", step=step)
+        sys.stdout.flush()
+        sys.exit(PAUSED_EXIT)
 
 
 class StallWatch(TrainerCallback):
@@ -222,8 +277,8 @@ def starting_model(spec: JobSpec, device: str, recipe: dict[str, Any]) -> PreTra
     return PeftModel.from_pretrained(model, str(start), is_trainable=True)
 
 
-def callbacks_for(device: str, stall: "StallWatch | None") -> list[TrainerCallback]:
-    return [MetricsCallback(lambda: peak_memory(device)), *([stall] if stall else [])]
+def callbacks_for(device: str, stall: "StallWatch | None", pause: PauseWatch) -> list[TrainerCallback]:
+    return [MetricsCallback(lambda: peak_memory(device)), CheckpointClock(), pause, *([stall] if stall else [])]
 
 
 def supervised_run(
@@ -293,7 +348,7 @@ def save_trained(trainer: Any, method: str, out: Path) -> None:
     trainer.save_model(str(out))
 
 
-def train(trainer: Trainer, resume: bool, stall: StallWatch | None) -> Any:
+def train(trainer: Trainer, resume: str | None, stall: StallWatch | None) -> Any:
     if stall is None:
         return trainer.train(resume_from_checkpoint=resume)
     stop = threading.Event()
@@ -306,19 +361,22 @@ def train(trainer: Trainer, resume: bool, stall: StallWatch | None) -> Any:
         stop.set()
 
 
-def main(spec: JobSpec) -> None:
+def main(spec: JobSpec, pause: PauseWatch | None = None) -> None:
+    pause = pause or PauseWatch()
     stored = DEFAULT_RECIPE | spec.raw["recipe"]
     method = method_of(stored)
     checkpoints = spec.path("checkpoints")
-    device = chosen_device(checkpoints.with_name(DEVICE_MARK), checkpoints)
+    pause.mark = checkpoints.with_name(DEVICE_MARK)
+    device = chosen_device(pause.mark, checkpoints)
     take_metal_turn(device)
     prompting = Prompting.from_dict(spec.raw["prompting"])
     inputs = method_inputs(spec, method, stored, prompting)
     recipe = fitted_recipe(spec, stored, planned_rows(inputs), device)
     stall = StallWatch() if kind_of(device) == "mps" and not forced_training_device() else None
-    run = RUNS[method](inputs, recipe, device, checkpoints, callbacks_for(device, stall))
-    resume = checkpoints.is_dir() and any(checkpoints.glob("checkpoint-*"))
-    start = "Resuming training" if resume else "Training"
+    run = RUNS[method](inputs, recipe, device, checkpoints, callbacks_for(device, stall, pause))
+    resume = resume_point(checkpoints)
+    resumed_from = step_of(resume) if resume is not None else None
+    start = f"Resuming training from step {resumed_from}" if resume is not None else "Training"
     emit(
         "train.start",
         f"{start} on {run.rows} rows on {device} with {label_of(method)}",
@@ -326,12 +384,15 @@ def main(spec: JobSpec) -> None:
         examples=run.rows,
         held_out=run.held_out,
         recipe=recipe,
-        resume=resume,
+        resume=resume is not None,
+        resumed_from=resumed_from,
         method=method,
     )
     trainer = run.trainer
     trainer.remove_callback(PrinterCallback)
-    output = train(trainer, resume, stall)
+    output = train(trainer, str(resume) if resume is not None else None, stall)
+    if pause.stopped_at is not None:
+        pause.stop(pause.stopped_at)
     save_trained(trainer, method, spec.path("adapter_out"))
     summary = recipe | {
         "method": method,
@@ -351,4 +412,6 @@ def main(spec: JobSpec) -> None:
 
 if __name__ == "__main__":
     cap_to_grant()
-    run_child(main)
+    pausing = PauseWatch()
+    signal.signal(signal.SIGUSR1, pausing.ask)
+    run_child(partial(main, pause=pausing))

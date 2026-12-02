@@ -18,6 +18,7 @@ const STATES: Record<RebaseState, Shown> = {
     training: { tone: "info", label: "Training", active: true },
     scoring: { tone: "info", label: "Scoring", active: true },
     cancelling: { tone: "warning", label: "Cancelling", active: true },
+    paused: { tone: "neutral", label: "Paused" },
     passes: { tone: "success", label: "Passes the rule" },
     below_rule: { tone: "warning", label: "Below the rule" },
     live: { tone: "success", label: "Live" },
@@ -26,7 +27,7 @@ const STATES: Record<RebaseState, Shown> = {
     removed: { tone: "neutral", label: "Removed" },
 };
 
-const RUNNING: RebaseState[] = ["queued", "training", "scoring", "cancelling"];
+const RUNNING: RebaseState[] = ["queued", "training", "scoring", "cancelling", "paused"];
 
 const STATE_ORDER: RebaseState[] = [
     "passes",
@@ -34,6 +35,7 @@ const STATE_ORDER: RebaseState[] = [
     "training",
     "scoring",
     "queued",
+    "paused",
     "cancelling",
     "below_rule",
     "failed",

@@ -13,7 +13,7 @@ import {
 } from "obp-ui";
 import { useEffect, useState } from "react";
 import { type JobInfo, api, unwrap } from "~/api/client";
-import { isActiveJob } from "~/api/queries";
+import { isUnfinishedJob } from "~/api/queries";
 import type { components } from "~/api/schema";
 import { plural } from "~/pages/data/catalogue";
 import { JobList, jobName } from "~/pages/models/DeleteModelsDialog";
@@ -33,7 +33,7 @@ export function canDelete(job: JobInfo): boolean {
 }
 
 function needsCancel(job: JobInfo): boolean {
-    return isActiveJob(job) && !job.cancel_requested;
+    return isUnfinishedJob(job) && !job.cancel_requested;
 }
 
 export function refusalSummary(jobs: JobInfo[]): string {

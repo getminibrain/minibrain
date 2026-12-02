@@ -43,6 +43,7 @@ State = Literal[
     "training",
     "scoring",
     "cancelling",
+    "paused",
     "passes",
     "below_rule",
     "live",
@@ -50,7 +51,7 @@ State = Literal[
     "cancelled",
     "removed",
 ]
-RUNNING_STATES = ("queued", "training", "scoring", "cancelling")
+RUNNING_STATES = ("queued", "training", "scoring", "cancelling", "paused")
 QUEUED_REASON = "Queued. Its job page says where it can start and why it waits."
 
 
@@ -141,6 +142,8 @@ def rebuilding_progress(version: Version, job: Job | None) -> Progress:
         return Progress("scoring", None, job)
     if job is not None and job.status == JobStatus.QUEUED:
         return Progress("queued", QUEUED_REASON, job)
+    if job is not None and job.status == JobStatus.PAUSED:
+        return Progress("paused", "Paused; resume it on its job page.", job)
     return Progress("training", None, job)
 
 

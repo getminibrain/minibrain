@@ -809,6 +809,7 @@ class JobInfo(BaseModel):
     attempt: int
     max_attempts: int
     cancel_requested: bool
+    pause_requested: bool = Field(default=False, description="Asked to pause; it stops after saving a checkpoint.")
     delete_requested: bool = Field(default=False, description="Asked to delete; it goes once it stops.")
     delete_refusal: str | None = Field(default=None, description="Why the job can't be deleted, if it can't.")
     retry_of: int | None
@@ -832,6 +833,12 @@ class JobInfo(BaseModel):
     pool: str | None = Field(default=None, description="Pool the job ran in, or the pool a queued job waits for.")
     trace_id: str | None = Field(
         default=None, description="The trace id of the request that started the job, as in the JSON logs."
+    )
+    checkpoint_pool: str | None = Field(
+        default=None, description="Pool of the machine that holds a paused or resumed run's checkpoint."
+    )
+    checkpoint_host: str | None = Field(
+        default=None, description="Machine that holds a paused or resumed run's checkpoint; it resumes only there."
     )
 
 
@@ -955,6 +962,9 @@ class JobDetail(JobInfo):
     outputs: dict[str, str]
     device: str | None = None
     fallback: str | None = Field(default=None, description="Why training left the Metal GPU for the CPU, if it did.")
+    resumed_from: int | None = Field(
+        default=None, description="The checkpoint step the current attempt resumed training from, if it resumed."
+    )
     host: str | None = None
     live: bool = False
     setup: JobSetup | None = None
@@ -1996,7 +2006,7 @@ class JobLogPurged(BaseModel):
 
 
 AvailabilityState = Literal["available", "downloading", "importing", "missing", "not_downloaded", "none"]
-ActivityState = Literal["running", "queued", "failed", "ready", "needs_examples", "idle"]
+ActivityState = Literal["running", "queued", "paused", "failed", "ready", "needs_examples", "idle"]
 DeploymentState = Literal["running", "starting", "unhealthy", "stopping", "stop_failed", "not_deployed"]
 
 
@@ -2137,6 +2147,7 @@ class VersionRow(BaseModel):
     progress: float | None
     job_id: int | None
     queued: bool = Field(default=False, description="Its training or scoring job waits for a worker.")
+    paused: bool = Field(default=False, description="Its training run is paused; Resume continues it.")
     error: str | None
     usage: Usage | None
     created_at: datetime

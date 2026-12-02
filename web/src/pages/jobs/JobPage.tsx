@@ -2,6 +2,8 @@ import {
     IconAdjustmentsHorizontal,
     IconCircleX,
     IconDots,
+    IconPlayerPause,
+    IconPlayerPlay,
     IconRotate,
     IconTrash,
 } from "@tabler/icons-react";
@@ -26,7 +28,7 @@ import { DeleteJobsDialog, deleteRefusal, deleteSummary } from "~/components/Del
 import { NotFoundState, QueryError } from "~/components/ErrorState";
 import { Facts } from "~/components/Facts";
 import { JobLogsSection } from "~/components/JobLogs";
-import { canCancel, canRetry } from "~/components/JobSelection";
+import { canCancel, canPause, canResume, canRetry } from "~/components/JobSelection";
 import { WaitSection } from "~/components/JobWait";
 import { ModelName } from "~/components/ModelName";
 import { type Crumb, PageCrumbs } from "~/components/PageCrumbs";
@@ -233,12 +235,32 @@ function Actions({ job }: { job: JobDetail }) {
             router.history.push(jobHref(again));
         },
     });
+    const pause = useMutation({
+        mutationFn: () => unwrap(api.POST("/api/jobs/{job_id}/pause", target)),
+        onSettled: () => client.invalidateQueries(),
+    });
+    const resume = useMutation({
+        mutationFn: () => unwrap(api.POST("/api/jobs/{job_id}/resume", target)),
+        onSettled: () => client.invalidateQueries(),
+    });
     if (!can.build) {
         return null;
     }
     return (
         <>
-            <ErrorLine error={cancel.error ?? retry.error} />
+            <ErrorLine error={cancel.error ?? retry.error ?? pause.error ?? resume.error} />
+            {canPause(job) && (
+                <Button variant="outline" loading={pause.isPending} onClick={() => pause.mutate()}>
+                    <IconPlayerPause />
+                    Pause
+                </Button>
+            )}
+            {canResume(job) && (
+                <Button loading={resume.isPending} onClick={() => resume.mutate()}>
+                    <IconPlayerPlay />
+                    Resume
+                </Button>
+            )}
             {canCancel(job) && (
                 <Button
                     variant="destructive-outline"
@@ -261,10 +283,26 @@ function Actions({ job }: { job: JobDetail }) {
 }
 
 function placeLabel(job: JobDetail): string {
+    if (job.status === "queued" && job.checkpoint_host) {
+        return "Waits for";
+    }
     if (job.status === "queued" && !job.host) {
         return "Queued for";
     }
+    if (job.status === "paused") {
+        return job.checkpoint_host ? "Checkpoint on" : "Ran on";
+    }
     return job.status === "running" ? "Runs on" : "Ran on";
+}
+
+function Checkpoint({ job }: { job: JobDetail }) {
+    if (job.status === "running" && job.pause_requested) {
+        return <Stat label="Checkpoint" value="Pausing after the next step" />;
+    }
+    if (job.resumed_from === null || job.resumed_from === undefined) {
+        return null;
+    }
+    return <Stat label="Checkpoint" value={`Resumed from step ${count(job.resumed_from)}`} />;
 }
 
 function Summary({ job }: { job: JobDetail }) {
@@ -278,7 +316,12 @@ function Summary({ job }: { job: JobDetail }) {
                     label={placeLabel(job)}
                     value={
                         <span className="font-normal">
-                            {job.pool ? (
+                            {job.checkpoint_pool ? (
+                                <PoolLink
+                                    name={job.checkpoint_pool}
+                                    machine={job.checkpoint_host}
+                                />
+                            ) : job.pool ? (
                                 <PoolLink name={job.pool} machine={job.host} />
                             ) : (
                                 <span className="font-mono">{job.host}</span>
@@ -287,6 +330,7 @@ function Summary({ job }: { job: JobDetail }) {
                     }
                 />
             )}
+            <Checkpoint job={job} />
             {job.device && (
                 <Stat
                     label="Device"

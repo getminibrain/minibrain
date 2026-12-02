@@ -3678,6 +3678,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/jobs/{job_id}/pause": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pause a training run
+         * @description A running run saves a checkpoint at its current step and stops, freeing its GPU; a queued run waits.
+         */
+        post: operations["pause_job_api_jobs__job_id__pause_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/jobs/{job_id}/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resume a paused training run
+         * @description Queues it again on the machine that holds its checkpoint, where it continues from that step.
+         */
+        post: operations["resume_job_api_jobs__job_id__resume_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/jobs/{job_id}/retry": {
         parameters: {
             query?: never;
@@ -4442,7 +4482,7 @@ export interface components {
              * State
              * @enum {string}
              */
-            state: "running" | "queued" | "failed" | "ready" | "needs_examples" | "idle";
+            state: "running" | "queued" | "paused" | "failed" | "ready" | "needs_examples" | "idle";
             /** Label */
             label: string;
             /** Kind */
@@ -8848,6 +8888,12 @@ export interface components {
             /** Cancel Requested */
             cancel_requested: boolean;
             /**
+             * Pause Requested
+             * @description Asked to pause; it stops after saving a checkpoint.
+             * @default false
+             */
+            pause_requested?: boolean;
+            /**
              * Delete Requested
              * @description Asked to delete; it goes once it stops.
              * @default false
@@ -8927,6 +8973,16 @@ export interface components {
              * @description The trace id of the request that started the job, as in the JSON logs.
              */
             trace_id?: string | null;
+            /**
+             * Checkpoint Pool
+             * @description Pool of the machine that holds a paused or resumed run's checkpoint.
+             */
+            checkpoint_pool?: string | null;
+            /**
+             * Checkpoint Host
+             * @description Machine that holds a paused or resumed run's checkpoint; it resumes only there.
+             */
+            checkpoint_host?: string | null;
             /** Attempts */
             attempts: components["schemas"]["AttemptInfo"][];
             /** Result */
@@ -8944,6 +9000,11 @@ export interface components {
              * @description Why training left the Metal GPU for the CPU, if it did.
              */
             fallback?: string | null;
+            /**
+             * Resumed From
+             * @description The checkpoint step the current attempt resumed training from, if it resumed.
+             */
+            resumed_from?: number | null;
             /** Host */
             host?: string | null;
             /**
@@ -9036,6 +9097,12 @@ export interface components {
             /** Cancel Requested */
             cancel_requested: boolean;
             /**
+             * Pause Requested
+             * @description Asked to pause; it stops after saving a checkpoint.
+             * @default false
+             */
+            pause_requested?: boolean;
+            /**
              * Delete Requested
              * @description Asked to delete; it goes once it stops.
              * @default false
@@ -9115,6 +9182,16 @@ export interface components {
              * @description The trace id of the request that started the job, as in the JSON logs.
              */
             trace_id?: string | null;
+            /**
+             * Checkpoint Pool
+             * @description Pool of the machine that holds a paused or resumed run's checkpoint.
+             */
+            checkpoint_pool?: string | null;
+            /**
+             * Checkpoint Host
+             * @description Machine that holds a paused or resumed run's checkpoint; it resumes only there.
+             */
+            checkpoint_host?: string | null;
         };
         /** JobLogPurge */
         JobLogPurge: {
@@ -11959,7 +12036,7 @@ export interface components {
              * State
              * @enum {string}
              */
-            state: "skipped" | "queued" | "training" | "scoring" | "cancelling" | "passes" | "below_rule" | "live" | "failed" | "cancelled" | "removed";
+            state: "skipped" | "queued" | "training" | "scoring" | "cancelling" | "paused" | "passes" | "below_rule" | "live" | "failed" | "cancelled" | "removed";
             /**
              * Reason
              * @description Why it was skipped, failed or is below the deploy rule.
@@ -15068,6 +15145,12 @@ export interface components {
              * @default false
              */
             queued?: boolean;
+            /**
+             * Paused
+             * @description Its training run is paused; Resume continues it.
+             * @default false
+             */
+            paused?: boolean;
             /** Error */
             error: string | null;
             usage: components["schemas"]["Usage"] | null;
@@ -22930,6 +23013,68 @@ export interface operations {
         };
     };
     cancel_job_api_jobs__job_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobInfo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pause_job_api_jobs__job_id__pause_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobInfo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resume_job_api_jobs__job_id__resume_post: {
         parameters: {
             query?: never;
             header?: never;

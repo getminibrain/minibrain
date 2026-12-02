@@ -347,6 +347,12 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 - **Bulk job actions** · shipped · product, ml
   Tick jobs to cancel, retry or delete them together, each one audited.
   UI: Training › select runs, Jobs › select jobs · API: POST /api/jobs/cancel, POST /api/jobs/retry, POST /api/jobs/delete
+- **Pause and resume training** · shipped · product, ml
+  Pause frees the GPU; Resume continues from the checkpoint there.
+  UI: Models › model › Versions › version › Training, Training › job · API: POST /api/jobs/{job_id}/pause, POST /api/jobs/{job_id}/resume
+- **Resume from checkpoints** · shipped · ml, admin
+  A retried run continues from its last checkpoint on that machine.
+  UI: Training › job, Models › model › Versions › version › Training · API: GET /api/jobs/{job_id}
 - **Versions** · shipped · product, ml
   Every version and its run; retry failures, deploy better ones in place.
   UI: Models › model › Versions, Models › model › Versions › version, Evaluations · API: GET /api/models/{name}/versions, DELETE /api/models/{name}/versions/{number}, POST /api/models/{name}/versions/{number}/retry

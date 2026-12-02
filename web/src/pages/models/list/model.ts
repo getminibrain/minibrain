@@ -240,7 +240,7 @@ export function busyVersions(model: ListModel): ModelVersionRow[] {
 
 export function busyVersion(model: ListModel): ModelVersionRow | undefined {
     const busy = busyVersions(model);
-    return busy.find((version) => !version.queued) ?? busy[0];
+    return busy.find((version) => !version.queued && !version.paused) ?? busy[0];
 }
 
 export function isBaseline(version: Pick<ModelVersionRow, "number" | "kind">): boolean {
@@ -361,12 +361,18 @@ function customLine(model: ListModel): StatusLine {
     }
     const busy = busyVersion(model);
     if (busy) {
-        const verb = busy.queued ? "queued" : busy.status === "training" ? "training" : "scoring";
+        const verb = busy.paused
+            ? "paused"
+            : busy.queued
+              ? "queued"
+              : busy.status === "training"
+                ? "training"
+                : "scoring";
         const others = busyVersions(model).length - 1;
         return {
             kind: "training",
             text: `v${busy.number} ${verb}${percentage(busy.progress)}${others > 0 ? ` · ${others} more` : ""}`,
-            tone: busy.queued ? "neutral" : "info",
+            tone: busy.queued || busy.paused ? "neutral" : "info",
             version: busy.number,
             progress: busy.progress,
             waiting: busy.queued,

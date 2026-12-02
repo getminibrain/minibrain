@@ -96,6 +96,8 @@ const ACTIONS: Record<string, string> = {
     "dataset_folder.move": "Dataset folder moved",
     "dataset_folder.rename": "Dataset folder renamed",
     "job.cancel": "Job cancelled",
+    "job.pause": "Job paused",
+    "job.resume": "Job resumed",
     "join_token.create": "Join token created",
     "join_token.joined": "Machine joined",
     "join_token.refused": "Join token refused",
@@ -559,6 +561,10 @@ const SUMMARIES: Record<string, (detail: Detail) => string> = {
         detail.status === "running" ? "Stop requested while running" : "Taken off the queue",
     "job.retry": (detail) =>
         typeof detail.job === "number" ? `Queued again as job #${detail.job}` : "Queued again",
+    "job.pause": (detail) =>
+        detail.status === "running" ? "Stop after a checkpoint requested" : "Held in the queue",
+    "job.resume": (detail) =>
+        typeof detail.node === "string" ? `Queued again on ${detail.node}` : "Queued again",
     "model.delete": (detail) =>
         typeof detail.size_bytes === "number" ? `Freed ${bytes(detail.size_bytes)}` : "Deleted",
     "model.avatar": (detail) => avatarText(detail.to),

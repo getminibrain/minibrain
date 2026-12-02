@@ -36,6 +36,7 @@ from minibrain.api.views import job_detail, job_info
 from minibrain.artifacts import ArtifactStore
 from minibrain.auth.identity import current_actor
 from minibrain.auth.roles import Role
+from minibrain.jobs.checkpoints import resumed_from
 from minibrain.jobs.metrics import device_of, fallback_of
 from minibrain.jobs.output import SOURCES, level_of
 from minibrain.jobs.queue import JobStateError, SqlJobQueue, add_state, refuse_orphan
@@ -255,6 +256,7 @@ def read_job(job_id: int, session: SessionDep, gpus: GpusDep) -> JobDetail:
     context = {
         "device": device_of(session, job.id),
         "fallback": fallback_of(session, job.id),
+        "resumed_from": resumed_from(session, job),
         **worker_place(session, job),
         "live": serving(job),
         "setup": job_setup(session, job),
@@ -385,6 +387,35 @@ def retry_jobs(
 def cancel_job(job_id: int, session: SessionDep, queue: QueueDep) -> JobInfo:
     job = get_job(session, job_id)
     cancel(session, queue, job)
+    session.commit()
+    return job_info(job)
+
+
+@router.post(
+    "/jobs/{job_id}/pause",
+    dependencies=[Depends(builder)],
+    summary="Pause a training run",
+    description="A running run saves a checkpoint at its current step and stops, freeing its GPU; a queued run waits.",
+)
+def pause_job(job_id: int, session: SessionDep, queue: QueueDep) -> JobInfo:
+    job = get_job(session, job_id)
+    before = job.status
+    queue.pause(session, job)
+    audit(session, "job.pause", job, status=before)
+    session.commit()
+    return job_info(job)
+
+
+@router.post(
+    "/jobs/{job_id}/resume",
+    dependencies=[Depends(builder)],
+    summary="Resume a paused training run",
+    description="Queues it again on the machine that holds its checkpoint, where it continues from that step.",
+)
+def resume_job(job_id: int, session: SessionDep, queue: QueueDep) -> JobInfo:
+    job = get_job(session, job_id)
+    queue.resume(session, job)
+    audit(session, "job.resume", job, node=job.pinned_node)
     session.commit()
     return job_info(job)
 

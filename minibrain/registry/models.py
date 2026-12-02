@@ -109,6 +109,7 @@ class JobStatus(StrEnum):
     SUCCEEDED = "succeeded"
     FAILED = "failed"
     CANCELLED = "cancelled"
+    PAUSED = "paused"
 
 
 class AttemptOutcome(StrEnum):
@@ -117,11 +118,13 @@ class AttemptOutcome(StrEnum):
     FAILED = "failed"
     LOST = "lost"
     CANCELLED = "cancelled"
+    PAUSED = "paused"
 
 
-ACTIVE_JOB_STATUSES = (JobStatus.QUEUED, JobStatus.RUNNING)
+QUEUED_OR_RUNNING = (JobStatus.QUEUED, JobStatus.RUNNING)
+ACTIVE_JOB_STATUSES = (JobStatus.QUEUED, JobStatus.RUNNING, JobStatus.PAUSED)
 FINAL_JOB_STATUSES = (JobStatus.SUCCEEDED, JobStatus.FAILED, JobStatus.CANCELLED)
-ACTIVE_JOB = text("status IN ('queued', 'running')")
+ACTIVE_JOB = text("status IN ('queued', 'running', 'paused')")
 
 
 class Artifact(Base):
@@ -435,6 +438,8 @@ class Job(Base):
     gpu: Mapped[dict[str, Any] | None] = mapped_column(JSON, default=None)
     waiting: Mapped[str | None] = mapped_column(default=None)
     trace_id: Mapped[str | None] = mapped_column(default=None)
+    pause_requested: Mapped[bool] = mapped_column(default=False, server_default=false())
+    pinned_node: Mapped[str | None] = mapped_column(default=None)
 
     model: Mapped[Model | None] = relationship(back_populates="jobs")
     version: Mapped[Version | None] = relationship()

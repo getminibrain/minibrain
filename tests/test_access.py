@@ -280,6 +280,8 @@ ROUTE_ROLES = {
     ("POST", "/api/jobs/delete"): "builder",
     ("DELETE", "/api/jobs/{job_id}"): "builder",
     ("POST", "/api/jobs/{job_id}/cancel"): "builder",
+    ("POST", "/api/jobs/{job_id}/pause"): "builder",
+    ("POST", "/api/jobs/{job_id}/resume"): "builder",
     ("POST", "/api/jobs/{job_id}/retry"): "builder",
     ("GET", "/api/requests"): "viewer",
     ("GET", "/api/requests/facets"): "viewer",

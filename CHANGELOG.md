@@ -12,6 +12,13 @@ What changed in each minibrain release, newest first. To move to a new version, 
   Training panel show the line for the closest pool, the version page with a link to the job.
   `GET /api/jobs/{job_id}` returns it as `wait` and no longer returns `waiting`, the claim's last note about one
   machine.
+- **Pause** a training run from its version's Training panel or its job page: it saves a checkpoint at the current
+  step, stops and frees its GPU, and the version shows Paused. **Resume** queues it on the machine that holds the
+  checkpoint and it continues from that step; if that machine has left its pool, Resume says so. A retry after a
+  crash, a restarted worker or a worker that stopped responding now continues from the last checkpoint on that machine
+  instead of step 1, and the job page and the version say "Resumed from step N". Checkpoints are saved every 50 steps
+  and at least every 10 minutes. `POST /api/jobs/{job_id}/pause` and `POST /api/jobs/{job_id}/resume` are audited like
+  cancel; jobs have a `paused` status.
 - The Train page picks the method from cards that say what each method does and needs, instead of a dropdown wider
   than the page. The sidebar says a machine is low on disk only under 10 GB free.
 - A live version can be deleted like a live model: from its menu, its page, the Versions tab or the models list, the

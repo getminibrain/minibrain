@@ -28,9 +28,10 @@ JobSort = Literal[
 STATUS_RANK = {
     JobStatus.RUNNING: 0,
     JobStatus.QUEUED: 1,
-    JobStatus.SUCCEEDED: 2,
-    JobStatus.FAILED: 3,
-    JobStatus.CANCELLED: 4,
+    JobStatus.PAUSED: 2,
+    JobStatus.SUCCEEDED: 3,
+    JobStatus.FAILED: 4,
+    JobStatus.CANCELLED: 5,
 }
 MISSING = -1
 

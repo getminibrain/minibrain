@@ -79,6 +79,15 @@ export function cancelling(version: VersionInfo): boolean {
     );
 }
 
+export function isPaused(version: VersionInfo): boolean {
+    return version.status === "training" && version.job?.status === "paused";
+}
+
+export function pausing(version: VersionInfo): boolean {
+    const job = version.job;
+    return Boolean(job?.pause_requested) && job?.status === "running" && !job.cancel_requested;
+}
+
 export function failureReason(version: VersionInfo): string {
     if (finishedBeforeCancel(version)) {
         return "Finished before the cancel took effect; its result was not kept.";
@@ -110,7 +119,10 @@ function shareText(version: VersionInfo): string {
 }
 
 export function inFlight(version: VersionInfo): boolean {
-    return version.status === "queued" || (IN_PROGRESS.has(version.status) && !cancelling(version));
+    return (
+        version.status === "queued" ||
+        (IN_PROGRESS.has(version.status) && !cancelling(version) && !isPaused(version))
+    );
 }
 
 function activityLabel(version: VersionInfo): string {
@@ -170,6 +182,12 @@ export function versionStatus(row: ModelRow, version: VersionInfo): ShownStatus 
     if (cancelling(version)) {
         return { tone: "warning", label: "Cancelling…", active: true };
     }
+    if (pausing(version)) {
+        return { tone: "warning", label: "Pausing…", active: true };
+    }
+    if (isPaused(version)) {
+        return { tone: "neutral", label: "Paused" };
+    }
     if (
         version.status === "queued" ||
         (IN_PROGRESS.has(version.status) && version.job?.status === "queued")
@@ -204,6 +222,8 @@ const STATUS_ORDER = [
     "Training",
     "Scoring",
     "Queued",
+    "Pausing…",
+    "Paused",
     "Cancelling…",
     "Ready",
     "Was deployed",

@@ -6,6 +6,7 @@ type Variant = "success" | "info" | "approval" | "neutral" | "warning" | "destru
 const VERSION_BADGE: Record<string, { variant: Variant; label: string }> = {
     queued: { variant: "neutral", label: "Queued" },
     training: { variant: "info", label: "Training" },
+    paused: { variant: "neutral", label: "Paused" },
     evaluating: { variant: "info", label: "Scoring" },
     ready: { variant: "neutral", label: "Not deployed" },
     failed: { variant: "destructive", label: "Failed" },
@@ -15,18 +16,27 @@ const VERSION_BADGE: Record<string, { variant: Variant; label: string }> = {
 const JOB_BADGE: Record<string, { variant: Variant; label: string }> = {
     queued: { variant: "neutral", label: "Queued" },
     running: { variant: "info", label: "Running" },
+    paused: { variant: "neutral", label: "Paused" },
     succeeded: { variant: "success", label: "Done" },
     failed: { variant: "destructive", label: "Failed" },
     cancelled: { variant: "neutral", label: "Cancelled" },
 };
 
-export const JOB_STATUSES = ["running", "queued", "succeeded", "failed", "cancelled"];
+export const JOB_STATUSES = ["running", "queued", "paused", "succeeded", "failed", "cancelled"];
 
-export const VERSION_STATES = ["live", "ready", "evaluating", "training", "queued", "failed"];
+export const VERSION_STATES = [
+    "live",
+    "ready",
+    "evaluating",
+    "training",
+    "queued",
+    "paused",
+    "failed",
+];
 
 const BUSY = ["training", "evaluating"];
 
-type VersionLike = { status: string; live: boolean; queued?: boolean };
+type VersionLike = { status: string; live: boolean; queued?: boolean; paused?: boolean };
 
 function rankIn(order: string[], value: string): number {
     const index = order.indexOf(value);
@@ -48,6 +58,9 @@ export function jobStatusLabel(status: string): string {
 export function versionState(version: VersionLike): string {
     if (version.live) {
         return "live";
+    }
+    if (version.paused && BUSY.includes(version.status)) {
+        return "paused";
     }
     return version.queued && BUSY.includes(version.status) ? "queued" : version.status;
 }
@@ -72,7 +85,10 @@ export function JobStatus({ job }: { job: JobInfo }) {
     if (job.status === "running" && job.cancel_requested) {
         return <Badge variant="warning">Cancelling</Badge>;
     }
-    if (job.status === "queued" && job.attempt > 0) {
+    if (job.status === "running" && job.pause_requested) {
+        return <Badge variant="warning">Pausing</Badge>;
+    }
+    if (job.status === "queued" && job.attempt > 0 && job.error) {
         return <Badge variant="warning">Retrying</Badge>;
     }
     const badge = JOB_BADGE[job.status] ?? { variant: "neutral", label: job.status };

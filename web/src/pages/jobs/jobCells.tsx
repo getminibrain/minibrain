@@ -17,6 +17,7 @@ type JobColumn = ColumnDef<JobInfo, unknown>;
 const STATES: Record<string, { tone: Tone; label: string }> = {
     queued: { tone: "neutral", label: "Queued" },
     running: { tone: "info", label: "Running" },
+    paused: { tone: "neutral", label: "Paused" },
     succeeded: { tone: "success", label: "Done" },
     failed: { tone: "destructive", label: "Failed" },
     cancelled: { tone: "neutral", label: "Cancelled" },
@@ -36,7 +37,10 @@ export function jobState(job: JobInfo): { tone: Tone; label: string } {
     if (job.status === "running" && job.cancel_requested) {
         return { tone: "warning", label: "Cancelling" };
     }
-    if (job.status === "queued" && job.attempt > 0) {
+    if (job.status === "running" && job.pause_requested) {
+        return { tone: "warning", label: "Pausing" };
+    }
+    if (job.status === "queued" && job.attempt > 0 && job.error) {
         return { tone: "warning", label: "Retrying" };
     }
     return STATES[job.status] ?? { tone: "neutral", label: job.status };

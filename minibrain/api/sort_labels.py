@@ -63,6 +63,8 @@ ACTION_LABELS = {
     "feedback.unassign": "Feedback unassigned",
     "job.cancel": "Job cancelled",
     "job.delete": "Job deleted",
+    "job.pause": "Job paused",
+    "job.resume": "Job resumed",
     "job.retry": "Job retried",
     "job_logs.purge": "Old job logs deleted",
     "job_logs.retention": "Job log retention changed",

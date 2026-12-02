@@ -40,7 +40,7 @@ are scored, how apps call it, and where it all runs. Each term links to the page
 
 | Term | Meaning |
 |---|---|
-| [Job](../guides/training.md#cancel-fail-and-retry) | Any work minibrain runs for you, such as a download, a training run, scoring or a deploy, with its steps and logs on the Jobs page |
+| [Job](../guides/training.md#pause-cancel-and-retry) | Any work minibrain runs for you, such as a download, a training run, scoring or a deploy, with its steps and logs on the Jobs page |
 | [Pool](../install/machines.md#pools) | A named group of machines that trains and serves. `local` is the machine minibrain runs on |
 | [main](../reference/architecture.md#roles) | The process that owns the database, the jobs and the settings, and serves the UI and the API. `minibrain serve` runs it and, on one machine, the gateway, a worker and the engines too |
 | [Gateway](../reference/how-serving-works.md#the-request-path) | Checks the API key of each `/v1` request and routes it to an engine. It runs inside main, or on its own machines as `minibrain gateway` |

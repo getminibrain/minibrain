@@ -1,7 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { Button, Link } from "obp-ui";
 import { type JobInfo, api, unwrap } from "~/api/client";
-import { isActiveJob } from "~/api/queries";
+import { isActiveJob, isUnfinishedJob } from "~/api/queries";
 import { ErrorLine } from "~/components/Section";
 import { JobStatus } from "~/components/StatusBadge";
 import { useCan } from "~/lib/access";
@@ -37,7 +37,7 @@ export function JobPanel({ job, slug }: { job: JobInfo; slug: string }) {
                     </span>
                 </div>
                 <div className="flex items-center gap-2">
-                    {can.build && active && !job.cancel_requested && (
+                    {can.build && isUnfinishedJob(job) && !job.cancel_requested && (
                         <Button
                             variant="destructive-outline"
                             size="sm"

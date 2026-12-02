@@ -21,6 +21,7 @@ from minibrain.registry.models import (
     Deployment,
     Job,
     JobKind,
+    JobStatus,
     Model,
     RequestLog,
     TeardownStatus,
@@ -202,6 +203,10 @@ def job_status(session: Session, model: Model) -> ModelStatus | None:
     version = session.get(Version, job.version_id) if job.version_id is not None else None
     verb = "Training" if job.kind == JobKind.TRAIN else "Scoring"
     parts = [f"{verb} v{version.number}" if version is not None else verb]
+    action = StatusAction(kind="open_job", label="View", job_id=job.id, job_kind=job.kind, everyone=True)
+    if job.status == JobStatus.PAUSED:
+        parts.append(f"paused at {round(job.progress * 100)}%")
+        return ModelStatus(tone="neutral", text=" · ".join(parts), action=action)
     if job.started_at is None:
         parts.append("queued")
     else:
@@ -209,7 +214,6 @@ def job_status(session: Session, model: Model) -> ModelStatus | None:
         left = time_left(job)
         if left:
             parts.append(left)
-    action = StatusAction(kind="open_job", label="View", job_id=job.id, job_kind=job.kind, everyone=True)
     return ModelStatus(tone="info", text=" · ".join(parts), action=action)
 
 

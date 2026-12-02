@@ -1,4 +1,10 @@
-import { IconHourglass, IconRotate } from "@tabler/icons-react";
+import {
+    IconCircleX,
+    IconHourglass,
+    IconPlayerPause,
+    IconPlayerPlay,
+    IconRotate,
+} from "@tabler/icons-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
     Button,
@@ -27,7 +33,7 @@ import {
 } from "~/api/client";
 import { useDatasetVersions } from "~/api/dataQueries";
 import { keys } from "~/api/queries";
-import { canCancel } from "~/components/JobSelection";
+import { canCancel, canPause, canResume } from "~/components/JobSelection";
 import { WaitLineText } from "~/components/JobWait";
 import { PoolLink } from "~/components/PoolLink";
 import { ErrorLine, PanelSection } from "~/components/Section";
@@ -359,6 +365,55 @@ function markCancelling(versions: VersionInfo[] | undefined, jobId: number) {
     );
 }
 
+function jobAction(job: JobInfo, action: "pause" | "resume") {
+    const target = { params: { path: { job_id: job.id } } };
+    return action === "pause"
+        ? unwrap(api.POST("/api/jobs/{job_id}/pause", target))
+        : unwrap(api.POST("/api/jobs/{job_id}/resume", target));
+}
+
+function PauseRun({ job }: { job: JobInfo }) {
+    const can = useCan();
+    const client = useQueryClient();
+    const pause = useMutation({
+        mutationFn: () => jobAction(job, "pause"),
+        onSettled: () => client.invalidateQueries(),
+    });
+    if (!can.build || !canPause(job)) {
+        return null;
+    }
+    return (
+        <>
+            <ErrorLine error={pause.error} />
+            <Button variant="outline" loading={pause.isPending} onClick={() => pause.mutate()}>
+                <IconPlayerPause aria-hidden="true" />
+                Pause
+            </Button>
+        </>
+    );
+}
+
+function ResumeRun({ job }: { job: JobInfo }) {
+    const can = useCan();
+    const client = useQueryClient();
+    const resume = useMutation({
+        mutationFn: () => jobAction(job, "resume"),
+        onSettled: () => client.invalidateQueries(),
+    });
+    if (!can.build || !canResume(job)) {
+        return null;
+    }
+    return (
+        <>
+            <ErrorLine error={resume.error} />
+            <Button loading={resume.isPending} onClick={() => resume.mutate()}>
+                <IconPlayerPlay aria-hidden="true" />
+                Resume
+            </Button>
+        </>
+    );
+}
+
 function CancelRun({ slug, job }: { slug: string; job: JobInfo }) {
     const can = useCan();
     const client = useQueryClient();
@@ -382,6 +437,7 @@ function CancelRun({ slug, job }: { slug: string; job: JobInfo }) {
                 loading={cancel.isPending}
                 onClick={() => cancel.mutate()}
             >
+                <IconCircleX aria-hidden="true" />
                 Cancel
             </Button>
         </>
@@ -554,6 +610,33 @@ function Chart({
     );
 }
 
+function checkpointPlace(run: JobInfo | undefined): RanOn | null {
+    return run?.checkpoint_host
+        ? { pool: run.checkpoint_pool ?? null, machine: run.checkpoint_host }
+        : null;
+}
+
+function WaitingText({ run }: { run: JobInfo | undefined }) {
+    const place = checkpointPlace(run);
+    if (place) {
+        return (
+            <span className="flex min-w-0 items-center gap-1 font-normal">
+                Waiting for
+                <PlaceText place={place} />
+            </span>
+        );
+    }
+    return <>{run && run.attempt > 0 ? "Retrying" : "Queued"}</>;
+}
+
+function Resumed({ detail }: { detail: JobDetail | undefined }) {
+    const step = detail?.resumed_from;
+    if (step === null || step === undefined) {
+        return null;
+    }
+    return <Stat label="Checkpoint" value={`Resumed from step ${count(step)}`} />;
+}
+
 function phaseStats(
     phase: Phase,
     version: VersionInfo,
@@ -561,12 +644,25 @@ function phaseStats(
     training: JobMetrics["training"],
     place: RanOn | null,
     rows: number | null,
+    detail: JobDetail | undefined,
 ): ReactNode {
     if (phase === "queued") {
         return (
             <>
                 <Progress version={version} label="Training" />
-                <Stat label="Status" value={run && run.attempt > 0 ? "Retrying" : "Queued"} />
+                <Stat label="Status" value={<WaitingText run={run} />} />
+            </>
+        );
+    }
+    if (phase === "paused") {
+        return (
+            <>
+                <Progress version={version} label="Paused at" />
+                <Stat label="Reached step" value={training ? stepText(training) : "–"} />
+                <Stat
+                    label="Checkpoint on"
+                    value={<RanOnText place={checkpointPlace(run) ?? place} />}
+                />
             </>
         );
     }
@@ -578,6 +674,7 @@ function phaseStats(
                 <Stat label="Step" value={training ? stepText(training) : "–"} />
                 <Stat label="Elapsed" value={run ? jobDuration(run) : "–"} />
                 <Stat label="Time left" value={typeof eta === "number" ? durationText(eta) : "–"} />
+                <Resumed detail={detail} />
                 <Stat label="Ran on" value={<RanOnText place={place} />} />
             </>
         );
@@ -593,6 +690,7 @@ function phaseStats(
             <>
                 <Stat label={stopped} value={run ? jobDuration(run) : "–"} />
                 <Stat label="Reached step" value={training ? stepText(training) : "–"} />
+                <Resumed detail={detail} />
                 <Stat label="Ran on" value={<RanOnText place={place} />} />
             </>
         );
@@ -601,6 +699,7 @@ function phaseStats(
         <>
             <Stat label="Rows trained" value={rows === null ? "–" : count(rows)} />
             <Stat label="Steps" value={training ? stepText(training) : "–"} />
+            <Resumed detail={detail} />
             <Stat label="Ran on" value={<RanOnText place={place} />} />
         </>
     );
@@ -634,12 +733,15 @@ export function TrainingSection({
     const rows = useTrainedRows(version);
     const available = useAvailableRows(version);
     const active = version.job && canCancel(version.job) ? version.job : undefined;
+    const trainJob = version.job?.kind === "train" ? version.job : undefined;
     const startedFrom = versions.find((item) => item.number === version.from_version);
     const compareTo = startedFrom ?? peers.live ?? previousTrained(versions, version);
     const liveLabel = !startedFrom && compareTo === peers.live ? "live " : "";
     const compareLabel = compareTo ? `${liveLabel}v${compareTo.number}` : "";
     const actions = (
         <span className="flex h-8 items-center gap-2">
+            {trainJob && <PauseRun job={trainJob} />}
+            {trainJob && <ResumeRun job={trainJob} />}
             {active && <CancelRun slug={slug} job={active} />}
             <RetryRun slug={slug} version={version} />
         </span>
@@ -654,7 +756,15 @@ export function TrainingSection({
     ) : (
         <>
             <Stat label="Method" value={methodLabel(version.method)} />
-            {phaseStats(phase, version, run, metrics?.training, ranOn(version, detail), rows)}
+            {phaseStats(
+                phase,
+                version,
+                run,
+                metrics?.training,
+                ranOn(version, detail),
+                rows,
+                detail,
+            )}
         </>
     );
     const note = prompt ? (

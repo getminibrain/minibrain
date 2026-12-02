@@ -26,6 +26,10 @@ stateDiagram-v2
     running --> queued: lease expired or retryable failure, attempts left
     running --> failed: attempts used up
     running --> cancelled: cancel seen in heartbeat
+    queued --> paused: pause (training)
+    running --> paused: pause seen in heartbeat, checkpoint saved
+    paused --> queued: resume, on the machine with the checkpoint
+    paused --> cancelled: cancel
     succeeded --> [*]
     failed --> [*]
     cancelled --> [*]
@@ -37,12 +41,17 @@ Endpoints under `/internal/worker` in [`web/openapi.json`](../web/openapi.json).
 
 - A job is stored before it runs; the API returns its ID at once.
 - Workers claim with a long-poll (up to 30 s) and get the job with a lease token (60 s). They heartbeat every 15 s with
-  the token, which extends the lease and returns the cancel flag, and post progress and log lines as events.
+  the token, which extends the lease and returns the cancel and pause flags, and post progress and log lines as events.
+- Pause (training only): the worker sends the training child `SIGUSR1`; it saves a checkpoint at the end of the current
+  step and exits with code 3, and the worker reports `paused`. `main` pins the job to the machine whose attempt saved
+  the last checkpoint (`train.checkpoint` events); only a worker on that machine claims it after Resume, and Resume is
+  refused when that machine has left its pool. The claim clears the pin, so later retries may run anywhere.
 - Outputs are uploaded content-addressed; `complete` carries the token and the artifact IDs, and `main` applies the
   results in one transaction.
 - The lease token fences stale workers: if a lease expires and the job moves on, the old worker's report is rejected.
 - Delivery is at least once, so jobs are idempotent: outputs are content-addressed and committed atomically, and
-  training resumes from its last checkpoint.
+  training resumes from its last complete checkpoint in the job's work folder on that machine (`work/job-N/checkpoints`,
+  kept across attempts and while paused), saved every 50 steps and at least every 10 minutes.
 - Side effects that must happen once, such as promoting a version, happen in `main` inside a transaction, never in a
   worker.
 

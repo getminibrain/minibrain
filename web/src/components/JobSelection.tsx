@@ -11,9 +11,10 @@ import {
 } from "obp-ui";
 import { type ReactNode, useState } from "react";
 import { type JobInfo, api, unwrap } from "~/api/client";
-import { isActiveJob } from "~/api/queries";
+import { isActiveJob, isUnfinishedJob } from "~/api/queries";
 import type { components } from "~/api/schema";
 import { useCan } from "~/lib/access";
+import { TRAIN_KIND } from "~/lib/jobs";
 import { plural } from "~/pages/data/catalogue";
 import { ConfirmAction, type Confirmation } from "~/pages/models/dialogs";
 import { DeleteJobsDialog, canDelete, deleteSummary, refusalSummary } from "./DeleteJobs";
@@ -28,7 +29,21 @@ const REFUSED: Record<JobAction, string> = {
 };
 
 export function canCancel(job: JobInfo): boolean {
-    return isActiveJob(job) && !job.cancel_requested;
+    return isUnfinishedJob(job) && !job.cancel_requested;
+}
+
+export function canPause(job: JobInfo): boolean {
+    return (
+        job.kind === TRAIN_KIND &&
+        isActiveJob(job) &&
+        !job.cancel_requested &&
+        !job.pause_requested &&
+        !job.delete_requested
+    );
+}
+
+export function canResume(job: JobInfo): boolean {
+    return job.status === "paused" && !job.cancel_requested && !job.delete_requested;
 }
 
 export function canRetry(

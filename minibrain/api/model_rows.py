@@ -114,9 +114,11 @@ def active_activity(job: Job) -> Activity:
     label = TRANSFER_LABELS.get(job.kind) or version_label(job)
     queued = job.status == JobStatus.QUEUED
     if queued:
-        label += " · retrying" if job.attempt > 0 else " · queued"
+        label += " · retrying" if job.attempt > 0 and job.error else " · queued"
+    if job.status == JobStatus.PAUSED:
+        label += " · paused"
     return Activity(
-        state="queued" if queued else "running",
+        state="paused" if job.status == JobStatus.PAUSED else "queued" if queued else "running",
         label=label,
         kind=job.kind,
         version=job.version.number if job.version is not None else None,
@@ -274,6 +276,7 @@ def version_rows(
                 progress=running_progress(job) if job is not None and active else None,
                 job_id=job.id if job is not None else None,
                 queued=job is not None and job.status == JobStatus.QUEUED,
+                paused=job is not None and job.status == JobStatus.PAUSED,
                 error=job.error if job is not None and version.status == VersionStatus.FAILED else None,
                 usage=version_usage.get((model.id, version.number)),
                 created_at=version.created_at,

@@ -12,17 +12,20 @@ from sqlalchemy.dialects.postgresql import insert as postgresql_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.orm import Session, sessionmaker
 
+from minibrain.jobs.checkpoints import checkpoint_node, machine_gone, place_of
 from minibrain.jobs.output import EVENT, STATE
 from minibrain.jobs.policy import LEASE, backoff, policy
 from minibrain.models.gpus import GRANT_NODE, Grant, shared
 from minibrain.models.hardware import LOCAL_POOL, NodeReport
 from minibrain.registry.compute import node_id
 from minibrain.registry.models import (
+    ACTIVE_JOB_STATUSES,
     FINAL_JOB_STATUSES,
     AttemptOutcome,
     Job,
     JobAttempt,
     JobEvent,
+    JobKind,
     JobStatus,
     Model,
     Version,
@@ -34,6 +37,7 @@ from minibrain.registry.pool_settings import TRAINING, TRAINING_KINDS, require, 
 from minibrain.telemetry.trace import current_trace_id
 
 TERMINAL = tuple(str(status) for status in FINAL_JOB_STATUSES)
+HELD = (JobStatus.QUEUED, JobStatus.PAUSED)
 SCAN = 20
 
 logger = logging.getLogger("minibrain.jobs")
@@ -78,6 +82,7 @@ class Claim:
 class Beat:
     cancel: bool
     lease_expires_at: datetime
+    pause: bool = False
 
 
 @dataclass(frozen=True)
@@ -226,7 +231,7 @@ def same_work_active(session: Session, job: Job) -> Job | None:
         target = Job.base_model_id == job.base_model_id
     else:
         return None
-    query = select(Job).where(target, Job.kind == job.kind, Job.status.in_([JobStatus.QUEUED, JobStatus.RUNNING]))
+    query = select(Job).where(target, Job.kind == job.kind, Job.status.in_(ACTIVE_JOB_STATUSES))
     return session.scalar(query.order_by(Job.id).limit(1))
 
 
@@ -239,8 +244,7 @@ def retry_key(job: Job) -> str:
 
 
 def active_with_key(session: Session, key: str) -> Job | None:
-    active = Job.status.in_([JobStatus.QUEUED, JobStatus.RUNNING])
-    return session.scalar(select(Job).where(Job.idempotency_key == key, active))
+    return session.scalar(select(Job).where(Job.idempotency_key == key, Job.status.in_(ACTIVE_JOB_STATUSES)))
 
 
 def refuse_rerun(session: Session, job: Job) -> None:
@@ -258,6 +262,13 @@ def expirable() -> Select[Job]:
 
 def attempt_of(job: Job) -> JobAttempt | None:
     return next((item for item in job.attempts if item.number == job.attempt), None)
+
+
+def held_text(job: Job, reason: str) -> str:
+    if job.pinned_node is None:
+        return reason
+    _, host = place_of(job.pinned_node)
+    return f"{reason}; its checkpoint stays on {host}"
 
 
 def same_error_twice(job: Job, error: str) -> bool:
@@ -293,6 +304,7 @@ class SqlJobQueue:
             session.commit()
 
     def candidates(self, session: Session, worker: WorkerInfo, moment: datetime) -> Select[Job]:
+        machine = node_id(worker.pool, worker.host)
         busy = session.scalar(
             select(func.count(Job.id)).where(
                 Job.status == JobStatus.RUNNING, Job.lease_owner == worker.id, Job.needs_gpu.is_(True)
@@ -303,6 +315,7 @@ class SqlJobQueue:
             Job.run_after <= moment,
             Job.kind.in_(worker.kinds),
             or_(Job.pool.is_(None), Job.pool == worker.pool),
+            or_(Job.pinned_node.is_(None), Job.pinned_node == machine),
         )
         if TRAINING not in workloads_of(session, worker.pool):
             candidate = candidate.where(Job.kind.not_in(TRAINING_KINDS))
@@ -349,6 +362,7 @@ class SqlJobQueue:
                     lease_expires_at=moment + LEASE,
                     started_at=func.coalesce(Job.started_at, moment),
                     gpu=gpu,
+                    pinned_node=None,
                 )
                 .returning(Job.id)
             )
@@ -391,7 +405,7 @@ class SqlJobQueue:
             if worker is not None:
                 worker.seen_at = self.clock()
             session.commit()
-            return Beat(cancel=stopping(job), lease_expires_at=expires)
+            return Beat(cancel=stopping(job), lease_expires_at=expires, pause=job.pause_requested)
 
     def record(self, job_id: int, token: str, events: Sequence[EventIn]) -> None:
         with self.lock, self.sessions() as session:
@@ -421,6 +435,13 @@ class SqlJobQueue:
         job.lease_owner = None
         job.lease_token = None
         job.lease_expires_at = None
+        job.pause_requested = False
+
+    def hold(self, session: Session, job: Job, reason: str) -> None:
+        job.status = JobStatus.PAUSED
+        job.pinned_node = checkpoint_node(session, job)
+        self.release(job)
+        add_state(session, job, held_text(job, reason))
 
     def finish(self, session: Session, job: Job, status: JobStatus, error: str | None = None) -> None:
         job.status = status
@@ -472,6 +493,9 @@ class SqlJobQueue:
             note_orphan(session, job)
             self.finish(session, job, JobStatus.CANCELLED)
             return
+        if retryable and job.pause_requested:
+            self.hold(session, job, f"paused after: {error}")
+            return
         if retryable and job.attempt < job.max_attempts and not same_error_twice(job, error):
             wait = self.delay(job.attempt)
             job.status = JobStatus.QUEUED
@@ -491,6 +515,18 @@ class SqlJobQueue:
             self.close_attempt(job, outcome, error, retryable, log)
             job.error_code = code
             self.settle_failure(session, job, error, retryable)
+            session.commit()
+
+    def paused(self, job_id: int, token: str, log: str | None) -> None:
+        with self.lock, self.sessions() as session:
+            job = self.leased(session, job_id, token)
+            if stopping(job):
+                note_orphan(session, job)
+                self.close_attempt(job, AttemptOutcome.CANCELLED, None, None, log)
+                self.finish(session, job, JobStatus.CANCELLED)
+            else:
+                self.close_attempt(job, AttemptOutcome.PAUSED, None, None, log)
+                self.hold(session, job, "paused")
             session.commit()
 
     def grace(self) -> int:
@@ -529,7 +565,7 @@ class SqlJobQueue:
             raise JobStateError(f"job {job.id} is already {job.status}")
         stopped = session.execute(
             update(Job)
-            .where(Job.id == job.id, Job.status == JobStatus.QUEUED)
+            .where(Job.id == job.id, Job.status.in_(HELD))
             .values(status=JobStatus.CANCELLED)
             .returning(Job.id)
             .execution_options(synchronize_session=False)
@@ -542,6 +578,45 @@ class SqlJobQueue:
             raise JobStateError(f"job {job.id} is already {job.status}")
         job.cancel_requested = True
         add_state(session, job, "cancel requested", "warning")
+
+    def pause(self, session: Session, job: Job) -> None:
+        if job.kind != JobKind.TRAIN:
+            raise JobStateError(f"job {job.id} is not a training run; only training can be paused")
+        if job.status == JobStatus.PAUSED or job.pause_requested:
+            raise JobStateError(f"job {job.id} is already paused")
+        if job.status in TERMINAL:
+            raise JobStateError(f"job {job.id} is already {job.status}")
+        if job.cancel_requested:
+            raise JobStateError(f"job {job.id} is being cancelled")
+        held = session.execute(
+            update(Job)
+            .where(Job.id == job.id, Job.status == JobStatus.QUEUED)
+            .values(status=JobStatus.PAUSED)
+            .returning(Job.id)
+            .execution_options(synchronize_session=False)
+        ).scalar()
+        session.refresh(job)
+        if held is not None:
+            self.hold(session, job, "paused before it started")
+            return
+        if job.status != JobStatus.RUNNING:
+            raise JobStateError(f"job {job.id} is {job.status}; only a queued or running run can be paused")
+        job.pause_requested = True
+        add_state(session, job, "pause requested; it stops after saving a checkpoint", "warning")
+
+    def resume(self, session: Session, job: Job) -> None:
+        if job.status != JobStatus.PAUSED:
+            raise JobStateError(f"job {job.id} is {job.status}; only a paused run can be resumed")
+        gone = machine_gone(session, job.pinned_node)
+        if gone is not None:
+            raise JobStateError(gone)
+        job.status = JobStatus.QUEUED
+        job.run_after = self.clock()
+        job.error = None
+        job.error_code = None
+        job.max_attempts = job.attempt + policy(job.kind).max_attempts
+        where = f" on {place_of(job.pinned_node)[1]}, where its checkpoint is" if job.pinned_node else ""
+        add_state(session, job, f"resumed; queued{where}")
 
     def retry(self, session: Session, job: Job) -> Job:
         if job.status not in (JobStatus.FAILED, JobStatus.CANCELLED):

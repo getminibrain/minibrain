@@ -24,7 +24,7 @@ from minibrain.artifacts import CHUNK, ArtifactStore, Packing, Stored, StreamRea
 from minibrain.jobs.device_time import device_time
 from minibrain.jobs.output import OutputParser, structured
 from minibrain.jobs.retention import JOB_FOLDER
-from minibrain.ml.context import FINAL_EXIT
+from minibrain.ml.context import FINAL_EXIT, PAUSED_EXIT
 from minibrain.ml.methods import FULL, method_of
 from minibrain.models.copies import BUCKET, bucket_client, ensure, matches, opener_for, prune
 from minibrain.models.gpus import Grant
@@ -238,6 +238,9 @@ class MainClient:
         body = {"token": token, "result": result, "outputs": outputs, "log": log}
         self.call("POST", f"/internal/worker/jobs/{job_id}/complete", patient=True, json=body)
 
+    def paused(self, job_id: int, token: str, log: str | None) -> None:
+        self.call("POST", f"/internal/worker/jobs/{job_id}/paused", patient=True, json={"token": token, "log": log})
+
     def fail(
         self, job_id: int, token: str, error: str, retryable: bool, log: str | None, code: str | None = None
     ) -> None:
@@ -374,6 +377,7 @@ class Lease:
         self.job_id = job_id
         self.token = token
         self.cancel = threading.Event()
+        self.pause = threading.Event()
         self.lost = threading.Event()
         self.done = threading.Event()
         self.thread = threading.Thread(target=self.keep, daemon=True)
@@ -382,8 +386,11 @@ class Lease:
     def keep(self) -> None:
         while not self.done.wait(HEARTBEAT_SECONDS):
             try:
-                if self.client.heartbeat(self.job_id, self.token).get("cancel"):
+                beat = self.client.heartbeat(self.job_id, self.token)
+                if beat.get("cancel"):
                     self.cancel.set()
+                if beat.get("pause"):
+                    self.pause.set()
             except LeaseLostError:
                 self.lost.set()
                 return
@@ -401,6 +408,18 @@ def job_env(claim: dict[str, Any]) -> dict[str, str]:
     gpu = claim.get("gpu")
     granted = Grant.from_dict(gpu).job_env(os.environ) if gpu else {}
     return dict(claim.get("env") or {}) | granted
+
+
+@dataclass(frozen=True)
+class Ended:
+    exit_code: int
+    cancelled: bool
+    pausing: bool
+    tail: list[str]
+
+    @property
+    def paused(self) -> bool:
+        return self.pausing and self.exit_code in (PAUSED_EXIT, -signal.SIGUSR1)
 
 
 def failure_from(tail: list[str], exit_code: int) -> tuple[str, bool, str | None]:
@@ -643,24 +662,26 @@ class Worker:
             arguments = [self.modules[kind], str(spec_path)]
             publisher = self.publisher(claim)
             started = time.monotonic()
-            exit_code, cancelled, tail = self.supervise(
+            ended = self.supervise(
                 job_id, token, lease, arguments, log_path, job_env(claim), publisher, self.secrets(claim)
             )
             seconds = time.monotonic() - started
             stored_error = publisher.finish() if publisher is not None else None
             log = self.upload_log(log_path)
-            if cancelled:
+            if ended.cancelled:
                 self.client.fail(job_id, token, "cancelled", False, log)
             elif stored_error is not None:
                 self.client.fail(job_id, token, stored_error, True, log)
-            elif exit_code == 0:
+            elif ended.paused:
+                self.client.paused(job_id, token, log)
+            elif ended.exit_code == 0:
                 result = json.loads((attempt_dir / "result.json").read_text())
                 if kind == JobKind.TRAIN:
                     result["device_time"] = device_time(dict(result.get("summary") or {}), seconds)
                 self.client.complete(job_id, token, result, self.outputs(claim, attempt_dir), log)
                 shutil.rmtree(workdir, ignore_errors=True)
             else:
-                error, retryable, code = failure_from(tail, exit_code)
+                error, retryable, code = failure_from(ended.tail, ended.exit_code)
                 self.client.fail(job_id, token, error, retryable, log, code)
         except LeaseLostError:
             return
@@ -681,7 +702,7 @@ class Worker:
         env: dict[str, str] | None = None,
         publisher: Publisher | None = None,
         secrets: bytes | None = None,
-    ) -> tuple[int, bool, list[str]]:
+    ) -> Ended:
         process = subprocess.Popen(
             [sys.executable, "-m", *arguments],
             stdin=subprocess.PIPE if secrets is not None else subprocess.DEVNULL,
@@ -698,7 +719,7 @@ class Worker:
             with process.stdin:
                 process.stdin.write(secrets)
         lines = LineCollector(process.stdout, log_path, publisher)
-        cancelled = False
+        cancelled = pausing = False
         last_flush, flush_every = time.monotonic(), FLUSH_SECONDS
         try:
             while process.poll() is None:
@@ -708,6 +729,9 @@ class Worker:
                 if lease.cancel.is_set() and not cancelled:
                     cancelled = True
                     stop_group(process)
+                if lease.pause.is_set() and not pausing and not cancelled:
+                    pausing = True
+                    process.send_signal(signal.SIGUSR1)
                 moment = time.monotonic()
                 if moment - last_flush >= flush_every:
                     sent = self.flush(job_id, token, lines)
@@ -718,7 +742,7 @@ class Worker:
             raise
         lines.thread.join(timeout=10)
         self.flush(job_id, token, lines, final=True)
-        return process.returncode, cancelled, lines.tail
+        return Ended(process.returncode, cancelled, pausing, lines.tail)
 
     def flush(self, job_id: int, token: str, lines: LineCollector, final: bool = False) -> bool:
         lines.unsent += lines.drain(final)

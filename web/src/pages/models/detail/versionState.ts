@@ -5,24 +5,28 @@ import { durationText } from "~/lib/jobs";
 import { missedText } from "~/lib/judging";
 import { isDeployed } from "./header";
 import { liveOf } from "./makeLive";
-import { cancelling, finishedBeforeCancel, isCancelled } from "./versions";
+import { cancelling, finishedBeforeCancel, isCancelled, pausing } from "./versions";
 
 export type Phase =
     | "queued"
     | "training"
+    | "paused"
     | "scoring"
     | "ready"
     | "failed"
     | "cancelled"
     | "deleting";
 
-export const UNSCORED: Phase[] = ["queued", "training", "scoring"];
+export const UNSCORED: Phase[] = ["queued", "training", "paused", "scoring"];
 
 export function phaseOf(version: VersionInfo): Phase {
     if (version.status === "queued") {
         return "queued";
     }
     if (version.status === "training") {
+        if (version.job?.status === "paused") {
+            return "paused";
+        }
         return version.job?.status === "queued" ? "queued" : "training";
     }
     if (version.status === "evaluating") {
@@ -134,10 +138,23 @@ export function verdictLine({
     if (cancelling(version) && UNSCORED.includes(phase)) {
         return { tone: "warning", text: "Cancelling…", active: true };
     }
-    if (phase === "queued") {
+    if (pausing(version)) {
+        return { tone: "warning", text: "Pausing · saving a checkpoint", active: true };
+    }
+    if (phase === "paused") {
+        const where = version.job?.checkpoint_host ? ` on ${version.job.checkpoint_host}` : "";
         return {
             tone: "neutral",
-            text: "Queued · waiting for a worker to start training",
+            text: `Paused at ${progress}% · Resume continues from its checkpoint${where}`,
+        };
+    }
+    if (phase === "queued") {
+        const host = version.job?.checkpoint_host;
+        return {
+            tone: "neutral",
+            text: host
+                ? `Queued · waiting for ${host}, where its checkpoint is`
+                : "Queued · waiting for a worker to start training",
             waiting: true,
         };
     }

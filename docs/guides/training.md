@@ -143,14 +143,22 @@ workers last reported, so it can lag a check-in behind.
 - **Training** in the sidebar lists every run across your models with its status, score and change, base, dataset
   version and GPU-hours. Tick runs to cancel, retry or delete them together.
 
-## Cancel, fail and retry
+## Pause, cancel and retry
 
-- **Cancel** stops the run. A failed version shows the reason, **View logs** and **Retry**.
+- **Pause**, on the version's **Training** panel or the job page, saves a checkpoint at the current step, stops the
+  run and frees its GPU. The version shows **Paused**. A run still waiting in the queue pauses at once.
+- **Resume** queues a paused run again on the machine that holds its checkpoint, and it continues from that step. The
+  job page and the version say "Resumed from step N". Checkpoints stay on that machine: if it has left its pool, or
+  its pool no longer trains, Resume says so, and the way on is to cancel the run and train again.
+- Anyone who can cancel a run can pause and resume it, and each is in the audit log.
+- **Cancel** stops the run, paused or not. A failed version shows the reason, **View logs** and **Retry**.
 - **Logs · job #N** in the version's menu on **Versions** opens the job page. Its logs hide library output until
   **Show library output** is on.
-- An attempt that fails for a reason worth retrying, such as a lost worker or running out of memory, runs again, up to
-  three attempts in all. Checkpoints are saved every 50 steps, and an attempt on the same worker resumes from the last
-  one.
+- An attempt that fails for a reason worth retrying, such as running out of memory, a crash, a restarted worker or a
+  worker that stopped responding, runs again, up to three attempts in all; a resumed run gets three more. Checkpoints
+  are saved every 50 steps and at least every 10 minutes, and an attempt on the machine that saved one continues from
+  the last one instead of step 1, saying "Resumed from step N". An attempt that stops before its first checkpoint
+  starts over.
 - An attempt that runs past 24 hours fails and is not retried.
 
 ## What a version keeps

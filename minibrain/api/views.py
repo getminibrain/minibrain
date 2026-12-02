@@ -58,6 +58,7 @@ from minibrain.data.dataset_versions import Changes, Sample, changes_since, too_
 from minibrain.data.mapping import legacy_template, plain_columns, read_map, shown_as_columns
 from minibrain.data.shared import table_of
 from minibrain.data.sources import SourceError, describe
+from minibrain.jobs.checkpoints import place_of
 from minibrain.jobs.removal import kept_by
 from minibrain.jobs.side import is_side
 from minibrain.ml.methods import label_of
@@ -253,6 +254,13 @@ def model_changes(settings: Settings, model: Model) -> ChangeInfo | None:
         return None
 
 
+def checkpoint_place(job: Job) -> dict[str, str | None]:
+    if job.pinned_node is None:
+        return {"checkpoint_pool": None, "checkpoint_host": None}
+    pool, host = place_of(job.pinned_node)
+    return {"checkpoint_pool": pool, "checkpoint_host": host}
+
+
 def job_fields(job: Job) -> dict:
     return {
         "id": job.id,
@@ -269,6 +277,7 @@ def job_fields(job: Job) -> dict:
         "attempt": job.attempt,
         "max_attempts": job.max_attempts,
         "cancel_requested": job.cancel_requested,
+        "pause_requested": job.pause_requested,
         "delete_requested": job.delete_requested,
         "delete_refusal": kept_by(job),
         "retry_of": job.retry_of,
@@ -277,6 +286,7 @@ def job_fields(job: Job) -> dict:
         "started_at": job.started_at,
         "finished_at": job.finished_at,
         "trace_id": job.trace_id,
+        **checkpoint_place(job),
     } | job_facts(job)
 
 

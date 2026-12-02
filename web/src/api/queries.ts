@@ -85,6 +85,10 @@ export function isActiveJob(job: JobInfo): boolean {
     return ACTIVE_JOB.has(job.status);
 }
 
+export function isUnfinishedJob(job: JobInfo): boolean {
+    return isActiveJob(job) || job.status === "paused";
+}
+
 export function isActiveVersion(version: VersionInfo): boolean {
     return ACTIVE_VERSION.has(version.status);
 }
@@ -228,7 +232,12 @@ export function useActiveJobs(enabled: boolean) {
         queryFn: () =>
             unwrap(
                 api.GET("/api/jobs", {
-                    params: { query: { status: ["queued", "running"], limit: ACTIVE_JOBS_LIMIT } },
+                    params: {
+                        query: {
+                            status: ["queued", "running", "paused"],
+                            limit: ACTIVE_JOBS_LIMIT,
+                        },
+                    },
                 }),
             ).then((page) => page.items),
         enabled,

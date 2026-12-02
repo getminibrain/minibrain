@@ -40,7 +40,7 @@ from minibrain.references.store import ReferenceProblem
 from minibrain.registry.compute import DRAINING, node_id, record_node
 from minibrain.registry.engine_failures import reason_of, record_failure
 from minibrain.registry.files import register
-from minibrain.registry.models import Artifact, BaseModel, Job, JobKind, JobStatus, Worker
+from minibrain.registry.models import ACTIVE_JOB_STATUSES, Artifact, BaseModel, Job, JobKind, JobStatus, Worker
 from minibrain.registry.service import ConflictError, NotFoundError
 from minibrain.serve.engine_output import LOG_LIMIT, TAIL_LINES, UNKNOWN_ENGINE, FailureReport
 from minibrain.settings import Settings
@@ -192,6 +192,7 @@ class TokenBody(pydantic.BaseModel):
 class HeartbeatResponse(pydantic.BaseModel):
     cancel: bool
     lease_expires_at: str
+    pause: bool = False
 
 
 class EventBody(pydantic.BaseModel):
@@ -210,6 +211,10 @@ class EventsBody(TokenBody):
 class CompleteBody(TokenBody):
     result: dict[str, Any] = Field(default_factory=dict)
     outputs: dict[str, str] = Field(default_factory=dict)
+    log: str | None = None
+
+
+class PausedBody(TokenBody):
     log: str | None = None
 
 
@@ -400,7 +405,7 @@ def engine_failed(
 @router.post("/jobs/{job_id}/heartbeat")
 def heartbeat(job_id: int, body: TokenBody, queue: QueueDep) -> HeartbeatResponse:
     beat = queue.heartbeat(job_id, body.token)
-    return HeartbeatResponse(cancel=beat.cancel, lease_expires_at=beat.lease_expires_at.isoformat())
+    return HeartbeatResponse(cancel=beat.cancel, lease_expires_at=beat.lease_expires_at.isoformat(), pause=beat.pause)
 
 
 @router.post("/jobs/{job_id}/events", status_code=204)
@@ -422,6 +427,12 @@ def complete(job_id: int, body: CompleteBody, queue: QueueDep, session: SessionD
 def fail(job_id: int, body: FailBody, queue: QueueDep, session: SessionDep) -> None:
     require_artifacts(session, [body.log])
     queue.fail(job_id, body.token, body.error, body.retryable, body.log, body.code)
+
+
+@router.post("/jobs/{job_id}/paused", status_code=204)
+def paused(job_id: int, body: PausedBody, queue: QueueDep, session: SessionDep) -> None:
+    require_artifacts(session, [body.log])
+    queue.paused(job_id, body.token, body.log)
 
 
 @router.put("/artifacts/{artifact_id}")
@@ -466,7 +477,7 @@ class Leftovers(pydantic.BaseModel):
 
 
 def active_jobs(session: Session, pool: str) -> list[Job]:
-    active = Job.status.in_([JobStatus.QUEUED, JobStatus.RUNNING])
+    active = Job.status.in_(ACTIVE_JOB_STATUSES)
     return list(session.scalars(select(Job).where(active, or_(Job.pool.is_(None), Job.pool == pool))))
 
 

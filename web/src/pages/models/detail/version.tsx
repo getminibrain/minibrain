@@ -211,6 +211,9 @@ function deployReason(
     if (phase === "queued" || phase === "training") {
         return `v${version.number} is still training; it can be deployed once it is scored.`;
     }
+    if (phase === "paused") {
+        return `v${version.number} is paused; resume it, and it can be deployed once it is scored.`;
+    }
     if (phase === "scoring") {
         return `v${version.number} is still being scored; it can be deployed once it is scored.`;
     }

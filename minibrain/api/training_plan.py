@@ -50,7 +50,7 @@ from minibrain.models.train_facts import base_facts, catalogue_base, longest_exa
 from minibrain.registry.compute import Pool, node_id, pool_label, pools
 from minibrain.registry.files import dataset_version_location, store_for
 from minibrain.registry.models import (
-    ACTIVE_JOB_STATUSES,
+    QUEUED_OR_RUNNING,
     CatalogModel,
     CatalogVariant,
     DatasetVersion,
@@ -307,7 +307,7 @@ def machine_info(
 def queue_info(session: Session) -> TrainingQueueInfo:
     active = list(
         session.scalars(
-            select(Job).where(Job.kind == JobKind.TRAIN, Job.status.in_(ACTIVE_JOB_STATUSES)).order_by(Job.id)
+            select(Job).where(Job.kind == JobKind.TRAIN, Job.status.in_(QUEUED_OR_RUNNING)).order_by(Job.id)
         )
     )
     return TrainingQueueInfo(
