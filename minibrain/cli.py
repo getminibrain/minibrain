@@ -12,7 +12,7 @@ import time
 import uuid
 import webbrowser
 from collections.abc import Callable
-from dataclasses import asdict
+from dataclasses import asdict, dataclass
 from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -33,6 +33,7 @@ REFUSED_STATUSES = (401, 403)
 LISTEN_HELP = "interface to listen on (default %(default)s)"
 PORT_HELP = "port to listen on (default %(default)s)"
 MAIN_HELP = "main's address (default %(default)s)"
+DEVICE_PREFIX = "device="
 
 if TYPE_CHECKING:
     from types import FrameType
@@ -40,7 +41,9 @@ if TYPE_CHECKING:
     import httpx
 
     from minibrain.auth.first_run import FirstRun
+    from minibrain.models.hardware import NodeReport
     from minibrain.registry.audit_chain import ChainReport
+    from minibrain.serve.host import EngineHost
     from minibrain.settings import Settings
 
 
@@ -323,6 +326,7 @@ def credentials(args: argparse.Namespace, settings: "Settings", stop: threading.
 
     from minibrain.joining import JoinRefused, approval, save, saved
     from minibrain.models.hardware import LOCAL_POOL, report
+    from minibrain.worker import unreachable_text
 
     given = os.environ.get(JOIN_KEY_ENV)
     if given:
@@ -341,6 +345,8 @@ def credentials(args: argparse.Namespace, settings: "Settings", stop: threading.
     with httpx.Client(base_url=args.api_url, timeout=httpx.Timeout(30.0, connect=10.0)) as client:
         try:
             found = approval(client, args.api_url, platform.node(), hardware, args.pool, stop)
+        except httpx.TransportError as error:
+            raise SystemExit(f"minibrain worker: {unreachable_text(args.api_url, error)}") from error
         except (JoinRefused, httpx.HTTPError) as error:
             raise SystemExit(f"minibrain worker: {error}") from error
     if found is None:
@@ -349,9 +355,80 @@ def credentials(args: argparse.Namespace, settings: "Settings", stop: threading.
     return found.credential, found.pool, True
 
 
+@dataclass(frozen=True)
+class GpuChoice:
+    jobs: int = 1
+    devices: tuple[str, ...] = ()
+
+
+def gpu_choice(value: str) -> GpuChoice:
+    if value.startswith(DEVICE_PREFIX):
+        devices = tuple(part.strip() for part in value.removeprefix(DEVICE_PREFIX).split(",") if part.strip())
+        if not devices:
+            raise argparse.ArgumentTypeError("device= needs the GPUs to use, such as device=0,1")
+        return GpuChoice(devices=devices)
+    try:
+        jobs = int(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"{value} is neither a number of GPU jobs nor device=<ids>") from None
+    if jobs < 0:
+        raise argparse.ArgumentTypeError("the number of GPU jobs cannot be negative")
+    return GpuChoice(jobs=jobs)
+
+
+def choose_devices(choice: GpuChoice) -> None:
+    from minibrain.models.hardware import VISIBLE_DEVICES
+
+    if not choice.devices:
+        return
+    chosen = ",".join(choice.devices)
+    current = os.environ.get(VISIBLE_DEVICES)
+    if current is not None and current != chosen:
+        raise SystemExit(
+            f"minibrain worker: {VISIBLE_DEVICES}={current} already picks this worker's GPUs; "
+            f"drop it or --gpus {DEVICE_PREFIX}{chosen}"
+        )
+    os.environ[VISIBLE_DEVICES] = chosen
+
+
+def chosen_devices_found(choice: GpuChoice, hardware: "NodeReport") -> None:
+    found = len(hardware.gpus) if hardware.accelerator == "cuda" else 0
+    if not choice.devices or found == len(choice.devices):
+        return
+    raise SystemExit(
+        f"minibrain worker: --gpus {DEVICE_PREFIX}{','.join(choice.devices)} found {found} of "
+        f"{len(choice.devices)} NVIDIA GPUs on this machine ({hardware.accelerator_name}); "
+        "check the ids with nvidia-smi"
+    )
+
+
+def refused_hint(status: int, approved: bool) -> str:
+    if status != 401:
+        return ""
+    if approved:
+        return "; this machine's approval is forgotten: run minibrain worker again to ask for a new one"
+    if os.environ.get(JOIN_KEY_ENV):
+        return f"; check {JOIN_KEY_ENV}: copy the pool's join token again, or rotate it in Infrastructure, Machines"
+    return ""
+
+
+def stopped_text(error: "httpx.HTTPStatusError", api_url: str, approved: bool) -> str:
+    response = error.response
+    if response.status_code in REFUSED_STATUSES:
+        return f"main refused this machine: {refusal(response)}{refused_hint(response.status_code, approved)}"
+    asked = f"{response.request.method} {response.request.url.path}"
+    check = "; check that --main is main's address" if response.status_code == 404 else ""
+    return f"main at {api_url} answered {response.status_code} to {asked}: {refusal(response)}{check}"
+
+
+def serve_engines(host: "EngineHost", stop: threading.Event) -> None:
+    threading.Thread(target=host.forever, args=(stop,), daemon=True).start()
+
+
 def worker(args: argparse.Namespace) -> None:
     import httpx
 
+    from minibrain.console import quiet
     from minibrain.joining import forget
     from minibrain.models.hardware import LOCAL_POOL, report
     from minibrain.models.machine_metrics import Sampler
@@ -360,24 +437,27 @@ def worker(args: argparse.Namespace) -> None:
     from minibrain.worker import REMOTE_KINDS, MainClient, Worker, WorkerConfig
 
     api_url, kinds, gpus, parent = args.api_url, args.kinds, args.gpus, args.parent
-
+    tell = say if parent is None else quiet
+    choose_devices(gpus)
     settings = load_settings()
     stop = threading.Event()
     threading.Thread(target=watch_parent, args=(parent, stop), daemon=True).start()
     signal.signal(signal.SIGTERM, exit_quietly)
     signal.signal(signal.SIGINT, exit_quietly)
+    tell(start_line("worker", settings.home))
+    tell(f"Connecting to main at {api_url}…")
     token, pool, approved = credentials(args, settings, stop)
-    connected = None if parent is not None else partial(say, "minibrain worker: connected to main")
-    if connected is not None:
-        say(start_line(f"worker in pool {pool} · main {api_url}", settings.home))
+    hardware = report()
+    chosen_devices_found(gpus, hardware)
     config = WorkerConfig(
         api_url=api_url,
         token=token,
         home=settings.home / "worker",
         kinds=kinds or [str(kind) for kind in REMOTE_KINDS],
-        gpus=gpus,
+        gpus=gpus.jobs,
+        host=hardware.host,
         pool=pool,
-        hardware=report().as_dict(),
+        hardware=hardware.as_dict(),
         models=settings.home / "models" if parent is not None else None,
         prune=parent is None,
         sampler=Sampler(settings.home),
@@ -390,16 +470,14 @@ def worker(args: argparse.Namespace) -> None:
             advertise = advertise_address(args.advertise, api_url, pool)
         except AdvertiseError as error:
             raise SystemExit(f"minibrain worker: {error}") from error
-        host = EngineHost(config, client, advertise=advertise, bind=args.engine_bind)
-        threading.Thread(target=host.forever, args=(stop,), daemon=True).start()
+        host = EngineHost(config, client, advertise=advertise, bind=args.engine_bind, say=tell)
+    on_join = partial(serve_engines, host, stop) if host is not None else None
     try:
-        Worker(config, connected=connected).run_forever(stop)
+        Worker(config, say=tell, on_join=on_join).run_forever(stop)
     except httpx.HTTPStatusError as error:
-        if error.response.status_code not in REFUSED_STATUSES:
-            raise
         if approved and error.response.status_code == 401:
             forget(settings.home)
-        raise SystemExit(f"minibrain worker: main refused this machine: {refusal(error.response)}") from error
+        raise SystemExit(f"minibrain worker: {stopped_text(error, api_url, approved)}") from error
     finally:
         stop.set()
         if host is not None:
@@ -771,7 +849,13 @@ def build_parser() -> argparse.ArgumentParser:
         help="address of main (default %(default)s)",
     )
     worker_command.add_argument("--kinds", nargs="*", default=None, help="job kinds to claim (default: all)")
-    worker_command.add_argument("--gpus", type=int, default=1, help="GPU jobs at once (default %(default)s)")
+    worker_command.add_argument(
+        "--gpus",
+        type=gpu_choice,
+        default=GpuChoice(),
+        metavar="N|device=IDS",
+        help="GPU jobs at once (default 1), or device=0,1 to use only those NVIDIA GPUs",
+    )
     worker_command.add_argument(
         "--pool",
         default=None,

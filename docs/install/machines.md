@@ -54,7 +54,25 @@ Then, as an admin:
 
    For a pool that already has a token, the command comes without it and the dialog shows the token's first
    characters: set `MINIBRAIN_JOIN_TOKEN` to the token you kept, or click **Rotate** for a new one.
-4. Run the command on the machine. The dialog shows "gpu-01 joined pool gpu-a10". Click **Done**.
+4. Run the command on the machine. It says what it does as it starts, and the dialog shows "gpu-01 joined pool
+   gpu-a10". Click **Done**.
+
+```text
+minibrain v0.1.2 · worker · home /home/ml/.minibrain
+Connecting to main at https://minibrain.corp…
+Joined pool gpu-a10 as host gpu-01
+GPUs 0, 1: 2 x NVIDIA A10G, 22 GB each
+Engines: vLLM, Transformers
+Ready and waiting for jobs
+Serving engines at gpu-01; engine TLS on
+```
+
+The GPU line names each GPU the worker uses with its memory: "GPU: Apple GPU (arm64), 48 GB of unified memory" on a
+Mac, "No GPU found: jobs run on the CPU, 64 GB RAM" without one. While main does not answer, the worker says
+"Waiting for main: cannot reach main at … (…); check that main is running and that --main is its address" once and
+keeps trying; it joins as soon as main answers. Then it says each job it starts and how it ended ("Job 12 started:
+train, model support-triage v3", "Job 12 finished after 14 min 3 s"). When it stops, it prints why: [When the worker
+stops](machine-health.md#when-the-worker-stops).
 
 `--main` is the address your browser uses for minibrain. If that is `127.0.0.1`, replace it with an address the machine
 reaches. Keep the worker running with systemd, a container restart policy or your scheduler.
@@ -105,8 +123,32 @@ Downloads and imports of base models stay with main's own worker.
 | `--advertise ADDRESS` | The address gateways reach this machine's engines at; default the machine's name, or the address it reaches main from when the name resolves to loopback |
 | `--engine-bind ADDRESS` | The interface engines listen on; default the `--advertise` address |
 | `--no-serve` | Run jobs only; never start engines |
+| `--gpus device=IDS` | Use only these NVIDIA GPUs, such as `device=0,1`; the same as `CUDA_VISIBLE_DEVICES=0,1` |
 
 All options: [CLI](../reference/cli.md#minibrain-worker).
+
+## One worker per machine
+
+Run one worker on each machine. Each worker reports the whole machine to its pool, so two workers on one machine,
+such as pools `local` and `local-2` on one Mac, both count its GPU and memory as their own, and placement can put more
+on it than it holds. When two pools report the same machine (same name, system, CPUs, RAM and accelerator), the worker
+that joins second prints a warning, and Health and the machine's Status show **Shared machine** until one stops:
+
+```text
+Warning: Pool local-2 shares studio with pool local: each counts the machine's whole GPU and memory, so placement can overcommit it; run one worker per machine
+```
+
+To split a machine with several NVIDIA GPUs between pools, give each worker its own GPUs; workers whose GPUs do not
+overlap share nothing:
+
+```sh
+MINIBRAIN_JOIN_TOKEN=mbj_… minibrain worker --main https://minibrain.corp --pool train --gpus device=0,1
+MINIBRAIN_JOIN_TOKEN=mbj_… minibrain worker --main https://minibrain.corp --pool serve --gpus device=2,3
+```
+
+`CUDA_VISIBLE_DEVICES` per worker does the same; give one or the other, not both. The machine's sheet lists the GPUs
+each worker sees under **Hardware** › **Visible GPUs**. CPU and RAM stay shared, and a Mac's one GPU cannot be split:
+there, run one worker.
 
 ## Run the worker in Docker
 

@@ -727,6 +727,15 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 - **Remote workers** · shipped · admin
   Join GPU machines that run training and scoring jobs.
   CLI: minibrain worker · Config: MINIBRAIN_MAIN_URL, MINIBRAIN_JOIN_TOKEN · Docs: install/machines.md#add-a-machine · Tests: tests/test_worker_downloads.py::test_a_joined_worker_fetches_its_job_inputs_with_the_lease, tests/test_worker.py::test_worker_runs_training_and_hands_over_to_eval, tests/test_worker.py::test_the_worker_waits_for_main_instead_of_exiting
+- **Worker start-up lines** · shipped · admin
+  Each start-up step, job and engine on one line; clear errors.
+  CLI: minibrain worker · Docs: install/machines.md#add-a-machine · Tests: tests/test_worker_start.py::test_minibrain_worker_prints_every_step_on_stderr, tests/test_worker_start.py::test_a_worker_that_cannot_reach_main_says_so_once_and_joins_when_it_answers, tests/test_worker_start.py::test_minibrain_worker_exits_with_the_refusal
+- **Shared machine warning** · shipped · admin
+  Warn when two pools' workers count one machine twice.
+  UI: Home › Health, Infrastructure › Machines, Sidebar › Notifications · API: GET /api/problems · CLI: minibrain worker · Docs: install/machine-health.md#shared-machines · Tests: tests/test_shared_machines.py::test_a_second_pool_on_mains_mac_is_a_warning_that_says_how_to_fix_it, tests/test_shared_machines.py::test_a_shared_machine_reaches_admins_as_a_notification, tests/test_shared_machines.py::test_workers_on_their_own_gpus_share_nothing_but_overlapping_ones_do
+- **Split a machine's GPUs** · shipped · admin
+  Run a worker on chosen NVIDIA GPUs and see which it uses.
+  UI: Infrastructure › Machines · API: GET /api/compute/pools · CLI: minibrain worker --gpus · Docs: install/machines.md#one-worker-per-machine · Tests: tests/test_shared_machines.py::test_the_hardware_report_names_the_visible_cuda_devices, tests/test_shared_machines.py::test_the_machine_list_shows_the_gpus_a_worker_may_use, tests/test_worker_start.py::test_gpus_devices_must_agree_with_cuda_visible_devices_and_exist
 - **Add machine** · shipped · admin
   Pick a pool, copy the one command, watch it join.
   UI: Infrastructure › Machines · API: POST /api/compute/join-tokens, GET /api/compute/join-tokens · Docs: install/machines.md#add-a-machine · Tests: tests/test_join_tokens.py::test_a_pool_token_admits_its_own_pool_only, tests/test_problems.py::test_machines_say_how_they_joined, tests/test_join_tokens.py::test_pool_names_are_checked

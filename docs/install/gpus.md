@@ -82,7 +82,8 @@ own GPU, or its own share of one, so they never load onto the same memory:
   plan fits, not the fastest one, and PyTorch holds it to that memory (`set_per_process_memory_fraction`), so a
   job that runs over fails itself, not the live model beside it.
 - Each one sees only its GPU through `CUDA_VISIBLE_DEVICES`. If the worker already runs with
-  `CUDA_VISIBLE_DEVICES` set, such as a container given some of the host's GPUs, minibrain shares out only those.
+  `CUDA_VISIBLE_DEVICES` set, such as a container given some of the host's GPUs, or with `--gpus device=0,1`,
+  minibrain shares out only those ([One worker per machine](machines.md#one-worker-per-machine)).
 - A job with no GPU left stays queued and its page says why, for example "Waiting for a GPU on gpu-01 with 38 GB
   free for training job 12: GPU 0 has 12 GB free (the engine for qwen3-8b holds 24 GB)". An engine with no GPU
   left waits the same way and starts when one frees up.

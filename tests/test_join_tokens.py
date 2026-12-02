@@ -52,7 +52,7 @@ def test_a_pool_token_admits_its_own_pool_only(harness: Harness) -> None:
     created = issue(harness)
     token = created["secret"]
     assert token.startswith("mbj_") and created["env"] == "MINIBRAIN_JOIN_TOKEN" and created["replaced"] is None
-    assert register(harness, token, "gpu").status_code == 204
+    assert register(harness, token, "gpu").status_code == 200
     refused = register(harness, token, "rack")
     assert refused.status_code == 403 and "pool gpu only" in refused.json()["detail"]
     claim = {"worker": worker("rack"), "wait": 0}
@@ -67,7 +67,7 @@ def test_a_pool_token_admits_its_own_pool_only(harness: Harness) -> None:
 
 def test_one_token_serves_workers_and_engines(harness: Harness) -> None:
     token = issue(harness)["secret"]
-    assert register(harness, token, "gpu").status_code == 204
+    assert register(harness, token, "gpu").status_code == 200
     assert announce(harness, token, "gpu").status_code == 200
     elsewhere = announce(harness, token, "rack")
     assert elsewhere.status_code == 403 and "pool gpu only" in elsewhere.json()["detail"]
@@ -90,8 +90,8 @@ def test_a_pool_has_one_token_and_rotating_cuts_off_the_old_one(harness: Harness
         assert refused.status_code == 401 and "join token behind this engine token was revoked" in refused.text
     assert harness.client.get("/internal/gateway/bases", headers=bearer(engine)).status_code == 401
     assert actions(harness, first["prefix"]).count("join_token.refused") == 2
-    assert register(harness, second["secret"], "gpu").status_code == 204
-    assert register(harness, rack["secret"], "rack").status_code == 204
+    assert register(harness, second["secret"], "gpu").status_code == 200
+    assert register(harness, rack["secret"], "rack").status_code == 200
     assert actions(harness, second["prefix"])[0] == "join_token.rotate"
     with harness.sessions() as session:
         live = session.scalars(select(JoinToken).where(JoinToken.revoked_at.is_(None))).all()
@@ -99,7 +99,7 @@ def test_a_pool_has_one_token_and_rotating_cuts_off_the_old_one(harness: Harness
 
 
 def test_the_local_worker_token_joins_the_local_pool_only(harness: Harness) -> None:
-    assert register(harness, harness.token, "local").status_code == 204
+    assert register(harness, harness.token, "local").status_code == 200
     refused = register(harness, harness.token, "gpu")
     assert refused.status_code == 403 and "MINIBRAIN_JOIN_TOKEN" in refused.json()["detail"]
     assert actions(harness, "local worker token") == ["join_token.refused"]
@@ -140,7 +140,7 @@ def test_each_machine_first_joining_is_audited_once_while_several_share_the_toke
     created = issue(harness)
     for _ in range(3):
         for host in ("gpu-a10-3", "gpu-a10-5"):
-            assert register(harness, created["secret"], "gpu", host).status_code == 204
+            assert register(harness, created["secret"], "gpu", host).status_code == 200
     with harness.sessions() as session:
         found = select(AuditEvent).where(
             AuditEvent.target == created["prefix"], AuditEvent.action == "join_token.joined"

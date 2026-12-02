@@ -5,13 +5,12 @@ from dataclasses import asdict, dataclass
 from typing import Any
 
 from minibrain.ml.planner import gigabytes
-from minibrain.models.hardware import GIB, NodeReport, needed_bytes
+from minibrain.models.hardware import GIB, VISIBLE_DEVICES, NodeReport, needed_bytes, visible_list
 
 SHARED_KINDS = frozenset({"cuda"})
 USABLE_SHARE = 0.9
 KV_FLOOR = 2 * GIB
 KV_SHARE = 0.25
-VISIBLE_DEVICES = "CUDA_VISIBLE_DEVICES"
 FRACTION_ENV = "MINIBRAIN_GPU_FRACTION"
 CEILING_ENV = "MINIBRAIN_GPU_CEILING"
 BUDGET_ENV = "MINIBRAIN_GPU_BYTES"
@@ -72,7 +71,7 @@ def share_of(amount: int, total: int) -> float:
 
 
 def visible_device(index: int, environ: Mapping[str, str]) -> str:
-    given = [part.strip() for part in environ.get(VISIBLE_DEVICES, "").split(",") if part.strip()]
+    given = visible_list(environ)
     return given[index] if index < len(given) else str(index)
 
 

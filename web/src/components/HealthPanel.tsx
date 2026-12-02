@@ -58,6 +58,10 @@ const GROUPS: Record<ProblemKind, { many: (n: number) => string; href: string }>
         many: (n) => `${count(n)} machines run other library versions than main`,
         href: "/infrastructure/machines",
     },
+    shared_machine: {
+        many: (n) => `${count(n)} pools share a machine with another pool`,
+        href: "/infrastructure/machines",
+    },
     training_failed: {
         many: (n) => `${count(n)} training runs failed`,
         href: "/training?status=failed",
@@ -83,6 +87,7 @@ const AREA_OF: Record<ProblemKind, Area> = {
     engine_failed: "serving",
     disk_low: "storage",
     version_mismatch: "machines",
+    shared_machine: "machines",
     training_failed: "training",
     machine_offline: "machines",
     live_score_gap: "serving",

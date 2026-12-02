@@ -2,6 +2,7 @@ import os
 import platform
 import re
 import sys
+from collections.abc import Mapping
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
@@ -14,6 +15,9 @@ LOCAL_POOL = "local"
 LOCAL_LABEL = "This machine"
 FIT_RANK = {"fits": 0, "limited": 1, "unknown": 2, "insufficient": 3}
 MEMORY_LABELS = {"cuda": "GPU memory", "rocm": "GPU memory", "xpu": "GPU memory", "mps": "GPU-usable unified memory"}
+VISIBLE_DEVICES = "CUDA_VISIBLE_DEVICES"
+
+MachineIdentity = tuple[str, str, str, int, int | None, str]
 
 
 @dataclass(frozen=True)
@@ -58,9 +62,18 @@ class NodeReport:
     gpus: list[Gpu] = field(default_factory=list)
     engines: list[str] = field(default_factory=list)
     versions: dict[str, str] = field(default_factory=dict)
+    visible_devices: list[str] = field(default_factory=list)
 
     def as_dict(self) -> dict[str, Any]:
         return asdict(self)
+
+    def machine_identity(self) -> MachineIdentity:
+        return self.host, self.system, self.arch, self.cpu_count, self.ram_bytes, self.accelerator
+
+    def shares_gpus_with(self, other: "NodeReport") -> bool:
+        if self.visible_devices and other.visible_devices:
+            return bool(set(self.visible_devices) & set(other.visible_devices))
+        return bool(self.visible_devices or other.visible_devices) or self.gpus == other.gpus
 
     @staticmethod
     def from_dict(data: dict[str, Any]) -> "NodeReport":
@@ -76,6 +89,7 @@ class NodeReport:
             gpus=[Gpu(str(gpu["name"]), int(gpu["memory_bytes"])) for gpu in data.get("gpus") or []],
             engines=[str(engine) for engine in data.get("engines") or []],
             versions={str(name): str(value) for name, value in (data.get("versions") or {}).items()},
+            visible_devices=[str(device) for device in data.get("visible_devices") or []],
         )
 
     def hardware(self, pool: str = "") -> Hardware:
@@ -90,6 +104,10 @@ class NodeReport:
             len(self.gpus),
             pool,
         )
+
+
+def visible_list(environ: Mapping[str, str]) -> list[str]:
+    return [part.strip() for part in environ.get(VISIBLE_DEVICES, "").split(",") if part.strip()]
 
 
 def ram_bytes() -> int | None:
@@ -168,6 +186,7 @@ def report() -> NodeReport:
         gpus=gpus,
         engines=installed_engines(system, arch, kind),
         versions=installed_versions() | runtime_versions(kind),
+        visible_devices=visible_list(os.environ) if kind == "cuda" else [],
     )
 
 

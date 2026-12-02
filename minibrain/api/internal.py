@@ -17,7 +17,8 @@ from sqlalchemy.orm import Session
 from minibrain.api.bases import BaseWeights, LiveBases, live
 from minibrain.api.bases import base_file as file_of
 from minibrain.api.bases import base_weights as weights_of
-from minibrain.api.deps import MetricsDep, QueueDep, SessionDep, SettingsDep, StoreDep
+from minibrain.api.deps import LocalNodeDep, MetricsDep, QueueDep, SessionDep, SettingsDep, StoreDep
+from minibrain.api.problems import shared_warning
 from minibrain.api.uploads import store_body
 from minibrain.artifacts import ArtifactError, Packing, is_artifact_id
 from minibrain.auth.engine_tokens import engine_token
@@ -35,6 +36,7 @@ from minibrain.models.machine_metrics import MachineSample, MetricsHistory
 from minibrain.models.placement import desired_engines
 from minibrain.models.registry import check_job
 from minibrain.policy import PolicyError
+from minibrain.policy import load as load_policy
 from minibrain.references.claims import claim_env
 from minibrain.references.store import ReferenceProblem
 from minibrain.registry.compute import DRAINING, node_id, record_node
@@ -164,6 +166,7 @@ class EnginesRequest(pydantic.BaseModel):
 class EnginesResponse(pydantic.BaseModel):
     engines: list[HostedEngine]
     engine_token: str | None
+    engine_tls: bool = False
 
 
 class EngineFailureBody(pydantic.BaseModel):
@@ -284,7 +287,11 @@ def hosted(key: str, found: Grant | str | None) -> HostedEngine:
     return HostedEngine(model=key, gpu=found.as_dict() if found is not None else None)
 
 
-@router.post("/register", status_code=204)
+class Registered(pydantic.BaseModel):
+    warning: str | None = None
+
+
+@router.post("/register")
 def register_worker(
     body: WorkerBody,
     request: Request,
@@ -292,11 +299,13 @@ def register_worker(
     queue: QueueDep,
     session: SessionDep,
     metrics: MetricsDep,
-) -> None:
+    local: LocalNodeDep,
+) -> Registered:
     admitted(session, request, caller, body)
     report_worker(session, metrics, body, rejoin=True)
     report_engine_gpus(request, body)
     queue.register(body.info())
+    return Registered(warning=shared_warning(session, local, node_id(body.pool, body.host)))
 
 
 def checked_in(
@@ -374,7 +383,8 @@ def hosted_engines(
     machine = node_id(worker.pool, worker.host)
     grants = request.app.state.gpus.hosted(session, worker.report(), machine, wanted)
     engines = [hosted(key, grants.get(key)) for key in wanted]
-    return EnginesResponse(engines=engines, engine_token=engine_token(settings, caller))
+    tls = bool(load_policy(session)["engine_tls"])
+    return EnginesResponse(engines=engines, engine_token=engine_token(settings, caller), engine_tls=tls)
 
 
 @router.post("/engines/failed", status_code=204)

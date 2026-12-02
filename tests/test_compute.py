@@ -38,7 +38,7 @@ RACK = NodeReport(
 
 def join_rack(harness: Harness) -> None:
     worker = {"id": "w-rack", "host": RACK.host, "kinds": ["train"], "pool": "rack", "hardware": RACK.as_dict()}
-    assert harness.internal("/register", worker).status_code == 204
+    assert harness.internal("/register", worker).status_code == 200
 
 
 def announce(harness: Harness, **overrides: Any) -> None:
@@ -129,7 +129,7 @@ def test_machines_report_versions(harness: Harness) -> None:
         "pool": "rack",
         "hardware": RACK.as_dict() | {"versions": {"minibrain": "0.0.1"}},
     }
-    assert harness.internal("/register", current).status_code == 204
+    assert harness.internal("/register", current).status_code == 200
     rack = by_name(harness)["rack"]["nodes"]
     assert [node["versions"] for node in rack] == [{"minibrain": "0.0.1"}]
 
@@ -285,7 +285,7 @@ def test_jobs_stay_with_the_machine_they_ran_on_when_its_worker_joins_another_po
         session.commit()
         done_id, running_id = done.id, running.id
     moved = {"id": "w-rack", "host": RACK.host, "kinds": ["train"], "pool": "edge", "hardware": RACK.as_dict()}
-    assert harness.internal("/register", moved).status_code == 204
+    assert harness.internal("/register", moved).status_code == 200
     pools = by_name(harness)
     rack = pools["rack"]["nodes"][0]
     assert [job["id"] for job in rack["recent"]] == [done_id]

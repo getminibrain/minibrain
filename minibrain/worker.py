@@ -21,18 +21,21 @@ from typing import IO, Any, BinaryIO, Protocol
 import httpx
 
 from minibrain.artifacts import CHUNK, ArtifactStore, Packing, Stored, StreamReader
+from minibrain.console import Say, elapsed, quiet
 from minibrain.jobs.device_time import device_time
 from minibrain.jobs.output import OutputParser, structured
 from minibrain.jobs.retention import JOB_FOLDER
 from minibrain.ml.context import FINAL_EXIT, PAUSED_EXIT
 from minibrain.ml.methods import FULL, method_of
+from minibrain.ml.planner import gigabytes
 from minibrain.models.copies import BUCKET, bucket_client, ensure, matches, opener_for, prune
 from minibrain.models.gpus import Grant
-from minibrain.models.hardware import LOCAL_POOL
+from minibrain.models.hardware import LOCAL_POOL, VISIBLE_DEVICES, NodeReport
 from minibrain.models.health import size_problems
 from minibrain.models.machine_metrics import Sampler
 from minibrain.registry.models import JobKind
 from minibrain.serve.engine_output import FailureReport
+from minibrain.serve.select import ENGINE_LABELS
 from minibrain.telemetry.call import CURRENT, Call, current_call
 from minibrain.telemetry.logs import configure_logging
 from minibrain.telemetry.trace import new_span_id, traced
@@ -79,6 +82,9 @@ CLAIM_WAIT_SECONDS = 25.0
 RETRIES = 6
 STAGED = "file.staged"
 JOB_ERROR = "job.error"
+CANCELLED = "cancelled"
+PAUSED = "paused"
+LEASE_LOST = "this worker no longer holds its lease"
 QUIET_ENV = {
     "HF_HUB_DISABLE_PROGRESS_BARS": "1",
     "HF_DATASETS_DISABLE_PROGRESS_BARS": "1",
@@ -210,8 +216,10 @@ class MainClient:
             "engine_gpus": dict(config.engine_gpus),
         } | ({"metrics": config.sampler.body()} if config.sampler is not None else {})
 
-    def register(self) -> None:
-        self.call("POST", "/internal/worker/register", json=self.worker_body())
+    def register(self) -> str | None:
+        response = self.call("POST", "/internal/worker/register", retries=1, json=self.worker_body())
+        warning = response.json().get("warning")
+        return str(warning) if warning else None
 
     def claim(self, wait: float) -> dict[str, Any] | None:
         response = self.call("POST", "/internal/worker/claim", json={"worker": self.worker_body(), "wait": wait})
@@ -295,6 +303,40 @@ def transient(error: httpx.HTTPError) -> bool:
     if isinstance(error, httpx.HTTPStatusError):
         return error.response.status_code >= 500
     return isinstance(error, httpx.TransportError)
+
+
+def reason_of(error: httpx.HTTPError) -> str:
+    if isinstance(error, httpx.HTTPStatusError):
+        return f"it answered {error.response.status_code} {error.response.reason_phrase}".rstrip()
+    return str(error) or type(error).__name__
+
+
+def unreachable_text(url: str, error: httpx.HTTPError) -> str:
+    return f"cannot reach main at {url} ({reason_of(error)}); check that main is running and that --main is its address"
+
+
+def gpus_text(report: NodeReport) -> str:
+    if report.accelerator == "mps":
+        memory = f", {gigabytes(report.gpus[0].memory_bytes)} of unified memory" if report.gpus else ""
+        return f"GPU: {report.accelerator_name}{memory}"
+    if not report.gpus:
+        ram = f", {gigabytes(report.ram_bytes)} RAM" if report.ram_bytes else ""
+        return f"No GPU found: jobs run on the CPU{ram}"
+    devices = report.visible_devices or [str(index) for index in range(len(report.gpus))]
+    chosen = f" ({VISIBLE_DEVICES})" if report.visible_devices else ""
+    label = "GPU" if len(report.gpus) == 1 else "GPUs"
+    first = report.gpus[0]
+    if all(gpu == first for gpu in report.gpus):
+        each = " each" if len(report.gpus) > 1 else ""
+        count = f"{len(report.gpus)} x " if len(report.gpus) > 1 else ""
+        what = f"{count}{first.name}, {gigabytes(first.memory_bytes)}{each}"
+    else:
+        what = "; ".join(f"{gpu.name}, {gigabytes(gpu.memory_bytes)}" for gpu in report.gpus)
+    return f"{label} {', '.join(devices)}{chosen}: {what}"
+
+
+def engines_text(report: NodeReport) -> str:
+    return f"Engines: {', '.join(ENGINE_LABELS.get(name, name) for name in report.engines) or 'none installed'}"
 
 
 def file_chunks(stream: BinaryIO) -> Iterator[bytes]:
@@ -432,19 +474,44 @@ def failure_from(tail: list[str], exit_code: int) -> tuple[str, bool, str | None
     return f"exited with code {exit_code}", exit_code != FINAL_EXIT, None
 
 
+def model_of(params: dict[str, Any]) -> str | None:
+    if params.get("slug"):
+        number = params.get("number")
+        return f"{params['slug']} v{number}" if number is not None else str(params["slug"])
+    found = params.get("base_model_id") or params.get("base_model")
+    return str(found) if found else None
+
+
+def started_text(claim: dict[str, Any]) -> str:
+    model = model_of(claim.get("params") or {})
+    what = f"{claim['kind']}, model {model}" if model else str(claim["kind"])
+    return f"Job {claim['job_id']} started: {what}"
+
+
+def ended_text(job_id: int, seconds: float, failure: str | None) -> str:
+    took = elapsed(seconds)
+    if failure is None:
+        return f"Job {job_id} finished after {took}"
+    if failure in (CANCELLED, PAUSED):
+        return f"Job {job_id} {failure} after {took}"
+    return f"Job {job_id} failed after {took}: {failure}"
+
+
 class Worker:
     def __init__(
         self,
         config: WorkerConfig,
         client: MainClient | None = None,
         modules: dict[str, str] | None = None,
-        connected: Callable[[], None] | None = None,
+        say: Say = quiet,
+        on_join: Callable[[], None] | None = None,
     ):
         self.config = config
         self.client = client or MainClient(config)
         self.modules = modules or MODULES
-        self.connected = connected
         self.store = ArtifactStore(config.home / "artifacts", config.home / "cache")
+        self.say = say
+        self.on_join = on_join
 
     def run_forever(self, stop: threading.Event) -> None:
         configure_logging()
@@ -458,14 +525,13 @@ class Worker:
             return
 
     def keep_trying(self, stop: threading.Event) -> None:
-        registered, pruned, delay = False, 0.0, 1.0
+        registered, told, pruned, delay = False, False, 0.0, 1.0
         while not stop.is_set():
             try:
                 if not registered:
-                    self.client.register()
+                    warning = self.client.register()
                     registered = True
-                    if self.connected is not None:
-                        self.connected()
+                    self.joined(warning)
                 if time.monotonic() - pruned > PRUNE_SECONDS:
                     self.prune_copies()
                     self.prune_leftovers()
@@ -477,9 +543,23 @@ class Worker:
             except httpx.HTTPError as error:
                 if not transient(error):
                     raise
-                log.warning("main is unreachable (%s); trying again in %.0f s", error, delay)
+                if not registered and not told:
+                    self.say(f"Waiting for main: {unreachable_text(self.config.api_url, error)}")
+                    told = True
+                log.warning("main is unreachable (%s); trying again in %.0f s", reason_of(error), delay)
                 stop.wait(delay)
                 delay = min(delay * 2, MAX_BACKOFF_SECONDS)
+
+    def joined(self, warning: str | None) -> None:
+        report = NodeReport.from_dict(self.config.hardware | {"host": self.config.host})
+        self.say(f"Joined pool {self.config.pool} as host {self.config.host}")
+        self.say(gpus_text(report))
+        self.say(engines_text(report))
+        if warning is not None:
+            self.say(f"Warning: {warning}")
+        if self.on_join is not None:
+            self.on_join()
+        self.say("Ready and waiting for jobs")
 
     def run_once(self, wait: float = 0.0) -> bool:
         claim = self.client.claim(wait)
@@ -644,12 +724,15 @@ class Worker:
         token = CURRENT.set(Call(request_id="", trace_id=trace_id, span_id=new_span_id()) if trace_id else None)
         try:
             log.info("running job %s (%s)", claim["job_id"], claim["kind"])
-            self.run_job(claim)
+            self.say(started_text(claim))
+            began = time.monotonic()
+            failure = self.run_job(claim)
             log.info("job %s (%s) ended", claim["job_id"], claim["kind"])
+            self.say(ended_text(claim["job_id"], time.monotonic() - began, failure))
         finally:
             CURRENT.reset(token)
 
-    def run_job(self, claim: dict[str, Any]) -> None:
+    def run_job(self, claim: dict[str, Any]) -> str | None:
         job_id, token, kind = claim["job_id"], claim["token"], claim["kind"]
         workdir = self.config.home / "work" / f"job-{job_id}"
         attempt_dir = workdir / f"attempt-{claim['attempt']}"
@@ -672,24 +755,30 @@ class Worker:
             stored_error = publisher.finish() if publisher is not None else None
             log = self.upload_log(log_path)
             if ended.cancelled:
-                self.client.fail(job_id, token, "cancelled", False, log)
-            elif stored_error is not None:
+                self.client.fail(job_id, token, CANCELLED, False, log)
+                return CANCELLED
+            if stored_error is not None:
                 self.client.fail(job_id, token, stored_error, True, log)
-            elif ended.paused:
+                return stored_error
+            if ended.paused:
                 self.client.paused(job_id, token, log)
-            elif ended.exit_code == 0:
-                result = json.loads((attempt_dir / "result.json").read_text())
-                if kind == JobKind.TRAIN:
-                    result["device_time"] = device_time(dict(result.get("summary") or {}), seconds)
-                self.client.complete(job_id, token, result, self.outputs(claim, attempt_dir), log)
-                shutil.rmtree(workdir, ignore_errors=True)
-            else:
+                return PAUSED
+            if ended.exit_code != 0:
                 error, retryable, code = failure_from(ended.tail, ended.exit_code)
                 self.client.fail(job_id, token, error, retryable, log, code)
+                return error
+            result = json.loads((attempt_dir / "result.json").read_text())
+            if kind == JobKind.TRAIN:
+                result["device_time"] = device_time(dict(result.get("summary") or {}), seconds)
+            self.client.complete(job_id, token, result, self.outputs(claim, attempt_dir), log)
+            shutil.rmtree(workdir, ignore_errors=True)
+            return None
         except LeaseLostError:
-            return
+            return LEASE_LOST
         except Exception as error:
-            self.client.fail(job_id, token, f"worker error: {type(error).__name__}: {error}", True, None)
+            reason = f"worker error: {type(error).__name__}: {error}"
+            self.client.fail(job_id, token, reason, True, None)
+            return reason
         finally:
             self.client.hold(None)
             lease.end()

@@ -211,6 +211,9 @@ what exists is in `product.md`; what is not built yet is in `ROADMAP.md`.
 - 2026-11-16 · Machines join with one token per pool, or by asking and being approved; never without either · because a GPU machine gets credentials to models and data.
 - 2026-11-18 · Pools stay one concept, used for Any work, Serving or Training, stored as a list of workloads · because the same machine is often both, a pool set to Serving can never be starved by training, and new kinds need no schema change.
 - 2026-11-27 · Several mains share their tokens through the database, encrypted under the master key · because a second main needed its tokens set by hand.
+- 2026-12-02 · One worker per machine: when two pools report the same machine (same name, system, CPU count, RAM and accelerator) with GPUs that overlap, Health warns for each, admins get a notification and the worker that joined second prints a warning · because each worker reports the whole machine, so both pools count its GPU and memory and placement can overcommit it; limits per worker stay v2.
+- 2026-12-02 · `minibrain worker --gpus device=IDS` picks a worker's NVIDIA GPUs by setting `CUDA_VISIBLE_DEVICES` for it, its jobs and its engines, and is refused when `CUDA_VISIBLE_DEVICES` already picks others; `--gpus N` keeps meaning GPU jobs at once · because Docker users know the syntax, and splitting a machine's GPUs between pools needs nothing more in v1.
+- 2026-12-02 · A worker started by hand prints one line per step on stderr (connecting, joined, GPUs, engines, ready, each job and engine), whatever the log format; main's own worker prints none · because they are for the person who started it, and logs keep their format.
 
 ## Security
 

@@ -196,7 +196,7 @@ def register(harness: Harness, hardware: dict[str, Any], host: str = "gpu-box", 
         "pool": pool,
         "hardware": hardware,
     }
-    assert harness.internal("/register", body).status_code == 204
+    assert harness.internal("/register", body).status_code == 200
 
 
 def test_training_plan_reads_the_data_and_the_worker(harness: Harness) -> None:

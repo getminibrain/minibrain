@@ -40,7 +40,7 @@ def busy_rack(used: int = 40 * GIB, total: int = 80 * GIB) -> dict[str, Any]:
 
 def report_rack(harness: Harness, metrics: dict[str, Any] | None) -> None:
     worker = {"id": "w-rack", "host": RACK.host, "kinds": ["train"], "pool": "rack", "hardware": RACK.as_dict()}
-    assert harness.internal("/register", worker | {"metrics": metrics}).status_code == 204
+    assert harness.internal("/register", worker | {"metrics": metrics}).status_code == 200
 
 
 def test_nvidia_smi_lines_become_samples_and_unknowns_stay_empty() -> None:

@@ -50,7 +50,7 @@ Runs main: the UI, the API, the gateway, a local worker for jobs, and an engine 
 
 ```text
 minibrain worker [--main URL] [--pool POOL] [--advertise ADDRESS] [--engine-bind ADDRESS]
-                 [--no-serve] [--gpus N] [--kinds KIND ...]
+                 [--no-serve] [--gpus N|device=IDS] [--kinds KIND ...]
 ```
 
 Runs a worker on another machine: it joins a pool, runs jobs and starts engines for the models deployed there.
@@ -62,10 +62,11 @@ Runs a worker on another machine: it joins a pool, runs jobs and starts engines 
 | `--advertise` | The machine's name | The address gateways reach this machine's engines at |
 | `--engine-bind` | The `--advertise` address | The interface engines listen on |
 | `--no-serve` | | Runs jobs only; never starts engines |
-| `--gpus` | `1` | How many GPU jobs run at once |
+| `--gpus` | `1` | How many GPU jobs run at once, or `device=0,1` to use only those NVIDIA GPUs (as `CUDA_VISIBLE_DEVICES` does) |
 | `--kinds` | `train eval judge export` | The job kinds this worker claims |
 
-`MINIBRAIN_JOIN_TOKEN` holds the pool's join token. Steps and messages: [Add machines](../install/machines.md).
+`MINIBRAIN_JOIN_TOKEN` holds the pool's join token. It prints one line per step as it starts (connecting, the pool it
+joined, its GPUs, its engines, ready) on stderr. Steps and messages: [Add machines](../install/machines.md#add-a-machine).
 
 ## minibrain engine
 

@@ -270,7 +270,7 @@ def test_a_gateway_refuses_an_engine_whose_certificate_main_did_not_issue(harnes
 
 @pytest.mark.usefixtures("names")
 def test_removing_a_machine_revokes_its_certificates(harness: Harness) -> None:
-    assert harness.internal("/register", RACK_WORKER).status_code == 204
+    assert harness.internal("/register", RACK_WORKER).status_code == 200
     token = engine_token(harness)
     backend = FakeBackend()
     port = free_port()

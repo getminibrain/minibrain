@@ -34,13 +34,13 @@ def plenty_of_disk(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def join(harness: Harness, host: str = RACK.host, **hardware: Any) -> None:
     body = {"id": f"w-{host}", "host": host, "kinds": ["train"], "pool": "rack", "hardware": RACK.as_dict() | hardware}
-    assert harness.internal("/register", body).status_code == 204
+    assert harness.internal("/register", body).status_code == 200
 
 
 def report_disk(harness: Harness, free: int) -> None:
     disk = {"path": "/srv/minibrain", "mount": "/srv", "total_bytes": 1000 * GIB, "free_bytes": free}
     body = {"id": "w-gpu-01", "host": RACK.host, "kinds": ["train"], "pool": "rack", "hardware": RACK.as_dict()}
-    assert harness.internal("/register", body | {"metrics": {"disks": [disk]}}).status_code == 204
+    assert harness.internal("/register", body | {"metrics": {"disks": [disk]}}).status_code == 200
 
 
 def last_seen(harness: Harness, host: str, ago: timedelta) -> None:
@@ -318,7 +318,7 @@ def test_memory_and_disks_name_this_machine_then_the_fullest_other(harness: Harn
     main.record(main_node_id(), MachineSample(ram_used_bytes=24 * GIB, ram_total_bytes=32 * GIB))
     gpu = {"index": 0, "memory_used_bytes": 72 * GIB, "memory_total_bytes": 80 * GIB}
     body = {"id": "w-gpu-01", "host": RACK.host, "kinds": ["train"], "pool": "rack", "hardware": RACK.as_dict()}
-    assert harness.internal("/register", body | {"metrics": {"gpus": [gpu]}}).status_code == 204
+    assert harness.internal("/register", body | {"metrics": {"gpus": [gpu]}}).status_code == 200
     report_disk(harness, 100 * GIB)
     found = {area["area"]: area for area in checks(harness.client)["areas"]}
     assert found["memory"]["text"] == "75% used · no models loaded"

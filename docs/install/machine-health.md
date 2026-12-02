@@ -57,7 +57,8 @@ restart.
 The sheet's **Live** section charts the last hour, one point a minute: **CPU and GPU busy**, and memory in use (GPU
 memory and RAM on a GPU machine, the shared memory on a Mac), each with its peak. Hover a chart for the values at
 that minute. Below them, a machine with several GPUs lists each GPU's memory and how busy it is. **Hardware** shows
-the disk under `MINIBRAIN_HOME` with its free space.
+the disk under `MINIBRAIN_HOME` with its free space and, on an NVIDIA machine, **Visible GPUs**: the GPU ids its worker
+may use from `CUDA_VISIBLE_DEVICES` or `--gpus device=…`, or All. Each GPU is listed under its id.
 
 - GPU figures come from `nvidia-smi` or `rocm-smi` when either is on the machine's `PATH`. On a Mac, how busy the
   GPU is comes from `ioreg`, which needs no administrator rights.
@@ -109,6 +110,26 @@ Problems show in a machine's Status and its sheet, as a badge on the pool's row,
 | gpu-01 /data has only 6.2 GB free | Disk low | Under 10 GB or 10% free on the disk under `MINIBRAIN_HOME`. The sheet says how much minibrain keeps there; **Infrastructure › Storage** lists the disks of other machines |
 | The engine for Qwen3-8B on gpu-01 failed: out of memory | Engine failed | Critical. The sheet shows the reason, the advice, the engine's last lines, **View engine log** and **Retry** ([When an engine fails](../reference/how-serving-works.md#when-an-engine-fails)) |
 | Support triage v3 is down: out of memory | Badge on the pool's row | Critical. The words after the colon are the reason its engine failed: as above. "No engine is running it" there means none started: the model reads "Waiting for a machine in gpu-a10" while no worker of its pool is online: start one, or deploy to another pool |
+| Pool local-2 shares studio with pool local: … | Shared machine | [Shared machines](#shared-machines) |
+
+## Shared machines
+
+Two workers on one machine in different pools both count its GPU and memory, so placement can overcommit it. Health
+warns for each of their pools, admins get a notification under the bell, and the worker that joined second printed a
+warning when it started:
+
+> Pool local-2 shares studio with pool local: each counts the machine's whole GPU and memory, so placement can
+> overcommit it; run one worker per machine
+
+minibrain takes two machines as one when they report the same name, system, CPU count, RAM and accelerator. Workers
+on one NVIDIA machine that use different GPUs (`--gpus device=…` or `CUDA_VISIBLE_DEVICES`) share nothing, and the
+warning then adds "or give each worker its own GPUs with --gpus device=<ids>" when the GPUs can be split.
+
+To fix it, stop all but one of the workers, or restart them on GPUs of their own:
+[One worker per machine](machines.md#one-worker-per-machine). The warning goes within two minutes of the other worker
+going offline, or at once when you remove it.
+
+## When the worker stops
 
 When `minibrain worker` stops, it prints why after `minibrain worker:`, with `main refused this machine:` first for a
 refused credential:
@@ -116,11 +137,23 @@ refused credential:
 | Message | Fix |
 |---|---|
 | `this join token was revoked` | The token was rotated: use the new one |
-| `invalid worker token` | Copy the token again, or rotate it |
+| `invalid worker token; check MINIBRAIN_JOIN_TOKEN: …` | Copy the token again, or rotate it |
+| `…; this machine's approval is forgotten: run minibrain worker again to ask for a new one` | Run it again and approve the new code |
 | `this join token joins pool gpu-a10 only, not local` | Add `--pool gpu-a10` |
 | `the local pool is main's own machine; name another pool with --pool` | Name another pool |
 | `an admin denied this machine`, `nobody approved this machine within an hour; …` | Run it again and approve the new code |
 | `this approval is for gpu-01 only, not gpu-02` | The machine was renamed: delete `worker/approval.json` under `MINIBRAIN_HOME` and ask again |
 | `5 machines from this address already wait for approval` | Approve or deny the waiting requests |
 | `This machine's name gpu-01 resolves to 127.0.1.1, …` | Pass `--advertise` with an address other machines reach |
-| `main is unreachable (…); trying again in N s` (it keeps running) | Check `--main` and the [network](machines.md#network) |
+| `cannot reach main at https://minibrain.corp (…); …` | Only while asking for approval: check `--main`, that main runs and the [network](machines.md#network) |
+| `main at https://minibrain.corp answered 404 to POST /internal/worker/register: Not Found; check that --main is main's address` | `--main` points at another server: give main's address |
+| `--gpus device=0,1 found 1 of 2 NVIDIA GPUs on this machine (…); check the ids with nvidia-smi` | Use the GPU ids `nvidia-smi` lists |
+| `CUDA_VISIBLE_DEVICES=4,5 already picks this worker's GPUs; drop it or --gpus device=0,1` | Pick the GPUs one way only |
+
+Two things keep it running instead of stopping it:
+
+- `Waiting for main: cannot reach main at … (…); check that main is running and that --main is its address`, said
+  once at start, then `main is unreachable (…); trying again in N s` in its log: check `--main` and the
+  [network](machines.md#network). It joins as soon as main answers.
+- `main is unreachable (…); trying again in N s` after it joined: main restarted or the network dropped; it carries
+  on when main is back.

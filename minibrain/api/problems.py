@@ -40,6 +40,7 @@ from minibrain.registry.models import (
     now,
 )
 from minibrain.registry.models import BaseModel as BaseRow
+from minibrain.registry.shared_machines import Sharing, shared_machines
 from minibrain.siem import target_of, waiting
 from minibrain.tasks.live_scoring import keeps_content, scoring_models
 
@@ -54,6 +55,7 @@ Kind = Literal[
     "siem_behind",
     "disk_low",
     "version_mismatch",
+    "shared_machine",
     "training_failed",
     "machine_offline",
     "live_score_gap",
@@ -72,9 +74,10 @@ KIND_ORDER: dict[Kind, int] = {
     "main_short": 4,
     "disk_low": 5,
     "version_mismatch": 6,
-    "training_failed": 7,
-    "machine_offline": 8,
-    "live_score_gap": 9,
+    "shared_machine": 7,
+    "training_failed": 8,
+    "machine_offline": 9,
+    "live_score_gap": 10,
 }
 VIEWS: dict[View, frozenset[Scope]] = {
     "infrastructure": frozenset({"machine", "pool", "engine", "storage", "model"}),
@@ -90,6 +93,7 @@ READY = "ready"
 AUDIT_HREF = "/settings/audit"
 SIEM_HREF = "/settings/security#audit-integrity"
 SIEM_LAG = timedelta(minutes=15)
+GPU_DEVICES = "device=<ids>"
 
 
 class ProblemAction(BaseModel):
@@ -213,6 +217,49 @@ def mismatched(found: list[Pool], main: dict[str, str]) -> list[Problem]:
                 )
             )
     return problems
+
+
+def splittable(found: Sharing) -> bool:
+    reports = [member.node.report for member in found.together]
+    return found.placed.node.report.accelerator == "cuda" and (
+        any(report.visible_devices for report in reports) or max(len(report.gpus) for report in reports) > 1
+    )
+
+
+def shared_text(found: Sharing) -> str:
+    report = found.placed.node.report
+    others = [pool for pool in found.pools if pool != found.placed.pool]
+    held = "memory" if report.accelerator == "cpu" else "GPU and memory"
+    split = f", or give each worker its own GPUs with --gpus {GPU_DEVICES}" if splittable(found) else ""
+    return (
+        f"Pool {found.placed.pool} shares {report.host} with pool{'s' if len(others) > 1 else ''} {listed(others)}: "
+        f"each counts the machine's whole {held}, so placement can overcommit it; run one worker per machine{split}"
+    )
+
+
+def shared_problem(sharing: Sharing) -> Problem:
+    node = sharing.placed.node
+    return Problem(
+        id=f"shared_machine:{node.id}",
+        kind="shared_machine",
+        severity="warning",
+        scope="machine",
+        subject=f"{node.host} in pool {sharing.placed.pool}",
+        text=shared_text(sharing),
+        href=machine_href(node.id),
+        since=None,
+        pool=sharing.placed.pool,
+        machine=node.id,
+    )
+
+
+def shared(found: list[Pool]) -> list[Problem]:
+    return [shared_problem(sharing) for sharing in shared_machines(found)]
+
+
+def shared_warning(session: Session, local: NodeReport, machine: str) -> str | None:
+    found = next((item for item in shared_machines(pools(session, local)) if item.placed.node.id == machine), None)
+    return shared_text(found) if found is not None else None
 
 
 def because(info: EngineFailureInfo | None) -> str:
@@ -516,6 +563,7 @@ def collect(
         + low_stores(stores, found)
         + low_machine_disks(found, metrics)
         + mismatched(found, local.versions)
+        + shared(found)
         + failed_training(session, moment)
         + live_gaps(session, moment)
         + offline(found, admin, moment)

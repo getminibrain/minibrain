@@ -410,6 +410,7 @@ const PROBLEM_LABELS: Record<Problem["kind"], string> = {
     engine_failed: "Engine failed",
     disk_low: "Disk low",
     version_mismatch: "Version drift",
+    shared_machine: "Shared machine",
     training_failed: "Training failed",
     machine_offline: "Offline",
     live_score_gap: "Live score gap",

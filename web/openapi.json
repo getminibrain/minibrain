@@ -36044,6 +36044,15 @@
             "type": "array",
             "title": "Gpus"
           },
+          "visible_devices": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Visible Devices",
+            "description": "The NVIDIA GPU ids its worker may use (CUDA_VISIBLE_DEVICES or --gpus device=); empty for all.",
+            "default": []
+          },
           "engines": {
             "items": {
               "type": "string"
@@ -38350,6 +38359,7 @@
               "siem_behind",
               "disk_low",
               "version_mismatch",
+              "shared_machine",
               "training_failed",
               "machine_offline",
               "live_score_gap",

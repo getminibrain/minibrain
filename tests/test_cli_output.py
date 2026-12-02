@@ -4,7 +4,6 @@ import logging
 import os
 import subprocess
 import sys
-import threading
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, cast
@@ -13,10 +12,7 @@ import pytest
 import uvicorn
 
 from minibrain import cli, cli_output
-from minibrain import worker as worker_module
 from minibrain.auth.first_run import FirstRun
-from minibrain.worker import MainClient, Worker
-from tests.conftest import Harness
 
 ESCAPE = "\033["
 FOOTER = ["Docs: https://getminibrain.com/docs", "Run minibrain <command> --help for its options."]
@@ -140,24 +136,3 @@ def test_server_start_and_stop_chatter_is_dropped_but_problems_are_kept() -> Non
     assert not quiet.filter(record(logging.INFO, running, "http", "127.0.0.1", 8000))
     assert quiet.filter(record(logging.INFO, "Waiting for background tasks to complete. (CTRL+C to force quit)"))
     assert quiet.filter(record(logging.ERROR, "[Errno 48] address already in use"))
-
-
-def test_a_worker_says_once_that_main_accepted_it(harness: Harness, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(worker_module, "configure_logging", lambda: None)
-    config = harness.worker_config()
-    connected: list[bool] = []
-    worker = Worker(config, client=MainClient(config, http=harness.client), connected=lambda: connected.append(True))
-    stop = threading.Event()
-    rounds: list[float] = []
-
-    def run_once(wait: float = 0.0) -> bool:
-        rounds.append(wait)
-        if len(rounds) == 3:
-            stop.set()
-        return False
-
-    monkeypatch.setattr(worker, "run_once", run_once)
-    monkeypatch.setattr(worker, "prune_copies", lambda: None)
-    monkeypatch.setattr(worker, "prune_leftovers", lambda: None)
-    worker.run_forever(stop)
-    assert (connected, len(rounds)) == ([True], 3)

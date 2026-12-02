@@ -35,7 +35,7 @@ BIG_LAPTOP = replace(LAPTOP, usable_bytes=64 * GIB, gpus=[Gpu("Apple GPU", 64 * 
 def join(harness: Harness, pool: str, node: NodeReport = RACK, worker: str | None = None) -> dict[str, Any]:
     body = {"id": worker or f"w-{node.host}", "host": node.host, "kinds": ["train"], "pool": pool}
     body["hardware"] = node.as_dict()
-    assert harness.internal("/register", body).status_code == 204
+    assert harness.internal("/register", body).status_code == 200
     return body
 
 

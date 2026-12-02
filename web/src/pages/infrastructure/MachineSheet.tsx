@@ -98,10 +98,26 @@ function diskFacts(row: MachineRow, info: InfrastructureInfo | undefined): [stri
     ]);
 }
 
+function visibleFacts(node: NodeInfo): [string, ReactNode][] {
+    if (node.accelerator !== "cuda") {
+        return [];
+    }
+    const visible = node.visible_devices ?? [];
+    return [
+        [
+            "Visible GPUs",
+            <span key="visible" className="tabular-nums">
+                {visible.length > 0 ? visible.join(", ") : "All"}
+            </span>,
+        ],
+    ];
+}
+
 function HardwareBlock({ row, info }: { row: MachineRow; info: InfrastructureInfo | undefined }) {
     const { node } = row;
+    const devices = node.visible_devices ?? [];
     const gpus: [string, ReactNode][] = node.gpus.map((gpu, index) => [
-        node.gpus.length > 1 ? `GPU ${index}` : "GPU",
+        node.gpus.length > 1 || devices.length > 0 ? `GPU ${devices[index] ?? index}` : "GPU",
         <span
             key={String(index)}
             className="tabular-nums"
@@ -112,6 +128,7 @@ function HardwareBlock({ row, info }: { row: MachineRow; info: InfrastructureInf
             <Facts
                 items={[
                     ...gpus,
+                    ...visibleFacts(node),
                     [
                         "Memory for models",
                         <span key="usable" className="tabular-nums">
@@ -410,6 +427,22 @@ function DiskFix({ problem, node }: { problem: Problem; node: NodeInfo }) {
     );
 }
 
+function SharedFix({ node }: { node: NodeInfo }) {
+    return (
+        <>
+            <span>{`Keep one worker on ${node.host} and stop the others.`}</span>
+            {node.accelerator === "cuda" && (
+                <span>
+                    {"Or give each worker its own GPUs: restart one with "}
+                    <code className="font-mono">--gpus device=0</code>
+                    {" and the other with "}
+                    <code className="font-mono">--gpus device=1</code>.
+                </span>
+            )}
+        </>
+    );
+}
+
 function Fix({ problem, row }: { problem: Problem; row: MachineRow }) {
     if (problem.kind === "machine_offline") {
         return <RestartFix node={row.node} pool={row.pool.name} />;
@@ -424,6 +457,9 @@ function Fix({ problem, row }: { problem: Problem; row: MachineRow }) {
     }
     if (problem.kind === "disk_low") {
         return <DiskFix problem={problem} node={row.node} />;
+    }
+    if (problem.kind === "shared_machine") {
+        return <SharedFix node={row.node} />;
     }
     if (problem.failure) {
         return (

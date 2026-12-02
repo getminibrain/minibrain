@@ -19,7 +19,7 @@ MACHINE = "/api/compute/pools/rack/machines/gpu-01"
 
 def join(harness: Harness, metrics: dict[str, Any] | None = None) -> None:
     body = RACK_WORKER | ({"metrics": metrics} if metrics else {})
-    assert harness.internal("/register", body).status_code == 204
+    assert harness.internal("/register", body).status_code == 200
 
 
 def claim(harness: Harness) -> Any:

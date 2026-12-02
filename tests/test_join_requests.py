@@ -80,7 +80,7 @@ def test_an_approved_machine_joins_the_pool_the_admin_picked(harness: Harness) -
     assert found is not None and found.pool == "rack" and found.credential.startswith("mbm_")
     again = state(harness, request)
     assert again.status_code == 410
-    assert register(harness, found.credential, "rack", HOST).status_code == 204
+    assert register(harness, found.credential, "rack", HOST).status_code == 200
     other_pool = register(harness, found.credential, "gpu", HOST)
     assert other_pool.status_code == 403 and "pool rack only" in other_pool.json()["detail"]
     other_host = register(harness, found.credential, "rack", "elsewhere")
@@ -123,9 +123,9 @@ def test_requests_expire_after_an_hour(harness: Harness) -> None:
 def test_removing_an_approved_machine_revokes_it(harness: Harness) -> None:
     found = approved(harness)
     engine = engine_token_for(harness, found.credential, "gpu", HOST)
-    assert register(harness, found.credential, "gpu", HOST).status_code == 204
+    assert register(harness, found.credential, "gpu", HOST).status_code == 200
     issue = harness.client.post(TOKENS, json={"pool": "gpu"})
-    assert issue.status_code == 201 and register(harness, found.credential, "gpu", HOST).status_code == 204
+    assert issue.status_code == 201 and register(harness, found.credential, "gpu", HOST).status_code == 200
     machine = f"/api/compute/pools/gpu/machines/{HOST}"
     assert harness.client.post(f"{machine}/drain").status_code == 204
     assert harness.client.delete(machine).status_code == 204
@@ -137,9 +137,9 @@ def test_removing_an_approved_machine_revokes_it(harness: Harness) -> None:
 
 def test_an_approved_machine_stays_listed_while_offline_so_removing_it_can_revoke_it(harness: Harness) -> None:
     found = approved(harness)
-    assert register(harness, found.credential, "gpu", HOST).status_code == 204
+    assert register(harness, found.credential, "gpu", HOST).status_code == 200
     token = harness.client.post(TOKENS, json={"pool": "gpu"}).json()["secret"]
-    assert register(harness, token, "gpu", "gpu-a10-9").status_code == 204
+    assert register(harness, token, "gpu", "gpu-a10-9").status_code == 200
     with harness.sessions() as session:
         for node in session.scalars(select(Node)):
             node.seen_at = now() - FORGET_NODES - timedelta(minutes=1)

@@ -190,6 +190,7 @@ problem.
 | "gpu-01 runs other library versions than main: …" | Warning | [Version drift](../install/machine-health.md#version-drift) |
 | "Training Support triage v3 failed" | Warning | Open the run, read its logs and retry; shown for 24 hours unless a later run started |
 | "gpu-01 is offline" | Warning | Check its worker; after a day admins get **Remove** |
+| "Pool local-2 shares studio with pool local: …" | Warning | Two workers run on one machine: [Shared machines](../install/machine-health.md#shared-machines) |
 | "main-01 is short of resources: CPU 98% for 7 min; the UI and API may be slow" | Warning | Main's own machine: see [Resource alerts](#resource-alerts) |
 | "Support triage scores 18 points lower live than v4 held out" | Warning | Open its **Failure modes** and send them to review ([Live scoring](#live-scoring)) |
 
@@ -220,6 +221,7 @@ as [Health](#health):
 | "minibrain is short of resources: CPU 98% for 7 min on main-01. The UI and API may be slow. Using it: training Fast Orchid v6." | Admins ([Resource alerts](#resource-alerts)) |
 | "gpu-01 /data has only 6.2 GB free" | Admins |
 | "gpu-01 is offline" | Admins |
+| "Pool local-2 shares studio with pool local: …" | Admins |
 | "Audit log integrity broken at #…" | Admins |
 | "Support triage v3 is live, but no engine is running it", "The engine for … failed: …" | Everyone |
 | "Support triage v4 beats live, but its deploy rule blocks it: …" | Builders and admins |

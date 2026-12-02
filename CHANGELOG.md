@@ -20,6 +20,18 @@ What changed in each minibrain release, newest first. To move to a new version, 
 - **The headline**: one line per scored version against the target, the live version (or v0) and the best reference
   model, with cost per 1M tokens and p50 latency beside, at the top of the version page, on Evaluations and on the
   model card. The version page's Evaluation table adds the reference model as a column.
+- `minibrain worker` says what it does as it starts, one line per step on stderr: connecting to main, the pool and
+  host it joined, its GPUs with their memory, the engines it has, and ready and waiting for jobs; then each job it
+  starts and how it ended, and each engine it starts or stops. While main does not answer it says so once and keeps
+  trying. A refused join token says to check `MINIBRAIN_JOIN_TOKEN`, a withdrawn approval says to ask again, and an
+  address that is not main says to check `--main`.
+- Two workers on one machine in different pools, such as `local` and `local-2` on one Mac, are a **Shared machine**
+  warning in Health and on both machines, a notification for admins, and a warning from the worker that joined
+  second: both pools counted the machine's whole GPU and memory, so placement could overcommit it. The warning says
+  to run one worker per machine, or to give each worker its own GPUs.
+- `minibrain worker --gpus device=0,1` runs a worker on those NVIDIA GPUs only, like `CUDA_VISIBLE_DEVICES`, so one
+  machine can be split between pools. The machine's sheet lists its **Visible GPUs** and names each GPU by its id.
+
 - **What's new** in the menu under your name opens a dialog with up to five highlights of the release you run, read
   from the changelog that ships inside it, so it works offline; **Read all release notes** opens the full changelog.
   `GET /api/system/whats-new`.

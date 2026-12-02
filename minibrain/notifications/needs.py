@@ -33,6 +33,7 @@ TONES: dict[str, Tone] = {"critical": "destructive", "warning": "warning", "info
 FROM_PROBLEMS: dict[str, tuple[Category, Role, str]] = {
     "disk_low": ("health", Role.ADMIN, "Free up space"),
     "machine_offline": ("health", Role.ADMIN, "Open machine"),
+    "shared_machine": ("health", Role.ADMIN, "Open machine"),
     "audit_chain_broken": ("health", Role.ADMIN, "Open audit log"),
     "model_down": ("models", Role.VIEWER, "Open model"),
     "engine_failed": ("models", Role.VIEWER, "Open model"),

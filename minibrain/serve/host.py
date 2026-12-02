@@ -8,6 +8,7 @@ from collections.abc import Callable
 from typing import Any, Protocol
 from urllib.parse import urlsplit
 
+from minibrain.console import Say, quiet
 from minibrain.models.gpus import Grant
 from minibrain.serve.engine_output import LOG_FOLDER, FailureReport, engine_runs, exits_of
 from minibrain.serve.engines import free_port
@@ -124,6 +125,15 @@ def engine_command(config: WorkerConfig, key: str, port: int, advertise: str, bi
     ]
 
 
+def serving_text(advertise: str, bind: str, tls: bool) -> str:
+    listening = f", listening on {bind}" if bind != advertise else ""
+    if loopback(advertise):
+        state = "engine TLS off, as only this machine reaches a loopback address"
+    else:
+        state = f"engine TLS {'on' if tls else 'off'}"
+    return f"Serving engines at {advertise}{listening}; {state}"
+
+
 class EngineHost:
     def __init__(
         self,
@@ -132,12 +142,15 @@ class EngineHost:
         advertise: str | None = None,
         bind: str | None = None,
         launch: Launch | None = None,
+        say: Say = quiet,
     ) -> None:
         self.config = config
         self.client = client
         self.advertise = advertise or socket.getfqdn()
         self.bind = bind or self.advertise
         self.launch = launch or self.start
+        self.say = say
+        self.announced = False
         self.running: dict[str, Running] = {}
         self.waits: dict[str, str] = {}
         self.lock = threading.Lock()
@@ -164,13 +177,20 @@ class EngineHost:
         grant = Grant.from_dict(item["gpu"]) if item.get("gpu") else None
         where = f" on GPU {grant.device}" if grant is not None else ""
         log.info("starting an engine for %s in pool %s%s", key, self.config.pool, where)
+        self.say(f"Engine for {key} starting{where}")
         self.running[key] = self.launch(key, token, grant.engine_env(os.environ) if grant is not None else {})
         self.waits.pop(key, None)
         if grant is not None:
             self.config.engine_gpus[key] = grant.as_dict()
 
+    def announce(self, tls: bool) -> None:
+        if not self.announced:
+            self.announced = True
+            self.say(serving_text(self.advertise, self.bind, tls))
+
     def reconcile(self) -> set[str]:
         found = self.client.engines()
+        self.announce(bool(found.get("engine_tls")))
         items = {str(item["model"]): item for item in found["engines"]}
         wanted = set(items)
         with self.lock:
@@ -183,6 +203,7 @@ class EngineHost:
                 log.info("stopping the engine for %s; it is no longer placed here", key)
                 self.running.pop(key).shutdown()
                 self.config.engine_gpus.pop(key, None)
+                self.say(f"Engine for {key} stopped: it is no longer placed on this machine")
             for key in self.waits.keys() - wanted:
                 self.waits.pop(key)
         return wanted
@@ -205,3 +226,4 @@ class EngineHost:
         for key, supervisor in running.items():
             supervisor.shutdown()
             self.config.engine_gpus.pop(key, None)
+            self.say(f"Engine for {key} stopped")

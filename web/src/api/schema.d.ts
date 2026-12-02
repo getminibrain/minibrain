@@ -11812,6 +11812,12 @@ export interface components {
             usable_bytes: number | null;
             /** Gpus */
             gpus: components["schemas"]["GpuInfo"][];
+            /**
+             * Visible Devices
+             * @description The NVIDIA GPU ids its worker may use (CUDA_VISIBLE_DEVICES or --gpus device=); empty for all.
+             * @default []
+             */
+            visible_devices?: string[];
             /** Engines */
             engines: string[];
             /**
@@ -12686,7 +12692,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "audit_chain_broken" | "model_down" | "engine_failed" | "siem_behind" | "disk_low" | "version_mismatch" | "training_failed" | "machine_offline" | "live_score_gap" | "main_short";
+            kind: "audit_chain_broken" | "model_down" | "engine_failed" | "siem_behind" | "disk_low" | "version_mismatch" | "shared_machine" | "training_failed" | "machine_offline" | "live_score_gap" | "main_short";
             /**
              * Severity
              * @enum {string}

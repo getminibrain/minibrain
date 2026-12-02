@@ -17,6 +17,7 @@ from minibrain.api.card_schemas import (
     ModelCard,
 )
 from minibrain.api.numbers import percent_number, percent_text, points_text
+from minibrain.console import elapsed
 
 KINDS = {"lora": "Trained (LoRA)", "full": "Trained (full weights)", "prompt": "Prompt-only"}
 USE_GROUPS = {
@@ -121,13 +122,7 @@ def change(value: float | None) -> str:
 
 
 def duration(seconds: float | None) -> str:
-    if seconds is None:
-        return NONE
-    minutes, rest = divmod(round(seconds), 60)
-    hours, minutes = divmod(minutes, 60)
-    if hours:
-        return f"{hours} h {minutes} min"
-    return f"{minutes} min {rest} s" if minutes else f"{rest} s"
+    return NONE if seconds is None else elapsed(seconds)
 
 
 def device_time(cost: CardCost | None) -> str:

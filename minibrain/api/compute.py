@@ -139,6 +139,10 @@ class NodeInfo(BaseModel):
     accelerator_name: str
     usable_bytes: int | None
     gpus: list[GpuInfo]
+    visible_devices: list[str] = Field(
+        default=[],
+        description="The NVIDIA GPU ids its worker may use (CUDA_VISIBLE_DEVICES or --gpus device=); empty for all.",
+    )
     engines: list[str]
     versions: dict[str, str] = {}
     jobs: list[NodeJob]
