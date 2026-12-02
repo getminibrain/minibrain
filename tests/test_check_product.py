@@ -1,4 +1,6 @@
-from scripts.check_product import AREAS, INVENTORY, ROOT, Surface, anchors, check, cli_commands, surface
+from pathlib import Path
+
+from scripts.check_product import AREAS, INVENTORY, ROOT, Surface, anchors, check, cli_commands, suite_files, surface
 
 SURFACE = Surface(
     routes=frozenset({"GET /api/datasets", "POST /api/datasets/{slug}/versions", "POST /v1/chat/completions"}),
@@ -11,12 +13,18 @@ SURFACE = Surface(
         "api/overview.md": frozenset({"base-url"}),
         "state.md": frozenset({"database"}),
     },
+    tests={
+        "tests/test_datasets.py": frozenset({"test_versions_are_saved", "test_splits"}),
+        "tests/test_gateway.py": frozenset({"test_chat"}),
+        "web/e2e/core-journey.spec.ts": frozenset(),
+    },
 )
 
 DATA = """\
 - **Dataset versions** · shipped · product, ml
   Train on exactly the rows you checked.
-  API: GET /api/datasets, POST /api/datasets/{slug}/versions · Config: data.row_limit · Docs: guides/data.md#splits
+  API: GET /api/datasets, POST /api/datasets/{slug}/versions · Config: data.row_limit · Docs: guides/data.md#splits \
+· Tests: tests/test_datasets.py::test_versions_are_saved, tests/test_datasets.py::test_splits
 - **Recipes** · planned · product
   Start a model from a worked use case.
   Roadmap: Recipes
@@ -25,7 +33,7 @@ SERVING = (
     "- **Gateway** · shipped · engineer\n"
     "  Call any model through one OpenAI-compatible endpoint.\n"
     "  API: POST /v1/chat/completions · CLI: minibrain serve, minibrain keys rotate · Config: auth.oidc"
-    " · Policy: network · Docs: api/overview.md\n"
+    " · Policy: network · Docs: api/overview.md · Tests: tests/test_gateway.py\n"
 )
 USE_CASES = "- **Ticket routing** · planned · uses: Dataset versions, Recipes\n"
 
@@ -45,7 +53,10 @@ def test_a_complete_inventory_passes() -> None:
 
 
 def test_every_route_command_section_and_policy_needs_a_feature() -> None:
-    serving = "- **Gateway** · shipped · engineer\n  Call any model.\n  CLI: minibrain serve · Docs: api/overview.md\n"
+    serving = (
+        "- **Gateway** · shipped · engineer\n  Call any model.\n"
+        "  CLI: minibrain serve · Docs: api/overview.md · Tests: tests/test_gateway.py\n"
+    )
     assert check(inventory({"Serving": serving}), SURFACE) == [
         "route POST /v1/chat/completions is in no feature",
         "command minibrain keys rotate is in no feature",
@@ -75,7 +86,7 @@ def test_features_keep_the_shape() -> None:
   UI: Models
 - **Index** · partial · product
   Answer from documents.
-  Docs: guides/data.md#splits · Roadmap: Indexing
+  Docs: guides/data.md#splits · Tests: tests/test_gateway.py · Roadmap: Indexing
 """
     assert check(inventory({"Data": data}), SURFACE) == [
         "7: Dataset versions: status done is not one of shipped, partial, planned",
@@ -99,10 +110,11 @@ def test_shipped_and_partial_features_name_their_docs() -> None:
     data = """\
 - **Dataset versions** · shipped · product, ml
   Train on exactly the rows you checked.
-  UI: Data · API: GET /api/datasets, POST /api/datasets/{slug}/versions · Config: data.row_limit
+  UI: Data · API: GET /api/datasets, POST /api/datasets/{slug}/versions · Config: data.row_limit \
+· Tests: tests/test_datasets.py::test_splits
 - **Recipes** · partial · product
   Start a model from a worked use case.
-  Roadmap: Recipes
+  Tests: none (a docs page) · Roadmap: Recipes
 - **Splits** · planned · ml
   Hold rows out for scoring.
   Roadmap: Recipes
@@ -125,7 +137,8 @@ def test_docs_name_a_user_page_and_one_of_its_headings() -> None:
         "guides/data.md#gone",
     ]
     data = "".join(
-        f"- **Feature {index}** · shipped · ml\n  Hold rows out for scoring.\n  Docs: {docs}\n"
+        f"- **Feature {index}** · shipped · ml\n  Hold rows out for scoring.\n"
+        f"  Docs: {docs} · Tests: tests/test_gateway.py\n"
         for index, docs in enumerate(lines)
     )
     found = [problem for problem in check(inventory({"Data": data}), SURFACE) if "Docs" in problem]
@@ -182,3 +195,65 @@ def main():
     rotate.add_argument("--retire-now")
 """
     assert cli_commands(source) == {"minibrain serve", "minibrain keys status", "minibrain keys rotate"}
+
+
+def test_shipped_and_partial_features_name_their_tests() -> None:
+    data = """\
+- **Dataset versions** · shipped · product, ml
+  Train on exactly the rows you checked.
+  API: GET /api/datasets, POST /api/datasets/{slug}/versions · Config: data.row_limit · Docs: guides/data.md#splits
+- **Recipes** · partial · product
+  Start a model from a worked use case.
+  Docs: guides/data.md · Roadmap: Recipes
+- **Splits** · planned · ml
+  Hold rows out for scoring.
+  Roadmap: Recipes
+"""
+    hint = "Tests: tests/<file>.py::<test>, or Tests: none (<reason>)"
+    assert check(inventory({"Data": data}), SURFACE) == [
+        f"7: Dataset versions: shipped features name the tests that cover them: {hint}",
+        f"10: Recipes: partial features name the tests that cover them: {hint}",
+    ]
+
+
+def test_tests_name_an_existing_file_and_test_function() -> None:
+    lines = [
+        "tests/test_datasets.py::test_splits, tests/test_gateway.py::test_chat",
+        "tests/test_gateway.py",
+        "web/e2e/core-journey.spec.ts",
+        "none (a docs page, with nothing to run)",
+        "none",
+        "tests/test_gone.py::test_splits",
+        "tests/test_datasets.py::test_gone",
+        "tests/test_datasets.py::test_splits, docs/guides/data.md",
+        "web/e2e/core-journey.spec.ts::test_chat",
+    ]
+    data = "".join(
+        f"- **Feature {index}** · shipped · ml\n  Hold rows out for scoring.\n"
+        f"  Docs: guides/data.md#splits · Tests: {tests}\n"
+        for index, tests in enumerate(lines)
+    )
+    found = [problem for problem in check(inventory({"Data": data}), SURFACE) if "Tests" in problem]
+    assert found == [
+        "19: Feature 4: Tests: none needs a reason, as in Tests: none (<reason>)",
+        "22: Feature 5: Tests tests/test_gone.py: no such test file; name a file under tests/ or web/e2e/",
+        "25: Feature 6: Tests tests/test_datasets.py::test_gone: tests/test_datasets.py has no def test_gone(; "
+        "name a test function in that file",
+        "28: Feature 7: Tests docs/guides/data.md: no such test file; name a file under tests/ or web/e2e/",
+        "31: Feature 8: Tests web/e2e/core-journey.spec.ts::test_chat: web/e2e/core-journey.spec.ts has no "
+        "def test_chat(; name a test function in that file",
+    ]
+
+
+def test_test_files_list_their_test_functions(tmp_path: Path) -> None:
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "tests" / "test_flow.py").write_text(
+        "def helper():\n    pass\n\n\ndef test_one() -> None:\n    pass\n\n\nasync def test_two():\n    pass\n"
+    )
+    (tmp_path / "tests" / "conftest.py").write_text("def test_not_a_test_file():\n    pass\n")
+    (tmp_path / "web" / "e2e").mkdir(parents=True)
+    (tmp_path / "web" / "e2e" / "journey.spec.ts").write_text('test("journey", async () => {});\n')
+    assert suite_files(tmp_path) == {
+        "tests/test_flow.py": frozenset({"test_one", "test_two"}),
+        "web/e2e/journey.spec.ts": frozenset(),
+    }

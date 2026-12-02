@@ -20,6 +20,23 @@ docs never lag the product. `scripts/check_product.py` enforces it in CI and in 
 - `Docs: none (<reason>)` is only for internal or admin-only plumbing nobody reads about. When a shipped feature has
   no page or section yet, write the section in the right guide in the same commit instead.
 
+## Test coverage
+
+The same inventory ties every feature to the tests that prove it works, so a feature never ships untested.
+`scripts/check_product.py` enforces it too:
+
+- Every shipped or partial feature carries a `Tests:` key on its where line, after `Docs:` and before `Roadmap:`:
+  one to three tests, most direct first, separated by commas, as in `Tests: tests/test_flow.py::test_gateway_streams`.
+  A file a whole feature owns may be named alone (`Tests: tests/test_graders.py`). Planned features need none.
+- Each file must exist under `tests/` (or be the Playwright spec under `web/e2e/`), and each named test must be a
+  `def test_name(` in that file. Renaming or removing a test fails the check on every feature that names it.
+- `Tests: none (<reason>)` is only for what has no code to test: a docs page, CI tooling outside the package, or a
+  browser-only behaviour while the web UI has no unit tests. When a shipped feature has no test, write one in the
+  same commit instead.
+- `tests/test_journeys.py` holds the end-to-end stories (the core journey, citations, your own RAG, source changes,
+  pause and resume, deploy rules and rollback, teams and access). A feature a journey crosses may name the journey
+  after its most direct test.
+
 From `docs/models.md` › Catalogue:
 
 - Built at release by `scripts/build_catalog.py` from live Hugging Face metadata and bundled as a snapshot. At runtime

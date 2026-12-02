@@ -6,139 +6,139 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 ## Data
 - **Upload sources** · shipped · product, ml
   Add CSV, TSV, JSON, JSON Lines or Parquet files as tables.
-  UI: Data › Add › Upload file, Data › Uploads › drop a file, Models › Add model › Dataset › Upload new · API: POST /api/sources, POST /api/datasets · Docs: guides/data.md#add-a-source
+  UI: Data › Add › Upload file, Data › Uploads › drop a file, Models › Add model › Dataset › Upload new · API: POST /api/sources, POST /api/datasets · Docs: guides/data.md#add-a-source · Tests: tests/test_datasets.py::test_the_upload_error_names_every_accepted_format, tests/test_flow.py::test_upload_guesses_mapping_and_previews, tests/test_data.py::test_tsv_splits_on_tabs_even_when_the_text_has_commas
 - **Non-UTF-8 text files** · shipped · product, ml
   Read UTF-16 (with its mark) and Windows-1252 CSV, TSV and JSON.
-  UI: Data › Sources · API: POST /api/sources, POST /api/sources/folders, POST /api/sources/s3, GET /api/sources/{source_id} · Docs: guides/data.md#add-a-source
+  UI: Data › Sources · API: POST /api/sources, POST /api/sources/folders, POST /api/sources/s3, GET /api/sources/{source_id} · Docs: guides/data.md#add-a-source · Tests: tests/test_encodings.py::test_an_upload_that_is_not_utf8_is_read_as_windows_1252, tests/test_encodings.py::test_an_upload_with_a_utf16_mark_is_read_as_utf16, tests/test_encodings.py::test_an_s3_csv_that_is_not_utf8_is_read_as_windows_1252
 - **Duplicate uploads** · shipped · product, ml
   Store each file once; a taken name offers Replace or Keep both.
-  UI: Data › Add › Upload file, Data › Add › Demo data · API: POST /api/sources, POST /api/demo-data/{file} · Docs: guides/data.md#add-a-source
+  UI: Data › Add › Upload file, Data › Add › Demo data · API: POST /api/sources, POST /api/demo-data/{file} · Docs: guides/data.md#add-a-source · Tests: tests/test_duplicates.py::test_the_same_content_is_one_source_whatever_its_name, tests/test_duplicates.py::test_a_taken_name_with_new_content_keeps_both_by_default, tests/test_duplicates.py::test_replace_changes_the_content_so_datasets_reading_it_need_an_update
 - **Demo data** · shipped · product
   Try the whole flow on bundled demo data in minutes.
-  UI: Home › From data to an app, Models › Try with demo data, Models › Add model › Dataset › Demo data, Data › Add › Demo data · API: GET /api/demo-data, POST /api/demo-data/{file}, POST /api/models/demo · Docs: get-started/quickstart.md#2-add-the-demo-model
+  UI: Home › From data to an app, Models › Try with demo data, Models › Add model › Dataset › Demo data, Data › Add › Demo data · API: GET /api/demo-data, POST /api/demo-data/{file}, POST /api/models/demo · Docs: get-started/quickstart.md#2-add-the-demo-model · Tests: tests/test_data_catalogue.py::test_demo_data_is_listed_and_can_be_added_again_after_a_delete, tests/test_model_rows.py::test_demo_creates_a_model_with_mapped_data_each_time, tests/test_engine.py::test_try_with_demo_data_is_a_chat_assistant_offered_the_travel_intents
 - **Large demo data** · shipped · ml
   Build 630,000- and 4,000,000-row demo sets for realistic runs.
-  UI: Data › Add › Demo data · API: GET /api/demo-data, POST /api/demo-data/{file} · Docs: guides/data.md#add-a-source
+  UI: Data › Add › Demo data · API: GET /api/demo-data, POST /api/demo-data/{file} · Docs: guides/data.md#add-a-source · Tests: tests/test_data_catalogue.py::test_large_demo_data_is_listed_and_added_once_built
 - **Folder sources** · shipped · ml, admin
   Read a server folder of files in place as one table.
-  UI: Data › Add › Folder on the server · API: GET /api/data/folders, POST /api/sources/folders · Policy: data_folders · Docs: guides/data.md#add-a-source
+  UI: Data › Add › Folder on the server · API: GET /api/data/folders, POST /api/sources/folders · Policy: data_folders · Docs: guides/data.md#add-a-source · Tests: tests/test_folders.py::test_a_folder_reads_every_file_of_its_format_as_one_table, tests/test_folders.py::test_folders_need_an_allowed_root, tests/test_folders.py::test_symlinks_inside_a_folder_are_never_read
 - **S3 sources** · shipped · ml
   Read Parquet, CSV or JSON objects in a bucket in place.
-  UI: Data › Add › Object storage · API: POST /api/sources/s3 · Docs: guides/data.md#add-a-source
+  UI: Data › Add › Object storage · API: POST /api/sources/s3 · Docs: guides/data.md#add-a-source · Tests: tests/test_remote_sources.py::test_s3_sources_read_through_httpfs, tests/test_remote_sources.py::test_s3_paths_are_parsed_and_fingerprinted_by_etag_and_size
 - **Database sources** · shipped · ml
   Read a PostgreSQL or MySQL table or query, read-only.
-  UI: Data › Add › Database · API: POST /api/sources/database · Docs: guides/data.md#add-a-source
+  UI: Data › Add › Database · API: POST /api/sources/database · Docs: guides/data.md#add-a-source · Tests: tests/test_remote_sources.py::test_database_tables_read_in_place_and_track_changes, tests/test_remote_sources.py::test_database_tables_and_queries_are_checked, tests/test_remote_sources.py::test_duckdb_reads_use_scoped_secrets_and_read_only_attaches
 - **Lakehouse tables** · shipped · ml
   Read Iceberg tables on S3 and Delta Lake tables in folders.
-  UI: Data › Add › Lakehouse table · API: POST /api/sources/iceberg, POST /api/sources/delta · Docs: guides/data.md#add-a-source
+  UI: Data › Add › Lakehouse table · API: POST /api/sources/iceberg, POST /api/sources/delta · Docs: guides/data.md#add-a-source · Tests: tests/test_delta_sources.py::test_delta_tables_read_in_place_and_save_their_version, tests/test_remote_sources.py::test_iceberg_tables_read_their_newest_metadata, tests/test_delta_sources.py::test_delta_tables_are_read_only_from_folders_on_this_server
 - **HTTPS JSON sources** · shipped · engineer, ml
   Read the rows of an HTTPS JSON API, with an encrypted header.
-  UI: Data › Add › HTTPS JSON, Data › HTTPS JSON, Settings › This install › Network · API: POST /api/sources/https, PUT /api/sources/{source_id}/https · Policy: network, allowed_hosts · Docs: guides/data.md#https-json
+  UI: Data › Add › HTTPS JSON, Data › HTTPS JSON, Settings › This install › Network · API: POST /api/sources/https, PUT /api/sources/{source_id}/https · Policy: network, allowed_hosts · Docs: guides/data.md#https-json · Tests: tests/test_https_source.py::test_rows_come_from_the_json_path_and_become_a_dataset, tests/test_https_source.py::test_the_auth_header_is_sent_and_never_returned, tests/test_https_source.py::test_the_network_policy_governs_the_host
 - **Rows from a script** · shipped · engineer
   Replace a data file from a scheduled script with an API key.
-  UI: API keys › Create key · API: POST /api/sources · Docs: guides/data.md#send-rows-from-a-script
+  UI: API keys › Create key · API: POST /api/sources · Docs: guides/data.md#send-rows-from-a-script · Tests: tests/test_https_source.py::test_a_script_pushes_rows_with_an_all_models_builder_key
 - **Connections** · shipped · admin
   Name buckets and databases once, with write-only encrypted secrets.
-  UI: Settings › Connections · API: GET /api/connections, POST /api/connections, PUT /api/connections/{connection_id}, DELETE /api/connections/{connection_id}, POST /api/connections/test, POST /api/connections/{connection_id}/test, GET /api/connections/{connection_id}/tables · Config: connections · Docs: guides/data.md#connections
+  UI: Settings › Connections · API: GET /api/connections, POST /api/connections, PUT /api/connections/{connection_id}, DELETE /api/connections/{connection_id}, POST /api/connections/test, POST /api/connections/{connection_id}/test, GET /api/connections/{connection_id}/tables · Config: connections · Docs: guides/data.md#connections · Tests: tests/test_connections.py::test_secrets_are_write_only_and_replaceable, tests/test_connections.py::test_connections_are_checked_before_they_are_saved, tests/test_connections.py::test_config_connections_resolve_references_and_are_locked
 - **Offline DuckDB extensions** · shipped · admin
   Install the S3, database and lakehouse readers online or from a folder.
-  UI: Settings › Connections › DuckDB extensions · API: GET /api/extensions · CLI: minibrain extensions status, minibrain extensions install, minibrain extensions download · Config: MINIBRAIN_DUCKDB_EXTENSIONS, MINIBRAIN_DUCKDB_EXTENSION_REPOSITORY · Docs: install/air-gapped.md#carry-the-duckdb-extensions
+  UI: Settings › Connections › DuckDB extensions · API: GET /api/extensions · CLI: minibrain extensions status, minibrain extensions install, minibrain extensions download · Config: MINIBRAIN_DUCKDB_EXTENSIONS, MINIBRAIN_DUCKDB_EXTENSION_REPOSITORY · Docs: install/air-gapped.md#carry-the-duckdb-extensions · Tests: tests/test_extensions.py::test_bundled_lists_only_the_extensions_a_local_folder_carries, tests/test_remote_sources.py::test_missing_extensions_are_named_and_never_downloaded, tests/test_extensions.py::test_the_default_repository_installs_through_duckdb_core_so_https_needs_no_httpfs
 - **Source catalogue** · shipped · product, ml
   Find sources by name, column or tag; read stats and schema.
-  UI: Data › Sources, Data › source › Schema, Data › source › … › Rename · API: GET /api/sources, GET /api/sources/{source_id}, PATCH /api/sources/{source_id}, DELETE /api/sources/{source_id}, GET /api/sources/{source_id}/rows, GET /api/sources/{source_id}/stats · Docs: guides/data.md#find-your-data
+  UI: Data › Sources, Data › source › Schema, Data › source › … › Rename · API: GET /api/sources, GET /api/sources/{source_id}, PATCH /api/sources/{source_id}, DELETE /api/sources/{source_id}, GET /api/sources/{source_id}/rows, GET /api/sources/{source_id}/stats · Docs: guides/data.md#find-your-data · Tests: tests/test_data_catalogue.py::test_description_and_tags_round_trip_on_sources_and_datasets, tests/test_data_catalogue.py::test_column_stats_carry_samples_lengths_and_a_suggested_pair, tests/test_datasets.py::test_sources_get_stable_unique_table_names
 - **Record preview** · shipped · product, ml
   Read rows as foldable JSON records, a table or one example.
-  UI: Data › source › Preview, Data › dataset › Preview, Data › dataset › version › Preview · API: GET /api/sources/{source_id}/rows, GET /api/datasets/{slug}/preview, GET /api/dataset-versions/{dataset_version_id}/rows · Docs: guides/data.md#preview
+  UI: Data › source › Preview, Data › dataset › Preview, Data › dataset › version › Preview · API: GET /api/sources/{source_id}/rows, GET /api/datasets/{slug}/preview, GET /api/dataset-versions/{dataset_version_id}/rows · Docs: guides/data.md#preview · Tests: tests/test_data_catalogue.py::test_previews_show_more_rows_on_request, tests/test_dataset_versions.py::test_a_dataset_version_pages_its_saved_rows_with_their_types, tests/test_data.py::test_rows_as_text_keep_nested_values_as_json
 - **Datasets** · shipped · product, ml
   Turn sources into chat examples that models share.
-  UI: Data › Add › New dataset, Data › Add › From sources, Data › source › Create dataset, Data › Datasets, Data › dataset › … › Edit dataset · API: GET /api/datasets, POST /api/datasets, GET /api/datasets/{slug}, PATCH /api/datasets/{slug}, DELETE /api/datasets/{slug}, PUT /api/datasets/{slug}/mapping, GET /api/datasets/{slug}/preview · Docs: guides/data.md#create-a-dataset
+  UI: Data › Add › New dataset, Data › Add › From sources, Data › source › Create dataset, Data › Datasets, Data › dataset › … › Edit dataset · API: GET /api/datasets, POST /api/datasets, GET /api/datasets/{slug}, PATCH /api/datasets/{slug}, DELETE /api/datasets/{slug}, PUT /api/datasets/{slug}/mapping, GET /api/datasets/{slug}/preview · Docs: guides/data.md#create-a-dataset · Tests: tests/test_data_catalogue.py::test_dataset_created_with_the_picked_columns, tests/test_shared_data.py::test_two_models_train_on_one_shared_dataset, tests/test_shared_data.py::test_deleting_a_dataset_in_use_releases_its_models_and_keeps_their_dataset_versions
 - **Dataset SQL** · shipped · ml
   Join, filter and clean several sources in locked-down DuckDB SQL.
-  UI: Data › dataset › … › Edit dataset › Query › Write SQL · API: POST /api/query, POST /api/sources/{source_id}/query, POST /api/datasets/{slug}/query · Docs: guides/data.md#write-sql
+  UI: Data › dataset › … › Edit dataset › Query › Write SQL · API: POST /api/query, POST /api/sources/{source_id}/query, POST /api/datasets/{slug}/query · Docs: guides/data.md#write-sql · Tests: tests/test_datasets.py::test_a_sql_dataset_joins_several_sources_by_table_name, tests/test_datasets.py::test_queries_must_be_one_select_over_known_sources, tests/test_data.py::test_user_sql_is_sandboxed
 - **Dataset editor** · shipped · product, ml
   Query, Steps and Details tabs beside a live preview; resizable divider.
-  UI: Data › Add › New dataset, Data › dataset › … › Edit dataset, Data › dataset › Query › Edit · API: POST /api/datasets, PATCH /api/datasets/{slug}, PUT /api/datasets/{slug}/mapping · Docs: guides/data.md#create-a-dataset
+  UI: Data › Add › New dataset, Data › dataset › … › Edit dataset, Data › dataset › Query › Edit · API: POST /api/datasets, PATCH /api/datasets/{slug}, PUT /api/datasets/{slug}/mapping · Docs: guides/data.md#create-a-dataset · Tests: tests/test_datasets.py::test_column_mode_generates_the_select_over_the_picked_source, tests/test_dataset_steps.py::test_changing_steps_makes_the_next_version_and_unsaved_steps_show_as_changed, tests/test_data_catalogue.py::test_description_and_tags_round_trip_on_sources_and_datasets
 - **Column picker** · shipped · product, ml
   Pick input, context and answer columns by type and sample values.
-  UI: Data › Add › New dataset › Query › Pick columns, Data › dataset › … › Edit dataset › Query › Pick columns, Data › dataset › … › Edit dataset › Preview › Table · API: GET /api/sources/{source_id}/stats, POST /api/datasets, PUT /api/datasets/{slug}/mapping · Docs: guides/data.md#create-a-dataset
+  UI: Data › Add › New dataset › Query › Pick columns, Data › dataset › … › Edit dataset › Query › Pick columns, Data › dataset › … › Edit dataset › Preview › Table · API: GET /api/sources/{source_id}/stats, POST /api/datasets, PUT /api/datasets/{slug}/mapping · Docs: guides/data.md#create-a-dataset · Tests: tests/test_data_catalogue.py::test_dataset_created_with_the_picked_columns, tests/test_data_catalogue.py::test_column_stats_carry_samples_lengths_and_a_suggested_pair, tests/test_data_catalogue.py::test_picked_columns_combine_several_sources_by_name
 - **Passages as context** · shipped · ml, engineer
   Lay context columns out as numbered sources below the input.
-  UI: Data › Add › New dataset › Query › Pick columns, Data › dataset › … › Edit dataset › Query › Pick columns · API: POST /api/datasets, PUT /api/datasets/{slug}/mapping, POST /api/data/mappings/proposal, POST /api/data/mappings/sql · Docs: guides/your-own-rag.md#how-the-passages-go-into-the-prompt
+  UI: Data › Add › New dataset › Query › Pick columns, Data › dataset › … › Edit dataset › Query › Pick columns · API: POST /api/datasets, PUT /api/datasets/{slug}/mapping, POST /api/data/mappings/proposal, POST /api/data/mappings/sql · Docs: guides/your-own-rag.md#how-the-passages-go-into-the-prompt · Tests: tests/test_own_rag.py::test_context_columns_lay_their_passages_out_as_numbered_sources, tests/test_own_rag.py::test_a_passages_column_is_proposed_as_context, tests/test_own_rag.py::test_a_message_without_numbered_sources_carries_no_passages
 - **SQL editor** · shipped · product, ml
   Completions, DuckDB errors on their line, recipes, format, run a selection.
-  UI: Data › Add › New dataset › Query › Write SQL, Data › dataset › … › Edit dataset › Query › Write SQL · API: GET /api/sources/{source_id}/stats · Docs: guides/data.md#write-sql
+  UI: Data › Add › New dataset › Query › Write SQL, Data › dataset › … › Edit dataset › Query › Write SQL · API: GET /api/sources/{source_id}/stats · Docs: guides/data.md#write-sql · Tests: tests/test_data.py::test_parse_errors_point_at_the_line_and_column, tests/test_schema_changes.py::test_duckdb_binder_errors_name_the_column
 - **Proposed columns** · shipped · product, ml
   Get the input, answer or chat turns proposed per preset, each explained.
-  UI: Data › Add › New dataset › Query › Pick columns › Proposed for, Data › dataset › … › Edit dataset › Query › Pick columns › Propose columns, Models › Add model › Dataset › Upload new · API: POST /api/data/mappings/proposal, POST /api/datasets · Docs: guides/data.md#proposed-columns
+  UI: Data › Add › New dataset › Query › Pick columns › Proposed for, Data › dataset › … › Edit dataset › Query › Pick columns › Propose columns, Models › Add model › Dataset › Upload new · API: POST /api/data/mappings/proposal, POST /api/datasets · Docs: guides/data.md#proposed-columns · Tests: tests/test_mapping_api.py::test_a_source_gets_a_proposal_for_each_preset, tests/test_proposal.py::test_each_preset_gets_the_columns_its_data_holds, tests/test_proposal.py::test_each_choice_is_explained_in_one_line
 - **Live query preview** · shipped · product, ml
   See rows and quick checks as you type; large sources on Run.
-  UI: Data › Add › New dataset, Data › dataset › … › Edit dataset · API: POST /api/query, POST /api/query/shape, DELETE /api/query/runs/{run}, POST /api/datasets/{slug}/query, POST /api/datasets/{slug}/query/shape · Docs: guides/data.md#preview
+  UI: Data › Add › New dataset, Data › dataset › … › Edit dataset · API: POST /api/query, POST /api/query/shape, DELETE /api/query/runs/{run}, POST /api/datasets/{slug}/query, POST /api/datasets/{slug}/query/shape · Docs: guides/data.md#preview · Tests: tests/test_query_preview.py::test_the_shape_counts_rows_labels_and_runs_the_quick_checks, tests/test_query_preview.py::test_cancelling_a_run_interrupts_its_query, tests/test_query_preview.py::test_a_large_result_runs_the_quick_checks_on_a_sample
 - **Quality in the editor** · shipped · product, ml
   See each finding's rows and examples, show them and fix them.
-  UI: Data › Add › New dataset › Preview › Quality, Data › dataset › … › Edit dataset › Preview › Quality · API: POST /api/query/shape, POST /api/datasets/{slug}/query/shape, PUT /api/datasets/{slug}/checks/{check}/dismissal · Docs: guides/data.md#data-quality
+  UI: Data › Add › New dataset › Preview › Quality, Data › dataset › … › Edit dataset › Preview › Quality · API: POST /api/query/shape, POST /api/datasets/{slug}/query/shape, PUT /api/datasets/{slug}/checks/{check}/dismissal · Docs: guides/data.md#data-quality · Tests: tests/test_checks.py::test_findings_say_how_many_rows_they_touch_and_list_them_as_a_table, tests/test_query_preview.py::test_the_shape_counts_rows_labels_and_runs_the_quick_checks, tests/test_checks.py::test_dismissed_warnings_return_when_their_result_changes
 - **Clean-up steps** · shipped · product, ml
   Drop conflicts, rare labels and long inputs, cap labels, mask personal data.
-  UI: Data › Add › New dataset › Query › Pick columns › Clean up, Data › dataset › … › Edit dataset › Query › Pick columns › Clean up, Data › dataset › Query · API: POST /api/datasets, PUT /api/datasets/{slug}/mapping · Docs: guides/data.md#create-a-dataset
+  UI: Data › Add › New dataset › Query › Pick columns › Clean up, Data › dataset › … › Edit dataset › Query › Pick columns › Clean up, Data › dataset › Query · API: POST /api/datasets, PUT /api/datasets/{slug}/mapping · Docs: guides/data.md#create-a-dataset · Tests: tests/test_cleanup.py::test_picked_columns_save_their_cleanup, tests/test_cleanup.py::test_long_inputs_rare_labels_and_rows_per_label, tests/test_cleanup.py::test_conflicts_keep_the_most_common_label_or_drop_the_input
 - **Dataset folders** · shipped · product, ml
   Organise datasets in nested folders by drag and drop.
-  UI: Data › Add › New folder, Data › folder › New dataset, Data › folder › … › Rename, Data › dataset › … › Move to · API: GET /api/dataset-folders, POST /api/dataset-folders, PATCH /api/dataset-folders/{folder_id}, PUT /api/dataset-folders/{folder_id}/parent, DELETE /api/dataset-folders/{folder_id}, PUT /api/datasets/{slug}/folder · Docs: guides/data.md#create-a-dataset
+  UI: Data › Add › New folder, Data › folder › New dataset, Data › folder › … › Rename, Data › dataset › … › Move to · API: GET /api/dataset-folders, POST /api/dataset-folders, PATCH /api/dataset-folders/{folder_id}, PUT /api/dataset-folders/{folder_id}/parent, DELETE /api/dataset-folders/{folder_id}, PUT /api/datasets/{slug}/folder · Docs: guides/data.md#create-a-dataset · Tests: tests/test_dataset_folders.py::test_folders_are_created_renamed_moved_and_audited, tests/test_dataset_folders.py::test_datasets_move_between_folders_and_the_top_level, tests/test_dataset_folders.py::test_deleting_a_folder_moves_its_contents_up_one_level
 - **Data links** · shipped · product, ml
   Datasets, folders, sources and groups have paths; open them in new tabs.
-  UI: Data › Datasets, Data › Sources, Data › dataset, Data › source · Docs: guides/data.md#find-your-data
+  UI: Data › Datasets, Data › Sources, Data › dataset, Data › source · Docs: guides/data.md#find-your-data · Tests: none (browser routing only; the web UI has no unit tests yet)
 - **Unique names** · shipped · product, ml
   No two datasets share a name in a folder, nor two sources.
-  UI: Data › Datasets, Data › Sources · API: POST /api/datasets, PATCH /api/datasets/{slug}, PATCH /api/sources/{source_id}, PUT /api/datasets/{slug}/folder · Docs: guides/data.md#find-your-data
+  UI: Data › Datasets, Data › Sources · API: POST /api/datasets, PATCH /api/datasets/{slug}, PATCH /api/sources/{source_id}, PUT /api/datasets/{slug}/folder · Docs: guides/data.md#find-your-data · Tests: tests/test_duplicates.py::test_dataset_names_are_unique_within_their_folder, tests/test_duplicates.py::test_source_names_are_unique_when_typed_and_numbered_when_derived
 - **Dataset versions** · shipped · product, ml
   Train on exactly the rows you checked, and see their stats.
-  UI: Data › dataset, Data › dataset › Version · API: GET /api/datasets/{slug}/versions, POST /api/datasets/{slug}/versions, GET /api/dataset-versions/{dataset_version_id}/stats, POST /api/models/{name}/dataset-versions · Config: data.row_limit, data.keep_versions · Docs: guides/data.md#dataset-versions
+  UI: Data › dataset, Data › dataset › Version · API: GET /api/datasets/{slug}/versions, POST /api/datasets/{slug}/versions, GET /api/dataset-versions/{dataset_version_id}/stats, POST /api/models/{name}/dataset-versions · Config: data.row_limit, data.keep_versions · Docs: guides/data.md#dataset-versions · Tests: tests/test_dataset_versions.py::test_creating_a_dataset_saves_version_1_as_a_content_hashed_parquet_copy, tests/test_dataset_versions.py::test_training_uses_the_chosen_dataset_version, tests/test_dataset_versions.py::test_retention_keeps_used_versions_the_latest_and_the_last_unused_ones
 - **Dataset version page** · shipped · product, ml
   Open a saved version read-only: rows, query, checks, users; train from it.
-  UI: Data › dataset › Version › version, Data › dataset › version › Train from · API: GET /api/datasets/{slug}/versions, GET /api/dataset-versions/{dataset_version_id}/rows, GET /api/dataset-versions/{dataset_version_id}/stats · Docs: guides/data.md#dataset-versions
+  UI: Data › dataset › Version › version, Data › dataset › version › Train from · API: GET /api/datasets/{slug}/versions, GET /api/dataset-versions/{dataset_version_id}/rows, GET /api/dataset-versions/{dataset_version_id}/stats · Docs: guides/data.md#dataset-versions · Tests: tests/test_dataset_versions.py::test_a_dataset_version_pages_its_saved_rows_with_their_types, tests/test_dataset_versions.py::test_a_dataset_version_keeps_the_query_and_sources_it_was_saved_with, tests/test_dataset_samples.py::test_stats_describe_the_saved_rows_not_the_live_query
 - **Sampled versions** · shipped · product, ml
   Sample over the row limit; save in full once the limit allows.
-  UI: Data › dataset, Data › dataset › … › Edit dataset, Data › dataset › … › Save full version, Models › Add model › Dataset, Models › Add model › Dataset › Upload new · API: POST /api/datasets/{slug}/versions, POST /api/datasets, PUT /api/datasets/{slug}/mapping, POST /api/models · Config: data.row_limit · Docs: guides/data.md#dataset-versions
+  UI: Data › dataset, Data › dataset › … › Edit dataset, Data › dataset › … › Save full version, Models › Add model › Dataset, Models › Add model › Dataset › Upload new · API: POST /api/datasets/{slug}/versions, POST /api/datasets, PUT /api/datasets/{slug}/mapping, POST /api/models · Config: data.row_limit · Docs: guides/data.md#dataset-versions · Tests: tests/test_dataset_samples.py::test_a_sample_holds_exactly_n_rows_and_is_reproducible_with_its_seed, tests/test_dataset_samples.py::test_a_full_version_after_a_raised_limit_replaces_the_sample_and_is_audited, tests/test_dataset_samples.py::test_a_model_on_a_dataset_without_a_version_takes_a_sample_when_over_the_limit
 - **Version diff** · shipped · product, ml
   Compare two versions: label shifts, query and steps, changed rows.
-  UI: Data › dataset › Version › Compare versions, Data › dataset › version › … › Compare with latest, Data › dataset › Compare · API: GET /api/dataset-versions/{dataset_version_id}/diff/{other_id}, GET /api/dataset-versions/{dataset_version_id}/diff/{other_id}/rows · Docs: guides/data.md#dataset-versions
+  UI: Data › dataset › Version › Compare versions, Data › dataset › version › … › Compare with latest, Data › dataset › Compare · API: GET /api/dataset-versions/{dataset_version_id}/diff/{other_id}, GET /api/dataset-versions/{dataset_version_id}/diff/{other_id}/rows · Docs: guides/data.md#dataset-versions · Tests: tests/test_dataset_versions.py::test_two_dataset_versions_diff_by_input_with_label_shift, tests/test_dataset_versions.py::test_the_rows_that_changed_page_on_the_server_by_kind_and_search
 - **Change detection** · shipped · product, ml
   Know when sources or the query changed since the last version.
-  UI: Data › dataset, Models › model › Train › Data · Docs: guides/data.md#dataset-versions
+  UI: Data › dataset, Models › model › Train › Data · Docs: guides/data.md#dataset-versions · Tests: tests/test_dataset_versions.py::test_a_source_change_offers_an_update_that_makes_the_next_version, tests/test_dataset_steps.py::test_changing_steps_makes_the_next_version_and_unsaved_steps_show_as_changed, tests/test_remote_sources.py::test_database_tables_read_in_place_and_track_changes, tests/test_journeys.py::test_a_renamed_source_column_blocks_new_versions_until_it_is_remapped
 - **Source schema changes** · shipped · product, ml
   Columns gone, new or retyped; one click swaps a renamed column.
-  UI: Data › dataset, Data › dataset › … › Edit dataset, Data › dataset › Compare · API: POST /api/datasets/{slug}/schema, POST /api/datasets/{slug}/schema/swap, GET /api/datasets/{slug}, GET /api/dataset-versions/{dataset_version_id}/diff/{other_id} · Docs: guides/data.md#when-a-sources-schema-changes
+  UI: Data › dataset, Data › dataset › … › Edit dataset, Data › dataset › Compare · API: POST /api/datasets/{slug}/schema, POST /api/datasets/{slug}/schema/swap, GET /api/datasets/{slug}, GET /api/dataset-versions/{dataset_version_id}/diff/{other_id} · Docs: guides/data.md#when-a-sources-schema-changes · Tests: tests/test_schema_changes.py::test_a_renamed_column_offers_its_replacement_and_one_click_swaps_it, tests/test_schema_changes.py::test_a_removed_mapped_column_refuses_to_save_and_names_the_column, tests/test_schema_changes.py::test_a_mapped_column_that_changes_type_warns_and_still_saves, tests/test_journeys.py::test_a_renamed_source_column_blocks_new_versions_until_it_is_remapped
 - **Version checks** · shipped · product, ml
   Catch too few rows, duplicates, conflicts, imbalance, leakage and personal data.
-  UI: Data › dataset › Data quality, Models › Add model › Dataset · API: PUT /api/datasets/{slug}/checks/{check}/dismissal, DELETE /api/datasets/{slug}/checks/{check}/dismissal · Config: data.checks_off, data.majority_share, data.min_label_rows · Docs: guides/data.md#data-quality
+  UI: Data › dataset › Data quality, Models › Add model › Dataset · API: PUT /api/datasets/{slug}/checks/{check}/dismissal, DELETE /api/datasets/{slug}/checks/{check}/dismissal · Config: data.checks_off, data.majority_share, data.min_label_rows · Docs: guides/data.md#data-quality · Tests: tests/test_checks.py::test_a_version_carries_its_report_and_hard_stops_refuse_it, tests/test_checks.py::test_duplicates_conflicts_and_lengths_are_counted, tests/test_checks.py::test_leakage_finds_test_rows_that_differ_only_in_case_and_punctuation
 - **Data settings** · shipped · admin
   Set the row limit, version retention and check thresholds.
-  UI: Settings › Data · API: GET /api/settings/data, PUT /api/settings/data · Config: data · Docs: guides/data.md#dataset-versions
+  UI: Settings › Data · API: GET /api/settings/data, PUT /api/settings/data · Config: data · Docs: guides/data.md#dataset-versions · Tests: tests/test_dataset_versions.py::test_the_row_limit_refuses_large_versions_with_a_way_out, tests/test_dataset_versions.py::test_retention_keeps_used_versions_the_latest_and_the_last_unused_ones, tests/test_config_file.py::test_settings_from_the_file_are_used_and_locked
 - **Chat uploads** · shipped · product, ml
   Upload chat JSONL as conversations; question and answer tables map too.
-  UI: Data › Add › Upload file · API: POST /api/sources, PUT /api/models/{name}/dataset · Docs: guides/data.md#conversations
+  UI: Data › Add › Upload file · API: POST /api/sources, PUT /api/models/{name}/dataset · Docs: guides/data.md#conversations · Tests: tests/test_general.py::test_chat_jsonl_is_a_first_class_upload, tests/test_general.py::test_two_column_tables_map_to_one_turn_chats, tests/test_mapping_api.py::test_one_row_per_turn_becomes_conversations
 - **Mapping templates** · shipped · product, ml
   Turn columns or chat JSONL into chat examples, compiled to SQL.
-  UI: Data › dataset › … › Edit dataset › Query › Pick columns · API: PUT /api/datasets/{slug}/mapping · Docs: guides/data.md#from-columns-to-sql-and-back
+  UI: Data › dataset › … › Edit dataset › Query › Pick columns · API: PUT /api/datasets/{slug}/mapping · Docs: guides/data.md#from-columns-to-sql-and-back · Tests: tests/test_data.py::test_templates_compile_to_chat_messages, tests/test_mapping.py::test_picked_columns_compile_to_sql_that_reads_back_as_the_same_columns, tests/test_data.py::test_chat_rows_split_off_the_last_answer
 - **Mapping editor** · shipped · product, ml
   Map columns, filters, held-out rows and chat turns; see the SQL.
-  UI: Data › Add › New dataset › Query › Pick columns, Data › dataset › … › Edit dataset › Query › Pick columns › Edit SQL, Data › dataset › … › Edit dataset › Query › Write SQL › Pick columns · API: POST /api/data/mappings/sql, POST /api/data/mappings/parse, PUT /api/datasets/{slug}/mapping · Docs: guides/data.md#from-columns-to-sql-and-back
+  UI: Data › Add › New dataset › Query › Pick columns, Data › dataset › … › Edit dataset › Query › Pick columns › Edit SQL, Data › dataset › … › Edit dataset › Query › Write SQL › Pick columns · API: POST /api/data/mappings/sql, POST /api/data/mappings/parse, PUT /api/datasets/{slug}/mapping · Docs: guides/data.md#from-columns-to-sql-and-back · Tests: tests/test_mapping_api.py::test_picked_columns_compile_to_sql_that_reads_back, tests/test_mapping_api.py::test_sql_that_columns_cannot_show_says_why, tests/test_mapping_api.py::test_a_dataset_saved_from_picked_columns_holds_out_the_rows_asked_for
 - **Built-in steps** · shipped · product, ml
   Strip HTML, chunk, scrub personal data and drop near duplicates on save.
-  UI: Data › Add › New dataset › Steps, Data › dataset › … › Edit dataset › Steps, Data › dataset › Steps, Data › dataset › version › Steps · API: POST /api/datasets, PUT /api/datasets/{slug}/mapping, GET /api/datasets/{slug}, GET /api/datasets/{slug}/versions · Docs: guides/data.md#built-in-steps
+  UI: Data › Add › New dataset › Steps, Data › dataset › … › Edit dataset › Steps, Data › dataset › Steps, Data › dataset › version › Steps · API: POST /api/datasets, PUT /api/datasets/{slug}/mapping, GET /api/datasets/{slug}, GET /api/datasets/{slug}/versions · Docs: guides/data.md#built-in-steps · Tests: tests/test_dataset_steps.py::test_a_dataset_saves_its_steps_and_its_version_records_what_they_did, tests/test_steps.py
 - **Training transcripts** · shipped · product, ml
   Preview ten examples as the chats a model trains on.
-  UI: Data › Add › New dataset › Preview › Transcripts, Data › dataset › … › Edit dataset › Preview › Transcripts, Data › dataset › Transcripts, Data › dataset › version › Transcripts · API: POST /api/query/transcripts, POST /api/datasets/{slug}/query/transcripts, GET /api/dataset-versions/{dataset_version_id}/transcripts · Docs: guides/data.md#preview
+  UI: Data › Add › New dataset › Preview › Transcripts, Data › dataset › … › Edit dataset › Preview › Transcripts, Data › dataset › Transcripts, Data › dataset › version › Transcripts · API: POST /api/query/transcripts, POST /api/datasets/{slug}/query/transcripts, GET /api/dataset-versions/{dataset_version_id}/transcripts · Docs: guides/data.md#preview · Tests: tests/test_dataset_steps.py::test_the_preview_shows_examples_as_training_chats_after_the_steps, tests/test_dataset_steps.py::test_the_transcripts_use_each_presets_training_prompt, tests/test_dataset_steps.py::test_a_dataset_and_its_versions_preview_as_its_model_trains
 - **PII report** · shipped · product, admin
   Count personal data per kind, highlighted; keep, mask, fake or drop it.
-  UI: Data › dataset › Data quality, Data › dataset › … › Edit dataset › Preview › Quality, Data › dataset › … › Edit dataset › Steps › Personal data · API: POST /api/query/shape, POST /api/datasets/{slug}/query/shape, GET /api/settings/data · Config: MINIBRAIN_PII_MODEL · Docs: guides/data.md#personal-data
+  UI: Data › dataset › Data quality, Data › dataset › … › Edit dataset › Preview › Quality, Data › dataset › … › Edit dataset › Steps › Personal data · API: POST /api/query/shape, POST /api/datasets/{slug}/query/shape, GET /api/settings/data · Config: MINIBRAIN_PII_MODEL · Docs: guides/data.md#personal-data · Tests: tests/test_personal_data.py::test_the_report_counts_each_kind_and_highlights_samples, tests/test_steps.py::test_pii_scrub_masks_fakes_drops_or_keeps_each_kind, tests/test_personal_data.py::test_presidio_names_in_the_report
 - **Custom PII patterns** · shipped · product, ml
   Find internal IDs such as customer numbers with your own regular expressions.
-  UI: Data › dataset › … › Edit dataset › Steps › Your patterns · API: PUT /api/datasets/{slug}/mapping, POST /api/query/shape · Docs: guides/data.md#personal-data
+  UI: Data › dataset › … › Edit dataset › Steps › Your patterns · API: PUT /api/datasets/{slug}/mapping, POST /api/query/shape · Docs: guides/data.md#personal-data · Tests: tests/test_dataset_steps.py::test_custom_patterns_feed_the_checks_and_the_scrub, tests/test_personal_data.py::test_custom_patterns_are_checked, tests/test_personal_data.py::test_a_pattern_that_runs_too_long_is_stopped
 - **Near duplicates** · shipped · ml
   Flag inputs 90% alike with MinHash; drop them with a step.
-  UI: Data › dataset › Data quality, Settings › Data › Version checks · API: PUT /api/datasets/{slug}/mapping, PUT /api/settings/data · Config: data.checks_off · Docs: guides/data.md#data-quality
+  UI: Data › dataset › Data quality, Settings › Data › Version checks · API: PUT /api/datasets/{slug}/mapping, PUT /api/settings/data · Config: data.checks_off · Docs: guides/data.md#data-quality · Tests: tests/test_dataset_steps.py::test_version_checks_report_near_duplicates, tests/test_steps.py::test_dedupe_near_drops_later_near_copies_at_the_threshold
 - **Teacher labelling** · shipped · product, ml
   Label rows without answers with a reference model; uncertain rows reviewed first.
-  UI: Feedback › Label rows · API: GET /api/models/{name}/labelling, POST /api/models/{name}/labelling/estimate, POST /api/models/{name}/labelling, GET /api/labelling-runs · Policy: reference_models · Config: MINIBRAIN_OFFLINE · Docs: guides/labelling.md
+  UI: Feedback › Label rows · API: GET /api/models/{name}/labelling, POST /api/models/{name}/labelling/estimate, POST /api/models/{name}/labelling, GET /api/labelling-runs · Policy: reference_models · Config: MINIBRAIN_OFFLINE · Docs: guides/labelling.md · Tests: tests/test_labelling.py::test_labelled_rows_wait_for_review_with_uncertain_rows_first, tests/test_labelling.py::test_the_estimate_is_at_list_price_and_sends_nothing, tests/test_labelling.py::test_labelling_is_refused_when_the_policy_is_off_or_offline
 - **Generated Q&A** · planned · product, ml
   Turn documents into checked question and answer pairs.
   Roadmap: v2
@@ -147,7 +147,7 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   Roadmap: v2
 - **Distillation data** · shipped · ml
   Turn an upstream route's logged calls into a source for any preset.
-  UI: Data › Add › Upstream route calls · API: GET /api/upstream-routes/{route_id}/calls, POST /api/sources/upstream-route · Docs: guides/distillation.md#add-the-calls-as-a-source
+  UI: Data › Add › Upstream route calls · API: GET /api/upstream-routes/{route_id}/calls, POST /api/sources/upstream-route · Docs: guides/distillation.md#add-the-calls-as-a-source · Tests: tests/test_distillation.py::test_a_routes_kept_calls_in_a_range_become_a_source, tests/test_distillation.py::test_a_range_without_kept_calls_says_how_to_get_them
 - **Zero-copy lakehouse versions** · planned · ml
   Pin Iceberg and Delta snapshot ids instead of copying rows.
   Roadmap: Dataset versions
@@ -161,163 +161,163 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 ## Models
 - **Model catalogue** · shipped · product, ml
   Browse approved open models with size, fit and licence filters.
-  UI: Discover · API: GET /api/catalog · Docs: guides/models.md#browse-the-catalogue
+  UI: Discover · API: GET /api/catalog · Docs: guides/models.md#browse-the-catalogue · Tests: tests/test_models.py::test_bundled_catalogue_is_seeded_once_and_real, tests/test_catalog_rules.py::test_bundled_catalogue_follows_the_rules, tests/test_catalog_rules.py::test_tiers_match_sizes_and_generations_are_kept
 - **Catalogue model panel** · shipped · product, ml
   A model's facts, formats, licence and access in a shareable side panel.
-  UI: Discover › model panel · API: GET /api/catalog · Docs: guides/models.md#browse-the-catalogue
+  UI: Discover › model panel · API: GET /api/catalog · Docs: guides/models.md#browse-the-catalogue · Tests: tests/test_models.py::test_bundled_catalogue_is_seeded_once_and_real, tests/test_catalog_rules.py::test_every_reviewed_licence_says_what_it_allows
 - **Model comparison** · shipped · product, ml
   Compare candidate base models side by side, by link.
-  UI: Discover › Compare · Docs: guides/models.md#browse-the-catalogue
+  UI: Discover › Compare · Docs: guides/models.md#browse-the-catalogue · Tests: none (a browser-only view over GET /api/catalog)
 - **Fit per pool** · shipped · ml, admin
   See which named pools run a model before downloading it.
-  UI: Discover, Models › Add model · Docs: guides/models.md#browse-the-catalogue
+  UI: Discover, Models › Add model · Docs: guides/models.md#browse-the-catalogue · Tests: tests/test_compute.py::test_discover_judges_fit_against_the_selected_pool, tests/test_models.py::test_fit_levels_have_a_basis
 - **Memory to train** · shipped · ml, admin
   See the QLoRA training memory and whether a pool's workers train it.
-  UI: Discover, Discover › model panel, Discover › Compare, Models › Add model · API: GET /api/catalog · Docs: guides/models.md#browse-the-catalogue
+  UI: Discover, Discover › model panel, Discover › Compare, Models › Add model · API: GET /api/catalog · Docs: guides/models.md#browse-the-catalogue · Tests: tests/test_training_plan.py::test_catalogue_variants_carry_the_memory_to_train
 - **Catalogue updates** · shipped · admin
   Refresh the catalogue from a configured URL, on demand or daily.
-  UI: Settings › General › Model catalogue · API: POST /api/catalog/sync, GET /api/catalog/settings, PUT /api/catalog/settings · Config: catalogue, MINIBRAIN_CATALOG_URL · Docs: guides/models.md#browse-the-catalogue
+  UI: Settings › General › Model catalogue · API: POST /api/catalog/sync, GET /api/catalog/settings, PUT /api/catalog/settings · Config: catalogue, MINIBRAIN_CATALOG_URL · Docs: guides/models.md#browse-the-catalogue · Tests: tests/test_models.py::test_catalogue_sync_reads_our_url_and_keeps_pins, tests/test_config_file.py::test_settings_from_the_file_are_used_and_locked
 - **Add from Hugging Face** · shipped · ml
   Add any Hugging Face model, with support badges.
-  UI: Discover › Add from Hugging Face · API: POST /api/catalog/hub, DELETE /api/catalog/{catalog_id} · Config: MINIBRAIN_HF_ENDPOINT · Docs: guides/models.md#import-a-model
+  UI: Discover › Add from Hugging Face · API: POST /api/catalog/hub, DELETE /api/catalog/{catalog_id} · Config: MINIBRAIN_HF_ENDPOINT · Docs: guides/models.md#import-a-model · Tests: tests/test_models.py::test_add_from_hugging_face_by_link_or_id, tests/test_models.py::test_any_architecture_can_be_added_from_the_hub, tests/test_models.py::test_hub_entries_name_their_quantization
 - **Download base models** · shipped · admin
   Download weights pinned to a revision, hash-checked and resumable.
-  UI: Discover › model panel › Add model · API: POST /api/catalog/{catalog_id}/download · Docs: guides/models.md#download-a-catalogue-model
+  UI: Discover › model panel › Add model · API: POST /api/catalog/{catalog_id}/download · Docs: guides/models.md#download-a-catalogue-model · Tests: tests/test_models.py::test_download_appears_in_my_models_and_validates, tests/test_models.py::test_checksum_mismatch_is_retried_not_trusted, tests/test_model_health.py::test_interrupted_download_resumes_from_the_partial_file
 - **Import base models** · shipped · admin
   Import from Hugging Face, S3 or a server folder, previewed first.
-  UI: Models › Add model › Your imports · API: POST /api/models/inspect, POST /api/models/import · Config: MINIBRAIN_MODELS_S3_URL · Docs: guides/models.md#import-a-model
+  UI: Models › Add model › Your imports · API: POST /api/models/inspect, POST /api/models/import · Config: MINIBRAIN_MODELS_S3_URL · Docs: guides/models.md#import-a-model · Tests: tests/test_models.py::test_inspect_reads_a_folder_before_importing, tests/test_models.py::test_import_from_a_folder, tests/test_remote_sources.py::test_s3_imports_use_the_matching_connection
 - **Models list** · shipped · product, ml
   Custom and base models with data, score, traffic, cost and status.
-  UI: Models · API: GET /api/models · Docs: guides/custom-models.md#the-models-list
+  UI: Models · API: GET /api/models · Docs: guides/custom-models.md#the-models-list · Tests: tests/test_model_rows.py::test_a_deployed_version_shows_its_score, tests/test_model_rows.py::test_usage_reports_total_trend_failures_and_last_use, tests/test_dataset_versions.py::test_the_models_list_shows_the_dataset_and_a_newer_version
 - **List view options** · shipped · product, ml
   Filter, sort from menu or headers, pick columns; Cost off by default.
-  UI: Models › View options, Models › column headers · Docs: guides/custom-models.md#view-options
+  UI: Models › View options, Models › column headers · Docs: guides/custom-models.md#view-options · Tests: none (browser-only filters, sorting and columns)
 - **Versions and variants in the list** · shipped · product, ml
   Show versions under models and installed formats under base models.
-  UI: Models › View options › Show versions · API: GET /api/models · Docs: guides/custom-models.md#versions-and-formats
+  UI: Models › View options › Show versions · API: GET /api/models · Docs: guides/custom-models.md#versions-and-formats · Tests: tests/test_model_rows.py::test_each_version_is_reported_with_its_own_status_and_requests, tests/test_model_rows.py::test_base_variants_name_their_catalogue_model_format_and_whether_they_train
 - **Act on versions and variants** · shipped · product, ml, admin
   Tick versions to compare or delete, variants to deploy or delete.
-  UI: Models › Show versions · API: POST /api/models/{name}/versions/{number}/promote, POST /api/models/{name}/deploy, DELETE /api/models/{name}/versions/{number}, DELETE /api/models/{name} · Docs: guides/custom-models.md#versions-and-formats
+  UI: Models › Show versions · API: POST /api/models/{name}/versions/{number}/promote, POST /api/models/{name}/deploy, DELETE /api/models/{name}/versions/{number}, DELETE /api/models/{name} · Docs: guides/custom-models.md#versions-and-formats · Tests: tests/test_delete_jobs.py::test_bulk_delete_cancels_the_jobs_of_every_selected_model, tests/test_model_rows.py::test_v0_cannot_be_deleted, tests/test_models.py::test_base_models_deploy_through_the_gateway
 - **Model quick look** · shipped · product, ml
   Score history, a week of traffic and the next step.
-  UI: Models › Quick look · API: GET /api/models/{name}/overview, GET /api/requests · Docs: guides/custom-models.md#quick-look
+  UI: Models › Quick look · API: GET /api/models/{name}/overview, GET /api/requests · Docs: guides/custom-models.md#quick-look · Tests: tests/test_model_page.py::test_traffic_counts_requests_per_day_for_a_week, tests/test_model_page.py::test_the_next_step_follows_the_model
 - **Model page** · shipped · product, ml, admin
   Tabs per kind; the header shows deployment and any training or scoring.
-  UI: Models › model · API: GET /api/models/{name}/overview, GET /api/models/{name}, PATCH /api/models/{name} · Docs: guides/custom-models.md#the-model-page
+  UI: Models › model · API: GET /api/models/{name}/overview, GET /api/models/{name}, PATCH /api/models/{name} · Docs: guides/custom-models.md#the-model-page · Tests: tests/test_model_traffic.py::test_the_status_line_puts_problems_first, tests/test_model_page.py::test_a_name_finds_either_kind_of_model
 - **Model overview** · shipped · product, ml
   Usage and facts; problems and the last five versions.
-  UI: Models › model › Overview · API: GET /api/models/{name}/overview, GET /api/models/{name}/traffic, GET /api/models/{name}/versions, GET /api/problems · Docs: guides/custom-models.md#overview
+  UI: Models › model › Overview · API: GET /api/models/{name}/overview, GET /api/models/{name}/traffic, GET /api/models/{name}/versions, GET /api/problems · Docs: guides/custom-models.md#overview · Tests: tests/test_model_traffic.py::test_traffic_splits_requests_by_version_and_bucket, tests/test_problems.py::test_scopes_narrow_to_infrastructure_or_one_model, tests/test_model_page.py::test_traffic_counts_requests_per_day_for_a_week
 - **Model activity** · shipped · product, ml, admin
   Who changed or trained this model, by day, with bursts folded.
-  UI: Models › model › Activity, Models › model › Overview › Activity · API: GET /api/models/{name}/activity · Docs: guides/custom-models.md#activity
+  UI: Models › model › Activity, Models › model › Overview › Activity · API: GET /api/models/{name}/activity · Docs: guides/custom-models.md#activity · Tests: tests/test_model_traffic.py::test_activity_tells_what_happened_to_the_model, tests/test_model_traffic.py::test_activity_names_people_and_tells_how_training_ended, tests/test_model_activity.py::test_people_sharing_an_email_stay_apart_by_account
 - **Model monitoring** · shipped · engineer, admin
   Four traffic charts, recent requests, latency, errors, versions and callers.
-  UI: Models › model › Monitoring · API: GET /api/models/{name}/traffic, GET /api/requests · Docs: guides/monitoring.md#the-models-monitoring-tab
+  UI: Models › model › Monitoring · API: GET /api/models/{name}/traffic, GET /api/requests · Docs: guides/monitoring.md#the-models-monitoring-tab · Tests: tests/test_model_traffic.py::test_traffic_splits_requests_by_version_and_bucket, tests/test_model_traffic.py::test_base_traffic_counts_its_own_requests, tests/test_request_logs.py::test_filters_narrow_the_list_and_facets_skip_their_own
 - **Version page** · shipped · product, ml
   One fixed layout in every state: summary, training, evaluation.
-  UI: Models › model › Versions › version · API: GET /api/models/{name}/versions, GET /api/models/{name}/versions/{number}/answers, GET /api/jobs/{job_id}/metrics, GET /api/jobs/{job_id}/events, POST /api/jobs/{job_id}/cancel · Docs: guides/custom-models.md#versions
+  UI: Models › model › Versions › version · API: GET /api/models/{name}/versions, GET /api/models/{name}/versions/{number}/answers, GET /api/jobs/{job_id}/metrics, GET /api/jobs/{job_id}/events, POST /api/jobs/{job_id}/cancel · Docs: guides/custom-models.md#versions · Tests: tests/test_job_facts.py::test_a_queued_training_job_shows_its_data_and_the_requested_settings, tests/test_job_events.py::test_the_job_page_reads_training_curves_from_stored_events, tests/test_flow.py::test_cancel_queued_job_and_delete_guard
 - **Prompt layout** · shipped · engineer, ml
   See how a version read its passages, with a request to copy.
-  UI: Models › model › Versions › version › Prompt layout · API: GET /api/models/{name}/versions/{number}/prompt-layout · Docs: guides/your-own-rag.md#what-the-version-page-shows
+  UI: Models › model › Versions › version › Prompt layout · API: GET /api/models/{name}/versions/{number}/prompt-layout · Docs: guides/your-own-rag.md#what-the-version-page-shows · Tests: tests/test_own_rag.py::test_the_page_shows_the_layout_the_trainer_used, tests/test_own_rag.py::test_a_version_without_passages_shows_no_layout, tests/test_journeys.py::test_answers_with_citations_from_your_own_passages
 - **Version picker** · shipped · product, ml
   A menu beside the title jumps to any version, newest first.
-  UI: Models › model › Versions › version · API: GET /api/models/{name}/versions · Docs: guides/custom-models.md#versions
+  UI: Models › model › Versions › version · API: GET /api/models/{name}/versions · Docs: guides/custom-models.md#versions · Tests: tests/test_model_rows.py::test_the_version_picker_lists_versions_newest_first_without_deleted_ones
 - **Version note** · shipped · product, ml, admin
   One line on why a version exists, audited and on its card.
-  UI: Models › model › Versions › version, Models › model › Versions, Models › model › Overview › Versions, Models › model › Overview › About · API: PUT /api/models/{name}/versions/{number}/note, GET /api/models/{name}/versions/{number}/card · Docs: guides/custom-models.md#versions
+  UI: Models › model › Versions › version, Models › model › Versions, Models › model › Overview › Versions, Models › model › Overview › About · API: PUT /api/models/{name}/versions/{number}/note, GET /api/models/{name}/versions/{number}/card · Docs: guides/custom-models.md#versions · Tests: tests/test_model_card.py::test_a_version_note_is_one_line_audited_and_on_the_card
 - **Started-from lineage** · shipped · product, ml, admin
   Each run records the version its settings came from.
-  UI: Models › model › Train, Models › model › Versions › version · API: POST /api/models/{name}/versions, GET /api/models/{name}/versions/{number}/card, GET /api/models/{name}/versions/{number}/aibom.json · Docs: guides/training.md#what-a-version-keeps
+  UI: Models › model › Train, Models › model › Versions › version · API: POST /api/models/{name}/versions, GET /api/models/{name}/versions/{number}/card, GET /api/models/{name}/versions/{number}/aibom.json · Docs: guides/training.md#what-a-version-keeps · Tests: tests/test_version_lineage.py::test_a_run_records_the_version_its_settings_started_from, tests/test_version_lineage.py::test_the_card_and_aibom_name_the_version_a_run_started_from, tests/test_version_lineage.py::test_starting_from_a_missing_version_is_refused
 - **GPU-hours per version** · shipped · product, ml, admin
   Each training run records wall time times the accelerators it used.
-  UI: Models › model › Versions › version · API: GET /api/models/{name}/versions · Docs: guides/training.md#what-a-version-keeps
+  UI: Models › model › Versions › version · API: GET /api/models/{name}/versions · Docs: guides/training.md#what-a-version-keeps · Tests: tests/test_device_hours.py::test_a_gpu_run_records_wall_time_times_its_accelerators, tests/test_device_hours.py::test_a_cpu_run_reports_cpu_hours
 - **Model files** · shipped · ml, admin
   List weights or the live adapter's files with their SHA-256.
-  UI: Models › model › View files · API: GET /api/models/{name}, GET /api/models/{name}/versions/{number}/files · Docs: guides/models.md#after-it-is-on-the-install
+  UI: Models › model › View files · API: GET /api/models/{name}, GET /api/models/{name}/versions/{number}/files · Docs: guides/models.md#after-it-is-on-the-install · Tests: tests/test_flow.py::test_version_files_list_the_adapter_with_sha256, tests/test_model_health.py::test_install_saves_a_sha256_list_of_every_file
 - **Unique model names** · shipped · product, ml
   Names are unique; a taken API name gets the next free suffix.
-  UI: Models › Add model, Models › model › Edit · API: POST /api/models, GET /api/models/name, PATCH /api/models/{name}, POST /api/models/import · Docs: guides/custom-models.md#names-and-avatars
+  UI: Models › Add model, Models › model › Edit · API: POST /api/models, GET /api/models/name, PATCH /api/models/{name}, POST /api/models/import · Docs: guides/custom-models.md#names-and-avatars · Tests: tests/test_model_page.py::test_names_are_unique_across_base_and_custom, tests/test_engine.py::test_default_names_count_up_and_names_are_unique_across_base_and_custom_models, tests/test_reserved_names.py::test_a_deleted_name_is_reserved_and_the_next_model_gets_a_suffix
 - **Try a base model** · shipped · product, ml
   Send a prompt to a base model before building on it.
-  UI: Models › Try it, Models › Quick look › Playground, Models › model › Use › Playground · API: POST /api/models/{name}/test · Docs: guides/playground.md#try-a-base-model
+  UI: Models › Try it, Models › Quick look › Playground, Models › model › Use › Playground · API: POST /api/models/{name}/test · Docs: guides/playground.md#try-a-base-model · Tests: tests/test_playground.py::test_viewers_chat_with_bases_that_are_not_deployed_and_streams_work, tests/test_base_usage.py::test_loading_or_testing_a_base_marks_it_used, tests/test_models.py::test_base_models_deploy_through_the_gateway
 - **Base model health** · shipped · admin
   Verify, repair, re-import or relocate damaged weights in one action.
-  UI: Models › model › View files, Models › model › Overview · API: POST /api/models/{name}/verify, POST /api/models/{name}/repair, POST /api/models/{name}/reimport, POST /api/models/{name}/relocate, POST /api/models/{name}/retry, POST /api/models/{name}/recheck · Docs: guides/models.md#after-it-is-on-the-install
+  UI: Models › model › View files, Models › model › Overview · API: POST /api/models/{name}/verify, POST /api/models/{name}/repair, POST /api/models/{name}/reimport, POST /api/models/{name}/relocate, POST /api/models/{name}/retry, POST /api/models/{name}/recheck · Docs: guides/models.md#after-it-is-on-the-install · Tests: tests/test_model_health.py::test_corrupt_file_is_found_by_verify_and_repaired_from_the_hub, tests/test_model_health.py::test_missing_files_point_to_a_new_location_validated_against_the_saved_list, tests/test_model_health.py::test_reimport_restores_files_only_from_an_identical_copy
 - **Delete base models** · shipped · admin
   Delete a base and its files, and its models once confirmed.
-  UI: Models › Delete · API: DELETE /api/models/{name} · Docs: guides/models.md#after-it-is-on-the-install
+  UI: Models › Delete · API: DELETE /api/models/{name} · Docs: guides/models.md#after-it-is-on-the-install · Tests: tests/test_models.py::test_delete_base_model_frees_its_files_once_nothing_uses_it, tests/test_teardown.py::test_a_base_with_models_built_on_it_is_deleted_only_with_cascade, tests/test_teardown.py::test_cascade_deletes_the_base_and_every_model_built_on_it
 - **Custom models** · shipped · product, ml
   Base, dataset and name; v0 is scored on held-out rows at once.
-  UI: Models › Add model, Data › Add · API: GET /api/models, POST /api/models, GET /api/datasets, GET /api/models/name, GET /api/models/{name}, PATCH /api/models/{name}, DELETE /api/models/{name} · Docs: get-started/first-model.md#3-add-the-model
+  UI: Models › Add model, Data › Add · API: GET /api/models, POST /api/models, GET /api/datasets, GET /api/models/name, GET /api/models/{name}, PATCH /api/models/{name}, DELETE /api/models/{name} · Docs: get-started/first-model.md#3-add-the-model · Tests: tests/test_flow.py::test_a_custom_model_needs_a_dataset_and_scores_v0_on_its_held_out_rows, tests/test_engine.py::test_v0_is_scored_at_once_when_the_model_starts_with_data, tests/test_narrowing.py::test_add_model_needs_a_dataset_and_a_name_and_starts_a_chat_assistant, tests/test_journeys.py::test_core_journey_from_a_csv_to_a_live_model_that_learns_from_feedback
 - **Suggested output** · shipped · product, ml
   Labels, JSON or free text picked from the dataset's answers.
-  UI: Models › Add model › Output · API: GET /api/datasets/{slug}/output, POST /api/models · Docs: get-started/first-model.md#3-add-the-model
+  UI: Models › Add model › Output · API: GET /api/datasets/{slug}/output, POST /api/models · Docs: get-started/first-model.md#3-add-the-model · Tests: tests/test_datasets.py::test_a_dataset_suggests_the_output_its_answers_hold, tests/test_contracts.py::test_suggested_output_prefers_labels_then_json_then_free_text, tests/test_extract.py::test_the_output_suggestion_and_demo_data_offer_extract
 - **Duplicate models** · shipped · product, ml
   Copy a custom model's settings, data and live version, sharing its files.
-  UI: Models › Duplicate, Models › model › Settings › Duplicate · API: POST /api/models/{name}/duplicate · Docs: guides/custom-models.md#duplicate-a-model
+  UI: Models › Duplicate, Models › model › Settings › Duplicate · API: POST /api/models/{name}/duplicate · Docs: guides/custom-models.md#duplicate-a-model · Tests: tests/test_duplicate_models.py::test_duplicating_copies_settings_data_and_the_live_version_as_v1, tests/test_duplicate_models.py::test_deleting_the_original_keeps_the_copys_adapter, tests/test_duplicate_models.py::test_a_taken_name_or_a_source_being_deleted_is_refused
 - **Model avatars** · shipped · product
   Give each custom model a generated name and an avatar.
-  UI: Models › Add model, Models › model › Settings › General · API: POST /api/models, PUT /api/models/{name}/avatar · Docs: guides/custom-models.md#names-and-avatars
+  UI: Models › Add model, Models › model › Settings › General · API: POST /api/models, PUT /api/models/{name}/avatar · Docs: guides/custom-models.md#names-and-avatars · Tests: tests/test_model_avatars.py::test_avatar_is_stored_on_create_and_returned_everywhere, tests/test_model_avatars.py::test_changing_the_avatar_is_audited_once, tests/test_model_avatars.py::test_bad_avatars_are_refused
 - **Serve-only bases** · shipped · product, ml
   Build on GGUF, AWQ or FP8 bases; Train explains why not.
-  UI: Models › Add model, Models › model, Models · API: GET /api/models, GET /api/models/{name}/overview · Docs: guides/models.md#formats
+  UI: Models › Add model, Models › model, Models · API: GET /api/models, GET /api/models/{name}/overview · Docs: guides/models.md#formats · Tests: tests/test_models.py::test_a_quantized_base_serves_but_is_not_trained, tests/test_switch_base.py::test_a_serve_only_model_offers_the_switch_and_refuses_training, tests/test_model_rows.py::test_base_variants_name_their_catalogue_model_format_and_whether_they_train
 - **Switch base** · shipped · product, ml
   Move a model to another base without touching live traffic.
-  UI: Models › model › Settings › Switch base, Models › Switch base · API: GET /api/models/{name}/base-options, POST /api/models/{name}/base · Docs: guides/training.md#train-on-a-new-base
+  UI: Models › model › Settings › Switch base, Models › Switch base · API: GET /api/models/{name}/base-options, POST /api/models/{name}/base · Docs: guides/training.md#train-on-a-new-base · Tests: tests/test_switch_base.py::test_switching_keeps_settings_and_data_and_scores_a_new_version, tests/test_switch_base.py::test_the_live_version_keeps_serving_on_its_own_base, tests/test_switch_base.py::test_the_options_warn_about_what_the_new_base_lacks
 - **Model teardown** · shipped · product, admin
   Delete or undeploy any model safely across restarts, with retry.
-  UI: Models, Models › model · Docs: guides/custom-models.md#delete-a-model
+  UI: Models, Models › model · Docs: guides/custom-models.md#delete-a-model · Tests: tests/test_teardown.py::test_a_teardown_resumes_after_a_restart, tests/test_teardown.py::test_a_failed_delete_shows_the_reason_and_retry_finishes_it, tests/test_teardown.py::test_deleting_a_model_shows_deleting_until_its_files_and_records_are_gone
 - **Cancel jobs on delete** · shipped · product, ml, admin
   Delete dialogs list running jobs and cancel them before deleting.
-  UI: Models › Delete, Models › model › Settings › Delete · API: DELETE /api/models/{name}, DELETE /api/models/{name}/versions/{number} · Docs: guides/custom-models.md#delete-a-model
+  UI: Models › Delete, Models › model › Settings › Delete · API: DELETE /api/models/{name}, DELETE /api/models/{name}/versions/{number} · Docs: guides/custom-models.md#delete-a-model · Tests: tests/test_delete_jobs.py::test_deleting_a_model_cancels_its_jobs_and_waits_until_they_stop, tests/test_delete_jobs.py::test_deleting_a_version_with_a_running_job_lists_it_and_waits_for_the_cancel, tests/test_delete_jobs.py::test_a_cancelled_job_that_never_stops_fails_the_delete_for_review
 - **Delete what is live** · shipped · product, ml, admin
   Delete dialogs name what stops answering, then undeploy and delete.
-  UI: Models › Delete, Models › model › Versions, Models › model › Versions › version · API: DELETE /api/models/{name}, DELETE /api/models/{name}/versions/{number} · Docs: guides/custom-models.md#delete-a-model
+  UI: Models › Delete, Models › model › Versions, Models › model › Versions › version · API: DELETE /api/models/{name}, DELETE /api/models/{name}/versions/{number} · Docs: guides/custom-models.md#delete-a-model · Tests: tests/test_teardown.py::test_a_live_model_is_deleted_only_with_undeploy_and_stops_first, tests/test_teardown.py::test_a_live_version_is_deleted_with_undeploy_once_its_engines_stop_serving_it, tests/test_model_rows.py::test_a_deployed_model_must_be_undeployed_before_it_is_deleted
 - **History outlives models** · shipped · product, admin
   Jobs and request logs of deleted models stay, marked deleted.
-  UI: Training, Jobs, Monitoring › Requests, Monitoring › Overview, Jobs › job · Docs: guides/custom-models.md#delete-a-model
+  UI: Training, Jobs, Monitoring › Requests, Monitoring › Overview, Jobs › job · Docs: guides/custom-models.md#delete-a-model · Tests: tests/test_keep_history.py::test_deleting_a_custom_model_keeps_its_jobs_and_requests, tests/test_keep_history.py::test_deleted_custom_models_show_and_filter_in_requests, tests/test_keep_history.py::test_deleting_a_base_model_keeps_its_jobs_and_requests
 - **Reserved API names** · shipped · product, engineer, admin
   A deleted model's API name stays reserved; calls say it was deleted.
-  UI: Models › Add model, Models › Duplicate, Models › model, Playground · API: GET /api/reserved-names/{name}, GET /api/models/name, POST /v1/chat/completions · Docs: guides/custom-models.md#names-and-avatars
+  UI: Models › Add model, Models › Duplicate, Models › model, Playground · API: GET /api/reserved-names/{name}, GET /api/models/name, POST /v1/chat/completions · Docs: guides/custom-models.md#names-and-avatars · Tests: tests/test_reserved_names.py::test_a_deleted_name_is_reserved_and_the_next_model_gets_a_suffix, tests/test_reserved_names.py::test_v1_and_the_playground_say_when_a_name_was_deleted, tests/test_reserved_names.py::test_asking_for_a_reserved_or_held_api_name_is_refused
 - **Release reserved names** · planned · admin
   Free a deleted model's API name from Settings, with a warning.
   Roadmap: v2
 - **Model settings** · shipped · product, ml
   Rename, re-avatar, undeploy, switch base, duplicate or delete in one tab.
-  UI: Models › model › Settings · API: PATCH /api/models/{name}, PUT /api/models/{name}/avatar · Docs: guides/custom-models.md#settings
+  UI: Models › model › Settings · API: PATCH /api/models/{name}, PUT /api/models/{name}/avatar · Docs: guides/custom-models.md#settings · Tests: tests/test_flow.py::test_a_rename_needs_a_letter_or_number_too, tests/test_model_avatars.py::test_changing_the_avatar_is_audited_once, tests/test_model_page.py::test_names_are_unique_across_base_and_custom
 - **Classify preset** · shipped · product, ml
   Sort text into one label from a set that grows.
-  UI: Models › model › Evaluation › How it's scored, Evaluations › version · API: GET /api/presets · Docs: get-started/first-model.md#3-add-the-model
+  UI: Models › model › Evaluation › How it's scored, Evaluations › version · API: GET /api/presets · Docs: get-started/first-model.md#3-add-the-model · Tests: tests/test_engine.py::test_classify_needs_labels_or_data, tests/test_engine.py::test_new_labels_in_data_extend_the_contract_but_removing_one_needs_a_confirmation_once_live, tests/test_engine.py::test_presets_are_listed_and_recipes_are_gone
 - **Label proposal** · shipped · product, ml
   Offer to restrict a chat assistant to labels found in its data.
-  UI: Models › model · API: PUT /api/models/{name}/label-proposal/dismissal, PUT /api/models/{name}/contract · Docs: guides/custom-models.md#labels-for-a-chat-assistant
+  UI: Models › model · API: PUT /api/models/{name}/label-proposal/dismissal, PUT /api/models/{name}/contract · Docs: guides/custom-models.md#labels-for-a-chat-assistant · Tests: tests/test_narrowing.py::test_labels_in_attached_data_are_proposed_until_dismissed_for_that_version, tests/test_narrowing.py::test_accepting_the_labels_switches_to_classify_with_its_graders_and_view, tests/test_narrowing.py::test_free_text_data_proposes_nothing_and_a_dismissal_names_its_own_data
 - **Extract preset** · shipped · product, ml
   Pull JSON fields out of text against a schema, scored per field.
-  UI: Models › Add model › Output, Models › model › Evaluation › How it's scored, Evaluations › version · API: GET /api/presets, POST /api/models, PUT /api/models/{name}/contract · Docs: guides/extract.md
+  UI: Models › Add model › Output, Models › model › Evaluation › How it's scored, Evaluations › version · API: GET /api/presets, POST /api/models, PUT /api/models/{name}/contract · Docs: guides/extract.md · Tests: tests/test_extract.py::test_extract_is_a_preset_with_a_schema_in_both_prompts, tests/test_extract.py::test_an_extractor_takes_a_schema_and_refuses_labels_or_data_without_json, tests/test_extract.py::test_the_contract_can_move_a_model_to_extract_and_refuses_a_preset_that_does_not_fit
 - **Rewrite preset** · partial · product
   Rewrite drafts in house style, from pairs or documents.
-  UI: Models › Add model › Output, Models › model › Evaluation › How it's scored, Evaluations › version · API: GET /api/presets, POST /api/models, PUT /api/models/{name}/contract · Docs: guides/rewrite.md · Roadmap: Task types
+  UI: Models › Add model › Output, Models › model › Evaluation › How it's scored, Evaluations › version · API: GET /api/presets, POST /api/models, PUT /api/models/{name}/contract · Docs: guides/rewrite.md · Tests: tests/test_rewrite.py::test_rewrite_is_a_free_text_preset_with_a_rubric_for_rewriting, tests/test_rewrite.py::test_a_new_rewriter_maps_the_pairs_and_puts_the_judge_first_once_one_is_set, tests/test_rewrite.py::test_the_contract_moves_a_model_to_rewrite_and_back · Roadmap: Task types
 - **General preset** · partial · product, ml
   A chat assistant in the organisation's language, formats and policies.
-  UI: Models › Add model, Models › model › Evaluation › How it's scored, Evaluations › version, Playground · API: GET /api/presets, POST /api/models · Docs: get-started/first-model.md#3-add-the-model · Roadmap: Task types
+  UI: Models › Add model, Models › model › Evaluation › How it's scored, Evaluations › version, Playground · API: GET /api/presets, POST /api/models · Docs: get-started/first-model.md#3-add-the-model · Tests: tests/test_general.py::test_add_model_defaults_for_a_chat_assistant, tests/test_general.py::test_a_chat_assistant_end_to_end, tests/test_general.py::test_v0_answers_a_whole_conversation_in_the_playground_at_once · Roadmap: Task types
 - **Text-to-SQL preset** · shipped · product, ml
   Answer questions with SQL on your own schema, scored by running it.
-  UI: Models › Add model › Output, Models › model › Evaluation › How it's scored, Evaluations › version · API: GET /api/presets, GET /api/sql-databases, POST /api/models, PUT /api/models/{name}/contract, PUT /api/models/{name}/database · Docs: guides/text-to-sql.md
+  UI: Models › Add model › Output, Models › model › Evaluation › How it's scored, Evaluations › version · API: GET /api/presets, GET /api/sql-databases, POST /api/models, PUT /api/models/{name}/contract, PUT /api/models/{name}/database · Docs: guides/text-to-sql.md · Tests: tests/test_sql.py::test_text_to_sql_is_a_preset_with_the_schema_in_both_prompts, tests/test_sql.py::test_a_query_writer_needs_a_database_and_moves_in_and_out_of_text_to_sql, tests/test_sql.py::test_presets_databases_suggestion_and_demo_data
 - **Answer preset** · partial · product, ml
   Answer questions from your documents, grounded and cited, scored on citations.
-  UI: Models › Add model › Output, Models › model › Index, Models › model › Evaluation › How it's scored, Evaluations › version · API: GET /api/presets, POST /api/models, PUT /api/models/{name}/contract · Docs: guides/answer.md · Roadmap: Task types
+  UI: Models › Add model › Output, Models › model › Index, Models › model › Evaluation › How it's scored, Evaluations › version · API: GET /api/presets, POST /api/models, PUT /api/models/{name}/contract · Docs: guides/answer.md · Tests: tests/test_answer.py::test_the_answer_preset_grounds_its_prompt_and_grades_citations, tests/test_answer.py::test_an_answer_model_is_judged_on_its_sources_and_shows_them_beside_each_answer, tests/test_answer.py::test_moving_a_model_to_answer_gives_it_an_index_and_deleting_it_drops_the_index · Roadmap: Task types
 - **Custom preset** · shipped · ml
   Bring chat JSONL with your own contract and graders.
-  UI: Models › model › Evaluation › How it's scored · API: PUT /api/models/{name}/graders · Docs: guides/evaluation.md#how-its-scored
+  UI: Models › model › Evaluation › How it's scored · API: PUT /api/models/{name}/graders · Docs: guides/evaluation.md#how-its-scored · Tests: tests/test_engine.py::test_custom_models_take_a_json_schema_chat_data_and_json_graders, tests/test_engine.py::test_graders_must_fit_the_contract, tests/test_engine.py::test_custom_free_text_with_a_judge_caches_its_scores
 - **Instructions** · shipped · product, ml
   Edit the system prompt with each new version, which keeps its copy.
-  UI: Models › model › Train › Instructions · API: POST /api/models/{name}/versions, PUT /api/models/{name}/instructions, POST /api/models/{name}/instructions/tokens · Docs: guides/training.md#start-a-run
+  UI: Models › model › Train › Instructions · API: POST /api/models/{name}/versions, PUT /api/models/{name}/instructions, POST /api/models/{name}/instructions/tokens · Docs: guides/training.md#start-a-run · Tests: tests/test_general.py::test_a_version_saves_new_instructions_and_keeps_its_own_snapshot, tests/test_engine.py::test_instruction_tokens_use_the_base_tokenizer_and_its_context_window, tests/test_engine.py::test_a_trained_version_keeps_instructions_written_for_it
 - **Task engine** · shipped · ml
   One engine for chat examples, contracts, graders and deploy rules.
-  UI: Models › model › Evaluation › How it's scored · Docs: guides/evaluation.md#how-its-scored
+  UI: Models › model › Evaluation › How it's scored · Docs: guides/evaluation.md#how-its-scored · Tests: tests/test_promotion.py::test_presets_are_definition_files, tests/test_contracts.py::test_chat_rows_become_examples_with_the_last_answer_expected, tests/test_graders.py::test_configs_build_graders_for_the_contract
 - **Contracts** · shipped · engineer, ml
   Free text or a JSON schema; breaking changes confirmed once live.
-  UI: Models › model › Evaluation › How it's scored · API: POST /api/models/{name}/contract/check, PUT /api/models/{name}/contract · Docs: api/structured-output.md#models-with-a-contract
+  UI: Models › model › Evaluation › How it's scored · API: POST /api/models/{name}/contract/check, PUT /api/models/{name}/contract · Docs: api/structured-output.md#models-with-a-contract · Tests: tests/test_narrowing.py::test_after_going_live_a_new_answer_kind_is_a_confirmed_breaking_change, tests/test_contracts.py::test_removing_renaming_and_retyping_are_breaking, tests/test_contracts.py::test_free_text_has_no_constraint_and_json_checks_the_schema
 - **Chat template parity** · planned · ml
   Prove training and serving render the same prompt per base.
   Roadmap: Base model registry
@@ -337,85 +337,85 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 ## Training
 - **Training data per model** · shipped · product, ml
   One dataset per model, picked at creation; each run picks its version.
-  UI: Models › Add model, Models › model › Train › Data · API: PUT /api/models/{name}/dataset, PUT /api/models/{name}/mapping, POST /api/models/{name}/query, GET /api/models/{name}/preview · Docs: guides/training.md#start-a-run
+  UI: Models › Add model, Models › model › Train › Data · API: PUT /api/models/{name}/dataset, PUT /api/models/{name}/mapping, POST /api/models/{name}/query, GET /api/models/{name}/preview · Docs: guides/training.md#start-a-run · Tests: tests/test_dataset_versions.py::test_training_uses_the_chosen_dataset_version, tests/test_flow.py::test_upload_guesses_mapping_and_previews, tests/test_shared_data.py::test_two_models_train_on_one_shared_dataset
 - **Dataset lock during runs** · shipped · product, ml
   A dataset in use by a run cannot change or be deleted.
-  UI: Models › model › Train › Data, Data › dataset › Used by, Data › dataset › … › Delete · API: PUT /api/models/{name}/dataset, DELETE /api/datasets/{slug} · Docs: guides/training.md#what-a-run-does
+  UI: Models › model › Train › Data, Data › dataset › Used by, Data › dataset › … › Delete · API: PUT /api/models/{name}/dataset, DELETE /api/datasets/{slug} · Docs: guides/training.md#what-a-run-does · Tests: tests/test_dataset_lock.py::test_the_dataset_is_locked_while_a_job_scores_or_trains_on_it, tests/test_dataset_lock.py::test_a_finished_job_unlocks_the_dataset, tests/test_shared_data.py::test_deleting_a_dataset_is_refused_while_a_job_uses_it
 - **LoRA training** · shipped · product, ml
   Train a LoRA version, then watch it train on its version page.
-  UI: Models › model › Train, Versions › Train again · API: POST /api/models/{name}/versions · Docs: guides/training.md#start-a-run
+  UI: Models › model › Train, Versions › Train again · API: POST /api/models/{name}/versions · Docs: guides/training.md#start-a-run · Tests: tests/test_training_runs.py::test_sft_trains_a_lora_adapter, tests/test_worker.py::test_worker_runs_training_and_hands_over_to_eval, tests/test_training_methods.py::test_sft_stays_the_default_method_and_is_stored_on_the_version
 - **Compare loss curves** · shipped · product, ml
   Draw any trained version's loss behind a run; live by default.
-  UI: Models › model › Versions › version › Loss, Training › job › Loss · API: GET /api/jobs/{job_id}/metrics · Docs: guides/training.md#follow-the-run
+  UI: Models › model › Versions › version › Loss, Training › job › Loss · API: GET /api/jobs/{job_id}/metrics · Docs: guides/training.md#follow-the-run · Tests: tests/test_job_events.py::test_the_next_run_shows_the_previous_versions_curve, tests/test_job_events.py::test_the_live_version_is_the_default_comparison, tests/test_job_events.py::test_any_trained_version_can_be_compared
 - **Loss chart** · shipped · product, ml
   Loss over a learning-rate lane, marking warmup, epochs, best and overfitting.
-  UI: Models › model › Versions › version › Loss, Training › job › Loss · API: GET /api/jobs/{job_id}/metrics · Docs: guides/training.md#follow-the-run
+  UI: Models › model › Versions › version › Loss, Training › job › Loss · API: GET /api/jobs/{job_id}/metrics · Docs: guides/training.md#follow-the-run · Tests: tests/test_job_events.py::test_the_job_page_reads_training_curves_from_stored_events, tests/test_job_events.py::test_the_training_callback_emits_step_and_held_out_events
 - **Training verdict** · shipped · product, ml
   One line says if held-out loss falls, flattens or overfits.
-  UI: Models › model › Versions › version › Loss, Training › job › Loss · API: GET /api/jobs/{job_id}/metrics · Docs: guides/training.md#follow-the-run
+  UI: Models › model › Versions › version › Loss, Training › job › Loss · API: GET /api/jobs/{job_id}/metrics · Docs: guides/training.md#follow-the-run · Tests: tests/test_job_events.py::test_the_job_page_reads_training_curves_from_stored_events, tests/test_job_events.py::test_held_out_loss_falling_with_train_loss_gives_no_warning
 - **Loss smoothing** · shipped · ml
   Raw or smoothed training loss, remembered per browser.
-  UI: Models › model › Versions › version › Loss, Training › job › Loss · API: GET /api/jobs/{job_id}/metrics · Docs: guides/training.md#follow-the-run
+  UI: Models › model › Versions › version › Loss, Training › job › Loss · API: GET /api/jobs/{job_id}/metrics · Docs: guides/training.md#follow-the-run · Tests: none (browser-only drawing of the stored loss points)
 - **Training list** · shipped · product, ml
   Every run with score change, GPU-hours and ETA; filter by method.
-  UI: Training · API: GET /api/jobs, GET /api/jobs/facets · Docs: guides/training.md#follow-the-run
+  UI: Training · API: GET /api/jobs, GET /api/jobs/facets · Docs: guides/training.md#follow-the-run · Tests: tests/test_job_rows.py::test_the_score_is_compared_with_the_live_version_first, tests/test_job_rows.py::test_device_time_shows_once_the_run_succeeded, tests/test_training_methods.py::test_jobs_filter_by_training_method
 - **Bulk job actions** · shipped · product, ml
   Tick jobs to cancel, retry or delete them together, each one audited.
-  UI: Training › select runs, Jobs › select jobs · API: POST /api/jobs/cancel, POST /api/jobs/retry, POST /api/jobs/delete · Docs: guides/training.md#follow-the-run
+  UI: Training › select runs, Jobs › select jobs · API: POST /api/jobs/cancel, POST /api/jobs/retry, POST /api/jobs/delete · Docs: guides/training.md#follow-the-run · Tests: tests/test_job_actions.py::test_bulk_cancel_stops_what_it_can_and_says_why_not, tests/test_job_actions.py::test_bulk_retry_queues_failed_and_cancelled_jobs_only, tests/test_job_delete.py::test_bulk_delete_reports_each_job
 - **Pause and resume training** · shipped · product, ml
   Pause frees the GPU; Resume continues from the checkpoint there.
-  UI: Models › model › Versions › version › Training, Training › job · API: POST /api/jobs/{job_id}/pause, POST /api/jobs/{job_id}/resume · Docs: guides/training.md#pause-cancel-and-retry
+  UI: Models › model › Versions › version › Training, Training › job · API: POST /api/jobs/{job_id}/pause, POST /api/jobs/{job_id}/resume · Docs: guides/training.md#pause-cancel-and-retry · Tests: tests/test_pause_resume.py::test_pause_keeps_the_checkpoint_and_resume_continues_on_that_machine, tests/test_pause_resume.py::test_a_queued_run_pauses_at_once_and_resumes_anywhere, tests/test_training_runs.py::test_a_paused_run_keeps_its_checkpoint_and_resumes_from_that_step, tests/test_journeys.py::test_a_training_run_waits_in_line_pauses_resumes_and_finishes
 - **Resume from checkpoints** · shipped · ml, admin
   A retried run continues from its last checkpoint on that machine.
-  UI: Training › job, Models › model › Versions › version › Training · API: GET /api/jobs/{job_id} · Docs: guides/training.md#pause-cancel-and-retry
+  UI: Training › job, Models › model › Versions › version › Training · API: GET /api/jobs/{job_id} · Docs: guides/training.md#pause-cancel-and-retry · Tests: tests/test_pause_resume.py::test_a_retry_after_a_crash_resumes_from_its_checkpoint, tests/test_pause_resume.py::test_a_run_whose_worker_stopped_responding_resumes_on_that_machine, tests/test_pause_resume.py::test_the_newest_complete_checkpoint_is_the_resume_point
 - **Versions** · shipped · product, ml
   Every version and its run; retry failures, deploy better ones in place.
-  UI: Models › model › Versions, Models › model › Versions › version, Evaluations · API: GET /api/models/{name}/versions, DELETE /api/models/{name}/versions/{number}, POST /api/models/{name}/versions/{number}/retry · Docs: guides/custom-models.md#versions
+  UI: Models › model › Versions, Models › model › Versions › version, Evaluations · API: GET /api/models/{name}/versions, DELETE /api/models/{name}/versions/{number}, POST /api/models/{name}/versions/{number}/retry · Docs: guides/custom-models.md#versions · Tests: tests/test_version_retry.py::test_a_version_whose_training_failed_trains_again, tests/test_version_retry.py::test_only_failed_versions_can_be_retried, tests/test_flow.py::test_a_version_goes_live_only_when_it_passes_the_promotion_rule
 - **Training memory planner** · shipped · ml, admin
   Fit LoRA, QLoRA or full weights, checkpointing and batch to the memory.
-  UI: Models › model › Train › Pool · API: GET /api/models/{name}/training-plan · Docs: guides/training-recipes.md#memory-planning
+  UI: Models › model › Train › Pool · API: GET /api/models/{name}/training-plan · Docs: guides/training-recipes.md#memory-planning · Tests: tests/test_training_plan.py::test_the_fastest_strategy_that_fits_with_headroom_is_chosen, tests/test_training_plan.py::test_training_plan_reads_the_data_and_the_worker, tests/test_method_plans.py::test_full_fine_tuning_counts_gradients_and_optimiser_states_for_every_weight
 - **Live models in training memory** · shipped · ml, admin
   See GPU memory live models hold, and whether a run waits.
-  UI: Models › model › Train · API: GET /api/models/{name}/training-plan · Docs: guides/training.md#why-a-queued-job-waits
+  UI: Models › model › Train · API: GET /api/models/{name}/training-plan · Docs: guides/training.md#why-a-queued-job-waits · Tests: tests/test_gpu_sharing.py::test_the_training_plan_names_the_live_model_a_run_would_wait_for, tests/test_gpu_sharing.py::test_the_training_plan_says_when_a_run_fits_beside_a_live_model_or_plans_again, tests/test_job_waits.py::test_a_live_model_holding_the_gpu_is_named_with_what_the_run_needs
 - **Training pool** · shipped · ml, admin
   Train on a pool used for training; only its workers claim it.
-  UI: Models › model › Train › Pool, Models › model › Train › Training › Machine · API: GET /api/models/{name}/training-plan, POST /api/models/{name}/versions · Docs: guides/training.md#start-a-run
+  UI: Models › model › Train › Pool, Models › model › Train › Training › Machine · API: GET /api/models/{name}/training-plan, POST /api/models/{name}/versions · Docs: guides/training.md#start-a-run · Tests: tests/test_pool_workloads.py::test_training_jobs_go_only_to_pools_used_for_training, tests/test_training_plan.py::test_a_pool_reaches_the_job_and_only_its_workers_claim_it, tests/test_training_plan.py::test_a_pool_limits_the_machines_the_plan_chooses_from
 - **QLoRA training** · partial · ml, admin
   Train a 4-bit base with bitsandbytes on CUDA, ROCm or Intel GPUs.
-  UI: Models › model › Train · Docs: guides/training-recipes.md#memory-planning · Roadmap: Training memory
+  UI: Models › model › Train · Docs: guides/training-recipes.md#memory-planning · Tests: tests/test_training_plan.py::test_the_chosen_settings_reach_the_trainer_config, tests/test_training_plan.py::test_rocm_quantizes_with_bitsandbytes_without_paged_optimisers, tests/test_training_plan.py::test_apple_silicon_says_qlora_needs_an_nvidia_gpu · Roadmap: Training memory
 - **Training settings** · partial · ml
   Fast, Balanced, Best or Custom; tune warmup, schedule, dropout, weight decay.
-  UI: Models › model › Train › Training · API: POST /api/models/{name}/versions · Docs: guides/training-recipes.md#presets · Roadmap: For ML engineers
+  UI: Models › model › Train › Training · API: POST /api/models/{name}/versions · Docs: guides/training-recipes.md#presets · Tests: tests/test_training_plan.py::test_warmup_is_planned_validated_and_stored_on_the_version, tests/test_training_plan.py::test_schedule_dropout_and_weight_decay_are_planned_and_stored_on_the_version, tests/test_training_plan.py::test_overrides_are_validated · Roadmap: For ML engineers
 - **Training devices** · shipped · ml, admin
   Train on CUDA, ROCm, Intel XPU, Apple GPU or CPU, picked automatically.
-  Config: MINIBRAIN_TRAIN_DEVICE · Docs: guides/training-recipes.md#devices
+  Config: MINIBRAIN_TRAIN_DEVICE · Docs: guides/training-recipes.md#devices · Tests: tests/test_devices.py::test_the_best_device_comes_first, tests/test_devices.py::test_the_environment_forces_the_training_device, tests/test_devices.py::test_half_precision_only_where_the_device_supports_it
 - **Training methods** · shipped · product, ml
   Pick SFT, full fine-tuning, DPO or GRPO; versions record their method.
-  UI: Models › model › Train › Method, Models › model › Versions › version, Evaluations, Training · API: POST /api/models/{name}/versions, GET /api/models/{name}/training-plan, GET /api/jobs · Docs: guides/training.md#pick-a-method
+  UI: Models › model › Train › Method, Models › model › Versions › version, Evaluations, Training · API: POST /api/models/{name}/versions, GET /api/models/{name}/training-plan, GET /api/jobs · Docs: guides/training.md#pick-a-method · Tests: tests/test_training_methods.py::test_sft_stays_the_default_method_and_is_stored_on_the_version, tests/test_method_plans.py::test_a_method_refuses_settings_that_do_not_belong_to_it, tests/test_training_methods.py::test_jobs_filter_by_training_method
 - **Full fine-tuning** · partial · ml, admin
   Train every weight; new weights stored with a SHA-256 per version.
-  UI: Models › model › Train › Method › Full fine-tuning · API: POST /api/models/{name}/versions, GET /api/models/{name}/training-plan · Docs: guides/training.md#pick-a-method · Roadmap: Large datasets
+  UI: Models › model › Train › Method › Full fine-tuning · API: POST /api/models/{name}/versions, GET /api/models/{name}/training-plan · Docs: guides/training.md#pick-a-method · Tests: tests/test_training_methods.py::test_a_full_fine_tune_stores_new_weights_and_serves_them_instead_of_an_adapter, tests/test_training_runs.py::test_full_fine_tuning_writes_full_weights_that_load_and_answer, tests/test_method_plans.py::test_full_fine_tuning_counts_gradients_and_optimiser_states_for_every_weight · Roadmap: Large datasets
 - **Preference tuning (DPO)** · partial · ml
   Learn from corrected answers in feedback, preferred over the model's own.
-  UI: Models › model › Train › Method › Preference tuning (DPO) · API: GET /api/models/{name}/feedback/pairs, POST /api/models/{name}/versions · Docs: guides/training.md#pick-a-method · Roadmap: Feedback loop
+  UI: Models › model › Train › Method › Preference tuning (DPO) · API: GET /api/models/{name}/feedback/pairs, POST /api/models/{name}/versions · Docs: guides/training.md#pick-a-method · Tests: tests/test_training_methods.py::test_feedback_becomes_preference_pairs_and_test_examples_stay_out, tests/test_training_methods.py::test_dpo_refuses_below_the_minimum_and_trains_on_the_pairs_above_it, tests/test_training_runs.py::test_dpo_trains_an_adapter_on_preference_pairs · Roadmap: Feedback loop
 - **Reinforcement fine-tuning (GRPO)** · partial · ml
   Reward sampled answers with the model's graders, the judge included.
-  UI: Models › model › Train › Method › Reinforcement fine-tuning (GRPO) · API: GET /api/models/{name}/training-plan, POST /api/models/{name}/versions · Docs: guides/training.md#pick-a-method · Roadmap: Task types
+  UI: Models › model › Train › Method › Reinforcement fine-tuning (GRPO) · API: GET /api/models/{name}/training-plan, POST /api/models/{name}/versions · Docs: guides/training.md#pick-a-method · Tests: tests/test_training_methods.py::test_grpo_rewards_with_the_model_graders_and_records_them, tests/test_training_runs.py::test_grpo_trains_an_adapter_with_the_graders_as_rewards, tests/test_rewards.py::test_the_model_graders_become_one_reward_each · Roadmap: Task types
 - **Serve full fine-tuned versions** · partial · ml, admin
   Each full version serves from its own engine, SGLang and vLLM included.
-  UI: Playground, Models › model › Deploy · API: POST /v1/chat/completions · Docs: guides/training.md#what-a-version-keeps · Roadmap: Serving
+  UI: Playground, Models › model › Deploy · API: POST /v1/chat/completions · Docs: guides/training.md#what-a-version-keeps · Tests: tests/test_full_weights.py::test_each_full_version_runs_as_its_own_engine_on_its_own_weights, tests/test_full_weights.py::test_rolling_back_between_a_full_and_a_lora_version_moves_the_engine, tests/test_full_weights.py::test_main_starts_a_full_version_engine_on_the_first_call · Roadmap: Serving
 - **Rebase** · shipped · product, ml
   Rebuild models on a new base, compare with live, promote winners.
-  UI: Models › Rebase, Models › model › Rebase models, Models › model › Overview › Rebases, Models › Rebases › rebase · API: GET /api/rebases, GET /api/rebases/plan, POST /api/rebases, GET /api/rebases/{rebase_id}, POST /api/rebases/{rebase_id}/cancel, POST /api/models/{name}/versions/{number}/promote · Docs: guides/models.md#rebase-onto-a-newer-base
+  UI: Models › Rebase, Models › model › Rebase models, Models › model › Overview › Rebases, Models › Rebases › rebase · API: GET /api/rebases, GET /api/rebases/plan, POST /api/rebases, GET /api/rebases/{rebase_id}, POST /api/rebases/{rebase_id}/cancel, POST /api/models/{name}/versions/{number}/promote · Docs: guides/models.md#rebase-onto-a-newer-base · Tests: tests/test_rebases.py::test_a_rebase_rebuilds_every_model_compares_it_and_promotes_only_on_request, tests/test_rebases.py::test_cancelling_stops_the_rebuild_and_is_audited, tests/test_rebases.py::test_models_that_cannot_be_rebuilt_say_why
 - **Rebase from the CLI** · planned · ml, engineer
   Start a rebase from a script or CI with one command.
   CLI: minibrain rebase · Roadmap: Rebase
 - **Models as code** · shipped · ml, engineer
   Keep each model in a minibrain.yaml and rerun it from CI.
-  UI: Models › model › Settings › Config as code · API: GET /api/models/{name}/file, PUT /api/models/{name}/file, GET /api/models/{name}/minibrain.yaml, POST /api/models/{name}/run · CLI: minibrain run · Docs: guides/config-as-code.md
+  UI: Models › model › Settings › Config as code · API: GET /api/models/{name}/file, PUT /api/models/{name}/file, GET /api/models/{name}/minibrain.yaml, POST /api/models/{name}/run · CLI: minibrain run · Docs: guides/config-as-code.md · Tests: tests/test_model_file.py::test_a_model_made_in_the_ui_exports_and_runs_back_with_no_changes, tests/test_model_file.py::test_run_creates_the_model_trains_when_v0_misses_and_exits_zero_on_the_target, tests/test_model_file.py::test_minibrain_run_works_from_the_command_line_as_in_ci
 - **Exports** · shipped · ml
   Download a version's adapter, merged model or full weights, as safetensors.
-  UI: Models › model › version › Export · API: POST /api/models/{name}/versions/{number}/exports, GET /api/models/{name}/versions/{number}/exports, GET /api/artifacts/{artifact_id} · Docs: guides/training.md#what-a-version-keeps
+  UI: Models › model › version › Export · API: POST /api/models/{name}/versions/{number}/exports, GET /api/models/{name}/versions/{number}/exports, GET /api/artifacts/{artifact_id} · Docs: guides/training.md#what-a-version-keeps · Tests: tests/test_exports.py::test_an_export_merges_packs_hashes_and_downloads, tests/test_exports.py::test_a_second_request_reuses_the_running_or_finished_export, tests/test_exports.py::test_only_a_ready_trained_version_exports
 - **GGUF export** · planned · ml
   Download a version merged and quantised as GGUF for llama.cpp.
   UI: Models › model › version › Export · Roadmap: v2
@@ -441,46 +441,46 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 ## Evaluation
 - **Prompt-only versions** · shipped · product, ml
   Get a scored version 0 the moment a model exists.
-  UI: Models › model › Train › Instructions only, Playground · API: POST /api/models/{name}/versions, POST /api/models/{name}/versions/{number}/test · Docs: guides/training.md#when-to-train
+  UI: Models › model › Train › Instructions only, Playground · API: POST /api/models/{name}/versions, POST /api/models/{name}/versions/{number}/test · Docs: guides/training.md#when-to-train · Tests: tests/test_engine.py::test_a_new_model_starts_with_a_prompt_only_v0_ready_to_test, tests/test_engine.py::test_v0_is_scored_at_once_when_the_model_starts_with_data, tests/test_contracts.py::test_prompt_only_adds_instructions_and_shots_trained_only_instructions
 - **Scores** · shipped · product, ml
   Score every version on the test set and held-out split.
-  UI: Evaluations · API: GET /api/models/{name}/golden · Docs: guides/evaluation.md#how-a-version-is-scored
+  UI: Evaluations · API: GET /api/models/{name}/golden · Docs: guides/evaluation.md#how-a-version-is-scored · Tests: tests/test_flow.py::test_a_custom_model_needs_a_dataset_and_scores_v0_on_its_held_out_rows, tests/test_flow.py::test_dataset_version_is_taken_from_the_dataset_without_a_job, tests/test_eval_cost.py::test_eval_times_the_device_per_batch_of_held_out_rows
 - **Evaluations by model** · shipped · product, ml
   One row per model: live version and latest candidate, ready ones first.
-  UI: Evaluations · API: GET /api/models · Docs: guides/evaluation.md#the-evaluations-page
+  UI: Evaluations · API: GET /api/models · Docs: guides/evaluation.md#the-evaluations-page · Tests: tests/test_models.py::test_ready_candidate_is_reported, tests/test_model_rows.py::test_each_version_is_reported_with_its_own_status_and_requests, tests/test_model_rows.py::test_a_deployed_version_shows_its_score
 - **Mistakes and side by side** · shipped · product, ml
   Read held-out mistakes and compare answers with the base.
-  UI: Evaluations › version · Docs: guides/evaluation.md#the-evaluations-page
+  UI: Evaluations › version · Docs: guides/evaluation.md#the-evaluations-page · Tests: tests/test_graders.py::test_label_accuracy_keeps_the_classify_scores, tests/test_general.py::test_a_chat_assistant_end_to_end
 - **Expected answer checks** · shipped · product, ml
   Find broken schemas, empty fields, copied rewrites or failing queries.
-  UI: Models › model › Evaluation › What it's tested on · API: GET /api/models/{name}/answer-checks · Docs: guides/evaluation.md#the-evaluation-tab
+  UI: Models › model › Evaluation › What it's tested on · API: GET /api/models/{name}/answer-checks · Docs: guides/evaluation.md#the-evaluation-tab · Tests: tests/test_extract.py::test_answer_checks_find_rows_that_break_the_schema_and_empty_fields, tests/test_rewrite.py::test_the_rewrite_check_finds_rows_that_copy_their_input, tests/test_sql.py::test_the_data_check_runs_every_expected_query
 - **Query results** · shipped · product, ml
   Read each question, expected and model query, row counts and errors.
-  UI: Evaluations › version › Queries · API: GET /api/models/{name}/versions/{number}/answers · Docs: guides/text-to-sql.md#read-the-results
+  UI: Evaluations › version › Queries · API: GET /api/models/{name}/versions/{number}/answers · Docs: guides/text-to-sql.md#read-the-results · Tests: tests/test_sql.py::test_a_query_writer_sees_the_schema_and_is_scored_by_running_both_queries, tests/test_sql.py::test_failures_keep_their_error_and_score_zero
 - **Answer results** · shipped · product, ml
   Read each question with its chunks, answer, citations and scores.
-  UI: Evaluations › version › Answers and their sources · API: GET /api/models/{name}/versions/{number}/answers · Docs: guides/answer.md#read-the-results
+  UI: Evaluations › version › Answers and their sources · API: GET /api/models/{name}/versions/{number}/answers · Docs: guides/answer.md#read-the-results · Tests: tests/test_answer.py::test_an_answer_model_is_judged_on_its_sources_and_shows_them_beside_each_answer
 - **Citations on your passages** · shipped · ml, product
   Score citations against each row's own passages, like index chunks.
-  UI: Evaluations › version › Answers and their sources, Models › model › Evaluation › How it's scored · API: GET /api/models/{name}/versions/{number}/answers, PUT /api/models/{name}/graders · Docs: guides/your-own-rag.md#how-citations-are-scored
+  UI: Evaluations › version › Answers and their sources, Models › model › Evaluation › How it's scored · API: GET /api/models/{name}/versions/{number}/answers, PUT /api/models/{name}/graders · Docs: guides/your-own-rag.md#how-citations-are-scored · Tests: tests/test_own_rag.py::test_citations_are_scored_on_the_passages_from_the_data, tests/test_own_rag.py::test_index_chunk_scoring_is_unchanged, tests/test_journeys.py::test_answers_with_citations_from_your_own_passages
 - **Rewrite results** · shipped · product, ml
   Read each original, expected and model rewrite side by side.
-  UI: Evaluations › version › Rewrites · API: GET /api/models/{name}/versions/{number}/answers · Docs: guides/rewrite.md#read-the-results
+  UI: Evaluations › version › Rewrites · API: GET /api/models/{name}/versions/{number}/answers · Docs: guides/rewrite.md#read-the-results · Tests: tests/test_rewrite.py::test_a_rewriter_is_scored_side_by_side_trains_and_serves_free_text, tests/test_rewrite.py::test_a_rewriters_judge_grades_with_the_rewrite_rubric
 - **Field results** · shipped · product, ml
   Read accuracy per field and each wrong field beside the expected.
-  UI: Evaluations › version › Fields, Models › model › Evaluation › Where it fails · API: GET /api/models/{name}/versions/{number}/answers · Docs: guides/extract.md#read-the-results
+  UI: Evaluations › version › Fields, Models › model › Evaluation › Where it fails · API: GET /api/models/{name}/versions/{number}/answers · Docs: guides/extract.md#read-the-results · Tests: tests/test_extract.py::test_an_extractor_proposes_its_schema_from_json_answers_and_scores_v0_field_by_field, tests/test_extract.py::test_field_match_compares_every_schema_field_and_treats_missing_as_null
 - **Answer review** · shipped · product, ml
   Read free-text answers beside the expected and live ones, worse first.
-  UI: Evaluations › version › Answers · API: GET /api/models/{name}/versions/{number}/answers · Docs: guides/evaluation.md#the-evaluations-page
+  UI: Evaluations › version › Answers · API: GET /api/models/{name}/versions/{number}/answers · Docs: guides/evaluation.md#the-evaluations-page · Tests: tests/test_general.py::test_a_chat_assistant_end_to_end
 - **Cost and latency** · partial · product, admin
   See p50, p95 and cost per 1M tokens per version.
-  UI: Evaluations · Docs: guides/evaluation.md#the-evaluations-page · Roadmap: Eval and promote
+  UI: Evaluations · Docs: guides/evaluation.md#the-evaluations-page · Tests: tests/test_eval_cost.py::test_versions_report_latency_and_cost_per_million_tokens, tests/test_eval_cost.py::test_eval_times_the_device_per_batch_of_held_out_rows, tests/test_eval_cost.py::test_cost_needs_a_price_for_the_pool_it_was_measured_on · Roadmap: Eval and promote
 - **Compute prices** · shipped · admin
   Price each pool's GPU hour to get cost per 1M tokens.
-  UI: Settings › General › Compute prices · API: GET /api/compute/prices, PUT /api/compute/prices · Config: compute · Docs: guides/evaluation.md#the-evaluations-page
+  UI: Settings › General › Compute prices · API: GET /api/compute/prices, PUT /api/compute/prices · Config: compute · Docs: guides/evaluation.md#the-evaluations-page · Tests: tests/test_eval_cost.py::test_prices_are_set_per_pool_audited_and_cleared_with_zero, tests/test_config_file.py::test_settings_from_the_file_are_used_and_locked
 - **Model card** · shipped · product, admin
   A model card and validation report per version, even before data.
-  UI: Models › model › Versions › Model card · API: GET /api/models/{name}/versions/{number}/card, PUT /api/models/{name}/versions/{number}/card, GET /api/models/{name}/versions/{number}/card.json, GET /api/models/{name}/versions/{number}/card.md · Docs: guides/training.md#what-a-version-keeps
+  UI: Models › model › Versions › Model card · API: GET /api/models/{name}/versions/{number}/card, PUT /api/models/{name}/versions/{number}/card, GET /api/models/{name}/versions/{number}/card.json, GET /api/models/{name}/versions/{number}/card.md · Docs: guides/training.md#what-a-version-keeps · Tests: tests/test_model_card.py::test_card_is_built_from_the_stored_version_its_data_and_scores, tests/test_model_card.py::test_edits_are_stored_per_version_and_audited, tests/test_model_card.py::test_a_version_without_data_gets_a_partial_card
 - **Golden set authoring** · planned · product
   Write 20 to 50 verified examples before any training.
   Roadmap: Eval and promote
@@ -489,117 +489,117 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   Roadmap: Eval and promote
 - **Reference models** · shipped · product, ml
   Score GPT, Claude or Gemini on the same rows, opt-in.
-  UI: Models › model › Evaluation › Reference models, Models › model › Evaluation › Scores · API: GET /api/models/{name}/reference-runs, POST /api/models/{name}/reference-runs, DELETE /api/models/{name}/reference-runs/{run_id} · Policy: reference_models · Docs: guides/reference-models.md#score-one
+  UI: Models › model › Evaluation › Reference models, Models › model › Evaluation › Scores · API: GET /api/models/{name}/reference-runs, POST /api/models/{name}/reference-runs, DELETE /api/models/{name}/reference-runs/{run_id} · Policy: reference_models · Docs: guides/reference-models.md#score-one · Tests: tests/test_reference_models.py::test_each_provider_scores_the_held_out_rows, tests/test_reference_models.py::test_reference_models_are_off_by_default, tests/test_reference_models.py::test_reference_scores_sit_beside_the_versions
 - **General ability** · shipped · ml
   Catch general skills lost in training with a fixed offline set.
-  UI: Models › model › version › General ability, Models › model › Versions › Compare, Models › model › Evaluation › How it's scored · API: POST /api/models/{name}/versions/{number}/general, GET /api/models/{name}/versions · Docs: guides/evaluation.md#general-ability
+  UI: Models › model › version › General ability, Models › model › Versions › Compare, Models › model › Evaluation › How it's scored · API: POST /api/models/{name}/versions/{number}/general, GET /api/models/{name}/versions · Docs: guides/evaluation.md#general-ability · Tests: tests/test_general_ability.py::test_general_ability_is_the_mean_of_the_three_suites, tests/test_general_ability.py::test_a_trained_version_and_its_base_each_get_a_general_job_once_scored, tests/test_general_ability.py::test_an_older_version_is_scored_on_request_and_audited
 - **Agent evaluation** · planned · ml, engineer
   Score and train multi-turn tool-use conversations from your harness.
   Roadmap: v2
 - **Re-score on grader change** · shipped · ml
   Re-score every version when the graders or judge change.
-  UI: Models › model › Evaluation › How it's scored · API: POST /api/models/{name}/rescore · Docs: guides/evaluation.md#how-its-scored
+  UI: Models › model › Evaluation › How it's scored · API: POST /api/models/{name}/rescore · Docs: guides/evaluation.md#how-its-scored · Tests: tests/test_rescore.py::test_rescore_scores_ready_versions_again_with_the_current_graders, tests/test_rescore.py::test_a_new_judge_rescores_through_a_judge_job, tests/test_rescore.py::test_changing_graders_again_mid_rescore_scores_with_the_latest_ones
 - **Graders** · partial · ml
   Score with exact match, labels, JSON, similarity, a judge, SQL, Python.
-  UI: Models › model › Evaluation › How it's scored, Evaluations › version · Docs: guides/evaluation.md#how-a-version-is-scored · Roadmap: Task types
+  UI: Models › model › Evaluation › How it's scored, Evaluations › version · Docs: guides/evaluation.md#how-a-version-is-scored · Tests: tests/test_graders.py, tests/test_sql.py::test_the_graders_score_from_the_runs · Roadmap: Task types
 - **Judge model** · shipped · ml, admin
   Pick the judge per install or model, or download a recommended one.
-  UI: Settings › General › Judge model, Models › model › Evaluation › How it's scored · API: GET /api/settings/judge, PUT /api/settings/judge, PUT /api/models/{name}/judge · Docs: guides/evaluation.md#how-its-scored
+  UI: Settings › General › Judge model, Models › model › Evaluation › How it's scored · API: GET /api/settings/judge, PUT /api/settings/judge, PUT /api/models/{name}/judge · Docs: guides/evaluation.md#how-its-scored · Tests: tests/test_general.py::test_the_judge_model_is_set_per_install_with_a_per_model_override, tests/test_general.py::test_the_judge_setting_recommends_catalogue_judges_that_are_not_downloaded
 - **Deploy rule** · shipped · ml, engineer
   Gate a version on thresholds over its grader scores, in CI.
-  UI: Models › model › Evaluation › How it's scored, Evaluations › Deploy · API: PUT /api/models/{name}/promotion, POST /api/models/{name}/versions/{number}/promote · CLI: minibrain run · Docs: guides/evaluation.md#the-deploy-rule
+  UI: Models › model › Evaluation › How it's scored, Evaluations › Deploy · API: PUT /api/models/{name}/promotion, POST /api/models/{name}/versions/{number}/promote · CLI: minibrain run · Docs: guides/evaluation.md#the-deploy-rule · Tests: tests/test_engine.py::test_a_rule_with_a_threshold_blocks_a_version_below_it, tests/test_promotion.py::test_a_version_passes_only_when_every_threshold_holds, tests/test_model_file.py::test_a_missed_target_exits_one_and_a_rerun_does_not_train_again, tests/test_journeys.py::test_deploy_rules_refuse_a_worse_version_and_a_rollback_is_reported
 - **Evaluation tab** · shipped · product, ml
   Scores against the rule, failing rows, recall by label, tests, scoring.
-  UI: Models › model › Evaluation · API: GET /api/models/{name}/versions, GET /api/models/{name}/versions/{number}/answers · Docs: guides/evaluation.md#the-evaluation-tab
+  UI: Models › model › Evaluation · API: GET /api/models/{name}/versions, GET /api/models/{name}/versions/{number}/answers · Docs: guides/evaluation.md#the-evaluation-tab · Tests: tests/test_graders.py::test_label_accuracy_keeps_the_classify_scores, tests/test_engine.py::test_a_rule_with_a_threshold_blocks_a_version_below_it, tests/test_access.py::test_viewers_get_scores_without_data_rows
 - **Score diff** · shipped · product, ml
   Compare two versions' scores, settings and held-out answers.
-  UI: Models › model › Versions › Compare · API: GET /api/models/{name}/versions/{number}/answers · Docs: guides/evaluation.md#compare-two-versions
+  UI: Models › model › Versions › Compare · API: GET /api/models/{name}/versions/{number}/answers · Docs: guides/evaluation.md#compare-two-versions · Tests: tests/test_general.py::test_a_chat_assistant_end_to_end
 
 ## Serving
 - **Deploy and roll back** · shipped · product, engineer
   Deploy a passing version, or an earlier one again.
-  UI: Models › model › Deploy, Models › model › version › Deploy, Evaluations › Deploy, Models › model › Settings › Undeploy · API: POST /api/models/{name}/deploy, POST /api/models/{name}/versions/{number}/promote · Docs: guides/deployments.md#deploy-a-version
+  UI: Models › model › Deploy, Models › model › version › Deploy, Evaluations › Deploy, Models › model › Settings › Undeploy · API: POST /api/models/{name}/deploy, POST /api/models/{name}/versions/{number}/promote · Docs: guides/deployments.md#deploy-a-version · Tests: tests/test_flow.py::test_a_version_goes_live_only_when_it_passes_the_promotion_rule, tests/test_flow.py::test_scored_versions_go_live_only_when_deployed, tests/test_teardown.py::test_undeploy_shows_stopping_until_every_gateway_and_engine_confirms, tests/test_journeys.py::test_deploy_rules_refuse_a_worse_version_and_a_rollback_is_reported
 - **Deploy to a pool** · shipped · engineer, admin
   Pick a pool used for serving; workers there run it.
-  UI: Models › model › Deploy › Pool, Models › model › version › Deploy › Pool, Models › version › Deploy › Pool, Models › … › Deploy › Pool, Models › select › Deploy › Pool · API: POST /api/models/{name}/deploy, POST /api/models/{name}/versions/{number}/promote, GET /api/models/{name}/placement · CLI: minibrain worker · Docs: guides/deployments.md#pools
+  UI: Models › model › Deploy › Pool, Models › model › version › Deploy › Pool, Models › version › Deploy › Pool, Models › … › Deploy › Pool, Models › select › Deploy › Pool · API: POST /api/models/{name}/deploy, POST /api/models/{name}/versions/{number}/promote, GET /api/models/{name}/placement · CLI: minibrain worker · Docs: guides/deployments.md#pools · Tests: tests/test_deploy_pools.py::test_deploy_runs_on_the_pool_asked_for_and_says_so, tests/test_deploy_pools.py::test_workers_in_the_pool_start_and_stop_its_engines, tests/test_deploy_pools.py::test_promote_keeps_the_pool_or_takes_a_new_one
 - **Replicas per deployment** · shipped · engineer, admin
   Keep several replicas, one per machine in the pool.
-  UI: Models › model › Deploy › Replicas, Models › version › Deploy › Replicas, Models › model › Settings › Deployment › Replicas · API: POST /api/models/{name}/deploy, POST /api/models/{name}/versions/{number}/promote, GET /api/models/{name}/placement · Docs: guides/deployments.md#replicas
+  UI: Models › model › Deploy › Replicas, Models › version › Deploy › Replicas, Models › model › Settings › Deployment › Replicas · API: POST /api/models/{name}/deploy, POST /api/models/{name}/versions/{number}/promote, GET /api/models/{name}/placement · Docs: guides/deployments.md#replicas · Tests: tests/test_deploy_replicas.py::test_a_live_deployment_changes_its_replicas_in_place, tests/test_deploy_replicas.py::test_replicas_beyond_the_room_are_refused, tests/test_deploy_replicas.py::test_promote_takes_replicas_and_a_move_keeps_what_fits
 - **Rolling pool moves** · shipped · engineer, admin
   Move a live model to another pool without dropping requests.
-  UI: Models › model › Deploy › Pool, Models › model › Overview · API: POST /api/models/{name}/deploy, GET /api/models/{name}/placement, GET /api/models/{name}/overview · Docs: guides/deployments.md#move-to-another-pool
+  UI: Models › model › Deploy › Pool, Models › model › Overview · API: POST /api/models/{name}/deploy, GET /api/models/{name}/placement, GET /api/models/{name}/overview · Docs: guides/deployments.md#move-to-another-pool · Tests: tests/test_pool_handover.py::test_the_old_pool_serves_until_the_new_one_is_ready, tests/test_pool_handover.py::test_requests_keep_reaching_the_old_pool_during_the_move, tests/test_pool_handover.py::test_a_failed_engine_rolls_the_move_back
 - **Engine failure reasons** · shipped · engineer, admin
   A failed or frozen engine says why, with log, advice and Retry.
-  UI: Models › model, Models › model › Monitoring, Models › model › Overview › Health, Infrastructure › Machines, Home › Health · API: GET /api/compute/engines/{engine_id}/log, POST /api/compute/engines/{engine_id}/restart, GET /api/problems, GET /api/compute/pools · Docs: reference/how-serving-works.md#when-an-engine-fails
+  UI: Models › model, Models › model › Monitoring, Models › model › Overview › Health, Infrastructure › Machines, Home › Health · API: GET /api/compute/engines/{engine_id}/log, POST /api/compute/engines/{engine_id}/restart, GET /api/problems, GET /api/compute/pools · Docs: reference/how-serving-works.md#when-an-engine-fails · Tests: tests/test_engine_failures.py::test_an_engine_that_crashes_says_why_keeps_its_log_and_shows_on_the_model, tests/test_engine_failures.py::test_an_engine_that_cannot_load_sends_its_last_lines_and_log_and_restarts_when_asked, tests/test_problems.py::test_a_model_whose_engine_failed_is_one_critical_problem_that_says_why
 - **Serve base models** · shipped · engineer
   Serve a downloaded base model by name through the gateway.
-  UI: Models › model › Deploy · API: POST /api/models/{name}/deploy · Docs: guides/deployments.md#deploy-a-version
+  UI: Models › model › Deploy · API: POST /api/models/{name}/deploy · Docs: guides/deployments.md#deploy-a-version · Tests: tests/test_models.py::test_base_models_deploy_through_the_gateway
 - **OpenAI-compatible API** · shipped · engineer
   Call any model by name or pinned version, streamed token by token.
-  UI: Models › model › API · API: POST /v1/chat/completions, GET /v1/models · Docs: api/overview.md#name-the-model
+  UI: Models › model › API · API: POST /v1/chat/completions, GET /v1/models · Docs: api/overview.md#name-the-model · Tests: tests/test_flow.py::test_gateway_routes_by_name_and_version, tests/test_streaming.py::test_the_sdk_streams_tokens_reasoning_and_usage, tests/test_flow.py::test_gateway_streams
 - **Text completions** · shipped · engineer
   Continue a raw prompt without the chat template, for code completion.
-  API: POST /v1/completions · Docs: api/text-completions.md
+  API: POST /v1/completions · Docs: api/text-completions.md · Tests: tests/test_completions.py::test_a_base_model_continues_the_prompt_without_its_chat_template, tests/test_completions.py::test_completions_stream_text_chunks_and_usage, tests/test_completions.py::test_raw_prompts_skip_the_chat_template_on_every_engine
 - **Sampling settings** · shipped · engineer
   Set temperature, top_p, top_k, min_p, penalties, seed and stops.
-  API: POST /v1/chat/completions, POST /v1/completions · Docs: api/chat-completions.md#sampling
+  API: POST /v1/chat/completions, POST /v1/completions · Docs: api/chat-completions.md#sampling · Tests: tests/test_sampling.py::test_every_sampling_parameter_reaches_the_backend, tests/test_sampling.py::test_out_of_range_parameters_are_openai_400s, tests/test_completions.py::test_stop_sequences_and_length_reach_the_engine
 - **Tool calling** · shipped · engineer
   Call functions from Qwen, Llama, Mistral and gpt-oss models, streamed too.
-  API: POST /v1/chat/completions · Docs: api/tool-calling.md
+  API: POST /v1/chat/completions · Docs: api/tool-calling.md · Tests: tests/test_tools.py::test_the_openai_sdk_calls_tools_and_sends_results_back, tests/test_tools.py::test_mistral_and_harmony_calls_are_read_from_the_answer, tests/test_streaming.py::test_raw_chunks_become_reasoning_content_and_calls_as_they_arrive
 - **Reasoning** · shipped · engineer
   Turn reasoning off or set its effort, returned apart.
-  API: POST /v1/chat/completions · Docs: api/reasoning.md
+  API: POST /v1/chat/completions · Docs: api/reasoning.md · Tests: tests/test_reasoning.py::test_reasoning_comes_back_apart_from_the_answer, tests/test_reasoning.py::test_reasoning_a_model_cannot_do_is_a_400, tests/test_reasoning.py::test_think_tags_split_reasoning_from_the_answer
 - **Safety model** · partial · engineer, admin
   Block unsafe requests and answers with a guard model, audited.
-  API: GET /api/settings/safety, PUT /api/settings/safety, PUT /api/models/{name}/safety, POST /v1/chat/completions, POST /v1/completions · Docs: api/safety.md · Roadmap: API and access
+  API: GET /api/settings/safety, PUT /api/settings/safety, PUT /api/models/{name}/safety, POST /v1/chat/completions, POST /v1/completions · Docs: api/safety.md · Tests: tests/test_safety.py::test_a_blocked_request_is_a_refusal_logged_and_audited, tests/test_safety.py::test_settings_and_models_choose_the_safety_model, tests/test_safety.py::test_answers_are_checked_when_asked_and_streams_refuse_too · Roadmap: API and access
 - **Structured output** · partial · engineer
   Hold answers to the model's contract or a requested JSON schema.
-  API: POST /v1/chat/completions · Docs: api/structured-output.md · Roadmap: API and access
+  API: POST /v1/chat/completions · Docs: api/structured-output.md · Tests: tests/test_response_format.py::test_json_schema_is_passed_on_and_the_answer_checked, tests/test_response_format.py::test_classify_answers_are_held_to_the_labels_by_default, tests/test_response_format.py::test_answers_that_break_the_schema_are_422s · Roadmap: API and access
 - **API keys** · shipped · engineer, admin
   Issue named keys scoped to models, with expiry and an audit trail.
-  UI: API keys, Models › model › API keys · API: GET /api/keys, GET /api/keys/expiry, POST /api/keys, PUT /api/keys/{key_id}/models, DELETE /api/keys/{key_id} · Policy: key_expiry_days · Docs: api/overview.md#create-an-api-key
+  UI: API keys, Models › model › API keys · API: GET /api/keys, GET /api/keys/expiry, POST /api/keys, PUT /api/keys/{key_id}/models, DELETE /api/keys/{key_id} · Policy: key_expiry_days · Docs: api/overview.md#create-an-api-key · Tests: tests/test_keys.py::test_scopes_change_and_keys_revoke, tests/test_keys.py::test_keys_take_an_expiry_within_the_policy, tests/test_keys.py::test_one_key_covers_several_models, tests/test_journeys.py::test_each_role_sees_and_does_only_what_it_allows
 - **All-model API keys** · shipped · admin
   Let one key call every model, including ones added later.
-  UI: API keys · API: POST /api/keys, PUT /api/keys/{key_id}/models · Docs: api/overview.md#create-an-api-key
+  UI: API keys · API: POST /api/keys, PUT /api/keys/{key_id}/models · Docs: api/overview.md#create-an-api-key · Tests: tests/test_keys.py::test_an_all_models_key_reaches_models_added_later, tests/test_keys.py::test_all_models_keys_are_for_admins
 - **Harness configs** · shipped · engineer
   Copy ready configs, create a key and see the first request.
-  UI: Models › model › Use › API Connect · API: POST /api/keys, GET /api/requests, POST /v1/chat/completions · Docs: get-started/first-model.md#8-create-an-api-key
+  UI: Models › model › Use › API Connect · API: POST /api/keys, GET /api/requests, POST /v1/chat/completions · Docs: get-started/first-model.md#8-create-an-api-key · Tests: tests/test_connect_request.py::test_a_key_made_for_the_model_answers_the_test_request, tests/test_connect_request.py::test_an_undeployed_model_says_so_and_names_a_version_to_call
 - **MCP server** · shipped · engineer, ml
   Let Claude, Cursor and other agents run minibrain with a key.
-  UI: API keys › Create key › Connect an agent · API: GET /api/auth/session · CLI: minibrain mcp · Docs: api/mcp.md
+  UI: API keys › Create key › Connect an agent · API: GET /api/auth/session · CLI: minibrain mcp · Docs: api/mcp.md · Tests: tests/test_mcp.py::test_minibrain_mcp_speaks_stdio_to_main, tests/test_mcp.py::test_tools_follow_the_key_role_in_both_protocol_eras, tests/test_mcp.py::test_the_core_journey_through_mcp_is_audited_under_the_key
 - **Keys with MCP access** · shipped · admin, engineer
   Keys reach MCP as their creator, within their models and documents.
-  UI: API keys › Create key › MCP access · API: POST /api/keys, GET /api/keys · Docs: api/mcp.md#create-a-key-with-mcp-access
+  UI: API keys › Create key › MCP access · API: POST /api/keys, GET /api/keys · Docs: api/mcp.md#create-a-key-with-mcp-access · Tests: tests/test_mcp.py::test_a_key_with_mcp_access_reaches_the_api_as_its_creator, tests/test_mcp.py::test_only_admins_create_keys_with_mcp_access, tests/test_key_scope.py::test_mcp_tools_see_only_the_keys_models
 - **Playground** · shipped · product, engineer
   Chat with any model, streamed, with every API setting and its code.
-  UI: Playground · API: GET /api/playground/models, POST /api/playground/chat/completions · Docs: guides/playground.md#chat-with-a-model
+  UI: Playground · API: GET /api/playground/models, POST /api/playground/chat/completions · Docs: guides/playground.md#chat-with-a-model · Tests: tests/test_playground.py::test_targets_list_versions_live_names_and_installed_bases, tests/test_playground.py::test_viewers_chat_with_bases_that_are_not_deployed_and_streams_work, tests/test_flow.py::test_playground_answers_with_the_label
 - **Playground functions** · shipped · product, engineer
   Define tools in a form or JSON; paste OpenAI tool definitions.
-  UI: Playground › Functions · API: POST /api/playground/chat/completions · Docs: guides/playground.md#functions
+  UI: Playground › Functions · API: POST /api/playground/chat/completions · Docs: guides/playground.md#functions · Tests: tests/test_playground.py::test_functions_in_the_playground_return_tool_calls_and_take_their_results
 - **Playground presets** · shipped · product, engineer
   Save, rename and delete named settings, one loading by default.
-  UI: Playground › Presets · API: GET /api/playground/presets, POST /api/playground/presets, PUT /api/playground/presets/{preset_id}, DELETE /api/playground/presets/{preset_id} · Docs: guides/playground.md#presets
+  UI: Playground › Presets · API: GET /api/playground/presets, POST /api/playground/presets, PUT /api/playground/presets/{preset_id}, DELETE /api/playground/presets/{preset_id} · Docs: guides/playground.md#presets · Tests: tests/test_playground.py::test_presets_are_per_person_with_one_default
 - **Playground history** · shipped · product, engineer
   Reopen, rename and delete chats grouped by day, saved encrypted.
-  UI: Playground › Recent · API: GET /api/playground/sessions, POST /api/playground/sessions, GET /api/playground/sessions/{chat_id}, PUT /api/playground/sessions/{chat_id}, DELETE /api/playground/sessions/{chat_id} · Policy: request_bodies, log_retention_days · Docs: guides/playground.md#recent-chats
+  UI: Playground › Recent · API: GET /api/playground/sessions, POST /api/playground/sessions, GET /api/playground/sessions/{chat_id}, PUT /api/playground/sessions/{chat_id}, DELETE /api/playground/sessions/{chat_id} · Policy: request_bodies, log_retention_days · Docs: guides/playground.md#recent-chats · Tests: tests/test_playground_sessions.py::test_chats_are_saved_reopened_renamed_and_deleted_per_person, tests/test_playground_sessions.py::test_chats_are_encrypted_at_rest, tests/test_playground_sessions.py::test_retention_deletes_chats_with_no_new_message
 - **Staff chat** · planned · product, admin
   A ChatGPT-like app for staff: history, retrieval, sharing, retention.
   Roadmap: Product priorities
 - **Engines per machine** · shipped · admin
   Serve on SGLang, vLLM, MLX, transformers or llama.cpp, on any machine.
-  CLI: minibrain engine · Config: MINIBRAIN_SGLANG_PYTHON, MINIBRAIN_VLLM_PYTHON · Docs: reference/how-serving-works.md#engines
+  CLI: minibrain engine · Config: MINIBRAIN_SGLANG_PYTHON, MINIBRAIN_VLLM_PYTHON · Docs: reference/how-serving-works.md#engines · Tests: tests/test_engines.py::test_each_node_picks_its_engine_from_hardware_and_format, tests/test_engines.py::test_installed_engines_follow_platform, tests/test_engines.py::test_engine_falls_back_to_transformers_when_the_chosen_one_fails
 - **Runtime adapters on SGLang** · partial · admin
   Load and unload LoRA adapters on SGLang without restarts.
-  Docs: reference/how-serving-works.md#engines · Roadmap: Serving
+  Docs: reference/how-serving-works.md#engines · Tests: tests/test_engines.py::test_sglang_runs_as_a_process_and_loads_adapters_on_demand · Roadmap: Serving
 - **Gateway routing** · shipped · admin
   Balance replicas by load, stickiness and overflow, with failover.
-  Docs: guides/deployments.md#routing
+  Docs: guides/deployments.md#routing · Tests: tests/test_routing.py::test_new_work_goes_to_the_replica_with_fewest_requests_in_flight, tests/test_routing.py::test_busy_sticky_replica_overflows_and_the_binding_survives, tests/test_routing.py::test_gateway_fails_over_when_a_replica_dies
 - **Standalone gateways** · shipped · admin
   Keep serving from the last good config while main is down.
-  CLI: minibrain gateway · Config: MINIBRAIN_GATEWAY_TOKEN · Docs: reference/how-serving-works.md#when-main-is-down
+  CLI: minibrain gateway · Config: MINIBRAIN_GATEWAY_TOKEN · Docs: reference/how-serving-works.md#when-main-is-down · Tests: tests/test_gateway.py::test_standalone_gateway_keeps_serving_while_main_is_down, tests/test_gateway.py::test_config_snapshot_lists_routes_and_key_hashes, tests/test_gateway.py::test_config_version_changes_when_routes_change
 - **Gateway call limit** · shipped · engineer, admin
   Busy models answer 503 with Retry-After; the app stays fast.
-  API: POST /v1/chat/completions, POST /v1/completions · CLI: minibrain gateway · Config: MINIBRAIN_GATEWAY_CONCURRENCY · Docs: api/overview.md#busy-and-starting-models
+  API: POST /v1/chat/completions, POST /v1/completions · CLI: minibrain gateway · Config: MINIBRAIN_GATEWAY_CONCURRENCY · Docs: api/overview.md#busy-and-starting-models · Tests: tests/test_generation_limits.py::test_a_full_v1_limit_answers_503_at_once_while_the_ui_and_workers_still_answer, tests/test_generation_limits.py::test_the_limit_is_read_from_the_environment, tests/test_generation_limits.py::test_the_standalone_gateway_has_the_same_limit
 - **Teacher pool** · planned · ml, admin
   Keep a larger local teacher loaded; API teachers only by opt-in.
   Roadmap: v2
@@ -608,37 +608,37 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   Roadmap: v2
 - **Upstream routes** · shipped · engineer, admin
   Forward apps' OpenAI calls to a reference model and log them.
-  UI: Settings › Reference models › Upstream routes, Settings › This install › Network, API keys › Create key · API: GET /api/upstream-routes, POST /api/upstream-routes, PUT /api/upstream-routes/{route_id}, DELETE /api/upstream-routes/{route_id} · Policy: reference_models · Config: MINIBRAIN_OFFLINE · Docs: guides/reference-models.md#upstream-routes
+  UI: Settings › Reference models › Upstream routes, Settings › This install › Network, API keys › Create key · API: GET /api/upstream-routes, POST /api/upstream-routes, PUT /api/upstream-routes/{route_id}, DELETE /api/upstream-routes/{route_id} · Policy: reference_models · Config: MINIBRAIN_OFFLINE · Docs: guides/reference-models.md#upstream-routes · Tests: tests/test_upstream_routes.py::test_a_route_returns_the_providers_answer_unchanged_and_logs_the_call, tests/test_upstream_routes.py::test_routes_are_added_by_admins_named_like_models_and_audited, tests/test_upstream_routes.py::test_policy_off_and_offline_refuse_calls_without_sending_anything
 - **Retrieval index** · shipped · product, engineer
   Answer from a per-model index of files, folders, buckets or tables.
-  UI: Models › model › Index · API: GET /api/models/{name}/index, PUT /api/models/{name}/index, POST /api/models/{name}/index/sources, DELETE /api/models/{name}/index/sources/{source_id}, POST /api/models/{name}/index/files, DELETE /api/models/{name}/index/sources/{source_id}/files/{file_name}, GET /api/models/{name}/index/documents · Docs: guides/answer.md#the-index
+  UI: Models › model › Index · API: GET /api/models/{name}/index, PUT /api/models/{name}/index, POST /api/models/{name}/index/sources, DELETE /api/models/{name}/index/sources/{source_id}, POST /api/models/{name}/index/files, DELETE /api/models/{name}/index/sources/{source_id}/files/{file_name}, GET /api/models/{name}/index/documents · Docs: guides/answer.md#the-index · Tests: tests/test_retrieval.py::test_index_settings_sources_and_roles, tests/test_retrieval.py::test_folder_documents_are_read_only_when_their_files_change, tests/test_retrieval.py::test_a_table_becomes_one_document_a_row_with_labels_from_a_column
 - **PDF and Word documents** · shipped · product, engineer
   Index PDF and Word files; citations name the PDF page.
-  UI: Models › model › Index › Add source, Models › model › Index › Documents, Playground · API: POST /api/models/{name}/index/files, POST /api/models/{name}/index/sources, GET /api/models/{name}/index/documents, POST /v1/chat/completions · Docs: guides/answer.md#pdf-and-word-files
+  UI: Models › model › Index › Add source, Models › model › Index › Documents, Playground · API: POST /api/models/{name}/index/files, POST /api/models/{name}/index/sources, GET /api/models/{name}/index/documents, POST /v1/chat/completions · Docs: guides/answer.md#pdf-and-word-files · Tests: tests/test_index_files.py::test_pdf_pages_reach_chunks_search_and_citations, tests/test_index_files.py::test_word_headings_split_sections
 - **Index sync** · shipped · product, engineer
   Sync as a job that re-embeds only changed documents.
-  UI: Models › model › Index › Sync, Jobs · API: POST /api/models/{name}/index/sync · Docs: guides/answer.md#the-index
+  UI: Models › model › Index › Sync, Jobs · API: POST /api/models/{name}/index/sync · Docs: guides/answer.md#the-index · Tests: tests/test_retrieval.py::test_sync_only_embeds_changed_documents_and_drops_removed_ones, tests/test_answer.py::test_a_failed_sync_is_shown_and_a_missing_embedder_asks_an_admin
 - **Hybrid search** · shipped · engineer, ml
   Rank chunks by meaning and by words, within a token budget.
-  UI: Models › model › Index › Try a search, Models › model › Index › How it answers · API: POST /api/models/{name}/index/search, PUT /api/models/{name}/index · Docs: guides/answer.md#how-it-answers
+  UI: Models › model › Index › Try a search, Models › model › Index › How it answers · API: POST /api/models/{name}/index/search, PUT /api/models/{name}/index · Docs: guides/answer.md#how-it-answers · Tests: tests/test_retrieval.py::test_hybrid_search_ranks_by_words_and_meaning, tests/test_answer.py::test_the_token_budget_and_top_k_bound_the_context, tests/test_retrieval.py::test_sources_fit_the_token_budget_and_citations_are_read
 - **Citations** · shipped · engineer
   Return the chunks an answer was given and which ones it cites.
-  UI: Playground · API: POST /v1/chat/completions, POST /api/playground/chat/completions · Docs: api/chat-completions.md#citations
+  UI: Playground · API: POST /v1/chat/completions, POST /api/playground/chat/completions · Docs: api/chat-completions.md#citations · Tests: tests/test_answer.py::test_the_gateway_adds_the_top_chunks_and_returns_citations, tests/test_answer.py::test_a_streamed_answer_carries_citations_on_its_last_chunk, tests/test_answer.py::test_the_playground_searches_as_the_signed_in_person
 - **Your own passages** · shipped · engineer
   Send passages from your own retrieval and get citations back.
-  UI: Playground · API: POST /v1/chat/completions, POST /api/playground/chat/completions · Docs: guides/your-own-rag.md#call-it-with-your-passages
+  UI: Playground · API: POST /v1/chat/completions, POST /api/playground/chat/completions · Docs: guides/your-own-rag.md#call-it-with-your-passages · Tests: tests/test_own_rag.py::test_the_gateway_cites_the_passages_a_message_carries, tests/test_own_rag.py::test_a_message_without_numbered_sources_carries_no_passages, tests/test_journeys.py::test_answers_with_citations_from_your_own_passages
 - **Document access** · shipped · engineer, admin
   Show each key, group or person only the documents they may read.
-  UI: API keys › Create key › Documents, Models › model › Index › Add source · API: PUT /api/keys/{key_id}/documents, POST /v1/chat/completions · Docs: guides/answer.md#who-sees-which-documents
+  UI: API keys › Create key › Documents, Models › model › Index › Add source · API: PUT /api/keys/{key_id}/documents, POST /v1/chat/completions · Docs: guides/answer.md#who-sees-which-documents · Tests: tests/test_answer.py::test_key_labels_and_request_groups_decide_which_chunks_a_call_sees, tests/test_answer.py::test_a_request_never_widens_the_documents_its_key_reads, tests/test_retrieval.py::test_access_labels_hide_chunks_from_callers_without_them
 - **Embedding models** · shipped · admin, ml
   Embed documents on the CPU with a downloaded or imported model.
-  UI: Models › Discover, Models › model › Index › How it answers · API: POST /api/models/{name}/index/sync, PUT /api/models/{name}/index · Docs: guides/answer.md#the-embedding-model
+  UI: Models › Discover, Models › model › Index › How it answers · API: POST /api/models/{name}/index/sync, PUT /api/models/{name}/index · Docs: guides/answer.md#the-embedding-model · Tests: tests/test_answer.py::test_an_admin_sync_downloads_the_embedding_model_first, tests/test_answer.py::test_embedding_models_are_not_chat_bases, tests/test_answer.py::test_a_failed_sync_is_shown_and_a_missing_embedder_asks_an_admin
 - **Batch jobs** · planned · engineer
   Run a version over a file or query, OpenAI batch compatible.
   Roadmap: v2
 - **vLLM backend** · partial · admin
   Serve on vLLM; ROCm production images and llama.cpp adapters later.
-  CLI: minibrain engine · Docs: install/gpus.md#sglang-and-vllm · Roadmap: Serving
+  CLI: minibrain engine · Docs: install/gpus.md#sglang-and-vllm · Tests: tests/test_engines.py::test_installed_engines_follow_platform, tests/test_sampling.py::test_sglang_and_vllm_receive_only_what_was_set, tests/test_completions.py::test_sglang_and_vllm_use_their_completions_endpoint · Roadmap: Serving
 - **Dedicated instances** · planned · admin
   Give high-traffic models their own or merged-adapter instances.
   Roadmap: v2
@@ -646,28 +646,28 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 ## Improve
 - **Feedback API** · shipped · engineer
   Send thumbs and corrections from apps by response id.
-  UI: Models › model › Use › API Connect · API: POST /v1/feedback · Docs: api/chat-completions.md#send-feedback-on-an-answer
+  UI: Models › model › Use › API Connect · API: POST /v1/feedback · Docs: api/chat-completions.md#send-feedback-on-an-answer · Tests: tests/test_feedback.py::test_kept_inputs_let_feedback_name_a_response_by_id, tests/test_feedback.py::test_feedback_needs_a_key_that_covers_the_model, tests/test_feedback.py::test_only_the_key_that_made_a_response_writes_its_feedback, tests/test_journeys.py::test_core_journey_from_a_csv_to_a_live_model_that_learns_from_feedback
 - **Playground feedback** · shipped · product
   Rate or correct any playground answer.
-  UI: Playground · API: POST /api/models/{name}/feedback · Docs: guides/feedback.md#rate-or-correct-an-answer-in-the-playground
+  UI: Playground · API: POST /api/models/{name}/feedback · Docs: guides/feedback.md#rate-or-correct-an-answer-in-the-playground · Tests: tests/test_feedback.py::test_the_queue_puts_disagreement_then_unsure_items_first_and_pages
 - **Review queue** · partial · product
   Status filter and word diffs; accept, edit, reject or skip each.
-  UI: Feedback · API: GET /api/feedback, GET /api/feedback/facets, GET /api/feedback/{feedback_id}, POST /api/feedback/{feedback_id}/assign, POST /api/feedback/{feedback_id}/review · Docs: guides/feedback.md#review-feedback · Roadmap: Feedback loop
+  UI: Feedback · API: GET /api/feedback, GET /api/feedback/facets, GET /api/feedback/{feedback_id}, POST /api/feedback/{feedback_id}/assign, POST /api/feedback/{feedback_id}/review · Docs: guides/feedback.md#review-feedback · Tests: tests/test_feedback.py::test_the_queue_puts_disagreement_then_unsure_items_first_and_pages, tests/test_feedback.py::test_review_actions_change_status_and_are_audited, tests/test_journeys.py::test_core_journey_from_a_csv_to_a_live_model_that_learns_from_feedback · Roadmap: Feedback loop
 - **Train nudge** · shipped · product
   Feedback shows each model's accepted answers since its newest version.
-  UI: Feedback · API: GET /api/feedback/untrained · Docs: guides/feedback.md#train-the-next-version
+  UI: Feedback · API: GET /api/feedback/untrained · Docs: guides/feedback.md#train-the-next-version · Tests: tests/test_feedback.py::test_accepted_feedback_since_the_newest_version_nudges_training
 - **Test examples** · shipped · product, ml
   Tests the next version faces, added by hand or from the Playground.
-  UI: Playground › Save as test example, Models › model › Evaluation › What it's tested on, Data › dataset › Used by · API: POST /api/models/{name}/test-examples, GET /api/models/{name}/test-examples, DELETE /api/models/{name}/test-examples/{feedback_id} · Docs: guides/evaluation.md#test-examples
+  UI: Playground › Save as test example, Models › model › Evaluation › What it's tested on, Data › dataset › Used by · API: POST /api/models/{name}/test-examples, GET /api/models/{name}/test-examples, DELETE /api/models/{name}/test-examples/{feedback_id} · Docs: guides/evaluation.md#test-examples · Tests: tests/test_playground_sessions.py::test_a_saved_test_example_is_held_out_in_the_next_dataset_version, tests/test_playground_sessions.py::test_a_removed_test_example_leaves_the_held_out_rows
 - **Train with feedback** · shipped · product, ml
   Retrain with accepted feedback merged in; Train shows how many rows.
-  UI: Models › model › Train › Data · API: GET /api/models/{name}/feedback/summary, GET /api/models/{name}/feedback/training-rows · Docs: guides/feedback.md#train-the-next-version
+  UI: Models › model › Train › Data · API: GET /api/models/{name}/feedback/summary, GET /api/models/{name}/feedback/training-rows · Docs: guides/feedback.md#train-the-next-version · Tests: tests/test_feedback.py::test_accepted_feedback_joins_the_rows_a_new_version_trains_on, tests/test_feedback.py::test_the_train_page_count_of_feedback_rows_matches_what_the_run_adds
 - **Live scoring** · shipped · product, ml
   Score a share of live answers and chart it against held-out.
-  UI: Models › model › Monitoring › Live score · API: GET /api/models/{name}/live-scoring, PUT /api/models/{name}/live-scoring, GET /api/models/{name}/live-scores · Docs: guides/monitoring.md#live-scoring
+  UI: Models › model › Monitoring › Live score · API: GET /api/models/{name}/live-scoring, PUT /api/models/{name}/live-scoring, GET /api/models/{name}/live-scores · Docs: guides/monitoring.md#live-scoring · Tests: tests/test_live_scoring.py::test_contract_checks_score_without_an_expected_answer, tests/test_live_scoring.py::test_live_scoring_needs_kept_inputs_and_answers, tests/test_live_scoring.py::test_sampling_takes_a_stable_share_of_answers
 - **Failure modes** · shipped · product, ml
   Group low-scoring live answers and send them to review.
-  UI: Models › model › Monitoring › Failure modes · API: GET /api/models/{name}/failure-modes, POST /api/models/{name}/failure-modes/{mode_id}/review · Docs: guides/monitoring.md#failure-modes
+  UI: Models › model › Monitoring › Failure modes · API: GET /api/models/{name}/failure-modes, POST /api/models/{name}/failure-modes/{mode_id}/review · Docs: guides/monitoring.md#failure-modes · Tests: tests/test_live_scoring.py::test_failure_modes_are_named_by_words_without_a_judge_and_kept_stable, tests/test_live_scoring.py::test_a_failure_mode_goes_to_the_review_queue_once, tests/test_live_scoring.py::test_failure_modes_group_by_input_and_reason
 - **Retrain on new data** · planned · product, ml
   Retrain in one click when sources change.
   Roadmap: v2
@@ -678,82 +678,82 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 ## Infrastructure
 - **One command install** · shipped · admin
   Start UI, API, gateway, worker and engines with one command.
-  CLI: minibrain serve · Config: MINIBRAIN_HOME, MINIBRAIN_UI_URL, MINIBRAIN_WEB_DIST · Docs: reference/cli.md#minibrain-serve
+  CLI: minibrain serve · Config: MINIBRAIN_HOME, MINIBRAIN_UI_URL, MINIBRAIN_WEB_DIST · Docs: reference/cli.md#minibrain-serve · Tests: tests/test_cli_output.py::test_serve_says_one_start_line_on_stderr, tests/test_web.py::test_dev_ui_url_redirects_pages_but_not_the_api
 - **Compute pools** · shipped · admin
   See each machine's memory use, current work and the setup.
-  UI: Infrastructure › Machines, Infrastructure › Setup · API: GET /api/compute/pools, GET /api/system/infrastructure, GET /api/system · Docs: install/machines.md#pools
+  UI: Infrastructure › Machines, Infrastructure › Setup · API: GET /api/compute/pools, GET /api/system/infrastructure, GET /api/system · Docs: install/machines.md#pools · Tests: tests/test_compute.py::test_local_install_is_one_pool_with_this_machine, tests/test_compute.py::test_pools_say_what_each_machine_is_doing, tests/test_compute.py::test_infrastructure_reports_the_setup_and_where_data_lives
 - **Health** · shipped · admin
   Each area's check and what it found; problems replace it, worst first.
-  UI: Home › Health, Models › model › Overview › Health · API: GET /api/problems, GET /api/problems/checks · Docs: guides/monitoring.md#health
+  UI: Home › Health, Models › model › Overview › Health · API: GET /api/problems, GET /api/problems/checks · Docs: guides/monitoring.md#health · Tests: tests/test_problems.py::test_health_says_what_each_check_found_even_when_nothing_is_wrong, tests/test_problems.py::test_live_models_come_first_then_disk_versions_and_offline_machines, tests/test_problems.py::test_scopes_narrow_to_infrastructure_or_one_model
 - **Resource alerts** · shipped · admin
   Admins hear when main's own machine is short of resources.
-  UI: Sidebar › Notifications, Settings › General › Resource alerts, Home › Health · API: GET /api/notifications, GET /api/problems · Policy: main_busy_percent, main_busy_minutes, main_disk_free_gb, main_api_p95_ms · Docs: guides/monitoring.md#resource-alerts
+  UI: Sidebar › Notifications, Settings › General › Resource alerts, Home › Health · API: GET /api/notifications, GET /api/problems · Policy: main_busy_percent, main_busy_minutes, main_disk_free_gb, main_api_p95_ms · Docs: guides/monitoring.md#resource-alerts · Tests: tests/test_notifications.py::test_main_must_stay_busy_before_admins_hear_and_the_alert_clears_itself, tests/test_notifications.py::test_a_slow_api_counts_once_its_p95_stays_over_the_limit, tests/test_notifications.py::test_mains_own_low_disk_shows_once_as_the_resource_alert
 - **Machine list** · shipped · admin
   Pools and machines with GPU memory, CPU, RAM, running work and totals.
-  UI: Infrastructure › Machines · API: GET /api/compute/pools · Docs: install/machine-health.md#the-machine-list
+  UI: Infrastructure › Machines · API: GET /api/compute/pools · Docs: install/machine-health.md#the-machine-list · Tests: tests/test_compute.py::test_workers_and_engines_report_hardware_into_their_pool, tests/test_compute.py::test_pools_say_what_each_machine_is_doing, tests/test_compute.py::test_machines_list_the_jobs_they_finished_last
 - **Machines by pool or model** · shipped · admin
   Group machines by pool, or by the models they serve.
-  UI: Infrastructure › Machines › Group by · API: GET /api/compute/pools · Docs: install/machine-health.md#the-machine-list
+  UI: Infrastructure › Machines › Group by · API: GET /api/compute/pools · Docs: install/machine-health.md#the-machine-list · Tests: tests/test_compute.py::test_pools_say_what_each_machine_is_doing, tests/test_compute.py::test_pools_list_deployed_models_without_an_engine
 - **Machine versions** · shipped · admin
   Compare each machine's libraries, CUDA and NVIDIA driver with main.
-  UI: Infrastructure › Machines · API: GET /api/compute/pools · Docs: install/machine-health.md#version-drift
+  UI: Infrastructure › Machines · API: GET /api/compute/pools · Docs: install/machine-health.md#version-drift · Tests: tests/test_compute.py::test_machines_report_versions, tests/test_compute.py::test_cuda_machines_report_cuda_and_the_nvidia_driver, tests/test_problems.py::test_library_versions_that_differ_from_main_are_flagged
 - **Live machine metrics** · shipped · admin
   Charts of CPU, GPU and memory over the last hour, per machine.
-  UI: Infrastructure › Machines · API: GET /api/compute/pools, GET /api/compute/pools/{pool}/machines/{host}/metrics · Docs: install/machine-health.md#usage
+  UI: Infrastructure › Machines · API: GET /api/compute/pools, GET /api/compute/pools/{pool}/machines/{host}/metrics · Docs: install/machine-health.md#usage · Tests: tests/test_machine_metrics.py::test_workers_report_measured_memory_with_each_heartbeat, tests/test_machine_metrics.py::test_history_keeps_one_hour_at_the_heartbeat_spacing, tests/test_machine_metrics.py::test_engines_report_metrics_too_and_unreported_values_stay_null
 - **Drain and remove machines** · shipped · admin
   Drain a machine of new work, undrain it, or remove it.
-  UI: Infrastructure › Machines · API: POST /api/compute/pools/{pool}/machines/{host}/drain, POST /api/compute/pools/{pool}/machines/{host}/undrain, DELETE /api/compute/pools/{pool}/machines/{host} · Docs: install/machine-health.md#drain-and-remove-a-machine
+  UI: Infrastructure › Machines · API: POST /api/compute/pools/{pool}/machines/{host}/drain, POST /api/compute/pools/{pool}/machines/{host}/undrain, DELETE /api/compute/pools/{pool}/machines/{host} · Docs: install/machine-health.md#drain-and-remove-a-machine · Tests: tests/test_machines.py::test_a_draining_machine_takes_no_new_job_until_undrained, tests/test_machines.py::test_removed_machines_leave_the_pool_and_are_told_to_stop, tests/test_machines.py::test_remove_refuses_while_the_machine_works_or_takes_work
 - **Pool use** · shipped · admin
   Use each pool for any work, serving only or training only.
-  UI: Infrastructure › Machines › pool menu › Pool settings · API: GET /api/compute/pools/{pool}/settings, PUT /api/compute/pools/{pool}/settings, GET /api/compute/pools · Docs: guides/deployments.md#pool-use
+  UI: Infrastructure › Machines › pool menu › Pool settings · API: GET /api/compute/pools/{pool}/settings, PUT /api/compute/pools/{pool}/settings, GET /api/compute/pools · Docs: guides/deployments.md#pool-use · Tests: tests/test_pool_workloads.py::test_a_pool_is_used_for_anything_until_an_admin_narrows_it, tests/test_pool_workloads.py::test_training_jobs_go_only_to_pools_used_for_training, tests/test_pool_workloads.py::test_deploying_skips_and_refuses_pools_not_used_for_serving
 - **Pool description** · shipped · admin
   Say what a pool is for, shown wherever it is picked.
-  UI: Infrastructure › Machines › pool menu › Pool settings, Models › model › Deploy, Models › model › Train · API: PUT /api/compute/pools/{pool}/settings, GET /api/compute/pools · Docs: guides/deployments.md#pool-use
+  UI: Infrastructure › Machines › pool menu › Pool settings, Models › model › Deploy, Models › model › Train · API: PUT /api/compute/pools/{pool}/settings, GET /api/compute/pools · Docs: guides/deployments.md#pool-use · Tests: tests/test_pool_description.py::test_a_pool_has_no_description_until_an_admin_writes_one, tests/test_pool_description.py::test_pool_pickers_carry_the_description, tests/test_pool_description.py::test_the_training_plan_carries_the_description
 - **Pool links** · shipped · product, ml, admin
   Where things run or are stored is named by pool, with details.
-  UI: Models › Add model, Models › model › Train, Models › model › Deploy, Models › model › Overview, Models, Jobs › job · API: GET /api/compute/pools · Docs: install/machines.md#pools
+  UI: Models › Add model, Models › model › Train, Models › model › Deploy, Models › model › Overview, Models, Jobs › job · API: GET /api/compute/pools · Docs: install/machines.md#pools · Tests: tests/test_jobs.py::test_job_lists_name_the_pool_a_job_ran_in, tests/test_deploy_pools.py::test_status_says_where_it_runs_and_waits_for_a_machine, tests/test_pool_description.py::test_pool_pickers_carry_the_description
 - **GPU sharing** · shipped · admin, ml
   Engines and GPU jobs get their own GPU or a fitting share.
-  UI: Jobs › job, Models › model › Versions › version · Docs: install/gpus.md#engines-and-jobs-on-one-machine
+  UI: Jobs › job, Models › model › Versions › version · Docs: install/gpus.md#engines-and-jobs-on-one-machine · Tests: tests/test_gpu_sharing.py::test_an_engine_takes_its_whole_gpu_but_leaves_room_to_train_on_the_last_idle_one, tests/test_gpu_sharing.py::test_training_runs_beside_a_live_model_in_the_room_its_engine_leaves, tests/test_gpu_sharing.py::test_two_engines_on_a_two_gpu_machine_get_different_devices
 - **Remote workers** · shipped · admin
   Join GPU machines that run training and scoring jobs.
-  CLI: minibrain worker · Config: MINIBRAIN_MAIN_URL, MINIBRAIN_JOIN_TOKEN · Docs: install/machines.md#add-a-machine
+  CLI: minibrain worker · Config: MINIBRAIN_MAIN_URL, MINIBRAIN_JOIN_TOKEN · Docs: install/machines.md#add-a-machine · Tests: tests/test_worker_downloads.py::test_a_joined_worker_fetches_its_job_inputs_with_the_lease, tests/test_worker.py::test_worker_runs_training_and_hands_over_to_eval, tests/test_worker.py::test_the_worker_waits_for_main_instead_of_exiting
 - **Add machine** · shipped · admin
   Pick a pool, copy the one command, watch it join.
-  UI: Infrastructure › Machines · API: POST /api/compute/join-tokens, GET /api/compute/join-tokens · Docs: install/machines.md#add-a-machine
+  UI: Infrastructure › Machines · API: POST /api/compute/join-tokens, GET /api/compute/join-tokens · Docs: install/machines.md#add-a-machine · Tests: tests/test_join_tokens.py::test_a_pool_token_admits_its_own_pool_only, tests/test_problems.py::test_machines_say_how_they_joined, tests/test_join_tokens.py::test_pool_names_are_checked
 - **Pool join tokens** · shipped · admin
   One token per pool; rotating it cuts off the old one.
-  UI: Infrastructure › Machines · API: GET /api/compute/join-tokens, POST /api/compute/join-tokens · Config: MINIBRAIN_JOIN_TOKEN · Docs: install/machines.md#join-tokens
+  UI: Infrastructure › Machines · API: GET /api/compute/join-tokens, POST /api/compute/join-tokens · Config: MINIBRAIN_JOIN_TOKEN · Docs: install/machines.md#join-tokens · Tests: tests/test_join_tokens.py::test_a_pool_has_one_token_and_rotating_cuts_off_the_old_one, tests/test_join_tokens.py::test_the_secret_is_shown_once_and_stored_as_a_digest, tests/test_join_tokens.py::test_only_admins_manage_join_tokens
 - **Approve machines** · shipped · admin
   Machines without a token wait until an admin approves them.
-  UI: Infrastructure › Machines › Waiting for approval · API: GET /api/compute/join-requests, POST /api/compute/join-requests/{request_id}/approve, POST /api/compute/join-requests/{request_id}/deny · CLI: minibrain worker --main · Docs: install/machines.md#join-by-approval
+  UI: Infrastructure › Machines › Waiting for approval · API: GET /api/compute/join-requests, POST /api/compute/join-requests/{request_id}/approve, POST /api/compute/join-requests/{request_id}/deny · CLI: minibrain worker --main · Docs: install/machines.md#join-by-approval · Tests: tests/test_join_requests.py::test_an_approved_machine_joins_the_pool_the_admin_picked, tests/test_join_requests.py::test_a_denied_machine_gets_nothing, tests/test_join_requests.py::test_requests_expire_after_an_hour
 - **Artifact storage** · shipped · admin
   Keep artifacts in a local folder or an S3-compatible bucket.
-  UI: Settings › Storage · API: GET /api/settings/storage, PUT /api/settings/storage, POST /api/settings/storage/test · Config: storage, MINIBRAIN_STORAGE_S3_SECRET · Docs: install/data-folder.md#keep-artifacts-in-a-bucket
+  UI: Settings › Storage · API: GET /api/settings/storage, PUT /api/settings/storage, POST /api/settings/storage/test · Config: storage, MINIBRAIN_STORAGE_S3_SECRET · Docs: install/data-folder.md#keep-artifacts-in-a-bucket · Tests: tests/test_storage.py::test_artifacts_go_to_the_bucket_and_the_secret_never_comes_back, tests/test_storage.py::test_connection_check_writes_reads_and_removes_a_probe, tests/test_storage.py::test_storage_starts_local_and_refuses_an_incomplete_bucket
 - **Base weights in the bucket** · shipped · admin
   Keep base weights in the bucket; machines fetch them by signed links.
-  UI: Settings › Storage › Base model files · Docs: reference/how-serving-works.md#weights-on-other-machines
+  UI: Settings › Storage › Base model files · Docs: reference/how-serving-works.md#weights-on-other-machines · Tests: tests/test_bucket_models.py::test_machines_fetch_from_the_bucket_with_signed_links_and_check_every_file, tests/test_bucket_models.py::test_a_download_goes_to_the_bucket_encrypted_and_leaves_nothing_on_main, tests/test_engines.py::test_signed_links_are_fetched_fresh_for_each_file
 - **Storage usage** · shipped · admin
   Disks and space per group; open a group for its items.
-  UI: Infrastructure › Storage › What's using it · API: GET /api/system/infrastructure, GET /api/compute/pools · Docs: install/data-folder.md#see-what-uses-space
+  UI: Infrastructure › Storage › What's using it · API: GET /api/system/infrastructure, GET /api/compute/pools · Docs: install/data-folder.md#see-what-uses-space · Tests: tests/test_storage_usage.py::test_usage_groups_space_by_base_model_adapter_dataset_upload_job_and_database, tests/test_compute.py::test_storage_groups_stores_by_disk
 - **Stores** · shipped · admin
   See where each kind of file and record lives.
-  UI: Infrastructure › Setup › Stores · API: GET /api/system/infrastructure · Config: MINIBRAIN_HOME · Docs: install/data-folder.md#see-what-uses-space
+  UI: Infrastructure › Setup › Stores · API: GET /api/system/infrastructure · Config: MINIBRAIN_HOME · Docs: install/data-folder.md#see-what-uses-space · Tests: tests/test_compute.py::test_infrastructure_reports_the_setup_and_where_data_lives, tests/test_compute.py::test_storage_groups_stores_by_disk
 - **Free up space** · shipped · admin
   Suggest unused items to delete, each on its own page.
-  UI: Infrastructure › Storage › Free up space · API: GET /api/system/infrastructure, POST /api/system/job-logs/purge · Docs: install/data-folder.md#see-what-uses-space
+  UI: Infrastructure › Storage › Free up space · API: GET /api/system/infrastructure, POST /api/system/job-logs/purge · Docs: install/data-folder.md#see-what-uses-space · Tests: tests/test_storage_usage.py::test_free_up_suggests_only_what_nothing_uses, tests/test_storage_usage.py::test_an_admin_deletes_old_job_logs_from_the_storage_page
 - **Job log retention** · shipped · admin
   Delete finished jobs' logs and checkpoints after N days.
-  UI: Settings › Storage › Job logs · API: GET /api/settings/job-logs, PUT /api/settings/job-logs · Docs: install/data-folder.md#see-what-uses-space
+  UI: Settings › Storage › Job logs · API: GET /api/settings/job-logs, PUT /api/settings/job-logs · Docs: install/data-folder.md#see-what-uses-space · Tests: tests/test_storage_usage.py::test_job_log_retention_defaults_to_30_days_and_changes_are_audited, tests/test_storage_usage.py::test_retention_removes_old_logs_and_checkpoints_of_finished_jobs_only, tests/test_storage_usage.py::test_forever_keeps_every_log
 - **Machine caches** · partial · admin
   See each machine's cache of model copies and downloads.
-  UI: Infrastructure › Storage › Disks on other machines · API: GET /api/compute/pools · Docs: install/data-folder.md#see-what-uses-space · Roadmap: Artifact storage
+  UI: Infrastructure › Storage › Disks on other machines · API: GET /api/compute/pools · Docs: install/data-folder.md#see-what-uses-space · Tests: tests/test_machine_metrics.py::test_the_sampler_reports_model_copies_and_downloads_as_cache, tests/test_machines.py::test_workers_report_their_disk_and_it_stays_after_they_go_offline · Roadmap: Artifact storage
 - **Compose for one GPU host** · partial · admin
   Run main, a gateway and a GPU worker apart on one host.
-  Config: MINIBRAIN_GATEWAY_TOKEN, MINIBRAIN_JOIN_TOKEN · Docs: install/compose.md#main-gateway-and-worker · Roadmap: v1 scope
+  Config: MINIBRAIN_GATEWAY_TOKEN, MINIBRAIN_JOIN_TOKEN · Docs: install/compose.md#main-gateway-and-worker · Tests: tests/test_deploy.py::test_the_chart_and_compose_pin_this_release · Roadmap: v1 scope
 - **Highly available main** · shipped · admin
   Run several mains on Postgres, sharing tokens, with one leader.
-  Config: MINIBRAIN_DATABASE_URL, MINIBRAIN_GATEWAY_TOKEN, MINIBRAIN_WORKER_TOKEN · Docs: install/production.md#more-than-one-main
+  Config: MINIBRAIN_DATABASE_URL, MINIBRAIN_GATEWAY_TOKEN, MINIBRAIN_WORKER_TOKEN · Docs: install/production.md#more-than-one-main · Tests: tests/test_leader.py::test_two_mains_share_postgres_and_one_runs_the_loops, tests/test_leader.py::test_one_main_leads_and_another_takes_over, tests/test_shared_secrets.py::test_mains_on_postgres_share_their_tokens
 - **Slurm and cloud launchers** · planned · admin
   Run jobs on Slurm or on cloud VMs started for the run.
   Roadmap: v2
@@ -762,7 +762,7 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   Roadmap: v2
 - **Helm chart** · partial · admin
   Run main, gateways and GPU workers by pool on Kubernetes.
-  Config: MINIBRAIN_GATEWAY_TOKEN, MINIBRAIN_WORKER_TOKEN, MINIBRAIN_MASTER_KEY_FILE · Docs: install/kubernetes.md · Roadmap: v1 scope
+  Config: MINIBRAIN_GATEWAY_TOKEN, MINIBRAIN_WORKER_TOKEN, MINIBRAIN_MASTER_KEY_FILE · Docs: install/kubernetes.md · Tests: tests/test_deploy.py::test_the_chart_and_compose_pin_this_release, tests/test_deploy.py::test_the_chart_ships_the_same_alert_rules · Roadmap: v1 scope
 - **OpenShift** · planned · admin
   Install on OpenShift with its security constraints.
   Roadmap: v2
@@ -776,85 +776,85 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 ## Security
 - **Sign-in** · partial · admin
   Local accounts, OIDC or proxy headers; password guesses throttled per address.
-  UI: Sign-in page, Sign-in page › Forgot password? · API: GET /api/auth/session, POST /api/auth/login, POST /api/auth/logout, GET /api/auth/oidc/start, GET /api/auth/oidc/callback · Config: auth.oidc, auth.proxy, MINIBRAIN_OIDC_CLIENT_SECRET · Docs: security/accounts.md#ways-to-sign-in · Roadmap: Accounts and roles
+  UI: Sign-in page, Sign-in page › Forgot password? · API: GET /api/auth/session, POST /api/auth/login, POST /api/auth/logout, GET /api/auth/oidc/start, GET /api/auth/oidc/callback · Config: auth.oidc, auth.proxy, MINIBRAIN_OIDC_CLIENT_SECRET · Docs: security/accounts.md#ways-to-sign-in · Tests: tests/test_accounts.py::test_sign_in_and_out, tests/test_accounts.py::test_one_address_gets_a_limited_number_of_attempts, tests/test_oidc.py::test_single_sign_on_signs_people_in_with_pkce · Roadmap: Accounts and roles
 - **First admin** · shipped · admin
   Create the first admin by one-time link, environment or SSO.
-  API: POST /api/auth/setup · CLI: minibrain admin setup-link, minibrain admin create · Config: auth.admins, MINIBRAIN_ADMIN_EMAIL, MINIBRAIN_ADMIN_PASSWORD_FILE · Docs: install/first-admin.md
+  API: POST /api/auth/setup · CLI: minibrain admin setup-link, minibrain admin create · Config: auth.admins, MINIBRAIN_ADMIN_EMAIL, MINIBRAIN_ADMIN_PASSWORD_FILE · Docs: install/first-admin.md · Tests: tests/test_accounts.py::test_first_run_creates_the_admin_and_signs_them_in, tests/test_accounts.py::test_first_start_creates_the_admin_from_a_secret_file, tests/test_oidc.py::test_an_sso_group_mapped_to_admin_needs_no_setup_link
 - **Accounts** · shipped · admin
   Invite people, set roles, reset passwords; turning one off revokes its keys.
-  UI: Settings › Accounts · API: GET /api/accounts, POST /api/accounts, PATCH /api/accounts/{account_id}, POST /api/accounts/{account_id}/password-link, POST /api/auth/reset · CLI: minibrain admin reset-password · Docs: security/accounts.md#invite-people
+  UI: Settings › Accounts · API: GET /api/accounts, POST /api/accounts, PATCH /api/accounts/{account_id}, POST /api/accounts/{account_id}/password-link, POST /api/auth/reset · CLI: minibrain admin reset-password · Docs: security/accounts.md#invite-people · Tests: tests/test_accounts.py::test_admins_invite_people_with_a_one_time_link, tests/test_keys.py::test_turning_an_account_off_revokes_its_keys, tests/test_accounts.py::test_a_reset_link_replaces_the_password_and_ends_old_sessions
 - **Roles** · shipped · admin
   Viewer, Builder and Admin, enforced per route, mapped from groups.
-  UI: Settings › Accounts › Sign-in and roles · Config: auth.roles, auth.default_role · Policy: default_role · Docs: security/accounts.md#roles
+  UI: Settings › Accounts › Sign-in and roles · Config: auth.roles, auth.default_role · Policy: default_role · Docs: security/accounts.md#roles · Tests: tests/test_access.py::test_every_guarded_api_route_refuses_lower_roles, tests/test_access.py::test_viewers_see_models_but_change_nothing, tests/test_proxy.py::test_proxy_headers_sign_people_in_and_map_their_groups, tests/test_journeys.py::test_each_role_sees_and_does_only_what_it_allows
 - **Sessions** · shipped · admin
   Idle and absolute session limits, with CSRF on every change.
-  UI: Settings › Security › Sign-in · Policy: session_idle_minutes, session_hours · Docs: security/accounts.md#sessions
+  UI: Settings › Security › Sign-in · Policy: session_idle_minutes, session_hours · Docs: security/accounts.md#sessions · Tests: tests/test_accounts.py::test_sessions_end_after_the_idle_and_absolute_lifetimes, tests/test_accounts.py::test_state_changing_calls_need_the_csrf_token, tests/test_access.py::test_every_state_changing_api_route_needs_this_sessions_csrf_token
 - **Security policies** · shipped · admin
   Change install policies in one place, locked when set by config.
-  UI: Settings › Security · API: GET /api/policies, PUT /api/policies/{name} · Config: policy · Docs: security/policies.md#the-policies
+  UI: Settings › Security · API: GET /api/policies, PUT /api/policies/{name} · Config: policy · Docs: security/policies.md#the-policies · Tests: tests/test_policies.py::test_defaults_and_ui_changes_are_audited, tests/test_policies.py::test_config_file_and_environment_lock_values, tests/test_policies.py::test_values_of_the_wrong_type_are_refused
 - **Network policy** · shipped · admin
   Run open, allowlisted or fully offline.
-  UI: Settings › Security › Network · Policy: network, allowed_hosts · Config: MINIBRAIN_OFFLINE · Docs: security/network.md#what-leaves-your-network
+  UI: Settings › Security › Network · Policy: network, allowed_hosts · Config: MINIBRAIN_OFFLINE · Docs: security/network.md#what-leaves-your-network · Tests: tests/test_policies.py::test_network_policy_gates_every_outbound_path, tests/test_install.py::test_offline_blocks_every_governed_endpoint, tests/test_policies.py::test_local_engines_lose_hub_access_with_the_network
 - **Reference model keys** · shipped · admin
   Add OpenAI, Anthropic, Google, Bedrock or compatible models with write-only keys.
-  UI: Settings › Reference models, Settings › Security › Reference models, Settings › This install › Network · API: GET /api/reference-models, POST /api/reference-models, PUT /api/reference-models/{reference_id}, DELETE /api/reference-models/{reference_id}, POST /api/reference-models/test, POST /api/reference-models/{reference_id}/test · Policy: reference_models · Config: policy.reference_models, MINIBRAIN_POLICY_REFERENCE_MODELS, MINIBRAIN_OFFLINE · Docs: guides/reference-models.md#add-a-reference-model
+  UI: Settings › Reference models, Settings › Security › Reference models, Settings › This install › Network · API: GET /api/reference-models, POST /api/reference-models, PUT /api/reference-models/{reference_id}, DELETE /api/reference-models/{reference_id}, POST /api/reference-models/test, POST /api/reference-models/{reference_id}/test · Policy: reference_models · Config: policy.reference_models, MINIBRAIN_POLICY_REFERENCE_MODELS, MINIBRAIN_OFFLINE · Docs: guides/reference-models.md#add-a-reference-model · Tests: tests/test_reference_models.py::test_the_key_is_write_only_and_encrypted, tests/test_reference_models.py::test_admins_manage_reference_models_and_builders_pick_them, tests/test_reference_models.py::test_test_reaches_the_provider_and_is_audited
 - **Claude on Amazon Bedrock** · shipped · admin, ml
   Teach, compare and route with Claude in your AWS account.
-  UI: Settings › Reference models, Settings › This install › Network · API: POST /api/reference-models, PUT /api/reference-models/{reference_id}, POST /api/reference-models/test · Policy: reference_models, network, allowed_hosts · Config: MINIBRAIN_OFFLINE · Docs: guides/reference-models.md#claude-on-amazon-bedrock
+  UI: Settings › Reference models, Settings › This install › Network · API: POST /api/reference-models, PUT /api/reference-models/{reference_id}, POST /api/reference-models/test · Policy: reference_models, network, allowed_hosts · Config: MINIBRAIN_OFFLINE · Docs: guides/reference-models.md#claude-on-amazon-bedrock · Tests: tests/test_bedrock.py::test_bedrock_gets_the_messages_api_with_a_bearer_key, tests/test_bedrock.py::test_access_keys_sign_each_request_with_sigv4_through_botocore, tests/test_bedrock.py::test_a_route_to_bedrock_answers_in_the_openai_shape_and_logs_the_call
 - **Inside your network** · shipped · admin, product
   Mark a private endpoint so pages say data stayed inside.
-  UI: Settings › Reference models, Settings › This install › Network, Models › model › Evaluation › Reference models, Feedback › Label rows · API: GET /api/reference-models, GET /api/models/{name}/reference-runs, POST /api/models/{name}/labelling/estimate, GET /api/upstream-routes · Docs: guides/reference-models.md#inside-your-network
+  UI: Settings › Reference models, Settings › This install › Network, Models › model › Evaluation › Reference models, Feedback › Label rows · API: GET /api/reference-models, GET /api/models/{name}/reference-runs, POST /api/models/{name}/labelling/estimate, GET /api/upstream-routes · Docs: guides/reference-models.md#inside-your-network · Tests: tests/test_bedrock.py::test_rows_sent_to_an_endpoint_inside_the_network_say_so, tests/test_bedrock.py::test_bedrock_labels_rows_as_a_teacher_inside_the_network, tests/test_bedrock.py::test_a_bedrock_reference_defaults_to_the_regional_endpoint
 - **Model policy** · shipped · admin
   Limit models by publisher, licence and safe weight format.
-  UI: Settings › Security › Models · Policy: model_sources, licence_mode, licences, safetensors_only · Docs: security/policies.md#the-policies
+  UI: Settings › Security › Models · Policy: model_sources, licence_mode, licences, safetensors_only · Docs: security/policies.md#the-policies · Tests: tests/test_policies.py::test_model_source_and_licence_policies, tests/test_policies.py::test_any_licence_lets_unreviewed_and_unticked_licences_through, tests/test_models.py::test_import_rejects_pickle_and_incomplete_shards
 - **Request inputs and answers** · shipped · admin, engineer
   Keep or drop prompts and answers per model, lockable install-wide.
-  UI: Models › model › Settings › Request content, Settings › Security › Request logs and API keys · API: PUT /api/models/{name}/request-bodies · Policy: request_bodies, request_bodies_locked · Docs: security/policies.md#request-logs
+  UI: Models › model › Settings › Request content, Settings › Security › Request logs and API keys · API: PUT /api/models/{name}/request-bodies · Policy: request_bodies, request_bodies_locked · Docs: security/policies.md#request-logs · Tests: tests/test_request_bodies.py::test_inputs_and_answers_are_kept_per_model_and_audited, tests/test_request_bodies.py::test_an_admin_lock_fixes_every_model_to_the_default, tests/test_request_bodies.py::test_request_metadata_is_always_logged_without_inputs
 - **Audit log** · shipped · admin
   Search, filter, inspect and export every audited change, linked to its target.
-  UI: Settings › Audit log, Settings › Security › Audit retention · API: GET /api/audit, GET /api/audit/facets, GET /api/audit/{event_id}, GET /api/audit/export · Policy: audit_retention_days · Docs: security/audit.md#browse-and-export
+  UI: Settings › Audit log, Settings › Security › Audit retention · API: GET /api/audit, GET /api/audit/facets, GET /api/audit/{event_id}, GET /api/audit/export · Policy: audit_retention_days · Docs: security/audit.md#browse-and-export · Tests: tests/test_audit.py::test_filters_combine_and_facets_count, tests/test_audit.py::test_changes_record_the_peer_address_and_open_by_id, tests/test_audit.py::test_exports_follow_the_filter_and_defuse_formulas
 - **Tamper-evident audit** · shipped · admin
   Prove no audit event was changed or removed.
-  UI: Settings › Security › Audit integrity, Settings › Audit log · API: GET /api/audit/chain · CLI: minibrain audit verify · Docs: security/audit.md#the-hash-chain
+  UI: Settings › Security › Audit integrity, Settings › Audit log · API: GET /api/audit/chain · CLI: minibrain audit verify · Docs: security/audit.md#the-hash-chain · Tests: tests/test_audit_chain.py::test_tampering_shows_as_the_first_break, tests/test_audit_chain.py::test_cli_verifies_the_database, tests/test_audit_chain.py::test_exports_carry_the_chain_and_verify_offline
 - **Automatic audit checks** · shipped · admin
   Verify the chain hourly and in full nightly; raise every break.
-  UI: Home › Health, Settings › Audit log · API: GET /api/problems, GET /api/audit/chain · Docs: security/audit.md#check-the-chain
+  UI: Home › Health, Settings › Audit log · API: GET /api/problems, GET /api/audit/chain · Docs: security/audit.md#check-the-chain · Tests: tests/test_audit_checks.py::test_the_schedule_runs_a_full_walk_first_then_hourly_checks, tests/test_audit_checks.py::test_the_hourly_check_walks_only_what_is_new, tests/test_audit_checks.py::test_the_full_walk_runs_at_night_and_never_waits_more_than_a_day_and_a_half
 - **Audit break history** · shipped · admin
   Keep every chain break until an admin acknowledges it with a note.
-  UI: Home › Health, Settings › Security › Audit integrity · API: GET /api/audit/chain, POST /api/audit/chain/breaks/{break_id}/acknowledge · Docs: security/audit.md#when-the-chain-breaks
+  UI: Home › Health, Settings › Security › Audit integrity · API: GET /api/audit/chain, POST /api/audit/chain/breaks/{break_id}/acknowledge · Docs: security/audit.md#when-the-chain-breaks · Tests: tests/test_audit_checks.py::test_a_broken_chain_is_recorded_once_and_raised_until_acknowledged, tests/test_audit_checks.py::test_acknowledging_a_break_needs_an_admin_and_a_note, tests/test_audit_checks.py::test_a_passing_full_check_never_clears_a_break
 - **Audit access record** · shipped · admin
   Record every audit export and who viewed the log, hourly.
-  UI: Settings › Audit log · API: GET /api/audit, GET /api/audit/{event_id}, GET /api/audit/export · Docs: security/audit.md#what-an-event-holds
+  UI: Settings › Audit log · API: GET /api/audit, GET /api/audit/{event_id}, GET /api/audit/export · Docs: security/audit.md#what-an-event-holds · Tests: tests/test_audit_checks.py::test_every_export_is_recorded_with_its_filters_and_format, tests/test_audit_checks.py::test_views_are_recorded_once_an_hour_per_admin
 - **Logging failure alert** · shipped · admin
   Warn when the SIEM fails or falls 15 minutes behind.
-  UI: Home › Health, Settings › Security › Audit integrity · API: GET /api/problems · Policy: siem_host · Docs: security/audit.md#send-events-to-a-siem
+  UI: Home › Health, Settings › Security › Audit integrity · API: GET /api/problems · Policy: siem_host · Docs: security/audit.md#send-events-to-a-siem · Tests: tests/test_audit_checks.py::test_a_failing_or_lagging_siem_raises_a_warning_until_it_catches_up, tests/test_siem.py::test_an_unreachable_siem_keeps_the_cursor_and_says_why
 - **SIEM export** · shipped · admin
   Stream audit events to your SIEM as RFC 5424 syslog.
-  UI: Settings › Security › Audit log export · Policy: siem_protocol, siem_host, siem_port, siem_ca_bundle · Docs: security/audit.md#send-events-to-a-siem
+  UI: Settings › Security › Audit log export · Policy: siem_protocol, siem_host, siem_port, siem_ca_bundle · Docs: security/audit.md#send-events-to-a-siem · Tests: tests/test_siem.py::test_tcp_export_frames_rfc5424_in_order_and_resumes_after_a_restart, tests/test_siem.py::test_tls_export_checks_the_siem_certificate, tests/test_siem.py::test_udp_export_sends_one_message_per_datagram
 - **Encryption at rest** · shipped · admin
   Seal every stored file under its own key, with rotation.
-  UI: Settings › Security › Encryption at rest · API: GET /api/settings/encryption, PUT /api/settings/encryption, POST /api/settings/encryption/test, POST /api/settings/encryption/tasks · CLI: minibrain keys status, minibrain keys rotate, minibrain keys encrypt-existing · Policy: encryption · Config: MINIBRAIN_MASTER_KEY_FILE · Docs: security/encryption.md
+  UI: Settings › Security › Encryption at rest · API: GET /api/settings/encryption, PUT /api/settings/encryption, POST /api/settings/encryption/test, POST /api/settings/encryption/tasks · CLI: minibrain keys status, minibrain keys rotate, minibrain keys encrypt-existing · Policy: encryption · Config: MINIBRAIN_MASTER_KEY_FILE · Docs: security/encryption.md · Tests: tests/test_encryption.py::test_uploads_dataset_versions_and_staging_are_encrypted_at_rest, tests/test_key_rotation.py::test_rotation_rewraps_every_header_and_leaves_the_bodies_alone, tests/test_key_rotation.py::test_settings_show_the_key_counts_and_queue_passes
 - **External key managers** · shipped · admin
   Wrap keys with Vault Transit, a PKCS#11 HSM or AWS KMS.
-  UI: Settings › Security › Encryption at rest · Policy: vault_address, vault_mount, vault_key, vault_namespace, vault_auth, vault_role_id, vault_auth_mount, vault_ca_bundle, hsm_library, hsm_token, hsm_key, kms_key, kms_region, kms_endpoint, kms_fips · Config: MINIBRAIN_VAULT_TOKEN, MINIBRAIN_VAULT_TOKEN_FILE, MINIBRAIN_VAULT_SECRET_ID, MINIBRAIN_VAULT_SECRET_ID_FILE, MINIBRAIN_HSM_PIN, MINIBRAIN_HSM_PIN_FILE, MINIBRAIN_POLICY_HSM_LIBRARY · Docs: security/key-providers.md
+  UI: Settings › Security › Encryption at rest · Policy: vault_address, vault_mount, vault_key, vault_namespace, vault_auth, vault_role_id, vault_auth_mount, vault_ca_bundle, hsm_library, hsm_token, hsm_key, kms_key, kms_region, kms_endpoint, kms_fips · Config: MINIBRAIN_VAULT_TOKEN, MINIBRAIN_VAULT_TOKEN_FILE, MINIBRAIN_VAULT_SECRET_ID, MINIBRAIN_VAULT_SECRET_ID_FILE, MINIBRAIN_HSM_PIN, MINIBRAIN_HSM_PIN_FILE, MINIBRAIN_POLICY_HSM_LIBRARY · Docs: security/key-providers.md · Tests: tests/test_vault_keys.py::test_files_are_wrapped_by_vault_transit_after_a_tested_switch, tests/test_hsm_keys.py::test_the_hsm_wraps_new_files_and_rotates_to_a_new_key_object, tests/test_kms_keys.py::test_kms_wraps_files_and_a_new_key_arn_moves_them
 - **Gateway-only engines** · shipped · admin
   Engines refuse any call without their pool's call token.
-  CLI: minibrain engine, minibrain gateway · Config: MINIBRAIN_GATEWAY_TOKEN · Docs: security/network.md#how-machines-join
+  CLI: minibrain engine, minibrain gateway · Config: MINIBRAIN_GATEWAY_TOKEN · Docs: security/network.md#how-machines-join · Tests: tests/test_engines.py::test_engines_answer_only_calls_carrying_the_call_token, tests/test_deploy_pools.py::test_engines_learn_their_call_token_from_main_and_gateways_reach_them, tests/test_engines.py::test_an_engine_that_has_not_heard_from_main_answers_nobody
 - **Engine TLS** · shipped · admin
   Encrypted, certificate-checked gateway calls to engines on other machines.
-  UI: Settings › Security › Network, Settings › This install › Network · API: GET /api/system/install · CLI: minibrain engine, minibrain worker · Policy: engine_tls · Config: policy.engine_tls, MINIBRAIN_POLICY_ENGINE_TLS · Docs: security/network.md#engine-tls
+  UI: Settings › Security › Network, Settings › This install › Network · API: GET /api/system/install · CLI: minibrain engine, minibrain worker · Policy: engine_tls · Config: policy.engine_tls, MINIBRAIN_POLICY_ENGINE_TLS · Docs: security/network.md#engine-tls · Tests: tests/test_engine_tls.py::test_a_gateway_reaches_an_engine_over_tls_and_checks_its_certificate, tests/test_engine_tls.py::test_an_engine_on_another_machine_gets_a_certificate_from_main, tests/test_engine_tls.py::test_turning_engine_tls_off_is_audited_and_engines_serve_plain
 - **AI bill of materials** · shipped · admin
   Download a CycloneDX ML-BOM for each version.
-  UI: Models › model › Versions › Model card · API: GET /api/models/{name}/versions/{number}/aibom.json · Docs: security/supply-chain.md#ai-bill-of-materials
+  UI: Models › model › Versions › Model card · API: GET /api/models/{name}/versions/{number}/aibom.json · Docs: security/supply-chain.md#ai-bill-of-materials · Tests: tests/test_aibom.py::test_trained_version_is_a_valid_cyclonedx_ml_bom, tests/test_aibom.py::test_aibom_is_deterministic_and_carries_its_sha256
 - **SBOMs** · shipped · admin
   CycloneDX SBOMs for the Python, web and image dependency sets.
-  Docs: security/supply-chain.md#software-bills-of-materials
+  Docs: security/supply-chain.md#software-bills-of-materials · Tests: none (built and checked in CI with uv export, syft and jq)
 - **Signed releases** · partial · admin
   Verify every release file and image offline with Sigstore.
-  Docs: security/supply-chain.md#signed-releases · Roadmap: Security and accreditation
+  Docs: security/supply-chain.md#signed-releases · Tests: none (cosign signing in the release workflow, shell only) · Roadmap: Security and accreditation
 - **FIPS-ready crypto** · shipped · admin
   Only FIPS-approved algorithms, through OpenSSL or cryptography.
-  Docs: security/encryption.md#fips-approved-algorithms
+  Docs: security/encryption.md#fips-approved-algorithms · Tests: tests/test_check_crypto.py::test_the_repository_follows_the_crypto_rules, tests/test_check_crypto.py::test_md5_and_sha1_need_usedforsecurity_false, tests/test_check_crypto.py::test_crypto_outside_openssl_and_cryptography_is_refused
 - **FIPS 140-3 mode** · planned · admin
   Validated crypto mode, with STIG and Iron Bank images.
   Roadmap: Security and accreditation
@@ -871,100 +871,100 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 ## Operations
 - **Home** · shipped · product
   See models, their next steps, running jobs and health at a glance.
-  UI: Home › Models, Home › Jobs, Home › Health · Docs: guides/monitoring.md#home
+  UI: Home › Models, Home › Jobs, Home › Health · Docs: guides/monitoring.md#home · Tests: tests/test_model_page.py::test_the_next_step_follows_the_model, tests/test_model_page.py::test_a_trained_live_model_asks_for_training_only_when_there_is_something_new, web/e2e/core-journey.spec.ts
 - **Notifications** · shipped · product, ml, engineer, admin
   An inbox: what needs action and how your runs ended.
-  UI: Sidebar › Notifications, Sidebar › Notifications › Needs action, Sidebar › Notifications › Clear all · API: GET /api/notifications, POST /api/notifications/read, POST /api/notifications/clear · Docs: guides/monitoring.md#notifications
+  UI: Sidebar › Notifications, Sidebar › Notifications › Needs action, Sidebar › Notifications › Clear all · API: GET /api/notifications, POST /api/notifications/read, POST /api/notifications/clear · Docs: guides/monitoring.md#notifications · Tests: tests/test_notifications.py::test_finished_ones_clear_for_you_and_what_needs_action_stays_until_fixed, tests/test_notifications.py::test_outcomes_go_only_to_the_person_who_started_the_run, tests/test_notifications.py::test_health_problems_reach_admins_and_model_problems_reach_everyone, tests/test_journeys.py::test_core_journey_from_a_csv_to_a_live_model_that_learns_from_feedback
 - **Notification mutes** · shipped · product, ml, engineer, admin
   Mute the kinds of notification you do not want.
-  UI: Settings › Your account › Notifications · API: GET /api/notifications/categories, PUT /api/notifications/categories/{category} · Docs: guides/monitoring.md#notifications
+  UI: Settings › Your account › Notifications · API: GET /api/notifications/categories, PUT /api/notifications/categories/{category} · Docs: guides/monitoring.md#notifications · Tests: tests/test_notifications.py::test_read_state_and_mutes_are_per_person, tests/test_notifications.py::test_a_viewer_never_sees_platform_health
 - **Journey strip** · shipped · product
   Seven steps from data to requests, counted live, next one marked.
-  UI: Home › From data to an app · Docs: guides/monitoring.md#home
+  UI: Home › From data to an app · Docs: guides/monitoring.md#home · Tests: web/e2e/core-journey.spec.ts
 - **Monitoring overview** · shipped · engineer, admin
   Chart requests, errors, latency and tokens per model, live.
-  UI: Monitoring › Overview · API: GET /api/requests/overview · Docs: guides/monitoring.md#overview
+  UI: Monitoring › Overview · API: GET /api/requests/overview · Docs: guides/monitoring.md#overview · Tests: tests/test_overview.py::test_overview_breaks_down_the_top_models_and_folds_the_rest, tests/test_overview.py::test_overview_follows_the_model_filter_and_the_whole_log, tests/test_overview.py::test_buckets_are_sized_to_the_range
 - **Request log** · shipped · engineer, admin
   Filter every /v1 call with its kept input; live while newest first.
-  UI: Monitoring › Requests · API: GET /api/requests, GET /api/requests/facets, GET /api/requests/summary, GET /api/requests/{request_id} · Policy: log_retention_days · Docs: guides/monitoring.md#requests
+  UI: Monitoring › Requests · API: GET /api/requests, GET /api/requests/facets, GET /api/requests/summary, GET /api/requests/{request_id} · Policy: log_retention_days · Docs: guides/monitoring.md#requests · Tests: tests/test_request_logs.py::test_pages_newest_first_and_follows_new_rows, tests/test_request_logs.py::test_filters_narrow_the_list_and_facets_skip_their_own, tests/test_request_logs.py::test_bodies_need_the_builder_role_and_feedback_is_linked
 - **Sortable tables** · shipped · product, ml, engineer, admin
   Sort any table; previews sort by column type, long lists server-side.
-  UI: Jobs, Training, Monitoring › Requests, Settings › Audit log, Data › source › Preview › Table, Data › dataset › … › Edit dataset › Query › Write SQL · API: GET /api/jobs, GET /api/requests, GET /api/audit, GET /api/sources/{source_id}/rows, POST /api/query · Docs: guides/monitoring.md#jobs
+  UI: Jobs, Training, Monitoring › Requests, Settings › Audit log, Data › source › Preview › Table, Data › dataset › … › Edit dataset › Query › Write SQL · API: GET /api/jobs, GET /api/requests, GET /api/audit, GET /api/sources/{source_id}/rows, POST /api/query · Docs: guides/monitoring.md#jobs · Tests: tests/test_list_sorting.py::test_every_job_sort_pages_in_order_without_gaps_or_duplicates, tests/test_list_sorting.py::test_every_request_sort_pages_in_order_without_gaps_or_duplicates, tests/test_list_sorting.py::test_every_audit_sort_pages_both_ways
 - **Jobs** · shipped · ml, admin
   Every job by kind, status and pool; cancel, retry or delete.
-  UI: Jobs · API: GET /api/jobs, GET /api/jobs/facets, GET /api/jobs/{job_id}, GET /api/jobs/{job_id}/events, POST /api/jobs/{job_id}/cancel, POST /api/jobs/{job_id}/retry, GET /api/artifacts/{artifact_id} · Docs: guides/monitoring.md#jobs
+  UI: Jobs · API: GET /api/jobs, GET /api/jobs/facets, GET /api/jobs/{job_id}, GET /api/jobs/{job_id}/events, POST /api/jobs/{job_id}/cancel, POST /api/jobs/{job_id}/retry, GET /api/artifacts/{artifact_id} · Docs: guides/monitoring.md#jobs · Tests: tests/test_job_paging.py::test_filters_by_model_kind_status_and_ids, tests/test_jobs.py::test_cancel_running_job_reaches_the_worker, tests/test_jobs.py::test_retry_creates_a_linked_job
 - **Job page** · shipped · product, ml, admin
   One job's progress, inputs, loss, result and log; delete it.
-  UI: Training › job, Jobs › job, Models › model › Versions › version · API: GET /api/jobs/{job_id}, GET /api/jobs/{job_id}/metrics, GET /api/jobs/{job_id}/events, POST /api/jobs/{job_id}/cancel, POST /api/jobs/{job_id}/retry, DELETE /api/jobs/{job_id} · Docs: guides/monitoring.md#jobs
+  UI: Training › job, Jobs › job, Models › model › Versions › version · API: GET /api/jobs/{job_id}, GET /api/jobs/{job_id}/metrics, GET /api/jobs/{job_id}/events, POST /api/jobs/{job_id}/cancel, POST /api/jobs/{job_id}/retry, DELETE /api/jobs/{job_id} · Docs: guides/monitoring.md#jobs · Tests: tests/test_job_events.py::test_the_job_page_reads_training_curves_from_stored_events, tests/test_job_facts.py::test_a_queued_training_job_shows_its_data_and_the_requested_settings, tests/test_job_delete.py::test_failed_and_cancelled_jobs_go_with_their_events
 - **Why a job waits** · shipped · ml, admin
   Queued jobs show each pool's machines, free memory and why they wait.
-  UI: Jobs › job › Where it can start, Training › job › Where it can start, Models › model › Versions › version › Training · API: GET /api/jobs/{job_id} · Docs: guides/training.md#why-a-queued-job-waits
+  UI: Jobs › job › Where it can start, Training › job › Where it can start, Models › model › Versions › version › Training · API: GET /api/jobs/{job_id} · Docs: guides/training.md#why-a-queued-job-waits · Tests: tests/test_job_waits.py::test_a_job_with_no_worker_online_says_so_for_every_training_pool, tests/test_job_waits.py::test_a_live_model_holding_the_gpu_is_named_with_what_the_run_needs, tests/test_job_waits.py::test_jobs_ahead_in_a_pool_are_counted_and_the_first_would_start_next, tests/test_journeys.py::test_a_training_run_waits_in_line_pauses_resumes_and_finishes
 - **Job log** · shipped · ml, admin
   Read a job's events by level, from the last line, with jumps.
-  UI: Jobs › job › Logs · API: GET /api/jobs/{job_id}/events · Docs: guides/monitoring.md#jobs
+  UI: Jobs › job › Logs · API: GET /api/jobs/{job_id}/events · Docs: guides/monitoring.md#jobs · Tests: tests/test_job_events.py::test_the_event_stream_carries_level_source_and_name, tests/test_job_events.py::test_text_lines_get_a_guessed_level, tests/test_job_events.py::test_a_traceback_is_one_error_with_its_lines
 - **OpenTelemetry export** · shipped · admin
   Send traces and metrics to your own collector only.
-  UI: Settings › Security › OpenTelemetry export · Policy: otel_protocol, otel_endpoint, otel_headers, otel_service_name, otel_ca_bundle · Config: OTEL_EXPORTER_OTLP_ENDPOINT · Docs: observability/opentelemetry.md
+  UI: Settings › Security › OpenTelemetry export · Policy: otel_protocol, otel_endpoint, otel_headers, otel_service_name, otel_ca_bundle · Config: OTEL_EXPORTER_OTLP_ENDPOINT · Docs: observability/opentelemetry.md · Tests: tests/test_telemetry.py::test_a_v1_request_is_one_genai_span_without_prompt_or_answer, tests/test_telemetry.py::test_metrics_cover_duration_tokens_requests_queue_and_workers, tests/test_telemetry.py::test_export_is_off_by_default_and_sends_nothing
 - **Feature requests and problem reports** · shipped · product, ml, engineer, admin
   Tell the minibrain team what you need, from the user menu.
-  UI: User menu › Send feedback, Settings › This install › Network · API: GET /api/product-feedback, POST /api/product-feedback · Config: MINIBRAIN_FEEDBACK_URL · Docs: reference/troubleshooting.md#request-a-feature-or-report-a-problem
+  UI: User menu › Send feedback, Settings › This install › Network · API: GET /api/product-feedback, POST /api/product-feedback · Config: MINIBRAIN_FEEDBACK_URL · Docs: reference/troubleshooting.md#request-a-feature-or-report-a-problem · Tests: tests/test_product_feedback.py::test_the_payload_holds_only_the_typed_fields_and_the_version, tests/test_product_feedback.py::test_main_posts_the_json_to_the_overridden_url, tests/test_product_feedback.py::test_a_closed_network_shows_the_fallback_and_sends_nothing
 - **GitHub issue forms** · shipped · product, ml, engineer, admin
   Report bugs and request features on GitHub through short forms.
-  Docs: reference/troubleshooting.md#on-github
+  Docs: reference/troubleshooting.md#on-github · Tests: tests/test_issue_forms.py::test_bug_and_feature_forms_are_short_and_ask_for_the_version_first, tests/test_issue_forms.py::test_blank_issues_are_off_and_questions_go_to_discussions
 - **Star on GitHub** · shipped · product, ml, engineer, admin
   Star the open-source repository from the user menu, never a pop-up.
-  UI: User menu › Star on GitHub, User menu › What's new · Docs: get-started/introduction.md#updates-and-feedback
+  UI: User menu › Star on GitHub, User menu › What's new · Docs: get-started/introduction.md#updates-and-feedback · Tests: none (a static link in the user menu)
 - **Usage statistics** · shipped · admin
   Anonymous counts daily, on by default; one switch turns them off.
-  UI: Settings › This install › Usage statistics, Settings › This install › Network, Sign-in page · API: GET /api/system/install · CLI: minibrain serve · Config: telemetry, MINIBRAIN_TELEMETRY, MINIBRAIN_USAGE_URL · Policy: usage_statistics · Docs: observability/usage-statistics.md
+  UI: Settings › This install › Usage statistics, Settings › This install › Network, Sign-in page · API: GET /api/system/install · CLI: minibrain serve · Config: telemetry, MINIBRAIN_TELEMETRY, MINIBRAIN_USAGE_URL · Policy: usage_statistics · Docs: observability/usage-statistics.md · Tests: tests/test_usage_statistics.py::test_the_payload_holds_only_the_allowed_fields_and_no_names, tests/test_usage_statistics.py::test_it_sends_once_a_day_to_getminibrain_com_and_keeps_what_it_sent, tests/test_usage_statistics.py::test_each_switch_turns_them_off
 - **Prometheus metrics** · shipped · admin
   Scrape gateway, job, worker, problem and main metrics by token or address.
-  API: GET /metrics · Config: metrics, MINIBRAIN_METRICS_TOKEN, MINIBRAIN_METRICS_ADDRESSES · Docs: observability/metrics.md
+  API: GET /metrics · Config: metrics, MINIBRAIN_METRICS_TOKEN, MINIBRAIN_METRICS_ADDRESSES · Docs: observability/metrics.md · Tests: tests/test_observability.py::test_a_scrape_needs_the_token_and_no_session, tests/test_observability.py::test_a_scrape_can_be_limited_to_addresses, tests/test_observability.py::test_metrics_is_off_by_default
 - **JSON logs** · shipped · admin
   Log JSON lines with request and response ids.
-  Config: logging, MINIBRAIN_LOG_FORMAT · Docs: observability/logs.md#turn-on-json-logs
+  Config: logging, MINIBRAIN_LOG_FORMAT · Docs: observability/logs.md#turn-on-json-logs · Tests: tests/test_observability.py::test_json_lines_carry_the_request_and_response_ids, tests/test_observability.py::test_log_format_is_text_unless_asked
 - **Trace IDs** · shipped · admin, engineer
   Follow one request through main, gateway, engine and its jobs.
-  UI: Monitoring › Requests › request › Trace ID, Jobs › job › Trace ID · API: GET /api/requests, GET /api/jobs/{job_id} · Config: MINIBRAIN_LOG_FORMAT · Docs: observability/logs.md#follow-a-request
+  UI: Monitoring › Requests › request › Trace ID, Jobs › job › Trace ID · API: GET /api/requests, GET /api/jobs/{job_id} · Config: MINIBRAIN_LOG_FORMAT · Docs: observability/logs.md#follow-a-request · Tests: tests/test_trace_ids.py::test_a_v1_request_carries_its_trace_from_main_to_the_engine, tests/test_trace_ids.py::test_jobs_carry_the_trace_of_the_request_that_started_them, tests/test_trace_ids.py::test_the_standalone_gateway_passes_its_trace_to_the_engine_and_to_main
 - **Prometheus alert rules** · shipped · admin
   Alert on outages, busy main, errors, latency, disks, machines, jobs, audit.
-  API: GET /metrics · Docs: observability/alerts.md
+  API: GET /metrics · Docs: observability/alerts.md · Tests: tests/test_deploy.py::test_alerts_use_only_metrics_minibrain_exports, tests/test_deploy.py::test_alerts_use_only_problem_kinds_health_reports, tests/test_deploy.py::test_every_alert_has_a_runbook_section
 - **Grafana dashboard** · partial · admin
   Import a ready dashboard over the Prometheus metrics.
-  Docs: observability/metrics.md#import-the-grafana-dashboard · Roadmap: Observability
+  Docs: observability/metrics.md#import-the-grafana-dashboard · Tests: tests/test_observability.py::test_the_grafana_dashboard_reads_only_metrics_and_labels_a_scrape_returns · Roadmap: Observability
 - **Error details** · shipped · product, ml, engineer, admin
   Failures keep their place; Details shows status, path and request id.
-  UI: Home, Models, Jobs, Settings › Accounts · Docs: reference/troubleshooting.md#where-to-look-first
+  UI: Home, Models, Jobs, Settings › Accounts · Docs: reference/troubleshooting.md#where-to-look-first · Tests: tests/test_observability.py::test_api_errors_carry_a_request_id, tests/test_observability.py::test_a_crash_answers_500_with_its_request_id, tests/test_observability.py::test_every_response_carries_a_request_id
 - **Health checks** · shipped · admin
   Probe liveness and readiness from a load balancer.
-  API: GET /healthz, GET /readyz · Docs: install/production.md#check-the-result
+  API: GET /healthz, GET /readyz · Docs: install/production.md#check-the-result · Tests: tests/test_flow.py::test_system_settings_and_ops, tests/test_gateway.py::test_standalone_gateway_keeps_serving_while_main_is_down
 - **This install** · shipped · admin
   See versions, locations, pools and outbound access on one page.
-  UI: Settings › This install · API: GET /api/system/install · Docs: reference/troubleshooting.md#where-to-look-first
+  UI: Settings › This install · API: GET /api/system/install · Docs: reference/troubleshooting.md#where-to-look-first · Tests: tests/test_install.py::test_install_overview_reports_versions_places_and_network, tests/test_install.py::test_offline_blocks_every_governed_endpoint, tests/test_install.py::test_git_commit_reads_loose_and_packed_refs
 - **Diagnostics** · shipped · admin
   Download a support zip with every secret scrubbed.
-  UI: Settings › This install › Download diagnostics · API: GET /api/system/diagnostics · Docs: reference/troubleshooting.md#where-to-look-first
+  UI: Settings › This install › Download diagnostics · API: GET /api/system/diagnostics · Docs: reference/troubleshooting.md#where-to-look-first · Tests: tests/test_install.py::test_diagnostics_zip_never_contains_secrets, tests/test_secret_leaks.py::test_diagnostics_scrub_every_secret_even_one_a_library_logged
 - **Backup and restore** · shipped · admin
   Back up live to one checked archive; restore into an empty install.
-  CLI: minibrain backup, minibrain restore · Docs: install/data-folder.md#back-up
+  CLI: minibrain backup, minibrain restore · Docs: install/data-folder.md#back-up · Tests: tests/test_backup.py::test_a_live_backup_restores_into_a_new_home_with_everything, tests/test_backup.py::test_restore_needs_an_empty_home_unless_forced, tests/test_backup.py::test_a_changed_byte_is_refused
 - **API reference** · shipped · engineer, ml
   Browse /v1 and /api with this install's examples and try calls.
-  UI: User menu › API reference, Models › model › API · API: GET /api/openapi/v1.json, GET /api/openapi/api.json · Docs: api/overview.md#endpoints
+  UI: User menu › API reference, Models › model › API · API: GET /api/openapi/v1.json, GET /api/openapi/api.json · Docs: api/overview.md#endpoints · Tests: tests/test_reference.py::test_the_gateway_reference_covers_v1_from_its_base_url, tests/test_reference.py::test_the_management_reference_names_roles_and_csrf, tests/test_access.py::test_the_api_reference_needs_a_role
 - **What's new** · shipped · product, engineer, admin
   Read the running release's highlights, offline, from the user menu.
-  UI: User menu › What's new, User menu › What's new › Read all release notes, Sidebar › Notifications · API: GET /api/system/whats-new · Docs: install/upgrades.md#see-whats-new
+  UI: User menu › What's new, User menu › What's new › Read all release notes, Sidebar › Notifications · API: GET /api/system/whats-new · Docs: install/upgrades.md#see-whats-new · Tests: tests/test_whats_new.py::test_whats_new_reads_the_changelog_that_ships_with_the_running_version, tests/test_whats_new.py::test_the_highlights_come_from_the_running_versions_entry, tests/test_whats_new.py::test_the_bundled_changelog_has_an_entry_for_this_version
 - **Update notice** · shipped · admin
   Admins hear once when main starts on a newer release.
-  UI: Sidebar › Notifications, Settings › Your account › Notifications · API: GET /api/notifications, POST /api/notifications/clear · Docs: install/upgrades.md#see-whats-new
+  UI: Sidebar › Notifications, Settings › Your account › Notifications · API: GET /api/notifications, POST /api/notifications/clear · Docs: install/upgrades.md#see-whats-new · Tests: tests/test_whats_new.py::test_admins_hear_once_per_new_version_and_can_clear_it, tests/test_whats_new.py::test_only_admins_hear_about_an_update, tests/test_whats_new.py::test_only_a_newer_release_counts_as_an_update
 - **OpenAPI schema** · shipped · engineer
   Print the /api and /v1 schema for generated clients.
-  CLI: minibrain openapi · Docs: reference/cli.md#minibrain-openapi
+  CLI: minibrain openapi · Docs: reference/cli.md#minibrain-openapi · Tests: tests/test_reference.py::test_internal_and_operator_routes_stay_out_of_the_schema
 - **Command-line help** · shipped · admin, engineer
   List every command by task, with examples and the docs link.
-  CLI: minibrain help · Docs: reference/cli.md
+  CLI: minibrain help · Docs: reference/cli.md · Tests: tests/test_cli_output.py::test_help_lists_every_command_exactly_once_under_a_group, tests/test_cli_output.py::test_help_with_a_command_shows_its_options_and_examples, tests/test_cli_output.py::test_the_help_screen_exits_zero
 - **Install anywhere** · partial · admin
   Install with uvx, pip, Docker or one curl command.
-  Docs: get-started/installation.md · Roadmap: Platforms
+  Docs: get-started/installation.md · Tests: none (install.sh and the Dockerfile, checked by shellcheck and the CI builds) · Roadmap: Platforms
 - **Air-gapped bundle** · planned · admin
   Install from one offline bundle, tested in CI without network.
   Roadmap: v2
@@ -984,22 +984,22 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 ## Settings
 - **Your account** · shipped · product, admin
   Change your name and password, and sign out other devices.
-  UI: Settings › Your account · API: GET /api/me, PATCH /api/me, POST /api/me/password, GET /api/me/sessions, DELETE /api/me/sessions, DELETE /api/me/sessions/{session_id} · Docs: security/accounts.md#your-account
+  UI: Settings › Your account · API: GET /api/me, PATCH /api/me, POST /api/me/password, GET /api/me/sessions, DELETE /api/me/sessions, DELETE /api/me/sessions/{session_id} · Docs: security/accounts.md#your-account · Tests: tests/test_me.py::test_your_account_shows_who_you_are, tests/test_me.py::test_a_password_change_ends_your_other_sessions_only, tests/test_me.py::test_sessions_list_marks_this_device_and_ends_the_others
 - **Appearance** · shipped · product
   Choose a light, dark or device theme.
-  UI: Settings › Your account › Appearance, Sign-in page › Theme switch · Docs: security/accounts.md#your-account
+  UI: Settings › Your account › Appearance, Sign-in page › Theme switch · Docs: security/accounts.md#your-account · Tests: none (a browser-only theme choice)
 - **Install name** · shipped · admin
   Name an install so people can tell it apart at sign-in.
-  UI: Settings › Security › Sign-in, Sign-in page · API: GET /api/auth/session · Policy: install_name · Config: policy.install_name, MINIBRAIN_POLICY_INSTALL_NAME · Docs: security/accounts.md#ways-to-sign-in
+  UI: Settings › Security › Sign-in, Sign-in page · API: GET /api/auth/session · Policy: install_name · Config: policy.install_name, MINIBRAIN_POLICY_INSTALL_NAME · Docs: security/accounts.md#ways-to-sign-in · Tests: tests/test_accounts.py::test_the_sign_in_page_carries_the_install_name
 - **Settings search** · shipped · product, admin
   Find any setting by name or keyword.
-  UI: Settings › Search · Docs: security/accounts.md#your-account
+  UI: Settings › Search · Docs: security/accounts.md#your-account · Tests: tests/test_settings_index.py::test_every_policy_is_in_the_settings_search_index, tests/test_settings_index.py::test_no_policy_is_indexed_twice
 - **Install config file** · shipped · admin
   Provision every admin setting from minibrain.yaml, locked in the UI.
-  Config: MINIBRAIN_CONFIG · Docs: install/configuration.md
+  Config: MINIBRAIN_CONFIG · Docs: install/configuration.md · Tests: tests/test_config_file.py::test_settings_from_the_file_are_used_and_locked, tests/test_config_file.py::test_secrets_in_the_file_are_refused_with_the_key, tests/test_config_file.py::test_bad_values_stop_the_start_naming_the_key
 - **Config export** · shipped · admin
   Print the effective settings as minibrain.yaml, secrets named only.
-  CLI: minibrain config export · Docs: install/configuration.md#export-the-current-settings
+  CLI: minibrain config export · Docs: install/configuration.md#export-the-current-settings · Tests: tests/test_config_file.py::test_config_export_round_trips_without_secrets, tests/test_config_file.py::test_export_names_the_storage_secret_file
 - **Config reload and schema** · planned · admin
   Reload minibrain.yaml on change and check it with a JSON Schema.
   Roadmap: Config file

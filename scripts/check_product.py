@@ -26,16 +26,18 @@ AREAS = (
 )
 USE_CASES = "Use cases"
 STATUSES = ("shipped", "partial", "planned")
-WHERE_KEYS = ("UI", "API", "CLI", "Config", "Policy", "Docs", "Roadmap")
+WHERE_KEYS = ("UI", "API", "CLI", "Config", "Policy", "Docs", "Tests", "Roadmap")
 ONE_VALUE_KEYS = ("Docs", "Roadmap")
 DOCS = Path("docs")
 DOC_GROUPS = ("get-started", "install", "guides", "api", "security", "observability", "reference")
 MAX_VALUE_WORDS = 12
 PUBLIC_PREFIXES = ("/api/", "/v1/")
+TEST_FILES = ("tests/**/test_*.py", "web/e2e/*.spec.ts")
 
 BULLET = re.compile(r"^- \*\*(?P<name>[^*]+)\*\* · (?P<status>\S+) · (?P<rest>.+)$")
 ENV_NAME = re.compile(r"^[A-Z][A-Z0-9_]*$")
 NO_DOCS = re.compile(r"^none \(.+\)$")
+TEST_DEF = re.compile(r"^\s*(?:async\s+)?def (?P<name>test_\w+)\(", re.MULTILINE)
 HEADING = re.compile(r"^#{1,6} (?P<title>.+?)(?: #+)?\s*$")
 FENCE = re.compile(r"^\s*(```|~~~)")
 LINK = re.compile(r"\[(?P<text>[^\]]*)\]\([^)]*\)")
@@ -50,6 +52,7 @@ class Surface:
     policies: frozenset[str]
     roadmap: frozenset[str]
     docs: Mapping[str, frozenset[str]]
+    tests: Mapping[str, frozenset[str]]
 
 
 @dataclass
@@ -81,7 +84,8 @@ def where_of(text: str) -> dict[str, list[str]] | None:
         key, colon, value = part.partition(": ")
         if not colon or key not in WHERE_KEYS or key in found:
             return None
-        found[key] = [value.strip()] if key in ONE_VALUE_KEYS else items(value)
+        one = key in ONE_VALUE_KEYS or (key == "Tests" and value.startswith("none"))
+        found[key] = [value.strip()] if one else items(value)
     return found
 
 
@@ -161,6 +165,30 @@ def docs_problems(feature: Feature, surface: Surface) -> Iterator[str]:
             yield f"{where}: {problem}"
 
 
+def suite_problem(entry: str, files: Mapping[str, frozenset[str]]) -> str | None:
+    if entry.partition(" ")[0] == "none":
+        return None if NO_DOCS.match(entry) else "Tests: none needs a reason, as in Tests: none (<reason>)"
+    path, _, name = entry.partition("::")
+    if path not in files:
+        return f"Tests {path}: no such test file; name a file under tests/ or web/e2e/"
+    if name and name not in files[path]:
+        return f"Tests {entry}: {path} has no def {name}(; name a test function in that file"
+    return None
+
+
+def suite_problems(feature: Feature, surface: Surface) -> Iterator[str]:
+    where = f"{feature.line}: {feature.name}"
+    entries = feature.where.get("Tests", [])
+    if feature.status in ("shipped", "partial") and not entries:
+        yield (
+            f"{where}: {feature.status} features name the tests that cover them: "
+            "Tests: tests/<file>.py::<test>, or Tests: none (<reason>)"
+        )
+    for entry in entries:
+        if problem := suite_problem(entry, surface.tests):
+            yield f"{where}: {problem}"
+
+
 def feature_problems(feature: Feature, users: list[str], surface: Surface) -> Iterator[str]:
     where = f"{feature.line}: {feature.name}"
     if feature.status not in STATUSES:
@@ -183,6 +211,7 @@ def feature_problems(feature: Feature, users: list[str], surface: Surface) -> It
     if feature.status in ("shipped", "partial"):
         yield from stale(feature, surface)
     yield from docs_problems(feature, surface)
+    yield from suite_problems(feature, surface)
 
 
 def use_case_problems(case: Feature, names: set[str]) -> Iterator[str]:
@@ -317,6 +346,14 @@ def doc_pages(docs: Path) -> dict[str, frozenset[str]]:
     return {page.relative_to(docs).as_posix(): anchors(page.read_text()) for page in sorted(docs.rglob("*.md"))}
 
 
+def suite_files(root: Path) -> dict[str, frozenset[str]]:
+    found = (path for pattern in TEST_FILES for path in sorted(root.glob(pattern)))
+    return {
+        path.relative_to(root).as_posix(): frozenset(match["name"] for match in TEST_DEF.finditer(path.read_text()))
+        for path in found
+    }
+
+
 def surface(root: Path) -> Surface:
     from minibrain.policy import FIELDS
     from minibrain.provision import SECTIONS
@@ -329,6 +366,7 @@ def surface(root: Path) -> Surface:
         policies=frozenset(item.name for item in FIELDS),
         roadmap=frozenset(title.strip() for title in roadmap),
         docs=doc_pages(root / DOCS),
+        tests=suite_files(root),
     )
 
 
