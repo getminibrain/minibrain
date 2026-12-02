@@ -275,7 +275,7 @@ To alert from your own monitoring instead, the same readings are Prometheus gaug
 
 **Jobs** in the sidebar (Builder role) lists every job on the install, newest first: training, scoring, judging,
 downloads, imports, exports and the rest. Training runs are also under **Training**
-([Follow the run](training.md#follow-the-run)).
+([Follow the run](training.md#follow-the-run)). Job kinds, states and retries: [How jobs run](../reference/jobs.md).
 
 - Columns: **Job**, **Kind** (such as "Training v3"), **Model**, **Status**, **Pool**, **Started**, **Duration**, and
   **Attempt** ("1 of 3") from the column picker. **Status** also reads **Retrying**, **Cancelling**, **Pausing** or

@@ -902,7 +902,7 @@ Built (2026-11-05). Each run picks how the base fits the memory of the machine t
   largest GPU's usable memory), since the job plans again inside whatever it gets; scoring, judging
   and exports need the base's serving memory (`weights × 1.2 + 0.5 GB`). A run uses that one GPU; the Trainer no
   longer spreads it over every visible GPU (multi-GPU training is v2).
-- Measured on an M1 Pro (`docs/findings.md`); QLoRA and the CUDA estimates have not run on an NVIDIA GPU yet.
+- Measured on an M1 Pro (`handbook/findings.md`); QLoRA and the CUDA estimates have not run on an NVIDIA GPU yet.
 
 ### Base model registry
 
@@ -1919,7 +1919,7 @@ v1, the evidence regulated buyers ask for first:
 - Signed images and update bundles (cosign), verified offline. Built for releases: keyless Sigstore signing from the
   release workflow (OIDC identity, Rekor; no long-lived key), a `.sigstore.json` bundle per release file, signatures
   on every image digest, SBOM attestations and SLSA provenance (`actions/attest`). Offline checks use the bundle and
-  Sigstore's trusted root carried across, not a shipped key. Update bundles not yet. Details: `docs/releasing.md`.
+  Sigstore's trusted root carried across, not a shipped key. Update bundles not yet. Details: `handbook/releasing.md`.
 - Audit log: append-only and hash-chained so tampering shows, exported to the customer's SIEM over syslog. The
   chain has to survive retention: a prune is itself an audited event that carries the hash it cuts at. Built: the
   leader seals each event with a sequence number, the previous hash and the SHA-256 of its canonical form (so
@@ -1934,7 +1934,7 @@ v1, the evidence regulated buyers ask for first:
   working copies.
   `minibrain keys status | rotate | encrypt-existing` and Settings → Security re-wrap headers without re-encrypting
   bodies and encrypt older files in place. Format, providers and measurements: `docs/security/encryption.md`,
-  `docs/security/key-providers.md` and `docs/notes/security.md`.
+  `docs/security/key-providers.md` and `handbook/writing/security.md`.
 - Engines answer only main and gateways: a per-pool call token on every call, so nobody on the GPU network skips API
   keys, safety models and request logs, drains an engine or unloads its adapters, and one pool's machines cannot call
   another pool's engines (see Serving).
@@ -1988,7 +1988,7 @@ outbound calls.
 - Releases: a `v*` tag runs `.github/workflows/release.yml`, which calls this workflow (`workflow_call`), builds the
   CPU and CUDA images for amd64 and arm64 from its wheel, signs and attests everything keyless with cosign, and
   publishes the images to GHCR and the wheel, sdist, SBOMs, `install.sh`, `SHA256SUMS` and their Sigstore bundles to
-  GitHub Releases; `workflow_dispatch` is a dry run. Details: `docs/releasing.md`.
+  GitHub Releases; `workflow_dispatch` is a dry run. Details: `handbook/releasing.md`.
 - ShellCheck on `install.sh` and `scripts/*.sh`.
 - `mise run check` runs the same checks locally; change both together.
 - Third-party actions pinned to full commit SHAs; uv, Node and pnpm versions fixed; uv and pnpm caches on.
@@ -2234,7 +2234,7 @@ Order: 1 and 2 together, then 5 and 6, then 3 and 4.
       the generation config and SHA256SUMS into one tar uploaded as an artifact; reused per version and base files,
       deleted with the version, audited when started and downloaded
 - [ ] Reference hardware configs
-- [x] PyPI publishing through Trusted Publishing (`release.yml`, environment `pypi`, steps in `docs/releasing.md`;
+- [x] PyPI publishing through Trusted Publishing (`release.yml`, environment `pypi`, steps in `handbook/releasing.md`;
       v0.1.1 is the first release on PyPI)
 
 ### Before release (added 2026-11-17)
@@ -2625,5 +2625,5 @@ Known defects and leftovers, smallest first. No users yet, so leftovers are dele
 - DuckDB Postgres scanner load on customer databases: read replicas, `LIMIT`, materialize.
 - MPS dtype and op gaps during local training; Metal GPU hangs in LoRA backward (seen on M1 Pro, macOS 27.0.1).
 - Teacher quality on generated Q&A: track the check-pass drop rate per source.
-- Banking77 on a GPU (`docs/findings.md` has the laptop run): the teacher as version 0, a 4B student on full data,
+- Banking77 on a GPU (`handbook/findings.md` has the laptop run): the teacher as version 0, a 4B student on full data,
   SGLang with runtime adapters, constrained decoding to zero invalid labels, and cost per 1M tokens.

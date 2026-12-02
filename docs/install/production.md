@@ -195,8 +195,23 @@ key, and leaves an install every main can start on. What the archive holds and h
 
 ## More than one main
 
-Several mains can share one Postgres database behind main's load balancer. One of them runs the background work and
-the others stand by; if it stops, another takes over.
+Several mains can share one Postgres database behind main's load balancer. One of them, the leader, runs the
+background work, and the others stand by while they serve the UI, `/api` and their gateway; if it stops, another
+takes over.
+
+| Work | Runs on |
+|---|---|
+| Expiring job leases, teardowns of deleted and undeployed models | The leader |
+| Catalogue sync, live scoring, notifications, usage statistics | The leader |
+| Sealing and checking the audit chain, SIEM export, key rotation passes | The leader |
+| The hourly purge: request logs, Playground chats, job logs, old audit events, machines gone for good | The leader |
+| Rebuilding the gateway configuration | Every main, for its own gateway |
+| Stopping idle engines | Every main, for its own engines |
+
+- The leader holds a Postgres advisory lock on its own database session. If it stops, the session ends, Postgres
+  releases the lock and the next main to ask takes over; TCP keepalives bound how long a cut-off leader keeps it. The
+  leader's work is safe to run twice, so a short overlap does no harm.
+- One main on SQLite has no standby.
 
 - Give every main the same `MINIBRAIN_DATABASE_URL` and the same `minibrain.yaml`, and keep artifacts in the bucket:
   a folder on one main's disk is not on the others.

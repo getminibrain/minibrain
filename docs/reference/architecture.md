@@ -69,6 +69,17 @@ in several pools and S3-compatible storage. Zones and ports: [Network and ports]
 
 You start workers and engines on each machine yourself, with systemd, Compose, Slurm or your own tooling.
 
+## When a part fails
+
+| Fails | Effect | Keep it running with |
+|---|---|---|
+| main | The UI, `/api` and new jobs wait; standalone gateways, engines on other machines and running jobs carry on ([When main is down](how-serving-works.md#when-main-is-down)) | A restart takes seconds and job leases get a grace period; two or more mains on Postgres ([More than one main](../install/production.md#more-than-one-main)) |
+| Database | The same as main | Backups ([Back up](../install/data-folder.md#back-up)); Postgres with replication for no downtime |
+| Artifact storage | New jobs and adapters not loaded yet wait | A replicated S3-compatible bucket; machines keep local copies |
+| One gateway | Nothing, with two or more | Copies behind a load balancer |
+| One engine | Nothing, with two or more replicas | Health checks: the gateway sends calls to the other replicas ([When an engine fails](how-serving-works.md#when-an-engine-fails)) |
+| One worker | Its jobs run again elsewhere in the pool, or wait | More machines in the pool ([How jobs run](jobs.md)) |
+
 ## Design decisions
 
 - One control plane. main and one database are the single source of truth, which keeps operations simple. Changes
@@ -78,6 +89,8 @@ You start workers and engines on each machine yourself, with systemd, Compose, S
   main signs, so GPU machines must reach the bucket too.
 - HTTP, not gRPC. The job channel carries a few requests a second and inference is bound by the GPU; HTTP streaming
   serves both. Messages are larger than with protobuf.
+- Files by content. Uploads, dataset versions, adapters, checkpoints, results and logs are stored once under their
+  SHA-256 and never changed, in a folder or a bucket. Machines keep local copies and check each file's hash.
 - Jobs live in main's database. Leases and retries sit in one table, with no message broker, and work on SQLite.
   Workers find jobs by polling, so a job can wait up to one poll interval before it starts.
 - No coordination service to run. The database coordinates jobs; with several mains, a Postgres lock picks the one
@@ -96,4 +109,5 @@ You start workers and engines on each machine yourself, with systemd, Compose, S
 - [Add machines](../install/machines.md) and [Machine health](../install/machine-health.md).
 - [Network and ports](../security/network.md) and [Policies](../security/policies.md).
 - [Base models](../guides/models.md), [Deployments](../guides/deployments.md) and the [API overview](../api/overview.md).
+- [How jobs run](jobs.md): job kinds, states and retries.
 - [CLI](cli.md): every command and its options.

@@ -60,10 +60,10 @@ GitHub Release `v0.1.0`, with notes and these files:
 |---|---|
 | `minibrain-0.1.0-py3-none-any.whl` | The wheel, with the built web UI in `minibrain/web`, the commit in `minibrain/build.json` and the changelog **What's new** reads in `minibrain/CHANGELOG.md` |
 | `minibrain-0.1.0.tar.gz` | The sdist, with the built UI in `web/dist`, so a wheel built from it needs no Node |
-| `minibrain-python.cdx.json` | CycloneDX 1.5 SBOM of the Python dependencies, from `uv.lock` ([Security → SBOM](security.md#software-sbom)) |
+| `minibrain-python.cdx.json` | CycloneDX 1.5 SBOM of the Python dependencies, from `uv.lock` ([Supply chain](../docs/security/supply-chain.md#software-bills-of-materials)) |
 | `minibrain-web.cdx.json` | CycloneDX 1.6 SBOM of the web dependencies, from `web/pnpm-lock.yaml` |
 | `minibrain-image-{cpu,cuda}-{amd64,arm64}.cdx.json` | CycloneDX 1.6 SBOM of each of the four images, from syft against the built image, operating system packages included |
-| `install.sh` | The installer, as it is at the tag ([Install → Installer](install.md#installer)) |
+| `install.sh` | The installer, as it is at the tag ([Installer](../docs/install/installer.md)) |
 | `SHA256SUMS` | The SHA-256 of every file above, for `sha256sum --check` |
 | `<file>.sigstore.json` | One Sigstore bundle per file above, `SHA256SUMS` included: signature, certificate and transparency log proof, for `cosign verify-blob` online or offline |
 | `minibrain-provenance.sigstore.json` | SLSA build provenance for every file above, from `actions/attest` |
@@ -218,7 +218,7 @@ identity is the workflow file at the tag, which is what a verifier checks:
   storage records need an organization-owned repository.
 - `trusted_root.json` is not attached to the release. A copy downloaded from the same place as the files proves
   nothing; a verifier gets it from Sigstore's TUF repository with cosign, whose TUF root is built in. The commands,
-  online and offline: [Install → Verify a release](install.md#verify-a-release).
+  online and offline: [Verify a release](../docs/install/verify-release.md).
 - A tag whose Sign and attest job fails has pushed and tagged its images but has no GitHub Release. Fix the cause,
   delete the tag and push it again: the image tags move to the new digests.
 - Update bundles (the roadmap's signed offline bundles for minibrain and base models) will reuse the blob signing:

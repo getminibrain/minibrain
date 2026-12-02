@@ -6,14 +6,14 @@ Routing, Compute pools, Pool use) and the code that is true but too internal for
 
 ## Docs coverage
 
-The feature inventory, `docs/product.md`, ties every feature to the user docs that describe it, so the published
+The feature inventory, `handbook/product.md`, ties every feature to the user docs that describe it, so the published
 docs never lag the product. `scripts/check_product.py` enforces it in CI and in `mise run check`:
 
 - Every shipped or partial feature carries a `Docs:` key on its where line, before `Roadmap:`: the page under
   `docs/`, and the heading that describes the feature, as in `Docs: guides/training.md#pause-cancel-and-retry`. A
   feature a whole page covers names the page alone (`Docs: api/reasoning.md`). Planned features need none.
 - The page must be a published one, under `get-started`, `install`, `guides`, `api`, `security`, `observability` or
-  `reference`; never `docs/notes/` or the internal pages at the top of `docs/`.
+  `reference`; never a `handbook/` file. `docs/` holds only the website, and the check fails on any other page there.
 - The anchor is the GitHub-style slug of a heading in that page, as Starlight builds it: lower case, punctuation
   dropped, spaces as dashes, `-1`, `-2` for repeated headings. Renaming or removing a heading fails the check on every
   feature that names it, with the feature and the line.
@@ -58,7 +58,7 @@ From `docs/models.md` › Catalogue:
 - Add from Hugging Face (`POST /api/catalog/hub`): `main` reads that one repository's metadata, on request, from the
   configured endpoint (Hugging Face or a mirror), reads `config.json` and adds the model to Discover. Only when the
   Model sources policy is Any.
-- Weights are pinned by repository and revision and fetched by a `download` or `import` job (`docs/jobs.md`).
+- Weights are pinned by repository and revision and fetched by a `download` or `import` job (`docs/reference/jobs.md`).
 - Quantized weights are GGUF, or safetensors whose `config.json` has a `quantization_config`, such as FP8. They serve
   but are not fine-tuned: transformers refuses to train FP8 layers on the GPUs that run them natively. Training a
   quantized base is refused up front.

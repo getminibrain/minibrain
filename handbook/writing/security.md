@@ -178,7 +178,7 @@ again whole.
   subset.
 - Licences: the `Dependency licences` CI job runs `scripts/check_licences.py`; web production dependencies come from
   `pnpm licenses list --prod`.
-- Signing and provenance: `docs/releasing.md` › Signing and provenance.
+- Signing and provenance: `handbook/releasing.md` › Signing and provenance.
 - AI-BOM: properties `minibrain:recipe:*`, `minibrain:training:*`, `minibrain:evaluation:*`; performance metrics in
   `quantitativeAnalysis.performanceMetrics`, limits in `considerations`, personal data findings as `sensitiveData`;
   the model card reference points at `card.json`; folder and remote source fingerprints are SHA-256 over a listing or

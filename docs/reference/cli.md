@@ -2,7 +2,7 @@
 title: CLI
 description: Every minibrain command and its main options.
 sidebar:
-  order: 3
+  order: 4
 ---
 
 `minibrain` is the one command for every role and every admin task. `minibrain` on its own, `minibrain help` and

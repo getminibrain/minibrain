@@ -1,6 +1,18 @@
 from pathlib import Path
 
-from scripts.check_product import AREAS, INVENTORY, ROOT, Surface, anchors, check, cli_commands, suite_files, surface
+from scripts.check_product import (
+    AREAS,
+    DOCS,
+    INVENTORY,
+    ROOT,
+    Surface,
+    anchors,
+    check,
+    cli_commands,
+    suite_files,
+    surface,
+    website_problems,
+)
 
 SURFACE = Surface(
     routes=frozenset({"GET /api/datasets", "POST /api/datasets/{slug}/versions", "POST /v1/chat/completions"}),
@@ -11,7 +23,7 @@ SURFACE = Surface(
     docs={
         "guides/data.md": frozenset({"dataset-versions", "splits"}),
         "api/overview.md": frozenset({"base-url"}),
-        "state.md": frozenset({"database"}),
+        "internal.md": frozenset({"database"}),
     },
     tests={
         "tests/test_datasets.py": frozenset({"test_versions_are_saved", "test_splits"}),
@@ -46,6 +58,38 @@ def inventory(sections: dict[str, str] | None = None) -> str:
 
 def test_the_inventory_covers_the_product() -> None:
     assert check((ROOT / INVENTORY).read_text(), surface(ROOT)) == []
+
+
+def test_docs_holds_only_the_website() -> None:
+    assert website_problems(ROOT / DOCS) == []
+
+
+def test_pages_outside_the_published_groups_fail(tmp_path: Path) -> None:
+    files = (
+        "guides/data.md",
+        "guides/data.webp",
+        "assets/evaluation.webp",
+        "diagrams/one-machine.svg",
+        "grafana/minibrain.json",
+        ".DS_Store",
+        "product.md",
+        "notes/api.md",
+        "assets/readme.md",
+        "topology.html",
+        "drafts/plan.txt",
+    )
+    for name in files:
+        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / name).write_text("x")
+    page = "docs/ is the website; put the page under get-started, install, guides, api, security, observability, "
+    other = "docs/ is the website; keep files other than pages in assets, diagrams, grafana"
+    assert website_problems(tmp_path) == [
+        f"docs/assets/readme.md: {page}reference, or in handbook/",
+        f"docs/drafts/plan.txt: {other}",
+        f"docs/notes/api.md: {page}reference, or in handbook/",
+        f"docs/product.md: {page}reference, or in handbook/",
+        f"docs/topology.html: {other}",
+    ]
 
 
 def test_a_complete_inventory_passes() -> None:
@@ -133,7 +177,7 @@ def test_docs_name_a_user_page_and_one_of_its_headings() -> None:
         "none (internal plumbing)",
         "none",
         "guides/gone.md#splits",
-        "state.md#database",
+        "internal.md#database",
         "guides/data.md#gone",
     ]
     data = "".join(
@@ -145,7 +189,7 @@ def test_docs_name_a_user_page_and_one_of_its_headings() -> None:
     assert found == [
         "16: Feature 3: Docs: none needs a reason, as in Docs: none (<reason>)",
         "19: Feature 4: Docs guides/gone.md: no such page under docs/",
-        "22: Feature 5: Docs state.md: not a user docs page; name one under "
+        "22: Feature 5: Docs internal.md: not a user docs page; name one under "
         "get-started, install, guides, api, security, observability, reference",
         "25: Feature 6: Docs guides/data.md#gone: no heading in guides/data.md has the anchor #gone",
     ]

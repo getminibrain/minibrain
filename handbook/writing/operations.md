@@ -7,31 +7,15 @@ Architecture, How serving works and CLI. Unpublished; true as of 0.1.2.
 
 - Endpoints (`/v1`, `/api`, `/internal/gateway`, `/internal/worker`, `/internal/join`): `web/openapi.json`.
 - Tables: `minibrain/registry/migrations/versions/`.
-- Failure modes, database, artifacts, several mains: `docs/state.md`. Job contract, lifecycle, retries: `docs/jobs.md`.
+- Failure modes: `docs/reference/architecture.md` › When a part fails. Several mains: `docs/install/production.md` ›
+  More than one main. Job kinds, lifecycle, retries: `docs/reference/jobs.md`.
 - `docs/diagrams/topology.html` is the interactive version of the three deployment shapes, with failure drills. It is
   not linked from the published pages.
 
-## Roadmap stages for starting workers and engines
+## Why and what next
 
-| Stage | Who starts workers and engines |
-|---|---|
-| v1 (today) | People or their tooling: `minibrain worker` and `minibrain engine` on each box (systemd, Compose, Slurm) |
-| v2 | A Kubernetes launcher: main creates Jobs for training and Deployments for engine replicas, autoscaled |
-| Later | A cloud VM launcher for rented GPUs |
-
-## Design decisions: alternatives and costs
-
-| Decision | Why | Cost |
-|---|---|---|
-| Own jobs table | Leases and fencing in one table, no broker, works on SQLite. Procrastinate is Postgres-only, Huey keeps a second record without leases, Celery / RQ / Dramatiq need a broker, Temporal / Hatchet / Prefect are separate servers | We own the bugs; DBOS Transact is the candidate for multi-step pipelines |
-| Jobs found by polling | No broker | Up to one poll interval of latency; Postgres LISTEN/NOTIFY later |
-| No coordination service | The database coordinates jobs; a Postgres advisory lock picks the leader | HA depends on Postgres HA (Patroni or managed) |
-| One package for every role | One install, one version | A large install; split extras later |
-| Python gateway | Same code and models as main | More replicas than a native proxy; Go or Rust only if ever needed |
-| No Compose or Kubernetes requirement | Docker on macOS has no GPU; `uvx minibrain serve` works on a laptop and air-gapped | Workers and engines started by hand in v1; a Kubernetes launcher in v2 |
-
-- Very high request log volume moves to ClickHouse or Parquet in object storage, or to sampling (not built).
-- Engine scale-out autoscaled on Kubernetes is v2 (not built).
+Why each design choice was made: `handbook/decisions.md`. Who starts workers and engines in v2 and later, and
+what else is not built yet: `ROADMAP.md`.
 
 ## Engines
 

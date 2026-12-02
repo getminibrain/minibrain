@@ -44,6 +44,10 @@ export MINIBRAIN_DATABASE_URL=postgresql+psycopg://user:password@host/db
 
 `minibrain backup` dumps it with `pg_dump` ([Postgres](#postgres)).
 
+SQLite is enough for one main: only main writes to the database, and the gateways and engines serve without it. Use
+Postgres to run more than one main ([More than one main](production.md#more-than-one-main)). minibrain is tested on
+SQLite and Postgres only.
+
 ## Keep artifacts in a bucket
 
 With local storage, base models and artifacts stay under the home folder. To keep them in S3-compatible storage

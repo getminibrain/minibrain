@@ -10,7 +10,7 @@ from typing import Any
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
-INVENTORY = Path("docs/product.md")
+INVENTORY = Path("handbook/product.md")
 AREAS = (
     "Data",
     "Models",
@@ -30,6 +30,7 @@ WHERE_KEYS = ("UI", "API", "CLI", "Config", "Policy", "Docs", "Tests", "Roadmap"
 ONE_VALUE_KEYS = ("Docs", "Roadmap")
 DOCS = Path("docs")
 DOC_GROUPS = ("get-started", "install", "guides", "api", "security", "observability", "reference")
+DOC_ASSETS = ("assets", "diagrams", "grafana")
 MAX_VALUE_WORDS = 12
 PUBLIC_PREFIXES = ("/api/", "/v1/")
 TEST_FILES = ("tests/**/test_*.py", "web/e2e/*.spec.ts")
@@ -346,6 +347,21 @@ def doc_pages(docs: Path) -> dict[str, frozenset[str]]:
     return {page.relative_to(docs).as_posix(): anchors(page.read_text()) for page in sorted(docs.rglob("*.md"))}
 
 
+def website_problems(docs: Path) -> list[str]:
+    found: list[str] = []
+    for path in sorted(docs.rglob("*")):
+        relative = path.relative_to(docs)
+        if not path.is_file() or any(part.startswith(".") for part in relative.parts):
+            continue
+        folder = relative.parts[0] if len(relative.parts) > 1 else ""
+        where = (DOCS / relative).as_posix()
+        if path.suffix == ".md" and folder not in DOC_GROUPS:
+            found.append(f"{where}: docs/ is the website; put the page under {', '.join(DOC_GROUPS)}, or in handbook/")
+        elif path.suffix != ".md" and folder not in DOC_GROUPS + DOC_ASSETS:
+            found.append(f"{where}: docs/ is the website; keep files other than pages in {', '.join(DOC_ASSETS)}")
+    return found
+
+
 def suite_files(root: Path) -> dict[str, frozenset[str]]:
     found = (path for pattern in TEST_FILES for path in sorted(root.glob(pattern)))
     return {
@@ -372,10 +388,11 @@ def surface(root: Path) -> Surface:
 
 def main(argv: list[str]) -> int:
     root = Path(argv[1]).resolve() if len(argv) > 1 else ROOT
-    found = check((root / INVENTORY).read_text(), surface(root))
+    inventory = [f"{INVENTORY}: {problem}" for problem in check((root / INVENTORY).read_text(), surface(root))]
+    found = inventory + website_problems(root / DOCS)
     for problem in found:
-        print(f"{INVENTORY}: {problem}")
-    print(f"{len(found)} product inventory problems" if found else "Product inventory covers the product")
+        print(problem)
+    print(f"{len(found)} problems" if found else "Product inventory covers the product, and docs/ is the website")
     return 1 if found else 0
 
 
