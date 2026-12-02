@@ -153,8 +153,11 @@ database credentials, and there is no switch that lets machines join unchecked. 
 - HTTPS JSON sources ([Data](../guides/data.md#https-json)) send one `GET` from main to the source's URL each time it is
   read, with the source's header when it has one, and receive rows; the request carries no rows of yours. The host is
   checked against the Network policy when the source is added and on every read, so moving to Allowlist or Offline
-  stops a source that is no longer allowed. Redirects are not followed. Builders add these sources: with Open, main
-  reaches any HTTPS host it can, internal ones included, so use Allowlist to limit them to the hosts you name. The
+  stops a source that is no longer allowed. Redirects are not followed. A host that resolves to main's own machine
+  (loopback), a link-local address such as a cloud metadata service (169.254.169.254), or an unspecified, multicast or
+  reserved address is always refused; private network addresses are allowed, since internal APIs are what these
+  sources are for. Builders add these sources: with Open, main reaches any other HTTPS host it can, internal ones
+  included, so use Allowlist to limit them to the hosts you name. The
   header value is encrypted under the master key, like a connection's secret, and never returned by the API.
 - Reference models also need the Reference models policy, off by default and off with `MINIBRAIN_OFFLINE=1`. Three
   things send data to the provider (OpenAI, Anthropic, Google, Amazon Bedrock at `bedrock-mantle.<region>.api.aws`

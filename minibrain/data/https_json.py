@@ -1,6 +1,8 @@
 import hashlib
+import ipaddress
 import json
 import re
+import socket
 import time
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -103,6 +105,33 @@ def check_json_path(path: str | None) -> str | None:
     return cleaned
 
 
+def addresses_of(host: str) -> list[str]:
+    try:
+        return sorted({str(info[4][0]) for info in socket.getaddrinfo(host, None)})
+    except (OSError, UnicodeError):
+        return []
+
+
+def off_limits(address: str) -> bool:
+    try:
+        found = ipaddress.ip_address(address.split("%", 1)[0])
+    except ValueError:
+        return False
+    if isinstance(found, ipaddress.IPv6Address) and found.ipv4_mapped is not None:
+        found = found.ipv4_mapped
+    return found.is_loopback or found.is_link_local or found.is_unspecified or found.is_multicast or found.is_reserved
+
+
+def check_reachable(url: str) -> None:
+    host = host_of(url)
+    for address in addresses_of(host):
+        if off_limits(address):
+            raise SourceError(
+                f"{host} resolves to {address}, an address on this machine or a cloud metadata service; "
+                "minibrain never reads sources there. Private network addresses are fine"
+            )
+
+
 def http_client() -> httpx.Client:
     return httpx.Client(timeout=QUERY_TIMEOUT_SECONDS, follow_redirects=False)
 
@@ -146,6 +175,7 @@ def read_body(response: httpx.Response, deadline: float) -> bytes:
 
 
 def fetch(request: HttpsRequest) -> Response:
+    check_reachable(request.url)
     deadline = time.monotonic() + QUERY_TIMEOUT_SECONDS
     try:
         with http_client() as client, client.stream("GET", request.url, headers=request.headers) as response:

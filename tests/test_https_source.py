@@ -46,6 +46,7 @@ def api(monkeypatch: pytest.MonkeyPatch) -> Iterator[FakeApi]:
     monkeypatch.setattr(
         https_json, "http_client", lambda: httpx.Client(transport=transport, follow_redirects=False, timeout=30)
     )
+    monkeypatch.setattr(https_json, "addresses_of", lambda host: ["203.0.113.10"])
     remote.STATES.clear()
     yield found
     remote.STATES.clear()
@@ -256,3 +257,30 @@ def test_a_script_pushes_rows_with_an_all_models_builder_key(harness: Harness) -
         "/api/sources", files={"file": ("other.jsonl", first, "application/jsonl")}
     )
     assert refused.status_code == 403 and "all models" in refused.json()["detail"]
+
+
+@pytest.mark.parametrize(
+    ("address", "refused"),
+    [
+        ("127.0.0.1", True),
+        ("169.254.169.254", True),
+        ("::1", True),
+        ("::ffff:127.0.0.1", True),
+        ("fe80::1%en0", True),
+        ("::", True),
+        ("10.1.2.3", False),
+        ("192.168.1.20", False),
+        ("fd00::5", False),
+        ("203.0.113.10", False),
+    ],
+)
+def test_sources_on_this_machine_or_a_metadata_service_are_refused_and_private_networks_are_not(
+    harness: Harness, api: FakeApi, monkeypatch: pytest.MonkeyPatch, address: str, refused: bool
+) -> None:
+    monkeypatch.setattr(https_json, "addresses_of", lambda host: [address])
+    response = add(harness, json_path="data.items")
+    if refused:
+        assert response.status_code >= 400, response.text
+        assert f"resolves to {address}" in response.text
+    else:
+        assert response.status_code < 400, response.text
