@@ -84,16 +84,24 @@ def sampling(sample: Sample | None, total: int) -> tuple[int, int] | None:
     return sample.rows, sample.seed if sample.seed is not None else secrets.randbelow(SEEDS - 1) + 1
 
 
-def split_summary(
-    rows: list[Row], held_out: frozenset[str] = frozenset()
-) -> tuple[dict[str, int], list[str], dict[str, list[Example]] | None, int]:
+@dataclass(frozen=True)
+class Summary:
+    counts: dict[str, int]
+    labels: list[str]
+    splits: dict[str, list[Example]] | None
+    examples: int
+    passages: int
+
+
+def split_summary(rows: list[Row], held_out: frozenset[str] = frozenset()) -> Summary:
     examples = clean(rows)
     labels = answer_labels(examples)
+    passages = sum(1 for example in examples if example.sources)
     try:
         splits = split(examples, held_out=held_out)
     except DatasetVersionError:
-        return {}, labels, None, len(examples)
-    return {name: len(splits[name]) for name in SPLITS}, labels, splits, len(examples)
+        return Summary({}, labels, None, len(examples), passages)
+    return Summary({name: len(splits[name]) for name in SPLITS}, labels, splits, len(examples), passages)
 
 
 @dataclass(frozen=True)
@@ -103,6 +111,7 @@ class Taken:
     counts: dict[str, int]
     labels: list[str]
     findings: list[Finding]
+    passages: int = 0
 
 
 def checked(
@@ -113,13 +122,13 @@ def checked(
     faked: Sequence[str] = (),
 ) -> Taken:
     rows_read = read_rows(target)
-    counts, labels, splits, examples = split_summary(rows_read, held_out_inputs(target))
+    summary = split_summary(rows_read, held_out_inputs(target))
     findings = run_checks(
         pairs(rows_read),
-        splits,
+        summary.splits,
         load_limits(session).checks(),
-        labelled=bool(labels),
-        examples=examples,
+        labelled=bool(summary.labels),
+        examples=summary.examples,
         scan=scanner(recognisers),
         faked=faked,
     )
@@ -127,7 +136,14 @@ def checked(
     if stop is not None:
         raise ConflictError(f"{stop.title}: {stop.detail}")
     artifact = store_file(session, store_for(settings), target, ArtifactKind.DATASET_VERSION)
-    return Taken(artifact=artifact, rows=len(rows_read), counts=counts, labels=labels, findings=findings)
+    return Taken(
+        artifact=artifact,
+        rows=len(rows_read),
+        counts=summary.counts,
+        labels=summary.labels,
+        findings=findings,
+        passages=summary.passages,
+    )
 
 
 def stored(dataset: Dataset | None, result: Taken, moment: datetime) -> DatasetVersion:
@@ -138,6 +154,7 @@ def stored(dataset: Dataset | None, result: Taken, moment: datetime) -> DatasetV
         counts=result.counts,
         labels=result.labels,
         rows=result.rows,
+        passages=result.passages,
         size=result.artifact.size,
         created_at=moment,
     )

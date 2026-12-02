@@ -2870,6 +2870,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/models/{name}/versions/{number}/prompt-layout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Show how a version read the passages in its data
+         * @description For a version whose data carries passages (a dataset's Context columns), the prompt as the trainer built it: the system prompt minibrain adds, the user message with the question and numbered passages, and a POST /v1/chat/completions body that sends passages the same way. Read from the version's own dataset version with the trainer's code, and compared with the version before.
+         */
+        get: operations["prompt_layout_api_models__name__versions__number__prompt_layout_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/models/{name}/versions/{number}/exports": {
         parameters: {
             query?: never;
@@ -4592,7 +4612,7 @@ export interface components {
             sql?: components["schemas"]["SqlAnswer"] | null;
             /**
              * Sources
-             * @description The index chunks the question was answered with, for a model with an index.
+             * @description The sources the question was answered with: the passages its message carried, or the index chunks of a model with an index.
              */
             sources?: components["schemas"]["AnswerSource"][];
         };
@@ -5775,7 +5795,7 @@ export interface components {
             safety?: components["schemas"]["SafetyVerdict"] | null;
             /**
              * Citations
-             * @description Present for a model with retrieval on: the chunks of its index added to the request, in the order the answer cites them by. A streamed answer carries them on the chunk with finish_reason.
+             * @description Present for a model with retrieval on, the chunks of its index added to the request, or for a custom model whose last user message carries numbered passages under Sources:, those passages; in the order the answer cites them by. A streamed answer carries them on the chunk with finish_reason.
              */
             citations?: components["schemas"]["Citation"][] | null;
         };
@@ -6073,19 +6093,19 @@ export interface components {
             index: number;
             /**
              * Document
-             * @description Where the chunk comes from: a file path, an s3:// path or a table row.
+             * @description Where the chunk comes from: a file path, an s3:// path or a table row; empty for a passage your message carried.
              */
             document: string;
             /** Title */
             title: string;
             /**
              * Chunk
-             * @description The chunk's id in the model's index.
+             * @description The chunk's id in the model's index; 0 for a passage your message carried.
              */
             chunk: number;
             /**
              * Score
-             * @description Its hybrid search rank, 1 when it ranked first by meaning and by words.
+             * @description Its hybrid search rank, 1 when it ranked first by meaning and by words; 0 for a passage your message carried.
              */
             score: number;
             /**
@@ -6095,7 +6115,7 @@ export interface components {
             cited: boolean;
             /**
              * Text
-             * @description The chunk the model was given.
+             * @description The chunk or passage the model was given.
              */
             text: string;
         };
@@ -6154,7 +6174,7 @@ export interface components {
             inputs?: string[];
             /**
              * Context
-             * @description Extra columns added below the input as 'name: value' lines.
+             * @description Passages or background added below the input as numbered sources under 'Sources:', '[1] title' then the text. A value is one source titled by its column; a list, or a JSON list in text, is one source per item, and an object item takes its title and its text, content or page_content.
              */
             context?: string[];
             /**
@@ -11152,6 +11172,16 @@ export interface components {
             /** Sha256 */
             sha256: string;
         };
+        /** PassageTitle */
+        PassageTitle: {
+            /** Title */
+            title: string;
+            /**
+             * Passages
+             * @description Passages with this title in the rows read.
+             */
+            passages: number;
+        };
         /** PasswordChange */
         PasswordChange: {
             /** Current Password */
@@ -11831,6 +11861,69 @@ export interface components {
              * @description When set, a version's general ability may be at most this much below v0's (0.02 is 2 points).
              */
             general_drop?: number | null;
+        };
+        /** PromptLayout */
+        PromptLayout: {
+            /** Number */
+            number: number;
+            /**
+             * Passages
+             * @description The version's data carries passages laid out as numbered sources.
+             */
+            passages: boolean;
+            /**
+             * System
+             * @description The system prompt it was trained and scored with; minibrain adds it to each call.
+             */
+            system?: string | null;
+            /**
+             * Shots
+             * @description Example conversations a prompt-only version reads between the system prompt and yours.
+             * @default 0
+             */
+            shots?: number;
+            /**
+             * Message
+             * @description The user message as it was laid out in training, with placeholders.
+             */
+            message?: string | null;
+            /**
+             * Fewest
+             * @description Fewest passages one message carried, in the rows read.
+             */
+            fewest?: number | null;
+            /**
+             * Most
+             * @description Most passages one message carried, in the rows read.
+             */
+            most?: number | null;
+            /**
+             * Titles
+             * @description The commonest passage titles, for callers who may read rows.
+             */
+            titles?: components["schemas"]["PassageTitle"][];
+            /**
+             * Request
+             * @description A POST /v1/chat/completions body that sends passages the same way.
+             */
+            request?: {
+                [key: string]: unknown;
+            } | null;
+            /** @description How the layout differs from the version before, when it does. */
+            changed?: components["schemas"]["PromptLayoutChange"] | null;
+        };
+        /** PromptLayoutChange */
+        PromptLayoutChange: {
+            /**
+             * Number
+             * @description The earlier version compared with.
+             */
+            number: number;
+            /**
+             * Parts
+             * @description What differs: the user message's layout, the system prompt, the example conversations, or passages, when the earlier version's data carried none.
+             */
+            parts: ("message" | "system" | "shots" | "passages")[];
         };
         /** ProposalRequest */
         ProposalRequest: {
@@ -21219,6 +21312,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["VersionTestResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    prompt_layout_api_models__name__versions__number__prompt_layout_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromptLayout"];
                 };
             };
             /** @description Validation Error */

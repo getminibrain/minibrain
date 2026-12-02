@@ -415,7 +415,8 @@ CATALOGUE: tuple[GraderInfo, ...] = (
     GraderInfo(
         "citations",
         "Citations",
-        "Share of answers that cite a retrieved chunk, and of cited chunks that hold the citing sentence's words.",
+        "Share of answers that cite a source they were given, an index chunk or a passage from the data, and of "
+        "cited sources that hold the citing sentence's words.",
         ("text",),
         ("citation_support", "cited"),
     ),

@@ -1791,7 +1791,9 @@ class AnswerSide(BaseModel):
     fields: list[FieldAnswer] = Field(default_factory=list, description="Per field, for a JSON answer.")
     sql: SqlAnswer | None = Field(default=None, description="Both queries' runs, for a Text-to-SQL answer.")
     sources: list[AnswerSource] = Field(
-        default_factory=list, description="The index chunks the question was answered with, for a model with an index."
+        default_factory=list,
+        description="The sources the question was answered with: the passages its message carried, or the index "
+        "chunks of a model with an index.",
     )
 
 
@@ -1808,6 +1810,44 @@ class VersionAnswers(BaseModel):
     live: int | None
     metric: str | None
     examples: list[ExampleAnswer]
+
+
+class PassageTitle(BaseModel):
+    title: str
+    passages: int = Field(description="Passages with this title in the rows read.")
+
+
+class PromptLayoutChange(BaseModel):
+    number: int = Field(description="The earlier version compared with.")
+    parts: list[Literal["message", "system", "shots", "passages"]] = Field(
+        description="What differs: the user message's layout, the system prompt, the example conversations, or "
+        "passages, when the earlier version's data carried none."
+    )
+
+
+class PromptLayout(BaseModel):
+    number: int
+    passages: bool = Field(description="The version's data carries passages laid out as numbered sources.")
+    system: str | None = Field(
+        default=None, description="The system prompt it was trained and scored with; minibrain adds it to each call."
+    )
+    shots: int = Field(
+        default=0, description="Example conversations a prompt-only version reads between the system prompt and yours."
+    )
+    message: str | None = Field(
+        default=None, description="The user message as it was laid out in training, with placeholders."
+    )
+    fewest: int | None = Field(default=None, description="Fewest passages one message carried, in the rows read.")
+    most: int | None = Field(default=None, description="Most passages one message carried, in the rows read.")
+    titles: list[PassageTitle] = Field(
+        default_factory=list, description="The commonest passage titles, for callers who may read rows."
+    )
+    request: dict[str, Any] | None = Field(
+        default=None, description="A POST /v1/chat/completions body that sends passages the same way."
+    )
+    changed: PromptLayoutChange | None = Field(
+        default=None, description="How the layout differs from the version before, when it does."
+    )
 
 
 class AnswerChecks(BaseModel):

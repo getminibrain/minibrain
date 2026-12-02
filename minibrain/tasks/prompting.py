@@ -4,7 +4,7 @@ from typing import Any
 
 from minibrain.serve.structured import Constraint
 from minibrain.tasks.contracts import Contract, constraint
-from minibrain.tasks.examples import ROLES, SYSTEM, Example, as_record, from_record
+from minibrain.tasks.examples import ROLES, SYSTEM, Example, Message, as_record, assistant_turns, from_record
 from minibrain.tasks.sources import Source, with_sources
 
 TOOL = "tool"
@@ -43,6 +43,9 @@ class Prompting:
         instructions = with_sources(self.instructions, sources)
         system = [{"role": SYSTEM, "content": instructions}] if instructions else []
         return [*system, *shots, *turns]
+
+    def trained_on(self, example: Example) -> list[tuple[list[dict[str, Any]], Message]]:
+        return [(self.messages(prompt), completion) for prompt, completion in assistant_turns(example)]
 
     def constraint(self) -> Constraint | None:
         return constraint(self.contract)

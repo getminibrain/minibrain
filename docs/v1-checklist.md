@@ -247,3 +247,18 @@ Docs: `docs/guides/reference-models.md`, `docs/guides/distillation.md`, `docs/gu
   the cost estimate and the provider warning, then Start labelling. Rows marked "Answers disagree" come first.
 - [ ] Audit log shows "Rows labelled by a reference model" and "Rows sent to a reference model".
 - [ ] Restart with `MINIBRAIN_OFFLINE=1`: Label rows is disabled and route calls get 403.
+
+## Your own RAG
+
+Docs: `docs/guides/your-own-rag.md`.
+
+- [ ] Upload a JSON Lines file with `question`, `passages` (a list of `{"title", "text"}`) and `answer` citing `[1]`.
+  New dataset proposes `passages` as Context, and the preview's input ends with `Sources:` and `[1] title`.
+- [ ] Add an Answer model on it. Version 0 is scored without syncing an index, and Evaluations shows Citation support
+  and Cited.
+- [ ] Evaluations › version › Answers and their sources lists each question's passages, with Cited, supports or Cited,
+  unsupported.
+- [ ] Train v1. Its version page shows Prompt layout: the system prompt, the user message with placeholders, a request
+  body to copy and "The system prompt changed since v0".
+- [ ] Copy the request body, fill in a question and two passages and send it to `/v1/chat/completions`: `citations`
+  lists your two passages, the cited one marked.

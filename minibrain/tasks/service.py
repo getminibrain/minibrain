@@ -308,7 +308,8 @@ def grounded(examples: dict[str, list[Example]], sources: Retrieved | None) -> d
             found[name] = rows
             continue
         found[name] = [
-            replace(example, sources=sources_of(records)) for example, records in zip(rows, given, strict=True)
+            example if example.sources else replace(example, sources=sources_of(records))
+            for example, records in zip(rows, given, strict=True)
         ]
     return found
 

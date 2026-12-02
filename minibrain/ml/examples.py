@@ -2,7 +2,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from minibrain.tasks.examples import Example, Message, assistant_turns
+from minibrain.tasks.examples import Example, Message
 from minibrain.tasks.prompting import Prompting
 
 
@@ -35,10 +35,7 @@ def encode_turn(tokenizer: Any, prompt: list[Message], completion: Message, opti
 
 def encode(tokenizer: Any, prompting: Prompting, example: Example, template_kwargs: dict[str, Any]) -> list[Encoded]:
     options = {"tokenize": True, "return_dict": False, **template_kwargs}
-    return [
-        encode_turn(tokenizer, prompting.messages(prompt), completion, options)
-        for prompt, completion in assistant_turns(example)
-    ]
+    return [encode_turn(tokenizer, prompt, completion, options) for prompt, completion in prompting.trained_on(example)]
 
 
 def encode_all(

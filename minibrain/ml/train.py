@@ -39,7 +39,7 @@ from minibrain.ml.rewards import grpo_config, grpo_trainer, judge_verdicts, prom
 from minibrain.ml.runtime import load_tokenizer
 from minibrain.ml.strategies import fitted_recipe, load_training_model, peak_memory, trainer_settings
 from minibrain.recipes import DEFAULT_RECIPE
-from minibrain.tasks.examples import Example, assistant_turns
+from minibrain.tasks.examples import Example
 from minibrain.tasks.prompting import Prompting
 
 DEVICE_MARK = "training-device"
@@ -221,8 +221,8 @@ def chosen_device(mark: Path, checkpoints: Path) -> str:
 
 def example_rows(spec: JobSpec, prompting: Prompting, example: Example) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
-    for prompt, completion in assistant_turns(example):
-        row: dict[str, Any] = {"prompt": prompting.messages(prompt), "completion": [completion]}
+    for prompt, completion in prompting.trained_on(example):
+        row: dict[str, Any] = {"prompt": prompt, "completion": [completion]}
         if spec.base.template_kwargs:
             row["chat_template_kwargs"] = dict(spec.base.template_kwargs)
         rows.append(row)

@@ -5,6 +5,22 @@ What changed in each minibrain release, newest first. To move to a new version, 
 
 ## Unreleased
 
+- Train and serve the model behind your own retrieval (LangChain, LlamaIndex, Elasticsearch, a vector database). A
+  dataset's **Context** columns now lay their values below the input as numbered sources, the same `Sources:` block the
+  built-in index uses: `[1] title`, then the text, a blank line between them. A column can hold one passage, a list of
+  texts, or a list of objects with a `title` and a `text`; columns named `passages`, `contexts`, `documents` or
+  `chunks` are proposed as Context. It replaces the `name: value` lines; a dataset saved before keeps them until its
+  columns are picked again.
+- The version page of a version whose data carries passages shows its **Prompt layout**: the system prompt minibrain
+  adds, the user message with placeholder passages, how many passages a message carried in training, a
+  `POST /v1/chat/completions` body to copy and a note when the layout changed since the version before. It is built
+  from the version's own data with the trainer's code. `GET /api/models/{name}/versions/{number}/prompt-layout`.
+- Citations are scored on those passages like on index chunks: **Citation support** and **Cited** show in Evaluations,
+  and **Answers and their sources** lists each question's passages with their citation checks. Scoring no longer waits
+  for an index when every row carries its own passages.
+- A call whose last user message carries numbered passages under `Sources:` gets `citations` back for them, and the
+  model's index is not searched for that call. A new guide, [Your own RAG](https://getminibrain.com/docs/guides/your-own-rag),
+  covers when to use it, the data, the version page, the call and the scores.
 - A queued job says where it will run and why it waits. Its page lists, under **Where it can start**, each pool used
   for training (or only the pool it was pinned to) with its online machines, the free GPU memory against what the job
   needs, the jobs ahead and the reason: "Would start here next", "Waiting for a GPU · 1 job ahead", "No worker online"

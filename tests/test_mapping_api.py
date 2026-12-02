@@ -103,7 +103,9 @@ def test_a_dataset_saved_from_picked_columns_holds_out_the_rows_asked_for(harnes
     assert version["rows"] == 108
     assert version["counts"]["eval"] == 11 + 30
     rows = harness.client.get(f"/api/dataset-versions/{version['id']}/rows?rows=5").json()["rows"]
-    assert all(row["input"].endswith(("tier: gold", "tier: basic")) for row in rows)
+    assert all(
+        row["input"].endswith(("\n\nSources:\n\n[1] tier\ngold", "\n\nSources:\n\n[1] tier\nbasic")) for row in rows
+    )
     back = post(harness, "parse", {"sql": dataset["mapping"]["sql"], "dataset": dataset["slug"]})
     assert back["cleanup"]["rare"] == 2 and back["mapping"]["hold_out"] == MAPPING["hold_out"]
 

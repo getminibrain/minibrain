@@ -1210,6 +1210,10 @@ ongoing monitoring model-risk rules ask for.
 - Per minibrain, retrieval is off, on, or required (no answer without supporting chunks).
 - The embedding model and index run on local GPU or CPU; nothing leaves the network.
 - Eval: retrieval hit rate and answer correctness on golden questions with known sources.
+- Your own retrieval (2026-12-02): a dataset's Context columns carry the passages an outside pipeline found, laid
+  out as the same numbered `Sources:` block in the user message. Training reads them, the Citations grader scores
+  them, the version page shows the layout, and a call whose message carries passages skips the index and gets
+  citations for them. Guide: `docs/guides/your-own-rag.md`.
 
 ## Serving
 
@@ -2318,6 +2322,15 @@ Moved back from v2: a team with no labelled data can still start, from the model
 - [ ] The vLLM backend run on a GPU (moved from v2): built on 2026-11-06 and tested against a fake process; serve a
       base and load adapters at run time on the rented GPU day (Review follow-ups).
 
+### Added to v1 (2026-12-02)
+
+Teams that already run their own retrieval only want minibrain to train and serve the model that answers from it.
+
+- [x] Fine-tune for your own RAG pipeline (Retrieval): Context columns lay passages out as numbered sources, the
+      index's own `Sources:` layout; the version page shows the exact prompt layout from the trainer's code with a
+      request body; citations are scored on those passages by the same grader as index chunks; a call carrying
+      passages gets citations back and skips the index.
+
 ## v2
 
 - Air-gapped installs (moved from v1 on 2026-11-20: air-gapped is an option, not the main audience; `MINIBRAIN_OFFLINE=1`
@@ -2338,7 +2351,7 @@ Moved back from v2: a team with no labelled data can still start, from the model
   - On-policy distillation: the student answers, the teacher scores its tokens, and the student learns from its
     own answers, needing fewer rows than distilling logged answers
 - Split into services: data, train, serve, gateway
-- Adapters trained to answer from retrieved context and cite it
+- Adapters trained to answer from the index's retrieved chunks and cite them (from passages in the data: v1, 2026-12-02)
 - dlt API connectors: Zendesk, Jira, Confluence, Salesforce, HubSpot
 - Retrieval without a framework: connectors that carry each document's access rights (SharePoint, Confluence, Google
   Drive) instead of hand-set labels, a reranker over the top chunks, follow-up questions rewritten from the chat, and

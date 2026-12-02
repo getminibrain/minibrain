@@ -38,6 +38,8 @@ export const keys = {
     answers: (slug: string, number: number) => ["model", slug, "answers", number] as const,
     answerChecks: (slug: string) => ["model", slug, "answer-checks"] as const,
     versionFiles: (slug: string, number: number) => ["model", slug, "files", number] as const,
+    promptLayout: (slug: string, number: number) =>
+        ["model", slug, "prompt-layout", number] as const,
     versionExports: (slug: string, number: number) => ["model", slug, "exports", number] as const,
     modelPage: (name: string) => ["all-models", "page", name] as const,
     placement: (name: string) => ["all-models", "placement", name] as const,
@@ -401,6 +403,19 @@ export function useVersionFiles(slug: string, number: number | null | undefined)
             ),
         enabled: number !== null && number !== undefined,
         staleTime: Number.POSITIVE_INFINITY,
+    });
+}
+
+export function usePromptLayout(slug: string, number: number) {
+    return useQuery({
+        queryKey: keys.promptLayout(slug, number),
+        queryFn: () =>
+            unwrap(
+                api.GET("/api/models/{name}/versions/{number}/prompt-layout", {
+                    params: { path: { name: slug, number } },
+                }),
+            ),
+        staleTime: 60_000,
     });
 }
 

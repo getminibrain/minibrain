@@ -1002,7 +1002,7 @@ function AnswerSourcesRow({
             </div>
             <div className="grid gap-6 lg:grid-cols-2">
                 <div className="flex min-w-0 flex-col gap-2">
-                    <span className="font-medium">{`Retrieved chunks (${sources.length})`}</span>
+                    <span className="font-medium">{`Sources (${sources.length})`}</span>
                     {sources.length ? (
                         <ol className="flex flex-col gap-3">
                             {sources.map((source) => (
@@ -1011,7 +1011,7 @@ function AnswerSourcesRow({
                         </ol>
                     ) : (
                         <p className="text-sm text-muted-foreground">
-                            No chunk was found for this question.
+                            No source was given for this question.
                         </p>
                     )}
                 </div>
@@ -1054,9 +1054,10 @@ function AnswerResults({ slug, version }: ViewProps) {
             <div>
                 <h3 className="text-base font-semibold">Answers and their sources</h3>
                 <p className="text-sm text-muted-foreground">
-                    Each held-out question with the chunks the index gave it, this version's answer
-                    and the expected one, lowest scores first. A cited chunk supports the answer
-                    when it holds the words of the sentences citing it.
+                    Each held-out question with its sources, the chunks the index found or the
+                    passages its row carried, this version's answer and the expected one, lowest
+                    scores first. A cited source supports the answer when it holds the words of the
+                    sentences citing it.
                 </p>
             </div>
             {answers.data ? (

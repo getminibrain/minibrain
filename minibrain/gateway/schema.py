@@ -297,12 +297,18 @@ class TokenUsage(BaseModel):
 
 class Citation(BaseModel):
     index: int = Field(description="The number the answer cites it by, as [1].")
-    document: str = Field(description="Where the chunk comes from: a file path, an s3:// path or a table row.")
+    document: str = Field(
+        description="Where the chunk comes from: a file path, an s3:// path or a table row; empty for a passage "
+        "your message carried."
+    )
     title: str
-    chunk: int = Field(description="The chunk's id in the model's index.")
-    score: float = Field(description="Its hybrid search rank, 1 when it ranked first by meaning and by words.")
+    chunk: int = Field(description="The chunk's id in the model's index; 0 for a passage your message carried.")
+    score: float = Field(
+        description="Its hybrid search rank, 1 when it ranked first by meaning and by words; 0 for a passage your "
+        "message carried."
+    )
     cited: bool = Field(description="The answer cites it.")
-    text: str = Field(description="The chunk the model was given.")
+    text: str = Field(description="The chunk or passage the model was given.")
 
 
 class ChatCompletion(BaseModel):
@@ -315,8 +321,9 @@ class ChatCompletion(BaseModel):
     safety: SafetyVerdict | None = Field(default=None, description="Present when a safety model checked the call.")
     citations: list[Citation] | None = Field(
         default=None,
-        description="Present for a model with retrieval on: the chunks of its index added to the request, in the "
-        "order the answer cites them by. A streamed answer carries them on the chunk with finish_reason.",
+        description="Present for a model with retrieval on, the chunks of its index added to the request, or for a "
+        "custom model whose last user message carries numbered passages under Sources:, those passages; in the order "
+        "the answer cites them by. A streamed answer carries them on the chunk with finish_reason.",
     )
 
 

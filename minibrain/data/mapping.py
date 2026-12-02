@@ -6,6 +6,7 @@ from typing import Any
 from minibrain.data.cleanup import CLEANUP_KEYS, checked_cleanup, cleaned_sql
 from minibrain.data.sources import SourceError, filled, quote_identifier, quote_literal, union_of
 from minibrain.data.splits import HELD_OUT
+from minibrain.tasks.sources import CLOSE, GAP, HEADER, LINE, OPEN
 
 PLACEHOLDER = re.compile(r"\{([^{}\n]+)\}")
 NESTED_TYPE = re.compile(r"^(STRUCT|MAP|UNION)\(|\[\d*\]$")
@@ -19,6 +20,8 @@ ASSISTANT_ROLE = "assistant"
 PAIR = "pair"
 CHAT = "chat"
 TURNS = "turns"
+TITLE_FIELD = "title"
+TEXT_FIELDS = ("text", "content", "page_content")
 
 IS = "is"
 IS_NOT = "is_not"
@@ -308,12 +311,60 @@ def slot_text(text: str, nested: frozenset[str]) -> str:
     return column_text(column, nested) if column is not None and text.strip() == text else template_text(text)
 
 
+def literal_sql(text: str) -> str:
+    parts = text.split(LINE)
+    pieces = [quote_literal(parts[0]), *(piece for part in parts[1:] for piece in ("chr(10)", quote_literal(part)))]
+    return " || ".join(piece for piece in pieces if piece != quote_literal(""))
+
+
+def json_of(column: str) -> str:
+    name = quote_identifier(column)
+    return (
+        f"CASE WHEN json_type(to_json({name})) = 'VARCHAR' AND json_type(try_cast(CAST({name} AS VARCHAR) AS JSON)) "
+        f"= 'ARRAY' THEN CAST(CAST({name} AS VARCHAR) AS JSON) ELSE to_json({name}) END"
+    )
+
+
+def items_sql(column: str) -> str:
+    return (
+        f"flatten(list_transform([{json_of(column)}], lambda j: CASE WHEN json_type(j) = 'ARRAY' "
+        "THEN json_extract(j, '$[*]') ELSE [j] END))"
+    )
+
+
+def passage_sql(column: str) -> str:
+    title = f"trim(regexp_replace(json_extract_string(x, {quote_literal(TITLE_FIELD)}), '\\s+', ' ', 'g'))"
+    fields = ", ".join(f"json_extract_string(x, {quote_literal(name)})" for name in TEXT_FIELDS)
+    return (
+        f"list_transform({items_sql(column)}, lambda x: {{'title': coalesce(nullif({title}, ''), "
+        f"{quote_literal(column)}), 'text': CASE WHEN json_type(x) = 'OBJECT' THEN coalesce({fields}) "
+        "ELSE json_extract_string(x, '$') END})"
+    )
+
+
+def passages_sql(columns: Sequence[str]) -> str:
+    found = f"flatten([{', '.join(passage_sql(column) for column in columns)}])"
+    return f"list_filter({found}, lambda p: coalesce(trim(p.text), '') <> '')"
+
+
+def sources_sql(columns: Sequence[str]) -> str:
+    entry = f"{literal_sql(OPEN)} || i || {literal_sql(CLOSE)} || p.title || {literal_sql(LINE)} || p.text"
+    listed = f"list_transform({passages_sql(columns)}, lambda p, i: {entry})"
+    header = literal_sql(HEADER)
+    return f"nullif(array_to_string(list_concat([{header}], {listed}), {literal_sql(GAP)}), {header})"
+
+
+def inputs_sql(mapping: ColumnMap, nested: frozenset[str]) -> str:
+    parts = [column_text(column, nested) for column in mapping.inputs]
+    return parts[0] if len(parts) == 1 else f"concat_ws(chr(10), {', '.join(parts)})"
+
+
 def input_sql(mapping: ColumnMap, nested: frozenset[str]) -> str:
     if mapping.user:
         return slot_text(mapping.user, nested)
-    parts = [column_text(column, nested) for column in mapping.inputs]
-    parts += [f"{quote_literal(f'{column}: ')} || {column_text(column, nested)}" for column in mapping.context]
-    return parts[0] if len(parts) == 1 else f"concat_ws(chr(10), {', '.join(parts)})"
+    if not mapping.context:
+        return inputs_sql(mapping, nested)
+    return f"concat_ws({literal_sql(GAP)}, {inputs_sql(mapping, nested)}, {sources_sql(mapping.context)})"
 
 
 def answer_sql(mapping: ColumnMap, nested: frozenset[str]) -> str:

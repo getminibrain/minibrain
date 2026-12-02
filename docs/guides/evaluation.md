@@ -32,7 +32,7 @@ data.
 | Judge model | A model on this install scores each answer against a rubric | Text or JSON |
 | Execution match | Runs the expected query and the answer on the model's database, read-only, and compares the rows ([Text-to-SQL](text-to-sql.md)) | SQL |
 | SQL match | Share of answers that are the expected query, apart from whitespace and case | SQL |
-| Citations | Share of answers that cite a chunk the index gave them, and of cited chunks that hold the words of the sentences citing them ([Answer](answer.md)) | Text from a model with an index |
+| Citations | Share of answers that cite a source they were given, a chunk from the index or a passage from the row, and of cited sources that hold the words of the sentences citing them ([Answer](answer.md), [Your own RAG](your-own-rag.md)) | Text from a model with an index or passages in its data |
 
 A classifier starts with Label accuracy, an extractor with JSON field match and JSON valid ([Extract](extract.md)), and
 a rewriter ([Rewrite](rewrite.md)) and a chat assistant with Text similarity, plus the judge once a judge model is set. A

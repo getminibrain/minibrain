@@ -1,9 +1,9 @@
 import json
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
-from minibrain.tasks.sources import Source
+from minibrain.tasks.sources import Source, passages_in
 
 USER = "user"
 ASSISTANT = "assistant"
@@ -43,6 +43,17 @@ class Example:
 
     def conversation(self) -> list[Message]:
         return [*self.messages(), {"role": ASSISTANT, "content": self.expected}]
+
+
+def given_passages(example: Example) -> tuple[Source, ...]:
+    return passages_in(example.question)[1] if example.turns else ()
+
+
+def with_passages(example: Example) -> Example:
+    if example.sources:
+        return example
+    found = given_passages(example)
+    return replace(example, sources=found) if found else example
 
 
 def single(text: str, expected: str) -> Example:

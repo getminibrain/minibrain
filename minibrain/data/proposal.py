@@ -79,7 +79,23 @@ JSON_NAMES = frozenset(
 )
 SQL_NAMES = frozenset({"sql", "query", "statement"})
 QUESTION_NAMES = frozenset({"question", "prompt", "request", "utterance", "ask", "nl", "instruction"})
-CONTEXT_NAMES = frozenset({"context", "passage", "document", "schema", "ddl", "background", "reference"})
+CONTEXT_NAMES = frozenset(
+    {
+        "context",
+        "contexts",
+        "passage",
+        "passages",
+        "document",
+        "documents",
+        "chunks",
+        "retrieved",
+        "schema",
+        "ddl",
+        "background",
+        "reference",
+        "references",
+    }
+)
 SOURCE_NAMES = frozenset({"original", "source", "draft", "before", "raw", "input", "text"})
 TARGET_NAMES = frozenset(
     {
@@ -461,8 +477,14 @@ def rewrite(profiles: Profiles) -> Proposal:
     return Proposal(REWRITE, mapping, reasons, note, confident=note is None)
 
 
+def holds_list(profile: Profile) -> bool:
+    return profile.type.endswith("]") and profile.filled >= FILLED_ENOUGH
+
+
 def context_column(profiles: Profiles, taken: Sequence[Profile | None]) -> Profile | None:
-    return first([profile for profile in text_columns(profiles, taken) if profile.named(CONTEXT_NAMES)])
+    texts = text_columns(profiles, taken)
+    found = [*texts, *(profile for profile in usable(profiles, taken) if holds_list(profile) and profile not in texts)]
+    return first([profile for profile in found if profile.named(CONTEXT_NAMES)])
 
 
 def question_text(profiles: Profiles, taken: Sequence[Profile | None]) -> Profile | None:
@@ -492,7 +514,11 @@ def with_context(
 ) -> tuple[ColumnMap, tuple[Reason, ...]]:
     if context is None:
         return mapping, reasons
-    reason = Reason("context", (context.name,), "named like background the model needs, added below the input")
+    reason = Reason(
+        "context",
+        (context.name,),
+        "named like passages or background the model needs, added below the input as sources",
+    )
     return replace(mapping, context=(context.name,)), (*reasons, reason)
 
 

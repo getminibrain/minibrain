@@ -303,6 +303,7 @@ class DatasetVersion(Base):
     steps: Mapped[list[dict[str, Any]] | None] = mapped_column(JSON, default=None)
     recognisers: Mapped[list[dict[str, str]] | None] = mapped_column(JSON, default=None)
     taken_by: Mapped[str | None] = mapped_column(default=None)
+    passages: Mapped[int] = mapped_column(default=0, server_default="0")
 
     dataset: Mapped["Dataset | None"] = relationship(back_populates="versions")
     model_versions: Mapped[list["Version"]] = relationship(back_populates="dataset_version")

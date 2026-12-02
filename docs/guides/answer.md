@@ -32,8 +32,9 @@ from. Every row needs an answer: a dataset version is saved only from rows with 
 3. Name the model and click **Create model**.
 
 The model gets an index with retrieval on. Version 0 waits until the index has synced once, then it is scored on the
-held-out rows. Through the API, `POST /api/models` with `"preset": "answer"`. Any custom model can have an index: its
-**Index** tab turns retrieval on.
+held-out rows. When every row carries its own passages in a Context column, it does not wait: those rows are scored
+with their passages ([Your own RAG](your-own-rag.md)). Through the API, `POST /api/models` with
+`"preset": "answer"`. Any custom model can have an index: its **Index** tab turns retrieval on.
 
 ## The index
 
@@ -145,7 +146,9 @@ chunk is marked **supports** when it holds the words of the sentences citing it.
 ## Training
 
 A trained version learns from the questions and answers of the dataset, without the chunks; it is served and scored
-with them. Training teaches the answers' tone, length and format, and the index keeps supplying the facts.
+with them. Training teaches the answers' tone, length and format, and the index keeps supplying the facts. Rows whose
+passages are in a Context column train with those passages, and a call whose message carries passages answers from
+them instead of the index ([Your own RAG](your-own-rag.md)).
 
 ## API
 

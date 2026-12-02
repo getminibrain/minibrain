@@ -27,8 +27,9 @@ grants are the real control. A connection that a query writer uses cannot be del
 Each row is a question and the query that answers it.
 
 - **Two columns**: the question and the SQL. A column whose values read as SQL is proposed as the answer by
-  itself, with the questions as the input and a `schema` or `context` column, if there is one, as context; otherwise
-  choose the columns on the dataset ([Data](data.md#proposed-columns)).
+  itself, with the questions as the input and a `schema` or `context` column, if there is one, as context, added
+  below the question as a numbered source ([Context columns](data.md#context-columns)); otherwise choose the columns
+  on the dataset ([Data](data.md#proposed-columns)).
 - **Chat JSON Lines** (`messages`): the last assistant message is the expected query.
 
 Write the expected queries in your database's dialect. To try it, **Demo shop questions** (Data › Add › Demo data,

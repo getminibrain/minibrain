@@ -10,6 +10,7 @@ export type LabelProposal = Schemas["LabelProposal"];
 export type OutputSuggestion = Schemas["OutputSuggestion"];
 export type DemoDataInfo = Schemas["DemoDataInfo"];
 export type VersionInfo = Schemas["VersionInfo"];
+export type PromptLayout = Schemas["PromptLayout"];
 export type GeneralAbilityInfo = Schemas["GeneralAbilityInfo"];
 export type LiveScoringInfo = Schemas["LiveScoringInfo"];
 export type LiveScoresReport = Schemas["LiveScoresReport"];

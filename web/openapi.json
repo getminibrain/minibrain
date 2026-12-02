@@ -8924,6 +8924,58 @@
         }
       }
     },
+    "/api/models/{name}/versions/{number}/prompt-layout": {
+      "get": {
+        "tags": [
+          "Versions"
+        ],
+        "summary": "Show how a version read the passages in its data",
+        "description": "For a version whose data carries passages (a dataset's Context columns), the prompt as the trainer built it: the system prompt minibrain adds, the user message with the question and numbered passages, and a POST /v1/chat/completions body that sends passages the same way. Read from the version's own dataset version with the trainer's code, and compared with the version before.",
+        "operationId": "prompt_layout_api_models__name__versions__number__prompt_layout_get",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          },
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PromptLayout"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/models/{name}/versions/{number}/exports": {
       "get": {
         "tags": [
@@ -15305,7 +15357,7 @@
             },
             "type": "array",
             "title": "Sources",
-            "description": "The index chunks the question was answered with, for a model with an index."
+            "description": "The sources the question was answered with: the passages its message carried, or the index chunks of a model with an index."
           }
         },
         "type": "object",
@@ -19232,7 +19284,7 @@
               }
             ],
             "title": "Citations",
-            "description": "Present for a model with retrieval on: the chunks of its index added to the request, in the order the answer cites them by. A streamed answer carries them on the chunk with finish_reason."
+            "description": "Present for a model with retrieval on, the chunks of its index added to the request, or for a custom model whose last user message carries numbered passages under Sources:, those passages; in the order the answer cites them by. A streamed answer carries them on the chunk with finish_reason."
           }
         },
         "type": "object",
@@ -19920,7 +19972,7 @@
           "document": {
             "type": "string",
             "title": "Document",
-            "description": "Where the chunk comes from: a file path, an s3:// path or a table row."
+            "description": "Where the chunk comes from: a file path, an s3:// path or a table row; empty for a passage your message carried."
           },
           "title": {
             "type": "string",
@@ -19929,12 +19981,12 @@
           "chunk": {
             "type": "integer",
             "title": "Chunk",
-            "description": "The chunk's id in the model's index."
+            "description": "The chunk's id in the model's index; 0 for a passage your message carried."
           },
           "score": {
             "type": "number",
             "title": "Score",
-            "description": "Its hybrid search rank, 1 when it ranked first by meaning and by words."
+            "description": "Its hybrid search rank, 1 when it ranked first by meaning and by words; 0 for a passage your message carried."
           },
           "cited": {
             "type": "boolean",
@@ -19944,7 +19996,7 @@
           "text": {
             "type": "string",
             "title": "Text",
-            "description": "The chunk the model was given."
+            "description": "The chunk or passage the model was given."
           }
         },
         "type": "object",
@@ -20109,7 +20161,7 @@
             "type": "array",
             "maxItems": 20,
             "title": "Context",
-            "description": "Extra columns added below the input as 'name: value' lines."
+            "description": "Passages or background added below the input as numbered sources under 'Sources:', '[1] title' then the text. A value is one source titled by its column; a list, or a JSON list in text, is one source per item, and an object item takes its title and its text, content or page_content."
           },
           "answers": {
             "items": {
@@ -34358,6 +34410,25 @@
         ],
         "title": "PackedFileInfo"
       },
+      "PassageTitle": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "passages": {
+            "type": "integer",
+            "title": "Passages",
+            "description": "Passages with this title in the rows read."
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "passages"
+        ],
+        "title": "PassageTitle"
+      },
       "PasswordChange": {
         "properties": {
           "current_password": {
@@ -36154,6 +36225,140 @@
         },
         "type": "object",
         "title": "PromotionInfo"
+      },
+      "PromptLayout": {
+        "properties": {
+          "number": {
+            "type": "integer",
+            "title": "Number"
+          },
+          "passages": {
+            "type": "boolean",
+            "title": "Passages",
+            "description": "The version's data carries passages laid out as numbered sources."
+          },
+          "system": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "System",
+            "description": "The system prompt it was trained and scored with; minibrain adds it to each call."
+          },
+          "shots": {
+            "type": "integer",
+            "title": "Shots",
+            "description": "Example conversations a prompt-only version reads between the system prompt and yours.",
+            "default": 0
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message",
+            "description": "The user message as it was laid out in training, with placeholders."
+          },
+          "fewest": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fewest",
+            "description": "Fewest passages one message carried, in the rows read."
+          },
+          "most": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Most",
+            "description": "Most passages one message carried, in the rows read."
+          },
+          "titles": {
+            "items": {
+              "$ref": "#/components/schemas/PassageTitle"
+            },
+            "type": "array",
+            "title": "Titles",
+            "description": "The commonest passage titles, for callers who may read rows."
+          },
+          "request": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Request",
+            "description": "A POST /v1/chat/completions body that sends passages the same way."
+          },
+          "changed": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PromptLayoutChange"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How the layout differs from the version before, when it does."
+          }
+        },
+        "type": "object",
+        "required": [
+          "number",
+          "passages"
+        ],
+        "title": "PromptLayout"
+      },
+      "PromptLayoutChange": {
+        "properties": {
+          "number": {
+            "type": "integer",
+            "title": "Number",
+            "description": "The earlier version compared with."
+          },
+          "parts": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "message",
+                "system",
+                "shots",
+                "passages"
+              ]
+            },
+            "type": "array",
+            "title": "Parts",
+            "description": "What differs: the user message's layout, the system prompt, the example conversations, or passages, when the earlier version's data carried none."
+          }
+        },
+        "type": "object",
+        "required": [
+          "number",
+          "parts"
+        ],
+        "title": "PromptLayoutChange"
       },
       "ProposalRequest": {
         "properties": {

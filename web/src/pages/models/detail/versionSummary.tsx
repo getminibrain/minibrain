@@ -147,7 +147,7 @@ function Headline({
     );
 }
 
-function FactList({ children }: { children: ReactNode }) {
+export function FactList({ children }: { children: ReactNode }) {
     return (
         <dl className="grid grid-cols-[7.5rem_minmax(0,1fr)] content-start gap-x-4 gap-y-2 p-panel">
             {children}
@@ -155,7 +155,7 @@ function FactList({ children }: { children: ReactNode }) {
     );
 }
 
-function Fact({ label, children }: { label: string; children: ReactNode }) {
+export function Fact({ label, children }: { label: string; children: ReactNode }) {
     return (
         <div className="contents">
             <dt className="flex h-6 items-center text-muted-foreground">{label}</dt>

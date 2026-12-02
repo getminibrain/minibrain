@@ -33,7 +33,9 @@ class ColumnMapping(BaseModel):
     context: list[str] = Field(
         default_factory=list,
         max_length=20,
-        description="Extra columns added below the input as 'name: value' lines.",
+        description="Passages or background added below the input as numbered sources under 'Sources:', '[1] title' "
+        "then the text. A value is one source titled by its column; a list, or a JSON list in text, is one source per "
+        "item, and an object item takes its title and its text, content or page_content.",
     )
     answers: list[str] = Field(
         default_factory=list,

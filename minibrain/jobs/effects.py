@@ -26,7 +26,7 @@ from minibrain.registry.models import (
     VersionStatus,
     now,
 )
-from minibrain.retrieval.scoring import index_synced, score_waiting_for_index, sync_failed, syncs_after_download
+from minibrain.retrieval.scoring import index_ready, score_waiting_for_index, sync_failed, syncs_after_download
 from minibrain.settings import Settings
 from minibrain.sql.scoring import eval_job_of, queue_sql
 from minibrain.tasks.exports import exported, retried
@@ -158,7 +158,7 @@ class DomainEffects:
         for version in waiting:
             if version.dataset_version is None or not version.dataset_version.counts:
                 continue
-            if not index_synced(session, version.model):
+            if not index_ready(session, version):
                 continue
             version.status = VersionStatus.EVALUATING
             session.flush()
@@ -190,7 +190,7 @@ class DomainEffects:
         version.adapter_artifact_id = adapter
         version.recipe = dict((job.result or {}).get("summary", version.recipe))
         version.device_time = (job.result or {}).get("device_time")
-        if not index_synced(session, version.model):
+        if not index_ready(session, version):
             version.status = VersionStatus.READY
             return
         version.status = VersionStatus.EVALUATING

@@ -66,20 +66,20 @@ from minibrain.registry.models import (
 )
 from minibrain.registry.prices import load_prices
 from minibrain.registry.service import ConflictError, get_model, get_version, latest_dataset_version
-from minibrain.retrieval.scoring import index_synced
+from minibrain.retrieval.scoring import index_ready
 from minibrain.serve.backend import ServingBackend
 from minibrain.settings import Settings
 from minibrain.sql.results import Outcome
 from minibrain.tasks.answers import Side, compared
 from minibrain.tasks.contracts import answer_of
-from minibrain.tasks.examples import Example, turns_of
+from minibrain.tasks.examples import Example, given_passages, turns_of
 from minibrain.tasks.general_jobs import queue_general
 from minibrain.tasks.graders import GraderError, supports
 from minibrain.tasks.rebase import other_base
 from minibrain.tasks.rebasing import adopt_rebuilt
 from minibrain.tasks.rescore import RESCORE
 from minibrain.tasks.service import decision, graders_of, new_version, version_contract
-from minibrain.tasks.sources import cited
+from minibrain.tasks.sources import cited, passages_in
 from minibrain.tasks.training_methods import MethodInputs, kind_for, require_runnable
 from minibrain.teardown import (
     a_job_running,
@@ -138,7 +138,7 @@ def start_version(
         params = train_params(session, settings, version, inputs)
         enqueue(session, JobKind.TRAIN, params, model.id, version.id, f"train:{version.id}", pool=pool)
     elif version.status == VersionStatus.EVALUATING:
-        if base_readiness(session, version.base_model) != "ready" or not index_synced(session, model):
+        if base_readiness(session, version.base_model) != "ready" or not index_ready(session, version):
             version.status = VersionStatus.READY
             return version
         params = eval_params(session, settings, version)
@@ -266,6 +266,13 @@ def answer_side(side: Side | None) -> AnswerSide | None:
     return None if side is None else side_info(side)
 
 
+def asked_turns(example: Example) -> list[TurnInfo]:
+    found = [TurnInfo(role=turn.role, content=turn.content) for turn in example.turns]
+    if found and given_passages(example):
+        found[-1] = found[-1].model_copy(update={"content": passages_in(found[-1].content)[0]})
+    return found
+
+
 @router.get(
     "/models/{name}/versions/{number}/answers",
     dependencies=[Depends(builder)],
@@ -283,7 +290,7 @@ def version_answers(
         metric=found.metric,
         examples=[
             ExampleAnswer(
-                messages=[TurnInfo(role=turn.role, content=turn.content) for turn in row.example.turns],
+                messages=asked_turns(row.example),
                 expected=row.example.expected,
                 version=side_info(row.mine),
                 live=answer_side(row.live),

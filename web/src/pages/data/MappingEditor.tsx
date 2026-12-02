@@ -63,7 +63,11 @@ const BEST_FIT = "best";
 
 const ROLE_TABS = [
     { key: "input", label: "Input", tip: "Text the model reads" },
-    { key: "context", label: "Context", tip: "Added below the input as name: value" },
+    {
+        key: "context",
+        label: "Context",
+        tip: "Added below the input as numbered sources: [1] name, then the value",
+    },
     { key: "answer", label: "Answer", tip: "The answer it should give" },
     { key: NONE, label: "—", tip: "Not used" },
 ];

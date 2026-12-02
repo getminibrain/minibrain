@@ -7,6 +7,11 @@ CITATION = re.compile(r"\[(\d+(?:\s*,\s*\d+)*)\]")
 SENTENCE = re.compile(r"(?<=[.!?])\s+|\n+")
 CHARACTERS_PER_TOKEN = 4
 HEADER = "Sources:"
+GAP = "\n\n"
+LINE = "\n"
+OPEN = "["
+CLOSE = "] "
+OPENING = f"{GAP}{HEADER}{GAP}"
 
 
 @dataclass(frozen=True)
@@ -40,12 +45,16 @@ class Source:
         )
 
 
+def label(number: int) -> str:
+    return f"{OPEN}{number}{CLOSE}"
+
+
 def entry(source: Source) -> str:
-    return f"[{source.number}] {source.title}\n{source.text}"
+    return f"{label(source.number)}{source.title}{LINE}{source.text}"
 
 
 def rendered(sources: Sequence[Source]) -> str:
-    return "\n\n".join([HEADER, *(entry(source) for source in sources)]) if sources else ""
+    return GAP.join([HEADER, *(entry(source) for source in sources)]) if sources else ""
 
 
 def cost(source: Source) -> int:
@@ -78,9 +87,29 @@ def citing_sentences(answer: str, number: int) -> list[str]:
     ]
 
 
-def with_sources(instructions: str, sources: Sequence[Source]) -> str:
+def with_sources(text: str, sources: Sequence[Source]) -> str:
     block = rendered(sources)
-    return "\n\n".join(part for part in (instructions, block) if part)
+    return GAP.join(part for part in (text, block) if part)
+
+
+def passage(number: int, part: str) -> Source:
+    title, _, text = part[len(label(number)) :].partition(LINE)
+    return Source(number, title, "", 0, text)
+
+
+def passages_in(text: str) -> tuple[str, tuple[Source, ...]]:
+    start = text.find(f"{OPENING}{label(1)}")
+    if start <= 0:
+        return text, ()
+    question, rest = text[:start], text[start + len(OPENING) :]
+    found: list[Source] = []
+    while rest:
+        number = len(found) + 1
+        end = rest.find(f"{GAP}{label(number + 1)}")
+        part, rest = (rest, "") if end < 0 else (rest[:end], rest[end + len(GAP) :])
+        found.append(passage(number, part))
+    sources = tuple(found)
+    return (question, sources) if with_sources(question, sources) == text else (text, ())
 
 
 def sources_of(records: Sequence[dict[str, Any]] | None) -> tuple[Source, ...]:

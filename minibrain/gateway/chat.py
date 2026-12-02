@@ -322,6 +322,8 @@ class ChatPlan:
 def with_grounding(chat: ChatPlan, grounding: Grounding | None) -> ChatPlan:
     if grounding is None:
         return chat
+    if grounding.given:
+        return replace(chat, grounding=grounding)
     messages = route_messages(chat.route, chat.conversation, grounding.sources)
     return replace(chat, request=replace(chat.request, messages=messages), grounding=grounding)
 

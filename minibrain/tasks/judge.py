@@ -3,7 +3,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from minibrain.tasks.examples import SYSTEM, USER, Example, Message
+from minibrain.tasks.examples import SYSTEM, USER, Example, Message, given_passages
 from minibrain.tasks.graders import Grader, Judge
 from minibrain.tasks.sources import rendered
 
@@ -80,7 +80,7 @@ def judge_of(graders: Sequence[Grader]) -> Judge | None:
 
 
 def conversation_of(example: Example) -> str:
-    if not example.sources:
+    if not example.sources or given_passages(example):
         return example.input
     return f"{rendered(example.sources)}\n\nQuestion:\n{example.input}"
 

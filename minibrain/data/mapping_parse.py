@@ -258,33 +258,42 @@ def output_items(select_list: Sequence[Node]) -> tuple[dict[str, Node], list[str
     return named, extra
 
 
-def input_part(node: Node, columns: Columns) -> tuple[str, bool]:
-    if is_column(node):
-        return columns.real(column_of(node)), False
-    found = arguments(node) if is_function(node, "||") else []
-    label = constant_of(found[0]) if len(found) == 2 else None
-    column = columns.real(column_of(found[1])) if len(found) == 2 and is_column(found[1]) else None
-    if column is None or label != f"{column}: ":
-        raise Unmappable(COMPUTED_INPUT)
-    return column, True
-
-
 def line_break(node: Node) -> bool:
     found = arguments(node)
     return (is_function(node, "chr") and len(found) == 1 and constant_of(found[0]) == "10") or constant_of(node) == "\n"
 
 
-def read_input(node: Node, columns: Columns) -> tuple[tuple[str, ...], tuple[str, ...]]:
+def blank_line(node: Node) -> bool:
+    found = arguments(node)
+    return is_function(node, "||") and len(found) == 2 and all(line_break(part) for part in found)
+
+
+def column_refs(node: Any) -> list[str]:
+    if isinstance(node, list):
+        return [name for item in node for name in column_refs(item)]
+    if not isinstance(node, dict) or node.get("class") == "LAMBDA":
+        return []
+    own = [str(column_of(node))] if is_column(node) else []
+    return own + [name for value in node.values() for name in column_refs(value)]
+
+
+def read_inputs(node: Node, columns: Columns) -> tuple[str, ...]:
     if is_column(node):
-        return (columns.real(column_of(node)),), ()
+        return (columns.real(column_of(node)),)
     found = arguments(node) if is_function(node, "concat_ws") else []
-    if len(found) < 3 or not line_break(found[0]):
+    if len(found) < 3 or not line_break(found[0]) or not all(is_column(part) for part in found[1:]):
         raise Unmappable(COMPUTED_INPUT)
-    parts = [input_part(part, columns) for part in found[1:]]
-    inputs = tuple(column for column, context in parts if not context)
-    if not inputs:
+    return tuple(columns.real(column_of(part)) for part in found[1:])
+
+
+def read_input(node: Node, columns: Columns) -> tuple[tuple[str, ...], tuple[str, ...]]:
+    found = arguments(node) if is_function(node, "concat_ws") else []
+    if len(found) != 3 or not blank_line(found[0]) or not is_function(found[2], "nullif"):
+        return read_inputs(node, columns), ()
+    context = tuple(columns.real(name) for name in dict.fromkeys(column_refs(found[2])))
+    if not context:
         raise Unmappable(COMPUTED_INPUT)
-    return inputs, tuple(column for column, context in parts if context)
+    return read_inputs(found[1], columns), context
 
 
 def read_answer(node: Node, columns: Columns) -> tuple[str, ...]:

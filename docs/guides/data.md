@@ -106,8 +106,9 @@ shared: several models can train on the same one. **New folder** groups them; dr
 1. On the **Query** tab, under **Pick columns**, choose the **Source**. **Combine** adds more sources, joined by
    column name.
 2. minibrain proposes the columns and says why, one line each ([Proposed columns](#proposed-columns)). **Accept**
-   keeps them, or change any column under **Use as**: **Input** (text the model reads), **Context** (added below the
-   input as `name: value`), **Answer** (what it should give) or **—** (not used).
+   keeps them, or change any column under **Use as**: **Input** (text the model reads), **Context** (passages or
+   background added below the input as numbered sources, [Context columns](#context-columns)), **Answer** (what it
+   should give) or **—** (not used).
 3. Under **Rows**, keep **Skip those rows** (rows with no answer) on unless the empty answers mean something.
 4. Optionally add [filters and held-out rows](#filters-and-held-out-rows), turn on **Clean up** steps and, on the
    **Steps** tab, [built-in steps](#built-in-steps), then check the preview's **Quality** findings and
@@ -117,6 +118,27 @@ shared: several models can train on the same one. **New folder** groups them; dr
 
 Several **Input** columns are read one after the other, a line each. Several **Answer** columns become one JSON
 object with a field for each, the answer an [Extract](extract.md) model gives.
+
+### Context columns
+
+A **Context** column holds what the model should read along with the input: the passages a search found, a document,
+or a table's schema. Each value is laid out below the input as a numbered source, the way the built-in index lays out
+its chunks:
+
+```text
+How many days of leave do staff get?
+
+Sources:
+
+[1] Leave policy
+Staff get 25 days of paid annual leave each year.
+```
+
+A plain value is one source titled by the column's name. A list, or a JSON list in a text column, is one source per
+item: an item that is an object takes its `title` and its `text`, `content` or `page_content`. Several Context columns
+are numbered one after the other, and empty values are left out. Answers that cite the sources as `[1]` are scored on
+their citations. To train a model for the passages your own retrieval finds and call it with them, see
+[Your own RAG](your-own-rag.md).
 
 | Clean-up step | What it does |
 |---|---|
@@ -142,6 +164,7 @@ for** shows the preset the data looks like (**Best fit**); pick another preset t
 | Extract | A column of JSON objects as the answer, or else the columns whose values appear in the text, as JSON fields |
 | Rewrite | Two texts of similar length that share most of their words: the original and its rewrite |
 | Text-to-SQL | A column whose values read as SQL as the answer, the questions as the input, and a `schema` or `context` column as context |
+| Answer | A question and an answer column, and a column named like `passages`, `contexts`, `documents` or `chunks` as context |
 | Chat assistant, Custom | A column of chat turns, rows of turns that make conversations, or a question and an answer column |
 
 For every preset, a `split` column with a value such as `test` holds those rows out. **Use proposal** puts the

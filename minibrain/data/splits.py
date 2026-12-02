@@ -8,7 +8,7 @@ import duckdb
 
 from minibrain.encryption.duck import register
 from minibrain.tasks.contracts import MAX_LABELS
-from minibrain.tasks.examples import ASSISTANT, Example, Turn, turns_of, well_formed
+from minibrain.tasks.examples import ASSISTANT, Example, Turn, turns_of, well_formed, with_passages
 
 GOLDEN_MAX = 50
 EVAL_MAX = 500
@@ -35,7 +35,7 @@ def example_of(messages: str | None, text: str | None, expected: str | None) -> 
     turns = turns_of(messages)
     if not turns or not well_formed([*turns, Turn(ASSISTANT, expected)]):
         return None
-    return Example(turns=turns, expected=expected.strip())
+    return with_passages(Example(turns=turns, expected=expected.strip()))
 
 
 def clean(rows: Sequence[Row]) -> list[Example]:
@@ -108,6 +108,18 @@ def read_rows(path: Path | str) -> list[Row]:
             [str(path)],
         ).fetchall()
     return [(messages, text, expected) for messages, text, expected in found]
+
+
+@lru_cache(maxsize=32)
+def first_examples(path: str, limit: int) -> tuple[Example, ...]:
+    with duckdb.connect() as connection:
+        register(connection)
+        found = connection.execute(
+            "SELECT CAST(messages AS VARCHAR), CAST(input AS VARCHAR), CAST(expected AS VARCHAR) "
+            "FROM read_parquet(?) LIMIT ?",
+            [path, limit],
+        ).fetchall()
+    return tuple(clean([(messages, text, expected) for messages, text, expected in found]))
 
 
 def held_out_rows(path: Path | str) -> list[Row]:

@@ -55,6 +55,9 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 - **Column picker** · shipped · product, ml
   Pick input, context and answer columns by type and sample values.
   UI: Data › Add › New dataset › Query › Pick columns, Data › dataset › … › Edit dataset › Query › Pick columns, Data › dataset › … › Edit dataset › Preview › Table · API: GET /api/sources/{source_id}/stats, POST /api/datasets, PUT /api/datasets/{slug}/mapping · Docs: guides/data.md#create-a-dataset
+- **Passages as context** · shipped · ml, engineer
+  Lay context columns out as numbered sources below the input.
+  UI: Data › Add › New dataset › Query › Pick columns, Data › dataset › … › Edit dataset › Query › Pick columns · API: POST /api/datasets, PUT /api/datasets/{slug}/mapping, POST /api/data/mappings/proposal, POST /api/data/mappings/sql · Docs: guides/your-own-rag.md#how-the-passages-go-into-the-prompt
 - **SQL editor** · shipped · product, ml
   Completions, DuckDB errors on their line, recipes, format, run a selection.
   UI: Data › Add › New dataset › Query › Write SQL, Data › dataset › … › Edit dataset › Query › Write SQL · API: GET /api/sources/{source_id}/stats · Docs: guides/data.md#write-sql
@@ -204,6 +207,9 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 - **Version page** · shipped · product, ml
   One fixed layout in every state: summary, training, evaluation.
   UI: Models › model › Versions › version · API: GET /api/models/{name}/versions, GET /api/models/{name}/versions/{number}/answers, GET /api/jobs/{job_id}/metrics, GET /api/jobs/{job_id}/events, POST /api/jobs/{job_id}/cancel · Docs: guides/custom-models.md#versions
+- **Prompt layout** · shipped · engineer, ml
+  See how a version read its passages, with a request to copy.
+  UI: Models › model › Versions › version › Prompt layout · API: GET /api/models/{name}/versions/{number}/prompt-layout · Docs: guides/your-own-rag.md#what-the-version-page-shows
 - **Version picker** · shipped · product, ml
   A menu beside the title jumps to any version, newest first.
   UI: Models › model › Versions › version · API: GET /api/models/{name}/versions · Docs: guides/custom-models.md#versions
@@ -445,6 +451,9 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 - **Answer results** · shipped · product, ml
   Read each question with its chunks, answer, citations and scores.
   UI: Evaluations › version › Answers and their sources · API: GET /api/models/{name}/versions/{number}/answers · Docs: guides/answer.md#read-the-results
+- **Citations on your passages** · shipped · ml, product
+  Score citations against each row's own passages, like index chunks.
+  UI: Evaluations › version › Answers and their sources, Models › model › Evaluation › How it's scored · API: GET /api/models/{name}/versions/{number}/answers, PUT /api/models/{name}/graders · Docs: guides/your-own-rag.md#how-citations-are-scored
 - **Rewrite results** · shipped · product, ml
   Read each original, expected and model rewrite side by side.
   UI: Evaluations › version › Rewrites · API: GET /api/models/{name}/versions/{number}/answers · Docs: guides/rewrite.md#read-the-results
@@ -603,6 +612,9 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 - **Citations** · shipped · engineer
   Return the chunks an answer was given and which ones it cites.
   UI: Playground · API: POST /v1/chat/completions, POST /api/playground/chat/completions · Docs: api/chat-completions.md#citations
+- **Your own passages** · shipped · engineer
+  Send passages from your own retrieval and get citations back.
+  UI: Playground · API: POST /v1/chat/completions, POST /api/playground/chat/completions · Docs: guides/your-own-rag.md#call-it-with-your-passages
 - **Document access** · shipped · engineer, admin
   Show each key, group or person only the documents they may read.
   UI: API keys › Create key › Documents, Models › model › Index › Add source · API: PUT /api/keys/{key_id}/documents, POST /v1/chat/completions · Docs: guides/answer.md#who-sees-which-documents
@@ -970,3 +982,4 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 - **Ticket and request routing** · partial · uses: Classify preset, Feedback API, Train with feedback
 - **Distil an assistant** · partial · uses: Distillation data, Upstream routes, General preset
 - **Policy and handbook questions** · partial · uses: Answer preset, Retrieval index, Citations, Document access
+- **Answers over your own search** · partial · uses: Answer preset, Passages as context, Prompt layout, Your own passages, Citations on your passages

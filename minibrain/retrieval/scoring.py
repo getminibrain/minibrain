@@ -17,6 +17,15 @@ def index_synced(session: Session, model: Model) -> bool:
     return not waits_for_index(session, model)
 
 
+def answers_from_data(version: Version) -> bool:
+    data = version.dataset_version
+    return data is not None and bool(data.counts) and data.passages >= sum(data.counts.values())
+
+
+def index_ready(session: Session, version: Version) -> bool:
+    return answers_from_data(version) or index_synced(session, version.model)
+
+
 def score_waiting_for_index(session: Session, model_id: int | None) -> list[Version]:
     model = session.get(Model, model_id) if model_id is not None else None
     if model is None or not index_synced(session, model):
@@ -56,6 +65,7 @@ def eval_sources(
     examples = split_examples(session, store_for(settings), version)
     found: dict[str, list[list[dict[str, Any]]]] = {}
     for name, rows in examples.items():
-        retrieved = sources_with(session, settings, plan, [example.question for example in rows], EVERYTHING)
-        found[name] = [[source.as_dict() for source in sources] for sources in retrieved]
+        asked = [example.question for example in rows if not example.sources]
+        retrieved = iter(sources_with(session, settings, plan, asked, EVERYTHING) if asked else [])
+        found[name] = [[] if example.sources else [source.as_dict() for source in next(retrieved)] for example in rows]
     return found

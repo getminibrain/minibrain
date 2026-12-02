@@ -120,7 +120,7 @@ A value out of range is a 400 with the field in `param`. A field the serving eng
 | `choices[0].finish_reason` | `stop`, `length` (cut by `max_tokens`), `tool_calls` or `content_filter` |
 | `usage` | `prompt_tokens` (the whole prompt the model read), `completion_tokens` and `total_tokens` |
 | `safety` | The safety model's verdict, when one checked the call |
-| `citations` | For a model with retrieval on: the chunks of its index added to the request ([Citations](#citations)) |
+| `citations` | For a model with retrieval on, the chunks of its index added to the request, or the passages your message carried ([Citations](#citations)) |
 
 ## Citations
 
@@ -183,6 +183,28 @@ person's groups with the `retrieval` extension; it can only narrow what the key 
 
 When retrieval is **required** and no chunk supports an answer, the model is not called: the answer is "The documents I
 can search do not answer this.", with `finish_reason: stop` and empty `citations`.
+
+### Your own passages
+
+A custom model can answer from passages your own retrieval found. Put them in the last user message after the
+question, under `Sources:`, numbered from `[1]`, each with its title on the number's line and its text below, a blank
+line between them:
+
+```json
+{
+  "model": "handbook",
+  "messages": [
+    {
+      "role": "user",
+      "content": "How many days of leave do staff get?\n\nSources:\n\n[1] Leave policy\nStaff get 25 days of paid annual leave each year.\n\n[2] Holiday calendar\nThe office closes between Christmas and New Year."
+    }
+  ]
+}
+```
+
+The model's index, if it has one, is not searched for that call, and `citations` lists the passages you sent, with
+`document` empty and `chunk` and `score` 0. A version trained on passages shows the exact layout it learned on its page
+([Your own RAG](../guides/your-own-rag.md)).
 
 ## Send feedback on an answer
 
