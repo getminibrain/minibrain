@@ -14,9 +14,6 @@ import {
     FieldGroup,
     InfoTip,
     Input,
-    Popover,
-    PopoverContent,
-    PopoverTrigger,
     ThemeSwitch,
 } from "obp-ui";
 import { type CSSProperties, type FormEvent, type ReactNode, useEffect, useState } from "react";
@@ -297,38 +294,19 @@ function SingleSignOn({ label, divider }: { label: string; divider: string }) {
     );
 }
 
-const RESET_COMMAND = "minibrain admin reset-password --email EMAIL";
+const RESET_HINT_ID = "password-reset-hint";
 
-function ForgotPassword() {
+function ForgotPassword({ open, onToggle }: { open: boolean; onToggle: () => void }) {
     return (
-        <Popover>
-            <PopoverTrigger asChild>
-                <button
-                    type="button"
-                    className="rounded-sm text-base text-muted-foreground underline-offset-2 outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background"
-                >
-                    Forgot password?
-                </button>
-            </PopoverTrigger>
-            <PopoverContent
-                side="right"
-                align="start"
-                sideOffset={40}
-                className="flex w-[28rem] flex-col gap-3"
-            >
-                <p className="font-medium">Ask an admin for a new password link</p>
-                <p className="text-muted-foreground">
-                    An admin opens Settings › Accounts, picks your account and chooses New password
-                    link. The link lets you set a new password yourself.
-                </p>
-                <div className="flex flex-col gap-2 border-t pt-3">
-                    <p className="text-sm text-muted-foreground">
-                        The only admin? Run this on the machine where minibrain runs:
-                    </p>
-                    <CodeBlock code={RESET_COMMAND} language="bash" copyLabel="Copy the command" />
-                </div>
-            </PopoverContent>
-        </Popover>
+        <button
+            type="button"
+            aria-expanded={open}
+            aria-controls={RESET_HINT_ID}
+            onClick={onToggle}
+            className="rounded-sm text-base text-muted-foreground underline-offset-2 outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background"
+        >
+            Forgot password?
+        </button>
     );
 }
 
@@ -338,6 +316,7 @@ export function SignInPage({ session }: { session?: SessionInfo }) {
     const sso = session?.methods.oidc;
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
+    const [forgot, setForgot] = useState(false);
     const submit = (event: FormEvent) => {
         event.preventDefault();
         signIn.mutate({ email, password });
@@ -364,7 +343,20 @@ export function SignInPage({ session }: { session?: SessionInfo }) {
                             autoFocus={!sso}
                         />
                     </Field>
-                    <Field id="password" label="Password" action={<ForgotPassword />}>
+                    <Field
+                        id="password"
+                        label="Password"
+                        action={
+                            <ForgotPassword open={forgot} onToggle={() => setForgot(!forgot)} />
+                        }
+                        hint={
+                            forgot && (
+                                <span id={RESET_HINT_ID}>
+                                    To reset your password, ask an admin.
+                                </span>
+                            )
+                        }
+                    >
                         <Input
                             id="password"
                             type="password"

@@ -5,6 +5,7 @@ What changed in each minibrain release, newest first. To move to a new version, 
 
 ## Unreleased
 
+- **Forgot password?** on the sign-in page says one thing, under the password box: ask an admin to reset it.
 - An engine that freezes is noticed, stopped and started again. Every engine marks a file every 5 seconds; the
   machine that started it stops it after 2 minutes without a mark, and the model reads **Stopped responding** with
   the engine's log, instead of "live, but no engine is running it" with no reason for as long as the frozen
