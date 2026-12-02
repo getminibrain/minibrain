@@ -855,7 +855,7 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   See models, their next steps, running jobs and health at a glance.
   UI: Home › Models, Home › Jobs, Home › Health · Docs: guides/monitoring.md#home
 - **Notifications** · shipped · product, ml, engineer, admin
-  A bell inbox: what needs action and how your runs ended.
+  An inbox: what needs action and how your runs ended.
   UI: Sidebar › Notifications, Sidebar › Notifications › Needs action, Sidebar › Notifications › Mark all read · API: GET /api/notifications, POST /api/notifications/read · Docs: guides/monitoring.md#notifications
 - **Notification mutes** · shipped · product, ml, engineer, admin
   Mute the kinds of notification you do not want.

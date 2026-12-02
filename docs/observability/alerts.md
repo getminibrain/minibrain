@@ -50,7 +50,7 @@ Prometheus 3.15.
 
 - Four alerts read `minibrain_problems`, which counts what **Home** › **Health** shows, so an alert and its Health line
   agree ([Health](../guides/monitoring.md#health)). `MinibrainMainBusy` and `MinibrainMainSlow` read the same gauges
-  as the resource alert in the bell ([Resource alerts](../guides/monitoring.md#resource-alerts)). The others read
+  as the resource alert under the bell ([Resource alerts](../guides/monitoring.md#resource-alerts)). The others read
   `up`, the request counter, the latency histogram and the job queue gauge
   ([What is exported](metrics.md#what-is-exported)).
 - Only main's own machine has these alerts: it serves the UI and the API. Machines in training and serving pools are
@@ -181,12 +181,12 @@ it fills.
 
 **What it means.** The machine main runs on has used 90% or more of its CPU or memory for 5 minutes. Main serves the
 UI and the API, so pages load slowly and calls to `/api` wait. Calls to `/v1` through standalone gateways are not
-affected, and neither are engines and jobs on other machines. Admins see the same thing in the bell: "minibrain is
+affected, and neither are engines and jobs on other machines. Admins see the same thing under the bell: "minibrain is
 short of resources: CPU 98% for 7 min on main-01. The UI and API may be slow. Using it: training Fast Orchid v6."
 
 **How to check.**
 
-- The bell names the cause and what runs on main. **Infrastructure** › **Machines** › main's row shows its CPU and
+- The notification names the cause and what runs on main. **Infrastructure** › **Machines** › main's row shows its CPU and
   memory over the last hour, and the jobs and engines on it.
 - `minibrain_main_cpu_utilization_ratio` and `minibrain_main_memory_utilization_ratio` show the trend.
 

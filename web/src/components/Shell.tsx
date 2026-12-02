@@ -149,7 +149,7 @@ function Account() {
         },
         {
             icon: <IconSparkles />,
-            label: "What's new",
+            label: <WhatsNew version={version} />,
             onSelect: () => window.open(changelogUrl(version), "_blank", "noopener,noreferrer"),
         },
         signsOut
@@ -176,21 +176,12 @@ function Account() {
     );
 }
 
-function Version() {
-    const version = useSession().data?.version;
-    if (!version) {
-        return null;
-    }
+function WhatsNew({ version }: { version: string | null | undefined }) {
     return (
-        <a
-            href={changelogUrl(version)}
-            target="_blank"
-            rel="noopener noreferrer"
-            title="Release notes"
-            className="text-sm text-faint tabular-nums hover:text-foreground hover:underline"
-        >
-            {`v${version}`}
-        </a>
+        <span className="flex w-full items-center justify-between gap-3">
+            What's new
+            {version && <span className="text-sm text-faint tabular-nums">{`v${version}`}</span>}
+        </span>
     );
 }
 
@@ -201,12 +192,8 @@ function ShellRail({ footer, children }: { footer?: ReactNode; children?: ReactN
             brandCollapsed={<BrandMark size={20} />}
             brandHref="/"
             brandLabel="Home"
-            brandAside={
-                <span className="flex items-center gap-2">
-                    <Version />
-                    <NotificationBell />
-                </span>
-            }
+            brandAside={<NotificationBell />}
+            brandAsideAt="end"
             toggleIcon="panel"
             togglePlacement="header"
             footer={footer}

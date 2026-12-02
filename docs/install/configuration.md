@@ -130,7 +130,7 @@ sign-in](../security/accounts.md).
 
 ## Resource alerts
 
-Main tells admins in the bell when its own machine is short of resources
+Main tells admins under the bell when its own machine is short of resources
 ([Resource alerts](../guides/monitoring.md#resource-alerts)). The four thresholds are policies, under **Settings** ›
 **General** › **Resource alerts**:
 

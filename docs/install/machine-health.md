@@ -32,7 +32,7 @@ Bars turn amber at 85% and red at 95%. Click a machine's row for its details.
 - **Group by** › **Model** lists each deployed model with the machines that serve it, and the search then also finds
   models. **Group by** › **Pool** is the default.
 - Machines in training and serving pools are meant to run full, so their load raises nothing. When main's own machine
-  stays busy, admins get a notification in the bell instead
+  stays busy, admins get a notification under the bell instead
   ([Resource alerts](../guides/monitoring.md#resource-alerts)).
 
 ## Heartbeats and offline

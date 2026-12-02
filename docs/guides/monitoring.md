@@ -12,7 +12,7 @@ covers what to watch in the UI. To send the same figures to your own tools, see
 | Question | Where to look |
 |---|---|
 | Is anything wrong right now? | **Home** › **Health** |
-| Did my run finish, and does anything need me? | The bell's inbox ([Notifications](#notifications)) |
+| Did my run finish, and does anything need me? | The bell in the sidebar ([Notifications](#notifications)) |
 | How far along is the install, and what does each model need next? | **Home** |
 | Which jobs run, wait or failed, and why? | **Jobs** |
 | How much traffic, how fast, how many errors, across models? | **Monitoring** › **Overview** |
@@ -198,11 +198,13 @@ Fixes for the machine problems: [Machine health](../install/machine-health.md#tr
 
 ## Notifications
 
-The bell next to the logo, at the top of the sidebar and on the collapsed sidebar too, counts what you have not read.
-Click it for your inbox: newest first, each with an icon for how it went, what happened, how long ago and one link to
-act on it. **Needs action** shows only what still needs someone; **All** shows everything. **Mark all read** clears
-the count, and opening a notification's link marks it read. With nothing there it says "Nothing needs you." The inbox
-checks for news every 15 seconds.
+The bell at the top of the sidebar, beside the collapse button, shows a dot while you have unread notifications (on the
+collapsed sidebar it sits under the logo). Click it to open them. What still needs someone comes first under **Needs action**, then the rest by day
+(**Today**, **Yesterday**, **This week**, **Earlier**). Each notification shows how it went, what happened, what it is
+about and how long ago, and its action, such as **Deploy v7**; click it to go there, which also marks it read. Hover
+one for **Mark read**. The tabs switch between **All** and **Needs action**; the check-mark button marks everything
+read, and the gear opens **Settings** › **Your account** › **Notifications**. With nothing there it says "You're all
+caught up." The inbox checks for news every 15 seconds.
 
 There are two kinds of notification.
 

@@ -6,6 +6,7 @@ What changed in each minibrain release, newest first. To move to a new version, 
 ## Unreleased
 
 - **Forgot password?** on the sign-in page says one thing, under the password box: ask an admin to reset it.
+- The sidebar header holds the logo, the bell and the collapse button; the version moved to **What's new** in your menu.
 - An engine that freezes is noticed, stopped and started again. Every engine marks a file every 5 seconds; the
   machine that started it stops it after 2 minutes without a mark, and the model reads **Stopped responding** with
   the engine's log, instead of "live, but no engine is running it" with no reason for as long as the frozen
@@ -18,8 +19,8 @@ What changed in each minibrain release, newest first. To move to a new version, 
   but no engine is running it"). The red status and Health's link open the model's **Monitoring** tab, where the
   reason, the engine's log and **Retry** are. A version marked live is green only while an engine answers for it.
 - Health shows a problem's whole sentence on as many lines as it needs, and no longer links a model's page to itself.
-- Notifications: a bell next to the logo, on the collapsed sidebar too, counts what you have not read and opens your
-  inbox, newest first, with **Needs action** and **Mark all read**. What needs action stays until it is fixed: main
+- Notifications: a bell beside the sidebar's collapse button shows a dot while you have unread notifications and opens
+  them, what needs action first and the rest by day, with **Needs action** and **Mark all read**. What needs action stays until it is fixed: main
   short of resources, a disk nearly full, a machine offline, a live model that is not serving or a failed engine, a
   version that beats live but its deploy rule blocks, an API key about to expire and answers waiting for review.
   How your own runs ended goes to you alone: "Fast Orchid v7: 91.2%, +3.1 vs live" with **Deploy v7**, a failed run
