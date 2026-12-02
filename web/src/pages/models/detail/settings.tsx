@@ -283,7 +283,10 @@ function Danger({ row, detail }: { row: ModelRow; detail: ModelDetail | undefine
                             </FormRow>
                         )}
                         {custom && (
-                            <FormRow label="Duplicate" detail="Same settings, another dataset">
+                            <FormRow
+                                label="Duplicate"
+                                detail="A new model with the same settings and data"
+                            >
                                 <Tip tip={gone}>
                                     <Button
                                         variant="outline"
