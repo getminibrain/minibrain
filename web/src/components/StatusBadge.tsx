@@ -26,8 +26,6 @@ export const VERSION_STATES = ["live", "ready", "evaluating", "training", "queue
 
 const BUSY = ["training", "evaluating"];
 
-const OUTLINED_DESTRUCTIVE = "border-destructive/40 text-destructive";
-
 type VersionLike = { status: string; live: boolean; queued?: boolean };
 
 function rankIn(order: string[], value: string): number {
@@ -64,13 +62,7 @@ export function VersionState({ version }: { version: VersionLike }) {
         return <Badge variant="success">Live</Badge>;
     }
     const badge = VERSION_BADGE[state] ?? { variant: "neutral", label: state };
-    return badge.variant === "destructive" ? (
-        <Badge variant="outline" className={OUTLINED_DESTRUCTIVE}>
-            {badge.label}
-        </Badge>
-    ) : (
-        <Badge variant={badge.variant}>{badge.label}</Badge>
-    );
+    return <Badge variant={badge.variant}>{badge.label}</Badge>;
 }
 
 export function JobStatus({ job }: { job: JobInfo }) {
