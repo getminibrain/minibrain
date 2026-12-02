@@ -5,6 +5,8 @@ What changed in each minibrain release, newest first. To move to a new version, 
 
 ## Unreleased
 
+- Notifications: opening the bell counts as seeing them, so there is no Mark read. Finished ones clear with **✕** or
+  **Clear all**, for you alone; what needs action leaves by itself once fixed and cannot be cleared.
 - **Forgot password?** on the sign-in page opens a small note beside the card that says one thing: ask an admin.
 - The sidebar header holds the logo, the bell and the collapse button; the version moved to **What's new** in your menu.
 - An engine that freezes is noticed, stopped and started again. Every engine marks a file every 5 seconds; the

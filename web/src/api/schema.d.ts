@@ -2466,6 +2466,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/notifications/clear": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Clear finished notifications */
+        post: operations["clear_api_notifications_clear_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/notifications/categories": {
         parameters: {
             query?: never;
@@ -11180,6 +11197,14 @@ export interface components {
             /** Muted */
             muted: boolean;
         };
+        /** NotificationClearRequest */
+        NotificationClearRequest: {
+            /**
+             * Ids
+             * @description Leave out to clear every finished one. What needs action cannot be cleared: it leaves when fixed.
+             */
+            ids?: number[] | null;
+        };
         /** NotificationInbox */
         NotificationInbox: {
             /**
@@ -11251,6 +11276,11 @@ export interface components {
              * @description Leave out to mark every one read.
              */
             ids?: number[] | null;
+        };
+        /** NotificationsCleared */
+        NotificationsCleared: {
+            /** Cleared */
+            cleared: number;
         };
         /** NotificationsMarked */
         NotificationsMarked: {
@@ -20740,6 +20770,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NotificationsMarked"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    clear_api_notifications_clear_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotificationClearRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationsCleared"];
                 };
             };
             /** @description Validation Error */

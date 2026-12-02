@@ -7,7 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 
-from minibrain.api.problems import Problem
+from minibrain.api.problems import Kind, Problem, Scope
 from minibrain.auth.roles import Role
 from minibrain.models.deployments import served_base
 from minibrain.models.hardware import GIB, LOCAL_POOL
@@ -334,7 +334,7 @@ def test_notifications_are_kept_30_days(harness: Harness) -> None:
         assert session.scalar(select(func.count()).select_from(Notification)) == 2
 
 
-def problem(kind: str, scope: str, text: str, machine: str | None = None) -> Problem:
+def problem(kind: Kind, scope: Scope, text: str, machine: str | None = None) -> Problem:
     return Problem(
         id=f"{kind}:{machine or 'support-triage'}",
         kind=kind,
@@ -542,3 +542,29 @@ def test_exports_and_downloads_tell_who_started_them(harness: Harness, pressure:
     assert texts["download_ready"][0] == f"{base_name} is downloaded and ready to use"
     assert texts["download_failed"] == (f"Downloading {base_name} failed: disk full", f"/jobs/{failed_download}")
     assert inbox(harness.person(Role.BUILDER, "bea@example.com"))["items"] == []
+
+
+def test_finished_ones_clear_for_you_and_what_needs_action_stays_until_fixed(harness: Harness) -> None:
+    builder = harness.person(Role.BUILDER, "bea@example.com")
+    news = Raise(
+        key="job:7",
+        kind="training_finished",
+        category="training",
+        tone="success",
+        text="Support Triage v2: 90.0%",
+        href=f"/models/{SLUG}/versions/2",
+        action="Open v2",
+        needs_action=False,
+        role=Role.BUILDER,
+    )
+    finished = notify(harness, news)
+    open_problem = notify(harness, model_problem())
+    refused = harness.client.post("/api/notifications/clear", json={"ids": [open_problem]})
+    assert refused.json() == {"cleared": 0}
+    assert harness.client.post("/api/notifications/clear", json={"ids": [finished]}).json() == {"cleared": 1}
+    assert [item["kind"] for item in inbox(harness.client)["items"]] == ["model_down"]
+    assert {item["kind"] for item in inbox(builder)["items"]} == {"model_down", "training_finished"}
+    assert builder.post("/api/notifications/read", json={}).json() == {"marked": 2}
+    assert builder.post("/api/notifications/clear", json={}).json() == {"cleared": 1}
+    assert [item["kind"] for item in inbox(builder)["items"]] == ["model_down"]
+    assert inbox(builder)["unread"] == 0

@@ -32,6 +32,15 @@ export function useMarkRead() {
     });
 }
 
+export function useClearNotifications() {
+    const client = useQueryClient();
+    return useMutation({
+        mutationFn: (ids: number[] | null) =>
+            unwrap(api.POST("/api/notifications/clear", { body: { ids } })),
+        onSettled: () => client.invalidateQueries({ queryKey: NOTIFICATIONS_KEY }),
+    });
+}
+
 export function useNotificationCategories() {
     return useQuery({
         queryKey: CATEGORIES_KEY,

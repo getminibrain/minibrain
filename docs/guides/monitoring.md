@@ -198,13 +198,17 @@ Fixes for the machine problems: [Machine health](../install/machine-health.md#tr
 
 ## Notifications
 
-The bell at the top of the sidebar, beside the collapse button, shows a dot while you have unread notifications (on the
-collapsed sidebar it sits under the logo). Click it to open them. What still needs someone comes first under **Needs action**, then the rest by day
-(**Today**, **Yesterday**, **This week**, **Earlier**). Each notification shows how it went, what happened, what it is
-about and how long ago, and its action, such as **Deploy v7**; click it to go there, which also marks it read. Hover
-one for **Mark read**. The tabs switch between **All** and **Needs action**; the check-mark button marks everything
-read, and the gear opens **Settings** › **Your account** › **Notifications**. With nothing there it says "You're all
-caught up." The inbox checks for news every 15 seconds.
+The bell at the top of the sidebar, beside the collapse button, shows a dot when something new arrived since you last
+opened it (on the collapsed sidebar it sits under the logo). Opening it counts as seeing everything, so the dot goes;
+what is new stays tinted while it is open. What still needs someone comes first under **Needs action**, then the rest
+by day (**Today**, **Yesterday**, **This week**, **Earlier**). Each notification shows how it went, what happened, what
+it is about and how long ago, and its action, such as **Deploy v7**; click it to go there.
+
+Clear what has finished with the **✕** that shows when you hover it, or all of it at once with **Clear all**. Clearing
+is yours alone. What needs action cannot be cleared: it leaves by itself once it is fixed, so a cleared warning can
+never hide a problem that is still there. Anything not cleared goes after 30 days. The tabs switch between **All** and
+**Needs action**, and the gear opens **Settings** › **Your account** › **Notifications**. With nothing there it says
+"You're all caught up." The bell checks for news every 15 seconds.
 
 There are two kinds of notification.
 

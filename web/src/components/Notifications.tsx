@@ -2,13 +2,13 @@ import {
     IconAlertTriangle,
     IconArrowRight,
     IconBell,
-    IconCheck,
-    IconChecks,
     IconCircleCheck,
     IconCircleX,
+    IconClearAll,
     IconInbox,
     IconInfoCircle,
     IconSettings,
+    IconX,
     type TablerIcon,
 } from "@tabler/icons-react";
 import {
@@ -31,6 +31,7 @@ import {
     type InboxShow,
     type NotificationInfo,
     type NotificationTone,
+    useClearNotifications,
     useInbox,
     useMarkRead,
 } from "~/api/notificationQueries";
@@ -125,49 +126,51 @@ function ToneBox({ tone }: { tone: NotificationTone }) {
     );
 }
 
-function MarkReadButton({ onRead }: { onRead: () => void }) {
+function ClearButton({ onClear }: { onClear: () => void }) {
     return (
         <Tooltip>
             <TooltipTrigger asChild>
                 <Button
                     variant="ghost"
                     size="icon-sm"
-                    aria-label="Mark read"
-                    onClick={onRead}
+                    aria-label="Clear"
+                    onClick={onClear}
                     className="text-muted-foreground opacity-0 transition-opacity duration-150 group-hover/note:opacity-100 focus-visible:opacity-100 motion-reduce:transition-none"
                 >
-                    <IconCheck />
+                    <IconX />
                 </Button>
             </TooltipTrigger>
-            <TooltipContent>Mark read</TooltipContent>
+            <TooltipContent>Clear</TooltipContent>
         </Tooltip>
     );
 }
 
 function NotificationRow({
     item,
+    fresh,
     onOpen,
-    onRead,
+    onClear,
 }: {
     item: NotificationInfo;
-    onOpen: (item: NotificationInfo) => void;
-    onRead: (item: NotificationInfo) => void;
+    fresh: boolean;
+    onOpen: () => void;
+    onClear: (item: NotificationInfo) => void;
 }) {
     return (
         <li
             className={cn(
                 "group/note relative flex gap-3 rounded-md px-3 py-2.5 hover:bg-secondary",
-                !item.read && "bg-accent/15",
+                fresh && "bg-accent/15",
             )}
         >
             <ToneBox tone={item.tone} />
             <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                 <Link
                     href={item.href}
-                    onClick={() => onOpen(item)}
+                    onClick={onOpen}
                     className={cn(
                         "break-words text-foreground outline-none after:absolute after:inset-0 after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-ring",
-                        !item.read && "font-medium",
+                        fresh && "font-medium",
                     )}
                 >
                     {item.text}
@@ -189,17 +192,24 @@ function NotificationRow({
                 </span>
             </div>
             <span className="relative z-10 flex w-7 shrink-0 flex-col items-center gap-1">
-                {!item.read && (
-                    <>
-                        <span
-                            role="img"
-                            aria-label="Unread"
-                            className="mt-1.5 size-2 rounded-full bg-primary group-hover/note:hidden"
-                        />
-                        <span className="hidden group-hover/note:block group-focus-within/note:block">
-                            <MarkReadButton onRead={() => onRead(item)} />
-                        </span>
-                    </>
+                {fresh && (
+                    <span
+                        role="img"
+                        aria-label="New"
+                        className={cn(
+                            "mt-1.5 size-2 rounded-full bg-primary",
+                            !item.needs_action && "group-hover/note:hidden",
+                        )}
+                    />
+                )}
+                {!item.needs_action && (
+                    <span
+                        className={cn(
+                            fresh && "hidden group-hover/note:block group-focus-within/note:block",
+                        )}
+                    >
+                        <ClearButton onClear={() => onClear(item)} />
+                    </span>
                 )}
             </span>
         </li>
@@ -238,15 +248,29 @@ function Empty({ show }: { show: InboxShow }) {
     );
 }
 
+function GroupTitle({ group }: { group: Group }) {
+    return (
+        <h3 className="flex items-center gap-2 px-3 pt-2 pb-1 text-sm font-medium text-muted-foreground">
+            {group.title}
+            <span className="tabular-nums text-faint">{group.items.length}</span>
+            {group.key === "action" && (
+                <span className="ml-auto font-normal text-faint">Leaves when fixed</span>
+            )}
+        </h3>
+    );
+}
+
 function InboxBody({
     show,
+    fresh,
     onClose,
 }: {
     show: InboxShow;
+    fresh: Set<number>;
     onClose: () => void;
 }) {
     const inbox = useInbox(show);
-    const markRead = useMarkRead();
+    const clear = useClearNotifications();
     if (inbox.error) {
         return (
             <div className="px-4 py-3">
@@ -261,29 +285,19 @@ function InboxBody({
     if (groups.length === 0) {
         return <Empty show={show} />;
     }
-    const read = (item: NotificationInfo) => {
-        if (!item.read) {
-            markRead.mutate([item.id]);
-        }
-    };
     return (
         <div className="max-h-[min(32rem,65vh)] overflow-y-auto overscroll-contain p-2">
             {groups.map((group) => (
                 <section key={group.key} aria-label={group.title} className="flex flex-col">
-                    <h3 className="flex items-center gap-2 px-3 pt-2 pb-1 text-sm font-medium text-muted-foreground">
-                        {group.title}
-                        <span className="tabular-nums text-faint">{group.items.length}</span>
-                    </h3>
+                    <GroupTitle group={group} />
                     <ul className="flex flex-col gap-0.5">
                         {group.items.map((item) => (
                             <NotificationRow
                                 key={item.id}
                                 item={item}
-                                onRead={read}
-                                onOpen={(opened) => {
-                                    read(opened);
-                                    onClose();
-                                }}
+                                fresh={fresh.has(item.id)}
+                                onOpen={onClose}
+                                onClear={(cleared) => clear.mutate([cleared.id])}
                             />
                         ))}
                     </ul>
@@ -293,11 +307,12 @@ function InboxBody({
     );
 }
 
-function InboxPanel({ onClose }: { onClose: () => void }) {
+function InboxPanel({ fresh, onClose }: { fresh: Set<number>; onClose: () => void }) {
     const [show, setShow] = useState<InboxShow>("all");
     const all = useInbox("all");
-    const markRead = useMarkRead();
-    const unread = all.data?.unread ?? 0;
+    const clear = useClearNotifications();
+    const items = all.data?.items ?? [];
+    const finished = items.filter((item) => !item.needs_action).length;
     const action = all.data?.needs_action ?? 0;
     return (
         <div className="flex flex-col">
@@ -308,24 +323,20 @@ function InboxPanel({ onClose }: { onClose: () => void }) {
                 <div className="flex min-w-0 flex-1 flex-col">
                     <h2 className="font-semibold">Notifications</h2>
                     <span className="text-sm text-muted-foreground tabular-nums">
-                        {unread > 0 ? `${unread} unread` : "All read"}
+                        {fresh.size > 0 ? `${fresh.size} new` : "Nothing new"}
                     </span>
                 </div>
-                <Tooltip>
-                    <TooltipTrigger asChild>
-                        <Button
-                            variant="ghost"
-                            size="icon-sm"
-                            aria-label="Mark all read"
-                            disabled={unread === 0}
-                            loading={markRead.isPending}
-                            onClick={() => markRead.mutate(null)}
-                        >
-                            <IconChecks />
-                        </Button>
-                    </TooltipTrigger>
-                    <TooltipContent>Mark all read</TooltipContent>
-                </Tooltip>
+                <Button
+                    variant="ghost"
+                    size="sm"
+                    disabled={finished === 0}
+                    loading={clear.isPending}
+                    onClick={() => clear.mutate(null)}
+                    title="Clear what has finished. What needs action leaves when it is fixed."
+                >
+                    <IconClearAll />
+                    Clear all
+                </Button>
                 <Tooltip>
                     <TooltipTrigger asChild>
                         <Button variant="ghost" size="icon-sm" asChild>
@@ -356,7 +367,7 @@ function InboxPanel({ onClose }: { onClose: () => void }) {
                     ]}
                 />
             </div>
-            <InboxBody show={show} onClose={onClose} />
+            <InboxBody show={show} fresh={fresh} onClose={onClose} />
         </div>
     );
 }
@@ -368,13 +379,28 @@ function bellLabel(unread: number): string {
 export function NotificationBell({ side = "bottom" }: { side?: "bottom" | "right" }) {
     const person = usePerson();
     const [open, setOpen] = useState(false);
+    const [fresh, setFresh] = useState<Set<number>>(new Set());
     const inbox = useInbox("all");
+    const markRead = useMarkRead();
     if (!person?.role) {
         return null;
     }
     const unread = inbox.data?.unread ?? 0;
+    const change = (next: boolean) => {
+        if (next) {
+            setFresh(
+                new Set(
+                    (inbox.data?.items ?? []).filter((item) => !item.read).map((item) => item.id),
+                ),
+            );
+            if (unread > 0) {
+                markRead.mutate(null);
+            }
+        }
+        setOpen(next);
+    };
     return (
-        <Popover open={open} onOpenChange={setOpen}>
+        <Popover open={open} onOpenChange={change}>
             <Tooltip>
                 <TooltipTrigger asChild>
                     <PopoverTrigger asChild>
@@ -405,7 +431,7 @@ export function NotificationBell({ side = "bottom" }: { side?: "bottom" | "right
                 className="w-[26rem] p-0"
                 initialFocus={false}
             >
-                <InboxPanel onClose={() => setOpen(false)} />
+                <InboxPanel fresh={fresh} onClose={() => setOpen(false)} />
             </PopoverContent>
         </Popover>
     );

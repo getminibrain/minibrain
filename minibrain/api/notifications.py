@@ -45,6 +45,18 @@ class NotificationsMarked(BaseModel):
     marked: int
 
 
+class NotificationClearRequest(BaseModel):
+    ids: list[int] | None = Field(
+        default=None,
+        max_length=500,
+        description="Leave out to clear every finished one. What needs action cannot be cleared: it leaves when fixed.",
+    )
+
+
+class NotificationsCleared(BaseModel):
+    cleared: int
+
+
 class NotificationCategory(BaseModel):
     category: Category
     label: str
@@ -92,6 +104,14 @@ def mark_read(body: NotificationReadRequest, session: SessionDep) -> Notificatio
     marked = store.mark_read(session, me.id, me.role, body.ids)
     session.commit()
     return NotificationsMarked(marked=marked)
+
+
+@router.post("/clear", dependencies=[Depends(viewer)], summary="Clear finished notifications")
+def clear(body: NotificationClearRequest, session: SessionDep) -> NotificationsCleared:
+    me = person()
+    cleared = store.clear(session, me.id, me.role, body.ids)
+    session.commit()
+    return NotificationsCleared(cleared=cleared)
 
 
 def categories_for(session: Session, me: Person) -> list[NotificationCategory]:

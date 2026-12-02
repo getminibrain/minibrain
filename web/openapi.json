@@ -7506,6 +7506,47 @@
         }
       }
     },
+    "/api/notifications/clear": {
+      "post": {
+        "tags": [
+          "Infrastructure"
+        ],
+        "summary": "Clear finished notifications",
+        "operationId": "clear_api_notifications_clear_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationClearRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationsCleared"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/notifications/categories": {
       "get": {
         "tags": [
@@ -34441,6 +34482,28 @@
         ],
         "title": "NotificationCategory"
       },
+      "NotificationClearRequest": {
+        "properties": {
+          "ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array",
+                "maxItems": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ids",
+            "description": "Leave out to clear every finished one. What needs action cannot be cleared: it leaves when fixed."
+          }
+        },
+        "type": "object",
+        "title": "NotificationClearRequest"
+      },
       "NotificationInbox": {
         "properties": {
           "items": {
@@ -34582,6 +34645,19 @@
         },
         "type": "object",
         "title": "NotificationReadRequest"
+      },
+      "NotificationsCleared": {
+        "properties": {
+          "cleared": {
+            "type": "integer",
+            "title": "Cleared"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cleared"
+        ],
+        "title": "NotificationsCleared"
       },
       "NotificationsMarked": {
         "properties": {

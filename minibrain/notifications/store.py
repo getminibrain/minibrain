@@ -166,11 +166,20 @@ def visible_to(person_id: int, role: Role | None, at: datetime | None = None) ->
         Notification.category.not_in(muted),
         Notification.resolved_at.is_(None),
         Notification.raised_at >= moment - KEEP_FOR,
+        ~cleared_by(person_id),
     )
 
 
 def read_by(person_id: int) -> ColumnElement[bool]:
     return exists().where(NotificationRead.notification_id == Notification.id, NotificationRead.user_id == person_id)
+
+
+def cleared_by(person_id: int) -> ColumnElement[bool]:
+    return exists().where(
+        NotificationRead.notification_id == Notification.id,
+        NotificationRead.user_id == person_id,
+        NotificationRead.cleared_at.is_not(None),
+    )
 
 
 def inbox(
@@ -203,6 +212,23 @@ def mark_read(
         query = query.where(Notification.id.in_(ids))
     found = list(session.scalars(query))
     session.add_all(NotificationRead(notification_id=item, user_id=person_id, read_at=moment) for item in found)
+    return len(found)
+
+
+def clear(
+    session: Session, person_id: int, role: Role | None, ids: list[int] | None, at: datetime | None = None
+) -> int:
+    moment = at or now()
+    query = select(Notification.id).where(visible_to(person_id, role, moment), Notification.needs_action.is_(False))
+    if ids is not None:
+        query = query.where(Notification.id.in_(ids))
+    found = list(session.scalars(query))
+    for item in found:
+        row = session.get(NotificationRead, (item, person_id))
+        if row is None:
+            session.add(NotificationRead(notification_id=item, user_id=person_id, read_at=moment, cleared_at=moment))
+        else:
+            row.cleared_at = moment
     return len(found)
 
 

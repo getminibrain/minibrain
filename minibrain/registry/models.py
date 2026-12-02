@@ -1385,6 +1385,7 @@ class NotificationRead(Base):
         ForeignKey("users.id", ondelete="CASCADE", name="fk_notification_reads_user_id"), primary_key=True
     )
     read_at: Mapped[datetime] = mapped_column(UtcDateTime, default=now)
+    cleared_at: Mapped[datetime | None] = mapped_column(UtcDateTime, default=None)
 
 
 class NotificationMute(Base):
