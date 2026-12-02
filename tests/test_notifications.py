@@ -1,19 +1,24 @@
 from collections.abc import Iterator
 from datetime import datetime, timedelta
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 
+from minibrain.api.problems import Problem
 from minibrain.auth.roles import Role
 from minibrain.models.deployments import served_base
 from minibrain.models.hardware import GIB, LOCAL_POOL
 from minibrain.models.machine_metrics import MachineSample
+from minibrain.notifications import needs
+from minibrain.notifications.needs import problem_raises
+from minibrain.notifications.outcomes import MINUS
 from minibrain.notifications.pressure import ApiTimes, Limits, MainPressure
 from minibrain.notifications.store import Raise, prune, raise_one
-from minibrain.registry.models import EngineReplica, Model, Notification, now
-from tests.conftest import Harness
+from minibrain.registry.models import BaseModel, EngineReplica, Job, JobKind, JobStatus, Model, Notification, User, now
+from tests.conftest import ADMIN_EMAIL, Harness
 from tests.test_flow import SLUG, add_version, create_with_dataset, deploy, finish
 from tests.test_jobs import fail
 
@@ -327,3 +332,213 @@ def test_notifications_are_kept_30_days(harness: Harness) -> None:
         assert left == {"job:2", "problem:still-open"}
         assert session.get(Notification, kept) is not None
         assert session.scalar(select(func.count()).select_from(Notification)) == 2
+
+
+def problem(kind: str, scope: str, text: str, machine: str | None = None) -> Problem:
+    return Problem(
+        id=f"{kind}:{machine or 'support-triage'}",
+        kind=kind,
+        severity="critical",
+        scope=scope,
+        subject=machine or SLUG,
+        text=text,
+        href="/infrastructure",
+        since=None,
+        machine=machine,
+    )
+
+
+def test_health_problems_reach_admins_and_model_problems_reach_everyone(
+    harness: Harness, pressure: MainPressure
+) -> None:
+    found = [
+        problem("disk_low", "storage", "gpu-01 /data has only 6.2 GB free", "rack/gpu-01"),
+        problem("machine_offline", "machine", "gpu-01 is offline", "rack/gpu-01"),
+        problem("audit_chain_broken", "system", "Audit log integrity broken at #12"),
+        problem("engine_failed", "engine", "The engine for Support Triage failed to start"),
+        problem("model_down", "model", "Support Triage v1 is live, but no engine is running it"),
+    ]
+    for item in problem_raises(found, None):
+        notify(harness, item)
+    actions = {item["kind"]: item["action"] for item in inbox(harness.client)["items"]}
+    assert actions == {
+        "disk_low": "Free up space",
+        "machine_offline": "Open machine",
+        "audit_chain_broken": "Open audit log",
+        "engine_failed": "Open model",
+        "model_down": "Open model",
+    }
+    assert all(item["needs_action"] for item in inbox(harness.client)["items"])
+    viewer = harness.person(Role.VIEWER, "vic@example.com")
+    builder = harness.person(Role.BUILDER, "bea@example.com")
+    assert {item["kind"] for item in inbox(viewer)["items"]} == {"engine_failed", "model_down"}
+    assert {item["kind"] for item in inbox(builder)["items"]} == {"engine_failed", "model_down"}
+
+
+def test_mains_own_low_disk_shows_once_as_the_resource_alert(harness: Harness, pressure: MainPressure) -> None:
+    pressure.free_disk = lambda: 2 * GIB
+    sync(harness)
+    shortage = pressure.current
+    assert shortage is not None
+    own = problem("disk_low", "storage", "main has only 2.0 GB free", shortage.node)
+    other = problem("disk_low", "storage", "gpu-01 /data has only 6.2 GB free", "rack/gpu-01")
+    assert [item.text for item in problem_raises([own, other], shortage)] == [other.text]
+
+
+def test_a_better_version_its_deploy_rule_blocks_asks_builders(
+    harness: Harness, pressure: MainPressure, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    create_with_dataset(harness)
+    add_version(harness, "prompt")
+    finish(harness, "eval", accuracy=0.8)
+    deploy(harness, 1)
+    add_version(harness, "lora")
+    finish(harness, "train")
+    finish(harness, "eval", accuracy=0.9)
+    refusal = SimpleNamespace(passed=False, reason=lambda: "p95 latency 900 ms is over 500 ms")
+    monkeypatch.setattr(needs, "passing_candidate", lambda model: None)
+    monkeypatch.setattr(needs, "decision", lambda model, version: refusal)
+    sync(harness)
+    [blocked] = of_kind(harness.client, "deploy_blocked")
+    assert blocked["text"] == (
+        "Support Triage v2 beats live, but its deploy rule blocks it: p95 latency 900 ms is over 500 ms"
+    )
+    assert (blocked["href"], blocked["action"], blocked["needs_action"]) == (
+        f"/models/{SLUG}/evaluation",
+        "Open evaluation",
+        True,
+    )
+    assert of_kind(harness.person(Role.BUILDER, "bea@example.com"), "deploy_blocked") != []
+    assert of_kind(harness.person(Role.VIEWER, "vic@example.com"), "deploy_blocked") == []
+    monkeypatch.setattr(needs, "decision", lambda model, version: SimpleNamespace(passed=True))
+    sync(harness)
+    assert of_kind(harness.client, "deploy_blocked") == []
+
+
+def test_answers_waiting_for_review_ask_builders_until_reviewed(harness: Harness, pressure: MainPressure) -> None:
+    create_with_dataset(harness)
+    add_version(harness, "prompt")
+    finish(harness, "eval", accuracy=0.8)
+    played = harness.client.post(
+        f"/api/models/{SLUG}/feedback",
+        json={"rating": "down", "input": "where is my refund", "output": "billing", "version": 1},
+    )
+    assert played.status_code == 201, played.text
+    sync(harness)
+    [waiting] = of_kind(harness.client, "review_waiting")
+    assert (waiting["text"], waiting["action"]) == ("1 answer waits for review for Support Triage", "Review")
+    assert of_kind(harness.person(Role.VIEWER, "vic@example.com"), "review_waiting") == []
+    reviewed = harness.client.post(
+        f"/api/feedback/{played.json()['id']}/review", json={"decision": "accept", "label": "billing"}
+    )
+    assert reviewed.status_code == 200, reviewed.text
+    sync(harness)
+    assert of_kind(harness.client, "review_waiting") == []
+
+
+def test_a_failed_scoring_tells_its_starter_why(harness: Harness, pressure: MainPressure) -> None:
+    create_with_dataset(harness)
+    add_version(harness, "prompt")
+    claim = harness.claim(["eval"])
+    assert claim is not None
+    assert fail(harness, claim, "judge model is not downloaded", retryable=False) == 204
+    sync(harness)
+    [failed] = of_kind(harness.client, "evaluation_failed")
+    assert failed["text"] == "Scoring Support Triage v1 failed: judge model is not downloaded"
+    assert (failed["tone"], failed["action"]) == ("destructive", "Open scores")
+    assert of_kind(harness.person(Role.BUILDER, "bea@example.com"), "evaluation_failed") == []
+
+
+def test_a_worse_version_finishes_without_a_deploy_button(harness: Harness, pressure: MainPressure) -> None:
+    create_with_dataset(harness)
+    add_version(harness, "prompt")
+    finish(harness, "eval", accuracy=0.8)
+    deploy(harness, 1)
+    add_version(harness, "lora")
+    finish(harness, "train")
+    finish(harness, "eval", accuracy=0.4)
+    sync(harness)
+    [done] = of_kind(harness.client, "training_finished")
+    assert (done["text"], done["action"]) == (f"Support Triage v2: 40.0%, {MINUS}40.0 vs live", "Open v2")
+
+
+def serve_current(harness: Harness, node: str) -> None:
+    with harness.sessions() as session:
+        model = session.scalar(select(Model).where(Model.slug == SLUG))
+        assert model is not None
+        base = served_base(model)
+        if session.get(EngineReplica, f"engine-{base}") is not None:
+            return
+        session.add(
+            EngineReplica(
+                id=f"engine-{base}",
+                node_id=node,
+                pool=LOCAL_POOL,
+                base_model=base,
+                engine="fake",
+                url="http://127.0.0.1:1",
+                state="ready",
+            )
+        )
+        session.commit()
+
+
+def test_a_rollback_tells_who_made_it(harness: Harness, pressure: MainPressure) -> None:
+    create_with_dataset(harness)
+    add_version(harness, "prompt")
+    finish(harness, "eval", accuracy=0.8)
+    deploy(harness, 1)
+    add_version(harness, "lora")
+    finish(harness, "train")
+    finish(harness, "eval", accuracy=0.9)
+    deploy(harness, 2)
+    serve_current(harness, pressure.node)
+    sync(harness)
+    deploy(harness, 1)
+    serve_current(harness, pressure.node)
+    sync(harness)
+    [back] = of_kind(harness.client, "rolled_back")
+    assert (back["text"], back["action"]) == ("Support Triage is rolled back to v1", "Open model")
+    assert of_kind(harness.person(Role.BUILDER, "bea@example.com"), "rolled_back") == []
+
+
+def finished_job(harness: Harness, kind: str, failed: bool, **fields: Any) -> int:
+    with harness.sessions() as session:
+        admin = session.scalar(select(User).where(User.email == ADMIN_EMAIL))
+        assert admin is not None
+        job = Job(
+            kind=kind,
+            params={},
+            status=JobStatus.FAILED if failed else JobStatus.SUCCEEDED,
+            error="disk full\nTraceback ..." if failed else None,
+            finished_at=now(),
+            started_by_id=admin.id,
+            **fields,
+        )
+        session.add(job)
+        session.commit()
+        return job.id
+
+
+def test_exports_and_downloads_tell_who_started_them(harness: Harness, pressure: MainPressure) -> None:
+    create_with_dataset(harness)
+    add_version(harness, "prompt")
+    base_id, base_name = "qwen3-4b", "Qwen3 4B"
+    with harness.sessions() as session:
+        session.add(BaseModel(id=base_id, source="huggingface", name=base_name, status="ready"))
+        session.commit()
+    exported = {"model_slug": SLUG, "model_name": "Support Triage", "version_number": 1}
+    finished_job(harness, JobKind.EXPORT, False, **exported)
+    failed_export = finished_job(harness, JobKind.EXPORT, True, **exported)
+    finished_job(harness, JobKind.DOWNLOAD, False, base_model_id=base_id)
+    failed_download = finished_job(harness, JobKind.DOWNLOAD, True, base_model_id=base_id)
+    sync(harness)
+    texts = {item["kind"]: (item["text"], item["href"]) for item in inbox(harness.client)["items"]}
+    assert texts["export_ready"] == (
+        "Support Triage v1 is exported and ready to download",
+        f"/models/{SLUG}/versions/1",
+    )
+    assert texts["export_failed"] == ("Exporting Support Triage v1 failed: disk full", f"/jobs/{failed_export}")
+    assert texts["download_ready"][0] == f"{base_name} is downloaded and ready to use"
+    assert texts["download_failed"] == (f"Downloading {base_name} failed: disk full", f"/jobs/{failed_download}")
+    assert inbox(harness.person(Role.BUILDER, "bea@example.com"))["items"] == []
