@@ -25,11 +25,12 @@ from minibrain.jobs.metrics import (
     comparable_runs,
     default_comparison,
     latest_data,
+    latest_eta,
     rising_from,
     thinned,
     training_run,
 )
-from minibrain.registry.models import Job, JobKind
+from minibrain.registry.models import Job, JobKind, JobStatus, now
 from minibrain.registry.service import NotFoundError
 
 router = APIRouter(prefix="/api")
@@ -72,13 +73,14 @@ def training(session: Session, job: Job) -> TrainingMetrics | None:
     if not run.points and not run.evals:
         return None
     latest = latest_data(session, job.id, (STEP,)) or {}
+    left = latest_eta(session, job.id, now())
     return TrainingMetrics(
         points=[train_point(point) for point in thinned(run.points, MAX_POINTS)],
         evals=[EvalPoint.model_validate(point) for point in run.evals],
         step=whole(latest, "step"),
         steps=whole(latest, "steps"),
         epoch=number(latest, "epoch"),
-        eta_seconds=number(latest, "eta_seconds") if job.finished_at is None else None,
+        eta_seconds=left.seconds if left is not None and job.status == JobStatus.RUNNING else None,
         tokens_per_second=number(latest, "tokens_per_second") if job.finished_at is None else mean_speed(run.points),
         memory_bytes=peak_memory(run.points),
         rising_from=rising_from(run.points, run.evals),

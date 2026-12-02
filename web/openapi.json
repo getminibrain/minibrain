@@ -13376,6 +13376,49 @@
         }
       }
     },
+    "/api/jobs/{job_id}/usage": {
+      "get": {
+        "tags": [
+          "Training and jobs"
+        ],
+        "summary": "Read a training run's place, memory, time and cost",
+        "description": "Where the run trains and the GPUs it holds, GPU memory measured against the planner's estimate, elapsed time and time left from the step rate, and GPU-hours with their cost at the pool's price.",
+        "operationId": "read_usage_api_jobs__job_id__usage_get",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobUsage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/requests/overview": {
       "get": {
         "tags": [
@@ -31107,6 +31150,196 @@
         "type": "object",
         "title": "JobSetup"
       },
+      "JobUsage": {
+        "properties": {
+          "pool": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pool"
+          },
+          "host": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Host"
+          },
+          "gpus": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Gpus",
+            "description": "Indexes of the GPUs the run holds on its machine."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "gpu",
+              "cpu"
+            ],
+            "title": "Kind",
+            "description": "gpu for any accelerator; cpu when training runs on the CPU."
+          },
+          "devices": {
+            "type": "integer",
+            "title": "Devices",
+            "description": "Accelerators the training process uses."
+          },
+          "running": {
+            "type": "boolean",
+            "title": "Running"
+          },
+          "elapsed_seconds": {
+            "type": "number",
+            "title": "Elapsed Seconds",
+            "description": "Time the run has held its devices: every attempt, pauses left out."
+          },
+          "eta_seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Eta Seconds",
+            "description": "Time left from the step rate, while it trains."
+          },
+          "finishes_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finishes At",
+            "description": "When it should finish at the current step rate."
+          },
+          "device_hours": {
+            "type": "number",
+            "title": "Device Hours",
+            "description": "Elapsed time times devices."
+          },
+          "estimated_device_hours": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimated Device Hours",
+            "description": "Device-hours once it finishes, at the step rate."
+          },
+          "hourly_price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hourly Price",
+            "description": "The pool's price per GPU-hour from Settings, if set."
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost",
+            "description": "Device-hours times the hourly price; none without a price."
+          },
+          "estimated_cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimated Cost",
+            "description": "Estimated device-hours times the hourly price."
+          },
+          "planned_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Planned Bytes",
+            "description": "The training planner's estimated peak memory for this run."
+          },
+          "memory": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RunMemory"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "GPU memory against the plan, while it trains on GPUs it holds."
+          }
+        },
+        "type": "object",
+        "required": [
+          "pool",
+          "host",
+          "gpus",
+          "kind",
+          "devices",
+          "running",
+          "elapsed_seconds",
+          "eta_seconds",
+          "finishes_at",
+          "device_hours",
+          "estimated_device_hours",
+          "hourly_price",
+          "currency",
+          "cost",
+          "estimated_cost",
+          "planned_bytes",
+          "memory"
+        ],
+        "title": "JobUsage"
+      },
       "JobWait": {
         "properties": {
           "automatic": {
@@ -33479,6 +33712,25 @@
         },
         "type": "object",
         "title": "MappingUpdate"
+      },
+      "MemoryPoint": {
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "used_bytes": {
+            "type": "integer",
+            "title": "Used Bytes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "at",
+          "used_bytes"
+        ],
+        "title": "MemoryPoint"
       },
       "Message": {
         "properties": {
@@ -42437,6 +42689,61 @@
           "detail"
         ],
         "title": "RuleCheckInfo"
+      },
+      "RunMemory": {
+        "properties": {
+          "used_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Used Bytes",
+            "description": "Measured now by the machine on the GPUs the run holds, less what others hold there."
+          },
+          "peak_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Peak Bytes",
+            "description": "The highest measure in the history."
+          },
+          "others_bytes": {
+            "type": "integer",
+            "title": "Others Bytes",
+            "description": "Memory live models and other jobs hold on the same GPUs, taken off."
+          },
+          "over": {
+            "type": "boolean",
+            "title": "Over",
+            "description": "The run uses more memory now than the planner estimated."
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/MemoryPoint"
+            },
+            "type": "array",
+            "title": "History",
+            "description": "The machine's measures since the attempt started, last hour."
+          }
+        },
+        "type": "object",
+        "required": [
+          "used_bytes",
+          "peak_bytes",
+          "others_bytes",
+          "over",
+          "history"
+        ],
+        "title": "RunMemory"
       },
       "RunRequest": {
         "properties": {

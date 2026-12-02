@@ -4123,6 +4123,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/jobs/{job_id}/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read a training run's place, memory, time and cost
+         * @description Where the run trains and the GPUs it holds, GPU memory measured against the planner's estimate, elapsed time and time left from the step rate, and GPU-hours with their cost at the pool's price.
+         */
+        get: operations["read_usage_api_jobs__job_id__usage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/requests/overview": {
         parameters: {
             query?: never;
@@ -10071,6 +10091,80 @@ export interface components {
             size_bytes?: number | null;
             training?: components["schemas"]["TrainingSetup"] | null;
         };
+        /** JobUsage */
+        JobUsage: {
+            /** Pool */
+            pool: string | null;
+            /** Host */
+            host: string | null;
+            /**
+             * Gpus
+             * @description Indexes of the GPUs the run holds on its machine.
+             */
+            gpus: number[];
+            /**
+             * Kind
+             * @description gpu for any accelerator; cpu when training runs on the CPU.
+             * @enum {string}
+             */
+            kind: "gpu" | "cpu";
+            /**
+             * Devices
+             * @description Accelerators the training process uses.
+             */
+            devices: number;
+            /** Running */
+            running: boolean;
+            /**
+             * Elapsed Seconds
+             * @description Time the run has held its devices: every attempt, pauses left out.
+             */
+            elapsed_seconds: number;
+            /**
+             * Eta Seconds
+             * @description Time left from the step rate, while it trains.
+             */
+            eta_seconds: number | null;
+            /**
+             * Finishes At
+             * @description When it should finish at the current step rate.
+             */
+            finishes_at: string | null;
+            /**
+             * Device Hours
+             * @description Elapsed time times devices.
+             */
+            device_hours: number;
+            /**
+             * Estimated Device Hours
+             * @description Device-hours once it finishes, at the step rate.
+             */
+            estimated_device_hours: number | null;
+            /**
+             * Hourly Price
+             * @description The pool's price per GPU-hour from Settings, if set.
+             */
+            hourly_price: number | null;
+            /** Currency */
+            currency: string | null;
+            /**
+             * Cost
+             * @description Device-hours times the hourly price; none without a price.
+             */
+            cost: number | null;
+            /**
+             * Estimated Cost
+             * @description Estimated device-hours times the hourly price.
+             */
+            estimated_cost: number | null;
+            /**
+             * Planned Bytes
+             * @description The training planner's estimated peak memory for this run.
+             */
+            planned_bytes: number | null;
+            /** @description GPU memory against the plan, while it trains on GPUs it holds. */
+            memory: components["schemas"]["RunMemory"] | null;
+        };
         /** JobWait */
         JobWait: {
             /**
@@ -10984,6 +11078,16 @@ export interface components {
              * @description Patterns for internal IDs the personal-data check looks for and pii_scrub can act on. Send an empty list to remove them; leave it out to keep the current ones.
              */
             recognisers?: components["schemas"]["RecogniserInfo"][] | null;
+        };
+        /** MemoryPoint */
+        MemoryPoint: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Used Bytes */
+            used_bytes: number;
         };
         /** Message */
         Message: {
@@ -14196,6 +14300,34 @@ export interface components {
             target?: number | null;
             /** Live */
             live?: number | null;
+        };
+        /** RunMemory */
+        RunMemory: {
+            /**
+             * Used Bytes
+             * @description Measured now by the machine on the GPUs the run holds, less what others hold there.
+             */
+            used_bytes: number | null;
+            /**
+             * Peak Bytes
+             * @description The highest measure in the history.
+             */
+            peak_bytes: number | null;
+            /**
+             * Others Bytes
+             * @description Memory live models and other jobs hold on the same GPUs, taken off.
+             */
+            others_bytes: number;
+            /**
+             * Over
+             * @description The run uses more memory now than the planner estimated.
+             */
+            over: boolean;
+            /**
+             * History
+             * @description The machine's measures since the attempt started, last hour.
+             */
+            history: components["schemas"]["MemoryPoint"][];
         };
         /** RunRequest */
         RunRequest: {
@@ -25162,6 +25294,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["JobMetrics"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_usage_api_jobs__job_id__usage_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobUsage"];
                 };
             };
             /** @description Validation Error */

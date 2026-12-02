@@ -26,6 +26,7 @@ import {
     type JobDetail,
     type JobInfo,
     type JobMetrics,
+    type JobUsage,
     type JobWait,
     type VersionInfo,
     api,
@@ -33,16 +34,19 @@ import {
 } from "~/api/client";
 import { useDatasetVersions } from "~/api/dataQueries";
 import { keys } from "~/api/queries";
+import { Facts } from "~/components/Facts";
 import { canCancel, canPause, canResume } from "~/components/JobSelection";
 import { WaitLineText } from "~/components/JobWait";
 import { PoolLink } from "~/components/PoolLink";
 import { ErrorLine, PanelSection } from "~/components/Section";
 import { ProgressBar } from "~/components/models/StatusText";
 import { useCan } from "~/lib/access";
+import { money } from "~/lib/cost";
 import { count, percent } from "~/lib/format";
-import { durationText, jobDuration } from "~/lib/jobs";
+import { deviceHoursText, durationText, jobDuration } from "~/lib/jobs";
 import { jobHref, jobLogsHref, trainingMethodOf } from "~/lib/modelLinks";
 import { methodLabel } from "~/lib/trainingMethods";
+import { LiveMemory, finishText, gpusText, spentText, totalText } from "../../jobs/RunUsage";
 import { LossBody, stepText } from "../../jobs/TrainingPanel";
 import {
     type RunValues,
@@ -57,6 +61,7 @@ import { failureReason, finishedBeforeCancel, retry } from "./versions";
 
 const CHART_BOX = "h-[26rem]";
 const LOSS_LANE = 184;
+const SIDE_CHART = 150;
 
 const SETTINGS: Record<string, [string, (value: unknown) => string]> = {
     epochs: ["Epochs", String],
@@ -444,15 +449,25 @@ function CancelRun({ slug, job }: { slug: string; job: JobInfo }) {
     );
 }
 
-export type RanOn = { pool: string | null; machine: string | null; moved?: string | null };
+export type RanOn = {
+    pool: string | null;
+    machine: string | null;
+    moved?: string | null;
+    gpus?: string | null;
+};
 
-export function ranOn(version: VersionInfo, job: JobDetail | undefined): RanOn | null {
+export function ranOn(
+    version: VersionInfo,
+    job: JobDetail | undefined,
+    usage?: JobUsage,
+): RanOn | null {
     const parts = [job?.host, job?.device].filter(Boolean);
     if (parts.length > 0) {
         return {
             pool: job?.pool ?? null,
             machine: parts.join(" · "),
             moved: job?.fallback ?? null,
+            gpus: usage ? gpusText(usage.gpus) : null,
         };
     }
     const plan = (version.recipe as { plan?: { machine?: unknown; pool?: unknown } }).plan;
@@ -465,7 +480,14 @@ function PlaceText({ place }: { place: RanOn }) {
     if (!place.pool) {
         return <span className="font-mono text-sm">{place.machine}</span>;
     }
-    return <PoolLink name={place.pool} machine={place.machine} className="max-w-72" />;
+    return (
+        <span className="inline-flex min-w-0 items-baseline gap-1.5">
+            <PoolLink name={place.pool} machine={place.machine} className="max-w-72" />
+            {place.gpus && (
+                <span className="shrink-0 font-normal text-muted-foreground">{`· ${place.gpus}`}</span>
+            )}
+        </span>
+    );
 }
 
 function RanOnText({ place }: { place: RanOn | null }) {
@@ -645,6 +667,7 @@ function phaseStats(
     place: RanOn | null,
     rows: number | null,
     detail: JobDetail | undefined,
+    usage: JobUsage | undefined,
 ): ReactNode {
     if (phase === "queued") {
         return (
@@ -667,15 +690,16 @@ function phaseStats(
         );
     }
     if (phase === "training") {
-        const eta = training?.eta_seconds;
+        const eta = usage ? usage.eta_seconds : training?.eta_seconds;
+        const elapsed = usage ? durationText(usage.elapsed_seconds) : run ? jobDuration(run) : "–";
         return (
             <>
                 <Progress version={version} label="Training" />
                 <Stat label="Step" value={training ? stepText(training) : "–"} />
-                <Stat label="Elapsed" value={run ? jobDuration(run) : "–"} />
+                <Stat label="Elapsed" value={elapsed} />
                 <Stat label="Time left" value={typeof eta === "number" ? durationText(eta) : "–"} />
                 <Resumed detail={detail} />
-                <Stat label="Ran on" value={<RanOnText place={place} />} />
+                <Stat label="Runs on" value={<RanOnText place={place} />} />
             </>
         );
     }
@@ -699,9 +723,65 @@ function phaseStats(
         <>
             <Stat label="Rows trained" value={rows === null ? "–" : count(rows)} />
             <Stat label="Steps" value={training ? stepText(training) : "–"} />
+            {usage && <FinishedStats usage={usage} />}
             <Resumed detail={detail} />
             <Stat label="Ran on" value={<RanOnText place={place} />} />
         </>
+    );
+}
+
+function FinishedStats({ usage }: { usage: JobUsage }) {
+    return (
+        <>
+            <Stat label="Took" value={durationText(usage.elapsed_seconds)} />
+            <Stat
+                label={usage.kind === "cpu" ? "CPU-hours" : "GPU-hours"}
+                value={deviceHoursText({ hours: usage.device_hours })}
+            />
+            {usage.cost !== null && usage.currency && (
+                <Stat label="Cost" value={money(usage.cost, usage.currency)} />
+            )}
+        </>
+    );
+}
+
+function RunSide({ usage, device }: { usage: JobUsage; device: string | null | undefined }) {
+    const total = totalText(usage);
+    const finishes = usage.finishes_at ? finishText(usage.finishes_at) : "–";
+    return (
+        <aside className="flex min-w-0 flex-col gap-4 xl:border-l xl:pl-panel">
+            <div className="flex min-w-0 flex-col gap-2">
+                <h3 className="font-medium">GPU memory</h3>
+                {usage.memory ? (
+                    <LiveMemory usage={usage} height={SIDE_CHART} />
+                ) : (
+                    <p className="text-sm text-muted-foreground">
+                        {`Measured per GPU on NVIDIA, AMD and Intel GPUs; this run trains on ${device ?? "a device it does not report"}.`}
+                    </p>
+                )}
+            </div>
+            <Facts
+                items={[
+                    [
+                        "Finishes",
+                        <span key="finishes" className="tabular-nums">
+                            {finishes}
+                        </span>,
+                    ],
+                    [
+                        usage.cost !== null
+                            ? "Cost"
+                            : usage.kind === "cpu"
+                              ? "CPU-hours"
+                              : "GPU-hours",
+                        <span key="spent" className="tabular-nums">
+                            {spentText(usage, true)}
+                            {total && <span className="block text-muted-foreground">{total}</span>}
+                        </span>,
+                    ],
+                ]}
+            />
+        </aside>
     );
 }
 
@@ -715,6 +795,7 @@ export function TrainingSection({
     detail,
     wait,
     metrics,
+    usage,
     metricsError,
     onRetry,
 }: {
@@ -727,6 +808,7 @@ export function TrainingSection({
     detail: JobDetail | undefined;
     wait: JobWait | null | undefined;
     metrics: JobMetrics | undefined;
+    usage: JobUsage | undefined;
     metricsError: unknown;
     onRetry: () => unknown;
 }) {
@@ -761,9 +843,10 @@ export function TrainingSection({
                 version,
                 run,
                 metrics?.training,
-                ranOn(version, detail),
+                ranOn(version, detail, usage),
                 rows,
                 detail,
+                usage,
             )}
         </>
     );
@@ -802,6 +885,11 @@ export function TrainingSection({
                             ? "v0 is the prompt-only baseline; it isn't trained."
                             : `v${version.number} is prompt-only; it isn't trained.`}
                     </Empty>
+                ) : phase === "training" && usage ? (
+                    <div className="grid gap-x-panel gap-y-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
+                        <Chart detail={detail} metrics={metrics} />
+                        <RunSide usage={usage} device={detail?.device} />
+                    </div>
                 ) : (
                     <Chart detail={detail} metrics={metrics} />
                 )}

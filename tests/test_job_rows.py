@@ -1,5 +1,6 @@
 from typing import Any
 
+import pytest
 from sqlalchemy import event, select
 
 from minibrain.registry.models import BaseModel, BaseModelStatus, Job, JobKind, Model, Version, VersionStatus
@@ -102,7 +103,7 @@ def test_a_running_run_reports_the_time_left_from_its_latest_step(harness: Harne
     assert listed(harness, claim["job_id"])["eta_seconds"] is None
     post_step(harness, claim, 1, 300.0)
     post_step(harness, claim, 2, 240.0)
-    assert listed(harness, claim["job_id"])["eta_seconds"] == 240.0
+    assert listed(harness, claim["job_id"])["eta_seconds"] == pytest.approx(240.0, abs=5)
     complete(harness, claim)
     assert listed(harness, claim["job_id"])["eta_seconds"] is None
 

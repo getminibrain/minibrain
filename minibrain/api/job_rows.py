@@ -5,10 +5,9 @@ from typing import Any
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 
-from minibrain.api.job_facts import number
 from minibrain.api.schemas import DeviceTime, ScoreReference, TrainedOn
 from minibrain.data.dataset_versions import version_number
-from minibrain.jobs.metrics import STEP
+from minibrain.jobs.metrics import STEP, eta_from
 from minibrain.models.deployments import model_deployed
 from minibrain.registry.models import (
     BaseModel,
@@ -21,6 +20,7 @@ from minibrain.registry.models import (
     Version,
     VersionStatus,
     Worker,
+    now,
 )
 from minibrain.tasks.service import held_out_score
 
@@ -66,9 +66,10 @@ def etas(session: Session, jobs: Sequence[Job]) -> dict[int, float]:
         .where(JobEvent.job_id.in_(running), JobEvent.name == STEP)
         .group_by(JobEvent.job_id)
     )
-    rows = session.execute(select(JobEvent.job_id, JobEvent.data).where(JobEvent.id.in_(latest)))
-    found = {job_id: number(data or {}, "eta_seconds") for job_id, data in rows}
-    return {job_id: eta for job_id, eta in found.items() if eta is not None and eta > 0}
+    rows = session.execute(select(JobEvent.job_id, JobEvent.data, JobEvent.at).where(JobEvent.id.in_(latest)))
+    moment = now()
+    found = {job_id: eta_from(data, logged, moment) for job_id, data, logged in rows}
+    return {job_id: eta.seconds for job_id, eta in found.items() if eta is not None and eta.seconds > 0}
 
 
 def pools(session: Session, jobs: Sequence[Job]) -> dict[int, str | None]:

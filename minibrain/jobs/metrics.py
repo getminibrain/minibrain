@@ -1,6 +1,7 @@
 import math
 from collections.abc import Sequence
 from dataclasses import dataclass, field
+from datetime import datetime, timedelta
 from typing import Any
 
 from sqlalchemy import exists, select
@@ -91,6 +92,31 @@ def latest_data(session: Session, job_id: int, names: Sequence[str]) -> dict[str
         .limit(1)
     )
     return session.scalar(query)
+
+
+@dataclass(frozen=True)
+class Eta:
+    seconds: float
+    finishes_at: datetime
+
+
+def eta_from(data: dict[str, Any] | None, logged: datetime, moment: datetime) -> Eta | None:
+    left = (data or {}).get("eta_seconds")
+    if not isinstance(left, int | float) or isinstance(left, bool) or left <= 0:
+        return None
+    finishes = logged + timedelta(seconds=float(left))
+    return Eta(round(max(0.0, (finishes - moment).total_seconds()), 1), finishes)
+
+
+def latest_eta(session: Session, job_id: int, moment: datetime) -> Eta | None:
+    query = (
+        select(JobEvent.at, JobEvent.data)
+        .where(JobEvent.job_id == job_id, JobEvent.name == STEP)
+        .order_by(JobEvent.id.desc())
+        .limit(1)
+    )
+    row = session.execute(query).first()
+    return eta_from(row[1], row[0], moment) if row is not None else None
 
 
 def training_run(session: Session, job_id: int) -> Run:

@@ -348,6 +348,10 @@ def save_trained(trainer: Any, method: str, out: Path) -> None:
     trainer.save_model(str(out))
 
 
+def devices_of(trainer: Any, device: str) -> int:
+    return int(trainer.args.n_gpu) if kind_of(device) in ("cuda", "xpu") else 1
+
+
 def train(trainer: Trainer, resume: str | None, stall: StallWatch | None) -> Any:
     if stall is None:
         return trainer.train(resume_from_checkpoint=resume)
@@ -387,6 +391,7 @@ def main(spec: JobSpec, pause: PauseWatch | None = None) -> None:
         resume=resume is not None,
         resumed_from=resumed_from,
         method=method,
+        devices=devices_of(run.trainer, device),
     )
     trainer = run.trainer
     trainer.remove_callback(PrinterCallback)
@@ -397,7 +402,7 @@ def main(spec: JobSpec, pause: PauseWatch | None = None) -> None:
     summary = recipe | {
         "method": method,
         "device": device,
-        "devices": trainer.args.n_gpu if kind_of(device) in ("cuda", "xpu") else 1,
+        "devices": devices_of(trainer, device),
         "examples": run.rows,
         "train_seconds": output.metrics.get("train_runtime"),
         "train_loss": output.metrics.get("train_loss"),

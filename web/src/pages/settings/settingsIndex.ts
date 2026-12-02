@@ -240,7 +240,7 @@ export const GENERAL = {
             hourly: onSection(
                 setting(
                     "Price per hour",
-                    "What an hour of each pool's GPU time costs, so scores show cost per 1M tokens.",
+                    "What an hour of each pool's GPU time costs, so scores show cost per 1M tokens and training runs their cost.",
                     ["cost", "pricing", "gpu", "rate", "hourly", "pool", "budget"],
                 ),
             ),

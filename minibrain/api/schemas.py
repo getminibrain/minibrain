@@ -1097,6 +1097,41 @@ class JobDetail(JobInfo):
     wait: JobWait | None = Field(default=None, description="Where a queued job can start and why it waits.")
 
 
+class MemoryPoint(BaseModel):
+    at: datetime
+    used_bytes: int
+
+
+class RunMemory(BaseModel):
+    used_bytes: int | None = Field(
+        description="Measured now by the machine on the GPUs the run holds, less what others hold there."
+    )
+    peak_bytes: int | None = Field(description="The highest measure in the history.")
+    others_bytes: int = Field(description="Memory live models and other jobs hold on the same GPUs, taken off.")
+    over: bool = Field(description="The run uses more memory now than the planner estimated.")
+    history: list[MemoryPoint] = Field(description="The machine's measures since the attempt started, last hour.")
+
+
+class JobUsage(BaseModel):
+    pool: str | None
+    host: str | None
+    gpus: list[int] = Field(description="Indexes of the GPUs the run holds on its machine.")
+    kind: Literal["gpu", "cpu"] = Field(description="gpu for any accelerator; cpu when training runs on the CPU.")
+    devices: int = Field(description="Accelerators the training process uses.")
+    running: bool
+    elapsed_seconds: float = Field(description="Time the run has held its devices: every attempt, pauses left out.")
+    eta_seconds: float | None = Field(description="Time left from the step rate, while it trains.")
+    finishes_at: datetime | None = Field(description="When it should finish at the current step rate.")
+    device_hours: float = Field(description="Elapsed time times devices.")
+    estimated_device_hours: float | None = Field(description="Device-hours once it finishes, at the step rate.")
+    hourly_price: float | None = Field(description="The pool's price per GPU-hour from Settings, if set.")
+    currency: str | None
+    cost: float | None = Field(description="Device-hours times the hourly price; none without a price.")
+    estimated_cost: float | None = Field(description="Estimated device-hours times the hourly price.")
+    planned_bytes: int | None = Field(description="The training planner's estimated peak memory for this run.")
+    memory: RunMemory | None = Field(description="GPU memory against the plan, while it trains on GPUs it holds.")
+
+
 class JobEventInfo(BaseModel):
     id: int
     attempt: int

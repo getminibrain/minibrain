@@ -20,7 +20,6 @@ import { ErrorLine, PanelSection } from "~/components/Section";
 import { ChartLegend } from "~/components/charts/TimeChart";
 import { count } from "~/lib/format";
 import { durationText } from "~/lib/jobs";
-import { bytes } from "~/lib/time";
 import {
     type LaneSeries,
     LossFigure,
@@ -223,15 +222,6 @@ export function trainingFacts(
     if (training.epoch !== null && training.epoch !== undefined) {
         facts.push(["Epoch", <Figure key="epoch">{training.epoch.toFixed(2)}</Figure>]);
     }
-    if (running) {
-        const eta = training.eta_seconds;
-        facts.push([
-            "Time left",
-            <Figure key="eta">
-                {eta === null || eta === undefined ? "–" : durationText(eta)}
-            </Figure>,
-        ]);
-    }
     facts.push(
         [
             "Training loss",
@@ -249,7 +239,6 @@ export function trainingFacts(
             running ? "Tokens per second" : "Mean tokens per second",
             <Figure key="speed">{count(training.tokens_per_second)}</Figure>,
         ],
-        ["Peak memory", <Figure key="memory">{bytes(training.memory_bytes)}</Figure>],
     );
     return facts;
 }

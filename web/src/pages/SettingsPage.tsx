@@ -223,7 +223,7 @@ function ComputePrices() {
             icon={IconCoins}
             anchor={PRICES.anchor}
             title={PRICES.title}
-            description="Scoring measures GPU time per request. A price per hour turns it into cost per 1M tokens; without one, Evaluations and model cards show the time."
+            description="Scoring measures GPU time per request and training counts GPU-hours. A price per hour turns them into cost per 1M tokens and the cost of each run; without one, Evaluations, model cards and training runs show the time."
         >
             <ErrorLine error={prices.error} onRetry={prices.refetch} />
             <SettingsGroup>

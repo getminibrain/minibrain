@@ -76,6 +76,10 @@ Docs: `docs/guides/training.md`, `docs/guides/training-recipes.md`.
 - [ ] **[GPU]** DPO continuing an SFT version, then GRPO with the judge. Both are scored and deploy through the deploy
   rule.
 - [ ] Export a full version. The archive is named `…-full-safetensors` and the model card says Full weights.
+- [ ] **[GPU]** Train a LoRA beside a live model on one GPU. The job page's **Compute** panel names the pool, machine and
+  GPU index, and **GPU memory** charts the run's memory, the live model's left out, against the planned peak; compare it
+  with `nvidia-smi`. Set a price for the pool: Cost shows so far and in all; once finished, total time, GPU-hours and
+  cost match the Training list.
 - [ ] **[GPU]** Deploy a full fine-tuned version on an SGLang pool. Infrastructure shows an engine named `slug@N` on its
   own GPU, and `/v1` answers both `slug@N` and `slug`.
 - [ ] **[GPU]** Promote a LoRA version of the same model, then roll back to the full one. Traffic moves to the base's

@@ -5,6 +5,13 @@ What changed in each minibrain release, newest first. To move to a new version, 
 
 ## Unreleased
 
+- **A training run's compute**: the job page's **Compute** panel names where it runs (pool, machine and GPU, such as
+  "rack · gpu-01 · GPU 2"), the elapsed time, the time left and finish time from the step rate, and its GPU-hours and
+  cost so far with the estimated total, at the pool's price from **Settings › General › Compute prices**; without a
+  price, GPU-hours. **GPU memory** charts what the run uses against the planner's estimate, "31.2 GB of 34.0 GB
+  planned", in amber above it. A finished run shows its total time, GPU-hours and cost. The version's **Training**
+  panel shows the same beside the loss chart. `GET /api/jobs/{job_id}/usage`.
+- A resumed or retried run's GPU-hours, in the **Training** list too, count every attempt; time paused is left out.
 - **Eval first.** **Add model** leads with **Test examples**: paste or drop 20 to 50 inputs with the answer each
   should get, and pick **Dataset › No data yet** to start without data. They become the model's golden set; v0 is
   scored on them at once, and **Output** is suggested from their answers. `POST /api/models` takes `test_examples` or

@@ -24,6 +24,7 @@ export type PoolWait = Schemas["PoolWait"];
 export type WaitLine = Schemas["WaitLine"];
 export type JobMetrics = Schemas["JobMetrics"];
 export type TrainingMetrics = Schemas["TrainingMetrics"];
+export type JobUsage = Schemas["JobUsage"];
 export type PreviewResponse = Schemas["PreviewResponse"];
 export type QueryResponse = Schemas["QueryResponse"];
 export type DatasetVersionInfo = Schemas["DatasetVersionInfo"];

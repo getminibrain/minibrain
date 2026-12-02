@@ -20,7 +20,7 @@ import {
 } from "obp-ui";
 import { type ReactNode, useEffect, useState } from "react";
 import { type JobDetail, api, unwrap } from "~/api/client";
-import { useJobMetrics } from "~/api/jobPageQueries";
+import { useJobMetrics, useJobUsage } from "~/api/jobPageQueries";
 import { isActiveJob, useJob } from "~/api/queries";
 import { rebaseHref } from "~/api/rebaseQueries";
 import { CopyButton } from "~/components/CopyButton";
@@ -60,6 +60,7 @@ import { methodLabel } from "~/lib/trainingMethods";
 import { datasetHref } from "~/pages/data/catalogue";
 import { labelOf, presetChanges, recordedRun } from "../models/detail/train/recipe";
 import { ProgressSection, ResultSection } from "./ProgressPanels";
+import { UsageSections } from "./RunUsage";
 import { LossSection } from "./TrainingPanel";
 import { JobState } from "./jobCells";
 
@@ -305,6 +306,10 @@ function Checkpoint({ job }: { job: JobDetail }) {
     return <Stat label="Checkpoint" value={`Resumed from step ${count(job.resumed_from)}`} />;
 }
 
+function timedElsewhere(job: JobDetail): boolean {
+    return job.kind === TRAIN_KIND && job.attempt > 0;
+}
+
 function Summary({ job }: { job: JobDetail }) {
     return (
         <div className="flex flex-wrap gap-x-10 gap-y-3">
@@ -347,10 +352,12 @@ function Summary({ job }: { job: JobDetail }) {
                     }
                 />
             )}
-            <Stat
-                label={job.finished_at || !job.started_at ? "Duration" : "Running for"}
-                value={jobDuration(job)}
-            />
+            {!timedElsewhere(job) && (
+                <Stat
+                    label={job.finished_at || !job.started_at ? "Duration" : "Running for"}
+                    value={jobDuration(job)}
+                />
+            )}
             {job.trace_id && (
                 <Stat
                     label="Trace ID"
@@ -620,6 +627,7 @@ function InputsSection({ job }: { job: JobDetail }) {
 function JobView({ job, crumbs }: { job: JobDetail; crumbs: Crumb[] }) {
     const metrics = useJobMetrics(job.id, isActiveJob(job));
     const training = job.kind === TRAIN_KIND;
+    const usage = useJobUsage(job.id, job.status, timedElsewhere(job));
     return (
         <>
             <PageHeader
@@ -632,11 +640,19 @@ function JobView({ job, crumbs }: { job: JobDetail; crumbs: Crumb[] }) {
             <Failure job={job} />
             <Serving job={job} />
             <ErrorLine error={metrics.error} onRetry={metrics.refetch} />
+            <ErrorLine error={usage.error} onRetry={usage.refetch} />
             <PanelSections>
                 <PanelColumns stretch>
                     <ProgressSection job={job} metrics={metrics.data} />
                     <InputsSection job={job} />
                 </PanelColumns>
+                {timedElsewhere(job) && usage.data && (
+                    <UsageSections
+                        job={job}
+                        usage={usage.data}
+                        peak={metrics.data?.training?.memory_bytes}
+                    />
+                )}
                 {job.wait && <WaitSection wait={job.wait} />}
                 {training && <LossSection job={job} metrics={metrics.data} />}
                 {(training || job.kind === "eval") && <ResultSection job={job} />}

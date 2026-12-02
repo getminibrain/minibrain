@@ -365,6 +365,18 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 - **Pause and resume training** · shipped · product, ml
   Pause frees the GPU; Resume continues from the checkpoint there.
   UI: Models › model › Versions › version › Training, Training › job · API: POST /api/jobs/{job_id}/pause, POST /api/jobs/{job_id}/resume · Docs: guides/training.md#pause-cancel-and-retry · Tests: tests/test_pause_resume.py::test_pause_keeps_the_checkpoint_and_resume_continues_on_that_machine, tests/test_pause_resume.py::test_a_queued_run_pauses_at_once_and_resumes_anywhere, tests/test_training_runs.py::test_a_paused_run_keeps_its_checkpoint_and_resumes_from_that_step, tests/test_journeys.py::test_a_training_run_waits_in_line_pauses_resumes_and_finishes
+- **Where a run trains** · shipped · ml, admin
+  A running run names its pool, machine and the GPUs it holds.
+  UI: Training › job › Compute, Models › model › Versions › version › Training · API: GET /api/jobs/{job_id}/usage · Docs: guides/training.md#compute-memory-and-cost · Tests: tests/test_job_usage.py::test_memory_is_measured_on_the_held_gpu_less_a_live_model_and_compared_with_the_plan, tests/test_job_usage.py::test_time_left_and_the_finish_come_from_the_step_rate
+- **Run memory against the plan** · shipped · ml, admin
+  Live GPU memory of a run against the planner's estimate; warns above.
+  UI: Training › job › GPU memory, Models › model › Versions › version › Training · API: GET /api/jobs/{job_id}/usage · Docs: guides/training.md#compute-memory-and-cost · Tests: tests/test_job_usage.py::test_memory_is_measured_on_the_held_gpu_less_a_live_model_and_compared_with_the_plan
+- **Run time and finish** · shipped · product, ml
+  Elapsed time, time left and finish time from the step rate.
+  UI: Training › job › Compute, Models › model › Versions › version › Training · API: GET /api/jobs/{job_id}/usage · Docs: guides/training.md#compute-memory-and-cost · Tests: tests/test_job_usage.py::test_time_left_and_the_finish_come_from_the_step_rate, tests/test_job_usage.py::test_a_finished_run_totals_every_attempt_in_time_gpu_hours_and_cost
+- **Training cost** · shipped · product, admin
+  Cost so far and estimated total at the pool's price, else GPU-hours.
+  UI: Training › job › Compute, Models › model › Versions › version › Training · API: GET /api/jobs/{job_id}/usage · Docs: guides/training.md#compute-memory-and-cost · Tests: tests/test_job_usage.py::test_cost_is_gpu_hours_at_the_pool_price_or_just_gpu_hours_without_one, tests/test_job_usage.py::test_a_finished_run_totals_every_attempt_in_time_gpu_hours_and_cost
 - **Resume from checkpoints** · shipped · ml, admin
   A retried run continues from its last checkpoint on that machine.
   UI: Training › job, Models › model › Versions › version › Training · API: GET /api/jobs/{job_id} · Docs: guides/training.md#pause-cancel-and-retry · Tests: tests/test_pause_resume.py::test_a_retry_after_a_crash_resumes_from_its_checkpoint, tests/test_pause_resume.py::test_a_run_whose_worker_stopped_responding_resumes_on_that_machine, tests/test_pause_resume.py::test_the_newest_complete_checkpoint_is_the_resume_point
@@ -476,7 +488,7 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   See p50, p95 and cost per 1M tokens per version.
   UI: Evaluations · Docs: guides/evaluation.md#the-evaluations-page · Tests: tests/test_eval_cost.py::test_versions_report_latency_and_cost_per_million_tokens, tests/test_eval_cost.py::test_eval_times_the_device_per_batch_of_held_out_rows, tests/test_eval_cost.py::test_cost_needs_a_price_for_the_pool_it_was_measured_on · Roadmap: Eval and promote
 - **Compute prices** · shipped · admin
-  Price each pool's GPU hour to get cost per 1M tokens.
+  Price each pool's GPU hour; tokens and training runs get a cost.
   UI: Settings › General › Compute prices · API: GET /api/compute/prices, PUT /api/compute/prices · Config: compute · Docs: guides/evaluation.md#the-evaluations-page · Tests: tests/test_eval_cost.py::test_prices_are_set_per_pool_audited_and_cleared_with_zero, tests/test_config_file.py::test_settings_from_the_file_are_used_and_locked
 - **Model card** · shipped · product, admin
   A model card and validation report per version, even before data.

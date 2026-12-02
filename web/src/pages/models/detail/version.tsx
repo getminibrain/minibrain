@@ -21,7 +21,7 @@ import {
 } from "obp-ui";
 import { useState } from "react";
 import type { ModelRow, VersionInfo } from "~/api/client";
-import { useJobMetrics } from "~/api/jobPageQueries";
+import { useJobMetrics, useJobUsage } from "~/api/jobPageQueries";
 import { isActiveJob, useJob, useJobs, useVersions } from "~/api/queries";
 import { DeleteMenuItem } from "~/components/DeleteMenuItem";
 import { NotFoundState, QueryError } from "~/components/ErrorState";
@@ -280,6 +280,11 @@ export function VersionView({ row, number }: { row: ModelRow; number: number | n
     const detail = runDetail.data;
     const trained = run?.kind === "train";
     const metrics = useJobMetrics(run?.id ?? 0, Boolean(detail && isActiveJob(detail)), trained);
+    const usage = useJobUsage(
+        run?.id ?? 0,
+        detail?.status ?? "",
+        trained && Boolean(detail && detail.attempt > 0),
+    );
     const crumbs = modelCrumbs(row, [
         { label: "Versions", href: modelPageHref(row.key, "versions") },
     ]);
@@ -359,7 +364,8 @@ export function VersionView({ row, number }: { row: ModelRow; number: number | n
                     detail={trained ? detail : undefined}
                     wait={detail?.status === "queued" ? detail.wait : null}
                     metrics={trainMetrics}
-                    metricsError={trained ? metrics.error : null}
+                    usage={trained ? usage.data : undefined}
+                    metricsError={trained ? (metrics.error ?? usage.error) : null}
                     onRetry={metrics.refetch}
                 />
                 <EvaluationSection

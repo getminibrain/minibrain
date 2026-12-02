@@ -110,8 +110,10 @@ and scoring jobs ([Pool use](deployments.md#pool-use)).
 ## Follow the run
 
 The version page opens on the run. Its **Training** panel shows the progress, step, elapsed time, time left and where
-it runs. While the job is queued, one line says where it is closest to starting and why it waits, with a link to the
-job ([Why a queued job waits](#why-a-queued-job-waits)).
+it runs: the pool, the machine and the GPU it holds. Beside the loss chart, a running run shows its GPU memory against
+the planner's estimate, when it should finish and its cost so far ([Compute, memory and cost](#compute-memory-and-cost)).
+A finished run adds how long it took, its GPU-hours and its cost. While the job is queued, one line says where it is
+closest to starting and why it waits, with a link to the job ([Why a queued job waits](#why-a-queued-job-waits)).
 
 - The **Loss** chart draws training loss (raw or smoothed) and held-out loss over the learning rate, marking warmup
   and epochs. One line reads the curve: "Held-out loss still falling", "Held-out loss flattened at step N" or
@@ -122,6 +124,24 @@ job ([Why a queued job waits](#why-a-queued-job-waits)).
 - **Training** in the sidebar lists every run across your models with its status, score and change, dataset version,
   GPU-hours, duration and method. Search by model or job ID, and filter by model, status and method. Tick runs to
   cancel, retry or delete them together; each is audited.
+
+### Compute, memory and cost
+
+A training job's page has two panels once the run starts:
+
+- **Compute**: where it runs (the pool, the machine and the GPU index, such as "rack · gpu-01 · GPU 2"), the elapsed
+  time, the time left, when it should finish, its GPU-hours and its cost. Elapsed time counts every attempt and leaves
+  out the time a run spent paused. Time left comes from the step rate the trainer reports, and the finish time and
+  the estimated totals follow from it. A finished, failed or cancelled run shows its total time, GPU-hours and cost.
+- **GPU memory**: what the run uses now against the training planner's estimate, such as "31.2 GB of 34.0 GB
+  planned", with a chart of the last hour. The machine measures it every 10 seconds on the GPUs the run holds; on a GPU
+  shared with a live model, the memory that model holds is left out. Above the estimate the figure turns amber and says
+  so, as the run may run out of memory. Once the run finishes, the panel shows the trainer's own peak against the
+  estimate. Apple GPUs and the CPU report no memory per GPU, so there is no chart there.
+
+Cost is GPU-hours times the pool's price per GPU-hour under **Settings › General › Compute prices**, at the price of
+the pool the run ran in. With no price for that pool, the GPU-hours stand on their own. The **Training** list's
+GPU-hours column counts every attempt the same way. `GET /api/jobs/{job_id}/usage` returns the same figures.
 
 ### Why a queued job waits
 

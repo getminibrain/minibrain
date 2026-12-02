@@ -159,6 +159,7 @@ export function TimeChart({
     label,
     fractions = false,
     dimmed = false,
+    height = HEIGHT,
 }: {
     kind: ChartKind;
     rows: ChartRow[];
@@ -169,6 +170,7 @@ export function TimeChart({
     label: string;
     fractions?: boolean;
     dimmed?: boolean;
+    height?: number;
 }) {
     const first = rows[0]?.at ?? 0;
     const last = rows.at(-1)?.at ?? first;
@@ -181,7 +183,7 @@ export function TimeChart({
             role="img"
             aria-label={label}
             className={cn("w-full text-sm tabular-nums", dimmed && "opacity-60")}
-            style={{ height: HEIGHT }}
+            style={{ height }}
         >
             <ResponsiveContainer width="100%" height="100%">
                 <Chart data={rows} margin={{ top: 4, right: 36, bottom: 0, left: 0 }}>

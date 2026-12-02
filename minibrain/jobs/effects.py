@@ -4,6 +4,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from minibrain.data.golden import scorable_rows
+from minibrain.jobs.device_time import closed_seconds, with_earlier
 from minibrain.jobs.queue import add_state, enqueue
 from minibrain.jobs.specs import eval_params, judge_params
 from minibrain.labelling import runs as labelling
@@ -39,6 +40,12 @@ from minibrain.tasks.rescore import GOLDEN_SET, RESCORE
 from minibrain.tasks.service import graded, graders_of, judge_keys, judge_scores, scored_examples
 
 TRANSFERS = (JobKind.DOWNLOAD, JobKind.IMPORT)
+
+
+def earlier_seconds(job: Job) -> float:
+    return closed_seconds(
+        (attempt.started_at, attempt.finished_at) for attempt in job.attempts if attempt.number != job.attempt
+    )
 
 
 class DomainEffects:
@@ -190,7 +197,7 @@ class DomainEffects:
             raise MissingArtifactError(f"train job {job.id} returned no adapter")
         version.adapter_artifact_id = adapter
         version.recipe = dict((job.result or {}).get("summary", version.recipe))
-        version.device_time = (job.result or {}).get("device_time")
+        version.device_time = with_earlier((job.result or {}).get("device_time"), earlier_seconds(job))
         if not index_ready(session, version):
             version.status = VersionStatus.READY
             return
