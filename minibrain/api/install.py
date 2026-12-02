@@ -109,6 +109,9 @@ class InstallEndpoint(pydantic.BaseModel):
     url: str
     allowed: bool
     by_policy: bool
+    inside_network: bool = pydantic.Field(
+        default=False, description="An admin marked the address as a private endpoint inside your network."
+    )
 
 
 class InstallEngineTls(pydantic.BaseModel):
@@ -293,11 +296,23 @@ def network(session: Session, settings: Settings, store: ArtifactStore) -> Insta
         for name, url in governed
     ]
     endpoints += [
-        InstallEndpoint(name=reference_label(reference), url=reference.base_url, allowed=allowed, by_policy=True)
+        InstallEndpoint(
+            name=reference_label(reference),
+            url=reference.base_url,
+            allowed=allowed,
+            by_policy=True,
+            inside_network=reference.inside_network,
+        )
         for reference, allowed in reference_destinations(session)
     ]
     endpoints += [
-        InstallEndpoint(name=route_label(route), url=route.reference_model.base_url, allowed=allowed, by_policy=True)
+        InstallEndpoint(
+            name=route_label(route),
+            url=route.reference_model.base_url,
+            allowed=allowed,
+            by_policy=True,
+            inside_network=route.reference_model.inside_network,
+        )
         for route, allowed in route_destinations(session)
         if route.reference_model is not None
     ]

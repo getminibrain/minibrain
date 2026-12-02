@@ -337,6 +337,7 @@ def test_routes_show_under_this_install_network(harness: Harness, provider: Fake
             "url": provider.url("openai"),
             "allowed": True,
             "by_policy": True,
+            "inside_network": False,
         }
     ]
 

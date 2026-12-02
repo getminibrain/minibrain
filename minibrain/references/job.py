@@ -176,7 +176,11 @@ def endpoint_of(spec: JobSpec) -> Endpoint:
         raise FinalError("the reference model's key was not handed to this job")
     raw = spec.raw
     return Endpoint(
-        provider=str(raw["provider"]), base_url=str(raw["base_url"]), model=str(raw["provider_model"]), key=key
+        provider=str(raw["provider"]),
+        base_url=str(raw["base_url"]),
+        model=str(raw["provider_model"]),
+        key=key,
+        region=str(raw.get("region") or ""),
     )
 
 

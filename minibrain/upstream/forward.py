@@ -11,12 +11,10 @@ from minibrain.gateway.config import Upstream
 from minibrain.gateway.errors import OpenAIError
 from minibrain.policy import PolicyError
 from minibrain.providers.chat import (
-    ANTHROPIC,
-    GOOGLE,
-    OPENAI,
     PROVIDER_LABELS,
     TIMEOUT,
     Endpoint,
+    ProviderClient,
     ProviderError,
     json_of,
     listing,
@@ -26,15 +24,14 @@ from minibrain.providers.chat import (
     whole,
 )
 from minibrain.providers.clients import client_for
+from minibrain.providers.sse import DONE, payload_of, sse_events
+from minibrain.providers.translate import wants_usage
 from minibrain.references.store import ReferenceProblem, resolve
 from minibrain.registry.models import UpstreamRoute
 from minibrain.settings import Settings
 from minibrain.upstream.store import NO_REFERENCE
 
-DATA = "data:"
-DONE = "[DONE]"
 CHAT_PATH = "/chat/completions"
-REPORTS_USAGE = frozenset({OPENAI, ANTHROPIC, GOOGLE})
 MINIBRAIN_FIELDS = ("safety",)
 UPSTREAM_KIND = "upstream_error"
 FATAL_CODES = {401: "upstream_key_refused", 403: "upstream_key_refused", 404: "upstream_not_found"}
@@ -69,19 +66,8 @@ class Forwarder(Protocol):
     def send(self, upstream: Upstream, body: dict[str, Any], headers: dict[str, str]) -> Relayed: ...
 
 
-def forward_url(endpoint: Endpoint) -> str:
-    if endpoint.provider == GOOGLE:
-        return f"{endpoint.base_url}/openai{CHAT_PATH}"
-    return f"{endpoint.base_url}{CHAT_PATH}"
-
-
-def wants_usage(body: dict[str, Any]) -> bool:
-    options = body.get("stream_options")
-    return isinstance(options, dict) and bool(options.get("include_usage"))
-
-
-def adds_usage(endpoint: Endpoint, body: dict[str, Any]) -> bool:
-    return bool(body.get("stream")) and endpoint.provider in REPORTS_USAGE and not wants_usage(body)
+def adds_usage(client: ProviderClient, body: dict[str, Any]) -> bool:
+    return bool(body.get("stream")) and client.reports_usage and not wants_usage(body)
 
 
 def outgoing(body: dict[str, Any], endpoint: Endpoint, usage: bool) -> dict[str, Any]:
@@ -118,11 +104,6 @@ def tally_of(data: dict[str, Any]) -> Tally:
     return tally
 
 
-def payload_of(event: str) -> str | None:
-    lines = [line[len(DATA) :].strip() for line in event.splitlines() if line.startswith(DATA)]
-    return "\n".join(lines) if lines else None
-
-
 def noted(tally: Tally, event: str, strip_usage: bool) -> bool:
     payload = payload_of(event)
     if payload is None:
@@ -149,22 +130,9 @@ def noted(tally: Tally, event: str, strip_usage: bool) -> bool:
     return not (strip_usage and not choices and chunk.get("usage"))
 
 
-def sse_events(lines: Iterator[str]) -> Iterator[str]:
-    gathered: list[str] = []
-    for line in lines:
-        if line:
-            gathered.append(line)
-            continue
-        if gathered:
-            yield "\n".join(gathered)
-            gathered = []
-    if gathered:
-        yield "\n".join(gathered)
-
-
-def relayed_events(lines: Iterator[str], tally: Tally, strip_usage: bool, close: Any) -> Iterator[str]:
+def relayed_events(events: Iterator[str], tally: Tally, strip_usage: bool, close: Any) -> Iterator[str]:
     try:
-        for event in sse_events(lines):
+        for event in events:
             if noted(tally, event, strip_usage):
                 yield f"{event}\n\n"
     except httpx.HTTPError:
@@ -211,10 +179,13 @@ class LocalForwarder:
             except ReferenceProblem as error:
                 raise OpenAIError(503, str(error), None, "upstream_unavailable", UPSTREAM_KIND) from error
 
-    def sent(self, endpoint: Endpoint, payload: dict[str, Any], stream: bool) -> httpx.Response:
+    def sent(self, upstream: Upstream, client: ProviderClient, payload: dict[str, Any], stream: bool) -> httpx.Response:
+        endpoint = client.endpoint
         label = PROVIDER_LABELS.get(endpoint.provider, endpoint.provider)
-        headers = {"Authorization": f"Bearer {endpoint.key}"}
-        request = self.http.build_request("POST", forward_url(endpoint), json=payload, headers=headers)
+        try:
+            request = client.forwarded(payload)
+        except ProviderError as error:
+            raise refused(upstream, error) from error
         try:
             return self.http.send(request, stream=stream)
         except httpx.TimeoutException as error:
@@ -228,23 +199,27 @@ class LocalForwarder:
 
     def send(self, upstream: Upstream, body: dict[str, Any], headers: dict[str, str]) -> Relayed:
         endpoint = self.endpoint_for(upstream)
+        client = client_for(endpoint, self.http)
         stream = bool(body.get("stream"))
-        usage = adds_usage(endpoint, body)
-        response = self.sent(endpoint, outgoing(body, endpoint, usage), stream)
+        usage = adds_usage(client, body)
+        payload = outgoing(body, endpoint, usage)
+        response = self.sent(upstream, client, payload, stream)
         if response.status_code >= 300:
             if stream:
                 response.read()
                 response.close()
-            raise refused(upstream, client_for(endpoint, self.http).problem(response))
+            raise refused(upstream, client.problem(response))
         if not stream:
             data = json_of(response)
             if not isinstance(data, dict):
                 label = PROVIDER_LABELS.get(endpoint.provider, endpoint.provider)
                 message = f"{label} answered with something that is not JSON"
                 raise OpenAIError(502, message, None, "upstream_unavailable", UPSTREAM_KIND)
-            return Relayed(tally=tally_of(data), body=data)
+            answer = client.forward_answer(data)
+            return Relayed(tally=tally_of(answer), body=answer)
         tally = Tally()
-        return Relayed(tally=tally, events=relayed_events(response.iter_lines(), tally, usage, response.close))
+        events = client.forward_events(sse_events(response.iter_lines()), payload)
+        return Relayed(tally=tally, events=relayed_events(events, tally, usage, response.close))
 
 
 class MainClient(Protocol):
@@ -296,4 +271,4 @@ class RemoteForwarder:
         def close() -> None:
             manager.__exit__(None, None, None)
 
-        return Relayed(tally=tally, events=relayed_events(response.iter_lines(), tally, False, close))
+        return Relayed(tally=tally, events=relayed_events(sse_events(response.iter_lines()), tally, False, close))

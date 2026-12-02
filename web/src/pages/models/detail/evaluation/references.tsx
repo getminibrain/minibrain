@@ -1,4 +1,12 @@
-import { IconPlugConnected, IconScale, IconSend, IconTrash, IconX } from "@tabler/icons-react";
+import {
+    IconBrandAws,
+    IconPlugConnected,
+    IconScale,
+    IconSend,
+    IconShieldLock,
+    IconTrash,
+    IconX,
+} from "@tabler/icons-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
 import {
@@ -18,15 +26,17 @@ import {
     TooltipTrigger,
     useToast,
 } from "obp-ui";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, type ReactNode, useState } from "react";
 import { api, succeed, unwrap } from "~/api/client";
 import type { ModelRow, VersionInfo } from "~/api/client";
 import {
+    INSIDE_NETWORK,
     PROVIDER_LABELS,
     type ReferenceModelInfo,
     type ReferencePlan,
     type ReferenceProvider,
     type ReferenceRunInfo,
+    insideAll,
     isRunning,
     referenceKeys,
     useReferenceModels,
@@ -64,10 +74,37 @@ const STATUS: Record<
 
 export function ProviderMark({ provider }: { provider: ReferenceProvider }) {
     const logo = LOGOS[provider];
-    return logo ? (
-        <ProviderLogo id={logo} className="size-4 shrink-0" />
-    ) : (
-        <IconPlugConnected aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+    if (logo) {
+        return <ProviderLogo id={logo} className="size-4 shrink-0" />;
+    }
+    const Mark = provider === "bedrock" ? IconBrandAws : IconPlugConnected;
+    return <Mark aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />;
+}
+
+export function InsideNetwork() {
+    return (
+        <span className="inline-flex items-center gap-1 text-sm text-success">
+            <IconShieldLock aria-hidden="true" className="size-4 shrink-0" />
+            {INSIDE_NETWORK}
+        </span>
+    );
+}
+
+export function SentBox({
+    inside,
+    title,
+    children,
+}: {
+    inside: boolean;
+    title: string;
+    children: ReactNode;
+}) {
+    const tone = inside ? "border-success/40 bg-success-soft" : "border-warning/40 bg-warning-soft";
+    return (
+        <div className={`flex flex-col gap-1 rounded-md border px-3 py-2 ${tone}`}>
+            <span className="font-medium">{title}</span>
+            {children}
+        </div>
     );
 }
 
@@ -110,6 +147,7 @@ function columns(latest: VersionInfo | undefined): ColumnDef<ReferenceRunInfo, u
                         <span className="truncate font-mono text-sm text-muted-foreground">
                             {row.original.provider_model}
                         </span>
+                        {row.original.inside_network && <InsideNetwork />}
                     </span>
                 </span>
             ),
@@ -193,22 +231,33 @@ function sentTo(chosen: ReferenceModelInfo[]): string {
         .join(", ");
 }
 
+function sentTitle(chosen: ReferenceModelInfo[]): string {
+    if (chosen.length === 0) {
+        return "These rows leave this install for the provider you pick";
+    }
+    const inside = chosen.filter((item) => item.inside_network);
+    const outside = chosen.filter((item) => !item.inside_network);
+    if (outside.length === 0) {
+        return `These rows go to ${sentTo(inside)} and stay inside your network`;
+    }
+    const staying =
+        inside.length > 0 ? `; for ${sentTo(inside)} they stay inside your network` : "";
+    return `These rows leave this install for ${sentTo(outside)}${staying}`;
+}
+
 function WhatIsSent({ plan, chosen }: { plan: ReferencePlan; chosen: ReferenceModelInfo[] }) {
     const rows = `${count(plan.rows)} rows (${count(plan.test_rows)} test set, ${count(plan.held_out_rows)} held out)`;
     const examples =
         plan.examples > 0 ? ` and ${count(plan.examples)} few-shot examples with every row` : "";
     const data = plan.dataset_version_number ? ` of dataset v${plan.dataset_version_number}` : "";
+    const inside = insideAll(chosen);
+    const terms = inside ? "" : " The provider's own terms apply to them.";
     return (
-        <div className="flex flex-col gap-1 rounded-md border border-warning/40 bg-warning-soft px-3 py-2">
-            <span className="font-medium">
-                {chosen.length > 0
-                    ? `These rows leave this install for ${sentTo(chosen)}`
-                    : "These rows leave this install for the provider you pick"}
-            </span>
+        <SentBox inside={inside} title={sentTitle(chosen)}>
             <span className="text-sm text-muted-foreground">
-                {`${rows}${data}, with v${plan.baseline}'s instructions${examples}. The provider's own terms apply to them. Every run is recorded in the audit log.`}
+                {`${rows}${data}, with v${plan.baseline}'s instructions${examples}.${terms} Every run is recorded in the audit log.`}
             </span>
-        </div>
+        </SentBox>
     );
 }
 
@@ -419,7 +468,7 @@ export function ReferencesPanel({ row, versions }: { row: ModelRow; versions: Ve
             icon={IconScale}
             anchor="reference-models"
             title="Reference models"
-            tip="Models from OpenAI, Anthropic, Google or another API, scored on the same held-out rows with the same instructions and graders. They sit beside the versions and are never deployed."
+            tip="Models from OpenAI, Anthropic, Google, Amazon Bedrock or another API, scored on the same held-out rows with the same instructions and graders. They sit beside the versions and are never deployed."
             description={
                 data?.runs.length
                     ? "Their scores are dashed lines on the chart above; cost is at the list price an admin set."

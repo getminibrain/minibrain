@@ -13,6 +13,19 @@ training data like any reviewed feedback ([Feedback](feedback.md)).
 Labelling sends rows of your data to the reference model's provider. It needs the Reference models policy, which is
 off by default and off with `MINIBRAIN_OFFLINE=1` ([Reference models](reference-models.md#turn-them-on)).
 
+## A teacher inside your network
+
+A strong teacher does not have to mean sending rows outside. Claude running in your own AWS account on Amazon
+Bedrock, reached through a VPC endpoint or an on-premises endpoint, labels the rows without them leaving your network:
+
+1. Add it under **Settings › Reference models** with **Amazon Bedrock** as the provider, the region, a Claude model
+   ID such as `anthropic.claude-opus-5-5`, the private endpoint as **Endpoint**, and a Bedrock API key or an access
+   key ([Claude on Amazon Bedrock](reference-models.md#claude-on-amazon-bedrock)).
+2. Tick **Inside your network** when the endpoint is a private one. The Label rows dialog then says the rows stay
+   inside your network, and the run keeps that mark ([Inside your network](reference-models.md#inside-your-network)).
+3. Label the rows here and review them, train your own model on them, then score the same Claude on the model's
+   **Evaluation** tab to see your model's score and its saving at your Bedrock list price.
+
 ## Which rows
 
 The rows of the model's dataset whose answer column is empty, read with the dataset's mapping as it is now.
@@ -53,7 +66,8 @@ them, or than three if that is more, the run stops.
 
 ## Uncertain rows first
 
-When each row is asked 3 times, the answers are sampled at temperature 1 and compared: labels and free text ignoring
+When each row is asked 3 times, the answers are sampled at temperature 1 (Anthropic and Amazon Bedrock take no
+temperature setting and sample at 1 anyway) and compared: labels and free text ignoring
 case and spacing, JSON by its content. The answer most of them gave is the suggestion, and the share that agreed is
 kept with it.
 

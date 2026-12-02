@@ -15,8 +15,9 @@ def claimed_reference(session: Session, job: Job) -> ReferenceModel:
     reference = session.get(ReferenceModel, found) if isinstance(found, int) else None
     if reference is None:
         raise ReferenceProblem(DELETED)
-    queued = (job.params.get("provider"), job.params.get("base_url"), job.params.get("provider_model"))
-    if (reference.provider, reference.base_url, reference.model) != queued:
+    params = job.params
+    queued = (params.get("provider"), params.get("base_url"), params.get("provider_model"), params.get("region"))
+    if (reference.provider, reference.base_url, reference.model, reference.region) != queued:
         raise ReferenceProblem(CHANGED.format(name=reference.name))
     return reference
 

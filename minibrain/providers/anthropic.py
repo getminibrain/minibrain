@@ -21,6 +21,11 @@ MAX_TOKENS = "max_tokens"
 REFUSAL = "refusal"
 SPEND_LIMIT = "enforced_spend_limit_reached"
 BILLING = "billing_error"
+PROMPT_FIELDS = ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens")
+
+
+def prompt_tokens(usage: dict[str, Any]) -> int:
+    return sum(whole(usage.get(name)) for name in PROMPT_FIELDS)
 
 
 class AnthropicClient(ProviderClient):
@@ -38,8 +43,6 @@ class AnthropicClient(ProviderClient):
         }
         if request.system:
             body["system"] = request.system
-        if request.temperature is not None:
-            body["temperature"] = request.temperature
         if request.schema is not None:
             body["output_config"] = {"format": {"type": "json_schema", "schema": closed(request.schema)}}
         return body
@@ -47,14 +50,10 @@ class AnthropicClient(ProviderClient):
     def answer(self, data: dict[str, Any]) -> ChatAnswer:
         blocks = [block for block in data.get("content") or [] if isinstance(block, dict)]
         text = "".join(str(block.get("text") or "") for block in blocks if block.get("type") == TEXT)
-        usage = data.get("usage") or {}
-        prompt = sum(
-            whole(usage.get(name))
-            for name in ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens")
-        )
+        usage = mapping(data.get("usage"))
         return ChatAnswer(
             text=text,
-            prompt_tokens=prompt,
+            prompt_tokens=prompt_tokens(usage),
             completion_tokens=whole(usage.get("output_tokens")),
             truncated=data.get("stop_reason") == MAX_TOKENS,
             refused=data.get("stop_reason") == REFUSAL,

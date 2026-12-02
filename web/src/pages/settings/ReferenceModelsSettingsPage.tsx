@@ -32,12 +32,18 @@ import {
 import { type FormEvent, useState } from "react";
 import { api, succeed, unwrap } from "~/api/client";
 import {
-    DEFAULT_URLS,
+    AUTH_LABELS,
+    AWS_REGIONS,
+    BEDROCK_MODELS,
     MODEL_EXAMPLES,
     PROVIDER_LABELS,
+    PUBLIC_APIS,
+    REGIONAL,
+    type ReferenceAuth,
     type ReferenceModelBody,
     type ReferenceModelInfo,
     type ReferenceProvider,
+    defaultUrl,
     referenceKeys,
     useReferenceModels,
 } from "~/api/referenceQueries";
@@ -54,15 +60,22 @@ import { UpstreamRoutesSection } from "./UpstreamRoutes";
 
 const SECURITY_PATH = "/settings/security#reference-models";
 const PROVIDERS = Object.keys(PROVIDER_LABELS) as ReferenceProvider[];
+const AUTHS = Object.keys(AUTH_LABELS) as ReferenceAuth[];
 
 type Draft = {
     name: string;
     provider: ReferenceProvider;
     base_url: string;
     model: string;
+    region: string;
+    auth: ReferenceAuth;
     input_price: number;
     output_price: number;
     key: string;
+    access_key_id: string;
+    secret_access_key: string;
+    session_token: string;
+    inside_network: boolean;
     replacing: boolean;
 };
 
@@ -71,35 +84,61 @@ const EMPTY: Draft = {
     provider: "openai",
     base_url: "",
     model: "",
+    region: "",
+    auth: "api_key",
     input_price: 0,
     output_price: 0,
     key: "",
+    access_key_id: "",
+    secret_access_key: "",
+    session_token: "",
+    inside_network: false,
     replacing: true,
 };
 
 function draftOf(reference: ReferenceModelInfo): Draft {
-    const own = DEFAULT_URLS[reference.provider] === reference.base_url;
+    const own = defaultUrl(reference.provider, reference.region) === reference.base_url;
     return {
+        ...EMPTY,
         name: reference.name,
         provider: reference.provider,
         base_url: own ? "" : reference.base_url,
         model: reference.model,
+        region: reference.region ?? "",
+        auth: reference.auth,
         input_price: reference.input_price,
         output_price: reference.output_price,
-        key: "",
+        inside_network: reference.inside_network,
         replacing: !reference.key_set,
     };
 }
 
+function markable(draft: Draft): boolean {
+    return !(PUBLIC_APIS.has(draft.provider) && !draft.base_url.trim());
+}
+
+function authOf(draft: Draft): ReferenceAuth {
+    return REGIONAL.has(draft.provider) ? draft.auth : "api_key";
+}
+
 function bodyOf(draft: Draft): ReferenceModelBody {
+    const auth = authOf(draft);
+    const signed = auth === "access_key";
+    const given = (value: string) => (signed ? value.trim() || null : null);
     return {
         name: draft.name,
         provider: draft.provider,
         base_url: draft.base_url.trim() || null,
         model: draft.model,
+        region: REGIONAL.has(draft.provider) ? draft.region.trim() || null : null,
+        auth,
         input_price: draft.input_price,
         output_price: draft.output_price,
-        key: draft.key.trim() || null,
+        key: signed ? null : draft.key.trim() || null,
+        access_key_id: given(draft.access_key_id),
+        secret_access_key: given(draft.secret_access_key),
+        session_token: given(draft.session_token),
+        inside_network: markable(draft) && draft.inside_network,
     };
 }
 
@@ -123,18 +162,86 @@ function CheckLine({ ok, message }: { ok: boolean; message: string }) {
     );
 }
 
+const SEALED = "Encrypted on this server with the install's master key and never shown again.";
+const BEARER = `Sent as a bearer token. ${SEALED} Its IAM identity needs bedrock-mantle:CallWithBearerToken and bedrock-mantle:CreateInference.`;
+
+type SetDraft = (patch: Partial<Draft>) => void;
+
+function SecretRow({
+    id,
+    label,
+    detail,
+    tip = SEALED,
+    value,
+    onChange,
+}: {
+    id: string;
+    label: string;
+    detail: string;
+    tip?: string;
+    value: string;
+    onChange: (value: string) => void;
+}) {
+    return (
+        <FormRow id={id} label={label} detail={detail} tip={tip}>
+            <FormControl width="wide">
+                <Input
+                    id={id}
+                    type="password"
+                    autoComplete="off"
+                    spellCheck={false}
+                    value={value}
+                    onChange={(event) => onChange(event.target.value)}
+                />
+            </FormControl>
+        </FormRow>
+    );
+}
+
+function AccessKeyRows({ draft, detail, set }: { draft: Draft; detail: string; set: SetDraft }) {
+    return (
+        <>
+            <SecretRow
+                id="reference-access-key-id"
+                label="Access key ID"
+                detail={detail}
+                value={draft.access_key_id}
+                onChange={(access_key_id) => set({ access_key_id })}
+            />
+            <SecretRow
+                id="reference-secret-access-key"
+                label="Secret access key"
+                detail="Write-only."
+                value={draft.secret_access_key}
+                onChange={(secret_access_key) => set({ secret_access_key })}
+            />
+            <SecretRow
+                id="reference-session-token"
+                label="Session token"
+                detail="Optional, for temporary keys."
+                tip="Temporary keys from AWS STS stop working when they expire; give new ones then."
+                value={draft.session_token}
+                onChange={(session_token) => set({ session_token })}
+            />
+        </>
+    );
+}
+
 function KeyRow({
     draft,
     saved,
     set,
 }: {
     draft: Draft;
-    saved: boolean;
-    set: (patch: Partial<Draft>) => void;
+    saved: ReferenceAuth | null;
+    set: SetDraft;
 }) {
-    if (saved && !draft.replacing) {
+    const auth = authOf(draft);
+    const regional = REGIONAL.has(draft.provider);
+    const label = regional ? AUTH_LABELS[auth] : "API key";
+    if (saved === auth && !draft.replacing) {
         return (
-            <FormRow label="API key" detail="Write-only.">
+            <FormRow label={label} detail="Write-only.">
                 <StatusText tone="success">Set</StatusText>
                 <Button type="button" variant="outline" onClick={() => set({ replacing: true })}>
                     Replace
@@ -142,22 +249,131 @@ function KeyRow({
             </FormRow>
         );
     }
+    const detail = saved ? "Replaces the saved key." : "Write-only.";
+    if (auth === "access_key") {
+        return <AccessKeyRows draft={draft} detail={detail} set={set} />;
+    }
+    return (
+        <SecretRow
+            id="reference-key"
+            label={label}
+            detail={detail}
+            tip={regional ? BEARER : SEALED}
+            value={draft.key}
+            onChange={(key) => set({ key })}
+        />
+    );
+}
+
+function BedrockRows({ draft, set }: { draft: Draft; set: SetDraft }) {
+    return (
+        <>
+            <FormRow
+                id="reference-region"
+                label="Region"
+                detail="Where Bedrock runs the model."
+                tip="The AWS region of the endpoint. Requests signed with an access key are signed for it."
+            >
+                <FormControl width="short">
+                    <Input
+                        id="reference-region"
+                        className="font-mono"
+                        spellCheck={false}
+                        list="aws-regions"
+                        value={draft.region}
+                        placeholder="us-east-1"
+                        onChange={(event) => set({ region: event.target.value })}
+                    />
+                    <datalist id="aws-regions">
+                        {AWS_REGIONS.map((region) => (
+                            <option key={region} value={region} />
+                        ))}
+                    </datalist>
+                </FormControl>
+            </FormRow>
+            <FormRow
+                id="reference-auth"
+                label="Authentication"
+                tip="A Bedrock API key is sent as a bearer token. An access key signs each request with AWS Signature Version 4."
+            >
+                <Select
+                    value={draft.auth}
+                    onValueChange={(auth) => set({ auth: (auth ?? "api_key") as ReferenceAuth })}
+                >
+                    <SelectTrigger id="reference-auth" className="w-56">
+                        <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                        {AUTHS.map((auth) => (
+                            <SelectItem key={auth} value={auth}>
+                                {AUTH_LABELS[auth]}
+                            </SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
+            </FormRow>
+        </>
+    );
+}
+
+const URL_HELP: Record<"compatible" | "regional" | "own", { detail: string; tip: string }> = {
+    compatible: {
+        detail: "Required.",
+        tip: "Any server that speaks the OpenAI chat completions API, such as vLLM or a gateway.",
+    },
+    regional: {
+        detail: "Empty for the regional one.",
+        tip: "A VPC interface endpoint or an on-premises endpoint that serves the Bedrock Messages API, called instead of the regional one.",
+    },
+    own: {
+        detail: "Empty for the provider's API.",
+        tip: "Set it only to reach the provider through a proxy or a regional endpoint.",
+    },
+};
+
+function UrlRow({ draft, set }: { draft: Draft; set: SetDraft }) {
+    const regional = REGIONAL.has(draft.provider);
+    const kind =
+        draft.provider === "openai_compatible" ? "compatible" : regional ? "regional" : "own";
+    const help = URL_HELP[kind];
+    const placeholder =
+        defaultUrl(draft.provider, draft.region.trim() || "us-east-1") || "https://llm.internal/v1";
     return (
         <FormRow
-            id="reference-key"
-            label="API key"
-            detail={saved ? "Replaces the saved key." : "Write-only."}
-            tip="Encrypted on this server with the install's master key and never shown again."
+            id="reference-url"
+            label={regional ? "Endpoint" : "Base URL"}
+            detail={help.detail}
+            tip={help.tip}
         >
             <FormControl width="wide">
                 <Input
-                    id="reference-key"
-                    type="password"
-                    autoComplete="off"
-                    value={draft.key}
-                    onChange={(event) => set({ key: event.target.value })}
+                    id="reference-url"
+                    className="font-mono"
+                    spellCheck={false}
+                    value={draft.base_url}
+                    placeholder={placeholder}
+                    onChange={(event) => set({ base_url: event.target.value })}
                 />
             </FormControl>
+        </FormRow>
+    );
+}
+
+function InsideRow({ draft, set }: { draft: Draft; set: SetDraft }) {
+    return (
+        <FormRow
+            id="reference-inside"
+            label="Inside your network"
+            detail="A private endpoint."
+            tip="Mark only an address inside your own network, such as a VPC endpoint or an on-premises endpoint. Pages that send data to this model then say the data stays inside your network."
+            check={{
+                checked: draft.inside_network,
+                onCheckedChange: (inside_network) => set({ inside_network }),
+            }}
+        >
+            <span className="text-sm text-muted-foreground">
+                Your word; minibrain does not check it.
+            </span>
         </FormRow>
     );
 }
@@ -236,7 +452,8 @@ function ReferenceForm({
         event.preventDefault();
         save.mutate();
     };
-    const compatible = draft.provider === "openai_compatible";
+    const regional = REGIONAL.has(draft.provider);
+    const saved = editing?.key_set && editing.provider === draft.provider ? editing.auth : null;
     return (
         <form onSubmit={submit} className="flex flex-col gap-6" noValidate>
             <FormRows>
@@ -276,33 +493,25 @@ function ReferenceForm({
                             className="font-mono"
                             spellCheck={false}
                             value={draft.model}
+                            list={regional ? "bedrock-models" : undefined}
                             placeholder={MODEL_EXAMPLES[draft.provider]}
                             onChange={(event) => set({ model: event.target.value })}
                         />
+                        {regional && (
+                            <datalist id="bedrock-models">
+                                {BEDROCK_MODELS.map((model) => (
+                                    <option key={model.id} value={model.id}>
+                                        {model.name}
+                                    </option>
+                                ))}
+                            </datalist>
+                        )}
                     </FormControl>
                 </FormRow>
-                <FormRow
-                    id="reference-url"
-                    label="Base URL"
-                    detail={compatible ? "Required." : "Empty for the provider's API."}
-                    tip={
-                        compatible
-                            ? "Any server that speaks the OpenAI chat completions API, such as vLLM or a gateway."
-                            : "Set it only to reach the provider through a proxy or a regional endpoint."
-                    }
-                >
-                    <FormControl width="wide">
-                        <Input
-                            id="reference-url"
-                            className="font-mono"
-                            spellCheck={false}
-                            value={draft.base_url}
-                            placeholder={DEFAULT_URLS[draft.provider] || "https://llm.internal/v1"}
-                            onChange={(event) => set({ base_url: event.target.value })}
-                        />
-                    </FormControl>
-                </FormRow>
-                <KeyRow draft={draft} saved={Boolean(editing?.key_set)} set={set} />
+                {regional && <BedrockRows draft={draft} set={set} />}
+                <UrlRow draft={draft} set={set} />
+                <KeyRow draft={draft} saved={saved} set={set} />
+                {markable(draft) && <InsideRow draft={draft} set={set} />}
                 <PriceRow
                     id="reference-input-price"
                     label="Input price"
@@ -367,11 +576,14 @@ function ReferenceRow({
     return (
         <li className="flex flex-col gap-2 px-4 py-3">
             <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="flex min-w-0 flex-col gap-0.5">
+                <div className="flex min-w-0 flex-1 basis-80 flex-col gap-0.5">
                     <span className="flex flex-wrap items-center gap-2">
                         <ProviderMark provider={reference.provider} />
                         <span className="font-semibold">{reference.name}</span>
                         <Badge variant="neutral">{reference.provider_label}</Badge>
+                        {reference.inside_network && (
+                            <Badge variant="success">Inside your network</Badge>
+                        )}
                     </span>
                     <span className="font-mono text-sm break-all text-muted-foreground">
                         {`${reference.model} at ${reference.base_url}`}
@@ -455,7 +667,7 @@ export function ReferenceModelsSettingsPage() {
     return (
         <SettingsLayout
             title="Reference models"
-            caption="Models from OpenAI, Anthropic, Google or any OpenAI-compatible API that your own models are scored against, that answer apps through upstream routes and that label rows. Off unless the Reference models policy is on."
+            caption="Models from OpenAI, Anthropic, Google, Amazon Bedrock or any OpenAI-compatible API that your own models are scored against, that answer apps through upstream routes and that label rows. Off unless the Reference models policy is on."
             actions={
                 data && !data.allowed ? (
                     <Button variant="outline" asChild>
@@ -498,9 +710,9 @@ export function ReferenceModelsSettingsPage() {
                                 title="No reference models yet"
                                 className="mx-0 mt-0 h-64 max-w-none rounded-none border-0"
                             >
-                                Add GPT, Claude, Gemini or a model behind any OpenAI-compatible URL
-                                with its key and list price. Builders then score it on a model's
-                                held-out rows from its Evaluation tab.
+                                Add GPT, Claude, Gemini, Claude on Amazon Bedrock or a model behind
+                                any OpenAI-compatible URL with its key and list price. Builders then
+                                score it on a model's held-out rows from its Evaluation tab.
                             </EmptyState>
                         ) : (
                             <ul className="flex flex-col divide-y">

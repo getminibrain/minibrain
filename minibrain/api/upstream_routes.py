@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Literal, cast
+from typing import cast
 
 from fastapi import APIRouter, Depends, Response
 from pydantic import BaseModel, Field
@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from minibrain.api.access import admin, builder
 from minibrain.api.data import ADDED_RESPONSES, added_source
 from minibrain.api.deps import SessionDep, SettingsDep, StoreDep
-from minibrain.api.schemas import SourceAdded
+from minibrain.api.schemas import INSIDE_NETWORK, Provider, SourceAdded
 from minibrain.auth.identity import current_actor
 from minibrain.policy import load as load_policy
 from minibrain.providers.chat import PROVIDER_LABELS
@@ -27,8 +27,6 @@ from minibrain.upstream.store import (
 )
 
 router = APIRouter(prefix="/api")
-
-Provider = Literal["openai", "anthropic", "google", "openai_compatible"]
 
 
 class UpstreamRouteBody(BaseModel):
@@ -49,6 +47,7 @@ class UpstreamRouteInfo(BaseModel):
     provider_label: str | None
     provider_model: str | None
     base_url: str | None
+    inside_network: bool = Field(description=INSIDE_NETWORK)
     request_bodies: bool = Field(description="Whether calls keep their input and answer, the lock applied.")
     request_bodies_chosen: bool = Field(description="The route's own switch, before an admin's lock.")
     request_bodies_locked: bool
@@ -100,6 +99,7 @@ def route_info(session: Session, route: UpstreamRoute) -> UpstreamRouteInfo:
         provider_label=PROVIDER_LABELS.get(provider) if provider is not None else None,
         provider_model=reference.model if reference is not None else None,
         base_url=reference.base_url if reference is not None else None,
+        inside_network=reference.inside_network if reference is not None else False,
         request_bodies=policy.keeps_bodies(route.request_bodies),
         request_bodies_chosen=route.request_bodies,
         request_bodies_locked=bool(policy["request_bodies_locked"]),

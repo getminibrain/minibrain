@@ -787,8 +787,14 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   Run open, allowlisted or fully offline.
   UI: Settings › Security › Network · Policy: network, allowed_hosts · Config: MINIBRAIN_OFFLINE · Docs: security/network.md#what-leaves-your-network
 - **Reference model keys** · shipped · admin
-  Add OpenAI, Anthropic, Google or compatible models with write-only keys.
+  Add OpenAI, Anthropic, Google, Bedrock or compatible models with write-only keys.
   UI: Settings › Reference models, Settings › Security › Reference models, Settings › This install › Network · API: GET /api/reference-models, POST /api/reference-models, PUT /api/reference-models/{reference_id}, DELETE /api/reference-models/{reference_id}, POST /api/reference-models/test, POST /api/reference-models/{reference_id}/test · Policy: reference_models · Config: policy.reference_models, MINIBRAIN_POLICY_REFERENCE_MODELS, MINIBRAIN_OFFLINE · Docs: guides/reference-models.md#add-a-reference-model
+- **Claude on Amazon Bedrock** · shipped · admin, ml
+  Teach, compare and route with Claude in your AWS account.
+  UI: Settings › Reference models, Settings › This install › Network · API: POST /api/reference-models, PUT /api/reference-models/{reference_id}, POST /api/reference-models/test · Policy: reference_models, network, allowed_hosts · Config: MINIBRAIN_OFFLINE · Docs: guides/reference-models.md#claude-on-amazon-bedrock
+- **Inside your network** · shipped · admin, product
+  Mark a private endpoint so pages say data stayed inside.
+  UI: Settings › Reference models, Settings › This install › Network, Models › model › Evaluation › Reference models, Feedback › Label rows · API: GET /api/reference-models, GET /api/models/{name}/reference-runs, POST /api/models/{name}/labelling/estimate, GET /api/upstream-routes · Docs: guides/reference-models.md#inside-your-network
 - **Model policy** · shipped · admin
   Limit models by publisher, licence and safe weight format.
   UI: Settings › Security › Models · Policy: model_sources, licence_mode, licences, safetensors_only · Docs: security/policies.md#the-policies

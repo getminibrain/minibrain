@@ -27913,6 +27913,12 @@
           "by_policy": {
             "type": "boolean",
             "title": "By Policy"
+          },
+          "inside_network": {
+            "type": "boolean",
+            "title": "Inside Network",
+            "description": "An admin marked the address as a private endpoint inside your network.",
+            "default": false
           }
         },
         "type": "object",
@@ -30683,6 +30689,7 @@
               "openai",
               "anthropic",
               "google",
+              "bedrock",
               "openai_compatible"
             ],
             "title": "Provider"
@@ -30698,6 +30705,11 @@
           "host": {
             "type": "string",
             "title": "Host"
+          },
+          "inside_network": {
+            "type": "boolean",
+            "title": "Inside Network",
+            "description": "An admin's word that the address is a private endpoint inside the company's network, such as a VPC or on-premises endpoint, so data sent there stays inside it."
           },
           "rows": {
             "type": "integer",
@@ -30744,6 +30756,7 @@
           "provider_label",
           "provider_model",
           "host",
+          "inside_network",
           "rows",
           "samples",
           "requests",
@@ -30878,6 +30891,7 @@
               "openai",
               "anthropic",
               "google",
+              "bedrock",
               "openai_compatible"
             ],
             "title": "Provider"
@@ -30893,6 +30907,11 @@
           "base_url": {
             "type": "string",
             "title": "Base Url"
+          },
+          "inside_network": {
+            "type": "boolean",
+            "title": "Inside Network",
+            "description": "Whether the address was marked inside your network when it ran."
           },
           "dataset": {
             "type": "string",
@@ -31020,6 +31039,7 @@
           "provider_label",
           "provider_model",
           "base_url",
+          "inside_network",
           "dataset",
           "rows",
           "samples",
@@ -38878,6 +38898,7 @@
               "openai",
               "anthropic",
               "google",
+              "bedrock",
               "openai_compatible"
             ],
             "title": "Provider"
@@ -38892,12 +38913,12 @@
               }
             ],
             "title": "Base Url",
-            "description": "Empty for the provider's own API; required otherwise."
+            "description": "Empty for the provider's own API; required for OpenAI-compatible. For Amazon Bedrock, the endpoint to call instead of https://bedrock-mantle.<region>.api.aws, such as a VPC or on-premises endpoint."
           },
           "model": {
             "type": "string",
             "title": "Model",
-            "description": "The provider's model ID, such as gpt-5-mini."
+            "description": "The provider's model ID, such as gpt-5-mini or anthropic.claude-opus-5-5."
           },
           "input_price": {
             "type": "number",
@@ -38911,6 +38932,28 @@
             "description": "List price per 1M output tokens.",
             "default": 0.0
           },
+          "region": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region",
+            "description": "Amazon Bedrock only: the AWS region, such as us-east-1."
+          },
+          "auth": {
+            "type": "string",
+            "enum": [
+              "api_key",
+              "access_key"
+            ],
+            "title": "Auth",
+            "description": "api_key sends key as a bearer token. access_key signs each request with AWS Signature Version 4 (Amazon Bedrock only).",
+            "default": "api_key"
+          },
           "key": {
             "anyOf": [
               {
@@ -38922,6 +38965,48 @@
             ],
             "title": "Key",
             "description": "Write-only. Empty keeps the saved key."
+          },
+          "access_key_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Access Key Id",
+            "description": "Write-only, with auth access_key."
+          },
+          "secret_access_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Secret Access Key",
+            "description": "Write-only, with auth access_key."
+          },
+          "session_token": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Token",
+            "description": "Write-only and optional, with auth access_key: for temporary credentials."
+          },
+          "inside_network": {
+            "type": "boolean",
+            "title": "Inside Network",
+            "description": "An admin's word that the address is a private endpoint inside the company's network, such as a VPC or on-premises endpoint, so data sent there stays inside it.",
+            "default": false
           }
         },
         "type": "object",
@@ -38948,6 +39033,7 @@
               "openai",
               "anthropic",
               "google",
+              "bedrock",
               "openai_compatible"
             ],
             "title": "Provider"
@@ -38971,6 +39057,30 @@
           "output_price": {
             "type": "number",
             "title": "Output Price"
+          },
+          "region": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region"
+          },
+          "auth": {
+            "type": "string",
+            "enum": [
+              "api_key",
+              "access_key"
+            ],
+            "title": "Auth"
+          },
+          "inside_network": {
+            "type": "boolean",
+            "title": "Inside Network",
+            "description": "An admin's word that the address is a private endpoint inside the company's network, such as a VPC or on-premises endpoint, so data sent there stays inside it."
           },
           "key_set": {
             "type": "boolean",
@@ -39012,6 +39122,9 @@
           "model",
           "input_price",
           "output_price",
+          "region",
+          "auth",
+          "inside_network",
           "key_set",
           "problem",
           "runs",
@@ -39032,6 +39145,7 @@
               "openai",
               "anthropic",
               "google",
+              "bedrock",
               "openai_compatible"
             ],
             "title": "Provider"
@@ -39046,12 +39160,12 @@
               }
             ],
             "title": "Base Url",
-            "description": "Empty for the provider's own API; required otherwise."
+            "description": "Empty for the provider's own API; required for OpenAI-compatible. For Amazon Bedrock, the endpoint to call instead of https://bedrock-mantle.<region>.api.aws, such as a VPC or on-premises endpoint."
           },
           "model": {
             "type": "string",
             "title": "Model",
-            "description": "The provider's model ID, such as gpt-5-mini."
+            "description": "The provider's model ID, such as gpt-5-mini or anthropic.claude-opus-5-5."
           },
           "input_price": {
             "type": "number",
@@ -39065,6 +39179,28 @@
             "description": "List price per 1M output tokens.",
             "default": 0.0
           },
+          "region": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region",
+            "description": "Amazon Bedrock only: the AWS region, such as us-east-1."
+          },
+          "auth": {
+            "type": "string",
+            "enum": [
+              "api_key",
+              "access_key"
+            ],
+            "title": "Auth",
+            "description": "api_key sends key as a bearer token. access_key signs each request with AWS Signature Version 4 (Amazon Bedrock only).",
+            "default": "api_key"
+          },
           "key": {
             "anyOf": [
               {
@@ -39076,6 +39212,48 @@
             ],
             "title": "Key",
             "description": "Write-only. Empty keeps the saved key."
+          },
+          "access_key_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Access Key Id",
+            "description": "Write-only, with auth access_key."
+          },
+          "secret_access_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Secret Access Key",
+            "description": "Write-only, with auth access_key."
+          },
+          "session_token": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Token",
+            "description": "Write-only and optional, with auth access_key: for temporary credentials."
+          },
+          "inside_network": {
+            "type": "boolean",
+            "title": "Inside Network",
+            "description": "An admin's word that the address is a private endpoint inside the company's network, such as a VPC or on-premises endpoint, so data sent there stays inside it.",
+            "default": false
           },
           "id": {
             "anyOf": [
@@ -39211,6 +39389,7 @@
               "openai",
               "anthropic",
               "google",
+              "bedrock",
               "openai_compatible"
             ],
             "title": "Provider"
@@ -39226,6 +39405,11 @@
           "base_url": {
             "type": "string",
             "title": "Base Url"
+          },
+          "inside_network": {
+            "type": "boolean",
+            "title": "Inside Network",
+            "description": "Whether the address was marked inside your network when it ran."
           },
           "baseline": {
             "type": "integer",
@@ -39376,6 +39560,7 @@
           "provider_label",
           "provider_model",
           "base_url",
+          "inside_network",
           "baseline",
           "rows",
           "status",
@@ -45850,6 +46035,7 @@
                   "openai",
                   "anthropic",
                   "google",
+                  "bedrock",
                   "openai_compatible"
                 ]
               },
@@ -45891,6 +46077,11 @@
               }
             ],
             "title": "Base Url"
+          },
+          "inside_network": {
+            "type": "boolean",
+            "title": "Inside Network",
+            "description": "An admin's word that the address is a private endpoint inside the company's network, such as a VPC or on-premises endpoint, so data sent there stays inside it."
           },
           "request_bodies": {
             "type": "boolean",
@@ -45959,6 +46150,7 @@
           "provider_label",
           "provider_model",
           "base_url",
+          "inside_network",
           "request_bodies",
           "request_bodies_chosen",
           "request_bodies_locked",

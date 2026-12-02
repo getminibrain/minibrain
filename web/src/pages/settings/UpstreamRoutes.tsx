@@ -201,7 +201,7 @@ function RouteRow({ route, onEdit }: { route: UpstreamRouteInfo; onEdit: () => v
     return (
         <li className="flex flex-col gap-2 px-4 py-3">
             <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="flex min-w-0 flex-col gap-0.5">
+                <div className="flex min-w-0 flex-1 basis-80 flex-col gap-0.5">
                     <span className="flex flex-wrap items-center gap-2">
                         {route.provider ? (
                             <ProviderMark provider={route.provider} />
@@ -217,6 +217,9 @@ function RouteRow({ route, onEdit }: { route: UpstreamRouteInfo; onEdit: () => v
                         <Badge variant={route.request_bodies ? "info" : "neutral"}>
                             {keptText(route)}
                         </Badge>
+                        {route.inside_network && (
+                            <Badge variant="success">Inside your network</Badge>
+                        )}
                     </span>
                     {route.base_url && (
                         <span className="font-mono text-sm break-all text-muted-foreground">

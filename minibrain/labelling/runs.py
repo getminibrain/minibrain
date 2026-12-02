@@ -226,7 +226,7 @@ def recent_runs(session: Session, limit: int) -> list[LabellingRun]:
     return list(session.scalars(select(LabellingRun).order_by(LabellingRun.id.desc()).limit(limit)))
 
 
-def run_params(model: Model, run: LabellingRun, plan: Plan, inputs: list[str]) -> dict[str, Any]:
+def run_params(model: Model, run: LabellingRun, plan: Plan, inputs: list[str], region: str | None) -> dict[str, Any]:
     return {
         "slug": model.slug,
         RUN: run.id,
@@ -234,6 +234,7 @@ def run_params(model: Model, run: LabellingRun, plan: Plan, inputs: list[str]) -
         "name": run.name,
         "provider": run.provider,
         "base_url": run.base_url,
+        "region": region,
         "provider_model": run.provider_model,
         "rows": len(inputs),
         "samples": run.samples,
@@ -251,6 +252,7 @@ def audit_run(session: Session, actor: str, model: Model, run: LabellingRun, est
         "provider": run.provider,
         "provider_model": run.provider_model,
         "address": run.base_url,
+        "inside_network": run.inside_network,
         "dataset": run.dataset,
         "rows": run.rows,
         "samples": run.samples,
@@ -302,10 +304,12 @@ def start_run(
         estimate=estimate.as_dict(),
         status=LABELLING,
         requested_by=actor,
+        inside_network=reference.inside_network,
     )
     session.add(run)
     session.flush()
-    job = enqueue(session, JobKind.LABEL, run_params(model, run, plan, inputs), model.id, None, f"label:{run.id}")
+    params = run_params(model, run, plan, inputs, reference.region)
+    job = enqueue(session, JobKind.LABEL, params, model.id, None, f"label:{run.id}")
     run.job_id = job.id
     audit_run(session, actor, model, run, estimate)
     return run

@@ -11,6 +11,9 @@ OPENAI_PATH = "/openai/v1"
 ANTHROPIC_PATH = "/anthropic/v1"
 GOOGLE_PATH = "/google/v1beta"
 COMPATIBLE_PATH = "/compatible/v1"
+BEDROCK_PATH = "/bedrock"
+WIRES = {"bedrock": "anthropic"}
+MESSAGE_ID = "msg_fake"
 ABOUT = re.compile(r"about (\w+)")
 RESPONSE_ID = "chatcmpl-fake"
 CHAT_PATH = "/chat/completions"
@@ -31,6 +34,7 @@ class Seen:
     path: str
     headers: dict[str, str]
     body: dict[str, Any]
+    raw: bytes = b""
 
 
 @dataclass
@@ -46,12 +50,18 @@ def guessed(text: str) -> str:
     return found.group(1) if found else "billing"
 
 
+def text_in(content: Any) -> str:
+    if isinstance(content, list):
+        return " ".join(str(part.get("text") or "") for part in content if isinstance(part, dict))
+    return str(content)
+
+
 def last_user_text(provider: str, body: dict[str, Any]) -> str:
     if provider == "google":
         turns = [turn for turn in body.get("contents") or [] if turn.get("role") == "user"]
         return str(turns[-1]["parts"][0]["text"]) if turns else ""
     turns = [message for message in body.get("messages") or [] if message.get("role") == "user"]
-    return str(turns[-1]["content"]) if turns else ""
+    return text_in(turns[-1]["content"]) if turns else ""
 
 
 def wants_json(provider: str, body: dict[str, Any]) -> bool:
@@ -73,6 +83,7 @@ class FakeProvider:
     failures: list[Failure] = field(default_factory=list)
     always: Failure | None = None
     answer: Callable[[str], str] = guessed
+    tool_call: dict[str, Any] | None = None
     lock: threading.Lock = field(default_factory=threading.Lock)
 
     @property
@@ -80,7 +91,7 @@ class FakeProvider:
         return f"http://127.0.0.1:{self.port}"
 
     def url(self, provider: str) -> str:
-        paths = {"openai": OPENAI_PATH, "anthropic": ANTHROPIC_PATH, "google": GOOGLE_PATH}
+        paths = {"openai": OPENAI_PATH, "anthropic": ANTHROPIC_PATH, "google": GOOGLE_PATH, "bedrock": BEDROCK_PATH}
         return self.root + paths.get(provider, COMPATIBLE_PATH)
 
     def next_failure(self) -> Failure | None:
@@ -107,12 +118,17 @@ def error_body(provider: str, failure: Failure) -> dict[str, Any]:
     return {"error": {"message": failure.message, "type": kind, "code": failure.code}}
 
 
-def success_body(provider: str, body: dict[str, Any], text: str) -> dict[str, Any]:
+def success_body(provider: str, body: dict[str, Any], text: str, call: dict[str, Any] | None = None) -> dict[str, Any]:
     prompt, completion = words(body), len(text.split())
     if provider == "anthropic":
         usage = {"input_tokens": prompt, "output_tokens": completion}
-        content = [{"type": "text", "text": text}]
-        return {"type": "message", "role": "assistant", "content": content, "stop_reason": "end_turn", "usage": usage}
+        content: list[dict[str, Any]] = [{"type": "thinking", "thinking": "", "signature": "sig"}]
+        content.append({"type": "text", "text": text})
+        if call is not None:
+            content.append({"type": "tool_use", "id": "toolu_fake", "name": call["name"], "input": call["input"]})
+        head = {"id": MESSAGE_ID, "type": "message", "role": "assistant", "model": body.get("model")}
+        reason = "tool_use" if call is not None else "end_turn"
+        return head | {"content": content, "stop_reason": reason, "usage": usage}
     if provider == "google":
         candidate = {"content": {"role": "model", "parts": [{"text": text}]}, "finishReason": "STOP"}
         usage = {"promptTokenCount": prompt, "candidatesTokenCount": completion, "thoughtsTokenCount": 1}
@@ -136,8 +152,36 @@ def stream_events(body: dict[str, Any], text: str) -> list[dict[str, Any]]:
     return events
 
 
+def anthropic_events(body: dict[str, Any], text: str, call: dict[str, Any] | None) -> list[dict[str, Any]]:
+    head = {"id": MESSAGE_ID, "type": "message", "role": "assistant", "model": body.get("model"), "content": []}
+    usage = {"input_tokens": words(body), "output_tokens": 1}
+    events: list[dict[str, Any]] = [{"type": "message_start", "message": head | {"usage": usage}}, {"type": "ping"}]
+    events.append({"type": "content_block_start", "index": 0, "content_block": {"type": "thinking", "thinking": ""}})
+    events.append({"type": "content_block_delta", "index": 0, "delta": {"type": "signature_delta", "signature": "s"}})
+    events.append({"type": "content_block_stop", "index": 0})
+    events.append({"type": "content_block_start", "index": 1, "content_block": {"type": "text", "text": ""}})
+    for word in text.split():
+        events.append({"type": "content_block_delta", "index": 1, "delta": {"type": "text_delta", "text": f"{word} "}})
+    events.append({"type": "content_block_stop", "index": 1})
+    if call is not None:
+        block = {"type": "tool_use", "id": "toolu_fake", "name": call["name"], "input": {}}
+        events.append({"type": "content_block_start", "index": 2, "content_block": block})
+        arguments = json.dumps(call["input"])
+        for piece in (arguments[: len(arguments) // 2], arguments[len(arguments) // 2 :]):
+            delta = {"type": "input_json_delta", "partial_json": piece}
+            events.append({"type": "content_block_delta", "index": 2, "delta": delta})
+        events.append({"type": "content_block_stop", "index": 2})
+    reason = "tool_use" if call is not None else "end_turn"
+    events.append(
+        {"type": "message_delta", "delta": {"stop_reason": reason}, "usage": {"output_tokens": len(text.split())}}
+    )
+    events.append({"type": "message_stop"})
+    return events
+
+
 def provider_of(path: str) -> str | None:
     for prefix, name in (
+        (BEDROCK_PATH, "bedrock"),
         (OPENAI_PATH, "openai"),
         (ANTHROPIC_PATH, "anthropic"),
         (GOOGLE_PATH, "google"),
@@ -165,25 +209,30 @@ def handler_for(fake: FakeProvider) -> type[BaseHTTPRequestHandler]:
 
         def do_POST(self) -> None:
             length = int(self.headers.get("Content-Length") or 0)
-            body = json.loads(self.rfile.read(length) or b"{}")
+            raw = self.rfile.read(length)
+            body = json.loads(raw or b"{}")
             provider = provider_of(self.path)
             if provider is None:
                 self.send_json(404, {"error": {"message": "no such path"}})
                 return
             headers = {name.lower(): value for name, value in self.headers.items()}
             with fake.lock:
-                fake.seen.append(Seen(provider, self.path, headers, body))
-            wire = "openai" if self.path.endswith(CHAT_PATH) else provider
+                fake.seen.append(Seen(provider, self.path, headers, body, raw))
+            wire = "openai" if self.path.endswith(CHAT_PATH) else WIRES.get(provider, provider)
             failure = fake.next_failure()
             if failure is not None:
                 extra = {"retry-after": failure.retry_after} if failure.retry_after is not None else {}
                 self.send_json(failure.status, error_body(wire, failure), extra)
                 return
             text = fake.reply_text(wire, body)
+            call = fake.tool_call if body.get("tools") else None
+            if body.get("stream") and wire == "anthropic":
+                self.send_anthropic_stream(anthropic_events(body, text, call))
+                return
             if body.get("stream"):
                 self.send_stream(stream_events(body, text))
                 return
-            self.send_json(200, success_body(wire, body, text))
+            self.send_json(200, success_body(wire, body, text, call))
 
         def send_stream(self, events: list[dict[str, Any]]) -> None:
             self.send_response(200)
@@ -194,6 +243,14 @@ def handler_for(fake: FakeProvider) -> type[BaseHTTPRequestHandler]:
                 self.wfile.flush()
             self.wfile.write(b"data: [DONE]\n\n")
             self.wfile.flush()
+
+        def send_anthropic_stream(self, events: list[dict[str, Any]]) -> None:
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream")
+            self.end_headers()
+            for event in events:
+                self.wfile.write(f"event: {event['type']}\ndata: {json.dumps(event)}\n\n".encode())
+                self.wfile.flush()
 
     return Handler
 

@@ -12,6 +12,7 @@ from minibrain.connections.store import secret_of
 from minibrain.connections.vault import VaultError, unseal
 from minibrain.encryption.keys import key_file
 from minibrain.policy import load as load_policy
+from minibrain.providers.chat import secrets_of
 from minibrain.redaction import REDACTED, scrub, secret_name
 from minibrain.references.store import ReferenceProblem, key_of
 from minibrain.registry.models import Connection, ReferenceModel
@@ -39,7 +40,7 @@ def connection_secrets(session: Session, settings: Settings) -> Iterator[str]:
 def reference_keys(session: Session, settings: Settings) -> Iterator[str]:
     for reference in session.scalars(select(ReferenceModel)):
         with contextlib.suppress(ReferenceProblem):
-            yield key_of(settings, reference)
+            yield from secrets_of(key_of(settings, reference))
 
 
 def header_secrets(session: Session, settings: Settings) -> list[str]:

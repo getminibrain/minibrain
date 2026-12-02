@@ -1,12 +1,12 @@
 ---
 title: Reference models
-description: Score GPT, Claude, Gemini or any OpenAI-compatible model on the same held-out rows as your own model, compare score and cost, and forward your apps' calls to one through an upstream route.
+description: Score GPT, Claude, Gemini, Claude on Amazon Bedrock or any OpenAI-compatible model on the same held-out rows as your own model, compare score and cost, and forward your apps' calls to one through an upstream route.
 sidebar:
   order: 5
 ---
 
-A reference model is a model you rent from a provider, such as GPT, Claude or Gemini, scored on the same rows as your
-own model. It answers the question most people ask first: is my model as good as theirs, and how much cheaper is it?
+A reference model is a model you rent from a provider, such as GPT, Claude or Gemini, or Claude running in your own
+AWS account on Amazon Bedrock, scored on the same rows as your own model. It answers the question most people ask first: is my model as good as theirs, and how much cheaper is it?
 Reference models are off until an admin turns them on, because scoring one sends rows of your data to that provider.
 
 The same reference model can also answer your apps' calls through an [upstream route](#upstream-routes), so you
@@ -21,7 +21,7 @@ the server refuses every reference model action while it is off.
   `MINIBRAIN_POLICY_REFERENCE_MODELS`; the UI then shows it as set by configuration ([Policies](../security/policies.md)).
 - `MINIBRAIN_OFFLINE=1` turns it off, whatever the file or the environment says.
 - Each provider's address must also pass the Network policy. With Allowlist, add the provider's host (such as
-  `api.openai.com`) under **Allowed hosts**.
+  `api.openai.com`, or `bedrock-mantle.us-east-1.api.aws` for Amazon Bedrock) under **Allowed hosts**.
 
 ## Add a reference model
 
@@ -30,10 +30,11 @@ the server refuses every reference model action while it is off.
 | Field | What to give |
 |---|---|
 | Name | How it shows beside your versions, such as `GPT-5 mini` |
-| Provider | OpenAI, Anthropic, Google, or OpenAI-compatible for any server that speaks the OpenAI chat completions API (vLLM, a gateway, an Azure deployment) |
+| Provider | OpenAI, Anthropic, Google, Amazon Bedrock ([Claude on Amazon Bedrock](#claude-on-amazon-bedrock)), or OpenAI-compatible for any server that speaks the OpenAI chat completions API (vLLM, a gateway, an Azure deployment) |
 | Model ID | The provider's own name for the model |
 | Base URL | Empty for the provider's own API (`https://api.openai.com/v1`, `https://api.anthropic.com/v1`, `https://generativelanguage.googleapis.com/v1beta`); required for OpenAI-compatible |
 | API key | Write-only: encrypted on this server and never shown again |
+| Inside your network | For a private endpoint only, such as a self-hosted server or a VPC endpoint ([Inside your network](#inside-your-network)) |
 | Input price, Output price | The provider's list price per 1M tokens, in the currency set under Settings › General › Compute prices |
 
 - The key is sealed with AES-256-GCM under its own data key, wrapped by the install's master key, with the reference
@@ -42,6 +43,7 @@ the server refuses every reference model action while it is off.
 - **Test** sends one short message (`Reply with the word OK.`) and no data. It can test unsaved settings, and uses the
   saved key only for the saved address.
 - Changing the provider or the base URL needs the key again: a saved key goes only to the address it was saved for.
+- The audit events also record the region, the kind of credentials and the inside-your-network mark, never a secret.
 - Prices are never looked up online. Check them against the provider's price list.
 - Adding, changing, testing and deleting are audited (`reference_model.create`, `reference_model.update` with the
   changed fields and whether the key was replaced, `reference_model.test`, `reference_model.delete`), never with the
@@ -59,8 +61,8 @@ Each reference model then answers, in a background job:
   prompt-only version with held-out rows, when v0 has none);
 - with v0's instructions and few-shot examples, the same prompt v0 was given;
 - held to the same answer format: a label set or a JSON schema is sent as the provider's structured output (OpenAI
-  `response_format` with a JSON schema, strict when the schema allows it; Anthropic `output_config.format`; Google
-  `responseJsonSchema`), and free text is sent as is.
+  `response_format` with a JSON schema, strict when the schema allows it; Anthropic and Amazon Bedrock
+  `output_config.format`; Google `responseJsonSchema`), and free text is sent as is.
 
 The answers go through the model's graders, judge included, exactly as a version's do. A job runs on the worker on
 main's own machine, four requests at a time; GPU machines never call a provider. A run is refused, before anything is
@@ -137,8 +139,15 @@ reply = client.chat.completions.create(
   API; Anthropic and Google routes use their OpenAI-compatible endpoints
   (`https://api.anthropic.com/v1/chat/completions`, `<base URL>/openai/chat/completions` for Google).
 - The answer comes back as the provider sent it, with its own `id` and `model`. A stream is relayed event by event.
-  To count tokens, minibrain asks OpenAI, Anthropic and Google for the usage of a stream and drops that last usage
-  chunk again when your app did not ask for it with `stream_options.include_usage`.
+  To count tokens, minibrain asks OpenAI, Anthropic and Google for the usage of a stream (Amazon Bedrock always
+  reports it) and drops that last usage chunk again when your app did not ask for it with
+  `stream_options.include_usage`.
+- Amazon Bedrock has no OpenAI-compatible endpoint for Claude, so minibrain translates: the call becomes a Messages
+  API request (system and developer messages as `system`, tools as tools with `tool_choice`, tool calls and results
+  as `tool_use` and `tool_result` blocks, `stop` as `stop_sequences`, a JSON schema `response_format` as
+  `output_config.format`, `reasoning_effort` as `output_config.effort`, base64 images as image blocks), and the answer
+  and the stream come back as OpenAI chat completions and chunks, tool calls and usage included. `temperature`,
+  `top_p`, `n` and other settings the Messages API does not take are left out.
 - Only `/v1/chat/completions` is forwarded. `/v1/completions` on a route answers 400, and `/v1/feedback` takes
   feedback for your own models only.
 - Calls go out from main. A standalone gateway passes a route's calls to main with the app's key, so main checks the
@@ -165,6 +174,78 @@ Each message names the route, the reference model and the provider's reason, nev
 Every call is in the request log with its time, key, status, latency and tokens, under the route's name. With
 **Keep request inputs and answers** on, the log also keeps the last user message and the answer, for as long as Log
 retention keeps request logs. Those calls become a dataset source: [Distillation](distillation.md).
+
+## Claude on Amazon Bedrock
+
+Claude runs on Amazon Bedrock inside your own AWS account: in an AWS region, or through a VPC endpoint or an
+on-premises endpoint that keeps traffic off the internet. Connected as a reference model it is the same Claude, billed
+and governed by AWS, and it does every job a reference model does: it labels rows as a teacher, is scored against your
+versions, and answers an upstream route. The rows stay inside your AWS boundary, and a model you train on its answers
+is yours.
+
+### Connect it
+
+**Settings › Reference models › Add reference model**, with **Amazon Bedrock** as the provider, asks for:
+
+| Field | What to give |
+|---|---|
+| Region | The AWS region, such as `us-east-1` or `eu-central-1` |
+| Model ID | Pick one or type it: `anthropic.claude-opus-5-5`, `anthropic.claude-sonnet-5-5`, `anthropic.claude-haiku-5-5`, `anthropic.claude-fable-5-1`, `anthropic.claude-opus-4-8`, `anthropic.claude-haiku-4-5`. Bedrock decides which ones your account may call under Model access |
+| Endpoint | Empty for the regional endpoint `https://bedrock-mantle.<region>.api.aws`, or the [private endpoint](#a-vpc-or-on-premises-endpoint) to call instead |
+| Authentication | **Bedrock API key** or **Access key** ([Authentication](#authentication)) |
+| Input price, Output price | Your Bedrock price per 1M tokens. Bedrock prices Claude apart from Anthropic, and a regional endpoint costs more than the global one, so copy them from your AWS price list |
+
+minibrain calls the Claude Messages API that Bedrock serves at `<endpoint>/anthropic/v1/messages`, with the requests
+it sends to Anthropic: the instructions as the system prompt, a label set or JSON schema as `output_config.format`,
+and no sampling settings. It sends `anthropic-version: 2026-10-21`, or `2023-06-01` for models older than Claude 4.7,
+which Bedrock serves on that version only. Claude Fable 5.2 is not served on this endpoint.
+
+**Test** sends `Reply with the word OK.` the same way, signed the same way, and says how long the model took and how
+many tokens it used.
+
+### Authentication
+
+| Choice | What to give | How it is sent |
+|---|---|---|
+| Bedrock API key | A long-term or short-term Amazon Bedrock API key | `Authorization: Bearer <key>` |
+| Access key | An access key ID and secret access key, and a session token for temporary keys | Each request is signed with AWS Signature Version 4 for the `bedrock-mantle` service and the region |
+
+- The IAM identity behind either needs `bedrock-mantle:CreateInference` on the models you call; an API key also needs
+  `bedrock-mantle:CallWithBearerToken`. AWS prefers signing over long-term API keys, and an admin can block long-term
+  keys with a policy.
+- Signing uses `botocore`'s SigV4 signer, which hashes with SHA-256 and HMAC through Python's OpenSSL, so it stays
+  FIPS-ready. minibrain does not read the AWS credential chain, `~/.aws` or instance roles: it uses the keys you give.
+- Everything you give is write-only and sealed like any reference model key, the access key ID too. Switching between
+  an API key and an access key needs the new credentials. Temporary keys from AWS STS stop working when they expire;
+  give new ones under **Replace** then.
+
+### A VPC or on-premises endpoint
+
+To keep traffic inside your network, create an interface VPC endpoint for `bedrock-mantle`, or use the endpoint of
+your on-premises or private setup, and give its address as **Endpoint**, such as
+`https://vpce-0abc123-xyz.bedrock-mantle.us-east-1.vpce.amazonaws.com`. minibrain calls
+`<endpoint>/anthropic/v1/messages` and signs for that host and the region you set. With private DNS on the VPC
+endpoint, the regional address already resolves to it, and Endpoint can stay empty.
+
+- The endpoint's host must pass the Network policy. With Allowlist, add it, or `bedrock-mantle.<region>.api.aws`,
+  under **Allowed hosts**. **Settings › This install › Network** lists it with whether it is allowed.
+- Changing the endpoint, or the region while Endpoint is empty, needs the credentials again: a saved key goes only to
+  the address it was saved for.
+
+### Inside your network
+
+Tick **Inside your network** when the address is a private endpoint inside your own network, such as a VPC endpoint,
+an on-premises endpoint or a self-hosted server. It is your word, not a check minibrain makes, and it is offered for
+any address except the public APIs of OpenAI, Anthropic and Google.
+
+- The Score and Label rows dialogs then say the rows go to Amazon Bedrock at the endpoint's host and stay inside your
+  network, instead of saying they leave this install, and drop the line about the provider's terms.
+- Each run keeps the mark it was sent with: the reference model and its routes show **Inside your network**, its runs
+  show **Data stayed inside your network**, and the audit events `model.reference_score` and `model.label` record
+  `inside_network`.
+- **Settings › This install › Network** notes that an admin marked the address inside your network.
+- `MINIBRAIN_OFFLINE=1`, the Reference models policy and the Network policy apply exactly as before: the mark changes
+  what the pages say, never what is allowed.
 
 ## What is sent and recorded
 

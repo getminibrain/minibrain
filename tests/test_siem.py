@@ -152,6 +152,7 @@ def test_tcp_export_frames_rfc5424_in_order_and_resumes_after_a_restart(
         "url": f"tcp://127.0.0.1:{listener.port}",
         "allowed": True,
         "by_policy": False,
+        "inside_network": False,
     } in endpoints
 
 

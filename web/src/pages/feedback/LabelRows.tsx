@@ -24,7 +24,7 @@ import {
 import { type FormEvent, useState } from "react";
 import { api, unwrap } from "~/api/client";
 import { useModels } from "~/api/queries";
-import { PROVIDER_LABELS, useReferenceModels } from "~/api/referenceQueries";
+import { INSIDE_NETWORK, PROVIDER_LABELS, useReferenceModels } from "~/api/referenceQueries";
 import {
     type LabellingEstimate,
     type LabellingPlan,
@@ -41,7 +41,7 @@ import { useCan } from "~/lib/access";
 import { money } from "~/lib/cost";
 import { count } from "~/lib/format";
 import { jobPageHref } from "~/lib/jobs";
-import { ProviderMark } from "~/pages/models/detail/evaluation/references";
+import { ProviderMark, SentBox } from "~/pages/models/detail/evaluation/references";
 
 const SETTINGS_PATH = "/settings/reference-models";
 const SHOWN_RUNS = 3;
@@ -97,18 +97,22 @@ function WhatIsSent({
     const where = estimate
         ? `${PROVIDER_LABELS[estimate.provider]} at ${estimate.host}`
         : "the provider you pick";
+    const inside = estimate?.inside_network === true;
+    const title = inside
+        ? `These rows go to ${where} and stay inside your network`
+        : `These rows leave this install for ${where}`;
+    const terms = inside ? "" : " The provider's own terms apply to them.";
     return (
-        <div className="flex flex-col gap-1 rounded-md border border-warning/40 bg-warning-soft px-3 py-2">
-            <span className="font-medium">{`These rows leave this install for ${where}`}</span>
+        <SentBox inside={inside} title={title}>
             <span className="text-sm text-muted-foreground">
-                {`Each row without an answer, with ${model}'s instructions and ${OUTPUTS[plan.output]}. The provider's own terms apply to them. The answers wait on this page for review, and every run is recorded in the audit log.`}
+                {`Each row without an answer, with ${model}'s instructions and ${OUTPUTS[plan.output]}.${terms} The answers wait on this page for review, and every run is recorded in the audit log.`}
             </span>
             {estimate && (
                 <span className="text-sm">
                     <EstimateText estimate={estimate} />
                 </span>
             )}
-        </div>
+        </SentBox>
     );
 }
 
@@ -378,7 +382,8 @@ function runText(run: LabellingRunInfo): string {
     }
     const uncertain = run.uncertain ? `, ${count(run.uncertain)} uncertain` : "";
     const cost = run.cost ? ` · ${money(run.cost.total, run.cost.currency)} at list price` : "";
-    return `${run.name} labelled ${count(run.labelled ?? 0)} of ${rows}${uncertain}${cost}`;
+    const stayed = run.inside_network ? ` · ${INSIDE_NETWORK.toLowerCase()}` : "";
+    return `${run.name} labelled ${count(run.labelled ?? 0)} of ${rows}${uncertain}${cost}${stayed}`;
 }
 
 const STATES: Record<

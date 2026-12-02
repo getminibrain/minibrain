@@ -1138,6 +1138,9 @@ class ReferenceModel(Base):
     secret: Mapped[str | None] = mapped_column(default=None)
     created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=now)
     updated_at: Mapped[datetime] = mapped_column(UtcDateTime, default=now)
+    region: Mapped[str | None] = mapped_column(default=None)
+    auth: Mapped[str] = mapped_column(default="api_key", server_default="api_key")
+    inside_network: Mapped[bool] = mapped_column(default=False, server_default=false())
 
 
 class ReferenceRun(Base):
@@ -1172,6 +1175,7 @@ class ReferenceRun(Base):
     requested_by: Mapped[str]
     created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=now)
     finished_at: Mapped[datetime | None] = mapped_column(UtcDateTime, default=None)
+    inside_network: Mapped[bool] = mapped_column(default=False, server_default=false())
 
     model: Mapped[Model] = relationship()
     dataset_version: Mapped[DatasetVersion | None] = relationship()
@@ -1265,6 +1269,7 @@ class LabellingRun(Base):
     requested_by: Mapped[str]
     created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=now)
     finished_at: Mapped[datetime | None] = mapped_column(UtcDateTime, default=None)
+    inside_network: Mapped[bool] = mapped_column(default=False, server_default=false())
 
     model: Mapped[Model] = relationship()
     job: Mapped[Job | None] = relationship()

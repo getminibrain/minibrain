@@ -291,6 +291,7 @@ def test_this_install_shows_the_line_the_switch_and_the_last_payload(
         "url": DESTINATION,
         "allowed": True,
         "by_policy": True,
+        "inside_network": False,
     }
     reporter(harness, sender, clock).run_once()
     found = harness.client.get("/api/system/install").json()["usage"]

@@ -1097,9 +1097,15 @@ once it matches; only deleting a base removes its files.
 
 Added 2026-11-26. The question every buyer asks first: is it better than GPT, Claude or Gemini, and how much cheaper?
 
-- An admin adds a reference model: OpenAI, Anthropic, Google or any OpenAI-compatible URL, with its key as a
-  write-only connection secret and its list price per 1M tokens. A policy, off by default and lockable, allows it;
-  `MINIBRAIN_OFFLINE=1` turns it off.
+- An admin adds a reference model: OpenAI, Anthropic, Google, Amazon Bedrock or any OpenAI-compatible URL, with its
+  key as a write-only connection secret and its list price per 1M tokens. A policy, off by default and lockable,
+  allows it; `MINIBRAIN_OFFLINE=1` turns it off.
+- Amazon Bedrock (added 2026-12-02): Claude in the customer's own AWS account through the Messages API at
+  `bedrock-mantle.<region>.api.aws/anthropic/v1/messages`, or a VPC or on-premises endpoint given instead. A Bedrock
+  API key goes as a bearer token; an access key signs with SigV4 through `botocore` (OpenSSL underneath). Upstream
+  routes translate OpenAI chat completions, tool calls and streams to the Messages API and back, since Bedrock has no
+  OpenAI-compatible endpoint for Claude. An admin can mark any private address **Inside your network**; the pages
+  that send rows then say they stay inside, and runs keep the mark. The mark never changes a policy.
 - A model's Evaluation tab picks the reference models to score: they answer the same held-out rows as version 0, with
   the same instructions and contract, through the same graders. The page says plainly that those rows go to that
   provider, and every run is audited.

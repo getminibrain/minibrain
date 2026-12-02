@@ -219,6 +219,7 @@ def test_install_lists_the_collector_even_when_offline(collector: Collector, har
         "url": f"{collector.url}/v1/metrics",
         "allowed": True,
         "by_policy": False,
+        "inside_network": False,
     }
     assert info["observability"]["otlp"] is True
 

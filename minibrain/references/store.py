@@ -9,7 +9,9 @@ from sqlalchemy.orm import Session
 from minibrain.connections.vault import VaultError, seal, unseal
 from minibrain.policy import PolicyError, locked_sources, offline_install
 from minibrain.policy import load as load_policy
-from minibrain.providers.chat import DEFAULT_URLS, PROVIDER_LABELS, PROVIDERS, Endpoint
+from minibrain.providers.bedrock import ACCESS_KEY, API_KEY, REGION, AwsKeys
+from minibrain.providers.chat import PROVIDER_LABELS, PROVIDERS, Endpoint
+from minibrain.providers.clients import auths_of, default_url, public_url, regional
 from minibrain.registry.models import AuditEvent, ReferenceModel, ReferenceRun, UpstreamRoute, now
 from minibrain.registry.service import ConflictError, NotFoundError
 from minibrain.settings import Settings
@@ -21,6 +23,11 @@ OFFLINE = "This install is offline (MINIBRAIN_OFFLINE=1), so reference models ar
 OFF = "Reference models are off. An admin turns them on under Settings, Security, Reference models"
 LOCKED_OFF = "Reference models are off, set by configuration"
 SAVED_ADDRESS = "the saved key goes only to {saved}; give the key again to use {draft}"
+SAVED_AUTH = "the saved credentials are {saved}; give {draft} to switch"
+AUTH_LABELS = {API_KEY: "an API key", ACCESS_KEY: "an access key"}
+WANTED = {API_KEY: "the API key", ACCESS_KEY: "the access key ID and secret access key"}
+REGION_EXAMPLE = "us-east-1"
+PUBLIC = "{label}'s own API is not inside your network; mark only a private endpoint, such as a VPC endpoint"
 
 
 class ReferenceProblem(Exception):
@@ -35,6 +42,9 @@ class Draft:
     model: str
     input_price: float
     output_price: float
+    region: str | None = None
+    auth: str = API_KEY
+    inside_network: bool = False
 
 
 def context(reference: ReferenceModel) -> str:
@@ -67,8 +77,8 @@ def blocked(session: Session, url: str) -> str | None:
     return None
 
 
-def clean_url(provider: str, url: str) -> str:
-    text = (url or "").strip().rstrip("/") or DEFAULT_URLS.get(provider, "")
+def clean_url(provider: str, url: str, region: str | None = None) -> str:
+    text = (url or "").strip().rstrip("/") or default_url(provider, region)
     if not text:
         raise ReferenceProblem(
             "an OpenAI-compatible reference model needs its base URL, such as https://llm.internal/v1"
@@ -89,8 +99,39 @@ def clean_price(label: str, value: float) -> float:
     return float(value)
 
 
+def clean_region(provider: str, region: str | None) -> str | None:
+    if not regional(provider):
+        return None
+    chosen = (region or "").strip().lower()
+    if not chosen:
+        raise ReferenceProblem(f"give the AWS region, such as {REGION_EXAMPLE}")
+    if not REGION.match(chosen):
+        raise ReferenceProblem(f"{chosen} is not an AWS region name, such as {REGION_EXAMPLE}")
+    return chosen
+
+
+def clean_auth(provider: str, auth: str) -> str:
+    if auth not in auths_of(provider):
+        raise ReferenceProblem(f"{PROVIDER_LABELS[provider]} takes an API key")
+    return auth
+
+
+def clean_inside(provider: str, url: str, inside: bool) -> bool:
+    if inside and public_url(provider, url):
+        raise ReferenceProblem(PUBLIC.format(label=PROVIDER_LABELS[provider]))
+    return inside
+
+
 def drafted(
-    name: str, provider: str, base_url: str | None, model: str, input_price: float, output_price: float
+    name: str,
+    provider: str,
+    base_url: str | None,
+    model: str,
+    input_price: float,
+    output_price: float,
+    region: str | None = None,
+    auth: str = API_KEY,
+    inside_network: bool = False,
 ) -> Draft:
     cleaned = " ".join((name or "").split())
     if not cleaned:
@@ -102,13 +143,18 @@ def drafted(
     chosen = (model or "").strip()
     if not chosen or len(chosen) > MODEL_LENGTH or any(character.isspace() for character in chosen):
         raise ReferenceProblem("give the provider's model ID, such as gpt-5-mini, without spaces")
+    chosen_region = clean_region(provider, region)
+    url = clean_url(provider, base_url or "", chosen_region)
     return Draft(
         name=cleaned,
         provider=provider,
-        base_url=clean_url(provider, base_url or ""),
+        base_url=url,
         model=chosen,
         input_price=clean_price("input", input_price),
         output_price=clean_price("output", output_price),
+        region=chosen_region,
+        auth=clean_auth(provider, auth),
+        inside_network=clean_inside(provider, url, inside_network),
     )
 
 
@@ -120,7 +166,28 @@ def draft_of(reference: ReferenceModel) -> Draft:
         reference.model,
         reference.input_price,
         reference.output_price,
+        reference.region,
+        reference.auth,
+        reference.inside_network,
     )
+
+
+def given_secret(
+    auth: str,
+    key: str | None,
+    access_key_id: str | None = None,
+    secret_access_key: str | None = None,
+    session_token: str | None = None,
+) -> str | None:
+    if auth != ACCESS_KEY:
+        return (key or "").strip() or None
+    parts = [(value or "").strip() for value in (access_key_id, secret_access_key, session_token)]
+    if not any(parts):
+        return None
+    identity, secret, token = parts
+    if not identity or not secret:
+        raise ReferenceProblem("give both the access key ID and the secret access key")
+    return AwsKeys(identity, secret, token).sealed()
 
 
 def list_references(session: Session) -> list[ReferenceModel]:
@@ -163,7 +230,9 @@ def key_problem(settings: Settings, reference: ReferenceModel) -> str | None:
 
 
 def endpoint_of(draft: Draft, key: str) -> Endpoint:
-    return Endpoint(provider=draft.provider, base_url=draft.base_url, model=draft.model, key=key)
+    return Endpoint(
+        provider=draft.provider, base_url=draft.base_url, model=draft.model, key=key, region=draft.region or ""
+    )
 
 
 def resolve(session: Session, settings: Settings, reference: ReferenceModel) -> Endpoint:
@@ -179,6 +248,9 @@ def described(draft: Draft) -> dict[str, Any]:
         "address": draft.base_url,
         "input_price": draft.input_price,
         "output_price": draft.output_price,
+        "region": draft.region,
+        "auth": draft.auth,
+        "inside_network": draft.inside_network,
     }
 
 
@@ -194,13 +266,16 @@ def apply(reference: ReferenceModel, draft: Draft) -> None:
     reference.model = draft.model
     reference.input_price = draft.input_price
     reference.output_price = draft.output_price
+    reference.region = draft.region
+    reference.auth = draft.auth
+    reference.inside_network = draft.inside_network
 
 
 def create_reference(session: Session, settings: Settings, draft: Draft, key: str | None, actor: str) -> ReferenceModel:
     require_free_name(session, draft.name)
     require_allowed(session, draft.base_url)
     if not (key or "").strip():
-        raise ReferenceProblem("give the API key")
+        raise ReferenceProblem(f"give {WANTED[draft.auth]}")
     reference = ReferenceModel(name=draft.name, provider=draft.provider, base_url=draft.base_url, model=draft.model)
     apply(reference, draft)
     session.add(reference)
@@ -214,6 +289,13 @@ def moved(saved: Draft, draft: Draft) -> bool:
     return saved.provider != draft.provider or saved.base_url != draft.base_url
 
 
+def require_same_key(saved: Draft, draft: Draft) -> None:
+    if moved(saved, draft):
+        raise ReferenceProblem(SAVED_ADDRESS.format(saved=saved.base_url, draft=draft.base_url))
+    if saved.auth != draft.auth:
+        raise ReferenceProblem(SAVED_AUTH.format(saved=AUTH_LABELS[saved.auth], draft=WANTED[draft.auth]))
+
+
 def update_reference(
     session: Session, settings: Settings, reference: ReferenceModel, draft: Draft, key: str | None, actor: str
 ) -> ReferenceModel:
@@ -221,8 +303,8 @@ def update_reference(
     require_allowed(session, draft.base_url)
     saved = draft_of(reference)
     replaced = bool((key or "").strip())
-    if moved(saved, draft) and not replaced:
-        raise ReferenceProblem(SAVED_ADDRESS.format(saved=saved.base_url, draft=draft.base_url))
+    if not replaced:
+        require_same_key(saved, draft)
     before, after = described(saved), described(draft)
     changed = sorted(name for name in after if before[name] != after[name])
     apply(reference, draft)
@@ -253,10 +335,9 @@ def draft_endpoint(
     if given:
         return endpoint_of(draft, given)
     if saved_id is None:
-        raise ReferenceProblem("give the API key to test with")
+        raise ReferenceProblem(f"give {WANTED[draft.auth]} to test with")
     saved = get_reference(session, saved_id)
-    if moved(draft_of(saved), draft):
-        raise ReferenceProblem(SAVED_ADDRESS.format(saved=saved.base_url, draft=draft.base_url))
+    require_same_key(draft_of(saved), draft)
     return endpoint_of(draft, key_of(settings, saved))
 
 

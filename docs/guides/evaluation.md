@@ -54,7 +54,9 @@ The model's **Evaluation** tab ends with **How it's scored** (Builder role):
   its own job, and a score is cached per answer, so the same answer is not judged twice. For an admin, both this
   picker and Settings › General › Judge model end with **Recommended, not downloaded**: catalogue models suited to
   judging (Qwen3.5 9B, Qwen3 14B, phi 4 and Qwen3 8B) that fit a machine of the install and are not on it yet.
-  Picking one opens it in Discover to download; once downloaded it is listed with the other bases.
+  Picking one opens it in Discover to download; once downloaded it is listed with the other bases. The judge always
+  runs on this install, so judging sends nothing out: a reference model, Claude on Amazon Bedrock included, is judged
+  like a version but is not offered as the judge ([Reference models](reference-models.md#read-the-results)).
 - **Deploy rule**: see below.
 
 Changing the graders or the judge offers **Save and re-score**: every scored version answers its held-out rows again,

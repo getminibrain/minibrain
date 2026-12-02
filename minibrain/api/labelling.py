@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 
 from minibrain.api.access import builder
 from minibrain.api.deps import SessionDep, SettingsDep, StoreDep
+from minibrain.api.schemas import INSIDE_NETWORK, Provider
 from minibrain.auth.identity import current_actor
 from minibrain.labelling.runs import (
     MOST_ROWS,
@@ -23,13 +24,12 @@ from minibrain.labelling.runs import (
     start_run,
 )
 from minibrain.references.store import get_reference, refusal, require_allowed
-from minibrain.registry.models import LabellingRun
+from minibrain.registry.models import LabellingRun, ReferenceModel
 from minibrain.registry.prices import load_prices
 from minibrain.registry.service import ConflictError, get_model
 
 router = APIRouter(prefix="/api")
 
-Provider = Literal["openai", "anthropic", "google", "openai_compatible"]
 RunStatus = Literal["labelling", "ready", "failed"]
 RECENT = 10
 
@@ -56,6 +56,7 @@ class LabellingEstimate(BaseModel):
     provider_label: str
     provider_model: str
     host: str
+    inside_network: bool = Field(description=INSIDE_NETWORK)
     rows: int
     samples: int
     requests: int
@@ -84,6 +85,7 @@ class LabellingRunInfo(BaseModel):
     provider_label: str
     provider_model: str
     base_url: str
+    inside_network: bool = Field(description="Whether the address was marked inside your network when it ran.")
     dataset: str
     rows: int
     samples: int
@@ -127,6 +129,7 @@ def run_info(run: LabellingRun) -> LabellingRunInfo:
         provider_label=provider_label(run.provider),
         provider_model=run.provider_model,
         base_url=run.base_url,
+        inside_network=run.inside_network,
         dataset=run.dataset,
         rows=run.rows,
         samples=run.samples,
@@ -144,13 +147,14 @@ def run_info(run: LabellingRun) -> LabellingRunInfo:
     )
 
 
-def estimate_info(estimate: Estimate, name: str, provider: str, model: str, host: str) -> LabellingEstimate:
+def estimate_info(estimate: Estimate, reference: ReferenceModel) -> LabellingEstimate:
     return LabellingEstimate(
-        reference=name,
-        provider=cast(Provider, provider),
-        provider_label=provider_label(provider),
-        provider_model=model,
-        host=host,
+        reference=reference.name,
+        provider=cast(Provider, reference.provider),
+        provider_label=provider_label(reference.provider),
+        provider_model=reference.model,
+        host=urlparse(reference.base_url).hostname or reference.base_url,
+        inside_network=reference.inside_network,
         rows=estimate.rows,
         samples=estimate.samples,
         requests=estimate.requests,
@@ -202,8 +206,7 @@ def estimate_labelling(
     samples, rows = checked_samples(body.samples), checked_rows(body.rows)
     plan = plan_for(session, settings, store, model)
     estimate = estimate_for(plan, reference, samples, rows, load_prices(session).currency)
-    host = urlparse(reference.base_url).hostname or reference.base_url
-    return estimate_info(estimate, reference.name, reference.provider, reference.model, host)
+    return estimate_info(estimate, reference)
 
 
 @router.post(

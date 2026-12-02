@@ -34,6 +34,9 @@ def reasons_of(error: dict[str, Any]) -> set[str]:
 
 
 class GoogleClient(ProviderClient):
+    def forward_url(self) -> str:
+        return f"{self.endpoint.base_url}/openai/chat/completions"
+
     def url(self) -> str:
         return f"{self.endpoint.base_url}/models/{model_path(self.endpoint.model)}:generateContent"
 

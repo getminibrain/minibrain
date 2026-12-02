@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from minibrain.api.access import admin, builder, viewer
 from minibrain.api.deps import SessionDep, SettingsDep
-from minibrain.api.schemas import SplitScore
+from minibrain.api.schemas import INSIDE_NETWORK, Provider, SplitScore
 from minibrain.api.views import split_score
 from minibrain.auth.identity import current_actor
 from minibrain.policy import PolicyError
@@ -29,8 +29,10 @@ from minibrain.references.store import (
     create_reference,
     delete_reference,
     draft_endpoint,
+    draft_of,
     drafted,
     get_reference,
+    given_secret,
     key_problem,
     list_references,
     refusal,
@@ -45,7 +47,7 @@ from minibrain.tasks.graders import main_metric, metric_values
 
 router = APIRouter(prefix="/api")
 
-Provider = Literal["openai", "anthropic", "google", "openai_compatible"]
+Auth = Literal["api_key", "access_key"]
 RunStatus = Literal["scoring", "judging", "ready", "failed"]
 PROBE = "Reply with the word OK."
 PROBE_TOKENS = 64
@@ -55,11 +57,31 @@ PROBE_ATTEMPTS = 2
 class ReferenceModelBody(BaseModel):
     name: str
     provider: Provider
-    base_url: str | None = Field(default=None, description="Empty for the provider's own API; required otherwise.")
-    model: str = Field(description="The provider's model ID, such as gpt-5-mini.")
+    base_url: str | None = Field(
+        default=None,
+        description=(
+            "Empty for the provider's own API; required for OpenAI-compatible. For Amazon Bedrock, the endpoint "
+            "to call instead of https://bedrock-mantle.<region>.api.aws, such as a VPC or on-premises endpoint."
+        ),
+    )
+    model: str = Field(description="The provider's model ID, such as gpt-5-mini or anthropic.claude-opus-5-5.")
     input_price: float = Field(default=0.0, description="List price per 1M input tokens, in the install's currency.")
     output_price: float = Field(default=0.0, description="List price per 1M output tokens.")
+    region: str | None = Field(default=None, description="Amazon Bedrock only: the AWS region, such as us-east-1.")
+    auth: Auth = Field(
+        default="api_key",
+        description=(
+            "api_key sends key as a bearer token. access_key signs each request with AWS Signature Version 4 "
+            "(Amazon Bedrock only)."
+        ),
+    )
     key: str | None = Field(default=None, description="Write-only. Empty keeps the saved key.")
+    access_key_id: str | None = Field(default=None, description="Write-only, with auth access_key.")
+    secret_access_key: str | None = Field(default=None, description="Write-only, with auth access_key.")
+    session_token: str | None = Field(
+        default=None, description="Write-only and optional, with auth access_key: for temporary credentials."
+    )
+    inside_network: bool = Field(default=False, description=INSIDE_NETWORK)
 
 
 class ReferenceModelTest(ReferenceModelBody):
@@ -75,6 +97,9 @@ class ReferenceModelInfo(BaseModel):
     model: str
     input_price: float
     output_price: float
+    region: str | None
+    auth: Auth
+    inside_network: bool = Field(description=INSIDE_NETWORK)
     key_set: bool
     problem: str | None
     runs: int
@@ -114,6 +139,7 @@ class ReferenceRunInfo(BaseModel):
     provider_label: str
     provider_model: str
     base_url: str
+    inside_network: bool = Field(description="Whether the address was marked inside your network when it ran.")
     baseline: int
     rows: int
     status: RunStatus
@@ -164,6 +190,9 @@ def info_of(session: Session, settings: Settings, reference: ReferenceModel) -> 
         model=reference.model,
         input_price=reference.input_price,
         output_price=reference.output_price,
+        region=reference.region,
+        auth=cast(Auth, reference.auth),
+        inside_network=reference.inside_network,
         key_set=missing is None,
         problem=blocked(session, reference.base_url) or missing,
         runs=runs_of(session, reference),
@@ -173,7 +202,21 @@ def info_of(session: Session, settings: Settings, reference: ReferenceModel) -> 
 
 
 def draft_from(body: ReferenceModelBody) -> Draft:
-    return drafted(body.name, body.provider, body.base_url, body.model, body.input_price, body.output_price)
+    return drafted(
+        body.name,
+        body.provider,
+        body.base_url,
+        body.model,
+        body.input_price,
+        body.output_price,
+        body.region,
+        body.auth,
+        body.inside_network,
+    )
+
+
+def secret_from(body: ReferenceModelBody) -> str | None:
+    return given_secret(body.auth, body.key, body.access_key_id, body.secret_access_key, body.session_token)
 
 
 @router.get("/reference-models", dependencies=[Depends(builder)], summary="List reference models")
@@ -189,7 +232,7 @@ def read_references(session: SessionDep, settings: SettingsDep) -> ReferenceMode
 
 @router.post("/reference-models", status_code=201, dependencies=[Depends(admin)], summary="Add a reference model")
 def add_reference(body: ReferenceModelBody, session: SessionDep, settings: SettingsDep) -> ReferenceModelInfo:
-    reference = create_reference(session, settings, draft_from(body), body.key, current_actor())
+    reference = create_reference(session, settings, draft_from(body), secret_from(body), current_actor())
     session.commit()
     return info_of(session, settings, reference)
 
@@ -199,7 +242,7 @@ def change_reference(
     reference_id: int, body: ReferenceModelBody, session: SessionDep, settings: SettingsDep
 ) -> ReferenceModelInfo:
     reference = get_reference(session, reference_id)
-    update_reference(session, settings, reference, draft_from(body), body.key, current_actor())
+    update_reference(session, settings, reference, draft_from(body), secret_from(body), current_actor())
     session.commit()
     return info_of(session, settings, reference)
 
@@ -232,6 +275,7 @@ def probe(session: Session, settings: Settings, draft: Draft, key: str | None, s
 
 def tested(session: Session, target: str, draft: Draft, check: ReferenceCheck, saved: bool) -> None:
     detail = {"name": draft.name, "provider": draft.provider, "model": draft.model, "address": draft.base_url}
+    detail |= {"region": draft.region, "auth": draft.auth}
     detail |= {"saved_key": saved, "ok": check.ok}
     session.add(AuditEvent(actor=current_actor(), action="reference_model.test", target=target, detail=detail))
     session.commit()
@@ -239,10 +283,10 @@ def tested(session: Session, target: str, draft: Draft, check: ReferenceCheck, s
 
 @router.post("/reference-models/test", dependencies=[Depends(admin)], summary="Test reference model settings")
 def test_reference(body: ReferenceModelTest, session: SessionDep, settings: SettingsDep) -> ReferenceCheck:
-    draft = draft_from(body)
-    check = probe(session, settings, draft, body.key, body.id)
+    draft, secret = draft_from(body), secret_from(body)
+    check = probe(session, settings, draft, secret, body.id)
     target = f"reference_model:{body.id}" if body.id is not None else "reference_model"
-    tested(session, target, draft, check, not (body.key or "").strip())
+    tested(session, target, draft, check, secret is None)
     return check
 
 
@@ -251,13 +295,17 @@ def test_reference(body: ReferenceModelTest, session: SessionDep, settings: Sett
 )
 def test_saved_reference(reference_id: int, session: SessionDep, settings: SettingsDep) -> ReferenceCheck:
     reference = get_reference(session, reference_id)
+    saved = draft_of(reference)
     draft = drafted(
-        reference.name,
-        reference.provider,
-        reference.base_url,
-        reference.model,
-        reference.input_price,
-        reference.output_price,
+        saved.name,
+        saved.provider,
+        saved.base_url,
+        saved.model,
+        saved.input_price,
+        saved.output_price,
+        saved.region,
+        saved.auth,
+        saved.inside_network,
     )
     check = probe(session, settings, draft, None, reference.id)
     tested(session, f"reference_model:{reference.id}", draft, check, True)
@@ -293,6 +341,7 @@ def run_info(run: ReferenceRun) -> ReferenceRunInfo:
         provider_label=provider_label(run.provider),
         provider_model=run.provider_model,
         base_url=run.base_url,
+        inside_network=run.inside_network,
         baseline=run.baseline,
         rows=run.rows,
         status=cast(RunStatus, run.status),

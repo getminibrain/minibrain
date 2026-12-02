@@ -1,6 +1,7 @@
+import json
 import random
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field, replace
 from typing import Any, Protocol
 from urllib.parse import urlparse
@@ -10,9 +11,16 @@ import httpx
 OPENAI = "openai"
 ANTHROPIC = "anthropic"
 GOOGLE = "google"
+BEDROCK = "bedrock"
 COMPATIBLE = "openai_compatible"
-PROVIDERS = (OPENAI, ANTHROPIC, GOOGLE, COMPATIBLE)
-PROVIDER_LABELS = {OPENAI: "OpenAI", ANTHROPIC: "Anthropic", GOOGLE: "Google", COMPATIBLE: "OpenAI-compatible"}
+PROVIDERS = (OPENAI, ANTHROPIC, GOOGLE, BEDROCK, COMPATIBLE)
+PROVIDER_LABELS = {
+    OPENAI: "OpenAI",
+    ANTHROPIC: "Anthropic",
+    GOOGLE: "Google",
+    BEDROCK: "Amazon Bedrock",
+    COMPATIBLE: "OpenAI-compatible",
+}
 DEFAULT_URLS = {
     OPENAI: "https://api.openai.com/v1",
     ANTHROPIC: "https://api.anthropic.com/v1",
@@ -27,6 +35,7 @@ ATTEMPTS = 6
 FIRST_DELAY = 1.0
 LONGEST_DELAY = 60.0
 HIDDEN = "***"
+JSON_TYPE = "application/json"
 
 Message = dict[str, str]
 
@@ -53,6 +62,7 @@ class Endpoint:
     base_url: str
     model: str
     key: str = field(repr=False)
+    region: str = ""
 
     @property
     def label(self) -> str:
@@ -111,11 +121,26 @@ def whole(value: Any) -> int:
     return int(value) if isinstance(value, int | float) and not isinstance(value, bool) else 0
 
 
+def secrets_of(key: str) -> list[str]:
+    if not key:
+        return []
+    try:
+        found = json.loads(key)
+    except ValueError:
+        return [key]
+    parts = [value for value in found.values() if isinstance(value, str) and value] if isinstance(found, dict) else []
+    return [key, *parts]
+
+
 def scrubbed(text: str, key: str) -> str:
     cleaned = " ".join(str(text).split())
-    if key:
-        cleaned = cleaned.replace(key, HIDDEN)
+    for secret in sorted(secrets_of(key), key=len, reverse=True):
+        cleaned = cleaned.replace(secret, HIDDEN)
     return cleaned[:MESSAGE_CHARACTERS]
+
+
+def dumped(body: dict[str, Any]) -> bytes:
+    return json.dumps(body, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode()
 
 
 def waited(response: httpx.Response) -> float | None:
@@ -152,6 +177,8 @@ def classified(label: str, status: int, message: str, wait: float | None, quota:
 
 
 class ProviderClient:
+    reports_usage = True
+
     def __init__(self, endpoint: Endpoint, http: httpx.Client | None = None) -> None:
         self.endpoint = endpoint
         self.http = http or httpx.Client(timeout=TIMEOUT, follow_redirects=False)
@@ -161,6 +188,14 @@ class ProviderClient:
 
     def headers(self) -> dict[str, str]:
         raise NotImplementedError
+
+    def signed(self, url: str, headers: dict[str, str], content: bytes) -> dict[str, str]:
+        return headers
+
+    def posted(self, url: str, headers: dict[str, str], body: dict[str, Any]) -> httpx.Request:
+        content = dumped(body)
+        sent = self.signed(url, {"content-type": JSON_TYPE} | headers, content)
+        return self.http.build_request("POST", url, content=content, headers=sent)
 
     def body(self, request: ChatRequest) -> dict[str, Any]:
         raise NotImplementedError
@@ -178,7 +213,7 @@ class ProviderClient:
         label = self.endpoint.label
         started = time.monotonic()
         try:
-            response = self.http.post(self.url(), headers=self.headers(), json=self.body(request))
+            response = self.http.send(self.posted(self.url(), self.headers(), self.body(request)))
         except httpx.TimeoutException as error:
             raise ProviderError(f"{label} did not answer in time", retry=True) from error
         except httpx.TransportError as error:
@@ -190,6 +225,24 @@ class ProviderClient:
         if not isinstance(data, dict):
             raise ProviderError(f"{label} answered with something that is not JSON", response.status_code, retry=True)
         return replace(self.answer(data), seconds=time.monotonic() - started)
+
+    def forward_url(self) -> str:
+        return f"{self.endpoint.base_url}/chat/completions"
+
+    def forward_headers(self) -> dict[str, str]:
+        return {"Authorization": f"Bearer {self.endpoint.key}"}
+
+    def forward_body(self, body: dict[str, Any]) -> dict[str, Any]:
+        return body
+
+    def forwarded(self, body: dict[str, Any]) -> httpx.Request:
+        return self.posted(self.forward_url(), self.forward_headers(), self.forward_body(body))
+
+    def forward_answer(self, data: dict[str, Any]) -> dict[str, Any]:
+        return data
+
+    def forward_events(self, events: Iterator[str], body: dict[str, Any]) -> Iterator[str]:
+        return events
 
     def close(self) -> None:
         self.http.close()

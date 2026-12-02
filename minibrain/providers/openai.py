@@ -75,6 +75,7 @@ class OpenAIClient(ProviderClient):
 
 class CompatibleClient(OpenAIClient):
     limit_field = "max_tokens"
+    reports_usage = False
 
     def sampling(self, request: ChatRequest) -> dict[str, Any]:
         return {"temperature": 0 if request.temperature is None else request.temperature}

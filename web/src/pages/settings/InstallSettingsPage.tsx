@@ -481,6 +481,9 @@ function NetworkSection({ info }: { info: InstallInfo }) {
                                         You configured this; the network policy does not apply.
                                     </span>
                                 )}
+                                {endpoint.inside_network && (
+                                    <span> An admin marked it inside your network.</span>
+                                )}
                             </>
                         }
                         control={

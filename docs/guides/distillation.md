@@ -6,7 +6,9 @@ sidebar:
 ---
 
 If your app already calls GPT, Claude or Gemini, those calls are training data. Send them through an upstream route,
-turn the logged calls into a dataset, and train a smaller model of your own on them. When it scores well enough
+turn the logged calls into a dataset, and train a smaller model of your own on them. Claude on Amazon Bedrock works
+too, through a VPC or on-premises endpoint if you have one, so the calls never leave your network
+([Claude on Amazon Bedrock](reference-models.md#claude-on-amazon-bedrock)). When it scores well enough
 against the model you call today, switch your app to it by changing the model name.
 
 | Step | Where | Who |

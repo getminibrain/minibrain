@@ -125,7 +125,7 @@ def active_run(session: Session, model: Model, reference: ReferenceModel) -> Ref
     return session.scalars(query).first()
 
 
-def run_params(session: Session, model: Model, run: ReferenceRun, plan: Plan) -> dict[str, Any]:
+def run_params(session: Session, model: Model, run: ReferenceRun, plan: Plan, region: str | None) -> dict[str, Any]:
     return {
         "slug": model.slug,
         RUN: run.id,
@@ -133,6 +133,7 @@ def run_params(session: Session, model: Model, run: ReferenceRun, plan: Plan) ->
         "name": run.name,
         "provider": run.provider,
         "base_url": run.base_url,
+        "region": region,
         "provider_model": run.provider_model,
         "rows": run.rows,
         "dataset_version": dataset_version_ref(session, plan.baseline),
@@ -148,6 +149,7 @@ def audit_run(session: Session, actor: str, model: Model, run: ReferenceRun, pla
         "provider": run.provider,
         "provider_model": run.provider_model,
         "address": run.base_url,
+        "inside_network": run.inside_network,
         "rows": run.rows,
         "examples": plan.examples,
         "baseline": plan.baseline.number,
@@ -186,12 +188,12 @@ def start_run(
         rows=plan.rows,
         status=SCORING,
         requested_by=actor,
+        inside_network=reference.inside_network,
     )
     session.add(run)
     session.flush()
-    job = enqueue(
-        session, JobKind.REFERENCE, run_params(session, model, run, plan), model.id, None, f"reference:{run.id}"
-    )
+    params = run_params(session, model, run, plan, reference.region)
+    job = enqueue(session, JobKind.REFERENCE, params, model.id, None, f"reference:{run.id}")
     run.job_id = job.id
     audit_run(session, actor, model, run, plan)
     return run

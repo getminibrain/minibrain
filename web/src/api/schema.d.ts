@@ -8930,6 +8930,12 @@ export interface components {
             allowed: boolean;
             /** By Policy */
             by_policy: boolean;
+            /**
+             * Inside Network
+             * @description An admin marked the address as a private endpoint inside your network.
+             * @default false
+             */
+            inside_network?: boolean;
         };
         /** InstallEngineTls */
         InstallEngineTls: {
@@ -9922,13 +9928,18 @@ export interface components {
              * Provider
              * @enum {string}
              */
-            provider: "openai" | "anthropic" | "google" | "openai_compatible";
+            provider: "openai" | "anthropic" | "google" | "bedrock" | "openai_compatible";
             /** Provider Label */
             provider_label: string;
             /** Provider Model */
             provider_model: string;
             /** Host */
             host: string;
+            /**
+             * Inside Network
+             * @description An admin's word that the address is a private endpoint inside the company's network, such as a VPC or on-premises endpoint, so data sent there stays inside it.
+             */
+            inside_network: boolean;
             /** Rows */
             rows: number;
             /** Samples */
@@ -10018,13 +10029,18 @@ export interface components {
              * Provider
              * @enum {string}
              */
-            provider: "openai" | "anthropic" | "google" | "openai_compatible";
+            provider: "openai" | "anthropic" | "google" | "bedrock" | "openai_compatible";
             /** Provider Label */
             provider_label: string;
             /** Provider Model */
             provider_model: string;
             /** Base Url */
             base_url: string;
+            /**
+             * Inside Network
+             * @description Whether the address was marked inside your network when it ran.
+             */
+            inside_network: boolean;
             /** Dataset */
             dataset: string;
             /** Rows */
@@ -12861,15 +12877,15 @@ export interface components {
              * Provider
              * @enum {string}
              */
-            provider: "openai" | "anthropic" | "google" | "openai_compatible";
+            provider: "openai" | "anthropic" | "google" | "bedrock" | "openai_compatible";
             /**
              * Base Url
-             * @description Empty for the provider's own API; required otherwise.
+             * @description Empty for the provider's own API; required for OpenAI-compatible. For Amazon Bedrock, the endpoint to call instead of https://bedrock-mantle.<region>.api.aws, such as a VPC or on-premises endpoint.
              */
             base_url?: string | null;
             /**
              * Model
-             * @description The provider's model ID, such as gpt-5-mini.
+             * @description The provider's model ID, such as gpt-5-mini or anthropic.claude-opus-5-5.
              */
             model: string;
             /**
@@ -12885,10 +12901,43 @@ export interface components {
              */
             output_price?: number;
             /**
+             * Region
+             * @description Amazon Bedrock only: the AWS region, such as us-east-1.
+             */
+            region?: string | null;
+            /**
+             * Auth
+             * @description api_key sends key as a bearer token. access_key signs each request with AWS Signature Version 4 (Amazon Bedrock only).
+             * @default api_key
+             * @enum {string}
+             */
+            auth?: "api_key" | "access_key";
+            /**
              * Key
              * @description Write-only. Empty keeps the saved key.
              */
             key?: string | null;
+            /**
+             * Access Key Id
+             * @description Write-only, with auth access_key.
+             */
+            access_key_id?: string | null;
+            /**
+             * Secret Access Key
+             * @description Write-only, with auth access_key.
+             */
+            secret_access_key?: string | null;
+            /**
+             * Session Token
+             * @description Write-only and optional, with auth access_key: for temporary credentials.
+             */
+            session_token?: string | null;
+            /**
+             * Inside Network
+             * @description An admin's word that the address is a private endpoint inside the company's network, such as a VPC or on-premises endpoint, so data sent there stays inside it.
+             * @default false
+             */
+            inside_network?: boolean;
         };
         /** ReferenceModelInfo */
         ReferenceModelInfo: {
@@ -12900,7 +12949,7 @@ export interface components {
              * Provider
              * @enum {string}
              */
-            provider: "openai" | "anthropic" | "google" | "openai_compatible";
+            provider: "openai" | "anthropic" | "google" | "bedrock" | "openai_compatible";
             /** Provider Label */
             provider_label: string;
             /** Base Url */
@@ -12911,6 +12960,18 @@ export interface components {
             input_price: number;
             /** Output Price */
             output_price: number;
+            /** Region */
+            region: string | null;
+            /**
+             * Auth
+             * @enum {string}
+             */
+            auth: "api_key" | "access_key";
+            /**
+             * Inside Network
+             * @description An admin's word that the address is a private endpoint inside the company's network, such as a VPC or on-premises endpoint, so data sent there stays inside it.
+             */
+            inside_network: boolean;
             /** Key Set */
             key_set: boolean;
             /** Problem */
@@ -12936,15 +12997,15 @@ export interface components {
              * Provider
              * @enum {string}
              */
-            provider: "openai" | "anthropic" | "google" | "openai_compatible";
+            provider: "openai" | "anthropic" | "google" | "bedrock" | "openai_compatible";
             /**
              * Base Url
-             * @description Empty for the provider's own API; required otherwise.
+             * @description Empty for the provider's own API; required for OpenAI-compatible. For Amazon Bedrock, the endpoint to call instead of https://bedrock-mantle.<region>.api.aws, such as a VPC or on-premises endpoint.
              */
             base_url?: string | null;
             /**
              * Model
-             * @description The provider's model ID, such as gpt-5-mini.
+             * @description The provider's model ID, such as gpt-5-mini or anthropic.claude-opus-5-5.
              */
             model: string;
             /**
@@ -12960,10 +13021,43 @@ export interface components {
              */
             output_price?: number;
             /**
+             * Region
+             * @description Amazon Bedrock only: the AWS region, such as us-east-1.
+             */
+            region?: string | null;
+            /**
+             * Auth
+             * @description api_key sends key as a bearer token. access_key signs each request with AWS Signature Version 4 (Amazon Bedrock only).
+             * @default api_key
+             * @enum {string}
+             */
+            auth?: "api_key" | "access_key";
+            /**
              * Key
              * @description Write-only. Empty keeps the saved key.
              */
             key?: string | null;
+            /**
+             * Access Key Id
+             * @description Write-only, with auth access_key.
+             */
+            access_key_id?: string | null;
+            /**
+             * Secret Access Key
+             * @description Write-only, with auth access_key.
+             */
+            secret_access_key?: string | null;
+            /**
+             * Session Token
+             * @description Write-only and optional, with auth access_key: for temporary credentials.
+             */
+            session_token?: string | null;
+            /**
+             * Inside Network
+             * @description An admin's word that the address is a private endpoint inside the company's network, such as a VPC or on-premises endpoint, so data sent there stays inside it.
+             * @default false
+             */
+            inside_network?: boolean;
             /**
              * Id
              * @description A saved reference model whose key to test with.
@@ -13017,13 +13111,18 @@ export interface components {
              * Provider
              * @enum {string}
              */
-            provider: "openai" | "anthropic" | "google" | "openai_compatible";
+            provider: "openai" | "anthropic" | "google" | "bedrock" | "openai_compatible";
             /** Provider Label */
             provider_label: string;
             /** Provider Model */
             provider_model: string;
             /** Base Url */
             base_url: string;
+            /**
+             * Inside Network
+             * @description Whether the address was marked inside your network when it ran.
+             */
+            inside_network: boolean;
             /** Baseline */
             baseline: number;
             /** Rows */
@@ -15251,13 +15350,18 @@ export interface components {
             /** Reference */
             reference: string | null;
             /** Provider */
-            provider: ("openai" | "anthropic" | "google" | "openai_compatible") | null;
+            provider: ("openai" | "anthropic" | "google" | "bedrock" | "openai_compatible") | null;
             /** Provider Label */
             provider_label: string | null;
             /** Provider Model */
             provider_model: string | null;
             /** Base Url */
             base_url: string | null;
+            /**
+             * Inside Network
+             * @description An admin's word that the address is a private endpoint inside the company's network, such as a VPC or on-premises endpoint, so data sent there stays inside it.
+             */
+            inside_network: boolean;
             /**
              * Request Bodies
              * @description Whether calls keep their input and answer, the lock applied.

@@ -14,6 +14,11 @@ TrainingMethod = Literal["sft", "full", "dpo", "grpo"]
 
 PresetKey = Literal["general", "classify", "extract", "rewrite", "sql", "answer", "custom"]
 JudgeSource = Literal["model", "install", "base"]
+Provider = Literal["openai", "anthropic", "google", "bedrock", "openai_compatible"]
+INSIDE_NETWORK = (
+    "An admin's word that the address is a private endpoint inside the company's network, such as a VPC or "
+    "on-premises endpoint, so data sent there stays inside it."
+)
 NOTE_LENGTH = 200
 MetricName = Annotated[str, StringConstraints(pattern=r"^[A-Za-z_][\w.]*$", max_length=80)]
 

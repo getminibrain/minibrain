@@ -601,6 +601,8 @@ class Worker:
             spec |= {key: params[key] for key in REFERENCE_FIELDS}
         if claim["kind"] == JobKind.LABEL:
             spec |= {key: params[key] for key in LABEL_FIELDS}
+        if claim["kind"] in (JobKind.REFERENCE, JobKind.LABEL):
+            spec["region"] = params.get("region")
         return spec
 
     def method_spec(self, params: dict[str, Any]) -> dict[str, Any]:

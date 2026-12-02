@@ -7,6 +7,18 @@ What changed in each minibrain release, newest first. To move to a new version, 
 
 - Notifications: opening the bell counts as seeing them, so there is no Mark read. Finished ones clear with **✕** or
   **Clear all**, for you alone; what needs action leaves by itself once fixed and cannot be cleared.
+- Claude on Amazon Bedrock is a reference model: give the region, a Claude model ID (picked from a list or typed, such
+  as `anthropic.claude-opus-5-5`), and a Bedrock API key or an access key, which signs each request with AWS Signature
+  Version 4 through `botocore`. An **Endpoint** sends the calls to a VPC endpoint or an on-premises endpoint instead
+  of `bedrock-mantle.<region>.api.aws`. It labels rows as a teacher, is scored beside your versions at your Bedrock
+  list price, and answers upstream routes, whose OpenAI-style calls, tool calls and streams minibrain translates to
+  the Messages API and back. The credentials are write-only and sealed, the Network policy and `MINIBRAIN_OFFLINE=1`
+  apply, and the host shows under **Settings › This install › Network**.
+- **Inside your network**: an admin can mark a reference model's private endpoint, and the Score and Label rows
+  dialogs then say the rows stay inside your network instead of leaving this install. Runs keep the mark they were
+  sent with and show **Data stayed inside your network**.
+- Anthropic requests no longer carry `temperature`, which API version `2026-10-21` refuses: rows asked 3 times when
+  labelling were refused one by one.
 - **Forgot password?** on the sign-in page opens a small note beside the card that says one thing: ask an admin.
 - The name in the logo sits level with the icon; it sat a little low.
 - The sidebar header holds the logo, the bell and the collapse button; the version moved to **What's new** in your menu.

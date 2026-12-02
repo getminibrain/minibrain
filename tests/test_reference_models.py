@@ -308,6 +308,7 @@ def test_offline_turns_reference_models_off_whatever_the_policy(
         "url": provider.url("openai"),
         "allowed": False,
         "by_policy": True,
+        "inside_network": False,
     }
 
 

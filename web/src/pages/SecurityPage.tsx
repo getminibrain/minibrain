@@ -77,7 +77,7 @@ const GROUPS: Group[] = [
         description: (
             <>
                 {
-                    "Whether held-out rows may go to OpenAI, Anthropic, Google or another API to compare. The models and their keys are under "
+                    "Whether held-out rows may go to OpenAI, Anthropic, Google, Amazon Bedrock or another API to compare. The models and their keys are under "
                 }
                 <Link href="/settings/reference-models" className="text-primary hover:underline">
                     Reference models
