@@ -1,6 +1,6 @@
-export const LOCKUP_VIEWBOX = "0 -838.35 5547.77 947.70";
+export const LOCKUP_VIEWBOX = "0 -776.45 5547.77 947.70";
 
-export const LOCKUP_MARK = { x: 0, y: -838.35, size: 947.7 };
+export const LOCKUP_MARK = { x: 0, y: -776.45, size: 947.7 };
 
 export const WORDMARK_OFFSET = 1145.77;
 

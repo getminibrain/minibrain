@@ -8,6 +8,7 @@ What changed in each minibrain release, newest first. To move to a new version, 
 - Notifications: opening the bell counts as seeing them, so there is no Mark read. Finished ones clear with **✕** or
   **Clear all**, for you alone; what needs action leaves by itself once fixed and cannot be cleared.
 - **Forgot password?** on the sign-in page opens a small note beside the card that says one thing: ask an admin.
+- The name in the logo sits level with the icon; it sat a little low.
 - The sidebar header holds the logo, the bell and the collapse button; the version moved to **What's new** in your menu.
 - When a source's columns change, the dataset says how, instead of failing with DuckDB's error. Each version records
   its sources' columns and types; the dataset page and the editor compare them with the latest version's and show
