@@ -28,6 +28,7 @@ class PolicyInfo(BaseModel):
     kind: str
     choices: list[PolicyChoice]
     maximum: int | None = None
+    minimum: int = 0
     value: Any
     locked: bool
     source: str

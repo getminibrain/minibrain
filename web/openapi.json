@@ -7418,6 +7418,185 @@
         }
       }
     },
+    "/api/notifications": {
+      "get": {
+        "tags": [
+          "Infrastructure"
+        ],
+        "summary": "Read your notifications",
+        "operationId": "read_inbox_api_notifications_get",
+        "parameters": [
+          {
+            "name": "show",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "all",
+                "action"
+              ],
+              "type": "string",
+              "default": "all",
+              "title": "Show"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationInbox"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/notifications/read": {
+      "post": {
+        "tags": [
+          "Infrastructure"
+        ],
+        "summary": "Mark notifications read",
+        "operationId": "mark_read_api_notifications_read_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationReadRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationsMarked"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/notifications/categories": {
+      "get": {
+        "tags": [
+          "Infrastructure"
+        ],
+        "summary": "List the kinds of notification you can mute",
+        "operationId": "list_categories_api_notifications_categories_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/NotificationCategory"
+                  },
+                  "type": "array",
+                  "title": "Response List Categories Api Notifications Categories Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/notifications/categories/{category}": {
+      "put": {
+        "tags": [
+          "Infrastructure"
+        ],
+        "summary": "Mute or unmute a kind of notification",
+        "operationId": "change_category_api_notifications_categories__category__put",
+        "parameters": [
+          {
+            "name": "category",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "health",
+                "models",
+                "review",
+                "keys",
+                "training",
+                "evaluation",
+                "deploys",
+                "downloads"
+              ],
+              "type": "string",
+              "title": "Category"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationMuteChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/NotificationCategory"
+                  },
+                  "title": "Response Change Category Api Notifications Categories  Category  Put"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/compute/join-tokens": {
       "get": {
         "tags": [
@@ -34224,6 +34403,199 @@
         ],
         "title": "NodeMetrics"
       },
+      "NotificationCategory": {
+        "properties": {
+          "category": {
+            "type": "string",
+            "enum": [
+              "health",
+              "models",
+              "review",
+              "keys",
+              "training",
+              "evaluation",
+              "deploys",
+              "downloads"
+            ],
+            "title": "Category"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "muted": {
+            "type": "boolean",
+            "title": "Muted"
+          }
+        },
+        "type": "object",
+        "required": [
+          "category",
+          "label",
+          "description",
+          "muted"
+        ],
+        "title": "NotificationCategory"
+      },
+      "NotificationInbox": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/NotificationInfo"
+            },
+            "type": "array",
+            "title": "Items",
+            "description": "Newest first, at most 50."
+          },
+          "unread": {
+            "type": "integer",
+            "title": "Unread"
+          },
+          "needs_action": {
+            "type": "integer",
+            "title": "Needs Action",
+            "description": "Open notifications that need someone to act."
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "unread",
+          "needs_action"
+        ],
+        "title": "NotificationInbox"
+      },
+      "NotificationInfo": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind",
+            "description": "What happened, such as main_short, model_down or training_finished."
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "health",
+              "models",
+              "review",
+              "keys",
+              "training",
+              "evaluation",
+              "deploys",
+              "downloads"
+            ],
+            "title": "Category"
+          },
+          "needs_action": {
+            "type": "boolean",
+            "title": "Needs Action",
+            "description": "Stays until what it is about is fixed; outcomes are only news."
+          },
+          "tone": {
+            "type": "string",
+            "enum": [
+              "success",
+              "info",
+              "warning",
+              "destructive"
+            ],
+            "title": "Tone"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "href": {
+            "type": "string",
+            "title": "Href",
+            "description": "The page its action opens."
+          },
+          "action": {
+            "type": "string",
+            "title": "Action",
+            "description": "The label of its one action, such as Deploy v7."
+          },
+          "raised_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Raised At"
+          },
+          "read": {
+            "type": "boolean",
+            "title": "Read"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "category",
+          "needs_action",
+          "tone",
+          "text",
+          "href",
+          "action",
+          "raised_at",
+          "read"
+        ],
+        "title": "NotificationInfo"
+      },
+      "NotificationMuteChange": {
+        "properties": {
+          "muted": {
+            "type": "boolean",
+            "title": "Muted"
+          }
+        },
+        "type": "object",
+        "required": [
+          "muted"
+        ],
+        "title": "NotificationMuteChange"
+      },
+      "NotificationReadRequest": {
+        "properties": {
+          "ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array",
+                "maxItems": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ids",
+            "description": "Leave out to mark every one read."
+          }
+        },
+        "type": "object",
+        "title": "NotificationReadRequest"
+      },
+      "NotificationsMarked": {
+        "properties": {
+          "marked": {
+            "type": "integer",
+            "title": "Marked"
+          }
+        },
+        "type": "object",
+        "required": [
+          "marked"
+        ],
+        "title": "NotificationsMarked"
+      },
       "OpenAIErrorBody": {
         "properties": {
           "error": {
@@ -35095,6 +35467,11 @@
               }
             ],
             "title": "Maximum"
+          },
+          "minimum": {
+            "type": "integer",
+            "title": "Minimum",
+            "default": 0
           },
           "value": {
             "title": "Value"
@@ -36043,7 +36420,8 @@
               "version_mismatch",
               "training_failed",
               "machine_offline",
-              "live_score_gap"
+              "live_score_gap",
+              "main_short"
             ],
             "title": "Kind"
           },

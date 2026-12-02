@@ -1,5 +1,5 @@
-import { IconDevices, IconKey, IconPalette, IconUser } from "@tabler/icons-react";
-import { Badge, Button, Input, useToast } from "obp-ui";
+import { IconBell, IconDevices, IconKey, IconPalette, IconUser } from "@tabler/icons-react";
+import { Badge, Button, Input, SettingsGroup, SettingsRow, Switch, useToast } from "obp-ui";
 import { type FormEvent, useState } from "react";
 import {
     type Profile,
@@ -11,8 +11,13 @@ import {
     useProfile,
     useRename,
 } from "~/api/authQueries";
+import {
+    type NotificationCategory,
+    useMuteCategory,
+    useNotificationCategories,
+} from "~/api/notificationQueries";
 import { FormControl, FormRow, FormRows } from "~/components/FormRows";
-import { ErrorLine } from "~/components/Section";
+import { ErrorLine, errorMessage } from "~/components/Section";
 import { SettingsLayout } from "~/components/SettingsLayout";
 import { SettingsSection, SettingsSections } from "~/components/SettingsSection";
 import { ThemeChoice } from "~/components/ThemeChoice";
@@ -29,6 +34,7 @@ const PROFILE = YOUR_ACCOUNT.profile;
 const PASSWORD = YOUR_ACCOUNT.password;
 const SESSIONS = YOUR_ACCOUNT.sessions;
 const APPEARANCE = YOUR_ACCOUNT.appearance;
+const NOTIFICATIONS = YOUR_ACCOUNT.notifications;
 
 function sessionsText(ended: number): string {
     return ended === 1 ? "1 other session" : `${ended} other sessions`;
@@ -344,19 +350,63 @@ function SessionsSection({ profile }: { profile: Profile }) {
     );
 }
 
+function CategoryRow({ category }: { category: NotificationCategory }) {
+    const mute = useMuteCategory();
+    const id = `notify-${category.category}`;
+    return (
+        <SettingsRow
+            id={id}
+            toggle
+            label={category.label}
+            description={category.description}
+            error={errorMessage(mute.error)}
+            control={
+                <Switch
+                    id={id}
+                    checked={!category.muted}
+                    readOnly={mute.isPending}
+                    onCheckedChange={(on) =>
+                        mute.mutate({ category: category.category, muted: !on })
+                    }
+                />
+            }
+        />
+    );
+}
+
+function NotificationsSection() {
+    const categories = useNotificationCategories();
+    return (
+        <SettingsSection
+            icon={IconBell}
+            anchor={NOTIFICATIONS.anchor}
+            title={NOTIFICATIONS.title}
+            description="What reaches the bell's inbox for you. Turning a kind off mutes it for you alone."
+        >
+            <ErrorLine error={categories.error} onRetry={categories.refetch} />
+            <SettingsGroup>
+                {(categories.data ?? []).map((category) => (
+                    <CategoryRow key={category.category} category={category} />
+                ))}
+            </SettingsGroup>
+        </SettingsSection>
+    );
+}
+
 export function YourAccountPage() {
     const profile = useProfile();
     const data = profile.data;
     return (
         <SettingsLayout
             title="Your account"
-            caption="Your name, password, signed-in browsers and theme. Changes here apply to you only."
+            caption="Your name, password, signed-in browsers, notifications and theme. Changes here apply to you only."
         >
             <ErrorLine error={profile.error} onRetry={profile.refetch} />
             <SettingsSections>
                 {data && <ProfileSection key={data.id} profile={data} />}
                 {data && <PasswordSection key={data.id} profile={data} />}
                 {data && <SessionsSection key={data.id} profile={data} />}
+                {data?.role && <NotificationsSection />}
                 <SettingsSection
                     icon={IconPalette}
                     anchor={APPEARANCE.anchor}

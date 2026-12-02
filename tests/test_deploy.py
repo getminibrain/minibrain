@@ -7,6 +7,7 @@ import pytest
 import yaml
 
 from minibrain.api.problems import KIND_ORDER
+from minibrain.models.machine_metrics import MachineSample
 from minibrain.telemetry.prometheus import load_metrics_access
 from tests.conftest import Harness
 from tests.test_gateway import CHAT, servable
@@ -18,7 +19,7 @@ CHART = ROOT / "deploy" / "helm" / "minibrain"
 COMPOSE = ROOT / "deploy" / "compose"
 RUNBOOK = ROOT / "docs" / "observability" / "alerts.md"
 RUNBOOK_URL = "https://getminibrain.com/docs/observability/alerts#"
-METRIC = re.compile(r"\b((?:minibrain|gen_ai)_[a-z_]+)")
+METRIC = re.compile(r"\b((?:minibrain|gen_ai)_[a-z0-9_]+)")
 KIND = re.compile(r'minibrain_problem_kind="([a-z_]+)"')
 LABEL_PARTS = re.compile(r"\{[^}]*\}|\b(?:by|on|without|ignoring)\s*\([^)]*\)")
 HISTOGRAM_PARTS = ("_bucket", "_count", "_sum")
@@ -73,6 +74,10 @@ def test_alerts_use_only_problem_kinds_health_reports() -> None:
 def test_alerts_use_only_metrics_minibrain_exports(harness: Harness, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("MINIBRAIN_METRICS_TOKEN", TOKEN)
     scraped(harness, load_metrics_access())
+    harness.app.state.machine_metrics.record(
+        harness.app.state.pressure.node, MachineSample(cpu_percent=12.0, ram_used_bytes=1, ram_total_bytes=4)
+    )
+    assert harness.client.get("/api/notifications").status_code == 200
     assert harness.client.post("/v1/chat/completions", headers=servable(harness), json=CHAT).status_code == 200
     reply = harness.client.get("/metrics", headers={"Authorization": f"Bearer {TOKEN}"})
     exported = {line.split()[2] for line in reply.text.splitlines() if line.startswith("# TYPE ")}

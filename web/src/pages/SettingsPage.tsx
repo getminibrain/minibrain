@@ -1,4 +1,4 @@
-import { IconBook2, IconCoins, IconScale } from "@tabler/icons-react";
+import { IconBell, IconBook2, IconCoins, IconScale } from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
     Button,
@@ -17,6 +17,7 @@ import { keys, useAllModels, useCatalog, useJudgeSetting } from "~/api/queries";
 import type { components } from "~/api/schema";
 import { JudgeItems, judgeBases, useJudgePick } from "~/components/JudgeOptions";
 import { NumberSettingRow } from "~/components/NumberSettingRow";
+import { PolicyNumberRow, usePolicies } from "~/components/PolicyNumberRow";
 import { ErrorLine, errorMessage } from "~/components/Section";
 import { SettingsLayout } from "~/components/SettingsLayout";
 import { SettingsSection, SettingsSections } from "~/components/SettingsSection";
@@ -29,6 +30,13 @@ import { GENERAL } from "./settings/settingsIndex";
 const CATALOGUE = GENERAL.catalogue;
 const PRICES = GENERAL.prices;
 const JUDGE = GENERAL.judge;
+const ALERTS = GENERAL.resourceAlerts;
+const ALERT_ROWS: [string, string][] = [
+    ["main_busy_percent", "%"],
+    ["main_busy_minutes", "min"],
+    ["main_disk_free_gb", "GB"],
+    ["main_api_p95_ms", "ms"],
+];
 const OWN_BASE = "own-base";
 
 function ModelCatalogue() {
@@ -228,6 +236,29 @@ function ComputePrices() {
     );
 }
 
+function ResourceAlerts() {
+    const policies = usePolicies();
+    const byName = new Map((policies.data ?? []).map((policy) => [policy.name, policy]));
+    return (
+        <SettingsSection
+            icon={IconBell}
+            anchor={ALERTS.anchor}
+            title={ALERTS.title}
+            description="When main's own machine is short of resources, admins get a notification in the bell. Machines in training and serving pools are meant to be busy and never raise one."
+        >
+            <ErrorLine error={policies.error} onRetry={policies.refetch} />
+            <SettingsGroup>
+                {ALERT_ROWS.map(([name, unit]) => {
+                    const policy = byName.get(name);
+                    return policy ? (
+                        <PolicyNumberRow key={name} policy={policy} unit={unit} />
+                    ) : null;
+                })}
+            </SettingsGroup>
+        </SettingsSection>
+    );
+}
+
 function JudgeModel() {
     const client = useQueryClient();
     const setting = useJudgeSetting();
@@ -289,11 +320,12 @@ export function SettingsPage() {
     return (
         <SettingsLayout
             title="General"
-            caption="The model catalogue, compute prices and the judge that scores free-text answers."
+            caption="The model catalogue, compute prices, resource alerts and the judge that scores free-text answers."
         >
             <SettingsSections>
                 <ModelCatalogue />
                 <ComputePrices />
+                <ResourceAlerts />
                 <JudgeModel />
             </SettingsSections>
         </SettingsLayout>

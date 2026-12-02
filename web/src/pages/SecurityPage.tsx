@@ -31,8 +31,8 @@ import { type FormEvent, Fragment, type ReactNode, useState } from "react";
 import { api, unwrap } from "~/api/client";
 import type { components } from "~/api/schema";
 import { QueryError } from "~/components/ErrorState";
-import { NumberSettingRow } from "~/components/NumberSettingRow";
 import { PolicyLabel } from "~/components/PolicyLabel";
+import { PolicyNumberRow, policyId } from "~/components/PolicyNumberRow";
 import { ErrorLine, errorMessage } from "~/components/Section";
 import { SettingsLayout } from "~/components/SettingsLayout";
 import { SettingsSection, SettingsSections } from "~/components/SettingsSection";
@@ -151,7 +151,6 @@ function LockedBadge({ policy }: { policy: PolicyInfo }) {
     return <SourceBadge source={policy.source} />;
 }
 
-const WHOLE: Intl.NumberFormatOptions = { maximumFractionDigits: 0 };
 const FORMATS: Record<string, Intl.NumberFormatOptions> = {
     siem_port: { maximumFractionDigits: 0, useGrouping: false },
 };
@@ -202,10 +201,6 @@ function useChange(name: string) {
             ]);
         },
     });
-}
-
-function policyId(policy: PolicyInfo): string {
-    return `policy-${policy.name.replaceAll("_", "-")}`;
 }
 
 function inactiveReason(name: string, byName: Policies): string | undefined {
@@ -341,22 +336,7 @@ function HeadersRow({ policy }: { policy: PolicyInfo }) {
 }
 
 function NumberRow({ policy }: { policy: PolicyInfo }) {
-    const change = useChange(policy.name);
-    return (
-        <NumberSettingRow
-            id={policyId(policy)}
-            anchor={policyAnchor(policy.name)}
-            label={<PolicyLabel policy={policy} />}
-            description={policy.description}
-            value={typeof policy.value === "number" ? policy.value : undefined}
-            min={0}
-            max={policy.maximum ?? undefined}
-            format={FORMATS[policy.name] ?? WHOLE}
-            pending={change.isPending}
-            error={change.error}
-            onSave={(next, saved) => change.mutate(next, { onSuccess: saved })}
-        />
-    );
+    return <PolicyNumberRow policy={policy} format={FORMATS[policy.name]} />;
 }
 
 const OFF_WARNINGS: Record<string, string> = {

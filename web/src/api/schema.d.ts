@@ -2432,6 +2432,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read your notifications */
+        get: operations["read_inbox_api_notifications_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/notifications/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark notifications read */
+        post: operations["mark_read_api_notifications_read_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/notifications/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the kinds of notification you can mute */
+        get: operations["list_categories_api_notifications_categories_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/notifications/categories/{category}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Mute or unmute a kind of notification */
+        put: operations["change_category_api_notifications_categories__category__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/compute/join-tokens": {
         parameters: {
             query?: never;
@@ -11098,6 +11166,97 @@ export interface components {
             /** Memory Total Bytes */
             memory_total_bytes: number | null;
         };
+        /** NotificationCategory */
+        NotificationCategory: {
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "health" | "models" | "review" | "keys" | "training" | "evaluation" | "deploys" | "downloads";
+            /** Label */
+            label: string;
+            /** Description */
+            description: string;
+            /** Muted */
+            muted: boolean;
+        };
+        /** NotificationInbox */
+        NotificationInbox: {
+            /**
+             * Items
+             * @description Newest first, at most 50.
+             */
+            items: components["schemas"]["NotificationInfo"][];
+            /** Unread */
+            unread: number;
+            /**
+             * Needs Action
+             * @description Open notifications that need someone to act.
+             */
+            needs_action: number;
+        };
+        /** NotificationInfo */
+        NotificationInfo: {
+            /** Id */
+            id: number;
+            /**
+             * Kind
+             * @description What happened, such as main_short, model_down or training_finished.
+             */
+            kind: string;
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "health" | "models" | "review" | "keys" | "training" | "evaluation" | "deploys" | "downloads";
+            /**
+             * Needs Action
+             * @description Stays until what it is about is fixed; outcomes are only news.
+             */
+            needs_action: boolean;
+            /**
+             * Tone
+             * @enum {string}
+             */
+            tone: "success" | "info" | "warning" | "destructive";
+            /** Text */
+            text: string;
+            /**
+             * Href
+             * @description The page its action opens.
+             */
+            href: string;
+            /**
+             * Action
+             * @description The label of its one action, such as Deploy v7.
+             */
+            action: string;
+            /**
+             * Raised At
+             * Format: date-time
+             */
+            raised_at: string;
+            /** Read */
+            read: boolean;
+        };
+        /** NotificationMuteChange */
+        NotificationMuteChange: {
+            /** Muted */
+            muted: boolean;
+        };
+        /** NotificationReadRequest */
+        NotificationReadRequest: {
+            /**
+             * Ids
+             * @description Leave out to mark every one read.
+             */
+            ids?: number[] | null;
+        };
+        /** NotificationsMarked */
+        NotificationsMarked: {
+            /** Marked */
+            marked: number;
+        };
         /** OpenAIErrorBody */
         OpenAIErrorBody: {
             error: components["schemas"]["ErrorInfo"];
@@ -11428,6 +11587,11 @@ export interface components {
             choices: components["schemas"]["PolicyChoice"][];
             /** Maximum */
             maximum?: number | null;
+            /**
+             * Minimum
+             * @default 0
+             */
+            minimum?: number;
             /** Value */
             value: unknown;
             /** Locked */
@@ -11784,7 +11948,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "audit_chain_broken" | "model_down" | "engine_failed" | "siem_behind" | "disk_low" | "version_mismatch" | "training_failed" | "machine_offline" | "live_score_gap";
+            kind: "audit_chain_broken" | "model_down" | "engine_failed" | "siem_behind" | "disk_low" | "version_mismatch" | "training_failed" | "machine_offline" | "live_score_gap" | "main_short";
             /**
              * Severity
              * @enum {string}
@@ -20521,6 +20685,125 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Checks"];
+                };
+            };
+        };
+    };
+    read_inbox_api_notifications_get: {
+        parameters: {
+            query?: {
+                show?: "all" | "action";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationInbox"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mark_read_api_notifications_read_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotificationReadRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationsMarked"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_categories_api_notifications_categories_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationCategory"][];
+                };
+            };
+        };
+    };
+    change_category_api_notifications_categories__category__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                category: "health" | "models" | "review" | "keys" | "training" | "evaluation" | "deploys" | "downloads";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotificationMuteChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationCategory"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

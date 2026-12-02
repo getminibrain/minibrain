@@ -1418,7 +1418,8 @@ keys, and `/v1` stays key-only.
 - obp-ui, operator-console style.
 - Sidebar (2026-11-11): Home · Explore (Models, Discover, Playground) · Create (Data, Training, Evaluations,
   Feedback) · Operate (Monitoring, Jobs, Infrastructure, API keys) · Settings, with the release ("minibrain 0.1.2",
-  hidden while collapsed) and the user menu (Settings, API reference, Theme, Sign out) below. It follows the role: Viewers see Home, Models, Playground, Monitoring and Settings; Builders
+  hidden while collapsed) and the user menu (Settings, API reference, Theme, Sign out) below. The notifications bell
+  sits next to the logo, on the collapsed rail too (2026-12-02). It follows the role: Viewers see Home, Models, Playground, Monitoring and Settings; Builders
   add the rest; Admins add Infrastructure and the admin settings. Sidebar links are plain paths; no page carries a
   model into another. Deployments and Pipelines left it: a model's endpoint and keys are on its API tab, and
   `/deployments` redirects to Models, `/deployments/<slug>` to `/models/<slug>/api` and `/pipelines` to Home.
@@ -1817,6 +1818,10 @@ Off by default, and only ever towards systems the customer runs. Details: `docs/
 - Logs: `MINIBRAIN_LOG_FORMAT=json` (or `logging.format`) writes one JSON line per event with level, logger, message,
   request id and response id; plain text stays the default. Every response carries `X-Request-ID`.
 - A Grafana dashboard over the Prometheus metrics ships in `docs/grafana/minibrain.json`.
+- Resource alerts (2026-12-02): only main's own machine raises one, since it serves the UI and the API; busy training
+  and serving pools never do. Admins get a notification when main's CPU or memory stays high, its free disk runs low or
+  its own API slows down, under policies in Settings › General; the same readings are `minibrain_main_*` gauges with
+  example alert rules in `docs/observability/alerts.md`.
 
 ### Usage statistics
 
@@ -2333,6 +2338,23 @@ Teams that already run their own retrieval only want minibrain to train and serv
       index's own `Sources:` layout; the version page shows the exact prompt layout from the trainer's code with a
       request body; citations are scored on those passages by the same grader as index chunks; a call carrying
       passages gets citations back and skips the index.
+- [x] Notifications (moved from v2, the owner's decisions of 2026-12-02; UI, Observability): a bell next to the logo,
+      on the collapsed rail too, with an unread count, opens an inbox (newest first, tone icon, text, relative time,
+      one action link; All or Needs action; Mark all read; "Nothing needs you." when empty), polled every 15 s. Two
+      kinds: needs action, raised from the Health problems and resolved with them (main short of resources, a disk
+      nearly full, a machine offline, the audit chain broken, a live model not serving or a failed engine, a newer
+      version that beats live but its deploy rule blocks, an API key within 7 days of expiry, answers waiting for
+      review), and outcomes only for the person who started the run (training scored with Deploy vN, or failed with
+      the reason; scoring done; deployed or rolled back once served; export or base model download ready). Admins get
+      platform health; everyone gets the problems on models they can see. Recipients are a person or a role scope,
+      read state is per person, each person mutes kinds under Settings › Your account, rows are kept 30 days and
+      nothing new is audited. It replaces the sidebar's Machine busy line.
+- [x] Resource alerts on main's own machine only (Observability): CPU or memory at or above `main_busy_percent` (90)
+      for `main_busy_minutes` (5), free disk under the home folder below `main_disk_free_gb` (10), or main's own
+      `GET /api` p95 above `main_api_p95_ms` (1000), measured in a rolling window in memory. Admin policies under
+      Settings › General, lockable from `minibrain.yaml` and the environment. The text names the cause and what runs
+      on main; it resolves when main recovers and a repeat updates the same notification. Training and serving pools
+      never raise one. The same readings are `minibrain_main_*` gauges with example Prometheus rules.
 
 ## v2
 
@@ -2362,9 +2384,8 @@ Teams that already run their own retrieval only want minibrain to train and serv
 - One-click retrain on new data (dlt incremental)
 - Automatic retrain when feedback since the last version crosses a threshold
 - Version diff (scores; the data diff is done)
-- Notifications: an inbox and a bell in the top bar over the v1 problems (`GET /api/problems`) plus failed jobs,
-  results ready to review, models that need examples and missing files; read and unread, snooze and acknowledge per
-  person, history of what was raised and cleared, and delivery by email (SMTP) and webhooks
+- Notifications beyond the v1 inbox (Added to v1, 2026-12-02): models that need examples and missing files, snooze
+  and acknowledge per person, history of what was raised and cleared, and delivery by email (SMTP) and webhooks
 - Global search (⌘K) in the top bar, built with it, projects and notifications: jump to models, versions, datasets,
   sources, jobs, settings and pages, and run actions (Add model, Upload data, Create key, Deploy vN). One `/api/search`
   returns only what the caller's role may see; logs match by title, ID and status, never by content. Page searches

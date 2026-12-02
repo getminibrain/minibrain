@@ -1,0 +1,81 @@
+import logging
+import threading
+from collections.abc import Callable
+from datetime import datetime, timedelta
+
+from sqlalchemy.orm import Session, sessionmaker
+
+from minibrain.api.problems import collect
+from minibrain.api.system import main_stores
+from minibrain.artifacts import ArtifactStore
+from minibrain.leader import Leader
+from minibrain.models.hardware import NodeReport
+from minibrain.models.machine_metrics import MetricsHistory
+from minibrain.notifications.needs import LEADER_KINDS, MAIN_SHORT, platform_raises, shortage_raise
+from minibrain.notifications.outcomes import outcomes
+from minibrain.notifications.pressure import MainPressure, Shortage, limits_of
+from minibrain.notifications.store import Raise, prune, raise_one, resolve_key, resolve_missing, resolve_stale
+from minibrain.policy import load as load_policy
+from minibrain.registry.models import now
+from minibrain.settings import Settings
+
+SYNC_SECONDS = 15.0
+STALE_MAIN = timedelta(minutes=5)
+
+log = logging.getLogger("minibrain.notifications")
+
+
+class Notifier:
+    def __init__(
+        self,
+        sessions: sessionmaker[Session],
+        settings: Settings,
+        store: ArtifactStore,
+        pressure: MainPressure,
+        metrics: MetricsHistory,
+        local: Callable[[], NodeReport],
+        leader: Leader,
+    ) -> None:
+        self.sessions = sessions
+        self.settings = settings
+        self.store = store
+        self.pressure = pressure
+        self.metrics = metrics
+        self.local = local
+        self.leader = leader
+
+    def own_machine(self, session: Session, shortage: Shortage | None, at: datetime) -> None:
+        if shortage is None:
+            resolve_key(session, f"{MAIN_SHORT}:{self.pressure.node}", at)
+        else:
+            raise_one(session, shortage_raise(session, shortage), at)
+
+    def raise_all(self, session: Session, items: list[Raise], at: datetime) -> None:
+        for item in items:
+            raise_one(session, item, at)
+
+    def platform(self, session: Session, shortage: Shortage | None, at: datetime) -> None:
+        stores = main_stores(session, self.settings, self.store)
+        problems = collect(session, self.local(), self.metrics, stores, True)
+        needed = platform_raises(session, problems, shortage, at)
+        self.raise_all(session, needed, at)
+        resolve_missing(session, LEADER_KINDS, {item.key for item in needed}, at)
+        resolve_stale(session, MAIN_SHORT, at - STALE_MAIN, at)
+        self.raise_all(session, outcomes(session, at), at)
+        prune(session, at)
+
+    def run_once(self, at: datetime | None = None) -> None:
+        moment = at or now()
+        with self.sessions() as session:
+            shortage = self.pressure.check(limits_of(load_policy(session).values), moment)
+            self.own_machine(session, shortage, moment)
+            if self.leader.held():
+                self.platform(session, shortage, moment)
+            session.commit()
+
+    def forever(self, stop: threading.Event) -> None:
+        while not stop.wait(SYNC_SECONDS):
+            try:
+                self.run_once()
+            except Exception:
+                log.exception("notifications could not be brought up to date")

@@ -44,6 +44,7 @@ from minibrain.api import (
     model_resource,
     model_traffic,
     models,
+    notifications,
     ops,
     overview,
     playground,
@@ -111,6 +112,8 @@ from minibrain.models.health import report_problems
 from minibrain.models.machine_metrics import MetricsHistory, Sampler, sample_forever
 from minibrain.models.placement import PlacementError
 from minibrain.models.registry import missing_files
+from minibrain.notifications.notifier import Notifier
+from minibrain.notifications.pressure import ApiTimer, ApiTimes, MainPressure
 from minibrain.object_store import apply as apply_storage
 from minibrain.policy import LockedError, PolicyError
 from minibrain.policy import load as load_policy
@@ -132,6 +135,7 @@ from minibrain.serve.engines import EngineBackend, EngineManager, ManagedEngineB
 from minibrain.settings import Settings, load_settings
 from minibrain.shared_secrets import adopt as adopt_secrets
 from minibrain.siem import Forwarder
+from minibrain.storage import free_bytes
 from minibrain.tags import TagError
 from minibrain.teardown import JobsRunningError, Teardowns
 from minibrain.telemetry.context import RequestContext
@@ -260,6 +264,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             (app.state.telemetry.refresh_forever, (stop,)),
             (sample_forever, (app.state.machine_metrics, main_node_id(), Sampler(), stop)),
             (app.state.indexer.forever, (stop,)),
+            (app.state.notifier.forever, (stop,)),
         ):
             threading.Thread(target=target, args=args, daemon=True).start()
         if isinstance(app.state.backend, EngineBackend):
@@ -355,8 +360,28 @@ def create_app(
     app.state.usage = UsageReporter(sessions, settings, lambda: local_node(app))
     app.state.background = background
     app.state.machine_metrics = MetricsHistory()
+    app.state.api_times = ApiTimes()
+    main_node = main_node_id()
+    app.state.pressure = MainPressure(
+        app.state.machine_metrics,
+        app.state.api_times,
+        main_node,
+        main_node.partition("/")[2],
+        lambda: free_bytes(settings.home),
+    )
+    app.state.notifier = Notifier(
+        sessions,
+        settings,
+        app.state.store,
+        app.state.pressure,
+        app.state.machine_metrics,
+        lambda: local_node(app),
+        app.state.leader,
+    )
     app.state.metrics_access = load_metrics_access()
-    app.state.telemetry = main_telemetry(sessions, settings, app.state.metrics_access, open_problems(app))
+    app.state.telemetry = main_telemetry(
+        sessions, settings, app.state.metrics_access, open_problems(app), app.state.pressure.readings
+    )
     app.state.telemetry.refresh()
     for error in ERROR_STATUS:
         app.add_exception_handler(error, domain_error)
@@ -368,6 +393,7 @@ def create_app(
     app.add_middleware(TrustedProxy)
     app.add_middleware(RequestContext)
     app.add_middleware(SecurityHeaders)
+    app.add_middleware(ApiTimer)
     for module in (
         auth,
         me,
@@ -389,6 +415,7 @@ def create_app(
         catalog,
         compute,
         problems,
+        notifications,
         join_tokens,
         join_requests,
         policies,

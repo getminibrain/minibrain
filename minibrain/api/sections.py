@@ -96,8 +96,8 @@ MONITORING = Section(
 KEYS = Section("Keys", "API keys for the OpenAI-compatible API and the models they cover.", ("/api/keys",))
 INFRASTRUCTURE = Section(
     "Infrastructure",
-    "Compute pools, device prices, the install and its servers, and what needs attention.",
-    ("/api/compute", "/api/system", "/api/problems"),
+    "Compute pools, device prices, the install and its servers, what needs attention and your notifications.",
+    ("/api/compute", "/api/system", "/api/problems", "/api/notifications"),
 )
 SETTINGS = Section(
     "Settings",

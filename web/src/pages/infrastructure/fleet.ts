@@ -413,6 +413,7 @@ const PROBLEM_LABELS: Record<Problem["kind"], string> = {
     training_failed: "Training failed",
     machine_offline: "Offline",
     live_score_gap: "Live score gap",
+    main_short: "Short of resources",
 };
 
 function problemLabel(problem: Problem): string {

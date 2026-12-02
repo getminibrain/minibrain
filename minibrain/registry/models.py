@@ -441,6 +441,9 @@ class Job(Base):
     trace_id: Mapped[str | None] = mapped_column(default=None)
     pause_requested: Mapped[bool] = mapped_column(default=False, server_default=false())
     pinned_node: Mapped[str | None] = mapped_column(default=None)
+    started_by_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL", name="fk_jobs_started_by_id"), default=None
+    )
 
     model: Mapped[Model | None] = relationship(back_populates="jobs")
     version: Mapped[Version | None] = relationship()
@@ -1330,6 +1333,68 @@ class IndexChunk(Base):
     start: Mapped[int] = mapped_column(default=0)
     text: Mapped[str]
     vector: Mapped[bytes] = mapped_column(LargeBinary)
+
+
+ONE_RECIPIENT = "(person_id IS NULL) <> (role IS NULL)"
+OPEN_NOTIFICATION = text("resolved_at IS NULL")
+
+
+class Notification(Base):
+    __tablename__ = "notifications"
+    __table_args__ = (
+        CheckConstraint(ONE_RECIPIENT, name="ck_notifications_one_recipient"),
+        Index(
+            "uq_notifications_open_key",
+            "key",
+            unique=True,
+            sqlite_where=OPEN_NOTIFICATION,
+            postgresql_where=OPEN_NOTIFICATION,
+        ),
+        Index("ix_notifications_raised", "raised_at"),
+        Index("ix_notifications_person", "person_id"),
+        {"sqlite_autoincrement": True},
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    key: Mapped[str]
+    kind: Mapped[str]
+    category: Mapped[str]
+    needs_action: Mapped[bool] = mapped_column(default=False)
+    tone: Mapped[str]
+    text: Mapped[str]
+    href: Mapped[str]
+    action: Mapped[str]
+    person_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE", name="fk_notifications_person_id"), default=None
+    )
+    role: Mapped[str | None] = mapped_column(default=None)
+    raised_at: Mapped[datetime] = mapped_column(UtcDateTime, default=now)
+    updated_at: Mapped[datetime] = mapped_column(UtcDateTime, default=now)
+    resolved_at: Mapped[datetime | None] = mapped_column(UtcDateTime, default=None)
+    repeats: Mapped[int] = mapped_column(default=0)
+
+
+class NotificationRead(Base):
+    __tablename__ = "notification_reads"
+
+    notification_id: Mapped[int] = mapped_column(
+        ForeignKey("notifications.id", ondelete="CASCADE", name="fk_notification_reads_notification_id"),
+        primary_key=True,
+    )
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE", name="fk_notification_reads_user_id"), primary_key=True
+    )
+    read_at: Mapped[datetime] = mapped_column(UtcDateTime, default=now)
+
+
+class NotificationMute(Base):
+    __tablename__ = "notification_mutes"
+
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE", name="fk_notification_mutes_user_id"), primary_key=True
+    )
+    category: Mapped[str] = mapped_column(primary_key=True)
+    muted_at: Mapped[datetime] = mapped_column(UtcDateTime, default=now)
 
 
 @event.listens_for(Version, "before_insert")

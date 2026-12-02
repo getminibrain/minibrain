@@ -7,7 +7,7 @@ INDEX = Path(__file__).resolve().parents[1] / "web" / "src" / "pages" / "setting
 
 
 def indexed_policies() -> list[str]:
-    return re.findall(r'\bpolicy\(\s*"([a-z_]+)"', INDEX.read_text())
+    return re.findall(r'\bpolicy\(\s*"([a-z0-9_]+)"', INDEX.read_text())
 
 
 def test_every_policy_is_in_the_settings_search_index() -> None:

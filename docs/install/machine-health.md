@@ -31,9 +31,9 @@ Bars turn amber at 85% and red at 95%. Click a machine's row for its details.
   puts the widths back.
 - **Group by** › **Model** lists each deployed model with the machines that serve it, and the search then also finds
   models. **Group by** › **Pool** is the default.
-- When an online machine runs at 90% CPU or memory for a minute, or has a disk with less than 10 GB free, the
-  sidebar says so above your account, such as "gpu-01 is busy · Memory 94% · Training Support triage v3", and links
-  here. Several busy machines read "and N more", worst first.
+- Machines in training and serving pools are meant to run full, so their load raises nothing. When main's own machine
+  stays busy, admins get a notification in the bell instead
+  ([Resource alerts](../guides/monitoring.md#resource-alerts)).
 
 ## Heartbeats and offline
 

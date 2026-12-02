@@ -180,6 +180,15 @@ export const YOUR_ACCOUNT = {
             ]),
         ),
     }),
+    notifications: section("Notifications", {
+        mutes: onSection(
+            setting(
+                "Notifications",
+                "Mute the kinds of notification you do not want in your inbox.",
+                ["bell", "inbox", "mute", "alerts", "unread", "training finished", "deployed"],
+            ),
+        ),
+    }),
     appearance: section("Appearance", {
         theme: aka(
             ["dark mode", "light mode"],
@@ -233,6 +242,40 @@ export const GENERAL = {
             ),
         },
         { role: "admin" },
+    ),
+    resourceAlerts: section(
+        "Resource alerts",
+        {
+            busyPercent: policy("main_busy_percent", [
+                "cpu",
+                "memory",
+                "ram",
+                "busy",
+                "load",
+                "threshold",
+                "slow",
+                "short of resources",
+            ]),
+            busyMinutes: policy("main_busy_minutes", [
+                "duration",
+                "sustained",
+                "minutes",
+                "how long",
+            ]),
+            diskFree: policy("main_disk_free_gb", [
+                "disk",
+                "free space",
+                "storage",
+                "full",
+                "home folder",
+            ]),
+            apiP95: policy("main_api_p95_ms", ["latency", "p95", "slow", "response time", "api"]),
+        },
+        {
+            role: "admin",
+            description: "When main's machine is short of resources, admins get a notification.",
+            keywords: ["notification", "alert", "bell", "inbox", "resources", "main"],
+        },
     ),
     judge: section(
         "Judge model",

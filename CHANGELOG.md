@@ -17,6 +17,25 @@ What changed in each minibrain release, newest first. To move to a new version, 
   but no engine is running it"). The red status and Health's link open the model's **Monitoring** tab, where the
   reason, the engine's log and **Retry** are. A version marked live is green only while an engine answers for it.
 - Health shows a problem's whole sentence on as many lines as it needs, and no longer links a model's page to itself.
+- Notifications: a bell next to the logo, on the collapsed sidebar too, counts what you have not read and opens your
+  inbox, newest first, with **Needs action** and **Mark all read**. What needs action stays until it is fixed: main
+  short of resources, a disk nearly full, a machine offline, a live model that is not serving or a failed engine, a
+  version that beats live but its deploy rule blocks, an API key about to expire and answers waiting for review.
+  How your own runs ended goes to you alone: "Fast Orchid v7: 91.2%, +3.1 vs live" with **Deploy v7**, a failed run
+  with its reason, scoring done, a deploy or rollback once it serves, an export or download ready. Nothing is sent
+  when a run starts or makes progress. Admins get platform health, Viewers never do; mute any kind under
+  **Settings** › **Your account** › **Notifications**. Notifications are kept 30 days. `GET /api/notifications`,
+  `POST /api/notifications/read`, `GET /api/notifications/categories`, `PUT /api/notifications/categories/{category}`.
+- Resource alerts replace the sidebar's busy line, and only main's own machine raises one: "minibrain is short of
+  resources: CPU 98% for 7 min on main-01. The UI and API may be slow. Using it: training Fast Orchid v6." It fires
+  when CPU or memory stays at 90% for 5 minutes, the disk under the home folder has under 10 GB free, or main's own
+  `GET /api` p95 stays over a second, and clears itself once main recovers. Busy training and serving machines raise
+  nothing. Set the thresholds under **Settings** › **General** › **Resource alerts**, or as the policies
+  `main_busy_percent`, `main_busy_minutes`, `main_disk_free_gb` and `main_api_p95_ms`. **Home** › **Health** shows it
+  too, `/metrics` exports `minibrain_main_cpu_utilization_ratio`, `minibrain_main_memory_utilization_ratio`,
+  `minibrain_main_disk_free_bytes` and `minibrain_main_api_duration_p95_seconds`, and the alert rules add
+  `MinibrainMainBusy` and `MinibrainMainSlow`.
+
 - A machine's sheet in **Infrastructure** charts the last hour: CPU and GPU busy, and memory in use, with peaks and a
   readout on hover. Macs now report how busy their GPU is.
 - Train and serve the model behind your own retrieval (LangChain, LlamaIndex, Elasticsearch, a vector database). A
@@ -59,7 +78,7 @@ What changed in each minibrain release, newest first. To move to a new version, 
   and at least every 10 minutes. `POST /api/jobs/{job_id}/pause` and `POST /api/jobs/{job_id}/resume` are audited like
   cancel; jobs have a `paused` status.
 - The Train page picks the method from cards that say what each method does and needs, instead of a dropdown wider
-  than the page. The sidebar says a machine is low on disk only under 10 GB free.
+  than the page.
 - A live version can be deleted like a live model: from its menu, its page, the Versions tab or the models list, the
   dialog names the model and API name that stop answering and the button reads "Undeploy and delete vN". The version
   goes once no engine serves it. `DELETE /api/models/{name}/versions/{number}` takes `undeploy=true`; without it a live
@@ -71,8 +90,6 @@ What changed in each minibrain release, newest first. To move to a new version, 
   **Score** with only the number, queued versions say Queued instead of Training, Failed is an outlined badge like the
   other statuses, and **Deploy vN** has its own column instead of covering the status on hover. A search by model
   name and a **Filters** menu for status and model sit above the table.
-- The sidebar shows when a machine is busy: CPU or memory above 90% for a minute, or a disk running low, with what
-  runs on it, so a slow platform explains itself without a trip to Infrastructure.
 - The models list keeps running versions in view, and a model's status names the running version before queued ones,
   with how many more are busy.
 - Deleting versions no longer reports an error when a version is removed at once, and a failed version can be compared

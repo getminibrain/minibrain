@@ -9,7 +9,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from minibrain.api.access import viewer
-from minibrain.api.deps import LocalNodeDep, MetricsDep, SessionDep, SettingsDep, StoreDep, local_node
+from minibrain.api.deps import LocalNodeDep, MetricsDep, PressureDep, SessionDep, SettingsDep, StoreDep, local_node
 from minibrain.api.engine_failures import failure_info, failure_of
 from minibrain.api.live_scoring import RECENT_DAYS, live_report
 from minibrain.api.schemas import EngineFailureInfo, StoreInfo
@@ -19,10 +19,11 @@ from minibrain.auth.identity import current_role
 from minibrain.auth.roles import Role, allows
 from minibrain.ml.planner import gigabytes
 from minibrain.models.deployments import Owner, deployed_rows, live_version, served_base, served_name, serving_pool
-from minibrain.models.hardware import GIB, NodeReport
+from minibrain.models.hardware import GIB, LOCAL_POOL, NodeReport
 from minibrain.models.machine_metrics import UNIFIED as UNIFIED_MEMORY
 from minibrain.models.machine_metrics import DiskSample, MetricsHistory, measured_memory
 from minibrain.models.placement import weights_of
+from minibrain.notifications.pressure import Shortage, listed
 from minibrain.policy import load as load_policy
 from minibrain.registry.audit_chain import head_of
 from minibrain.registry.compute import DRAINING, Pool, PoolNode, live_engines, pools, replica_host
@@ -56,6 +57,7 @@ Kind = Literal[
     "training_failed",
     "machine_offline",
     "live_score_gap",
+    "main_short",
 ]
 View = Literal["infrastructure", "model"]
 Area = Literal["serving", "machines", "memory", "storage", "training", "audit"]
@@ -67,11 +69,12 @@ KIND_ORDER: dict[Kind, int] = {
     "model_down": 1,
     "engine_failed": 2,
     "siem_behind": 3,
-    "disk_low": 4,
-    "version_mismatch": 5,
-    "training_failed": 6,
-    "machine_offline": 7,
-    "live_score_gap": 8,
+    "main_short": 4,
+    "disk_low": 5,
+    "version_mismatch": 6,
+    "training_failed": 7,
+    "machine_offline": 8,
+    "live_score_gap": 9,
 }
 VIEWS: dict[View, frozenset[Scope]] = {
     "infrastructure": frozenset({"machine", "pool", "engine", "storage", "model"}),
@@ -470,12 +473,37 @@ def audit_problems(session: Session, moment: datetime) -> list[Problem]:
     return broken_chain(session) + siem_behind(session, moment)
 
 
+def short_of_resources(shortage: Shortage | None) -> list[Problem]:
+    if shortage is None:
+        return []
+    causes = listed(cause.text for cause in shortage.causes)
+    return [
+        Problem(
+            id=f"main_short:{shortage.node}",
+            kind="main_short",
+            severity="warning",
+            scope="machine",
+            subject=shortage.host,
+            text=f"{shortage.host} is short of resources: {causes}; the UI and API may be slow",
+            href=machine_href(shortage.node),
+            since=shortage.since,
+            pool=LOCAL_POOL,
+            machine=shortage.node,
+        )
+    ]
+
+
 def order_key(problem: Problem) -> tuple[int, int, str]:
     return SEVERITY_ORDER[problem.severity], KIND_ORDER[problem.kind], problem.subject
 
 
 def collect(
-    session: Session, local: NodeReport, metrics: MetricsHistory, stores: list[StoreInfo], admin: bool
+    session: Session,
+    local: NodeReport,
+    metrics: MetricsHistory,
+    stores: list[StoreInfo],
+    admin: bool,
+    shortage: Shortage | None = None,
 ) -> list[Problem]:
     moment = now()
     found = pools(session, local)
@@ -491,6 +519,7 @@ def collect(
         + failed_training(session, moment)
         + live_gaps(session, moment)
         + offline(found, admin, moment)
+        + short_of_resources(shortage)
         + (audit_problems(session, moment) if admin else [])
     )
     return sorted(problems, key=order_key)
@@ -508,7 +537,8 @@ def open_problems(app: FastAPI) -> Callable[[], dict[str, int]]:
         state = app.state
         with state.sessions() as session:
             stores = main_stores(session, state.settings, state.store)
-            return tally(collect(session, local_node(app), state.machine_metrics, stores, admin=True))
+            found = collect(session, local_node(app), state.machine_metrics, stores, True, state.pressure.current)
+            return tally(found)
 
     return counts
 
@@ -703,12 +733,13 @@ def list_problems(
     store: StoreDep,
     node: LocalNodeDep,
     metrics: MetricsDep,
+    pressure: PressureDep,
     scope: View | None = None,
     model: str | None = None,
 ) -> list[Problem]:
     stores = main_stores(session, settings, store)
     admin = allows(current_role(), Role.ADMIN)
-    return narrowed(collect(session, node, metrics, stores, admin), scope, model)
+    return narrowed(collect(session, node, metrics, stores, admin, pressure.current), scope, model)
 
 
 @router.get(
@@ -718,12 +749,17 @@ def list_problems(
     description="One line per area with what its check found, and the problems it found.",
 )
 def health_checks(
-    session: SessionDep, settings: SettingsDep, store: StoreDep, node: LocalNodeDep, metrics: MetricsDep
+    session: SessionDep,
+    settings: SettingsDep,
+    store: StoreDep,
+    node: LocalNodeDep,
+    metrics: MetricsDep,
+    pressure: PressureDep,
 ) -> Checks:
     stores = main_stores(session, settings, store)
     admin = allows(current_role(), Role.ADMIN)
     return Checks(
         checked_at=now(),
         areas=area_checks(session, node, metrics, stores, admin),
-        problems=collect(session, node, metrics, stores, admin),
+        problems=collect(session, node, metrics, stores, admin, pressure.current),
     )

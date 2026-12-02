@@ -21,7 +21,7 @@ import {
 } from "obp-ui/shell";
 import { type MouseEvent, type ReactNode, useEffect } from "react";
 import { usePerson, useSession, useSignOut } from "~/api/authQueries";
-import { MachineBusy } from "~/components/MachineBusy";
+import { CollapsedNotificationBell, NotificationBell } from "~/components/Notifications";
 import { SettingsSearch } from "~/components/SettingsSearch";
 import { BrandLockup, BrandMark } from "~/components/brand/BrandMark";
 import { TeardownToasts } from "~/components/models/TeardownToasts";
@@ -201,11 +201,17 @@ function ShellRail({ footer, children }: { footer?: ReactNode; children?: ReactN
             brandCollapsed={<BrandMark size={20} />}
             brandHref="/"
             brandLabel="Home"
-            brandAside={<Version />}
+            brandAside={
+                <span className="flex items-center gap-2">
+                    <Version />
+                    <NotificationBell />
+                </span>
+            }
             toggleIcon="panel"
             togglePlacement="header"
             footer={footer}
         >
+            <CollapsedNotificationBell />
             {children}
         </Rail>
     );
@@ -244,14 +250,7 @@ export function Shell() {
         }
     }, [settings, href]);
     const rail = (
-        <ShellRail
-            footer={
-                <>
-                    <MachineBusy />
-                    <Account />
-                </>
-            }
-        >
+        <ShellRail footer={<Account />}>
             {settings ? (
                 <SettingsNavigation pathname={pathname} />
             ) : (

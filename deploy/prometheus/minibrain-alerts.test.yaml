@@ -238,3 +238,57 @@ tests:
       - eval_time: 5m
         alertname: MinibrainDiskNearlyFull
         exp_alerts: []
+
+  - name: main stays busy
+    interval: 1m
+    input_series:
+      - series: 'minibrain_main_cpu_utilization_ratio{job="minibrain", instance="main-0:8000"}'
+        values: "0.5 0.95x10"
+      - series: 'minibrain_main_memory_utilization_ratio{job="minibrain", instance="main-0:8000"}'
+        values: "0.4x11"
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: MinibrainMainBusy
+        exp_alerts: []
+      - eval_time: 7m
+        alertname: MinibrainMainBusy
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              instance: main-0:8000
+            exp_annotations:
+              summary: Main's machine is short of CPU or memory
+              description: Main main-0:8000 has used 95% of its CPU or memory for 5 minutes, so the UI and the API may be slow.
+              runbook_url: https://getminibrain.com/docs/observability/alerts#minibrainmainbusy
+
+  - name: main stays calm
+    interval: 1m
+    input_series:
+      - series: 'minibrain_main_cpu_utilization_ratio{job="minibrain", instance="main-0:8000"}'
+        values: "0.2x11"
+      - series: 'minibrain_main_memory_utilization_ratio{job="minibrain", instance="main-0:8000"}'
+        values: "0.3x11"
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: MinibrainMainBusy
+        exp_alerts: []
+
+  - name: main answers slowly
+    interval: 1m
+    input_series:
+      - series: 'minibrain_main_api_duration_p95_seconds{job="minibrain", instance="main-0:8000"}'
+        values: "0.2 1.5x10"
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: MinibrainMainSlow
+        exp_alerts: []
+      - eval_time: 7m
+        alertname: MinibrainMainSlow
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              instance: main-0:8000
+            exp_annotations:
+              summary: Main's API answers slowly
+              description: Main main-0:8000 took 1.5s at p95 to start answering GET /api requests, for 5 minutes.
+              runbook_url: https://getminibrain.com/docs/observability/alerts#minibrainmainslow

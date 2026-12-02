@@ -673,9 +673,9 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 - **Health** · shipped · admin
   Each area's check and what it found; problems replace it, worst first.
   UI: Home › Health, Models › model › Overview › Health · API: GET /api/problems, GET /api/problems/checks · Docs: guides/monitoring.md#health
-- **Machine busy line** · shipped · admin
-  The sidebar names a busy machine and what runs on it.
-  UI: Sidebar · API: GET /api/compute/pools · Docs: install/machine-health.md#the-machine-list
+- **Resource alerts** · shipped · admin
+  Admins hear when main's own machine is short of resources.
+  UI: Sidebar › Notifications, Settings › General › Resource alerts, Home › Health · API: GET /api/notifications, GET /api/problems · Policy: main_busy_percent, main_busy_minutes, main_disk_free_gb, main_api_p95_ms · Docs: guides/monitoring.md#resource-alerts
 - **Machine list** · shipped · admin
   Pools and machines with GPU memory, CPU, RAM, running work and totals.
   UI: Infrastructure › Machines · API: GET /api/compute/pools · Docs: install/machine-health.md#the-machine-list
@@ -854,6 +854,12 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 - **Home** · shipped · product
   See models, their next steps, running jobs and health at a glance.
   UI: Home › Models, Home › Jobs, Home › Health · Docs: guides/monitoring.md#home
+- **Notifications** · shipped · product, ml, engineer, admin
+  A bell inbox: what needs action and how your runs ended.
+  UI: Sidebar › Notifications, Sidebar › Notifications › Needs action, Sidebar › Notifications › Mark all read · API: GET /api/notifications, POST /api/notifications/read · Docs: guides/monitoring.md#notifications
+- **Notification mutes** · shipped · product, ml, engineer, admin
+  Mute the kinds of notification you do not want.
+  UI: Settings › Your account › Notifications · API: GET /api/notifications/categories, PUT /api/notifications/categories/{category} · Docs: guides/monitoring.md#notifications
 - **Journey strip** · shipped · product
   Seven steps from data to requests, counted live, next one marked.
   UI: Home › From data to an app · Docs: guides/monitoring.md#home
@@ -885,7 +891,7 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   Anonymous counts daily, on by default; one switch turns them off.
   UI: Settings › This install › Usage statistics, Settings › This install › Network, Sign-in page · API: GET /api/system/install · CLI: minibrain serve · Config: telemetry, MINIBRAIN_TELEMETRY, MINIBRAIN_USAGE_URL · Policy: usage_statistics · Docs: observability/usage-statistics.md
 - **Prometheus metrics** · shipped · admin
-  Scrape gateway, job, worker and problem metrics by token or address.
+  Scrape gateway, job, worker, problem and main metrics by token or address.
   API: GET /metrics · Config: metrics, MINIBRAIN_METRICS_TOKEN, MINIBRAIN_METRICS_ADDRESSES · Docs: observability/metrics.md
 - **JSON logs** · shipped · admin
   Log JSON lines with request and response ids.
@@ -894,7 +900,7 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   Follow one request through main, gateway, engine and its jobs.
   UI: Monitoring › Requests › request › Trace ID, Jobs › job › Trace ID · API: GET /api/requests, GET /api/jobs/{job_id} · Config: MINIBRAIN_LOG_FORMAT · Docs: observability/logs.md#follow-a-request
 - **Prometheus alert rules** · shipped · admin
-  Alert on outages, errors, latency, disks, machines, jobs and audit.
+  Alert on outages, busy main, errors, latency, disks, machines, jobs, audit.
   API: GET /metrics · Docs: observability/alerts.md
 - **Grafana dashboard** · partial · admin
   Import a ready dashboard over the Prometheus metrics.
@@ -938,8 +944,8 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 - **PyPI releases** · planned · admin
   Publish wheels to PyPI through Trusted Publishing.
   Roadmap: v1 scope
-- **Notifications** · planned · product, admin
-  An inbox with read, snooze and history, sent by email or webhook.
+- **Notification delivery** · planned · product, admin
+  Snooze, history, and notifications sent by email or webhook.
   Roadmap: v2
 - **Global search** · planned · product
   ⌘K search for models, data, jobs, settings and actions.

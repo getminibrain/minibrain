@@ -6,14 +6,18 @@ from minibrain.connections.vault import unseal
 from minibrain.policy import PolicyError
 from minibrain.policy import load as load_policy
 from minibrain.settings import Settings
-from minibrain.telemetry.instruments import Gauges, ProblemCounts
+from minibrain.telemetry.instruments import Gauges, MainReadings, ProblemCounts
 from minibrain.telemetry.prometheus import MetricsAccess
 from minibrain.telemetry.runtime import Telemetry
 from minibrain.telemetry.target import OtlpTarget, TargetError, configured_values, target_of, warn_once
 
 
 def main_telemetry(
-    sessions: sessionmaker[Session], settings: Settings, access: MetricsAccess, problems: ProblemCounts | None = None
+    sessions: sessionmaker[Session],
+    settings: Settings,
+    access: MetricsAccess,
+    problems: ProblemCounts | None = None,
+    main: MainReadings | None = None,
 ) -> Telemetry:
     def values() -> dict[str, Any]:
         try:
@@ -25,7 +29,7 @@ def main_telemetry(
     def resolve() -> OtlpTarget | None:
         return target_of(values(), lambda token, context: unseal(settings, token, context))
 
-    return Telemetry(warn_once(resolve), Gauges(sessions, problems), scraped=access.enabled)
+    return Telemetry(warn_once(resolve), Gauges(sessions, problems, main), scraped=access.enabled)
 
 
 def gateway_telemetry(access: MetricsAccess) -> Telemetry:

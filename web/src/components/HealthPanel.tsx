@@ -70,6 +70,10 @@ const GROUPS: Record<ProblemKind, { many: (n: number) => string; href: string }>
         many: (n) => `${count(n)} models score lower live than held out`,
         href: "/models",
     },
+    main_short: {
+        many: (n) => `${count(n)} mains are short of resources`,
+        href: "/infrastructure/machines",
+    },
 };
 
 const AREA_OF: Record<ProblemKind, Area> = {
@@ -82,6 +86,7 @@ const AREA_OF: Record<ProblemKind, Area> = {
     training_failed: "training",
     machine_offline: "machines",
     live_score_gap: "serving",
+    main_short: "machines",
 };
 
 const PAGES: [string, string][] = [

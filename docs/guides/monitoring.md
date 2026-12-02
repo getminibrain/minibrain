@@ -1,6 +1,6 @@
 ---
 title: Monitoring
-description: Watch a live model in the UI, from traffic, latency and errors per model and version to single requests, kept inputs and answers, and the Health panel.
+description: Watch a live model in the UI, from traffic, latency and errors per model and version to single requests, kept inputs and answers, the Health panel and the notifications inbox.
 sidebar:
   order: 8
 ---
@@ -12,6 +12,7 @@ covers what to watch in the UI. To send the same figures to your own tools, see
 | Question | Where to look |
 |---|---|
 | Is anything wrong right now? | **Home** › **Health** |
+| Did my run finish, and does anything need me? | The bell's inbox ([Notifications](#notifications)) |
 | How far along is the install, and what does each model need next? | **Home** |
 | Which jobs run, wait or failed, and why? | **Jobs** |
 | How much traffic, how fast, how many errors, across models? | **Monitoring** › **Overview** |
@@ -189,10 +190,77 @@ problem.
 | "gpu-01 runs other library versions than main: …" | Warning | [Version drift](../install/machine-health.md#version-drift) |
 | "Training Support triage v3 failed" | Warning | Open the run, read its logs and retry; shown for 24 hours unless a later run started |
 | "gpu-01 is offline" | Warning | Check its worker; after a day admins get **Remove** |
+| "main-01 is short of resources: CPU 98% for 7 min; the UI and API may be slow" | Warning | Main's own machine: see [Resource alerts](#resource-alerts) |
 | "Support triage scores 18 points lower live than v4 held out" | Warning | Open its **Failure modes** and send them to review ([Live scoring](#live-scoring)) |
 
 Fixes for the machine problems: [Machine health](../install/machine-health.md#troubleshooting). A model's
 **Overview** has its own **Health**, with the problems of that model only, or "All healthy".
+
+## Notifications
+
+The bell next to the logo, at the top of the sidebar and on the collapsed sidebar too, counts what you have not read.
+Click it for your inbox: newest first, each with an icon for how it went, what happened, how long ago and one link to
+act on it. **Needs action** shows only what still needs someone; **All** shows everything. **Mark all read** clears
+the count, and opening a notification's link marks it read. With nothing there it says "Nothing needs you." The inbox
+checks for news every 15 seconds.
+
+There are two kinds of notification.
+
+**Needs action** stays until what it is about is fixed, then leaves the inbox by itself. Each comes from the same check
+as [Health](#health):
+
+| Notification | Who gets it |
+|---|---|
+| "minibrain is short of resources: CPU 98% for 7 min on main-01. The UI and API may be slow. Using it: training Fast Orchid v6." | Admins ([Resource alerts](#resource-alerts)) |
+| "gpu-01 /data has only 6.2 GB free" | Admins |
+| "gpu-01 is offline" | Admins |
+| "Audit log integrity broken at #…" | Admins |
+| "Support triage v3 is live, but no engine is running it", "The engine for … failed: …" | Everyone |
+| "Support triage v4 beats live, but its deploy rule blocks it: …" | Builders and admins |
+| "API key billing expires in 3 days" | Whoever made the key; from 7 days before it expires to 7 days after |
+| "24 answers wait for review across 3 models" | Builders and admins |
+
+**Outcomes** tell you how something you started ended. Only the person who started it gets them, and nothing is sent
+when a run starts, waits in the queue or makes progress: the pages show that.
+
+| Notification | When |
+|---|---|
+| "Fast Orchid v7: 91.2%, +3.1 vs live", with **Deploy v7** | Training you started is scored; **Deploy v7** when it passes the deploy rule |
+| "Training Fast Orchid v7 failed: CUDA out of memory" | Training you started failed, with the reason |
+| "Fast Orchid v3 scored 88.0%" | Scoring you started is done, such as **Re-score** on a version or v0 when you add a model |
+| "Fast Orchid v7 is live", "Fast Orchid is rolled back to v5" | A version you deployed is served by an engine |
+| "Fast Orchid v7 is exported and ready to download", "Qwen3 4B is downloaded and ready to use" | An export or a base model download you started is ready; a failed one says why |
+
+Re-scoring every version after the graders change does not send one per version.
+
+- Read and unread are yours alone: what you read stays unread for others.
+- Mute a kind under **Settings** › **Your account** › **Notifications**. Muted notifications are still kept, so
+  turning a kind back on shows what is open.
+- Notifications are kept for 30 days. Nothing about reading or muting is audited.
+
+### Resource alerts
+
+Only main's own machine raises a resource alert: it serves the UI and the API, so it is the one that makes minibrain
+slow. Machines in training and serving pools are meant to run full and never raise one; their load shows on the job
+page, under **Infrastructure** and on **Training**.
+
+Main is short of resources when, on main's machine:
+
+| Signal | Default | Policy |
+|---|---|---|
+| CPU or memory stays at or above a share | 90% for 5 minutes | `main_busy_percent`, `main_busy_minutes` |
+| The disk under main's home folder has less free space | 10 GB, at once | `main_disk_free_gb`; 0 turns it off |
+| Main's own `GET /api` requests take longer at p95 | 1 second over the same 5 minutes | `main_api_p95_ms`; 0 turns it off |
+
+Admins change them under **Settings** › **General** › **Resource alerts**, or lock them in `minibrain.yaml` and the
+environment ([Configuration](../install/configuration.md)). The alert names every cause and what runs on main. It
+clears itself once main recovers; while it lasts it updates the same notification, and if it comes back within an
+hour it reopens that one as unread rather than adding another. With several mains, each watches its own machine.
+
+To alert from your own monitoring instead, the same readings are Prometheus gauges
+([What is exported](../observability/metrics.md#what-is-exported)) with example rules
+([MinibrainMainBusy](../observability/alerts.md#minibrainmainbusy),
+[MinibrainMainSlow](../observability/alerts.md#minibrainmainslow)).
 
 ## Jobs
 

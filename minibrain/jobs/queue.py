@@ -21,6 +21,7 @@ from minibrain.registry.compute import node_id
 from minibrain.registry.models import (
     ACTIVE_JOB_STATUSES,
     FINAL_JOB_STATUSES,
+    SIGNED_IN,
     AttemptOutcome,
     Job,
     JobAttempt,
@@ -128,6 +129,11 @@ def add_state(session: Session, job: Job, message: str, level: str = "info") -> 
     add_event(session, job, STATE, message, level=level)
 
 
+def starter() -> int | None:
+    signed_in = SIGNED_IN.get()
+    return signed_in[2] if signed_in is not None else None
+
+
 def enqueue(
     session: Session,
     kind: str,
@@ -167,6 +173,7 @@ def enqueue(
         "pool": pool,
         "outputs": {},
         "trace_id": current_trace_id(),
+        "started_by_id": starter(),
     }
     if idempotency_key is None:
         job = Job(**values)

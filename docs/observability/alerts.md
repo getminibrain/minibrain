@@ -1,6 +1,6 @@
 ---
 title: Alerts
-description: Prometheus alert rules for main, gateways, live models, errors, latency, disks, machines, the job queue and the audit chain, with a runbook for each.
+description: Prometheus alert rules for main, its own machine, gateways, live models, errors, latency, disks, machines, the job queue and the audit chain, with a runbook for each.
 sidebar:
   order: 4
 ---
@@ -42,13 +42,19 @@ Prometheus 3.15.
 | `MinibrainHighErrorRate` | Warning | Over 5% of a model's `/v1` calls end in a 5xx for 5 minutes, with at least 10 calls in 5 minutes |
 | `MinibrainHighLatency` | Warning | A model's p95 latency is over 30 seconds for 10 minutes, with at least 10 answered calls in 5 minutes |
 | `MinibrainDiskNearlyFull` | Warning | A disk on main or on a joined machine has under 10 GB or 10% free for 15 minutes |
+| `MinibrainMainBusy` | Warning | Main's own machine has used 90% or more of its CPU or memory for 5 minutes |
+| `MinibrainMainSlow` | Warning | Main's GET `/api` requests took over a second at p95 for 5 minutes |
 | `MinibrainMachineOffline` | Warning | A joined machine that is not drained has been offline for 5 minutes |
 | `MinibrainJobQueueBacklog` | Warning | The oldest job that could run has waited over 30 minutes, for 10 minutes |
 | `MinibrainAuditChainBroken` | Critical | The audit log's hash chain has a break nobody has acknowledged |
 
 - Four alerts read `minibrain_problems`, which counts what **Home** › **Health** shows, so an alert and its Health line
-  agree ([Health](../guides/monitoring.md#health)). The others read `up`, the request counter, the latency histogram
-  and the job queue gauge ([What is exported](metrics.md#what-is-exported)).
+  agree ([Health](../guides/monitoring.md#health)). `MinibrainMainBusy` and `MinibrainMainSlow` read the same gauges
+  as the resource alert in the bell ([Resource alerts](../guides/monitoring.md#resource-alerts)). The others read
+  `up`, the request counter, the latency histogram and the job queue gauge
+  ([What is exported](metrics.md#what-is-exported)).
+- Only main's own machine has these alerts: it serves the UI and the API. Machines in training and serving pools are
+  meant to run near full, so there is no alert for their CPU or memory.
 - The thresholds are in the file. To change them, edit your copy; with the chart, turn off
   `metrics.prometheusRule.enabled` and load your copy instead.
 - With several mains, each reports the problem and job gauges, and the rules take the highest. Request rates and
@@ -170,6 +176,45 @@ it fills.
 - Free space with **Infrastructure** › **Storage** › **Free up space**, or delete models you no longer use.
 - Shorten job log retention under **Settings** › **Storage** › **Job logs**.
 - Grow the volume, or keep artifacts in a bucket ([Keep artifacts in a bucket](../install/data-folder.md#keep-artifacts-in-a-bucket)).
+
+## MinibrainMainBusy
+
+**What it means.** The machine main runs on has used 90% or more of its CPU or memory for 5 minutes. Main serves the
+UI and the API, so pages load slowly and calls to `/api` wait. Calls to `/v1` through standalone gateways are not
+affected, and neither are engines and jobs on other machines. Admins see the same thing in the bell: "minibrain is
+short of resources: CPU 98% for 7 min on main-01. The UI and API may be slow. Using it: training Fast Orchid v6."
+
+**How to check.**
+
+- The bell names the cause and what runs on main. **Infrastructure** › **Machines** › main's row shows its CPU and
+  memory over the last hour, and the jobs and engines on it.
+- `minibrain_main_cpu_utilization_ratio` and `minibrain_main_memory_utilization_ratio` show the trend.
+
+**What to do.**
+
+- Move training off main: join a machine to a pool used for training, and set main's pool to serving only
+  ([Pool use](../guides/deployments.md#pool-use)).
+- Move live models to a pool of their own ([Move to another pool](../guides/deployments.md#move-to-another-pool)).
+- Give main more CPU or memory. To change when the bell speaks up, set **Settings** › **General** ›
+  **Resource alerts**; the rule's thresholds are in your copy of the file.
+
+## MinibrainMainSlow
+
+**What it means.** Over the last 5 minutes, 5% of main's `GET /api` requests took more than a second before main
+started to answer. Main times its own requests in memory; streamed answers count until their first byte, and uploads,
+`/v1` and `/metrics` do not count.
+
+**How to check.**
+
+- `minibrain_main_api_duration_p95_seconds` shows the trend. A busy machine is the usual reason: check
+  `MinibrainMainBusy` and the bell first.
+- With Postgres, a slow or distant database slows every request; check its load and latency.
+
+**What to do.**
+
+- Free main's machine as for [MinibrainMainBusy](#minibrainmainbusy).
+- Move the database closer to main, or give it more resources.
+- Add a main behind the load balancer ([More than one main](../install/production.md#more-than-one-main)).
 
 ## MinibrainMachineOffline
 

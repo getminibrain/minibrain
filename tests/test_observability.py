@@ -33,7 +33,8 @@ TOKEN = "scrape-" + "x" * 32
 def scraped(harness: Harness, access: MetricsAccess) -> None:
     harness.app.state.metrics_access = access
     problems = open_problems(harness.app)
-    harness.app.state.telemetry = main_telemetry(harness.sessions, harness.settings, access, problems)
+    main = harness.app.state.pressure.readings
+    harness.app.state.telemetry = main_telemetry(harness.sessions, harness.settings, access, problems, main)
 
 
 def test_metrics_is_off_by_default(harness: Harness) -> None:

@@ -85,6 +85,27 @@ groups:
           summary: A disk minibrain uses is nearly full
           description: "{{ $value }} disk(s) on main or on joined machines have under 10 GB or 10% free."
           runbook_url: https://getminibrain.com/docs/observability/alerts#minibraindisknearlyfull
+      - alert: MinibrainMainBusy
+        expr: |
+          max by (instance) (minibrain_main_cpu_utilization_ratio) >= 0.9
+          or
+          max by (instance) (minibrain_main_memory_utilization_ratio) >= 0.9
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: Main's machine is short of CPU or memory
+          description: "Main {{ $labels.instance }} has used {{ $value | humanizePercentage }} of its CPU or memory for 5 minutes, so the UI and the API may be slow."
+          runbook_url: https://getminibrain.com/docs/observability/alerts#minibrainmainbusy
+      - alert: MinibrainMainSlow
+        expr: max by (instance) (minibrain_main_api_duration_p95_seconds) > 1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: Main's API answers slowly
+          description: "Main {{ $labels.instance }} took {{ $value | humanizeDuration }} at p95 to start answering GET /api requests, for 5 minutes."
+          runbook_url: https://getminibrain.com/docs/observability/alerts#minibrainmainslow
       - alert: MinibrainMachineOffline
         expr: max(minibrain_problems{minibrain_problem_kind="machine_offline"}) > 0
         for: 5m
