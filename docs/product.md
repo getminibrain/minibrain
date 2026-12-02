@@ -898,7 +898,7 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   UI: Settings › Security › OpenTelemetry export · Policy: otel_protocol, otel_endpoint, otel_headers, otel_service_name, otel_ca_bundle · Config: OTEL_EXPORTER_OTLP_ENDPOINT · Docs: observability/opentelemetry.md
 - **Feature requests and problem reports** · shipped · product, ml, engineer, admin
   Tell the minibrain team what you need, from the user menu.
-  UI: User menu › Request a feature or report a problem, Settings › This install › Network · API: GET /api/product-feedback, POST /api/product-feedback · Config: MINIBRAIN_FEEDBACK_URL · Docs: reference/troubleshooting.md#request-a-feature-or-report-a-problem
+  UI: User menu › Send feedback, Settings › This install › Network · API: GET /api/product-feedback, POST /api/product-feedback · Config: MINIBRAIN_FEEDBACK_URL · Docs: reference/troubleshooting.md#request-a-feature-or-report-a-problem
 - **GitHub issue forms** · shipped · product, ml, engineer, admin
   Report bugs and request features on GitHub through short forms.
   Docs: reference/troubleshooting.md#on-github

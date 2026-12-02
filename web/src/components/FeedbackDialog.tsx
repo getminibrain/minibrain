@@ -212,4 +212,4 @@ export function FeedbackDialog({
     );
 }
 
-export const FEEDBACK_LABEL = TITLE;
+export const FEEDBACK_LABEL = "Send feedback";

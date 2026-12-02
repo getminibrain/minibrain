@@ -134,7 +134,7 @@ Every status the API answers with, and its body: [Errors](../api/overview.md#err
 
 ## Request a feature or report a problem
 
-Open the menu under your name and pick **Request a feature or report a problem**. Say what you are trying to do, pick
+Open the menu under your name and pick **Send feedback**. Say what you are trying to do, pick
 **Feature request** or **Problem**, and add your role or company if you like. Main sends exactly that and the minibrain
 version to `https://getminibrain.com/feedback`, which emails it to the people who build minibrain; nothing is stored
 there. Your email goes with it only when you tick **Reply to me at …**.

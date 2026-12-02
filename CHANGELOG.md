@@ -43,7 +43,7 @@ What changed in each minibrain release, newest first. To move to a new version, 
   columns added, removed or retyped between two versions, and a query that names a missing column says which ("no
   table the query reads has a column called body") in the preview, the saved version and the training data step.
   `POST /api/datasets/{slug}/schema`, `POST /api/datasets/{slug}/schema/swap`.
-- **Request a feature or report a problem** in the menu under your name: say what you are trying to do, pick Feature
+- **Send feedback** in the menu under your name, to request a feature or report a problem: say what you are trying to do, pick Feature
   request or Problem, add your role or company, and tick **Reply to me at …** if you want an answer; your email is
   sent only then. Main sends just those fields and the minibrain version to `https://getminibrain.com/feedback`.
   Offline, under the Offline network policy or an Allowlist without `getminibrain.com`, nothing is sent and the
