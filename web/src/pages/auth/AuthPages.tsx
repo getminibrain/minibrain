@@ -325,8 +325,10 @@ function ForgotPassword() {
                     <IconUserShield aria-hidden="true" className="size-5" />
                 </span>
                 <span className="flex flex-col gap-0.5">
-                    <span className="font-medium">Ask an admin</span>
-                    <span className="text-muted-foreground">They can reset your password.</span>
+                    <span className="font-medium">Locked out?</span>
+                    <span className="max-w-52 text-muted-foreground">
+                        Your admin can send you a link to set a new password.
+                    </span>
                 </span>
             </PopoverContent>
         </Popover>

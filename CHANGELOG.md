@@ -60,7 +60,8 @@ What changed in each minibrain release, newest first. To move to a new version, 
   Playground and `page` in `/v1` `citations`. Word headings start new sections. A scanned PDF says "No text in this
   PDF: scanned pages need OCR, which minibrain does not do yet."; an encrypted, damaged or too large file (over 15 MB
   or 2,000 pages) fails on its own with its reason, and the rest of the sync goes on.
-- **Forgot password?** on the sign-in page opens a small note beside the card that says one thing: ask an admin.
+- **Forgot password?** on the sign-in page opens a small note beside the card: your admin can send you a link to set a
+  new password.
 - The name in the logo sits level with the icon; it sat a little low.
 - The sidebar header holds the logo, the bell and the collapse button; the version moved to **What's new** in your menu.
 - When a source's columns change, the dataset says how, instead of failing with DuckDB's error. Each version records

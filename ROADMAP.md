@@ -1400,8 +1400,8 @@ keys, and `/v1` stays key-only.
   `minibrain admin setup-link` prints a new one); `MINIBRAIN_ADMIN_EMAIL` plus `MINIBRAIN_ADMIN_PASSWORD_FILE` for
   automated deploys, read on the first start only; or single sign-on with a group mapped to admin, which issues no
   link. Recovery: `minibrain admin create` and `minibrain admin reset-password`, in the docs only; Forgot password?
-  on the sign-in page's Password label row shows "An admin can reset it." under the field (2026-12-01). Air-gapped
-  installs need no identity provider.
+  on the sign-in page's Password label row opens a note beside the card, "Locked out? Your admin can send you a link
+  to set a new password." (2026-12-02). Air-gapped installs need no identity provider.
 - Passwords: PBKDF2-HMAC-SHA256 through `cryptography` (FIPS-approved; not argon2 or scrypt). OIDC through Authlib,
   which uses `cryptography` for its tokens.
 - Sessions: a server-side row per session holding the SHA-256 of its token; an HttpOnly, SameSite=Lax cookie,
@@ -1712,7 +1712,7 @@ keys, and `/v1` stays key-only.
 - Sign-in (2026-12-01): the logo, then the install name when an admin set one (the `install_name` policy, at most 60
   characters, under Settings → Security → Sign-in; also in the tab title, "Sign in · Acme · production"), then a card
   holding only the task: single sign-on and its divider when configured, Email, Password with Forgot password? on its
-  label row (it shows "An admin can reset it." under the field), Sign in. Every sign-in, setup and password page
+  label row (it opens a note beside the card), Sign in. Every sign-in, setup and password page
   ends in a foot row pinned to the bottom: the usage-counts line on the left while counts are on, the kit's
   `ThemeSwitch` (System, Light, Dark; the account menu's Theme setting) on the right. The column's top is fixed, so a
   hint or error that opens grows the page downwards and nothing moves under the pointer.

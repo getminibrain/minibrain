@@ -275,6 +275,7 @@ what exists is in `product.md`; what is not built yet is in `ROADMAP.md`.
 - 2026-11-18 · Every page or item header button carries a Tabler icon, Cancel included · because the owner asked for it on every header.
 - 2026-12-01 · Discover opens a model in a side sheet, not a page of its own · because the list and its filters stay in view.
 - 2026-12-01 · The sign-in card holds only the task, and the column's top is fixed · because nothing should move under the pointer when a hint opens.
+- 2026-12-02 · Forgot password? opens a note beside the sign-in card: "Locked out?" and "Your admin can send you a link to set a new password." · because the owner picked it from three, and it says what the person gets: a link, not a password someone else chose.
 - 2026-12-01 · The sign-in and setup pages draw a faint, static copy of getminibrain.com's contour lines; never inside the platform · because the owner approved this one exception to "no decoration".
 - 2026-12-02 · The notifications bell sits beside the sidebar's collapse button, under the logo when the rail is collapsed; the version moved into the user menu · because it must be visible on every page without crowding the logo.
 - 2026-12-02 · Status is the flexible column in the Models list · because its line carries the most text: what is deployed, a failure or the next step.
