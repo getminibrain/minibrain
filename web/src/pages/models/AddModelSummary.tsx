@@ -181,7 +181,7 @@ export function ServeOnlyNotice({
     );
 }
 
-function ReadLink({ href }: { href: string }) {
+export function ReadLink({ href }: { href: string }) {
     return (
         <a href={href} target="_blank" rel="noreferrer" className="text-primary hover:underline">
             Read it

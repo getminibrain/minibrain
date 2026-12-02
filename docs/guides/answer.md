@@ -94,7 +94,8 @@ A PDF with some scanned pages is indexed from the pages that have text. Run OCR 
 Chunks and questions are embedded on this install's CPU by an embedding model from the catalogue, Granite Embedding
 30M English by default (Apache 2.0, 384 dimensions) or Granite Embedding 107M Multilingual for 12 languages. It is a
 base model like any other: downloaded from Discover, or imported with its files, and never at request time. When it is
-missing, an admin's **Sync** downloads it first and the sync starts once it is ready; a builder asks an admin.
+missing, the **Index** tab shows its licence to an admin, and their **Sync** accepts it, downloads the model first and
+starts the sync once it is ready; a builder asks an admin.
 Embedding models are not chat bases: they cannot be deployed, picked for a model or chatted with in the Playground.
 
 With `MINIBRAIN_OFFLINE=1`, everything works once the embedding model's files are on the install

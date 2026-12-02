@@ -2761,11 +2761,21 @@ class CatalogResponse(BaseModel):
     synced_at: datetime | None
     sync_job: JobInfo | None
     catalog_url: str | None
+    demo_base: str = Field(description="The catalogue entry Try with demo data builds its model on.")
+
+
+ACCEPT_LICENSE_HELP = "True once the person has read and accepted the model's licence for this install."
 
 
 class DownloadRequest(BaseModel):
     variant: str
-    accept_license: bool = False
+    accept_license: bool = Field(default=False, description=ACCEPT_LICENSE_HELP)
+
+
+class LicenceAcceptance(BaseModel):
+    accept_license: bool = Field(
+        default=False, description=f"{ACCEPT_LICENSE_HELP} Needed only when a model must be downloaded first."
+    )
 
 
 ConnectionKind = Literal["s3", "postgres", "mysql"]

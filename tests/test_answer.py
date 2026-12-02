@@ -331,8 +331,17 @@ def test_an_admin_sync_downloads_the_embedding_model_first(
     assert harness.client.post("/api/models", json=body).status_code == 201
     index = harness.client.get(f"/api/models/{SLUG}/index").json()
     assert (index["embedder"]["key"], index["embedder"]["state"]) == ("granite-embedding-30m-english", "missing")
+    assert (index["embedder"]["license_name"], index["embedder"]["license_url"]) == (
+        "Apache 2.0",
+        "https://www.apache.org/licenses/LICENSE-2.0",
+    )
     upload(harness, DOCUMENTS)
-    waiting = harness.client.post(f"/api/models/{SLUG}/index/sync").json()
+    refused = harness.client.post(f"/api/models/{SLUG}/index/sync")
+    assert refused.status_code == 409
+    assert "Review and accept the Apache 2.0 before downloading Granite Embedding 30M English" in refused.text
+    assert harness.client.get(f"/api/models/{SLUG}/index").json()["embedder"]["state"] == "missing"
+    sync_body = {"accept_license": True}
+    waiting = harness.client.post(f"/api/models/{SLUG}/index/sync", json=sync_body).json()
     assert waiting["waiting"] == "Waiting for Granite Embedding 30M English to download"
     assert waiting["embedder"]["state"] == "pending" and waiting["job"] is None
     claim = harness.claim([JobKind.DOWNLOAD])

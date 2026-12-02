@@ -407,7 +407,7 @@ TOOLS: tuple[ToolSpec, ...] = (
         "add_model",
         "Add a model",
         f"{COSTLY}adds a custom model on a base and a dataset, and starts scoring version 0 (the base with the "
-        "model's instructions) on the dataset's held-out rows. A missing base downloads first.",
+        "model's instructions) on the dataset's held-out rows; on a base still downloading, once it is here.",
         AddModelArguments,
         add_model,
         role=Role.BUILDER,

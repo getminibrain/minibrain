@@ -932,7 +932,25 @@
           "Models"
         ],
         "summary": "Create the demo model",
+        "description": "When its base is not on this install, an admin's call downloads it first, which needs accept_license.",
         "operationId": "create_demo_api_models_demo_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/LicenceAcceptance"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
         "responses": {
           "201": {
             "description": "Successful Response",
@@ -940,6 +958,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/DemoModelDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -2322,7 +2350,7 @@
           "Retrieval"
         ],
         "summary": "Sync a custom model's index",
-        "description": "Runs a sync job: reads every source, embeds only the documents that changed and drops the ones that left their source. When the embedding model is missing, an admin's sync downloads it first and the sync starts once it is ready.",
+        "description": "Runs a sync job: reads every source, embeds only the documents that changed and drops the ones that left their source. When the embedding model is missing, an admin's sync with accept_license downloads it first and the sync starts once it is ready.",
         "operationId": "sync_index_api_models__name__index_sync_post",
         "parameters": [
           {
@@ -2335,6 +2363,23 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/LicenceAcceptance"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -20150,6 +20195,11 @@
               }
             ],
             "title": "Catalog Url"
+          },
+          "demo_base": {
+            "type": "string",
+            "title": "Demo Base",
+            "description": "The catalogue entry Try with demo data builds its model on."
           }
         },
         "type": "object",
@@ -20167,7 +20217,8 @@
           "token_configured",
           "synced_at",
           "sync_job",
-          "catalog_url"
+          "catalog_url",
+          "demo_base"
         ],
         "title": "CatalogResponse"
       },
@@ -24489,6 +24540,7 @@
           "accept_license": {
             "type": "boolean",
             "title": "Accept License",
+            "description": "True once the person has read and accepted the model's licence for this install.",
             "default": false
           }
         },
@@ -24542,6 +24594,29 @@
             "type": "array",
             "title": "Choices",
             "description": "Embedding models installed here."
+          },
+          "license_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "License Name",
+            "description": "The embedding model's licence, from the catalogue."
+          },
+          "license_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "License Url"
           }
         },
         "type": "object",
@@ -32876,6 +32951,18 @@
           "finished_at"
         ],
         "title": "LabellingRunInfo"
+      },
+      "LicenceAcceptance": {
+        "properties": {
+          "accept_license": {
+            "type": "boolean",
+            "title": "Accept License",
+            "description": "True once the person has read and accepted the model's licence for this install. Needed only when a model must be downloaded first.",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "LicenceAcceptance"
       },
       "LiveDay": {
         "properties": {

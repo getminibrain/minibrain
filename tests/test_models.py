@@ -10,10 +10,12 @@ from typing import Any
 
 import pytest
 
+from minibrain.ml.context import FinalError
 from minibrain.models.catalog import bundled, seed
 from minibrain.models.hardware import GIB, Hardware, fit
 from minibrain.models.rules import publisher_of
 from minibrain.models.sources import StorageSource, location_url
+from minibrain.models.sync import validate
 from minibrain.policy import PREFIX
 from minibrain.registry.models import AuditEvent, CatalogModel, CatalogVariant
 from minibrain.registry.settings_store import write
@@ -304,6 +306,13 @@ def test_storage_sources_read_buckets_and_folders(tmp_path: Path) -> None:
     assert location_url("folder", "~/models") == str(Path("~/models").expanduser())
 
 
+LICENSED = {
+    "license": "apache-2.0",
+    "license_name": "Apache 2.0",
+    "license_url": "https://www.apache.org/licenses/LICENSE-2.0",
+}
+
+
 def publish_catalogue(hub: Path, monkeypatch: pytest.MonkeyPatch, revision: str) -> None:
     variant = {
         "id": "tiny:bf16",
@@ -320,7 +329,7 @@ def publish_catalogue(hub: Path, monkeypatch: pytest.MonkeyPatch, revision: str)
     }
     snapshot = {
         "snapshot": "9999-01-01.1",
-        "entries": [{"id": "tiny", "repo": REPO, "popularity": 7, "variants": [variant]}],
+        "entries": [{"id": "tiny", "repo": REPO, "popularity": 7, "variants": [variant]} | LICENSED],
     }
     (hub / "catalog.json").write_text(json.dumps(snapshot))
     monkeypatch.setenv("MINIBRAIN_CATALOG_URL", f"{os.environ['MINIBRAIN_HF_ENDPOINT']}/catalog.json")
@@ -624,7 +633,7 @@ def test_a_custom_model_shows_its_base_download(harness: Harness, hub: Path) -> 
 
 def test_demo_starts_its_base_download_once(harness: Harness, hub: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr("minibrain.storage.disk_space", lambda _path: Space(free=100 * GIB, total=200 * GIB))
-    first = harness.client.post("/api/models/demo")
+    first = harness.client.post("/api/models/demo", json={"accept_license": True})
     assert first.status_code == 201, first.text
     assert (first.json()["base_name"], first.json()["download_bytes"] > GIB) == ("Qwen3 0.6B", True)
     assert rows(harness)["qwen3-0.6b"]["availability"]["state"] == "downloading"
@@ -632,12 +641,40 @@ def test_demo_starts_its_base_download_once(harness: Harness, hub: Path, monkeyp
     assert (second["name"], second["download_bytes"]) == ("Demo travel intents 2", None)
 
 
+def test_the_demo_downloads_its_base_only_once_its_licence_is_accepted(
+    harness: Harness, hub: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("minibrain.storage.disk_space", lambda _path: Space(free=100 * GIB, total=200 * GIB))
+    assert harness.client.get("/api/catalog").json()["demo_base"] == "qwen3-0.6b"
+    refused = harness.client.post("/api/models/demo")
+    assert refused.status_code == 409
+    assert refused.json()["detail"] == (
+        "The demo needs Qwen3 0.6B, which is not on this install. "
+        "Review and accept the Apache 2.0 before downloading Qwen3 0.6B"
+    )
+    assert harness.client.get("/api/models", params={"kind": "custom"}).json() == []
+    assert "qwen3-0.6b" not in rows(harness)
+    accepted = harness.client.post("/api/models/demo", json={"accept_license": False})
+    assert accepted.status_code == 409
+    assert harness.client.post("/api/models/demo", json={"accept_license": True}).status_code == 201
+    assert harness.client.get("/api/models/qwen3-0.6b").json()["license_ack_by"] == "admin@example.com"
+
+
+def test_a_synced_catalogue_entry_needs_a_licence() -> None:
+    entry = {"id": "tiny", "repo": REPO, "variants": []}
+    with pytest.raises(FinalError, match="Catalogue entry tiny lacks license, license_name, license_url"):
+        validate({"snapshot": "1", "entries": [entry]})
+    with pytest.raises(FinalError, match=r"Catalogue entry tiny lacks license_name$"):
+        validate({"snapshot": "1", "entries": [entry | LICENSED | {"license_name": " "}]})
+    assert validate({"snapshot": "1", "entries": [entry | LICENSED]}) == [entry | LICENSED]
+
+
 def test_demo_needing_a_download_offline_creates_nothing(
     harness: Harness, hub: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr("minibrain.api.catalog.cached_fully", lambda _variant: False)
     monkeypatch.setenv("MINIBRAIN_OFFLINE", "1")
-    response = harness.client.post("/api/models/demo")
+    response = harness.client.post("/api/models/demo", json={"accept_license": True})
     assert response.status_code == 409
     detail = response.json()["detail"]
     assert detail.startswith("The demo needs Qwen3 0.6B, which is not on this install.") and "Offline" in detail

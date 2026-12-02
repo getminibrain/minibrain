@@ -27,6 +27,7 @@ from minibrain.api.schemas import (
 from minibrain.api.training_plan import train_fit
 from minibrain.api.views import job_info
 from minibrain.auth.identity import current_actor
+from minibrain.base_models import DEFAULT_BASE_MODEL
 from minibrain.jobs.queue import enqueue
 from minibrain.leader import Leader
 from minibrain.ml.planner import Machine
@@ -89,6 +90,11 @@ def ensure_reachable(session: Session, entry: CatalogModel, variant: CatalogVari
             f"{entry.name} is gated. Accept its licence at {hub.endpoint()}/{variant.repo} "
             "and set HF_TOKEN on the minibrain server, then retry."
         )
+
+
+def require_acceptance(entry: CatalogModel, accepted: bool) -> None:
+    if not accepted:
+        raise ConflictError(f"Review and accept the {entry.license_name} before downloading {entry.name}")
 
 
 def added_for(session: Session, settings: Settings, entry: CatalogModel) -> list[AddedInfo]:
@@ -195,6 +201,7 @@ def catalogue(
         synced_at=max(synced, default=None),
         sync_job=job_info(sync) if sync is not None else None,
         catalog_url=catalog_url(),
+        demo_base=DEFAULT_BASE_MODEL,
     )
 
 
@@ -210,8 +217,7 @@ def download(
     variant = session.get(CatalogVariant, body.variant)
     if entry is None or variant is None or variant.catalog_id != entry.id:
         raise NotFoundError(f"{catalog_id} has no variant {body.variant}")
-    if not body.accept_license:
-        raise ConflictError(f"Review and accept the {entry.license_name} before downloading {entry.name}")
+    require_acceptance(entry, body.accept_license)
     ensure_reachable(session, entry, variant)
     model = start_download(session, settings, entry, variant, current_actor())
     session.commit()

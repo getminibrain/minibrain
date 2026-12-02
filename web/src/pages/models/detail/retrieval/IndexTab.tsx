@@ -59,6 +59,7 @@ import { useCan } from "~/lib/access";
 import { placeOf } from "~/lib/citations";
 import { count } from "~/lib/format";
 import { jobPageHref } from "~/lib/jobs";
+import { ReadLink } from "~/pages/models/AddModelSummary";
 import { ConfirmAction, type Confirmation } from "~/pages/models/dialogs";
 import { AddSourceDialog } from "./addSource";
 
@@ -124,15 +125,28 @@ function syncLine(index: IndexInfo) {
     );
 }
 
-function embedderLine(index: IndexInfo) {
+function downloadsEmbedder(index: IndexInfo, admin: boolean): boolean {
+    return admin && index.embedder.state === "missing" && Boolean(index.embedder.license_name);
+}
+
+function embedderLine(index: IndexInfo, admin: boolean) {
     const states = { ready: "Installed", pending: "Downloading", missing: "Not on this install" };
+    const { license_name: licence, license_url: url } = index.embedder;
     return (
-        <span className="flex flex-wrap items-center gap-2">
-            {index.embedder.name}
-            {index.embedder.state !== "ready" && (
-                <Badge variant={index.embedder.state === "pending" ? "info" : "warning"}>
-                    {states[index.embedder.state]}
-                </Badge>
+        <span className="flex flex-col gap-1">
+            <span className="flex flex-wrap items-center gap-2">
+                {index.embedder.name}
+                {index.embedder.state !== "ready" && (
+                    <Badge variant={index.embedder.state === "pending" ? "info" : "warning"}>
+                        {states[index.embedder.state]}
+                    </Badge>
+                )}
+            </span>
+            {downloadsEmbedder(index, admin) && (
+                <span className="text-sm text-muted-foreground">
+                    {`Sync downloads it first, under the ${licence}. Syncing accepts that licence for this install. `}
+                    {url && <ReadLink href={url} />}
+                </span>
             )}
         </span>
     );
@@ -148,7 +162,10 @@ function StatusSection({
     const sync = useMutation({
         mutationFn: () =>
             unwrap(
-                api.POST("/api/models/{name}/index/sync", { params: { path: { name: row.key } } }),
+                api.POST("/api/models/{name}/index/sync", {
+                    params: { path: { name: row.key } },
+                    body: { accept_license: downloadsEmbedder(index, can.admin) },
+                }),
             ),
         onSuccess: changed,
     });
@@ -167,7 +184,7 @@ function StatusSection({
             </span>,
         ],
         ["Last sync", syncLine(index)],
-        ["Embedding model", embedderLine(index)],
+        ["Embedding model", embedderLine(index, can.admin)],
     ];
     return (
         <PanelSection

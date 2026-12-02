@@ -349,7 +349,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Create the demo model */
+        /**
+         * Create the demo model
+         * @description When its base is not on this install, an admin's call downloads it first, which needs accept_license.
+         */
         post: operations["create_demo_api_models_demo_post"];
         delete?: never;
         options?: never;
@@ -819,7 +822,7 @@ export interface paths {
         put?: never;
         /**
          * Sync a custom model's index
-         * @description Runs a sync job: reads every source, embeds only the documents that changed and drops the ones that left their source. When the embedding model is missing, an admin's sync downloads it first and the sync starts once it is ready.
+         * @description Runs a sync job: reads every source, embeds only the documents that changed and drops the ones that left their source. When the embedding model is missing, an admin's sync with accept_license downloads it first and the sync starts once it is ready.
          */
         post: operations["sync_index_api_models__name__index_sync_post"];
         delete?: never;
@@ -6147,6 +6150,11 @@ export interface components {
             sync_job: components["schemas"]["JobInfo"] | null;
             /** Catalog Url */
             catalog_url: string | null;
+            /**
+             * Demo Base
+             * @description The catalogue entry Try with demo data builds its model on.
+             */
+            demo_base: string;
         };
         /** CatalogSettings */
         CatalogSettings: {
@@ -7761,6 +7769,7 @@ export interface components {
             variant: string;
             /**
              * Accept License
+             * @description True once the person has read and accepted the model's licence for this install.
              * @default false
              */
             accept_license?: boolean;
@@ -7788,6 +7797,13 @@ export interface components {
              * @description Embedding models installed here.
              */
             choices: components["schemas"]["EmbedderChoice"][];
+            /**
+             * License Name
+             * @description The embedding model's licence, from the catalogue.
+             */
+            license_name?: string | null;
+            /** License Url */
+            license_url?: string | null;
         };
         /** EncryptionCheck */
         EncryptionCheck: {
@@ -10790,6 +10806,15 @@ export interface components {
             created_at: string;
             /** Finished At */
             finished_at: string | null;
+        };
+        /** LicenceAcceptance */
+        LicenceAcceptance: {
+            /**
+             * Accept License
+             * @description True once the person has read and accepted the model's licence for this install. Needed only when a model must be downloaded first.
+             * @default false
+             */
+            accept_license?: boolean;
         };
         /** LiveDay */
         LiveDay: {
@@ -17481,7 +17506,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["LicenceAcceptance"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             201: {
@@ -17490,6 +17519,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DemoModelDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -18424,7 +18462,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["LicenceAcceptance"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

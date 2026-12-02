@@ -66,6 +66,14 @@ def test_each_size_has_a_current_recommended_chat_model() -> None:
     assert all(entry["recommendation"] for entry in entries if entry["recommended"])
 
 
+def test_every_bundled_entry_names_and_links_its_reviewed_licence() -> None:
+    build = rules()
+    for entry in bundled()["entries"]:
+        named = (entry["license_name"], entry["license_summary"], entry["license_url"])
+        assert named == build.LICENCES[entry["license"]], entry["id"]
+        assert entry["license_url"].startswith("https://")
+
+
 def test_publisher_and_licence_rules_reject_outsiders() -> None:
     build = rules()
     assert build.tier(0.6, False, 1.5) == "S"

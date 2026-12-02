@@ -301,7 +301,7 @@ def test_a_rule_with_a_threshold_blocks_a_version_below_it(harness: Harness) -> 
 
 
 def test_try_with_demo_data_is_a_chat_assistant_offered_the_travel_intents(harness: Harness) -> None:
-    created = harness.client.post("/api/models/demo")
+    created = harness.client.post("/api/models/demo", json={"accept_license": True})
     assert created.status_code == 201, created.text
     found = created.json()
     assert (found["name"], found["preset"], found["dataset_name"]) == (

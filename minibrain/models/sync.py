@@ -5,6 +5,13 @@ import httpx
 from minibrain.ml.context import FinalError, JobSpec, emit, run_child, write_result
 
 REQUIRED = ("id", "repo", "variants")
+LICENCE_FIELDS = ("license", "license_name", "license_url")
+
+
+def lacking(entry: dict[str, Any]) -> list[str]:
+    missing = [key for key in REQUIRED if key not in entry]
+    blank = [key for key in LICENCE_FIELDS if not isinstance(entry.get(key), str) or not entry[key].strip()]
+    return missing + blank
 
 
 def validate(snapshot: dict[str, Any]) -> list[dict[str, Any]]:
@@ -12,7 +19,7 @@ def validate(snapshot: dict[str, Any]) -> list[dict[str, Any]]:
     if not isinstance(entries, list) or not snapshot.get("snapshot"):
         raise FinalError("The catalogue file has no snapshot or entries")
     for entry in entries:
-        missing = [key for key in REQUIRED if key not in entry]
+        missing = lacking(entry)
         if missing:
             raise FinalError(f"Catalogue entry {entry.get('id', '?')} lacks {', '.join(missing)}")
     return entries

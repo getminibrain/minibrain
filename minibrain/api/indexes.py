@@ -7,8 +7,9 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from minibrain.api.access import builder, viewer
-from minibrain.api.catalog import ensure_reachable
+from minibrain.api.catalog import ensure_reachable, require_acceptance
 from minibrain.api.deps import SessionDep, SettingsDep, StoreDep
+from minibrain.api.schemas import LicenceAcceptance
 from minibrain.auth.identity import current_actor, current_role
 from minibrain.auth.roles import Role, allows
 from minibrain.connections.store import get_connection
@@ -67,6 +68,8 @@ class EmbedderInfo(BaseModel):
     name: str
     state: Literal["ready", "pending", "missing"]
     choices: list[EmbedderChoice] = Field(description="Embedding models installed here.")
+    license_name: str | None = Field(default=None, description="The embedding model's licence, from the catalogue.")
+    license_url: str | None = None
 
 
 class IndexFileInfo(BaseModel):
@@ -191,7 +194,15 @@ def embedder_name(session: Session, key: str) -> str:
 def embedder_info(session: Session, key: str) -> EmbedderInfo:
     choices = [EmbedderChoice(key=base.id, name=base.name) for base in installed_embedders(session)]
     state = embedder_state(session, key)
-    return EmbedderInfo(key=key, name=embedder_name(session, key), state=state, choices=choices)
+    entry = session.get(CatalogModel, key)
+    return EmbedderInfo(
+        key=key,
+        name=embedder_name(session, key),
+        state=state,
+        choices=choices,
+        license_name=entry.license_name if entry is not None else None,
+        license_url=entry.license_url if entry is not None else None,
+    )
 
 
 def connection_name(session: Session, connection_id: Any) -> str:
@@ -407,7 +418,7 @@ def delete_file(name: str, source_id: str, file_name: str, session: SessionDep, 
     return index_info(session, model)
 
 
-def fetch_embedder(session: Session, settings: Settings, index: ModelIndex) -> str:
+def fetch_embedder(session: Session, settings: Settings, index: ModelIndex, accepted: bool) -> str:
     entry = session.get(CatalogModel, index.embedder)
     name = entry.name if entry is not None else index.embedder
     if entry is None or not entry.variants:
@@ -416,6 +427,7 @@ def fetch_embedder(session: Session, settings: Settings, index: ModelIndex) -> s
         raise IndexProblem(f"the embedding model {name} is not on this install; ask an admin to add it from Discover")
     variant = entry.variants[0]
     try:
+        require_acceptance(entry, accepted)
         ensure_reachable(session, entry, variant)
         start_download(session, settings, entry, variant, current_actor())
     except (ConflictError, PolicyError) as error:
@@ -428,17 +440,19 @@ def fetch_embedder(session: Session, settings: Settings, index: ModelIndex) -> s
     dependencies=[Depends(builder)],
     summary="Sync a custom model's index",
     description="Runs a sync job: reads every source, embeds only the documents that changed and drops the ones "
-    "that left their source. When the embedding model is missing, an admin's sync downloads it first and the sync "
-    "starts once it is ready.",
+    "that left their source. When the embedding model is missing, an admin's sync with accept_license downloads it "
+    "first and the sync starts once it is ready.",
 )
-def sync_index(name: str, session: SessionDep, settings: SettingsDep) -> IndexInfo:
+def sync_index(
+    name: str, session: SessionDep, settings: SettingsDep, body: LicenceAcceptance | None = None
+) -> IndexInfo:
     model = get_model(session, name)
     index = require_index(session, model)
     if not index.sources:
         raise IndexProblem("add a source to the index first")
     state = embedder_state(session, index.embedder)
     if state == "missing":
-        fetching = fetch_embedder(session, settings, index)
+        fetching = fetch_embedder(session, settings, index, body is not None and body.accept_license)
         index.waiting = f"Waiting for {fetching} to download"
     elif state == "pending":
         index.waiting = f"Waiting for {embedder_name(session, index.embedder)} to download"

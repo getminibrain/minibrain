@@ -111,6 +111,7 @@ what exists is in `product.md`; what is not built yet is in `ROADMAP.md`.
 - 2026-12-01 · A preset's prompts are defaults only; instructions written for a model are used by every later version, in training and in serving · because a version must answer the way it was trained.
 - 2026-12-01 · Catalogue picks: Gemma 4 left out (LoRA on all linear layers would train its vision and audio towers), Nemotron 3 (PEFT refuses LoRA on its Mamba layers), Ministral 3 and Mistral Small 4 (no causal-LM class), DeepSeek V3.2 and V4 (no chat template), Devstral 2 (revenue cap) and GLM-5.3 (its own licence) · because each fails training, serving or the licence rules.
 - 2026-12-01 · Labels at scale: reviewers confirm suggested labels rather than choose, and a label guide sits beside the contract, not in it · because choosing among many labels is slow, and editing the guide must never change the contract.
+- 2026-12-02 · No download starts until an admin accepts the model's licence: Add model, Try with demo data, an index's embedding model and the API all ask (`accept_license`), MCP tools and `minibrain run` never download, and a synced catalogue entry without a licence fails the sync · because each base records who accepted its licence, and the model card and AI-BOM repeat it; the demo and index paths had recorded an acceptance nobody gave.
 
 ## Training
 

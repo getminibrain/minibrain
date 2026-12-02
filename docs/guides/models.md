@@ -94,6 +94,20 @@ that run it. Click **Import and use**. The files are copied in; the original sta
 Each catalogue model shows its licence and whether commercial use is allowed, allowed with conditions, not allowed or
 not reviewed. An import reads its licence from its README.
 
+No download starts until an admin accepts the model's licence for the install, and the base records who accepted it
+and when; its model card and AI bill of materials carry both. Every way to download asks:
+
+| Where | How it asks |
+|---|---|
+| **Add model** and Discover | **I accept the … for this install**, ticked before **Create model** |
+| **Try with demo data** | A line under the button names the base, its licence and **Read it**; clicking accepts it |
+| A model's **Index** tab, when its embedding model is missing | A line under **Embedding model**; **Sync** accepts it |
+| `POST /api/catalog/{catalog_id}/download`, `POST /api/models/demo`, `POST /api/models/{name}/index/sync` | `"accept_license": true` in the body; without it the call is refused with 409 and nothing is downloaded |
+
+MCP tools and `minibrain run` never download a base: adding a model on a base that is not on the install is refused.
+A synced catalogue entry without a licence, licence name and link fails the sync, and the bundled catalogue stays in
+use.
+
 Admins control downloads under Settings › Security ([Policies](../security/policies.md)): the Model sources policy
 (approved publishers, any, or imports only), the Licences policy (only selected reviewed licences by default) and the
 Network policy.

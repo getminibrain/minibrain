@@ -273,6 +273,11 @@ What changed in each minibrain release, newest first. To move to a new version, 
 - `POST /v1/feedback` takes a `response_id` only from the key that made the response. Another key on the same model
   gets the answer it would get for an unknown ID, and can no longer replace that response's feedback or reuse its
   kept input and answer.
+- No model downloads before its licence is accepted. **Try with demo data** names the base it downloads, Qwen3 0.6B,
+  with its licence and **Read it** under the button, and a model's **Index** tab does the same for a missing
+  embedding model before **Sync** downloads it. `POST /api/models/demo` and `POST /api/models/{name}/index/sync` take
+  `"accept_license": true` and refuse a download without it; before, both downloaded without asking and recorded the
+  admin as having accepted the licence. A synced catalogue entry without a licence now fails the sync.
 - A key scoped to some models that asks the Playground (`POST /api/playground/chat/completions`) for another model
   is refused with "This API key does not cover" before anything else is looked up. Before, it learned whether that
   model's version existed, was being undeployed or could not run.

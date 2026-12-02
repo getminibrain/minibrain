@@ -183,6 +183,9 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 - **Download base models** · shipped · admin
   Download weights pinned to a revision, hash-checked and resumable.
   UI: Discover › model panel › Add model · API: POST /api/catalog/{catalog_id}/download · Docs: guides/models.md#download-a-catalogue-model · Tests: tests/test_models.py::test_download_appears_in_my_models_and_validates, tests/test_models.py::test_checksum_mismatch_is_retried_not_trusted, tests/test_model_health.py::test_interrupted_download_resumes_from_the_partial_file
+- **Licence acceptance** · shipped · admin
+  Accept a model's licence before any download starts.
+  UI: Models › Add model › Licence, Models › Try with demo data, Models › model › Index › Sync · API: POST /api/catalog/{catalog_id}/download, POST /api/models/demo, POST /api/models/{name}/index/sync · Docs: guides/models.md#licences-and-policies · Tests: tests/test_models.py::test_the_demo_downloads_its_base_only_once_its_licence_is_accepted, tests/test_answer.py::test_an_admin_sync_downloads_the_embedding_model_first, tests/test_models.py::test_a_synced_catalogue_entry_needs_a_licence, tests/test_catalog_rules.py::test_every_bundled_entry_names_and_links_its_reviewed_licence
 - **Import base models** · shipped · admin
   Import from Hugging Face, S3 or a server folder, previewed first.
   UI: Models › Add model › Your imports · API: POST /api/models/inspect, POST /api/models/import · Config: MINIBRAIN_MODELS_S3_URL · Docs: guides/models.md#import-a-model · Tests: tests/test_models.py::test_inspect_reads_a_folder_before_importing, tests/test_models.py::test_import_from_a_folder, tests/test_remote_sources.py::test_s3_imports_use_the_matching_connection

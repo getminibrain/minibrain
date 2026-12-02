@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
 from minibrain.api.access import builder, sees_rows, viewer
-from minibrain.api.catalog import ensure_reachable
+from minibrain.api.catalog import ensure_reachable, require_acceptance
 from minibrain.api.data import OVER_LIMIT, apply_mapping, dataset_answers, dataset_preview_of, query_rows
 from minibrain.api.deps import QueueDep, SessionDep, SettingsDep, StoreDep
 from minibrain.api.jobs import cancel
@@ -29,6 +29,7 @@ from minibrain.api.schemas import (
     InstructionTokens,
     JudgeUpdate,
     LabelDismissal,
+    LicenceAcceptance,
     MappingUpdate,
     ModelAvatar,
     ModelCreate,
@@ -449,7 +450,7 @@ def keep_request_bodies(
     return detail(settings, model)
 
 
-def fetch_demo_base(session: Session, settings: Settings, key: str) -> tuple[str, int | None]:
+def fetch_demo_base(session: Session, settings: Settings, key: str, accepted: bool) -> tuple[str, int | None]:
     entry = session.get(CatalogModel, key)
     if entry is None or not entry.variants:
         raise ConflictError(f"The demo needs {key}, which is missing from the model catalogue")
@@ -460,6 +461,7 @@ def fetch_demo_base(session: Session, settings: Settings, key: str) -> tuple[str
     try:
         if not allows(current_role(), Role.ADMIN):
             raise ConflictError("Ask an admin to add it from Discover first.")
+        require_acceptance(entry, accepted)
         ensure_reachable(session, entry, variant)
         start_download(session, settings, entry, variant, current_actor())
     except (ConflictError, PolicyError) as error:
@@ -479,9 +481,18 @@ def demo_body(session: Session, settings: Settings, store: ArtifactStore) -> Mod
     )
 
 
-@router.post("/demo", status_code=201, dependencies=[Depends(builder)], summary="Create the demo model")
-def create_demo(session: SessionDep, settings: SettingsDep, store: StoreDep) -> DemoModelDetail:
-    base_name, download_bytes = fetch_demo_base(session, settings, DEFAULT_BASE_MODEL)
+@router.post(
+    "/demo",
+    status_code=201,
+    dependencies=[Depends(builder)],
+    summary="Create the demo model",
+    description="When its base is not on this install, an admin's call downloads it first, which needs accept_license.",
+)
+def create_demo(
+    session: SessionDep, settings: SettingsDep, store: StoreDep, acceptance: LicenceAcceptance | None = None
+) -> DemoModelDetail:
+    accepted = acceptance is not None and acceptance.accept_license
+    base_name, download_bytes = fetch_demo_base(session, settings, DEFAULT_BASE_MODEL, accepted)
     body = demo_body(session, settings, store)
     model = configured(session, settings, store, body, DEFAULT_BASE_MODEL)
     session.commit()

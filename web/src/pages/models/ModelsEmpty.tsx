@@ -2,18 +2,40 @@ import { IconPackages } from "@tabler/icons-react";
 import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { Button, useToast } from "obp-ui";
-import { api, unwrap } from "~/api/client";
+import { type CatalogEntry, api, unwrap } from "~/api/client";
+import { useCatalog } from "~/api/queries";
 import { errorMessage } from "~/components/Section";
+import { useCan } from "~/lib/access";
 import { bytes } from "~/lib/time";
 import { modelHref } from "../data/parts";
+import { ReadLink } from "./AddModelSummary";
 import { useModelsRefresh } from "./dialogs";
+
+function useDemoDownload(): CatalogEntry | null {
+    const can = useCan();
+    const catalog = useCatalog();
+    const entry = catalog.data?.entries.find((item) => item.id === catalog.data?.demo_base);
+    if (!can.admin || !entry) {
+        return null;
+    }
+    const here = entry.added.some(
+        (added) => added.key === entry.id && added.availability.state !== "not_downloaded",
+    );
+    return here ? null : entry;
+}
 
 export function ModelsEmpty() {
     const refresh = useModelsRefresh();
     const router = useRouter();
     const toast = useToast();
+    const download = useDemoDownload();
     const demo = useMutation({
-        mutationFn: () => unwrap(api.POST("/api/models/demo")),
+        mutationFn: () =>
+            unwrap(
+                api.POST("/api/models/demo", {
+                    body: { accept_license: download !== null },
+                }),
+            ),
         onSuccess: async (created) => {
             await refresh();
             const rows = `${created.name}: ${created.dataset_version?.rows ?? 0} demo messages`;
@@ -59,6 +81,12 @@ export function ModelsEmpty() {
             >
                 Try with demo data
             </Button>
+            {download && (
+                <p className="max-w-md text-center text-sm text-muted-foreground">
+                    {`It downloads ${download.name} first, under the ${download.license_name}. Trying it accepts that licence for this install. `}
+                    <ReadLink href={download.license_url} />
+                </p>
+            )}
         </div>
     );
 }

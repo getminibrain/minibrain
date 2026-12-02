@@ -114,7 +114,7 @@ def test_last_use_is_reported_even_without_recent_requests(harness: Harness) -> 
 def test_demo_creates_a_model_with_mapped_data_each_time(harness: Harness, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr("minibrain.api.catalog.cached_fully", lambda _variant: True)
     monkeypatch.setattr("minibrain.storage.disk_space", lambda _path: Space(free=100 * GIB, total=200 * GIB))
-    first = harness.client.post("/api/models/demo")
+    first = harness.client.post("/api/models/demo", json={"accept_license": True})
     assert first.status_code == 201, first.text
     body = first.json()
     assert (body["name"], body["preset"], body["source"]["file"]) == (
