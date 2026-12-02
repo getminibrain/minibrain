@@ -635,5 +635,7 @@ class SqlJobQueue:
             base_model_id=job.base_model_id,
             pool=job.pool,
         )
+        if again.attempt == 0:
+            again.run_after = self.clock()
         self.effects.on_retry(session, again)
         return again
