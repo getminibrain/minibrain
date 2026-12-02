@@ -1,5 +1,6 @@
 [env]
 MINIBRAIN_HOME = "{{config_root}}/.minibrain"
+MINIBRAIN_TELEMETRY = "0"
 _.path = ["{{config_root}}/.venv/bin"]
 
 [tasks.setup]
