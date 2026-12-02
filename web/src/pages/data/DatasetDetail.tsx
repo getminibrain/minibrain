@@ -51,6 +51,7 @@ import {
 } from "./DatasetVersions";
 import { Clamp, QUERY_HELP } from "./QueryEditor";
 import { RowsPreview } from "./RowsPreview";
+import { DatasetSchemaNote } from "./SchemaChange";
 import { DEFAULT_VIEW, TranscriptsView, type Viewpoint, useQueryTranscripts } from "./Transcripts";
 import { type FolderIndex, type ItemRef, datasetEditHref, itemHref, sourceRef } from "./catalogue";
 import {
@@ -587,21 +588,25 @@ export function DatasetDetail({
     const about = (
         <>
             <ErrorLine error={remove.error} />
-            {dataset.error && (
+            {dataset.error && !dataset.schema_change?.blocking && (
                 <p className="text-destructive">{`The query fails: ${dataset.error}`}</p>
             )}
             <RowLimitNotice dataset={dataset} />
             <FirstVersionNotice dataset={dataset} />
-            <ChangeNotice
-                changed={dataset.changed}
-                datasetVersion={dataset.dataset_version}
-                dataset={needsSample(dataset) ? null : dataset.slug}
-                after={
-                    needsSample(dataset)
-                        ? "Take a sample to save the next version."
-                        : "Models keep training on it until you update."
-                }
-            />
+            {dataset.schema_change ? (
+                <DatasetSchemaNote dataset={dataset} canUpdate={!needsSample(dataset)} />
+            ) : (
+                <ChangeNotice
+                    changed={dataset.changed}
+                    datasetVersion={dataset.dataset_version}
+                    dataset={needsSample(dataset) ? null : dataset.slug}
+                    after={
+                        needsSample(dataset)
+                            ? "Take a sample to save the next version."
+                            : "Models keep training on it until you update."
+                    }
+                />
+            )}
             <SampleLine dataset={dataset} save={save} />
             <DatasetStats dataset={dataset} stats={stats.data} />
             <AboutPart

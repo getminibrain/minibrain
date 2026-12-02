@@ -23,8 +23,11 @@ from minibrain.api.schemas import (
     ChatMessage,
     CheckInfo,
     CheckName,
+    ColumnChangeInfo,
     ColumnInfo,
     ColumnStats,
+    ColumnSwapInfo,
+    ColumnSwapRequest,
     DatasetCreate,
     DatasetStep,
     DatasetSummary,
@@ -56,6 +59,8 @@ from minibrain.api.schemas import (
     QueryShapeRequest,
     RecogniserInfo,
     RouteCallsOrigin,
+    SchemaChangeInfo,
+    SchemaCheckRequest,
     SourceAdded,
     SourceKind,
     SourceRef,
@@ -82,6 +87,9 @@ from minibrain.data.dataset_versions import (
     changes_since,
     cleanup,
     latest_of,
+    mapping_of,
+    refuse_lost_columns,
+    schema_change_of,
     step_context,
     take_version,
     version_if_mapped,
@@ -108,6 +116,15 @@ from minibrain.data.mapping import (
 from minibrain.data.personal import checked_recognisers, installed_model, scanner, stored_recognisers
 from minibrain.data.remote import REMOTE_KINDS
 from minibrain.data.runs import PREVIEW_SLOTS, PREVIEW_WAIT_SECONDS, RUNS_PER_PAGE, PreviewsBusy, cancel, running
+from minibrain.data.schema_changes import (
+    ColumnChange,
+    SchemaChange,
+    Shape,
+    column_changes,
+    swapped_map,
+    swapped_sql,
+    usage_of,
+)
 from minibrain.data.shared import (
     FOLDER,
     Added,
@@ -153,6 +170,7 @@ from minibrain.data.sources import (
     saved_rows,
     summarize,
     to_text,
+    without_context,
 )
 from minibrain.data.splits import counted_labels
 from minibrain.data.steps import Context, Step, apply_steps, checked_steps, scrubbed_counts
@@ -314,6 +332,59 @@ def dataset_changes(settings: Settings, dataset: Dataset, latest: DatasetVersion
         return None
 
 
+def column_change_info(change: ColumnChange) -> ColumnChangeInfo:
+    return ColumnChangeInfo.model_validate(change, from_attributes=True)
+
+
+def schema_change_info(found: SchemaChange, sql: str | None = None) -> SchemaChangeInfo:
+    return SchemaChangeInfo(
+        since=found.since,
+        tone=cast(Any, found.tone),
+        title=found.title,
+        message=found.message,
+        blocking=found.blocking,
+        columns=[column_change_info(change) for change in found.changes],
+        swaps=[
+            ColumnSwapInfo(
+                table=swap.table,
+                column=swap.column,
+                replacement=swap.replacement,
+                role=cast(Any, swap.role),
+                question=swap.question,
+                sql=swapped_sql(sql, swap.column, swap.replacement) if sql else None,
+            )
+            for swap in found.swaps
+        ],
+    )
+
+
+def known_shape(tables: Sequence[Table]) -> Shape:
+    return {table.name: [[column.name, column.type] for column in cached_describe(table)[0]] for table in tables}
+
+
+def saved_schema_change(settings: Settings, store: ArtifactStore, dataset: Dataset) -> SchemaChange | None:
+    session = object_session(dataset)
+    if session is None or not dataset.sql or not dataset.sources:
+        return None
+    try:
+        tables = tables_of(settings, store, dataset.sources)
+        return schema_change_of(
+            session, settings, dataset, tables, dataset.sql, mapping_of(dataset), known_shape(tables)
+        )
+    except (SourceError, ConnectionProblem, PolicyError):
+        return None
+
+
+def dataset_schema_change(settings: Settings, store: ArtifactStore, dataset: Dataset) -> SchemaChangeInfo | None:
+    found = saved_schema_change(settings, store, dataset)
+    return schema_change_info(found) if found is not None else None
+
+
+def lost_column(settings: Settings, store: ArtifactStore, dataset: Dataset) -> str | None:
+    found = saved_schema_change(settings, store, dataset)
+    return found.refusal if found is not None and found.blocking else None
+
+
 def known_splits(latest: DatasetVersion | None, changed: ChangeInfo | None) -> dict[str, int] | None:
     if latest is None or not latest.counts or changed is None or changed.data or changed.query:
         return None
@@ -329,7 +400,7 @@ def dataset_shape(
         tables, aliases = dataset_tables(settings, store, dataset)
         columns, rows = cached_shape(tuple(tables), tuple(aliases.items()), dataset.sql)
     except SourceError as error:
-        return [], None, str(error)
+        return [], None, without_context(str(error))
     return list(columns), rows, None
 
 
@@ -363,6 +434,7 @@ def dataset_summary(settings: Settings, store: ArtifactStore, dataset: Dataset) 
         updated_at=dataset.updated_at,
         steps=STEP_LIST.validate_python(dataset.steps or []),
         recognisers=[RecogniserInfo.model_validate(item) for item in dataset.recognisers or []],
+        schema_change=dataset_schema_change(settings, store, dataset),
     )
 
 
@@ -447,7 +519,9 @@ def apply_mapping(
     mapping = requested_map(body)
     if body.sql is not None:
         sources = sources_in(session, body.sql, dataset.sources)
-        check_mapping(tables_of(settings, store, sources), aliases_for(sources), body.sql)
+        tables = tables_of(settings, store, sources)
+        refuse_lost_columns(session, settings, dataset, tables, body.sql, None)
+        check_mapping(tables, aliases_for(sources), body.sql)
         dataset.sql = body.sql
         dataset.sources = sources
         dataset.source = sources[0] if len(sources) == 1 else None
@@ -457,6 +531,7 @@ def apply_mapping(
         for source in sources:
             require_rows(settings, store, source)
         tables = tables_of(settings, store, sources)
+        refuse_lost_columns(session, settings, dataset, tables, None, mapping)
         sql = mapped_sql(mapping, sources, tables)
         check_mapping(tables, {}, sql)
         dataset.source = sources[0] if len(sources) == 1 else None
@@ -879,6 +954,85 @@ def update_dataset_mapping(
     return dataset_summary(settings, store, dataset)
 
 
+SCHEMA_DESCRIPTION = (
+    "Compares the columns of the sources a query or picked columns read with the columns the dataset's latest version "
+    "recorded: columns gone, new or of another type, whether the query reads them, a likely replacement for each "
+    "column it reads that is gone (a new column of the same type with a similar name or values), and one note "
+    "saying what to do. Null when nothing changed or the latest version recorded no columns."
+)
+
+
+def checked_sources(session: Session, dataset: Dataset, body: SchemaCheckRequest) -> list[Source]:
+    if body.mapping is not None and body.source_ids:
+        return [get_source(session, source_id) for source_id in dict.fromkeys(body.source_ids)]
+    if body.sql and body.sql.strip():
+        return sources_in(session, body.sql, dataset.sources)
+    return list(dataset.sources)
+
+
+@router.post(
+    "/datasets/{slug}/schema",
+    dependencies=[Depends(builder)],
+    summary="Check a dataset draft against its sources' columns",
+    description=SCHEMA_DESCRIPTION,
+)
+def dataset_schema(
+    slug: str, body: SchemaCheckRequest, session: SessionDep, settings: SettingsDep, store: StoreDep
+) -> SchemaChangeInfo | None:
+    dataset = get_dataset(session, slug)
+    mapping = column_map(body.mapping) if body.mapping is not None else None
+    sql = None if mapping is not None else body.sql
+    try:
+        tables = tables_of(settings, store, checked_sources(session, dataset, body))
+        found = schema_change_of(session, settings, dataset, tables, sql, mapping, known_shape(tables))
+    except (SourceError, ConnectionProblem, PolicyError):
+        return None
+    return schema_change_info(found, sql) if found is not None else None
+
+
+def swapped_query(
+    dataset: Dataset, sources: Sequence[Source], tables: Sequence[Table], column: str, replacement: str
+) -> None:
+    mapping = mapping_of(dataset)
+    if column.lower() not in usage_of(dataset.sql, mapping):
+        raise ConflictError(f"{dataset.name} does not read a column called {column}")
+    if mapping is not None:
+        swapped = swapped_map(mapping, column, replacement)
+        sql = mapped_sql(swapped, sources, tables)
+        check_mapping(tables, {}, sql)
+        dataset.template = stored(checked(swapped))
+    else:
+        sql = swapped_sql(dataset_sql(dataset), column, replacement)
+        check_mapping(tables, aliases_for(sources), sql)
+    dataset.sql = sql
+    dataset.updated_at = now()
+
+
+@router.post(
+    "/datasets/{slug}/schema/swap",
+    responses=OVER_LIMIT,
+    dependencies=[Depends(builder)],
+    summary="Read a new column in place of one that is gone",
+    description="Changes the dataset's picked columns or SQL to read `replacement` wherever it read `column`, then "
+    "saves the next version, as saving the query does.",
+)
+def swap_dataset_column(
+    slug: str, body: ColumnSwapRequest, session: SessionDep, settings: SettingsDep, store: StoreDep
+) -> DatasetSummary:
+    dataset = get_dataset(session, slug)
+    sources = list(dataset.sources)
+    tables = tables_of(settings, store, sources)
+    names = {column.name.lower(): column.name for table in tables for column in cached_describe(table)[0]}
+    replacement = names.get(body.replacement.lower())
+    if replacement is None:
+        raise ConflictError(f"the sources have no column called {body.replacement}")
+    swapped_query(dataset, sources, tables, body.column, replacement)
+    take_version(session, settings, dataset)
+    cleanup(session, settings)
+    session.commit()
+    return dataset_summary(settings, store, dataset)
+
+
 @router.get("/datasets/{slug}/preview", dependencies=[Depends(builder)], summary="Preview a dataset's rows")
 def dataset_preview(
     slug: str,
@@ -887,7 +1041,11 @@ def dataset_preview(
     store: StoreDep,
     rows: int = Query(PREVIEW_ROWS, ge=1, le=MORE_ROWS),
 ) -> PreviewResponse:
-    return dataset_preview_of(settings, store, get_dataset(session, slug), rows)
+    dataset = get_dataset(session, slug)
+    try:
+        return dataset_preview_of(settings, store, dataset, rows)
+    except SourceError as error:
+        raise SourceError(lost_column(settings, store, dataset) or without_context(str(error))) from error
 
 
 def dataset_rows(settings: Settings, store: ArtifactStore, dataset: Dataset) -> list[ExampleRow]:
@@ -1193,7 +1351,15 @@ def diff_dataset_versions(
         relabelled=found.relabelled,
         unchanged=found.unchanged,
         labels=[LabelShiftInfo(label=item.label, before=item.before, after=item.after) for item in found.labels],
+        columns=version_columns(before, after),
     )
+
+
+def version_columns(before: DatasetVersion, after: DatasetVersion) -> list[ColumnChangeInfo] | None:
+    if not before.source_columns or not after.source_columns:
+        return None
+    usage = usage_of(after.sql, None)
+    return [column_change_info(change) for change in column_changes(before.source_columns, after.source_columns, usage)]
 
 
 @router.get(

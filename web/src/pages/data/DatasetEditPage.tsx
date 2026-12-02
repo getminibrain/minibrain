@@ -48,6 +48,13 @@ import {
     useSettled,
 } from "./QueryPreview";
 import { SampleOffer, useOverLimit } from "./SampleOffer";
+import {
+    type ColumnSwap,
+    SchemaChangeNote,
+    type SchemaCheck,
+    useDebounced,
+    useSchemaCheck,
+} from "./SchemaChange";
 import { StepsForm, patternsProblem } from "./StepsForm";
 import {
     DATASETS_GROUP,
@@ -78,7 +85,7 @@ import {
     sqlDraft,
     withColumnRole,
 } from "./draft";
-import { EMPTY_MAPPING, complete, shapeOf } from "./mapping";
+import { EMPTY_MAPPING, compilable, complete, renamedMapping, shapeOf } from "./mapping";
 import { type Described, ResizeHandle, useDataRefresh } from "./parts";
 import { defaultName, mentions, sharedColumns, unionSql } from "./sql";
 import { NO_STEPS, type Steps, cleanSteps, sameSteps, stepsOf } from "./steps";
@@ -164,6 +171,15 @@ function rowsToRead(found: SourceSummary[]): number | null {
         total += source.rows;
     }
     return total;
+}
+
+function schemaCheckOf(draft: Draft, sources: SourceSummary[]): SchemaCheck | null {
+    if (draft.mode === "sql") {
+        const sql = draft.sql.trim();
+        return sql ? { sql } : null;
+    }
+    const ids = chosenSources(draft, sources).map((item) => item.id);
+    return ids.length > 0 ? { source_ids: ids, mapping: compilable(draft.mapping) } : null;
 }
 
 function waitingText(settled: string | null, stale: boolean): string | null {
@@ -472,6 +488,12 @@ function DatasetWorkbench({
         checkedPatterns,
     );
     const waiting = pausing ? "Waiting for you to finish typing" : waitingText(settled, stale);
+    const check = schemaCheckOf(draft, sources);
+    const checked = useDebounced(check);
+    const schema = useSchemaCheck(dataset, checked);
+    const schemaChange = dataset ? (schema.data ?? null) : null;
+    const schemaFresh =
+        !schema.isPlaceholderData && JSON.stringify(check) === JSON.stringify(checked);
     const context = fixContext(preview.counted, limits);
     const effect =
         fixed && fixed.live === live
@@ -508,6 +530,22 @@ function DatasetWorkbench({
         setFixed({ done: fix.done, before, live: next });
         if (!auto && next) {
             runNow(next);
+        }
+    };
+    const swapColumn = async (swap: ColumnSwap) => {
+        if (draft.mode === "columns") {
+            setDraft({
+                ...draft,
+                mapping: renamedMapping(draft.mapping, swap.column, swap.replacement),
+            });
+            return;
+        }
+        if (!swap.sql) {
+            return;
+        }
+        const text = await sqlEditor.current?.replace(swap.sql);
+        if (text === undefined) {
+            setDraft({ ...draft, sql: swap.sql });
         }
     };
     const run = () => {
@@ -650,11 +688,13 @@ function DatasetWorkbench({
     const tagProblem = tagsProblem(details.tags);
     const current = live !== null && live === settled;
     const missing = queryChanged && current && preview.missing.length > 0;
+    const lostColumn = queryChanged && Boolean(schemaChange?.blocking);
     const ready =
         (detailsChanged || queryChanged) &&
         (!queryChanged || body !== null) &&
         (creating || details.name.trim() !== "") &&
         !missing &&
+        !lostColumn &&
         problem === null &&
         tagProblem === null &&
         stepsProblem === null;
@@ -740,6 +780,16 @@ function DatasetWorkbench({
                             details={details}
                             detailsProblem={tagProblem}
                         />
+                        {schemaChange && (
+                            <div className="shrink-0 border-b px-6 py-4">
+                                <SchemaChangeNote
+                                    change={schemaChange}
+                                    onSwap={
+                                        schemaFresh ? (swap) => void swapColumn(swap) : undefined
+                                    }
+                                />
+                            </div>
+                        )}
                         <TabsContent
                             value="query"
                             keepMounted

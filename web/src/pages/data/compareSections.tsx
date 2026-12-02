@@ -26,6 +26,8 @@ import { SectionError } from "~/components/ErrorState";
 import { PanelSection } from "~/components/Section";
 import { StatusText, type Tone } from "~/components/models/StatusText";
 import { count } from "~/lib/format";
+import type { ColumnChange } from "./SchemaChange";
+import { typeWord } from "./columnTypes";
 import { type AppliedStep, STEP_TITLES } from "./steps";
 
 type Shift = DatasetVersionDiff["labels"][number];
@@ -281,17 +283,104 @@ function QueryDiff({ from, to }: { from: DatasetVersionInfo; to: DatasetVersionI
     );
 }
 
-export function HowMade({ from, to }: { from: DatasetVersionInfo; to: DatasetVersionInfo }) {
+const COLUMN_TONE: Record<ColumnChange["change"], [Tone, string]> = {
+    added: ["success", "New"],
+    removed: ["destructive", "Gone"],
+    retyped: ["warning", "Type changed"],
+};
+
+function TypeCell({ type }: { type: string | null | undefined }) {
+    return type ? (
+        <span title={type}>{typeWord(type)}</span>
+    ) : (
+        <span className="text-muted-foreground">–</span>
+    );
+}
+
+function ColumnChanges({
+    from,
+    to,
+    columns,
+}: {
+    from: DatasetVersionInfo;
+    to: DatasetVersionInfo;
+    columns: ColumnChange[] | null | undefined;
+}) {
+    if (!columns) {
+        return (
+            <p className="text-muted-foreground">
+                {"One of them was saved before versions recorded their sources' columns."}
+            </p>
+        );
+    }
+    if (columns.length === 0) {
+        return <p className="text-muted-foreground">Both read the same source columns.</p>;
+    }
+    const tables = new Set(columns.map((item) => item.table));
+    return (
+        <Table>
+            <TableHeader>
+                <TableRow>
+                    <TableHead>Column</TableHead>
+                    <TableHead>{tag(from)}</TableHead>
+                    <TableHead>{tag(to)}</TableHead>
+                    <TableHead>Change</TableHead>
+                </TableRow>
+            </TableHeader>
+            <TableBody>
+                {columns.map((item) => {
+                    const [tone, label] = COLUMN_TONE[item.change];
+                    return (
+                        <TableRow key={`${item.table}.${item.column}`}>
+                            <TableCell>
+                                <span className="font-mono">
+                                    {tables.size > 1 ? `${item.table}.${item.column}` : item.column}
+                                </span>
+                                {item.used && (
+                                    <span className="text-sm text-muted-foreground">
+                                        {` · read by ${tag(to)}`}
+                                    </span>
+                                )}
+                            </TableCell>
+                            <TableCell>
+                                <TypeCell type={item.before} />
+                            </TableCell>
+                            <TableCell>
+                                <TypeCell type={item.after} />
+                            </TableCell>
+                            <TableCell>
+                                <StatusText tone={tone}>{label}</StatusText>
+                            </TableCell>
+                        </TableRow>
+                    );
+                })}
+            </TableBody>
+        </Table>
+    );
+}
+
+export function HowMade({
+    from,
+    to,
+    columns,
+}: {
+    from: DatasetVersionInfo;
+    to: DatasetVersionInfo;
+    columns: ColumnChange[] | null | undefined;
+}) {
     const steps = stepChanges(from, to);
     return (
         <PanelSection
             icon={IconTool}
             title="How they were made"
-            description={`The query and the built-in steps, ${tag(from)} against ${tag(to)}.`}
+            description={`The query, the source columns and the built-in steps, ${tag(from)} against ${tag(to)}.`}
         >
             <div className="flex flex-col gap-6">
                 <Part title="Query">
                     <QueryDiff from={from} to={to} />
+                </Part>
+                <Part title="Source columns">
+                    <ColumnChanges from={from} to={to} columns={columns} />
                 </Part>
                 <Part title="Steps">
                     {steps.length === 0 ? (

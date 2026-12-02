@@ -17,15 +17,34 @@ from minibrain.data.fakes import KEY_NAME as FAKE_KEY
 from minibrain.data.fakes import Faker
 from minibrain.data.feedback import FeedbackRow, training_rows
 from minibrain.data.limits import load_limits
+from minibrain.data.mapping import ColumnMap, read_map
 from minibrain.data.personal import Recogniser, recognisers_of, scanner
+from minibrain.data.schema_changes import (
+    ANSWER,
+    CONTEXT,
+    INPUT,
+    LABEL,
+    ColumnChange,
+    SchemaChange,
+    Shape,
+    ValueShare,
+    compared,
+    shape_of,
+    usage_of,
+)
 from minibrain.data.shared import dataset_sql, dataset_tables, fingerprint
 from minibrain.data.sources import (
     FeedbackTuple,
+    SourceError,
+    Table,
     copy_rows,
     count_feedback_changes,
     count_rows,
+    matched_values,
     merge_rows,
     sampled,
+    saved_values,
+    without_context,
     write_rows,
 )
 from minibrain.data.splits import (
@@ -43,7 +62,13 @@ from minibrain.data.splits import (
     split,
 )
 from minibrain.data.steps import FAKE, PII_SCRUB, Context, apply_steps, config_of
-from minibrain.registry.files import ArtifactKind, dataset_version_location, store_file, store_for
+from minibrain.registry.files import (
+    ArtifactKind,
+    MissingArtifactError,
+    dataset_version_location,
+    store_file,
+    store_for,
+)
 from minibrain.registry.models import Artifact, AuditEvent, Dataset, DatasetVersion, Model, Version, now
 from minibrain.registry.service import ConflictError, latest_dataset_version, latest_version
 from minibrain.settings import Settings
@@ -225,6 +250,73 @@ def stepped(settings: Settings, dataset: Dataset, target: Path, limit: int) -> l
     return applied.recorded(steps)
 
 
+SAVED_COLUMNS = {INPUT: "input", CONTEXT: "input", ANSWER: "expected", LABEL: "expected"}
+VALUE_ROWS = 100
+SCAN_ROWS = 50_000
+
+
+def value_share(session: Session, settings: Settings, version: DatasetVersion, tables: Sequence[Table]) -> ValueShare:
+    by_name = {table.name.lower(): table for table in tables}
+    seen: dict[str, list[str]] = {}
+
+    def share(gone: ColumnChange, candidate: ColumnChange) -> float:
+        column = SAVED_COLUMNS.get(gone.role or "")
+        table = by_name.get(candidate.table.lower())
+        if column is None or table is None:
+            return 0.0
+        try:
+            if column not in seen:
+                location = dataset_version_location(session, store_for(settings), version)
+                seen[column] = saved_values(location, column, VALUE_ROWS)
+            earlier = seen[column]
+            return matched_values(table, candidate.column, earlier, SCAN_ROWS) / len(earlier) if earlier else 0.0
+        except (SourceError, MissingArtifactError, OSError):
+            return 0.0
+
+    return share
+
+
+def mapping_of(dataset: Dataset) -> ColumnMap | None:
+    return read_map(dataset.template) if dataset.template else None
+
+
+def schema_change_of(
+    session: Session,
+    settings: Settings,
+    dataset: Dataset,
+    tables: Sequence[Table],
+    sql: str | None,
+    mapping: ColumnMap | None,
+    shape: Shape | None = None,
+) -> SchemaChange | None:
+    latest = latest_version(dataset)
+    if latest is None or not latest.source_columns:
+        return None
+    current = shape if shape is not None else shape_of(tables)
+    return compared(
+        latest.number,
+        latest.source_columns,
+        current,
+        usage_of(sql, mapping),
+        columns_mode=mapping is not None,
+        values=value_share(session, settings, latest, tables),
+    )
+
+
+def refuse_lost_columns(
+    session: Session,
+    settings: Settings,
+    dataset: Dataset,
+    tables: Sequence[Table],
+    sql: str | None,
+    mapping: ColumnMap | None,
+    shape: Shape | None = None,
+) -> None:
+    found = schema_change_of(session, settings, dataset, tables, sql, mapping, shape)
+    if found is not None and found.blocking:
+        raise ConflictError(found.refusal)
+
+
 def take_version(
     session: Session, settings: Settings, dataset: Dataset, sample: Sample | None = None
 ) -> DatasetVersion:
@@ -232,14 +324,22 @@ def take_version(
     require_sample_fits(sample, limit)
     sql = dataset_sql(dataset)
     tables, aliases = dataset_tables(settings, store_for(settings), dataset)
+    shape = shape_of(tables)
+    refuse_lost_columns(session, settings, dataset, tables, sql, mapping_of(dataset), shape)
     prints = {table.name: table.fingerprint for table in tables}
-    total = count_rows(tables, sql, aliases) if sample is not None else 0
+    try:
+        total = count_rows(tables, sql, aliases) if sample is not None else 0
+    except SourceError as error:
+        raise SourceError(without_context(str(error))) from error
     taken = sampling(sample, total)
     query = sampled(sql, *taken) if taken is not None else sql
     settings.work_dir().mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=settings.work_dir()) as scratch:
         target = Path(scratch) / DATASET_VERSION_FILE
-        rows = copy_rows(tables, query, target, limit, aliases)
+        try:
+            rows = copy_rows(tables, query, target, limit, aliases)
+        except SourceError as error:
+            raise SourceError(without_context(str(error))) from error
         if rows > limit:
             raise OverLimitError(count_rows(tables, sql, aliases), limit)
         if rows == 0:
@@ -255,6 +355,7 @@ def take_version(
         found.saved = True
         session.add(found)
     found.fingerprints = prints
+    found.source_columns = shape
     found.checks = [finding.as_dict() for finding in result.findings]
     found.sql = sql
     found.steps = applied
@@ -313,6 +414,7 @@ def with_feedback(session: Session, settings: Settings, model: Model, version: D
         found.base = version
         session.add(found)
     found.fingerprints = version.fingerprints
+    found.source_columns = version.source_columns
     found.checks = [finding.as_dict() for finding in result.findings]
     found.sql = version.sql
     found.steps = version.steps

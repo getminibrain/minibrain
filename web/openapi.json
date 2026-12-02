@@ -4223,6 +4223,130 @@
         }
       }
     },
+    "/api/datasets/{slug}/schema": {
+      "post": {
+        "tags": [
+          "Data"
+        ],
+        "summary": "Check a dataset draft against its sources' columns",
+        "description": "Compares the columns of the sources a query or picked columns read with the columns the dataset's latest version recorded: columns gone, new or of another type, whether the query reads them, a likely replacement for each column it reads that is gone (a new column of the same type with a similar name or values), and one note saying what to do. Null when nothing changed or the latest version recorded no columns.",
+        "operationId": "dataset_schema_api_datasets__slug__schema_post",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SchemaCheckRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/SchemaChangeInfo"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Dataset Schema Api Datasets  Slug  Schema Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/datasets/{slug}/schema/swap": {
+      "post": {
+        "tags": [
+          "Data"
+        ],
+        "summary": "Read a new column in place of one that is gone",
+        "description": "Changes the dataset's picked columns or SQL to read `replacement` wherever it read `column`, then saves the next version, as saving the query does.",
+        "operationId": "swap_dataset_column_api_datasets__slug__schema_swap_post",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ColumnSwapRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatasetSummary"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The query returns more rows than the limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OverLimitInfo"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/datasets/{slug}/preview": {
       "get": {
         "tags": [
@@ -20345,6 +20469,89 @@
         ],
         "title": "ClosedPoolInfo"
       },
+      "ColumnChangeInfo": {
+        "properties": {
+          "table": {
+            "type": "string",
+            "title": "Table",
+            "description": "The source's table name."
+          },
+          "column": {
+            "type": "string",
+            "title": "Column"
+          },
+          "change": {
+            "type": "string",
+            "enum": [
+              "added",
+              "removed",
+              "retyped"
+            ],
+            "title": "Change"
+          },
+          "before": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before",
+            "description": "The DuckDB type before; empty for an added column."
+          },
+          "after": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After",
+            "description": "The DuckDB type now; empty for a removed column."
+          },
+          "used": {
+            "type": "boolean",
+            "title": "Used",
+            "description": "Whether the dataset's query reads the column."
+          },
+          "role": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "input",
+                  "context",
+                  "answer",
+                  "label",
+                  "messages",
+                  "turns",
+                  "filter",
+                  "held_out"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role",
+            "description": "What the query reads it as, when known."
+          }
+        },
+        "type": "object",
+        "required": [
+          "table",
+          "column",
+          "change",
+          "before",
+          "after",
+          "used"
+        ],
+        "title": "ColumnChangeInfo"
+      },
       "ColumnInfo": {
         "properties": {
           "name": {
@@ -20514,6 +20721,94 @@
           "max"
         ],
         "title": "ColumnStats"
+      },
+      "ColumnSwapInfo": {
+        "properties": {
+          "table": {
+            "type": "string",
+            "title": "Table"
+          },
+          "column": {
+            "type": "string",
+            "title": "Column",
+            "description": "The column that is gone."
+          },
+          "replacement": {
+            "type": "string",
+            "title": "Replacement",
+            "description": "The new column that likely replaces it."
+          },
+          "role": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "input",
+                  "context",
+                  "answer",
+                  "label",
+                  "messages",
+                  "turns",
+                  "filter",
+                  "held_out"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role"
+          },
+          "question": {
+            "type": "string",
+            "title": "Question",
+            "description": "One line offering the swap, such as 'Use text as the input?'."
+          },
+          "sql": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sql",
+            "description": "The checked SQL with the column swapped, when SQL was sent."
+          }
+        },
+        "type": "object",
+        "required": [
+          "table",
+          "column",
+          "replacement",
+          "question"
+        ],
+        "title": "ColumnSwapInfo"
+      },
+      "ColumnSwapRequest": {
+        "properties": {
+          "column": {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Column",
+            "description": "The column that is gone."
+          },
+          "replacement": {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Replacement",
+            "description": "The source column to read instead."
+          }
+        },
+        "type": "object",
+        "required": [
+          "column",
+          "replacement"
+        ],
+        "title": "ColumnSwapRequest"
       },
       "ComparableRun": {
         "properties": {
@@ -21958,6 +22253,17 @@
             "type": "array",
             "title": "Recognisers",
             "description": "Patterns for internal IDs, found as personal data."
+          },
+          "schema_change": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SchemaChangeInfo"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How the sources' columns changed since the latest version, when they did."
           }
         },
         "type": "object",
@@ -22009,6 +22315,21 @@
             },
             "type": "array",
             "title": "Labels"
+          },
+          "columns": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ColumnChangeInfo"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Columns",
+            "description": "Source columns added, removed or retyped between the two versions, for the sources both read; empty when either version did not record its sources' columns."
           }
         },
         "type": "object",
@@ -40863,6 +41184,117 @@
         },
         "type": "object",
         "title": "SavedPresetUpdate"
+      },
+      "SchemaChangeInfo": {
+        "properties": {
+          "since": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Since",
+            "description": "The dataset version the sources are compared with."
+          },
+          "tone": {
+            "type": "string",
+            "enum": [
+              "info",
+              "warning",
+              "destructive"
+            ],
+            "title": "Tone"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "description": "Such as 'The source changed since v3'."
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "What changed and what to do, in sentences."
+          },
+          "blocking": {
+            "type": "boolean",
+            "title": "Blocking",
+            "description": "True when the query reads a column that is gone: no version can be saved."
+          },
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/ColumnChangeInfo"
+            },
+            "type": "array",
+            "title": "Columns"
+          },
+          "swaps": {
+            "items": {
+              "$ref": "#/components/schemas/ColumnSwapInfo"
+            },
+            "type": "array",
+            "title": "Swaps"
+          }
+        },
+        "type": "object",
+        "required": [
+          "since",
+          "tone",
+          "title",
+          "message",
+          "blocking",
+          "columns",
+          "swaps"
+        ],
+        "title": "SchemaChangeInfo"
+      },
+      "SchemaCheckRequest": {
+        "properties": {
+          "sql": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sql",
+            "description": "The query being edited."
+          },
+          "source_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array",
+                "maxItems": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Ids",
+            "description": "The sources of picked columns."
+          },
+          "mapping": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ColumnMapping"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The picked columns being edited."
+          }
+        },
+        "type": "object",
+        "title": "SchemaCheckRequest"
       },
       "ScoreInfo": {
         "properties": {

@@ -9,6 +9,15 @@ What changed in each minibrain release, newest first. To move to a new version, 
   **Clear all**, for you alone; what needs action leaves by itself once fixed and cannot be cleared.
 - **Forgot password?** on the sign-in page opens a small note beside the card that says one thing: ask an admin.
 - The sidebar header holds the logo, the bell and the collapse button; the version moved to **What's new** in your menu.
+- When a source's columns change, the dataset says how, instead of failing with DuckDB's error. Each version records
+  its sources' columns and types; the dataset page and the editor compare them with the latest version's and show
+  one note: "The source changed since v1: text is gone and body is new. Use body as the input?" **Use body** reads the
+  new column in its place (the same type, and a similar name or the same values). A column the dataset reads that is
+  gone blocks the next version with that sentence; a column whose type changed warns ("category was text, now whole
+  numbers: labels may not match earlier versions"); a new column is only listed. The compare page lists the source
+  columns added, removed or retyped between two versions, and a query that names a missing column says which ("no
+  table the query reads has a column called body") in the preview, the saved version and the training data step.
+  `POST /api/datasets/{slug}/schema`, `POST /api/datasets/{slug}/schema/swap`.
 - An engine that freezes is noticed, stopped and started again. Every engine marks a file every 5 seconds; the
   machine that started it stops it after 2 minutes without a mark, and the model reads **Stopped responding** with
   the engine's log, instead of "live, but no engine is running it" with no reason for as long as the frozen

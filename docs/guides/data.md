@@ -273,6 +273,26 @@ A version is a saved copy of the query's rows. Models train and are scored on a 
 - Versions a model version used are kept. Of the rest, the last 5 per dataset are kept and older ones are removed
   with their files (Settings › Data › Version retention).
 
+### When a source's schema changes
+
+Each version records the columns of its sources and their types. When a source's columns change, the dataset page and
+the editor compare them with the latest version's and say so in one note:
+
+- **A column the dataset reads is gone.** "The source changed since v1: text is gone and body is new. Use body as the
+  input?" When a new column looks like its replacement (the same type, and a similar name or the same values),
+  **Use body** reads it instead: on the dataset page it saves the next version at once, in the editor it changes the
+  picked columns or the SQL for you to save. Without a likely replacement, the note names the column and what reads
+  it: "The input reads text: pick another column for it, or put text back in tickets." No version can be saved while
+  the dataset reads a column that is gone; **Update**, **Save** and a model's **Train › Data** refuse with the same
+  sentence.
+- **A column the dataset reads has another type.** "category was text, now whole numbers: labels may not match
+  earlier versions." The next version still saves; check the label balance and compare it with the last one.
+- **A new column.** Only listed ("notes is new."); nothing changes until you pick it.
+
+The compare page lists the source columns added, removed or of another type between its two versions, under **How they
+were made › Source columns**. When a query names a column its sources do not have, the preview, the saved version and
+the training data step say which: "no table the query reads has a column called body; the closest is text".
+
 ## Splits
 
 Each version sets rows aside once, at random with a fixed seed, so every model version made from it is scored on the

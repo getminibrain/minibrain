@@ -570,6 +570,11 @@ class DatasetVersionDiff(BaseModel):
     relabelled: int
     unchanged: int
     labels: list[LabelShiftInfo]
+    columns: list["ColumnChangeInfo"] | None = Field(
+        default=None,
+        description="Source columns added, removed or retyped between the two versions, for the sources both read; "
+        "empty when either version did not record its sources' columns.",
+    )
 
 
 class ChangedRowInfo(BaseModel):
@@ -596,6 +601,50 @@ class ChangeInfo(BaseModel):
     data: bool
     query: bool
     dataset: bool
+
+
+ColumnChangeKind = Literal["added", "removed", "retyped"]
+ColumnRole = Literal["input", "context", "answer", "label", "messages", "turns", "filter", "held_out"]
+
+
+class ColumnChangeInfo(BaseModel):
+    table: str = Field(description="The source's table name.")
+    column: str
+    change: ColumnChangeKind
+    before: str | None = Field(description="The DuckDB type before; empty for an added column.")
+    after: str | None = Field(description="The DuckDB type now; empty for a removed column.")
+    used: bool = Field(description="Whether the dataset's query reads the column.")
+    role: ColumnRole | None = Field(default=None, description="What the query reads it as, when known.")
+
+
+class ColumnSwapInfo(BaseModel):
+    table: str
+    column: str = Field(description="The column that is gone.")
+    replacement: str = Field(description="The new column that likely replaces it.")
+    role: ColumnRole | None = None
+    question: str = Field(description="One line offering the swap, such as 'Use text as the input?'.")
+    sql: str | None = Field(default=None, description="The checked SQL with the column swapped, when SQL was sent.")
+
+
+class SchemaChangeInfo(BaseModel):
+    since: int | None = Field(description="The dataset version the sources are compared with.")
+    tone: Literal["info", "warning", "destructive"]
+    title: str = Field(description="Such as 'The source changed since v3'.")
+    message: str = Field(description="What changed and what to do, in sentences.")
+    blocking: bool = Field(description="True when the query reads a column that is gone: no version can be saved.")
+    columns: list[ColumnChangeInfo]
+    swaps: list[ColumnSwapInfo]
+
+
+class SchemaCheckRequest(BaseModel):
+    sql: str | None = Field(default=None, max_length=200_000, description="The query being edited.")
+    source_ids: list[int] | None = Field(default=None, max_length=20, description="The sources of picked columns.")
+    mapping: ColumnMapping | None = Field(default=None, description="The picked columns being edited.")
+
+
+class ColumnSwapRequest(BaseModel):
+    column: str = Field(min_length=1, max_length=256, description="The column that is gone.")
+    replacement: str = Field(min_length=1, max_length=256, description="The source column to read instead.")
 
 
 class DatasetSummary(BaseModel):
@@ -628,6 +677,9 @@ class DatasetSummary(BaseModel):
     steps: list[DatasetStep] = Field(default_factory=list, description="Built-in steps run when a version is saved.")
     recognisers: list[RecogniserInfo] = Field(
         default_factory=list, description="Patterns for internal IDs, found as personal data."
+    )
+    schema_change: SchemaChangeInfo | None = Field(
+        default=None, description="How the sources' columns changed since the latest version, when they did."
     )
 
 

@@ -1414,6 +1414,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/datasets/{slug}/schema": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check a dataset draft against its sources' columns
+         * @description Compares the columns of the sources a query or picked columns read with the columns the dataset's latest version recorded: columns gone, new or of another type, whether the query reads them, a likely replacement for each column it reads that is gone (a new column of the same type with a similar name or values), and one note saying what to do. Null when nothing changed or the latest version recorded no columns.
+         */
+        post: operations["dataset_schema_api_datasets__slug__schema_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/datasets/{slug}/schema/swap": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read a new column in place of one that is gone
+         * @description Changes the dataset's picked columns or SQL to read `replacement` wherever it read `column`, then saves the next version, as saving the query does.
+         */
+        post: operations["swap_dataset_column_api_datasets__slug__schema_swap_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/datasets/{slug}/preview": {
         parameters: {
             query?: never;
@@ -6243,6 +6283,41 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /** ColumnChangeInfo */
+        ColumnChangeInfo: {
+            /**
+             * Table
+             * @description The source's table name.
+             */
+            table: string;
+            /** Column */
+            column: string;
+            /**
+             * Change
+             * @enum {string}
+             */
+            change: "added" | "removed" | "retyped";
+            /**
+             * Before
+             * @description The DuckDB type before; empty for an added column.
+             */
+            before: string | null;
+            /**
+             * After
+             * @description The DuckDB type now; empty for a removed column.
+             */
+            after: string | null;
+            /**
+             * Used
+             * @description Whether the dataset's query reads the column.
+             */
+            used: boolean;
+            /**
+             * Role
+             * @description What the query reads it as, when known.
+             */
+            role?: ("input" | "context" | "answer" | "label" | "messages" | "turns" | "filter" | "held_out") | null;
+        };
         /** ColumnInfo */
         ColumnInfo: {
             /** Name */
@@ -6315,6 +6390,46 @@ export interface components {
              * @description Average characters per value, for text columns.
              */
             average_length?: number | null;
+        };
+        /** ColumnSwapInfo */
+        ColumnSwapInfo: {
+            /** Table */
+            table: string;
+            /**
+             * Column
+             * @description The column that is gone.
+             */
+            column: string;
+            /**
+             * Replacement
+             * @description The new column that likely replaces it.
+             */
+            replacement: string;
+            /** Role */
+            role?: ("input" | "context" | "answer" | "label" | "messages" | "turns" | "filter" | "held_out") | null;
+            /**
+             * Question
+             * @description One line offering the swap, such as 'Use text as the input?'.
+             */
+            question: string;
+            /**
+             * Sql
+             * @description The checked SQL with the column swapped, when SQL was sent.
+             */
+            sql?: string | null;
+        };
+        /** ColumnSwapRequest */
+        ColumnSwapRequest: {
+            /**
+             * Column
+             * @description The column that is gone.
+             */
+            column: string;
+            /**
+             * Replacement
+             * @description The source column to read instead.
+             */
+            replacement: string;
         };
         /** ComparableRun */
         ComparableRun: {
@@ -6821,6 +6936,8 @@ export interface components {
              * @description Patterns for internal IDs, found as personal data.
              */
             recognisers?: components["schemas"]["RecogniserInfo"][];
+            /** @description How the sources' columns changed since the latest version, when they did. */
+            schema_change?: components["schemas"]["SchemaChangeInfo"] | null;
         };
         /** DatasetVersionDiff */
         DatasetVersionDiff: {
@@ -6836,6 +6953,11 @@ export interface components {
             unchanged: number;
             /** Labels */
             labels: components["schemas"]["LabelShiftInfo"][];
+            /**
+             * Columns
+             * @description Source columns added, removed or retyped between the two versions, for the sources both read; empty when either version did not record its sources' columns.
+             */
+            columns?: components["schemas"]["ColumnChangeInfo"][] | null;
         };
         /** DatasetVersionDiffRows */
         DatasetVersionDiffRows: {
@@ -13542,6 +13664,53 @@ export interface components {
             /** Is Default */
             is_default?: boolean | null;
         };
+        /** SchemaChangeInfo */
+        SchemaChangeInfo: {
+            /**
+             * Since
+             * @description The dataset version the sources are compared with.
+             */
+            since: number | null;
+            /**
+             * Tone
+             * @enum {string}
+             */
+            tone: "info" | "warning" | "destructive";
+            /**
+             * Title
+             * @description Such as 'The source changed since v3'.
+             */
+            title: string;
+            /**
+             * Message
+             * @description What changed and what to do, in sentences.
+             */
+            message: string;
+            /**
+             * Blocking
+             * @description True when the query reads a column that is gone: no version can be saved.
+             */
+            blocking: boolean;
+            /** Columns */
+            columns: components["schemas"]["ColumnChangeInfo"][];
+            /** Swaps */
+            swaps: components["schemas"]["ColumnSwapInfo"][];
+        };
+        /** SchemaCheckRequest */
+        SchemaCheckRequest: {
+            /**
+             * Sql
+             * @description The query being edited.
+             */
+            sql?: string | null;
+            /**
+             * Source Ids
+             * @description The sources of picked columns.
+             */
+            source_ids?: number[] | null;
+            /** @description The picked columns being edited. */
+            mapping?: components["schemas"]["ColumnMapping"] | null;
+        };
         /** ScoreInfo */
         ScoreInfo: {
             /** Grader */
@@ -18532,6 +18701,85 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DatasetSummary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    dataset_schema_api_datasets__slug__schema_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SchemaCheckRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchemaChangeInfo"] | null;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    swap_dataset_column_api_datasets__slug__schema_swap_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ColumnSwapRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatasetSummary"];
+                };
+            };
+            /** @description The query returns more rows than the limit */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OverLimitInfo"];
                 };
             };
             /** @description Validation Error */

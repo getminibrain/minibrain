@@ -30,6 +30,18 @@ READERS = {
     ".parquet": "read_parquet({})",
 }
 LONG_ROW = re.compile(r"Maximum line size of \d+ bytes exceeded")
+BINDER = "Binder Error: "
+SQL_CONTEXT = re.compile(r"\n+LINE \d+: .*\n *\^+\s*$")
+MISSING_COLUMN = re.compile(
+    r'Referenced column "(?P<column>[^"]+)" not found in FROM clause!(?:\s*Candidate bindings: (?P<candidates>.*))?',
+    re.DOTALL,
+)
+TABLE_COLUMN = re.compile(
+    r'(?:Table|Values list) "(?P<table>[^"]+)" does not have a column named "(?P<column>[^"]+)"'
+    r"(?:\s*Candidate bindings: (?P<candidates>.*))?",
+    re.DOTALL,
+)
+CANDIDATE = re.compile(r'"([^"]+)"')
 ERROR_FILE = re.compile(r"^\s*file = (.+)$", re.MULTILINE)
 SOURCE_TABLE = "source"
 QUERY_TIMEOUT_SECONDS = 30
@@ -80,10 +92,45 @@ class SourceError(Exception):
     pass
 
 
+def listed(names: Sequence[str], joiner: str = "and") -> str:
+    if len(names) <= 1:
+        return "".join(names)
+    return f"{', '.join(names[:-1])} {joiner} {names[-1]}"
+
+
+def closest(candidates: str | None) -> str:
+    found = CANDIDATE.findall(candidates or "")
+    return f"; the closest is {listed(found, 'or')}" if found else ""
+
+
+def binder_message(text: str) -> str | None:
+    context = SQL_CONTEXT.search(text)
+    body = text[: context.start()] if context else text
+    if not body.startswith(BINDER):
+        return None
+    detail = body.removeprefix(BINDER).strip()
+    tail = context.group(0) if context else ""
+    found = MISSING_COLUMN.match(detail)
+    if found is not None:
+        return f"no table the query reads has a column called {found['column']}{closest(found['candidates'])}{tail}"
+    found = TABLE_COLUMN.match(detail)
+    if found is not None:
+        return f"{found['table']} has no column called {found['column']}{closest(found['candidates'])}{tail}"
+    return f"{detail}{tail}"
+
+
+def without_context(text: str) -> str:
+    found = SQL_CONTEXT.search(text)
+    return text[: found.start()].rstrip() if found else text
+
+
 def readable_error(error: duckdb.Error) -> str:
     if isinstance(error, duckdb.OutOfMemoryException) and previewing():
         return PREVIEW_OUT_OF_MEMORY
     text = str(error)
+    binder = binder_message(text)
+    if binder is not None:
+        return binder
     if not LONG_ROW.search(text):
         return text
     file = ERROR_FILE.search(text)
@@ -390,6 +437,12 @@ def wrapped(sql: str, limit: int | None = None) -> str:
 
 def sampled(sql: str, rows: int, seed: int) -> str:
     return f"{wrapped(sql)} USING SAMPLE reservoir({int(rows)} ROWS) REPEATABLE ({int(seed)})"
+
+
+def columns_of(table: Table) -> list[Column]:
+    with sandbox([table]) as connection:
+        found = connection.execute(f"DESCRIBE {quote_identifier(table.name)}").fetchall()
+    return [Column(name=row[0], type=row[1]) for row in found]
 
 
 def describe(table: Table) -> tuple[list[Column], int]:
@@ -779,6 +832,27 @@ def saved_rows(location: str, offset: int, limit: int) -> SavedRows:
         total=int(counted[0]) if counted else 0,
         example=first,
     )
+
+
+def saved_values(location: str, column: str, limit: int) -> list[str]:
+    value = f"trim(CAST({quote_identifier(column)} AS VARCHAR))"
+    with duckdb.connect() as connection:
+        register(connection)
+        found = connection.execute(
+            f"SELECT DISTINCT {value} FROM read_parquet({quote_literal(location)}) "
+            f"WHERE coalesce({value}, '') <> '' LIMIT {int(limit)}"
+        ).fetchall()
+    return [str(row[0]) for row in found]
+
+
+def matched_values(table: Table, column: str, values: Sequence[str], scan: int) -> int:
+    read = f"SELECT trim(CAST({quote_identifier(column)} AS VARCHAR)) AS v FROM {quote_identifier(table.name)}"
+    with sandbox([table]) as connection:
+        found = connection.execute(
+            f"SELECT count(DISTINCT v) FROM ({read} LIMIT {int(scan)}) WHERE v IN (SELECT unnest(?::VARCHAR[]))",
+            [list(values)],
+        ).fetchone()
+    return int(found[0]) if found else 0
 
 
 def copy_rows(

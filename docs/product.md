@@ -97,6 +97,9 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 - **Change detection** · shipped · product, ml
   Know when sources or the query changed since the last version.
   UI: Data › dataset, Models › model › Train › Data · Docs: guides/data.md#dataset-versions
+- **Source schema changes** · shipped · product, ml
+  Columns gone, new or retyped; one click swaps a renamed column.
+  UI: Data › dataset, Data › dataset › … › Edit dataset, Data › dataset › Compare · API: POST /api/datasets/{slug}/schema, POST /api/datasets/{slug}/schema/swap, GET /api/datasets/{slug}, GET /api/dataset-versions/{dataset_version_id}/diff/{other_id} · Docs: guides/data.md#when-a-sources-schema-changes
 - **Version checks** · shipped · product, ml
   Catch too few rows, duplicates, conflicts, imbalance, leakage and personal data.
   UI: Data › dataset › Data quality, Models › Add model › Dataset · API: PUT /api/datasets/{slug}/checks/{check}/dismissal, DELETE /api/datasets/{slug}/checks/{check}/dismissal · Config: data.checks_off, data.majority_share, data.min_label_rows · Docs: guides/data.md#data-quality

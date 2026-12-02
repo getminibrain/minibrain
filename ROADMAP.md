@@ -710,6 +710,12 @@ trains are the same rows (the `dataset_versions` table, `/api/datasets/<slug>/ve
   shuffle), so training, evaluation and the gateway's prompt-only context read only the version. Fewer than 10
   usable rows block training and scoring, not saving; under 100 a warning says scores will be rough (decided
   2026-11-17: like hosted fine-tuning, small data is allowed).
+- Schema changes (2026-12-02): a version records its sources' columns and types (`dataset_versions.source_columns`).
+  The dataset page, the editor and every save compare the current columns with the latest version's: a column the
+  query reads that is gone refuses the save with a sentence naming it and offers a likely replacement (a new column of
+  the same type with a similar name or the same values, one click to swap it into the picked columns or the SQL); a
+  read column of another type warns; a new column is only listed. The compare page lists the column changes, and
+  DuckDB's binder errors are rewritten to name the column wherever the dataset query runs.
 - Data changed: every source has a cheap fingerprint (an upload's content hash; for a folder, a hash of its file
   list with sizes and modification times; for a Delta table, its version and newest log file). A version records
   its sources' fingerprints and the query; the dataset, the model page and the Training page say "Sources changed
@@ -2355,6 +2361,9 @@ Teams that already run their own retrieval only want minibrain to train and serv
       Settings › General, lockable from `minibrain.yaml` and the environment. The text names the cause and what runs
       on main; it resolves when main recovers and a repeat updates the same notification. Training and serving pools
       never raise one. The same readings are `minibrain_main_*` gauges with example Prometheus rules.
+- [x] Source schema changes (Data › Dataset versions): versions record their sources' columns; a lost column blocks
+      the next version with a sentence naming it and a one-click swap to its likely replacement, a type change
+      warns, and the compare page lists the column changes.
 
 ## v2
 

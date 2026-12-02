@@ -266,7 +266,7 @@ function Comparison({
                     <PanelSections>
                         <PanelColumns>
                             <LabelShifts diff={diff.data} from={from} to={to} />
-                            <HowMade from={from} to={to} />
+                            <HowMade from={from} to={to} columns={diff.data.columns} />
                         </PanelColumns>
                         <ChangedRows diff={diff.data} from={from} to={to} />
                     </PanelSections>

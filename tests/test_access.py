@@ -118,6 +118,8 @@ ROUTE_ROLES = {
     ("GET", "/api/datasets/{slug}/preview"): "builder",
     ("GET", "/api/datasets/{slug}/output"): "builder",
     ("POST", "/api/datasets/{slug}/query"): "builder",
+    ("POST", "/api/datasets/{slug}/schema"): "builder",
+    ("POST", "/api/datasets/{slug}/schema/swap"): "builder",
     ("POST", "/api/datasets/{slug}/query/shape"): "builder",
     ("POST", "/api/datasets/{slug}/query/transcripts"): "builder",
     ("DELETE", "/api/datasets/{slug}"): "builder",

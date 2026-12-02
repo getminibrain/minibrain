@@ -144,6 +144,29 @@ export function withShape(mapping: ColumnMapping, shape: Shape, columns: string[
     return { ...EMPTY_MAPPING, ...kept };
 }
 
+export function renamedMapping(mapping: ColumnMapping, from: string, to: string): ColumnMapping {
+    const swap = (name: string) => (name.toLowerCase() === from.toLowerCase() ? to : name);
+    const conditions = (list: MappingCondition[]) =>
+        list.map((item) => ({ ...item, column: swap(item.column) }));
+    const turns = mapping.turns;
+    return {
+        ...mapping,
+        inputs: mapping.inputs.map(swap),
+        context: mapping.context.map(swap),
+        answers: mapping.answers.map(swap),
+        messages: mapping.messages === null ? null : swap(mapping.messages),
+        turns: turns && {
+            ...turns,
+            conversation: swap(turns.conversation),
+            role: swap(turns.role),
+            content: swap(turns.content),
+            order: swap(turns.order),
+        },
+        filters: conditions(mapping.filters),
+        hold_out: conditions(mapping.hold_out),
+    };
+}
+
 export function compilable(mapping: ColumnMapping): ColumnMapping {
     return {
         ...mapping,

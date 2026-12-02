@@ -96,6 +96,7 @@ to the page with the detail.
 | On a Mac, the run starts again on the CPU | A run that fails or stops making steps on the Apple GPU starts again on the CPU and stays there | Nothing to do ([Apple silicon](../install/gpus.md#apple-silicon)) |
 | "Overfitting from step N: fewer epochs or more dropout may help" under the loss chart | The reading of the run's loss curves | Train again with fewer epochs or more dropout ([Follow the run](../guides/training.md#follow-the-run)) |
 | The training API answers 409 | Nothing fits; the body carries the sentence the Train page shows | [Training API](../guides/training-recipes.md#training-api) |
+| **Update** on the dataset or on **Train › Data** says "The source changed since v1: text is gone…" | A column the dataset reads is no longer in its source | **Use** the column the note offers, pick another column, or put the column back in the source ([When a source's schema changes](../guides/data.md#when-a-sources-schema-changes)) |
 
 ## Evaluation
 
