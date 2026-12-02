@@ -32,7 +32,8 @@ The sign-in page shows the install's name under the logo and in the browser tab 
 name** under **Settings › Security › Sign-in** (policy `install_name`, at most 60 characters), so people can tell
 production from staging before they sign in. Anyone who can reach the page sees it. **Forgot password?** beside the
 Password label tells the person to ask an admin. The admin sends a new password link from **Settings › Accounts**
-([below](#invite-people)); the only admin runs `minibrain admin reset-password` on the server.
+([below](#invite-people)); the only admin runs `minibrain admin reset-password` on the server. The foot of the page
+links to these docs.
 
 ## Invite people
 

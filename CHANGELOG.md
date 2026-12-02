@@ -62,6 +62,9 @@ What changed in each minibrain release, newest first. To move to a new version, 
   or 2,000 pages) fails on its own with its reason, and the rest of the sync goes on.
 - **Forgot password?** on the sign-in page opens a small note beside the card: your admin can send you a link to set a
   new password.
+- The sign-in and password pages no longer carry the usage statistics line; the setup page, the start line of
+  `minibrain serve` and **Settings › This install › Usage statistics** still do. Their foot now reads
+  "© 2026 Offbeat Port" with a link to the docs.
 - The name in the logo sits level with the icon; it sat a little low.
 - The sidebar header holds the logo, the bell and the collapse button; the version moved to **What's new** in your menu.
 - When a source's columns change, the dataset says how, instead of failing with DuckDB's error. Each version records

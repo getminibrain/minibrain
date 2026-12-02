@@ -1713,7 +1713,8 @@ keys, and `/v1` stays key-only.
   characters, under Settings → Security → Sign-in; also in the tab title, "Sign in · Acme · production"), then a card
   holding only the task: single sign-on and its divider when configured, Email, Password with Forgot password? on its
   label row (it opens a note beside the card), Sign in. Every sign-in, setup and password page
-  ends in a foot row pinned to the bottom: the usage-counts line on the left while counts are on, the kit's
+  ends in a foot row pinned to the bottom: "© 2026 Offbeat Port · Docs" on the left (the usage-counts line in its
+  place on the setup page while counts are on; never the version, which only signed-in people get), the kit's
   `ThemeSwitch` (System, Light, Dark; the account menu's Theme setting) on the right. The column's top is fixed, so a
   hint or error that opens grows the page downwards and nothing moves under the pointer.
 - Sign-in and setup only, never inside the platform, draw a faint, static copy of the getminibrain.com hero's contour
@@ -1856,10 +1857,10 @@ thing minibrain sends to us on its own; a feature request or problem report goes
 - Never sent: prompts, answers, data, the names of models, datasets, machines or people, addresses, keys.
 - Said out loud: `minibrain serve` prints one line at every start while they are on, with how to turn them off.
   Settings › This install shows the same line and the last payload sent, in full.
-- Shown at sign-in (added 2026-12-01): while they are on, the foot row of the sign-in, setup and password pages
-  carries one quiet line on the left, "minibrain sends anonymous usage counts, and you can turn them off. Learn
-  more", the link in muted text to `docs/observability/usage-statistics.md`; the theme switch sits on the right of
-  the same row. No first-run prompt and no banner.
+- Shown at setup (2026-12-02; on the sign-in and password pages too for one day before): while they are on, the
+  foot row of the setup page carries one quiet line on the left, "minibrain sends anonymous usage counts, and you
+  can turn them off. Learn more", the link in muted text to `docs/observability/usage-statistics.md`; the theme
+  switch sits on the right of the same row. No first-run prompt and no banner.
 - Off with `MINIBRAIN_TELEMETRY=0`, `telemetry: false` in `minibrain.yaml`, or the switch in Settings (a policy, so
   config locks it). `MINIBRAIN_OFFLINE=1` and the Offline network policy turn them off; under Allowlist they are sent
   only when our host is on the list.

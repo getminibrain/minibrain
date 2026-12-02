@@ -1,5 +1,7 @@
 export const PRODUCT_NAME = "minibrain";
 
+export const MAKER_NAME = "Offbeat Port";
+
 export const MARK_TILES = { light: "#a6d900", dark: "#bcf600" } as const;
 
 export type MarkTheme = keyof typeof MARK_TILES;

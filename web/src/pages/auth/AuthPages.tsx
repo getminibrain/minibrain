@@ -33,7 +33,7 @@ import { signOutReason } from "~/api/client";
 import contours from "~/assets/contours.svg";
 import { ErrorLine } from "~/components/Section";
 import { BrandLockup } from "~/components/brand/BrandMark";
-import { PRODUCT_NAME } from "~/components/brand/mark";
+import { MAKER_NAME, PRODUCT_NAME } from "~/components/brand/mark";
 import { ACCOUNT_PATH, DOCS_URL } from "~/components/navigation";
 
 const MIN_PASSWORD = 12;
@@ -121,12 +121,26 @@ function useTabTitle(title: string, installName: string | null | undefined) {
     }, [title, installName]);
 }
 
+const FOOT_LINE = "text-center text-base text-muted-foreground/70 sm:text-left";
+
 function UsageStatistics() {
     return (
-        <p className="text-center text-base text-muted-foreground/70 sm:text-left">
+        <p className={FOOT_LINE}>
             minibrain sends anonymous usage counts, and you can turn them off.{" "}
             <DocsLink href={USAGE_STATISTICS_DOCS} quiet>
                 Learn more
+            </DocsLink>
+        </p>
+    );
+}
+
+function Maker() {
+    return (
+        <p className={`flex items-center gap-2 ${FOOT_LINE}`}>
+            <span>{`© ${new Date().getFullYear()} ${MAKER_NAME}`}</span>
+            <span aria-hidden="true">·</span>
+            <DocsLink href={DOCS_URL} quiet>
+                Docs
             </DocsLink>
         </p>
     );
@@ -139,6 +153,7 @@ function AuthFrame({
     footer,
     contours: drawn = false,
     tall = false,
+    usageNotice = false,
 }: {
     title: string;
     description?: ReactNode;
@@ -146,6 +161,7 @@ function AuthFrame({
     footer?: ReactNode;
     contours?: boolean;
     tall?: boolean;
+    usageNotice?: boolean;
 }) {
     const session = useSession().data;
     const installName = session?.install_name;
@@ -182,7 +198,7 @@ function AuthFrame({
                 </div>
             </div>
             <footer className="flex flex-col items-center gap-3 p-panel sm:flex-row">
-                {session?.usage_statistics && <UsageStatistics />}
+                {usageNotice && session?.usage_statistics ? <UsageStatistics /> : <Maker />}
                 <ThemeSwitch className="sm:ml-auto" />
             </footer>
         </main>
@@ -505,6 +521,7 @@ export function SetupPage() {
             footer={<LostLink />}
             contours
             tall
+            usageNotice
         >
             <div className="flex flex-col gap-5">
                 <InsecureNotice />

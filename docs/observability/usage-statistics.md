@@ -78,7 +78,7 @@ Prompts, answers, data, the names of models, datasets, machines or people, host 
 ## Where you see it
 
 - `minibrain serve` prints one line at every start while they are on, with how to turn them off.
-- The sign-in, setup and password pages say so at their foot.
+- The setup page, where the first admin account is created, says so at its foot.
 - **Settings › This install › Usage statistics** shows the same line, the switch, when they last went out and the last
   payload sent, in full. **Settings › This install › Network** lists the destination and whether the network policy
   allows it.
