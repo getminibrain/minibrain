@@ -15,11 +15,12 @@ when someone sends one.
 - Main sends them at most once a day: the first time about a minute after it starts, then a day after the last send.
   Workers, engines and standalone gateways never send them. With several mains, only the one running the background
   jobs sends.
-- They go over HTTPS to `https://getminibrain.com/usage`, which runs on Cloudflare. Cloudflare stores each payload in
-  Workers Analytics Engine for us; nothing else is kept with it.
+- They go over HTTPS to `https://getminibrain.com/usage`, which runs on Cloudflare. It checks each payload and passes
+  the counts on to our analytics software, OpenPanel, on servers we run, where they are kept. No analytics company
+  receives them.
 - A send that fails is dropped. It never retries in a loop and never delays a start or a request; the next try is a
   day later.
-- The server that receives them sees the address they come from and does not store or log it. The
+- The server that receives them sees the address they come from and does not store, log or pass it on. The
   [privacy notice](https://getminibrain.com/privacy#software) covers what we do with them.
 
 ## What's sent

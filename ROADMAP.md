@@ -1864,9 +1864,12 @@ thing minibrain sends to us on its own; a feature request or problem report goes
   config locks it). `MINIBRAIN_OFFLINE=1` and the Offline network policy turn them off; under Allowlist they are sent
   only when our host is on the list.
 - At most once a day, over HTTPS, to our own endpoint: `POST https://getminibrain.com/usage` on the site's Cloudflare
-  Worker, which checks the payload (schema 1, known fields only), rate-limits by install id and writes one data point
-  to Workers Analytics Engine (decided 2026-12-02, instead of OpenPanel). Only main sends, never workers. A send that
-  fails is dropped: it never retries in a loop and never delays start or a request.
+  Worker, which checks the payload (schema 1, known fields only), rate-limits by install id and passes it on to our
+  self-hosted OpenPanel as one `usage` event with the install id as its profile. Decided 2026-12-02: OpenPanel charts
+  the counts, where Workers Analytics Engine, that morning's choice, is read only with SQL; the Worker stays in front
+  so the OpenPanel secret lives in Cloudflare and not in the source, OpenPanel never sees an install's address, and
+  customers allowlist one host, ours. Only main sends, never workers. A send that fails is dropped: it never retries
+  in a loop and never delays start or a request.
 - Every field is listed in `docs/observability/usage-statistics.md`, and the destination shows under This install ›
   Network like any other.
 
