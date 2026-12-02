@@ -1,3 +1,4 @@
+import { IconUserShield } from "@tabler/icons-react";
 import {
     Button,
     Card,
@@ -14,6 +15,9 @@ import {
     FieldGroup,
     InfoTip,
     Input,
+    Popover,
+    PopoverContent,
+    PopoverTrigger,
     ThemeSwitch,
 } from "obp-ui";
 import { type CSSProperties, type FormEvent, type ReactNode, useEffect, useState } from "react";
@@ -294,19 +298,38 @@ function SingleSignOn({ label, divider }: { label: string; divider: string }) {
     );
 }
 
-const RESET_HINT_ID = "password-reset-hint";
+const BESIDE_CARD = 36;
 
-function ForgotPassword({ open, onToggle }: { open: boolean; onToggle: () => void }) {
+function ForgotPassword() {
     return (
-        <button
-            type="button"
-            aria-expanded={open}
-            aria-controls={RESET_HINT_ID}
-            onClick={onToggle}
-            className="rounded-sm text-base text-muted-foreground underline-offset-2 outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background"
-        >
-            Forgot password?
-        </button>
+        <Popover>
+            <PopoverTrigger asChild>
+                <button
+                    type="button"
+                    className="rounded-sm text-base text-muted-foreground underline-offset-2 outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background"
+                >
+                    Forgot password?
+                </button>
+            </PopoverTrigger>
+            <PopoverContent
+                side="right"
+                align="center"
+                sideOffset={BESIDE_CARD}
+                className="group relative flex w-auto items-center gap-3 p-4"
+            >
+                <span
+                    aria-hidden="true"
+                    className="absolute top-1/2 -left-1.5 hidden size-3 -translate-y-1/2 rotate-45 border-b border-l border-border bg-popover group-data-[side=right]:block"
+                />
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-info-soft text-info">
+                    <IconUserShield aria-hidden="true" className="size-5" />
+                </span>
+                <span className="flex flex-col gap-0.5">
+                    <span className="font-medium">Ask an admin</span>
+                    <span className="text-muted-foreground">They can reset your password.</span>
+                </span>
+            </PopoverContent>
+        </Popover>
     );
 }
 
@@ -316,7 +339,6 @@ export function SignInPage({ session }: { session?: SessionInfo }) {
     const sso = session?.methods.oidc;
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
-    const [forgot, setForgot] = useState(false);
     const submit = (event: FormEvent) => {
         event.preventDefault();
         signIn.mutate({ email, password });
@@ -343,20 +365,7 @@ export function SignInPage({ session }: { session?: SessionInfo }) {
                             autoFocus={!sso}
                         />
                     </Field>
-                    <Field
-                        id="password"
-                        label="Password"
-                        action={
-                            <ForgotPassword open={forgot} onToggle={() => setForgot(!forgot)} />
-                        }
-                        hint={
-                            forgot && (
-                                <span id={RESET_HINT_ID}>
-                                    To reset your password, ask an admin.
-                                </span>
-                            )
-                        }
-                    >
+                    <Field id="password" label="Password" action={<ForgotPassword />}>
                         <Input
                             id="password"
                             type="password"

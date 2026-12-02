@@ -5,7 +5,7 @@ What changed in each minibrain release, newest first. To move to a new version, 
 
 ## Unreleased
 
-- **Forgot password?** on the sign-in page says one thing, under the password box: ask an admin to reset it.
+- **Forgot password?** on the sign-in page opens a small note beside the card that says one thing: ask an admin.
 - The sidebar header holds the logo, the bell and the collapse button; the version moved to **What's new** in your menu.
 - An engine that freezes is noticed, stopped and started again. Every engine marks a file every 5 seconds; the
   machine that started it stops it after 2 minutes without a mark, and the model reads **Stopped responding** with
