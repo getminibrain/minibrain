@@ -82,6 +82,9 @@ def test_mcp_tools_see_only_the_keys_models(harness: Harness) -> None:
     assert refused.is_error and text_of(refused) == f"403: This API key does not cover {other}"
     jobs = answer(harness, secret, "list_jobs")["jobs"]
     assert {job["model"] for job in jobs} == {mine}
+    theirs = next(job["id"] for job in harness.client.get("/api/jobs").json()["items"] if job["model"] == other)
+    refused = call(harness, secret, "pause_job", {"job": theirs})
+    assert refused.is_error and text_of(refused) == f"404: No job {theirs}"
     refused = call(harness, secret, "add_model", {"name": "Third", "dataset": dataset})
     assert refused.is_error and ALL_MODELS_NEEDED in text_of(refused)
 

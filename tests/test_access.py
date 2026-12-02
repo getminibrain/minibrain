@@ -297,6 +297,8 @@ ROUTE_ROLES = {
     ("GET", "/api/jobs/{job_id}/usage"): "viewer",
     ("POST", "/api/jobs/cancel"): "builder",
     ("POST", "/api/jobs/retry"): "builder",
+    ("POST", "/api/jobs/pause"): "builder",
+    ("POST", "/api/jobs/resume"): "builder",
     ("POST", "/api/jobs/delete"): "builder",
     ("DELETE", "/api/jobs/{job_id}"): "builder",
     ("POST", "/api/jobs/{job_id}/cancel"): "builder",

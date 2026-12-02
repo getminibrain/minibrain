@@ -96,6 +96,18 @@ def job_view(job: Json) -> Json:
     )
 
 
+def run_view(job: Json) -> Json:
+    found = job_brief(job) or {}
+    return present(
+        found
+        | {
+            "pause_requested": job.get("pause_requested") or None,
+            "checkpoint_pool": job.get("checkpoint_pool"),
+            "checkpoint_host": job.get("checkpoint_host"),
+        }
+    )
+
+
 def version_brief(version: Json) -> Json:
     promotion = version.get("promotion")
     return present(

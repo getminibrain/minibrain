@@ -7,7 +7,7 @@ sidebar:
 
 minibrain speaks the [Model Context Protocol](https://modelcontextprotocol.io) (MCP), so an agent such as Claude Code,
 Claude Desktop or Cursor can work with your install: list models, versions, scores and datasets, add a model, train
-and score versions, compare them, deploy or roll back, follow jobs and call a deployed model.
+and score versions, compare them, deploy or roll back, follow, pause and resume jobs and call a deployed model.
 
 | Transport | Where | For |
 |---|---|---|
@@ -107,6 +107,8 @@ MINIBRAIN_URL=https://minibrain.example.com MINIBRAIN_API_KEY=mb_… minibrain m
 | `deploy_version` | Deploys a version; one never live must pass the deploy rule | Builder |
 | `rollback_model` | Deploys the version live before the current one, or the one given | Builder |
 | `undeploy_model` | Stops serving the model; its versions and data stay | Builder |
+| `pause_job` | Pauses a training run: a running one saves a checkpoint and frees its GPU, a queued one waits | Builder |
+| `resume_job` | Resumes a paused training run from its checkpoint, on the machine that holds it | Builder |
 
 A Viewer key lists only the Viewer tools. Each tool declares its arguments as a JSON schema and returns JSON.
 
@@ -146,7 +148,8 @@ The resource list holds the model card of each custom model with a ready version
   the key can do through `/api`.
 - A key with MCP access also works as a bearer token on the `/api` routes the tools and `minibrain run` call, with no
   CSRF token ([Config as code](../guides/config-as-code.md)): reading and listing models, versions, model cards,
-  `minibrain.yaml` and jobs; adding versions, rescoring, deploying and undeploying; calling a model; and, for keys on
+  `minibrain.yaml` and jobs; adding versions, rescoring, deploying and undeploying; pausing and resuming training
+  runs; calling a model; and, for keys on
   **All models**, listing datasets, adding a model, applying a model file and uploading a data file
   ([Send rows from a script](../guides/data.md#send-rows-from-a-script)). Every other `/api` route answers 403 to
   a key, so a key cannot make more keys, change an account, search an index or read data rows another way.

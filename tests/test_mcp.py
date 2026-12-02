@@ -302,7 +302,12 @@ def test_the_core_journey_through_mcp_is_audited_under_the_key(harness: Harness)
     assert trained["version"] == 1 and trained["kind"] == "trained" and "version.create" in actions
     jobs = answer(harness, secret, "list_jobs", {"model": SLUG, "kind": "train"})
     assert jobs["jobs"][0]["status"] == "queued"
-    assert answer(harness, secret, "get_job", {"job": jobs["jobs"][0]["job"]})["kind"] == "train"
+    run = jobs["jobs"][0]["job"]
+    assert answer(harness, secret, "get_job", {"job": run})["kind"] == "train"
+    paused, actions = change("pause_job", {"job": run})
+    assert (paused["status"], actions) == ("paused", ["job.pause"])
+    resumed, actions = change("resume_job", {"job": run})
+    assert (resumed["status"], actions) == ("queued", ["job.resume"])
     finish(harness, "train")
     finish(harness, "eval", accuracy=0.9)
     version = answer(harness, secret, "get_version", {"model": SLUG, "version": 1})

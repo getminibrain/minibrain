@@ -123,7 +123,7 @@ closest to starting and why it waits, with a link to the job ([Why a queued job 
   "Changed from Balanced: …" or "Same settings and data as v3".
 - **Training** in the sidebar lists every run across your models with its status, score and change, dataset version,
   GPU-hours, duration and method. Search by model or job ID, and filter by model, status and method. Tick runs to
-  cancel, retry or delete them together; each is audited.
+  pause, resume, cancel, retry or delete them together; each is audited.
 
 ### Compute, memory and cost
 
@@ -171,7 +171,8 @@ workers last reported, so it can lag a check-in behind.
 - **Resume** queues a paused run again on the machine that holds its checkpoint, and it continues from that step. The
   job page and the version say "Resumed from step N". Checkpoints stay on that machine: if it has left its pool, or
   its pool no longer trains, Resume says so, and the way on is to cancel the run and train again.
-- Anyone who can cancel a run can pause and resume it, and each is in the audit log.
+- Anyone who can cancel a run can pause and resume it, and each is in the audit log. Tick several runs on
+  **Training** or **Jobs** to pause or resume them together, or use the MCP tools `pause_job` and `resume_job`.
 - **Cancel** stops the run, paused or not. A failed version shows the reason, **View logs** and **Retry**.
 - **Logs · job #N** in the version's menu on **Versions** opens the job page. Its logs hide library output until
   **Show library output** is on.

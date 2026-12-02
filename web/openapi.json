@@ -13021,6 +13021,98 @@
         }
       }
     },
+    "/api/jobs/pause": {
+      "post": {
+        "tags": [
+          "Training and jobs"
+        ],
+        "summary": "Pause training runs",
+        "description": "Each running run saves a checkpoint and stops; each queued run waits. Other jobs are refused.",
+        "operationId": "pause_jobs_api_jobs_pause_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JobIds"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/JobActionResult"
+                  },
+                  "type": "array",
+                  "title": "Response Pause Jobs Api Jobs Pause Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/jobs/resume": {
+      "post": {
+        "tags": [
+          "Training and jobs"
+        ],
+        "summary": "Resume paused training runs",
+        "description": "Queues each paused run again on the machine that holds its checkpoint.",
+        "operationId": "resume_jobs_api_jobs_resume_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JobIds"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/JobActionResult"
+                  },
+                  "type": "array",
+                  "title": "Response Resume Jobs Api Jobs Resume Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/jobs/retry": {
       "post": {
         "tags": [

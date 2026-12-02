@@ -332,6 +332,17 @@ def cancel(session: Session, queue: SqlJobQueue, job: Job, **detail: Any) -> Non
     audit(session, "job.cancel", job, status=before, **detail)
 
 
+def pause(session: Session, queue: SqlJobQueue, job: Job) -> None:
+    before = job.status
+    queue.pause(session, job)
+    audit(session, "job.pause", job, status=before)
+
+
+def resume(session: Session, queue: SqlJobQueue, job: Job) -> None:
+    queue.resume(session, job)
+    audit(session, "job.resume", job, node=job.pinned_node)
+
+
 def canceller(session: Session, queue: SqlJobQueue, cancel_jobs: bool) -> Callable[[Job], None] | None:
     if not cancel_jobs:
         return None
@@ -376,6 +387,26 @@ def cancel_jobs(body: JobIds, session: SessionDep, queue: QueueDep) -> list[JobA
     return each_job(session, body.ids, lambda job: cancel(session, queue, job))
 
 
+@router.post(
+    "/jobs/pause",
+    dependencies=[Depends(builder)],
+    summary="Pause training runs",
+    description="Each running run saves a checkpoint and stops; each queued run waits. Other jobs are refused.",
+)
+def pause_jobs(body: JobIds, session: SessionDep, queue: QueueDep) -> list[JobActionResult]:
+    return each_job(session, body.ids, lambda job: pause(session, queue, job))
+
+
+@router.post(
+    "/jobs/resume",
+    dependencies=[Depends(builder)],
+    summary="Resume paused training runs",
+    description="Queues each paused run again on the machine that holds its checkpoint.",
+)
+def resume_jobs(body: JobIds, session: SessionDep, queue: QueueDep) -> list[JobActionResult]:
+    return each_job(session, body.ids, lambda job: resume(session, queue, job))
+
+
 @router.post("/jobs/retry", dependencies=[Depends(builder)], summary="Retry jobs")
 def retry_jobs(
     body: JobIds, session: SessionDep, queue: QueueDep, settings: SettingsDep, store: StoreDep
@@ -399,9 +430,7 @@ def cancel_job(job_id: int, session: SessionDep, queue: QueueDep) -> JobInfo:
 )
 def pause_job(job_id: int, session: SessionDep, queue: QueueDep) -> JobInfo:
     job = get_job(session, job_id)
-    before = job.status
-    queue.pause(session, job)
-    audit(session, "job.pause", job, status=before)
+    pause(session, queue, job)
     session.commit()
     return job_info(job)
 
@@ -414,8 +443,7 @@ def pause_job(job_id: int, session: SessionDep, queue: QueueDep) -> JobInfo:
 )
 def resume_job(job_id: int, session: SessionDep, queue: QueueDep) -> JobInfo:
     job = get_job(session, job_id)
-    queue.resume(session, job)
-    audit(session, "job.resume", job, node=job.pinned_node)
+    resume(session, queue, job)
     session.commit()
     return job_info(job)
 

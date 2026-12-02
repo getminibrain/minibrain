@@ -293,13 +293,15 @@ to, and a notice sums up the outcome, such as "Cancelled 3 jobs; 1 had already f
 | Action | Applies to | Does |
 |---|---|---|
 | **Retry** | Failed or cancelled jobs whose model still exists | Queues each again as a new job |
+| **Pause** | Queued and running training runs | A running run saves a checkpoint, stops and frees its GPU, and shows **Pausing** until then; a queued run is paused at once |
+| **Resume** | Paused training runs | Queues each again on the machine that holds its checkpoint, where it continues from that step |
 | **Cancel** | Queued and running jobs | Asks first. A running job shows **Cancelling** until its worker stops it |
 | **Delete** | Jobs nothing still uses | Removes each with its events, logs and metrics. **Cancel running jobs first**, on by default, stops queued and running ones, which go once stopped. A finished job whose version still exists stays: "Used by Support triage v3. Delete the version first." |
 
-Each job is audited on its own as `job.retry`, `job.cancel` or `job.delete` ([Audit log](../security/audit.md)). The
-API takes `{"ids": [...]}` on `POST /api/jobs/retry`, `/api/jobs/cancel` and `/api/jobs/delete` (with
-`"cancel_jobs": true` for running ones) and answers per job. Pausing a run:
-[Pause, cancel and retry](training.md#pause-cancel-and-retry).
+Each job is audited on its own as `job.retry`, `job.pause`, `job.resume`, `job.cancel` or `job.delete`
+([Audit log](../security/audit.md)). The API takes `{"ids": [...]}` on `POST /api/jobs/retry`, `/api/jobs/pause`,
+`/api/jobs/resume`, `/api/jobs/cancel` and `/api/jobs/delete` (with `"cancel_jobs": true` for running ones) and
+answers per job. Pausing a run: [Pause, cancel and retry](training.md#pause-cancel-and-retry).
 
 ### The job page
 

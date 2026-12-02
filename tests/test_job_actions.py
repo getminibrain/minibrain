@@ -9,9 +9,9 @@ from tests.conftest import Harness
 from tests.test_accounts import csrf
 
 
-def add_job(harness: Harness, status: JobStatus = JobStatus.QUEUED) -> int:
+def add_job(harness: Harness, status: JobStatus = JobStatus.QUEUED, kind: JobKind = JobKind.VERIFY) -> int:
     with harness.sessions() as session:
-        job = enqueue(session, JobKind.VERIFY, {})
+        job = enqueue(session, kind, {})
         job.status = status
         session.commit()
         return job.id
@@ -107,7 +107,39 @@ def test_bulk_actions_need_ids_and_the_builder_role(harness: Harness) -> None:
     viewer = harness.person(Role.VIEWER)
     assert viewer.post("/api/jobs/cancel", json={"ids": [queued]}, headers=csrf(viewer)).status_code == 403
     assert viewer.post("/api/jobs/retry", json={"ids": [queued]}, headers=csrf(viewer)).status_code == 403
+    for action in ("pause", "resume"):
+        assert viewer.post(f"/api/jobs/{action}", json={"ids": [queued]}, headers=csrf(viewer)).status_code == 403
+        assert harness.client.post(f"/api/jobs/{action}", json={"ids": []}).status_code == 422
     builder = harness.person(Role.BUILDER)
     cancelled = builder.post("/api/jobs/cancel", json={"ids": [queued]}, headers=csrf(builder)).json()
     assert [outcome(result) for result in cancelled] == [(queued, True, "cancelled")]
     assert audited(harness, "job.cancel")[0][0] == f"job:{queued}"
+
+
+def test_bulk_pause_and_resume_act_on_training_runs_only(harness: Harness) -> None:
+    running = add_job(harness, kind=JobKind.TRAIN)
+    claim = harness.claim([JobKind.TRAIN])
+    assert claim is not None and claim["job_id"] == running
+    queued = add_job(harness, kind=JobKind.TRAIN)
+    other = add_job(harness)
+    paused = harness.client.post("/api/jobs/pause", json={"ids": [queued, running, other, 9999, queued]}).json()
+    assert [outcome(result) for result in paused] == [
+        (queued, True, "paused"),
+        (running, True, "running"),
+        (other, False, "queued"),
+        (9999, False, None),
+    ]
+    assert "only training can be paused" in paused[2]["error"]
+    assert harness.client.get(f"/api/jobs/{running}").json()["pause_requested"] is True
+    assert audited(harness, "job.pause") == [
+        (f"job:{queued}", {"name": f"Job #{queued}", "kind": "train", "status": "queued"}),
+        (f"job:{running}", {"name": f"Job #{running}", "kind": "train", "status": "running"}),
+    ]
+    resumed = harness.client.post("/api/jobs/resume", json={"ids": [queued, running, other]}).json()
+    assert [outcome(result) for result in resumed] == [
+        (queued, True, "queued"),
+        (running, False, "running"),
+        (other, False, "queued"),
+    ]
+    assert "only a paused run can be resumed" in resumed[1]["error"]
+    assert [target for target, _ in audited(harness, "job.resume")] == [f"job:{queued}"]

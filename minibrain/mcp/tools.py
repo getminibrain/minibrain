@@ -18,6 +18,7 @@ from minibrain.mcp.views import (
     model_row,
     present,
     rows_view,
+    run_view,
     version_brief,
     version_view,
 )
@@ -241,6 +242,14 @@ async def get_job(api: Api, arguments: JobArguments) -> Any:
     return job_view(await api.get(f"/api/jobs/{arguments.job}"))
 
 
+async def pause_job(api: Api, arguments: JobArguments) -> Any:
+    return run_view(await api.post(f"/api/jobs/{arguments.job}/pause"))
+
+
+async def resume_job(api: Api, arguments: JobArguments) -> Any:
+    return run_view(await api.post(f"/api/jobs/{arguments.job}/resume"))
+
+
 async def call_model(api: Api, arguments: CallArguments) -> Any:
     body: Json = {"model": arguments.model, "messages": [{"role": "user", "content": arguments.prompt}]}
     if arguments.max_tokens is not None:
@@ -365,6 +374,26 @@ TOOLS: tuple[ToolSpec, ...] = (
         "Reads one job: status, progress, time left, why it waits, its error and its result.",
         JobArguments,
         get_job,
+    ),
+    ToolSpec(
+        "pause_job",
+        "Pause a training run",
+        "Pauses a training run: a running one saves a checkpoint at its current step, stops and frees its GPU; a "
+        "queued one waits. Only training runs pause. Continue it with resume_job.",
+        JobArguments,
+        pause_job,
+        role=Role.BUILDER,
+        changes=True,
+    ),
+    ToolSpec(
+        "resume_job",
+        "Resume a paused training run",
+        "Queues a paused training run again on the machine that holds its checkpoint, where it continues from that "
+        "step. Refused when that machine has left its pool.",
+        JobArguments,
+        resume_job,
+        role=Role.BUILDER,
+        changes=True,
     ),
     ToolSpec(
         "call_model",

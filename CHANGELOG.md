@@ -44,6 +44,9 @@ What changed in each minibrain release, newest first. To move to a new version, 
   machine can be split between pools. The machine's sheet lists its **Visible GPUs** and names each GPU by its id.
 - Two workers with one machine name joining one pool at the same moment no longer fail with an error 500: main
   refuses the second, which stops with "another worker named gpu-01 joined pool local at the same moment".
+- **Pause** and **Resume** on the selection bar of **Training** and **Jobs**: tick runs to pause or resume them
+  together, each audited, with a notice that sums up what happened. `POST /api/jobs/pause` and
+  `POST /api/jobs/resume` take `{"ids": [...]}`, and the MCP server has `pause_job` and `resume_job` for Builder keys.
 
 - **What's new** in the menu under your name opens a dialog with up to five highlights of the release you run, read
   from the changelog that ships inside it, so it works offline; **Read all release notes** opens the full changelog.

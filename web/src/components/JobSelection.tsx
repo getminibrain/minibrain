@@ -1,4 +1,12 @@
-import { IconCircleX, IconRotate, IconTrash, IconX, type TablerIcon } from "@tabler/icons-react";
+import {
+    IconCircleX,
+    IconPlayerPause,
+    IconPlayerPlay,
+    IconRotate,
+    IconTrash,
+    IconX,
+    type TablerIcon,
+} from "@tabler/icons-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
     Button,
@@ -19,13 +27,24 @@ import { plural } from "~/pages/data/catalogue";
 import { ConfirmAction, type Confirmation } from "~/pages/models/dialogs";
 import { DeleteJobsDialog, canDelete, deleteSummary, refusalSummary } from "./DeleteJobs";
 
-type JobAction = "cancel" | "retry";
+type JobAction = "cancel" | "retry" | "pause" | "resume";
 type JobActionResult = components["schemas"]["JobActionResult"];
 
-const DONE: Record<JobAction, string> = { cancel: "Cancelled", retry: "Retried" };
+const DONE: Record<JobAction, string> = {
+    cancel: "Cancelled",
+    retry: "Retried",
+    pause: "Paused",
+    resume: "Resumed",
+};
 const REFUSED: Record<JobAction, string> = {
     cancel: "had already finished",
     retry: "can no longer be retried",
+    pause: "can no longer be paused",
+    resume: "can no longer be resumed",
+};
+const STOPPING: Partial<Record<JobAction, (one: boolean) => string>> = {
+    cancel: (one) => `Cancelling until the worker stops ${one ? "it" : "them"}`,
+    pause: (one) => `Pausing until ${one ? "it saves" : "they save"} a checkpoint`,
 };
 
 export function canCancel(job: JobInfo): boolean {
@@ -55,11 +74,25 @@ export function canRetry(
 
 function send(action: JobAction, jobs: JobInfo[]): Promise<JobActionResult[]> {
     const request = { body: { ids: jobs.map((job) => job.id) } };
-    return unwrap(
-        action === "cancel"
-            ? api.POST("/api/jobs/cancel", request)
-            : api.POST("/api/jobs/retry", request),
-    );
+    switch (action) {
+        case "cancel":
+            return unwrap(api.POST("/api/jobs/cancel", request));
+        case "retry":
+            return unwrap(api.POST("/api/jobs/retry", request));
+        case "pause":
+            return unwrap(api.POST("/api/jobs/pause", request));
+        case "resume":
+            return unwrap(api.POST("/api/jobs/resume", request));
+    }
+}
+
+function stoppingNote(action: JobAction, stopping: number): string | undefined {
+    const note = STOPPING[action];
+    if (!note || stopping === 0) {
+        return undefined;
+    }
+    const one = stopping === 1;
+    return `${plural(stopping, "running job")} ${one ? "shows" : "show"} ${note(one)}.`;
 }
 
 function count(results: JobActionResult[], test: (result: JobActionResult) => boolean): number {
@@ -82,10 +115,7 @@ export function actionSummary(action: JobAction, results: JobActionResult[]): To
     ];
     return {
         title: parts.filter(Boolean).join("; "),
-        description:
-            stopping > 0
-                ? `${plural(stopping, "running job")} ${stopping === 1 ? "shows" : "show"} Cancelling until the worker stops ${stopping === 1 ? "it" : "them"}.`
-                : undefined,
+        description: stoppingNote(action, stopping),
         tone: done === results.length ? "success" : "warning",
     };
 }
@@ -168,6 +198,8 @@ function JobSelectionBar({
     const [deleting, setDeleting] = useState<JobInfo[] | null>(null);
     const cancellable = jobs.filter(canCancel);
     const retriable = jobs.filter(canRetry);
+    const pausable = jobs.filter(canPause);
+    const resumable = jobs.filter(canResume);
     const deletable = jobs.filter(canDelete);
     const kept = jobs.filter((job) => !canDelete(job));
     const run = async (action: JobAction, targets: JobInfo[]) => {
@@ -180,6 +212,16 @@ function JobSelectionBar({
         mutationFn: () => run("retry", retriable),
         onError: (error) =>
             toast({ title: "Retry failed", description: error.message, tone: "destructive" }),
+    });
+    const pause = useMutation({
+        mutationFn: () => run("pause", pausable),
+        onError: (error) =>
+            toast({ title: "Pause failed", description: error.message, tone: "destructive" }),
+    });
+    const resume = useMutation({
+        mutationFn: () => run("resume", resumable),
+        onError: (error) =>
+            toast({ title: "Resume failed", description: error.message, tone: "destructive" }),
     });
     return (
         <div className={cn("flex min-h-8 flex-wrap items-center gap-2", className)}>
@@ -196,6 +238,24 @@ function JobSelectionBar({
                     none="Only failed or cancelled jobs whose model still exists can be retried."
                     pending={retry.isPending}
                     onClick={() => retry.mutate()}
+                />
+                <BulkButton
+                    icon={IconPlayerPause}
+                    label="Pause"
+                    jobs={pausable}
+                    none="Only queued or running training runs can be paused."
+                    note="Running runs save a checkpoint and free their GPU; queued runs wait."
+                    pending={pause.isPending}
+                    onClick={() => pause.mutate()}
+                />
+                <BulkButton
+                    icon={IconPlayerPlay}
+                    label="Resume"
+                    jobs={resumable}
+                    none="Only paused training runs can be resumed."
+                    note="Each continues from its checkpoint, on the machine that holds it."
+                    pending={resume.isPending}
+                    onClick={() => resume.mutate()}
                 />
                 <BulkButton
                     icon={IconCircleX}
