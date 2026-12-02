@@ -89,8 +89,7 @@ What changed in each minibrain release, newest first. To move to a new version, 
 - Feedback filters by status in the same kind of menu, beside Model and Assigned to, instead of tabs. It still opens
   on **To review**; `?status=` takes several statuses, and `?status=all` shows every one.
 - A finished job's log opens at its last line, and two buttons above the log jump to the first and last lines.
-- The sidebar logo paints with the page's first frame: the mark is drawn inline instead of decoded from an image, and
-  the sidebar shows before the session check returns.
+- The sidebar logo paints with the page's first frame: the mark is drawn inline instead of decoded from an image.
 - Adding a model no longer flashes "A model called … already exists" under the name just before the model opens.
 - Settings › Security disables **Allowed hosts** unless Network is Allowlist, says why, and keeps the list.
 - The dataset editor builds in three tabs beside the preview, in order: Query (Pick columns or Write SQL, the source,

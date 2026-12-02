@@ -44,28 +44,6 @@ const SECTION_LABEL = "pl-3.5 text-xs uppercase tracking-wide text-muted-foregro
 
 export const SET_PASSWORD_PATH = "/reset-password";
 const SETUP_PATH = "/setup";
-const SIGNED_IN_KEY = "minibrain.signedIn";
-
-function wasSignedIn(): boolean {
-    try {
-        return window.localStorage.getItem(SIGNED_IN_KEY) === "1";
-    } catch {
-        return false;
-    }
-}
-
-function rememberSignedIn(signedIn: boolean): void {
-    try {
-        if (signedIn) {
-            window.localStorage.setItem(SIGNED_IN_KEY, "1");
-        } else {
-            window.localStorage.removeItem(SIGNED_IN_KEY);
-        }
-    } catch {
-        return;
-    }
-}
-
 function KitLink({ href, onClick, ...rest }: UILinkProps) {
     const router = useRouter();
     const follow = (event: MouseEvent<HTMLAnchorElement>) => {
@@ -237,17 +215,11 @@ function Gate({ pathname, children }: { pathname: string; children: ReactNode })
     const router = useRouter();
     const session = useSession();
     const info = session.data;
-    const signedIn = info ? Boolean(info.person) : null;
-    useEffect(() => {
-        if (signedIn !== null) {
-            rememberSignedIn(signedIn);
-        }
-    }, [signedIn]);
     if (pathname === SET_PASSWORD_PATH) {
         return <SetPasswordPage onDone={() => router.history.push("/")} />;
     }
     if (session.isPending) {
-        return wasSignedIn() ? <AppShell rail={<ShellRail />}>{null}</AppShell> : null;
+        return null;
     }
     if (info && !info.person) {
         return info.setup ? <SetupPage /> : <SignInPage session={info} />;
