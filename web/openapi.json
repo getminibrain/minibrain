@@ -11743,7 +11743,7 @@
           "Feedback"
         ],
         "summary": "Save a test example",
-        "description": "Adds a conversation and its expected answer to the model's accepted feedback, held out for scoring: it joins the held-out rows of the dataset version the next model version starts from, so that version is scored on it. Audited as feedback.example.",
+        "description": "Adds a conversation and its expected answer to the model's golden set: every version made from now on is scored on it and none trains on it, and versions already scored can be scored again on it with POST /api/models/{name}/golden-set/score. Audited as feedback.example.",
         "operationId": "save_test_example_api_models__name__test_examples_post",
         "parameters": [
           {
@@ -11840,7 +11840,7 @@
           "Feedback"
         ],
         "summary": "Remove a test example",
-        "description": "Rejects the test example, so the next version's held-out rows leave it out; versions already scored keep their rows. Audited as feedback.example_remove.",
+        "description": "Rejects the test example, so it leaves the golden set; versions already scored keep it until they are scored again. Audited as feedback.example_remove.",
         "operationId": "remove_test_example_api_models__name__test_examples__feedback_id__delete",
         "parameters": [
           {
@@ -11865,6 +11865,326 @@
         "responses": {
           "204": {
             "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/models/{name}/golden-set": {
+      "get": {
+        "tags": [
+          "Evaluations"
+        ],
+        "summary": "Read a model's golden set",
+        "operationId": "read_golden_set_api_models__name__golden_set_get",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoldenSetInfo"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/models/{name}/test-examples/import": {
+      "post": {
+        "tags": [
+          "Feedback"
+        ],
+        "summary": "Add test examples from a file or pasted text",
+        "description": "Reads JSON Lines, a JSON list, CSV or TSV: each example has an input (or messages) and the expected answer. Inputs already in the golden set are left as they are. Audited as feedback.example_import.",
+        "operationId": "import_examples_api_models__name__test_examples_import_post",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/models/{name}/golden-set/candidates": {
+      "get": {
+        "tags": [
+          "Evaluations"
+        ],
+        "summary": "List dataset rows to pick for the golden set",
+        "operationId": "golden_candidates_api_models__name__golden_set_candidates_get",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "default": "",
+              "title": "Q"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CandidatePage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/models/{name}/test-examples/from-dataset": {
+      "post": {
+        "tags": [
+          "Feedback"
+        ],
+        "summary": "Add dataset rows to the golden set",
+        "description": "Copies the picked rows of the model's dataset version into the golden set. Versions trained from now on leave those inputs out of their training data. Audited as feedback.example_import.",
+        "operationId": "pick_examples_api_models__name__test_examples_from_dataset_post",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PickBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/models/{name}/golden-set/score": {
+      "post": {
+        "tags": [
+          "Evaluations"
+        ],
+        "summary": "Score versions on today's golden set",
+        "description": "Takes a new version of the golden set when it changed and scores every ready version again on it, so versions stay comparable. Audited as model.golden_score.",
+        "operationId": "score_on_golden_set_api_models__name__golden_set_score_post",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RescoreResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/models/{name}/target": {
+      "put": {
+        "tags": [
+          "Evaluations"
+        ],
+        "summary": "Set a custom model's target score",
+        "description": "The score the main metric should reach on the held-out rows. When version 0 meets it, no training is needed; with requires_target the deploy rule also requires it. Audited as model.target.",
+        "operationId": "set_target_api_models__name__target_put",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TargetBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelDetail"
+                }
+              }
+            }
           },
           "422": {
             "description": "Validation Error",
@@ -15300,6 +15620,48 @@
           }
         ]
       }
+    },
+    "/api/test-examples/read": {
+      "post": {
+        "tags": [
+          "Evaluations"
+        ],
+        "summary": "Read test examples before a model exists",
+        "description": "Reads JSON Lines, a JSON list, CSV or TSV as Import does, and suggests the output a model on these examples gives from their expected answers. Stores nothing.",
+        "operationId": "read_examples_api_test_examples_read_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExamplesRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -17330,6 +17692,93 @@
         ],
         "title": "Body_upload_source_api_sources_post"
       },
+      "CandidatePage": {
+        "properties": {
+          "dataset_version_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dataset Version Id"
+          },
+          "dataset_version_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dataset Version Number"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/CandidateRow"
+            },
+            "type": "array",
+            "title": "Rows"
+          }
+        },
+        "type": "object",
+        "required": [
+          "dataset_version_id",
+          "dataset_version_number",
+          "total",
+          "offset",
+          "rows"
+        ],
+        "title": "CandidatePage"
+      },
+      "CandidateRow": {
+        "properties": {
+          "row": {
+            "type": "integer",
+            "title": "Row",
+            "description": "The row's number in the dataset version."
+          },
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/ExampleTurn"
+            },
+            "type": "array",
+            "title": "Messages"
+          },
+          "input": {
+            "type": "string",
+            "title": "Input"
+          },
+          "expected": {
+            "type": "string",
+            "title": "Expected"
+          },
+          "in_golden_set": {
+            "type": "boolean",
+            "title": "In Golden Set"
+          }
+        },
+        "type": "object",
+        "required": [
+          "row",
+          "messages",
+          "input",
+          "expected",
+          "in_golden_set"
+        ],
+        "title": "CandidateRow"
+      },
       "CardBaseModel": {
         "properties": {
           "key": {
@@ -18017,6 +18466,39 @@
               }
             ],
             "description": "General ability against the base, once scored."
+          },
+          "golden_set": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CardGoldenSet"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The golden set the version was scored on."
+          },
+          "target": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CardTarget"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The model's target score, when one is set."
+          },
+          "headline": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CardHeadline"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Once scored."
           }
         },
         "type": "object",
@@ -18198,6 +18680,155 @@
           "base_score"
         ],
         "title": "CardGeneralSuite"
+      },
+      "CardGoldenSet": {
+        "properties": {
+          "number": {
+            "type": "integer",
+            "title": "Number",
+            "description": "The golden set's version, counted per model."
+          },
+          "examples": {
+            "type": "integer",
+            "title": "Examples",
+            "description": "Test examples in it; they are held out and never trained on."
+          }
+        },
+        "type": "object",
+        "required": [
+          "number",
+          "examples"
+        ],
+        "title": "CardGoldenSet"
+      },
+      "CardHeadline": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "description": "The result against the target, the live version (or v0) and a reference model in one line."
+          },
+          "version": {
+            "$ref": "#/components/schemas/CardHeadlineSide"
+          },
+          "live": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CardHeadlineSide"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "baseline": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CardHeadlineSide"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reference": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CardHeadlineSide"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "version",
+          "live",
+          "baseline",
+          "reference"
+        ],
+        "title": "CardHeadline"
+      },
+      "CardHeadlineSide": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "score": {
+            "type": "number",
+            "title": "Score"
+          },
+          "per_1m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Per 1M"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "device_seconds_per_1m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Device Seconds Per 1M"
+          },
+          "latency_p50_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latency P50 Ms"
+          },
+          "latency_p95_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latency P95 Ms"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "score",
+          "per_1m",
+          "currency",
+          "device_seconds_per_1m",
+          "latency_p50_ms",
+          "latency_p95_ms"
+        ],
+        "title": "CardHeadlineSide"
       },
       "CardLabelRows": {
         "properties": {
@@ -18744,6 +19375,63 @@
           "few_shot"
         ],
         "title": "CardSplits"
+      },
+      "CardTarget": {
+        "properties": {
+          "min_score": {
+            "type": "number",
+            "title": "Min Score",
+            "description": "The score the main metric should reach on the held-out rows."
+          },
+          "metric": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Metric"
+          },
+          "required": {
+            "type": "boolean",
+            "title": "Required",
+            "description": "Whether the deploy rule requires it."
+          },
+          "met": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Met",
+            "description": "Whether this version meets it; null while unscored."
+          },
+          "no_training_needed": {
+            "type": "boolean",
+            "title": "No Training Needed",
+            "description": "A prompt-only version meets it, so no training is needed."
+          },
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "description": "What the target says about this version, in one sentence."
+          }
+        },
+        "type": "object",
+        "required": [
+          "min_score",
+          "metric",
+          "required",
+          "met",
+          "no_training_needed",
+          "text"
+        ],
+        "title": "CardTarget"
       },
       "CardTraining": {
         "properties": {
@@ -20286,6 +20974,30 @@
           "updated_at"
         ],
         "title": "ChatSummary"
+      },
+      "ChatTurn": {
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "user",
+              "assistant"
+            ],
+            "title": "Role"
+          },
+          "content": {
+            "type": "string",
+            "maxLength": 50000,
+            "minLength": 1,
+            "title": "Content"
+          }
+        },
+        "type": "object",
+        "required": [
+          "role",
+          "content"
+        ],
+        "title": "ChatTurn"
       },
       "ChatUpdate": {
         "properties": {
@@ -24693,6 +25405,40 @@
         ],
         "title": "ExampleTurn"
       },
+      "ExamplesRead": {
+        "properties": {
+          "examples": {
+            "type": "integer",
+            "title": "Examples",
+            "description": "Examples read from the text."
+          },
+          "skipped": {
+            "type": "integer",
+            "title": "Skipped",
+            "description": "Rows that could not be read as an example."
+          },
+          "problems": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Problems",
+            "description": "Why rows were skipped, the first 20."
+          },
+          "output": {
+            "$ref": "#/components/schemas/OutputSuggestion",
+            "description": "The output a model on these examples gives, from their answers."
+          }
+        },
+        "type": "object",
+        "required": [
+          "examples",
+          "skipped",
+          "problems",
+          "output"
+        ],
+        "title": "ExamplesRead"
+      },
       "ExportInfo": {
         "properties": {
           "format": {
@@ -25283,7 +26029,7 @@
           "held_out": {
             "type": "boolean",
             "title": "Held Out",
-            "description": "A test example: always in the held-out rows the next version is scored on."
+            "description": "A test example of the golden set: every version is scored on it, none trains on it."
           },
           "messages": {
             "anyOf": [
@@ -25587,7 +26333,7 @@
           "held_out": {
             "type": "boolean",
             "title": "Held Out",
-            "description": "A test example: always in the held-out rows the next version is scored on."
+            "description": "A test example of the golden set: every version is scored on it, none trains on it."
           },
           "messages": {
             "anyOf": [
@@ -25829,7 +26575,7 @@
           "examples": {
             "type": "integer",
             "title": "Examples",
-            "description": "Test examples saved from the Playground, held out for scoring."
+            "description": "Test examples in the golden set, held out for scoring."
           }
         },
         "type": "object",
@@ -26354,6 +27100,119 @@
         ],
         "title": "GeneralSuiteScore"
       },
+      "GoldenExample": {
+        "properties": {
+          "input": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 50000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Input",
+            "description": "A single message; or send messages."
+          },
+          "messages": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ChatTurn"
+                },
+                "type": "array",
+                "maxItems": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Messages",
+            "description": "User and assistant turns that end with a user message."
+          },
+          "expected": {
+            "type": "string",
+            "maxLength": 50000,
+            "minLength": 1,
+            "title": "Expected"
+          }
+        },
+        "type": "object",
+        "required": [
+          "expected"
+        ],
+        "title": "GoldenExample"
+      },
+      "GoldenSetInfo": {
+        "properties": {
+          "examples": {
+            "type": "integer",
+            "title": "Examples",
+            "description": "Test examples in the golden set now."
+          },
+          "latest": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GoldenSetRef"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The newest version of the golden set a version was scored on."
+          },
+          "changed": {
+            "type": "boolean",
+            "title": "Changed",
+            "description": "The golden set differs from the one the newest scored version used."
+          },
+          "stale": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Stale",
+            "description": "Versions scored on another golden set than today's, newest first."
+          },
+          "scoring": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Scoring",
+            "description": "Versions being scored on today's golden set."
+          }
+        },
+        "type": "object",
+        "required": [
+          "examples",
+          "latest",
+          "changed",
+          "stale",
+          "scoring"
+        ],
+        "title": "GoldenSetInfo"
+      },
+      "GoldenSetRef": {
+        "properties": {
+          "number": {
+            "type": "integer",
+            "title": "Number",
+            "description": "The golden set's version, counted per model."
+          },
+          "examples": {
+            "type": "integer",
+            "title": "Examples"
+          }
+        },
+        "type": "object",
+        "required": [
+          "number",
+          "examples"
+        ],
+        "title": "GoldenSetRef"
+      },
       "GpuInfo": {
         "properties": {
           "name": {
@@ -26692,6 +27551,199 @@
         ],
         "title": "HardwareInfo"
       },
+      "HeadlineInfo": {
+        "properties": {
+          "number": {
+            "type": "integer",
+            "title": "Number"
+          },
+          "metric": {
+            "type": "string",
+            "title": "Metric"
+          },
+          "score": {
+            "type": "number",
+            "title": "Score"
+          },
+          "target": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target",
+            "description": "The model's target on the main metric, if one is set."
+          },
+          "meets_target": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meets Target"
+          },
+          "no_training_needed": {
+            "type": "boolean",
+            "title": "No Training Needed",
+            "description": "A prompt-only version meets the target, so training is not needed."
+          },
+          "version": {
+            "$ref": "#/components/schemas/HeadlineSide"
+          },
+          "live": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HeadlineSide"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The live version, when another version is live and scored."
+          },
+          "baseline": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HeadlineSide"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Version 0, when this is another version and v0 is scored."
+          },
+          "reference": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HeadlineSide"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The best-scoring reference model on the same metric."
+          },
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "description": "The result in one line: against the target, the live version (or v0) and the reference model."
+          }
+        },
+        "type": "object",
+        "required": [
+          "number",
+          "metric",
+          "score",
+          "target",
+          "meets_target",
+          "no_training_needed",
+          "version",
+          "live",
+          "baseline",
+          "reference",
+          "text"
+        ],
+        "title": "HeadlineInfo"
+      },
+      "HeadlineSide": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "v0, v3 or the reference model's name."
+          },
+          "score": {
+            "type": "number",
+            "title": "Score"
+          },
+          "per_1m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Per 1M",
+            "description": "Cost per 1M tokens, prompt and output: priced GPU time or list price."
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "device_seconds_per_1m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Device Seconds Per 1M",
+            "description": "GPU time per 1M tokens; local versions only."
+          },
+          "device": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Device"
+          },
+          "latency_p50_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latency P50 Ms"
+          },
+          "latency_p95_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latency P95 Ms"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "score",
+          "per_1m",
+          "currency",
+          "device_seconds_per_1m",
+          "device",
+          "latency_p50_ms",
+          "latency_p95_ms"
+        ],
+        "title": "HeadlineSide"
+      },
       "Health": {
         "properties": {
           "state": {
@@ -26986,6 +28038,22 @@
           "path"
         ],
         "title": "IcebergSourceCreate"
+      },
+      "ImportBody": {
+        "properties": {
+          "content": {
+            "type": "string",
+            "maxLength": 5000000,
+            "minLength": 1,
+            "title": "Content",
+            "description": "JSON Lines, a JSON list, CSV or TSV: input or messages, and expected (or answer or label)."
+          }
+        },
+        "type": "object",
+        "required": [
+          "content"
+        ],
+        "title": "ImportBody"
       },
       "ImportCheck": {
         "properties": {
@@ -27321,6 +28389,40 @@
           "location"
         ],
         "title": "ImportRequest"
+      },
+      "ImportResult": {
+        "properties": {
+          "added": {
+            "type": "integer",
+            "title": "Added"
+          },
+          "duplicates": {
+            "type": "integer",
+            "title": "Duplicates",
+            "description": "Examples whose input is already in the golden set; left as they are."
+          },
+          "skipped": {
+            "type": "integer",
+            "title": "Skipped",
+            "description": "Rows that could not be read as an example."
+          },
+          "problems": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Problems",
+            "description": "Why rows were skipped, the first 20."
+          }
+        },
+        "type": "object",
+        "required": [
+          "added",
+          "duplicates",
+          "skipped",
+          "problems"
+        ],
+        "title": "ImportResult"
       },
       "IndexDocumentInfo": {
         "properties": {
@@ -33060,10 +34162,40 @@
             ]
           },
           "dataset": {
-            "type": "string",
-            "maxLength": 200,
-            "minLength": 1,
-            "title": "Dataset"
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dataset",
+            "description": "Left out, the model starts from test_examples alone."
+          },
+          "test_examples": {
+            "items": {
+              "$ref": "#/components/schemas/GoldenExample"
+            },
+            "type": "array",
+            "maxItems": 2000,
+            "title": "Test Examples",
+            "description": "The golden set: version 0 is scored on it at once, with or without a dataset."
+          },
+          "test_examples_text": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 5000000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Test Examples Text",
+            "description": "More of the golden set as JSON Lines, a JSON list, CSV or TSV, as test examples import reads."
           },
           "avatar": {
             "anyOf": [
@@ -33111,8 +34243,7 @@
         },
         "type": "object",
         "required": [
-          "name",
-          "dataset"
+          "name"
         ],
         "title": "ModelCreate"
       },
@@ -34686,6 +35817,18 @@
             ],
             "title": "Count"
           },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note",
+            "description": "Why this is the next step, such as no training needed."
+          },
           "base": {
             "anyOf": [
               {
@@ -35775,6 +36918,29 @@
           "role_locked"
         ],
         "title": "PersonInfo"
+      },
+      "PickBody": {
+        "properties": {
+          "dataset_version_id": {
+            "type": "integer",
+            "title": "Dataset Version Id"
+          },
+          "rows": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Rows"
+          }
+        },
+        "type": "object",
+        "required": [
+          "dataset_version_id",
+          "rows"
+        ],
+        "title": "PickBody"
       },
       "PiiScrubStep": {
         "properties": {
@@ -37581,6 +38747,26 @@
             ],
             "title": "General Drop",
             "description": "When set, a version's general ability may be at most this much below v0's (0.02 is 2 points)."
+          },
+          "target": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target",
+            "description": "The target score on the main metric's held-out score, such as 0.85: what good looks like."
+          },
+          "requires_target": {
+            "type": "boolean",
+            "title": "Requires Target",
+            "description": "Whether a version must meet the target to be deployed, when a target is set.",
+            "default": true
           }
         },
         "type": "object",
@@ -43851,6 +45037,35 @@
         ],
         "title": "SystemInfo"
       },
+      "TargetBody": {
+        "properties": {
+          "target": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target",
+            "description": "The score the main metric should reach, such as 0.85."
+          },
+          "requires_target": {
+            "type": "boolean",
+            "title": "Requires Target",
+            "description": "Whether the deploy rule requires it.",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "target"
+        ],
+        "title": "TargetBody"
+      },
       "TargetSpec": {
         "properties": {
           "min_score": {
@@ -43879,6 +45094,12 @@
             "title": "Metric",
             "description": "The metric min_score is for; the main one if left out."
           },
+          "required": {
+            "type": "boolean",
+            "title": "Required",
+            "description": "Whether the deploy rule requires min_score; false keeps it as the goal only.",
+            "default": true
+          },
           "thresholds": {
             "items": {
               "type": "string"
@@ -43891,6 +45112,20 @@
             "type": "boolean",
             "title": "Beats Live",
             "default": true
+          },
+          "general_drop": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "General Drop",
+            "description": "How far general ability may fall below v0's, such as 0.02."
           }
         },
         "additionalProperties": false,
@@ -47589,6 +48824,28 @@
               }
             ],
             "description": "General ability on the fixed general set, against its base."
+          },
+          "golden_set": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GoldenSetRef"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The golden set this version was scored on."
+          },
+          "headline": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HeadlineInfo"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The result against the target, version 0 and the best reference model."
           }
         },
         "type": "object",

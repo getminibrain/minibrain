@@ -855,6 +855,41 @@ def matched_values(table: Table, column: str, values: Sequence[str], scan: int) 
     return int(found[0]) if found else 0
 
 
+NumberedRow = tuple[int, str | None, str | None, str | None]
+
+
+def numbered(location: str) -> str:
+    source = f"read_parquet({quote_literal(location)}, file_row_number = true)"
+    return f"(SELECT file_row_number AS n, messages, input, expected FROM {source})"
+
+
+def rows_matching(location: str, text: str, offset: int, limit: int) -> tuple[list[NumberedRow], int]:
+    where = "WHERE CAST(input AS VARCHAR) ILIKE ? OR CAST(expected AS VARCHAR) ILIKE ?" if text else ""
+    found = [f"%{text}%", f"%{text}%"] if text else []
+    with duckdb.connect() as connection:
+        register(connection)
+        counted = connection.execute(f"SELECT count(*) FROM {numbered(location)} {where}", found).fetchone()
+        rows = connection.execute(
+            f"SELECT n, messages, input, expected FROM {numbered(location)} {where} ORDER BY n "
+            f"LIMIT {int(limit)} OFFSET {int(offset)}",
+            found,
+        ).fetchall()
+    taken = [(int(n), to_text(messages), to_text(text_), to_text(expected)) for n, messages, text_, expected in rows]
+    return taken, int(counted[0]) if counted else 0
+
+
+def rows_numbered(location: str, numbers: Sequence[int]) -> list[NumberedRow]:
+    if not numbers:
+        return []
+    with duckdb.connect() as connection:
+        register(connection)
+        rows = connection.execute(
+            f"SELECT n, messages, input, expected FROM {numbered(location)} WHERE list_contains(?, n) ORDER BY n",
+            [list(numbers)],
+        ).fetchall()
+    return [(int(n), to_text(messages), to_text(text), to_text(expected)) for n, messages, text, expected in rows]
+
+
 def copy_rows(
     tables: Sequence[Table], sql: str, target: Path, limit: int, aliases: dict[str, str] | None = None
 ) -> int:
@@ -885,46 +920,71 @@ def write_rows(target: Path, rows: Sequence[ExampleRow], splits: Sequence[str | 
         )
 
 
+def write_parquet(connection: duckdb.DuckDBPyConnection, select_sql: str, target: Path) -> None:
+    connection.execute(f"COPY ({select_sql}) TO {quote_literal(str(target))} (FORMAT parquet, COMPRESSION zstd)")
+
+
+GOLDEN_ROW = "split = 'eval'"
+TRAINING_ROW = "split IS DISTINCT FROM 'eval'"
+
+
+def normal(column: str) -> str:
+    return f"lower(regexp_replace(trim({column}), '\\s+', ' ', 'g'))"
+
+
 FEEDBACK_CHANGES = (
-    "CREATE TABLE changes AS SELECT f.* FROM feedback_rows f WHERE f.split IS NOT NULL OR NOT ("
+    f"CREATE TABLE changes AS SELECT f.* FROM feedback_rows f WHERE (f.{GOLDEN_ROW} AND EXISTS "
+    f"(SELECT 1 FROM dataset d WHERE {normal('d.input')} = {normal('f.input')})) OR (f.{TRAINING_ROW} AND NOT ("
     "EXISTS (SELECT 1 FROM dataset d WHERE trim(d.input) = f.input AND d.expected = f.expected) AND NOT EXISTS "
-    "(SELECT 1 FROM dataset d WHERE trim(d.input) = f.input AND d.expected IS DISTINCT FROM f.expected))"
+    "(SELECT 1 FROM dataset d WHERE trim(d.input) = f.input AND d.expected IS DISTINCT FROM f.expected)))"
 )
 FEEDBACK_MERGED = (
-    "SELECT * FROM (SELECT * FROM dataset WHERE input IS NULL OR trim(input) NOT IN (SELECT input FROM changes) "
-    "UNION ALL BY NAME SELECT * FROM changes) ORDER BY ALL"
+    "SELECT * FROM (SELECT * FROM dataset WHERE input IS NULL OR ("
+    f"trim(input) NOT IN (SELECT input FROM changes WHERE {TRAINING_ROW}) AND "
+    f"{normal('input')} NOT IN (SELECT {normal('input')} FROM changes WHERE {GOLDEN_ROW})) "
+    f"UNION ALL BY NAME SELECT * FROM changes WHERE {TRAINING_ROW}) ORDER BY ALL"
 )
 
 
 FeedbackTuple = tuple[str, str, str, str | None]
 
 
-def feedback_changes(connection: duckdb.DuckDBPyConnection, parquet: str, rows: Sequence[FeedbackTuple]) -> int:
+@dataclass(frozen=True)
+class FeedbackChanges:
+    changed: int
+    added: int
+
+
+def counted(connection: duckdb.DuckDBPyConnection, where: str) -> int:
+    found = connection.execute(f"SELECT count(*) FROM changes WHERE {where}").fetchone()
+    return int(found[0]) if found else 0
+
+
+def feedback_changes(
+    connection: duckdb.DuckDBPyConnection, parquet: str, rows: Sequence[FeedbackTuple]
+) -> FeedbackChanges:
     connection.execute(f"CREATE VIEW dataset AS SELECT * FROM read_parquet({quote_literal(parquet)})")
     connection.execute("CREATE TABLE feedback_rows (messages VARCHAR, input VARCHAR, expected VARCHAR, split VARCHAR)")
     connection.executemany("INSERT INTO feedback_rows VALUES (?, ?, ?, ?)", list(rows))
     connection.execute(FEEDBACK_CHANGES)
-    found = connection.execute("SELECT count(*) FROM changes").fetchone()
-    return int(found[0]) if found else 0
+    return FeedbackChanges(changed=counted(connection, "true"), added=counted(connection, TRAINING_ROW))
 
 
 def count_feedback_changes(location: str, rows: Sequence[FeedbackTuple]) -> int:
     with duckdb.connect() as connection:
         register(connection)
-        return feedback_changes(connection, location, rows)
+        return feedback_changes(connection, location, rows).added
 
 
-def merge_rows(target: Path, rows: Sequence[FeedbackTuple]) -> tuple[int, int]:
+def merge_rows(target: Path, rows: Sequence[FeedbackTuple]) -> FeedbackChanges:
     merged = target.with_name(f"merged-{target.name}")
     with duckdb.connect() as connection:
-        changed = feedback_changes(connection, str(target), rows)
-        if changed:
+        found = feedback_changes(connection, str(target), rows)
+        if found.changed:
             connection.execute(
                 f"COPY ({FEEDBACK_MERGED}) TO {quote_literal(str(merged))} "
                 "(FORMAT parquet, COMPRESSION zstd, ROW_GROUP_SIZE 100000)"
             )
-    if changed:
+    if found.changed:
         merged.replace(target)
-    with duckdb.connect() as connection:
-        total = connection.execute("SELECT count(*) FROM read_parquet(?)", [str(target)]).fetchone()
-    return (int(total[0]) if total else 0), changed
+    return found

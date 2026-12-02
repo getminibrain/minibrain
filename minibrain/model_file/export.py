@@ -20,9 +20,8 @@ from minibrain.registry.models import Dataset, Job, JobKind, Model, Version, Ver
 from minibrain.registry.service import slugify
 from minibrain.tags import is_system
 from minibrain.tasks.contracts import JSON
-from minibrain.tasks.graders import main_metric
 from minibrain.tasks.promotion import Rule
-from minibrain.tasks.service import contract_of, rule_of, shown_graders
+from minibrain.tasks.service import contract_of, rule_of
 
 RECIPE_KEYS = frozenset(RecipeSpec.model_fields) - {"start_version", "machine", "pool", "method"}
 SFT = "sft"
@@ -64,20 +63,18 @@ def recipe_of(session: Session, model: Model) -> RecipeSpec | None:
     return RecipeSpec.model_validate(found) if found else None
 
 
-def target_of(rule: Rule, main: str | None) -> TargetSpec | None:
+def target_of(rule: Rule) -> TargetSpec | None:
     found: dict[str, Any] = {}
-    rest: list[str] = []
-    for threshold in rule.thresholds:
-        if "min_score" not in found and threshold.op == ">=":
-            found["min_score"] = threshold.value
-            if threshold.metric != main:
-                found["metric"] = threshold.metric
-        else:
-            rest.append(threshold.text())
-    if rest:
-        found["thresholds"] = rest
+    if rule.target is not None:
+        found["min_score"] = rule.target
+        if not rule.requires_target:
+            found["required"] = False
+    if rule.thresholds:
+        found["thresholds"] = [threshold.text() for threshold in rule.thresholds]
     if not rule.beats_live:
         found["beats_live"] = False
+    if rule.general_drop is not None:
+        found["general_drop"] = rule.general_drop
     return TargetSpec.model_validate(found) if found else None
 
 
@@ -117,7 +114,7 @@ def model_file(session: Session, model: Model) -> ModelFileSpec:
             "graders": [GraderSpec.model_validate(item) for item in model.graders] or None,
             "judge": model.judge_model,
             "recipe": recipe_of(session, model),
-            "target": target_of(rule_of(model), main_metric(shown_graders(session, model))),
+            "target": target_of(rule_of(model)),
             "test_examples": examples or None,
         }
     )

@@ -23,7 +23,10 @@ from minibrain.api.schemas import (
     EvalCost,
     FieldScoreInfo,
     GeneralAbilityInfo,
+    GoldenSetRef,
     GraderConfig,
+    HeadlineInfo,
+    HeadlineSide,
     JobDetail,
     JobInfo,
     JudgeInfo,
@@ -91,6 +94,7 @@ from minibrain.registry.service import find_version, latest_dataset_version
 from minibrain.serve.resolve import model_names
 from minibrain.settings import Settings
 from minibrain.tasks.contracts import Contract
+from minibrain.tasks.headline import Headline, Side, headline
 from minibrain.tasks.judges import JUDGE, judge_choice
 from minibrain.tasks.rebase import ServeOnly, Target, other_base, serve_only
 from minibrain.tasks.service import (
@@ -414,7 +418,50 @@ def version_info(model: Model, version: Version, prices: DevicePrices | None = N
         method=version.method if version.trained else None,
         method_label=label_of(version.method) if version.trained else None,
         general=general_of(model, version),
+        golden_set=golden_ref(version),
+        headline=headline_of(model, version, prices or DevicePrices()),
     )
+
+
+def golden_ref(version: Version) -> GoldenSetRef | None:
+    found = version.golden_set
+    return GoldenSetRef(number=found.number, examples=found.rows) if found is not None else None
+
+
+def side_info(side: Side) -> HeadlineSide:
+    price = side.price
+    return HeadlineSide(
+        name=side.name,
+        score=side.score,
+        per_1m=price.per_1m if price is not None else None,
+        currency=price.currency if price is not None else None,
+        device_seconds_per_1m=price.device_seconds_per_1m if price is not None else None,
+        device=price.device if price is not None else None,
+        latency_p50_ms=side.p50_ms,
+        latency_p95_ms=side.p95_ms,
+    )
+
+
+def headline_info(found: Headline) -> HeadlineInfo:
+    return HeadlineInfo(
+        number=found.number,
+        metric=found.metric,
+        score=found.score,
+        target=found.target,
+        meets_target=found.meets_target,
+        no_training_needed=found.no_training_needed,
+        version=side_info(found.version),
+        live=side_info(found.live) if found.live is not None else None,
+        baseline=side_info(found.baseline) if found.baseline is not None else None,
+        reference=side_info(found.reference) if found.reference is not None else None,
+        text=found.text,
+    )
+
+
+def headline_of(model: Model, version: Version, prices: DevicePrices) -> HeadlineInfo | None:
+    session = object_session(model)
+    found = headline(session, model, version, prices) if session is not None else None
+    return headline_info(found) if found is not None else None
 
 
 def general_of(model: Model, version: Version) -> GeneralAbilityInfo | None:

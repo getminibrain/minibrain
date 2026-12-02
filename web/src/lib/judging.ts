@@ -42,6 +42,10 @@ export function wholePercent(value: number): string {
     return `${Math.round(value * 100)}%`;
 }
 
+export function targetPercent(value: number): string {
+    return `${Number((value * 100).toFixed(1))}%`;
+}
+
 export function graderPhrase(name: string): string {
     return GRADER_PHRASES[name] ?? metricName(name).toLowerCase();
 }
@@ -162,6 +166,9 @@ export function ruleText(rule: PromotionInfo): string {
     const parts = (rule.thresholds ?? []).map(
         (item) => `${metricName(item.metric)} ${OPERATOR_SIGNS[item.op]} ${targetText(item.value)}`,
     );
+    if (rule.target !== null && rule.target !== undefined && (rule.requires_target ?? true)) {
+        parts.unshift(`meets the ${targetPercent(rule.target)} target`);
+    }
     if (rule.beats_live ?? true) {
         parts.push("better than live");
     }

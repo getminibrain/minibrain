@@ -4,7 +4,7 @@ from dataclasses import dataclass, replace
 from typing import Any
 
 from minibrain.base_models import BaseModelSpec, trained_spec
-from minibrain.data.splits import read_split
+from minibrain.data.golden_rows import scoring_splits
 from minibrain.ml.completion import Completion
 from minibrain.ml.context import JobSpec, emit, run_child, write_result
 from minibrain.ml.devices import cap_to_grant, device_name, pick_device
@@ -117,25 +117,26 @@ def scored_spec(spec: JobSpec) -> BaseModelSpec:
 
 
 def main(spec: JobSpec) -> None:
-    dataset_version = spec.path("dataset_version")
-    golden = read_split(dataset_version, "golden")
-    held_out = read_split(dataset_version, "eval")
+    splits = scoring_splits(spec.optional_path("dataset_version"), spec.optional_path("golden_set"))
+    golden = splits["golden"]
+    held_out = splits["eval"]
     take_metal_turn(pick_device())
     runtime = Runtime(scored_spec(spec))
     evaluation = Evaluation(spec, runtime, len(golden) + len(held_out))
     sources = spec.raw.get("sources") or {}
-    evaluation.generate(evaluation.prompts(golden[:1], (sources.get("golden") or [])[:1] or None))
+    first = "golden" if golden else "eval"
+    evaluation.generate(evaluation.prompts(splits[first][:1], (sources.get(first) or [])[:1] or None))
     golden_pass = evaluation.run(golden, batch_size=1, sources=sources.get("golden"))
-    eval_pass = evaluation.run(held_out, batch_size=BATCH_SIZE, sources=sources.get("eval"))
-    golden_completions = golden_pass.completions
+    eval_pass = evaluation.run(held_out, batch_size=BATCH_SIZE if golden else 1, sources=sources.get("eval"))
+    timed = golden_pass.completions or eval_pass.completions
     metrics = {
-        "latency": latency([c.seconds for c in golden_completions]),
-        "prompt_tokens": mean_of([c.prompt_tokens for c in golden_completions]),
+        "latency": latency([c.seconds for c in timed]),
+        "prompt_tokens": mean_of([c.prompt_tokens for c in timed]),
         "device": runtime.device,
         "decoding": "constrained" if evaluation.choices else "free",
         "cost": measured_cost(eval_pass, runtime.device, device_name(runtime.device), spec.raw.get("pool")),
     }
-    answers = {"golden": [c.text for c in golden_completions], "eval": [c.text for c in eval_pass.completions]}
+    answers = {"golden": [c.text for c in golden_pass.completions], "eval": [c.text for c in eval_pass.completions]}
     write_result(spec, {"metrics": metrics, "answers": answers})
     emit(
         "score.done",

@@ -135,6 +135,9 @@ def version_said(owner: Owner, event: AuditEvent) -> Said:
             return Said(f"started rebuilding {name} on {base} (rebase #{event.detail['rebase']})", link)
         if (event.detail or {}).get("duplicated_from"):
             return Said(f"copied {name} from another model", link)
+        golden = (event.detail or {}).get("golden_set")
+        if detail_text(event, "kind") == "prompt" and detail_text(event, "dataset_version") is None and golden:
+            return Said(f"queued {name} for scoring on golden set v{golden}, prompt only", link)
         if detail_text(event, "kind") == "prompt" and detail_text(event, "dataset_version") is None:
             return Said(f"added {name}, prompt only", link)
         if detail_text(event, "kind") == "prompt":
@@ -183,6 +186,12 @@ def job_said(session: Session, event: AuditEvent) -> Said:
     return Said(verbs.get(event.action, f"{humanised(event.action)} {label}"), link)
 
 
+def imported_examples(event: AuditEvent) -> str:
+    added = int((event.detail or {}).get("added") or 0)
+    where = "from the dataset" if (event.detail or {}).get("origin") == "dataset" else "from a file"
+    return f"added {added} test example{'' if added == 1 else 's'} to the golden set {where}"
+
+
 def feedback_said(event: AuditEvent) -> Said:
     _, _, number = event.target.rpartition("/")
     row = f"feedback row #{number}" if number.isdigit() else "a feedback row"
@@ -192,6 +201,7 @@ def feedback_said(event: AuditEvent) -> Said:
         "feedback.reject": f"rejected {row}",
         "feedback.example": f"added {row} to the examples",
         "feedback.example_remove": f"removed {row} from the examples",
+        "feedback.example_import": imported_examples(event),
         "feedback.assign": f"assigned {row}",
         "feedback.unassign": f"unassigned {row}",
         "feedback.failure_mode": f"sent {(event.detail or {}).get('sent', 0)} live answers of a failure mode to review",
@@ -275,6 +285,22 @@ def rescored(owner: Owner, event: AuditEvent) -> Said:
     return Said(f"started re-scoring {count} version{'' if count == 1 else 's'}")
 
 
+def golden_scored(owner: Owner, event: AuditEvent) -> Said:
+    count = len((event.detail or {}).get("versions") or [])
+    golden = (event.detail or {}).get("golden_set")
+    on = f"golden set v{golden}" if golden else "the held-out rows alone"
+    return Said(f"started scoring {count} version{'' if count == 1 else 's'} on {on}")
+
+
+def target_set(owner: Owner, event: AuditEvent) -> Said:
+    after = (event.detail or {}).get("to") or {}
+    target = after.get("target")
+    if target is None:
+        return Said("cleared the target score")
+    rule = "" if after.get("requires_target", True) else ", not required to deploy"
+    return Said(f"set the target score to {float(target) * 100:g}%{rule}")
+
+
 def updated(owner: Owner, event: AuditEvent) -> Said:
     return update_said(event)
 
@@ -308,6 +334,8 @@ SENTENCES: dict[str, Callable[[Owner, AuditEvent], Said]] = {
     "model.graders": fixed("changed the graders"),
     "model.promotion": fixed("changed the deploy rule"),
     "model.rescore": rescored,
+    "model.golden_score": golden_scored,
+    "model.target": target_set,
     "model.contract": fixed("changed the answers"),
     "model.judge": fixed("changed the judge"),
     "model.database": fixed("changed the database"),

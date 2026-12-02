@@ -566,6 +566,7 @@ class Worker:
         if "base_spec" in params:
             spec["base_spec"] = self.base_copy(params["base_spec"])
         spec["dataset_version"] = self.material(params.get("dataset_version"))
+        spec["golden_set"] = self.material(params.get("golden_set"))
         if claim["kind"] == JobKind.TRAIN:
             spec |= {
                 "recipe": params["recipe"],

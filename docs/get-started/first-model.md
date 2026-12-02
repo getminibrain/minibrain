@@ -65,6 +65,10 @@ Other ways in, from the same **Add** menu:
 
 In **Add model**, **Dataset → Upload new…** uploads a file and makes the dataset in one step.
 
+No data yet? In **Add model**, paste 20 to 50 inputs with the answer each should get under **Test examples**, as JSON
+Lines or CSV, and pick **Dataset → No data yet**. They become the model's golden set, v0 is scored on them at once,
+and you add data later only if v0 falls short ([The golden set](../guides/evaluation.md#the-golden-set)).
+
 ## 3. Add the model
 
 1. Open **Models** and click **Add model**.
@@ -72,8 +76,11 @@ In **Add model**, **Dataset → Upload new…** uploads a file and makes the dat
    filters include **Fits your compute** and **Trains on your compute**. A base that is not on the install yet
    downloads in the background once you create the model ([Models → Catalogue](../guides/models.md)).
 3. **Format**: keep a full-precision format. Quantized formats serve but cannot be trained.
-4. **Dataset**: the dataset from step 2.
-5. **Output**: suggested from the dataset's answers. For a label column it suggests **Labels** and fills in the
+4. **Test examples**: optional with a dataset. Paste or drop inputs with the answer each should get; they become the
+   golden set, which every version is scored on and none trains on ([The golden set](../guides/evaluation.md#the-golden-set)).
+   **Instructions**, also optional, are what v0 answers with.
+5. **Dataset**: the dataset from step 2.
+6. **Output**: suggested from the dataset's answers. For a label column it suggests **Labels** and fills in the
    labels it found; edit the list if needed. Labels makes a classifier (the Classify preset), scored by label
    accuracy. **JSON fields** makes an extractor that pulls fields out of text, held to a schema
    ([Extract](../guides/extract.md)); **Rewritten text** makes a rewriter that puts text in your house style
@@ -81,10 +88,10 @@ In **Add model**, **Dataset → Upload new…** uploads a file and makes the dat
    database you pick ([Text-to-SQL](../guides/text-to-sql.md)); **Answers with citations** makes an answerer that
    answers from your documents and cites them ([Answer](../guides/answer.md)); **Free text** makes a chat assistant; **Custom JSON**
    holds every answer to a schema with your own instructions.
-6. **Name**: replace the generated name, for example `Support triage`. **API name** shows the name apps call,
+7. **Name**: replace the generated name, for example `Support triage`. **API name** shows the name apps call,
    `support-triage`. It never changes and is never reused.
-7. **Licence**: tick **I accept the … for this install** when the base is downloaded.
-8. Click **Create model**. The model page opens.
+8. **Licence**: tick **I accept the … for this install** when the base is downloaded.
+9. Click **Create model**. The model page opens.
 
 ## 4. Read the baseline
 
@@ -93,7 +100,11 @@ from the data. It is scored on the held-out rows as soon as the base is on the i
 
 - The model's **Evaluation** tab shows the score under **Scores** and the rows v0 gets wrong under **Where it fails**.
 - **Use → Playground** in the model header lets you try it on your own text.
-- v0 can be deployed as it is. If its score is already good enough, skip to step 7.
+- Set **How it's scored › Target score** to the score that is good enough, for example 85%. When v0 already meets it,
+  the page says no training is needed and offers **Deploy v0: no training needed**: skip to step 7. Otherwise it shows
+  the gap a trained version has to close ([The target score](../guides/evaluation.md#the-target-score)).
+- Add test examples you care about under **What it's tested on**: they join the held-out rows of every version and
+  no version trains on them.
 
 ## 5. Train version 1
 
@@ -116,8 +127,9 @@ Open **Evaluations** in the sidebar. Each model has one row, with **Label accura
 the change **vs live** and whether it passes the **Deploy rule**.
 
 1. Click the model's row to list v0 and v1 under it.
-2. Click v1. The headline compares it with the baseline, such as `v0 64% → v1 92%`, above its scores per grader and,
-   under **Mistakes**, up to 20 held-out rows it got wrong.
+2. Click v1. The headline sums it up against the target and the baseline, such as
+   `v1 92%, meets the 85% target; v0 64% (+28 pts)`, with cost per 1M tokens and p50 and p95 latency side by side,
+   above its scores per grader and, under **Mistakes**, up to 20 held-out rows it got wrong.
 
 Classify's deploy rule passes a version that scores at least as well as the live one on label accuracy; with nothing
 live yet, every scored version passes. Change the rule under the model's **Evaluation → How it's scored**. To read

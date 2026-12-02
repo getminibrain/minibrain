@@ -4,12 +4,13 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
+TOLERANCE = 1e-9
 OPERATORS: dict[str, Callable[[float, float], bool]] = {
     ">=": operator.ge,
     "<=": operator.le,
     ">": operator.gt,
     "<": operator.lt,
-    "==": lambda left, right: abs(left - right) < 1e-9,
+    "==": lambda left, right: abs(left - right) < TOLERANCE,
 }
 GENERAL_ABILITY = "general_ability"
 WRITTEN = re.compile(r"^\s*([A-Za-z_][\w.]*)\s*(>=|<=|==|>|<)\s*(-?\d+(?:\.\d+)?)\s*$")
@@ -59,18 +60,35 @@ def allowed_drop(value: Any) -> float | None:
     return drop
 
 
+def allowed_target(value: Any) -> float | None:
+    if value is None:
+        return None
+    target = float(value)
+    if not 0 <= target <= 1:
+        raise RuleError("the target is a score between 0 and 1, such as 0.85 for 85%")
+    return target
+
+
 @dataclass(frozen=True)
 class Rule:
     thresholds: tuple[Threshold, ...] = ()
     beats_live: bool = True
     general_drop: float | None = None
+    target: float | None = None
+    requires_target: bool = True
 
     def as_dict(self) -> dict[str, Any]:
         return {
             "thresholds": [item.as_dict() for item in self.thresholds],
             "beats_live": self.beats_live,
             "general_drop": self.general_drop,
+            "target": self.target,
+            "requires_target": self.requires_target,
         }
+
+    @property
+    def gates_target(self) -> bool:
+        return self.target is not None and self.requires_target
 
     @staticmethod
     def from_dict(data: Mapping[str, Any] | None) -> "Rule":
@@ -81,6 +99,8 @@ class Rule:
             tuple(Threshold.parse(item) for item in items),
             bool(data.get("beats_live", True)),
             allowed_drop(data.get("general_drop")),
+            allowed_target(data.get("target")),
+            bool(data.get("requires_target", True)),
         )
 
 
@@ -159,6 +179,31 @@ def live_check(main: str | None, metrics: Mapping[str, float] | None, live: Live
     return Check(name, mine >= theirs, f"{main} {mine:.4g} against {theirs:.4g} for v{live.number}", mine, **facts)
 
 
+def percent(value: float) -> str:
+    return f"{value * 100:.1f}".removesuffix(".0") + "%"
+
+
+def meets_target(score: float, target: float) -> bool:
+    return score >= target - TOLERANCE
+
+
+def target_verdict(target: float | None, score: float | None) -> str | None:
+    if target is None or score is None:
+        return None
+    return f"target {percent(target)} {'met' if meets_target(score, target) else 'not met'}"
+
+
+def target_check(target: float, main: str | None, metrics: Mapping[str, float] | None) -> Check:
+    name = f"meets the {percent(target)} target"
+    facts = {"metric": main, "op": ">=", "target": target}
+    if main is None:
+        return Check(name, False, "this version has no main metric", **facts)
+    mine = (metrics or {}).get(main)
+    if mine is None:
+        return Check(name, False, "not scored yet" if metrics is None else f"this version has no {main} score", **facts)
+    return Check(name, meets_target(mine, target), f"{main} is {mine:.4g}", mine, **facts)
+
+
 def points(value: float) -> str:
     return f"{value * 100:.1f}".removesuffix(".0")
 
@@ -172,7 +217,7 @@ def general_check(drop: float, general: General | None) -> Check:
         return Check(name, False, detail, general.score, metric=GENERAL_ABILITY, op=">=")
     target = general.base - drop
     detail = f"general ability {points(general.score)} against {points(general.base)} for v0"
-    passed = general.score >= target - 1e-9
+    passed = general.score >= target - TOLERANCE
     return Check(name, passed, detail, general.score, metric=GENERAL_ABILITY, op=">=", target=target)
 
 
@@ -184,6 +229,8 @@ def decide(
     general: General | None = None,
 ) -> Decision:
     checks = [threshold_check(threshold, metrics) for threshold in rule.thresholds]
+    if rule.gates_target and rule.target is not None:
+        checks.append(target_check(rule.target, main, metrics))
     if rule.beats_live:
         checks.append(live_check(main, metrics, live))
     if rule.general_drop is not None:

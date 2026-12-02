@@ -18,8 +18,9 @@ from minibrain.registry.models import (
     Version,
     VersionStatus,
 )
+from minibrain.tasks.promotion import target_verdict
 from minibrain.tasks.rescore import RESCORE
-from minibrain.tasks.service import decision, held_out_score
+from minibrain.tasks.service import decision, held_out_score, rule_of
 
 OUTCOME_WINDOW = timedelta(days=7)
 DEPLOY_WINDOW = timedelta(days=1)
@@ -52,6 +53,11 @@ def versus(model: Model, version: Version, score: float) -> str:
     live = live_version(model)
     live_score = held_out_score(live) if live is not None and live.id != version.id else None
     return f", {points(score - live_score)} vs live" if live_score is not None else ""
+
+
+def against_target(model: Model, score: float) -> str:
+    verdict = target_verdict(rule_of(model).target, score)
+    return f", {verdict}" if verdict else ""
 
 
 def version_href(slug: str, number: int) -> str:
@@ -108,7 +114,7 @@ def trained(session: Session, job: Job) -> Raise | None:
         return outcome(job, "training_finished", "training", "success", f"{name} is trained", href, label)
     model = version.model
     deployable = model.current_version != version.number and decision(model, version).passed
-    text = f"{name}: {percent(score)}{versus(model, version, score)}"
+    text = f"{name}: {percent(score)}{against_target(model, score)}{versus(model, version, score)}"
     action = f"Deploy v{version.number}" if deployable else label
     return outcome(job, "training_finished", "training", "success", text, href, action)
 
@@ -126,10 +132,11 @@ def evaluated(session: Session, job: Job) -> Raise | None:
         text = f"Scoring {name} failed: {reason(scoring_error(session, version))}"
         return outcome(job, "evaluation_failed", "evaluation", "destructive", text, href, "Open scores")
     score = held_out_score(version)
+    model = version.model
     text = (
         f"{name} is scored"
         if score is None
-        else f"{name} scored {percent(score)}{versus(version.model, version, score)}"
+        else f"{name} scored {percent(score)}{against_target(model, score)}{versus(model, version, score)}"
     )
     return outcome(job, "evaluation_done", "evaluation", "success", text, href, "Open scores")
 

@@ -247,8 +247,8 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   Delete a base and its files, and its models once confirmed.
   UI: Models › Delete · API: DELETE /api/models/{name} · Docs: guides/models.md#after-it-is-on-the-install · Tests: tests/test_models.py::test_delete_base_model_frees_its_files_once_nothing_uses_it, tests/test_teardown.py::test_a_base_with_models_built_on_it_is_deleted_only_with_cascade, tests/test_teardown.py::test_cascade_deletes_the_base_and_every_model_built_on_it
 - **Custom models** · shipped · product, ml
-  Base, dataset and name; v0 is scored on held-out rows at once.
-  UI: Models › Add model, Data › Add · API: GET /api/models, POST /api/models, GET /api/datasets, GET /api/models/name, GET /api/models/{name}, PATCH /api/models/{name}, DELETE /api/models/{name} · Docs: get-started/first-model.md#3-add-the-model · Tests: tests/test_flow.py::test_a_custom_model_needs_a_dataset_and_scores_v0_on_its_held_out_rows, tests/test_engine.py::test_v0_is_scored_at_once_when_the_model_starts_with_data, tests/test_narrowing.py::test_add_model_needs_a_dataset_and_a_name_and_starts_a_chat_assistant, tests/test_journeys.py::test_core_journey_from_a_csv_to_a_live_model_that_learns_from_feedback
+  Base, test examples or dataset, and name; v0 is scored at once.
+  UI: Models › Add model, Data › Add · API: GET /api/models, POST /api/models, GET /api/datasets, GET /api/models/name, GET /api/models/{name}, PATCH /api/models/{name}, DELETE /api/models/{name} · Docs: get-started/first-model.md#3-add-the-model · Tests: tests/test_flow.py::test_a_custom_model_needs_a_dataset_or_test_examples_and_scores_v0_on_its_held_out_rows, tests/test_engine.py::test_v0_is_scored_at_once_when_the_model_starts_with_data, tests/test_narrowing.py::test_add_model_needs_a_dataset_and_a_name_and_starts_a_chat_assistant, tests/test_journeys.py::test_core_journey_from_a_csv_to_a_live_model_that_learns_from_feedback
 - **Suggested output** · shipped · product, ml
   Labels, JSON or free text picked from the dataset's answers.
   UI: Models › Add model › Output · API: GET /api/datasets/{slug}/output, POST /api/models · Docs: get-started/first-model.md#3-add-the-model · Tests: tests/test_datasets.py::test_a_dataset_suggests_the_output_its_answers_hold, tests/test_contracts.py::test_suggested_output_prefers_labels_then_json_then_free_text, tests/test_extract.py::test_the_output_suggestion_and_demo_data_offer_extract
@@ -444,7 +444,7 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   UI: Models › model › Train › Instructions only, Playground · API: POST /api/models/{name}/versions, POST /api/models/{name}/versions/{number}/test · Docs: guides/training.md#when-to-train · Tests: tests/test_engine.py::test_a_new_model_starts_with_a_prompt_only_v0_ready_to_test, tests/test_engine.py::test_v0_is_scored_at_once_when_the_model_starts_with_data, tests/test_contracts.py::test_prompt_only_adds_instructions_and_shots_trained_only_instructions
 - **Scores** · shipped · product, ml
   Score every version on the test set and held-out split.
-  UI: Evaluations · API: GET /api/models/{name}/golden · Docs: guides/evaluation.md#how-a-version-is-scored · Tests: tests/test_flow.py::test_a_custom_model_needs_a_dataset_and_scores_v0_on_its_held_out_rows, tests/test_flow.py::test_dataset_version_is_taken_from_the_dataset_without_a_job, tests/test_eval_cost.py::test_eval_times_the_device_per_batch_of_held_out_rows
+  UI: Evaluations · API: GET /api/models/{name}/golden · Docs: guides/evaluation.md#how-a-version-is-scored · Tests: tests/test_flow.py::test_a_custom_model_needs_a_dataset_or_test_examples_and_scores_v0_on_its_held_out_rows, tests/test_flow.py::test_dataset_version_is_taken_from_the_dataset_without_a_job, tests/test_eval_cost.py::test_eval_times_the_device_per_batch_of_held_out_rows
 - **Evaluations by model** · shipped · product, ml
   One row per model: live version and latest candidate, ready ones first.
   UI: Evaluations · API: GET /api/models · Docs: guides/evaluation.md#the-evaluations-page · Tests: tests/test_models.py::test_ready_candidate_is_reported, tests/test_model_rows.py::test_each_version_is_reported_with_its_own_status_and_requests, tests/test_model_rows.py::test_a_deployed_version_shows_its_score
@@ -481,12 +481,21 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 - **Model card** · shipped · product, admin
   A model card and validation report per version, even before data.
   UI: Models › model › Versions › Model card · API: GET /api/models/{name}/versions/{number}/card, PUT /api/models/{name}/versions/{number}/card, GET /api/models/{name}/versions/{number}/card.json, GET /api/models/{name}/versions/{number}/card.md · Docs: guides/training.md#what-a-version-keeps · Tests: tests/test_model_card.py::test_card_is_built_from_the_stored_version_its_data_and_scores, tests/test_model_card.py::test_edits_are_stored_per_version_and_audited, tests/test_model_card.py::test_a_version_without_data_gets_a_partial_card
-- **Golden set authoring** · planned · product
-  Write 20 to 50 verified examples before any training.
-  Roadmap: Eval and promote
-- **Target score** · planned · product
-  Say when the prompt-only version is good enough to skip training.
-  Roadmap: Eval and promote
+- **Golden set authoring** · shipped · product, ml
+  Write, import or pick the examples that define the task.
+  UI: Models › Add model › Test examples, Models › model › Evaluation › What it's tested on › Add test examples · API: GET /api/models/{name}/golden-set, POST /api/models/{name}/test-examples/import, GET /api/models/{name}/golden-set/candidates, POST /api/models/{name}/test-examples/from-dataset · Docs: guides/evaluation.md#the-golden-set · Tests: tests/test_golden_set.py::test_the_golden_set_is_written_imported_picked_and_removed, tests/test_golden_set.py::test_files_and_pasted_text_become_test_examples, tests/test_golden_set.py::test_golden_inputs_are_never_trained_on_or_shown_as_examples
+- **Versioned golden set** · shipped · product, ml
+  Score every version on today's golden set, never trained on.
+  UI: Models › model › Evaluation › What it's tested on › Score them again, Models › model › Versions › Model card · API: POST /api/models/{name}/golden-set/score, GET /api/models/{name}/versions · Docs: guides/evaluation.md#the-golden-set · Tests: tests/test_golden_set.py::test_a_changed_golden_set_scores_every_version_again, tests/test_golden_set.py::test_golden_inputs_are_never_trained_on_or_shown_as_examples
+- **Eval-first models** · shipped · product
+  Start from test examples and instructions; v0 is scored at once.
+  UI: Models › Add model › Test examples, Models › Add model › Dataset › No data yet · API: POST /api/models, POST /api/test-examples/read, PUT /api/models/{name}/dataset · Docs: guides/evaluation.md#start-from-a-golden-set-alone · Tests: tests/test_golden_set.py::test_a_model_starts_from_a_golden_set_alone_and_v0_is_scored_on_it, tests/test_golden_set.py::test_pasted_examples_are_read_and_suggest_the_output_before_a_model_exists, tests/test_journeys.py::test_a_golden_set_sets_the_bar_and_a_version_that_meets_its_target_goes_live
+- **Target score** · shipped · product, ml
+  Say what good looks like; v0 meeting it needs no training.
+  UI: Models › model › Evaluation › How it's scored › Target score, Models › model › Overview, Models › model › Versions › Model card · API: PUT /api/models/{name}/target, PUT /api/models/{name}/promotion · CLI: minibrain run · Docs: guides/evaluation.md#the-target-score · Tests: tests/test_golden_set.py::test_version_0_meeting_the_target_needs_no_training, tests/test_golden_set.py::test_the_deploy_rule_can_require_the_target, tests/test_journeys.py::test_a_golden_set_sets_the_bar_and_a_version_that_meets_its_target_goes_live
+- **Headline** · shipped · product
+  One line against the target, live and a reference, cost beside.
+  UI: Models › model › Versions › version › Summary, Models › model › Evaluation › Scores, Evaluations › version, Models › model › Versions › Model card · API: GET /api/models/{name}/versions, GET /api/models/{name}/versions/{number}/card · Docs: guides/evaluation.md#the-headline · Tests: tests/test_golden_set.py::test_the_headline_compares_with_the_target_live_and_a_reference_model, tests/test_golden_set.py::test_cost_ratios_read_as_fractions_shares_or_multiples
 - **Reference models** · shipped · product, ml
   Score GPT, Claude or Gemini on the same rows, opt-in.
   UI: Models › model › Evaluation › Reference models, Models › model › Evaluation › Scores · API: GET /api/models/{name}/reference-runs, POST /api/models/{name}/reference-runs, DELETE /api/models/{name}/reference-runs/{run_id} · Policy: reference_models · Docs: guides/reference-models.md#score-one · Tests: tests/test_reference_models.py::test_each_provider_scores_the_held_out_rows, tests/test_reference_models.py::test_reference_models_are_off_by_default, tests/test_reference_models.py::test_reference_scores_sit_beside_the_versions
@@ -506,7 +515,7 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   Pick the judge per install or model, or download a recommended one.
   UI: Settings › General › Judge model, Models › model › Evaluation › How it's scored · API: GET /api/settings/judge, PUT /api/settings/judge, PUT /api/models/{name}/judge · Docs: guides/evaluation.md#how-its-scored · Tests: tests/test_general.py::test_the_judge_model_is_set_per_install_with_a_per_model_override, tests/test_general.py::test_the_judge_setting_recommends_catalogue_judges_that_are_not_downloaded
 - **Deploy rule** · shipped · ml, engineer
-  Gate a version on thresholds over its grader scores, in CI.
+  Gate a version on thresholds, the target and general ability, in CI.
   UI: Models › model › Evaluation › How it's scored, Evaluations › Deploy · API: PUT /api/models/{name}/promotion, POST /api/models/{name}/versions/{number}/promote · CLI: minibrain run · Docs: guides/evaluation.md#the-deploy-rule · Tests: tests/test_engine.py::test_a_rule_with_a_threshold_blocks_a_version_below_it, tests/test_promotion.py::test_a_version_passes_only_when_every_threshold_holds, tests/test_model_file.py::test_a_missed_target_exits_one_and_a_rerun_does_not_train_again, tests/test_journeys.py::test_deploy_rules_refuse_a_worse_version_and_a_rollback_is_reported
 - **Evaluation tab** · shipped · product, ml
   Scores against the rule, failing rows, recall by label, tests, scoring.
@@ -657,8 +666,8 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   Feedback shows each model's accepted answers since its newest version.
   UI: Feedback · API: GET /api/feedback/untrained · Docs: guides/feedback.md#train-the-next-version · Tests: tests/test_feedback.py::test_accepted_feedback_since_the_newest_version_nudges_training
 - **Test examples** · shipped · product, ml
-  Tests the next version faces, added by hand or from the Playground.
-  UI: Playground › Save as test example, Models › model › Evaluation › What it's tested on, Data › dataset › Used by · API: POST /api/models/{name}/test-examples, GET /api/models/{name}/test-examples, DELETE /api/models/{name}/test-examples/{feedback_id} · Docs: guides/evaluation.md#test-examples · Tests: tests/test_playground_sessions.py::test_a_saved_test_example_is_held_out_in_the_next_dataset_version, tests/test_playground_sessions.py::test_a_removed_test_example_leaves_the_held_out_rows
+  Golden set examples saved by hand or from the Playground.
+  UI: Playground › Save as test example, Models › model › Evaluation › What it's tested on, Data › dataset › Used by · API: POST /api/models/{name}/test-examples, GET /api/models/{name}/test-examples, DELETE /api/models/{name}/test-examples/{feedback_id} · Docs: guides/evaluation.md#the-golden-set · Tests: tests/test_playground_sessions.py::test_a_saved_test_example_is_held_out_in_the_next_dataset_version, tests/test_playground_sessions.py::test_a_removed_test_example_leaves_the_held_out_rows
 - **Train with feedback** · shipped · product, ml
   Retrain with accepted feedback merged in; Train shows how many rows.
   UI: Models › model › Train › Data · API: GET /api/models/{name}/feedback/summary, GET /api/models/{name}/feedback/training-rows · Docs: guides/feedback.md#train-the-next-version · Tests: tests/test_feedback.py::test_accepted_feedback_joins_the_rows_a_new_version_trains_on, tests/test_feedback.py::test_the_train_page_count_of_feedback_rows_matches_what_the_run_adds

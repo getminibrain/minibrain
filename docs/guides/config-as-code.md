@@ -48,7 +48,7 @@ Only `name` and `source` are required. Everything left out takes the same defaul
 | `graders`, `judge` | How answers are scored, as under **Evaluation › How it's scored** ([Evaluation](evaluation.md)) |
 | `recipe` | Training settings for a run the target needs ([Recipes and memory](training-recipes.md)) |
 | `target` | The score a version must reach; it is also the model's deploy rule |
-| `test_examples` | The model's test set, listed in the file or as a JSON Lines file beside it |
+| `test_examples` | The model's golden set, listed in the file or as a JSON Lines file beside it |
 
 ### Source
 
@@ -87,14 +87,19 @@ model uses that dataset as it is.
 ```yaml
 target:
   min_score: 0.85
-  metric: label_accuracy
+  required: true
   thresholds: ["latency_p95_ms <= 300"]
   beats_live: true
+  general_drop: 0.02
 ```
 
-`min_score` is the score the main metric must reach on the held-out rows; `metric` names another metric. `thresholds`
-adds more checks, and `beats_live` (on by default) keeps the deploy rule's check against the live version. The target
-is the model's deploy rule, so the version `minibrain run` reaches is one you can deploy.
+`min_score` is the model's [target score](evaluation.md#the-target-score): the score its main metric must reach on the
+held-out rows and the golden set, the same value as **Evaluation › How it's scored › Target score**. `required` (on by
+default) makes the deploy rule require it, like **Deploy only versions that meet it**. With `metric`, `min_score` is a
+threshold on that metric instead of the target. `thresholds` adds more checks, `beats_live` (on by default) keeps the
+deploy rule's check against the live version, and `general_drop` allows general ability at most that far below v0's
+([General ability](evaluation.md#general-ability)). The target is the model's deploy rule, so the version
+`minibrain run` reaches is one you can deploy.
 
 ### Recipe
 
@@ -115,7 +120,8 @@ test_examples:
 ```
 
 Or `test_examples: tests.jsonl`, one such object per line, in the file's folder. When the file lists test examples,
-they are the model's whole test set: `minibrain run` adds the ones missing and removes the others. Leave the field out
+they are the model's whole golden set ([The golden set](evaluation.md#the-golden-set)): `minibrain run` adds the ones
+missing and removes the others. Leave the field out
 to keep the test examples saved from the Playground.
 
 ### What a file cannot hold

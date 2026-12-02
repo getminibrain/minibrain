@@ -315,6 +315,18 @@ class DatasetVersion(Base):
     copies: Mapped[list["DatasetVersion"]] = relationship(back_populates="base")
 
 
+class GoldenSet(Base):
+    __tablename__ = "golden_sets"
+    __table_args__ = (UniqueConstraint("model_id", "number"), {"sqlite_autoincrement": True})
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    model_id: Mapped[int] = mapped_column(ForeignKey("models.id", ondelete="CASCADE"))
+    number: Mapped[int]
+    artifact_id: Mapped[str] = mapped_column(ForeignKey("artifacts.id"))
+    rows: Mapped[int]
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=now)
+
+
 class Version(Base):
     __tablename__ = "versions"
     __table_args__ = (UniqueConstraint("model_id", "number"), {"sqlite_autoincrement": True})
@@ -346,6 +358,9 @@ class Version(Base):
     score: Mapped[float | None] = mapped_column(default=None)
     method: Mapped[str | None] = mapped_column(default=None)
     general: Mapped[dict[str, Any] | None] = mapped_column(JSON, default=None)
+    golden_set_id: Mapped[int | None] = mapped_column(
+        ForeignKey("golden_sets.id", ondelete="SET NULL", name="fk_versions_golden_set"), default=None
+    )
 
     @property
     def trained(self) -> bool:
@@ -353,6 +368,7 @@ class Version(Base):
 
     model: Mapped[Model] = relationship(back_populates="versions")
     dataset_version: Mapped[DatasetVersion | None] = relationship(back_populates="model_versions")
+    golden_set: Mapped["GoldenSet | None"] = relationship()
     exports: Mapped[list["VersionExport"]] = relationship(
         back_populates="version", cascade="all, delete-orphan", passive_deletes=True
     )
@@ -1179,9 +1195,13 @@ class ReferenceRun(Base):
     created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=now)
     finished_at: Mapped[datetime | None] = mapped_column(UtcDateTime, default=None)
     inside_network: Mapped[bool] = mapped_column(default=False, server_default=false())
+    golden_set_id: Mapped[int | None] = mapped_column(
+        ForeignKey("golden_sets.id", ondelete="SET NULL", name="fk_reference_runs_golden_set"), default=None
+    )
 
     model: Mapped[Model] = relationship()
     dataset_version: Mapped[DatasetVersion | None] = relationship()
+    golden_set: Mapped[GoldenSet | None] = relationship()
     job: Mapped[Job | None] = relationship()
 
 

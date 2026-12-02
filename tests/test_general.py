@@ -97,7 +97,13 @@ def test_add_model_defaults_for_a_chat_assistant(harness: Harness) -> None:
     created = create_assistant(harness)
     assert (created["name"], created["preset"]) == ("Assistant 1", "general")
     assert created["contract"] == {"kind": "text", "json_schema": None, "labels": None}
-    assert created["promotion"] == {"thresholds": [], "beats_live": True, "general_drop": None}
+    assert created["promotion"] == {
+        "thresholds": [],
+        "beats_live": True,
+        "general_drop": None,
+        "target": None,
+        "requires_target": True,
+    }
     assert created["graders_default"] is True
     assert [item["name"] for item in created["graders"]] == ["text_similarity"]
     found = created["judge"]

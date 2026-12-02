@@ -26,6 +26,7 @@ import { type ReactNode, useState } from "react";
 import type { components } from "~/api/schema";
 import { CopyButton } from "~/components/CopyButton";
 import { Facts } from "~/components/Facts";
+import { HeadlineTable } from "~/components/HeadlineTable";
 import { PoolLink } from "~/components/PoolLink";
 import { PanelSection, Stat } from "~/components/Section";
 import { auditHref } from "~/lib/audit";
@@ -885,7 +886,7 @@ function Confusions({ rows }: { rows: Confusion[] }) {
 }
 
 export function EvaluationSection({ card }: { card: ModelCard }) {
-    if (!card.training_data) {
+    if (!card.training_data && !card.evaluation.golden_set) {
         return (
             <PanelSection {...EVALUATION_TITLE}>
                 <Muted>{NO_DATA}</Muted>
@@ -898,19 +899,37 @@ export function EvaluationSection({ card }: { card: ModelCard }) {
 function Evaluation({ card }: { card: ModelCard }) {
     const evaluation = card.evaluation;
     const held = evaluation.held_out;
-    const summary = cardHeadline(card);
+    const summary = evaluation.headline?.text ?? cardHeadline(card);
     const labels = evaluation.per_label ?? [];
+    const headline = evaluation.headline;
     return (
         <PanelSection {...EVALUATION_TITLE} bare>
             <Panel>
                 {!evaluation.scored && <p className="pb-3 text-warning">Not scored yet.</p>}
                 {summary && <p className="pb-3 text-base font-semibold tabular-nums">{summary}</p>}
+                {evaluation.target && (
+                    <p
+                        className={
+                            evaluation.target.met === false
+                                ? "pb-3 text-muted-foreground"
+                                : "pb-3 text-success"
+                        }
+                    >
+                        {evaluation.target.text}
+                    </p>
+                )}
                 <div className="flex flex-wrap gap-x-8 gap-y-4">
                     <Stat label="Held-out rows" value={count(held?.examples)} />
                     <Stat label={`Held-out ${scoreWord(card)}`} value={percent(held?.accuracy)} />
                     <Stat label="Macro F1" value={decimal(held?.macro_f1)} />
                     <Stat label="Not a label" value={percent(held?.invalid_rate)} />
                     <Stat label="Test set" value={percent(evaluation.test_set?.accuracy)} />
+                    {evaluation.golden_set && (
+                        <Stat
+                            label="Golden set"
+                            value={`v${evaluation.golden_set.number} · ${count(evaluation.golden_set.examples)} examples`}
+                        />
+                    )}
                     <Stat label="p50" value={milliseconds(evaluation.latency_p50_ms)} />
                     <Stat label="p95" value={milliseconds(evaluation.latency_p95_ms)} />
                     <Stat label="GPU time / 1M tokens" value={deviceTime(evaluation.cost)} />
@@ -922,6 +941,16 @@ function Evaluation({ card }: { card: ModelCard }) {
                     <p className="pt-3 text-sm text-muted-foreground">
                         {measuredOn(evaluation.cost)}
                     </p>
+                )}
+                {headline && (headline.live || headline.baseline || headline.reference) && (
+                    <div className="pt-4">
+                        <HeadlineTable
+                            version={headline.version}
+                            live={headline.live}
+                            baseline={headline.baseline}
+                            reference={headline.reference}
+                        />
+                    </div>
                 )}
                 <div className="pt-4">
                     <Facts items={runFacts(evaluation.run)} />

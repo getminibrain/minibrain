@@ -9,7 +9,15 @@ from sqlalchemy.orm import Session
 from minibrain.api.access import viewer
 from minibrain.api.deps import SessionDep, SettingsDep
 from minibrain.api.model_activity import CREATING
-from minibrain.api.model_status import ModelStatus, base_status, custom_status, passing_candidate, rows_text, trained
+from minibrain.api.model_status import (
+    ModelStatus,
+    base_status,
+    custom_status,
+    meeting_target,
+    passing_candidate,
+    rows_text,
+    trained,
+)
 from minibrain.api.overview import Identity, model_rows, series_points
 from minibrain.api.request_logs import model_match
 from minibrain.api.schemas import ModelAvatar
@@ -65,6 +73,7 @@ class NextAction(BaseModel):
     label: str
     version: int | None = None
     count: int | None = None
+    note: str | None = Field(default=None, description="Why this is the next step, such as no training needed.")
     base: str | None = Field(default=None, description="The base to switch to, for switch_base.")
 
 
@@ -127,6 +136,10 @@ def train_next(model: Model, limit: ServeOnly | None, reason: str = "") -> NextA
 
 
 def undeployed_next(model: Model, limit: ServeOnly | None) -> NextAction | None:
+    meeting = meeting_target(model)
+    if meeting is not None:
+        label = f"Deploy v{meeting.number}: no training needed"
+        return NextAction(kind="promote", label=label, version=meeting.number, note="no training needed")
     if latest_dataset_version(model) is None:
         return NextAction(kind="add_data", label="Add training data")
     if limit is None and not trained(model):
@@ -168,6 +181,8 @@ def custom_next(
         return undeployed_next(model, limit)
     if pending > 0:
         return NextAction(kind="review_feedback", label=rows_text(pending), count=pending)
+    if meeting_target(model) is not None:
+        return None
     if latest_dataset_version(model) is None:
         return NextAction(kind="add_data", label="Add training data")
     reason = training_reason(model, untrained)

@@ -6,8 +6,10 @@ import { useAllModels, useVersionFiles } from "~/api/queries";
 import { CopyButton } from "~/components/CopyButton";
 import { PoolLink } from "~/components/PoolLink";
 import { PanelSection } from "~/components/Section";
-import { count } from "~/lib/format";
+import { StatusText, type Tone } from "~/components/models/StatusText";
+import { count, points } from "~/lib/format";
 import { deviceHoursText, durationText, jobDuration } from "~/lib/jobs";
+import { targetPercent } from "~/lib/judging";
 import { jobHref, modelPageHref, modelVersionHref } from "~/lib/modelLinks";
 import { bytes } from "~/lib/time";
 import { methodShort } from "~/lib/trainingMethods";
@@ -65,6 +67,51 @@ function Change({
     );
 }
 
+function TargetChange({ version }: { version: VersionInfo }) {
+    const headline = version.headline;
+    if (!headline || headline.target === null || headline.target === undefined) {
+        return null;
+    }
+    const delta = headline.score - headline.target;
+    return (
+        <span className="text-sm whitespace-nowrap">
+            <span
+                className={cn(
+                    "tabular-nums",
+                    headline.meets_target ? "text-success" : "text-destructive",
+                )}
+            >
+                {points(delta)}
+            </span>
+            <span className="text-muted-foreground">{` vs target ${targetPercent(headline.target)}`}</span>
+        </span>
+    );
+}
+
+function headlineTone(version: VersionInfo): Tone {
+    const met = version.headline?.meets_target;
+    if (met === null || met === undefined) {
+        return "neutral";
+    }
+    return met ? "success" : "warning";
+}
+
+function ResultLine({ version, phase }: { version: VersionInfo; phase: Phase }) {
+    const text = version.headline?.text;
+    if (phase !== "ready" || !text) {
+        return null;
+    }
+    return (
+        <p className="flex h-10 min-w-0 items-center border-b px-panel" aria-label="Result">
+            <StatusText tone={headlineTone(version)} className="min-w-0">
+                <span className="truncate font-medium tabular-nums" title={text}>
+                    {text}
+                </span>
+            </StatusText>
+        </p>
+    );
+}
+
 function Figure({
     measure,
     version,
@@ -91,6 +138,7 @@ function Figure({
                 )}
                 {compared && phase === "ready" && (
                     <>
+                        <TargetChange version={version} />
                         <Change measure={measure} mine={version} theirs={peers.live} label="live" />
                         <Change
                             measure={measure}
@@ -384,9 +432,10 @@ export function SummarySection({
         <PanelSection
             icon={IconListDetails}
             title="Summary"
-            tip="Measured on held-out rows the version never trained on. Shares change in points."
+            tip="Measured on the golden set and held-out rows the version never trained on. The first line sums it up against the target, the live version (or v0) and the best reference model. Shares change in points."
             flush
         >
+            <ResultLine version={version} phase={phase} />
             <Headline version={version} versions={versions} phase={phase} peers={peers} />
             <div className="grid grid-cols-2 divide-x">
                 <MadeOf row={row} version={version} baseName={baseName} />

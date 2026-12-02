@@ -25,6 +25,7 @@ from minibrain.api import (
     encryption,
     exports,
     feedback,
+    golden_sets,
     indexes,
     install,
     internal,
@@ -436,6 +437,7 @@ def create_app(
         mappings,
         cards,
         feedback,
+        golden_sets,
         keys,
         jobs,
         job_metrics,
@@ -455,6 +457,7 @@ def create_app(
     ):
         app.include_router(module.router)
     app.include_router(join_requests.machines)
+    app.include_router(golden_sets.reader)
     app.router.routes.append(mcp_route())
     tag_sections(app.routes)
     mount_web(app, settings.web_dist, settings.ui_url)

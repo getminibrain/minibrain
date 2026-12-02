@@ -6,7 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from typing import Any
 
-from minibrain.data.splits import read_split
+from minibrain.data.golden_rows import scoring_splits
 from minibrain.ml.context import FinalError, JobSpec, emit, run_child, write_result
 from minibrain.providers.chat import ChatAnswer, ChatClient, ChatRequest, Endpoint, ProviderError, with_retries
 from minibrain.providers.clients import client_for
@@ -187,8 +187,8 @@ def endpoint_of(spec: JobSpec) -> Endpoint:
 def main(spec: JobSpec) -> None:
     endpoint = endpoint_of(spec)
     prompting = Prompting.from_dict(spec.raw["prompting"])
-    location = spec.path("dataset_version")
-    splits = {name: read_split(location, name) for name in SPLITS}
+    found = scoring_splits(spec.optional_path("dataset_version"), spec.optional_path("golden_set"))
+    splits = {name: found[name] for name in SPLITS}
     total = sum(len(rows) for rows in splits.values())
     max_tokens = max(int(spec.raw.get("answer_tokens") or 0), LEAST_TOKENS)
     client = client_for(endpoint)

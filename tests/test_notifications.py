@@ -179,6 +179,26 @@ def test_outcomes_go_only_to_the_person_who_started_the_run(harness: Harness, pr
     assert len(rows(harness, "training_finished")) == 1
 
 
+def test_a_finished_run_says_whether_it_meets_the_target(harness: Harness, pressure: MainPressure) -> None:
+    create_with_dataset(harness)
+    add_version(harness, "prompt")
+    finish(harness, "eval", accuracy=0.8)
+    deploy(harness, 1)
+    assert harness.client.put(f"/api/models/{SLUG}/target", json={"target": 0.85}).status_code == 200
+    builder = harness.person(Role.BUILDER, "bea@example.com")
+    for accuracy in (0.9, 0.8):
+        started = builder.post(f"/api/models/{SLUG}/versions", json={"kind": "lora", "max_rows": 100})
+        assert started.status_code == 201, started.text
+        finish(harness, "train")
+        finish(harness, "eval", accuracy=accuracy)
+    sync(harness)
+    found = sorted((item["text"], item["action"]) for item in of_kind(builder, "training_finished"))
+    assert found == [
+        ("Support Triage v2: 90.0%, target 85% met, +10.0 vs live", "Deploy v2"),
+        ("Support Triage v3: 80.0%, target 85% not met, \u00b10 vs live", "Open v3"),
+    ]
+
+
 def test_a_failed_run_tells_its_starter_why(harness: Harness, pressure: MainPressure) -> None:
     create_with_dataset(harness)
     builder = harness.person(Role.BUILDER, "bea@example.com")

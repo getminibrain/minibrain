@@ -9,7 +9,7 @@ from pydantic_core import ErrorDetails
 from minibrain.api.schemas import Cleanup, GraderConfig, MetricName, PresetKey, TrainingSettings
 from minibrain.provision import SECTIONS
 from minibrain.registry.service import slugify
-from minibrain.tasks.promotion import Rule, RuleError, Threshold
+from minibrain.tasks.promotion import Rule, RuleError, Threshold, allowed_target
 
 FILE_NAME = "minibrain.yaml"
 INSTALL_KEYS = frozenset(SECTIONS)
@@ -134,8 +134,14 @@ class TargetSpec(Strict):
     metric: MetricName | None = Field(
         default=None, description="The metric min_score is for; the main one if left out."
     )
+    required: bool = Field(
+        default=True, description="Whether the deploy rule requires min_score; false keeps it as the goal only."
+    )
     thresholds: list[str] = Field(default_factory=list, description="More checks, such as latency_p95_ms <= 300.")
     beats_live: bool = True
+    general_drop: float | None = Field(
+        default=None, ge=0, le=1, description="How far general ability may fall below v0's, such as 0.02."
+    )
 
     @field_validator("thresholds")
     @classmethod
@@ -154,14 +160,24 @@ class TargetSpec(Strict):
         return self
 
     def rule(self, main_metric: str | None) -> Rule:
-        found: list[Threshold] = []
+        found = [Threshold.parse(item) for item in self.thresholds]
+        target: float | None = None
         if self.min_score is not None:
             metric = self.metric or main_metric
             if metric is None:
                 raise RuleError("this model has no main metric, so name the metric min_score is for")
-            found.append(Threshold(metric, ">=", self.min_score))
-        found += [Threshold.parse(item) for item in self.thresholds]
-        return Rule(tuple(found), self.beats_live)
+            if metric == main_metric:
+                target = allowed_target(self.min_score)
+            else:
+                found.insert(0, Threshold(metric, ">=", self.min_score))
+        return Rule(tuple(found), self.beats_live, self.general_drop, target, self.required)
+
+
+def written(rule: Rule, main: str | None) -> str | None:
+    shown = [item.text() for item in rule.thresholds]
+    if rule.target is not None and main is not None:
+        shown.insert(0, Threshold(main, ">=", rule.target).text())
+    return ", ".join(shown) or None
 
 
 class TurnSpec(Strict):

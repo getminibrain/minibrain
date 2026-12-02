@@ -9,7 +9,7 @@ from minibrain.models.usage import touch
 from minibrain.presets import preset
 from minibrain.recipes import DEFAULT_RECIPE
 from minibrain.registry.files import MissingArtifactError, ref
-from minibrain.registry.models import Version
+from minibrain.registry.models import GoldenSet, Version
 from minibrain.retrieval.scoring import eval_sources
 from minibrain.settings import Settings
 from minibrain.tasks.general_ability import suite_digest
@@ -28,6 +28,17 @@ def dataset_version_ref(session: Session, version: Version) -> dict[str, Any]:
     if dataset_version is None:
         raise MissingArtifactError(f"dataset version {version.dataset_version.hash[:12]} has no artifact")
     return dataset_version
+
+
+def scored_data_ref(session: Session, version: Version) -> dict[str, Any] | None:
+    found = version.dataset_version
+    if found is None or not found.counts:
+        return None
+    return dataset_version_ref(session, version)
+
+
+def golden_set_ref(session: Session, golden: GoldenSet | None) -> dict[str, Any] | None:
+    return ref(session, golden.artifact_id) if golden is not None else None
 
 
 def base_spec(session: Session, settings: Settings, version: Version) -> dict[str, Any]:
@@ -66,7 +77,11 @@ def train_params(
 
 
 def eval_params(session: Session, settings: Settings, version: Version) -> dict[str, Any]:
-    sources = eval_sources(session, settings, version)
+    return scoring_params(session, settings, version, version.golden_set)
+
+
+def scoring_params(session: Session, settings: Settings, version: Version, golden: GoldenSet | None) -> dict[str, Any]:
+    sources = eval_sources(session, settings, version, golden)
     return {
         **({"sources": sources} if sources is not None else {}),
         "slug": version.model.slug,
@@ -74,7 +89,8 @@ def eval_params(session: Session, settings: Settings, version: Version) -> dict[
         "base_model": version.base_model,
         "base_spec": base_spec(session, settings, version),
         "version_kind": version.kind,
-        "dataset_version": dataset_version_ref(session, version),
+        "dataset_version": scored_data_ref(session, version),
+        "golden_set": golden_set_ref(session, golden),
         "adapter": ref(session, version.adapter_artifact_id),
         "prompting": prompting_of(version).as_dict(),
         "answer_tokens": preset(version.model.preset).answer_tokens,

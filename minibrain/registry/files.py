@@ -20,6 +20,7 @@ class MissingArtifactError(Exception):
 class ArtifactKind(StrEnum):
     SOURCE = "source"
     DATASET_VERSION = "dataset_version"
+    GOLDEN_SET = "golden_set"
     ADAPTER = "adapter"
     TRAINED_WEIGHTS = "trained_weights"
     LOG = "log"

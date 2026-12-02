@@ -10,6 +10,7 @@ from minibrain.api.card_schemas import (
     CardCost,
     CardData,
     CardEvent,
+    CardGoldenSet,
     CardOrigin,
     CardRun,
     CardScore,
@@ -419,6 +420,12 @@ def general_lines(card: ModelCard) -> list[str]:
     return [note, "", *lines] if note else lines
 
 
+def golden_text(golden: CardGoldenSet | None) -> str | None:
+    if golden is None:
+        return None
+    return f"v{golden.number}, {golden.examples:,} examples, held out and never trained on"
+
+
 def evaluation_section(card: ModelCard) -> list[str]:
     evaluation = card.evaluation
     held = evaluation.held_out
@@ -428,14 +435,19 @@ def evaluation_section(card: ModelCard) -> list[str]:
         ("Held-out macro F1", decimal(held.macro_f1) if held else None),
         ("Answers not a label", percent(held.invalid_rate) if held else None),
         ("Test set", score_text(evaluation.test_set)),
+        ("Golden set", golden_text(evaluation.golden_set)),
+        ("Target", evaluation.target.text if evaluation.target is not None else None),
         ("Latency p50 and p95", f"{ms(evaluation.latency_p50_ms)} and {ms(evaluation.latency_p95_ms)}"),
         ("Device time per 1M tokens", device_time(evaluation.cost)),
         ("Cost per 1M tokens", cost_text(evaluation.cost)),
         ("Tokens per request", tokens_text(evaluation.cost)),
         ("Cost measured on", measured_on(evaluation.cost)),
     ]
-    unscored = "Not scored yet: no data yet." if card.training_data is None else "Not scored yet."
+    no_rows = card.training_data is None and evaluation.golden_set is None
+    unscored = "Not scored yet: no data yet." if no_rows else "Not scored yet."
     intro = [] if evaluation.scored else [unscored, ""]
+    if evaluation.headline is not None:
+        intro = [f"**{evaluation.headline.text}**", ""]
     lines = section("## Evaluation", intro + facts(rows + run_rows(evaluation.run)))
     lines = lines + section("### General ability", general_lines(card))
     lines = lines + section("### Per label", label_lines(card))

@@ -56,11 +56,10 @@ if __name__ == "__main__":
 
         answers = {suite.key: ["" for _ in suite_rows(suite.key)] for suite in SUITES}
     elif spec.get("version_kind"):
-        from minibrain.data.splits import read_split
+        from minibrain.data.golden_rows import scoring_splits
 
-        answers = {
-            name: [row.expected for row in read_split(spec["dataset_version"], name)] for name in ("golden", "eval")
-        }
+        found = scoring_splits(spec.get("dataset_version"), spec.get("golden_set"))
+        answers = {name: [row.expected for row in rows] for name, rows in found.items()}
     summary: dict[str, object] = {"fake": True}
     if os.environ.get("FAKE_JOB_DEVICE"):
         summary |= {"device": os.environ["FAKE_JOB_DEVICE"], "devices": int(os.environ.get("FAKE_JOB_DEVICES", "1"))}

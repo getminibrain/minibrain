@@ -177,7 +177,7 @@ function Latest({ model }: { model: ListModel }) {
 
 function nextLabel(next: NextAction): string {
     if (next.kind === "promote" && next.version !== null && next.version !== undefined) {
-        return `Deploy v${next.version}`;
+        return `Deploy v${next.version}${next.note ? `: ${next.note}` : ""}`;
     }
     return next.label;
 }

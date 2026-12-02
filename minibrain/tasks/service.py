@@ -6,6 +6,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, object_session
 
 from minibrain.artifacts import ArtifactStore
+from minibrain.data.golden import golden_location, version_splits
+from minibrain.data.golden_rows import golden_inputs, normalized, read_golden
 from minibrain.data.splits import DatasetVersionError, read_split
 from minibrain.models.deployments import live_version
 from minibrain.presets import Preset, own_instructions, preset
@@ -13,6 +15,7 @@ from minibrain.registry.files import dataset_version_location
 from minibrain.registry.models import (
     TRAINED_KINDS,
     DatasetVersion,
+    GoldenSet,
     JudgeScore,
     Model,
     Version,
@@ -203,10 +206,13 @@ def instructions_for(model: Model, contract: Contract, kind: VersionKind) -> str
     return preset_of(model).instructions(contract, trained=kind in TRAINED_KINDS, database=database)
 
 
-def shots_of(session: Session, store: ArtifactStore, dataset_version: DatasetVersion | None) -> list[dict[str, Any]]:
+def shots_of(
+    session: Session, store: ArtifactStore, dataset_version: DatasetVersion | None, unseen: frozenset[str] = frozenset()
+) -> list[dict[str, Any]]:
     if dataset_version is None or not dataset_version.counts:
         return []
-    return [as_record(shot) for shot in read_split(dataset_version_location(session, store, dataset_version), "shots")]
+    shots = read_split(dataset_version_location(session, store, dataset_version), "shots")
+    return [as_record(shot) for shot in shots if normalized(shot.input) not in unseen]
 
 
 def upcoming_version_number(model: Model) -> int:
@@ -228,6 +234,7 @@ def new_version(
     recipe: dict[str, Any] | None = None,
     breaking: bool = False,
     base_model: str | None = None,
+    golden: GoldenSet | None = None,
 ) -> Version:
     contract = contract_with_data(session, store, model, dataset_version)
     number = checked_contract(model, contract, breaking)
@@ -235,8 +242,9 @@ def new_version(
     graders = [told(config, instructions) for config in model_graders(session, model, contract)]
     model.contract = contract.as_dict()
     model.breaking_confirmed = False
-    scored = dataset_version is not None and bool(dataset_version.counts)
+    scored = (dataset_version is not None and bool(dataset_version.counts)) or golden is not None
     shown = kind not in TRAINED_KINDS and preset_of(model).shots
+    unseen = golden_inputs(read_golden(golden_location(session, store, golden))) if golden and shown else frozenset()
     version = Version(
         model=model,
         dataset_version=dataset_version,
@@ -247,9 +255,10 @@ def new_version(
         contract=contract.as_dict(),
         contract_number=number,
         instructions=instructions,
-        shots=shots_of(session, store, dataset_version) if shown else [],
+        shots=shots_of(session, store, dataset_version, unseen) if shown else [],
         graders=graders,
         base_model=base_model or model.base_model,
+        golden_set=golden,
     )
     if kind == VersionKind.PROMPT and not scored:
         version.status = VersionStatus.READY
@@ -292,10 +301,7 @@ def runs_of(session: Session, version: Version) -> dict[str, dict[str, Any]]:
 
 
 def split_examples(session: Session, store: ArtifactStore, version: Version) -> dict[str, list[Example]]:
-    if version.dataset_version is None:
-        return {}
-    location = dataset_version_location(session, store, version.dataset_version)
-    return {name: read_split(location, name) for name in ("golden", "eval")}
+    return version_splits(session, store, version)
 
 
 def grounded(examples: dict[str, list[Example]], sources: Retrieved | None) -> dict[str, list[Example]]:

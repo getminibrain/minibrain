@@ -415,8 +415,8 @@ same rows:
 A version needs at least 10 labelled rows after cleaning (empty and repeated inputs are dropped first). These sizes
 are fixed: no setting changes them.
 
-[Test examples](evaluation.md#test-examples) you add to a model join the held-out rows of its next version, and so do
-the [rows you hold out](#filters-and-held-out-rows) in the dataset. How the splits are scored:
+The [golden set](evaluation.md#the-golden-set), the test examples you add to a model, joins the held-out rows of every
+version, and so do the [rows you hold out](#filters-and-held-out-rows) in the dataset. How the splits are scored:
 [Evaluation](evaluation.md).
 
 ## Data quality

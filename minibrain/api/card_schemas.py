@@ -216,6 +216,40 @@ class CardGeneral(BaseModel):
     suites: list[CardGeneralSuite]
 
 
+class CardGoldenSet(BaseModel):
+    number: int = Field(description="The golden set's version, counted per model.")
+    examples: int = Field(description="Test examples in it; they are held out and never trained on.")
+
+
+class CardTarget(BaseModel):
+    min_score: float = Field(description="The score the main metric should reach on the held-out rows.")
+    metric: str | None
+    required: bool = Field(description="Whether the deploy rule requires it.")
+    met: bool | None = Field(description="Whether this version meets it; null while unscored.")
+    no_training_needed: bool = Field(description="A prompt-only version meets it, so no training is needed.")
+    text: str = Field(description="What the target says about this version, in one sentence.")
+
+
+class CardHeadlineSide(BaseModel):
+    name: str
+    score: float
+    per_1m: float | None
+    currency: str | None
+    device_seconds_per_1m: float | None
+    latency_p50_ms: float | None
+    latency_p95_ms: float | None
+
+
+class CardHeadline(BaseModel):
+    text: str = Field(
+        description="The result against the target, the live version (or v0) and a reference model in one line."
+    )
+    version: CardHeadlineSide
+    live: CardHeadlineSide | None
+    baseline: CardHeadlineSide | None
+    reference: CardHeadlineSide | None
+
+
 class CardEvaluation(BaseModel):
     scored: bool
     metric: str | None = Field(default=None, description="The main metric that every accuracy on the card holds.")
@@ -230,6 +264,9 @@ class CardEvaluation(BaseModel):
     previous: CardComparison | None
     cost: CardCost | None = None
     general: CardGeneral | None = Field(default=None, description="General ability against the base, once scored.")
+    golden_set: CardGoldenSet | None = Field(default=None, description="The golden set the version was scored on.")
+    target: CardTarget | None = Field(default=None, description="The model's target score, when one is set.")
+    headline: CardHeadline | None = Field(default=None, description="Once scored.")
 
 
 class CardLimit(BaseModel):

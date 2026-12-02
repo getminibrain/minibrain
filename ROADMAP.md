@@ -2092,14 +2092,14 @@ Order: 1 and 2 together, then 5 and 6, then 3 and 4.
       Rewrite and Text-to-SQL done; Answer left)
 - [ ] Index per model: chunks, local embeddings, hybrid search, incremental sync, per-user access filter,
       citations
-- [ ] Golden set authoring; eval-first flow
+- [x] Golden set authoring; eval-first flow (target score, headline against the target, live and a reference model)
 - [x] Prompt-only version 0 on the base at creation (on the teacher pool in v2)
 - [ ] `response_format` with `json_schema` (built: SGLang gets EBNF or `json_schema`, llama.cpp grammars, MLX and
       `transformers` token tries for labels and finite schemas, every JSON answer checked in the gateway; llama.cpp,
       MLX and `transformers` verified on Qwen3-0.6B, SGLang only against a fake process: verify on a GPU box)
-- [ ] Cost and latency in eval (p50 / p95, GPU time and cost per 1M tokens priced per pool, and the headline
-      against v0 on Evaluations and model cards done; list price for API teachers waits for the teacher pool, and
-      "no training needed" for `target.min_score`, which does not exist yet)
+- [ ] Cost and latency in eval (p50 / p95, GPU time and cost per 1M tokens priced per pool, the headline against the
+      target, live and a reference model, and "no training needed" for `target.min_score` done; list price for API
+      teachers waits for the teacher pool)
 - [x] `minibrain.yaml` and `minibrain run`
 - [x] Sources: uploads, server folders, S3, PostgreSQL, MySQL and Lakehouse tables via DuckDB (Iceberg on S3; Delta
       Lake from server folders only, as its S3 reads use TLS outside OpenSSL), through connections with encrypted

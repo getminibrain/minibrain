@@ -12,7 +12,7 @@ from minibrain.auth.roles import Role
 from minibrain.notifications.pressure import MainPressure
 from minibrain.registry.models import JobKind
 from minibrain.tasks.sources import Source, with_sources
-from tests.conftest import Harness, tickets_csv
+from tests.conftest import LABELS, Harness, tickets_csv
 from tests.fake_documents import pdf_bytes
 from tests.fake_embedder import FakeEmbedder, fake_embedder
 from tests.test_extract import answer_all
@@ -29,6 +29,9 @@ from tests.test_schema_changes import tickets, upload
 from tests.test_worker import FAKE, train_job
 
 TRAINER = "bea@example.com"
+RETURNS = "returns"
+GOLDEN_EXAMPLES = 20
+HELD_OUT_ROWS = 30
 CHARGED_TWICE = "I was charged twice for one order"
 EXPENSES = "# Expenses\n\nClaim travel expenses within 30 days in the finance portal. Keep every receipt."
 
@@ -146,6 +149,59 @@ def test_core_journey_from_a_csv_to_a_live_model_that_learns_from_feedback(
 
     assert review(harness, waiting, "accept").status_code == 200
     assert model_page(bea)["next"]["label"] == "Train v2 with 1 new answer"
+
+
+def test_a_golden_set_sets_the_bar_and_a_version_that_meets_its_target_goes_live(
+    harness: Harness, pressure: MainPressure
+) -> None:
+    bea = harness.person(Role.BUILDER, TRAINER)
+    golden = [
+        {"input": f"golden ticket {index} about {LABELS[index % 4]}", "expected": LABELS[index % 4]}
+        for index in range(GOLDEN_EXAMPLES)
+    ]
+    body = {"name": "Returns", "preset": "classify", "instructions": "Name the team.", "test_examples": golden}
+    created = bea.post("/api/models", json=body)
+    assert created.status_code == 201, created.text
+    assert (created.json()["dataset"], sorted(created.json()["contract"]["labels"])) == (None, sorted(LABELS))
+    first = versions(bea, RETURNS)[0]
+    assert (first["status"], first["golden_set"]) == ("evaluating", {"number": 1, "examples": GOLDEN_EXAMPLES})
+
+    finish(harness, JobKind.EVAL, accuracy=0.6)
+    targeted = bea.put(f"/api/models/{RETURNS}/target", json={"target": 0.85})
+    assert targeted.status_code == 200, targeted.text
+    page = model_page(bea, RETURNS)
+    assert page["status"]["text"] == "v0 is 25.0 pts short of the 85% target: add data to train"
+    assert page["next"]["kind"] == "add_data"
+    assert versions(bea, RETURNS)[0]["headline"]["text"] == "v0 60.0%, 25.0 pts short of the 85% target"
+    refused = promote(bea, 0, RETURNS)
+    assert refused.status_code == 409 and "meets the 85% target" in refused.json()["detail"]
+
+    uploaded = bea.post("/api/sources", files={"file": ("returns.csv", tickets_csv(), "text/csv")})
+    assert uploaded.status_code == 201, uploaded.text
+    mapping = {"inputs": ["text"], "answers": ["category"]}
+    made = bea.post("/api/datasets", json={"name": "Returns", "source_id": uploaded.json()["id"], "mapping": mapping})
+    assert made.status_code == 201, made.text
+    given = bea.put(f"/api/models/{RETURNS}/dataset", json={"dataset": made.json()["slug"]})
+    assert given.status_code == 200, given.text
+    assert model_page(bea, RETURNS)["next"]["label"] == "Train v1"
+
+    assert train(bea, RETURNS)["number"] == 1
+    finish(harness, JobKind.TRAIN)
+    finish(harness, JobKind.EVAL, accuracy=0.9)
+    trained = versions(bea, RETURNS)[1]
+    assert trained["golden_set"] == {"number": 1, "examples": GOLDEN_EXAMPLES}
+    assert trained["held_out"]["examples"] == HELD_OUT_ROWS + GOLDEN_EXAMPLES
+    assert trained["headline"]["text"] == "v1 90.0%, meets the 85% target; +30.0 pts vs v0"
+    assert trained["promotion"]["passed"] is True
+
+    sync(harness)
+    [finished] = of_kind(bea, "training_finished")
+    assert (finished["text"], finished["action"]) == ("Returns v1: 90.0%, target 85% met", "Deploy v1")
+
+    assert promote(bea, 1, RETURNS).status_code == 200
+    reply = ask(harness, key_for(bea, "returns desk", RETURNS), RETURNS, "My parcel came back damaged")
+    assert reply.status_code == 200, reply.text
+    assert harness.backend.requests[-1].adapter is not None
 
 
 def test_answers_cite_the_page_of_an_indexed_pdf_and_scoring_checks_the_citations(

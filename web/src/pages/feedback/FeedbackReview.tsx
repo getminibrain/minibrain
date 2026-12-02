@@ -98,8 +98,11 @@ function Pane({ children, muted = false }: { children: ReactNode; muted?: boolea
 
 function senderText(item: FeedbackDetail): string {
     const key = item.key_name ?? item.request?.key_name;
-    if (item.held_out) {
+    if (item.held_out && item.origin === "playground") {
         return `${item.sent_by ?? "Someone"} saved it as a test example in the Playground`;
+    }
+    if (item.held_out) {
+        return `${item.sent_by ?? "Someone"} added it to the golden set`;
     }
     if (item.origin === "labelling") {
         return `Suggested by ${item.sent_by ?? "a reference model"}, which labelled this row`;

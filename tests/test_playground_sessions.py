@@ -6,12 +6,12 @@ import pytest
 from sqlalchemy import select
 
 from minibrain.auth.roles import Role
-from minibrain.data.splits import read_split
+from minibrain.data.golden import version_splits
 from minibrain.encryption.keys import keys_for
 from minibrain.encryption.secrets import FORMAT, needs_reseal
 from minibrain.maintenance import purge_playground_sessions
-from minibrain.registry.files import dataset_version_location, store_for
-from minibrain.registry.models import AuditEvent, DatasetVersion, Feedback, PlaygroundSession, now
+from minibrain.registry.files import store_for
+from minibrain.registry.models import AuditEvent, Feedback, PlaygroundSession, Version, now
 from minibrain.registry.playground_sessions import LOCKED_OFF
 from tests.conftest import Harness
 from tests.test_flow import SLUG, add_version, create_with_dataset
@@ -140,16 +140,14 @@ def test_a_saved_test_example_is_held_out_in_the_next_dataset_version(harness: H
         stored = session.get(Feedback, item["id"])
         assert stored is not None and stored.messages == messages
     version = add_version(harness, "prompt")
-    assert version["dataset_version_id"] != before["id"]
+    assert version["dataset_version_id"] == before["id"]
+    assert version["golden_set"] == {"number": 1, "examples": 1}
     with harness.sessions() as session:
-        copy = session.get(DatasetVersion, version["dataset_version_id"])
-        assert copy is not None and (copy.base_id, copy.feedback_rows) == (before["id"], 1)
-        location = dataset_version_location(session, store_for(harness.settings), copy)
-        assert copy.counts["eval"] == before["counts"]["eval"] + 1
-    held_out = read_split(location, "eval")
-    [example] = [example for example in held_out if example.expected == "billing" and len(example.turns) == 3]
+        found = session.scalars(select(Version).where(Version.number == version["number"])).one()
+        splits = version_splits(session, store_for(harness.settings), found)
+    [example] = [example for example in splits["eval"] if example.expected == "billing" and len(example.turns) == 3]
     assert example.messages() == messages
-    assert all(len(row.turns) == 1 for name in ("train", "golden", "shots") for row in read_split(location, name))
+    assert len(splits["eval"]) == before["counts"]["eval"] + 1
 
 
 def test_a_removed_test_example_leaves_the_held_out_rows(harness: Harness) -> None:

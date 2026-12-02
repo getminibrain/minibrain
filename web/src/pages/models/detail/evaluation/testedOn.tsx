@@ -1,8 +1,26 @@
-import { IconDatabase, IconPlus } from "@tabler/icons-react";
-import { Button, InfoTip, Link } from "obp-ui";
+import {
+    IconChevronDown,
+    IconDatabase,
+    IconFileImport,
+    IconMessage,
+    IconPencil,
+    IconPlus,
+    IconTableImport,
+} from "@tabler/icons-react";
+import { useRouter } from "@tanstack/react-router";
+import {
+    Button,
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+    InfoTip,
+    Link,
+} from "obp-ui";
 import { type ReactNode, useState } from "react";
 import type { ModelDetail, ModelRow, VersionInfo } from "~/api/client";
 import { useTestExamples } from "~/api/feedbackQueries";
+import { useGoldenSet } from "~/api/goldenQueries";
 import { usePresets } from "~/api/queries";
 import { FormRow, FormRows } from "~/components/FormRows";
 import { FLUSH_GRID, PanelSection } from "~/components/Section";
@@ -13,6 +31,7 @@ import { playgroundHref } from "~/lib/modelLinks";
 import { datasetHref } from "~/pages/data/catalogue";
 import { AddExampleDialog } from "./addExample";
 import { AnswerChecksRow } from "./answerChecks";
+import { GoldenSetSummary, ImportExamplesDialog, PickExamplesDialog } from "./goldenSet";
 import { scoredVersions } from "./scores";
 
 function Muted({ children }: { children: ReactNode }) {
@@ -25,14 +44,19 @@ function datasetLabel(detail: ModelDetail, number: number | null | undefined): s
 }
 
 function HeldOutRows({
+    row,
     detail,
     versions,
     checked,
+    builds,
 }: {
+    row: ModelRow;
     detail: ModelDetail | undefined;
     versions: VersionInfo[];
     checked: boolean;
+    builds: boolean;
 }) {
+    const golden = useGoldenSet(row.key);
     const latest = scoredVersions(versions).at(-1);
     const current = detail?.dataset_version;
     const held = latest?.held_out?.examples ?? null;
@@ -40,10 +64,17 @@ function HeldOutRows({
         current && latest && current.number !== latest.dataset_version_number ? current : null;
     return (
         <FormRows>
+            <FormRow
+                label="Golden set"
+                align="start"
+                tip="The test examples below: every version is scored on them, and no version trains on them."
+            >
+                <GoldenSetSummary slug={row.key} golden={golden.data} builds={builds} />
+            </FormRow>
             <FormRow label="Held-out rows">
                 {latest && held !== null ? (
                     <span className="tabular-nums">
-                        {`${count(held)} rows scored v${latest.number}`}
+                        {`${count(held)} rows scored v${latest.number}${latest.golden_set ? `, ${count(latest.golden_set.examples)} of them golden` : ""}`}
                     </span>
                 ) : (
                     <Muted>No version scored yet</Muted>
@@ -84,12 +115,14 @@ function ExamplesBlock({ row }: { row: ModelRow }) {
             <div className="flex items-center gap-2 px-panel py-3">
                 <h3 className="font-medium">Test examples</h3>
                 <InfoTip label="About test examples" side="right">
-                    Inputs with the answer they should get, added here or saved from the Playground.
-                    Each joins the held-out rows of the next version's data.
+                    The golden set: inputs with the answer they should get, checked by a person.
+                    Write them, import a file, pick dataset rows or save them from the Playground.
+                    Every version is scored on them, and no version trained after one joins trains
+                    on it.
                 </InfoTip>
                 {total > 0 && (
                     <span className="text-sm text-muted-foreground tabular-nums">
-                        {`${count(total)} join the next version's held-out rows`}
+                        {`${count(total)} in the golden set`}
                     </span>
                 )}
             </div>
@@ -97,6 +130,61 @@ function ExamplesBlock({ row }: { row: ModelRow }) {
                 <TestExamples slug={row.key} />
             </div>
         </div>
+    );
+}
+
+type Adding = "write" | "import" | "pick" | null;
+
+function AddExamplesMenu({
+    row,
+    detail,
+    onAdd,
+}: {
+    row: ModelRow;
+    detail: ModelDetail;
+    onAdd: (adding: Adding) => void;
+}) {
+    const router = useRouter();
+    const data = Boolean(detail.dataset_version);
+    return (
+        <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+                <Button variant="outline">
+                    <IconPlus aria-hidden="true" />
+                    Add test examples
+                    <IconChevronDown aria-hidden="true" />
+                </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-64">
+                <DropdownMenuItem onSelect={() => onAdd("write")}>
+                    <IconPencil />
+                    Write one…
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => onAdd("import")}>
+                    <IconFileImport />
+                    Import a file…
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                    disabled={!data}
+                    className={data ? undefined : "items-start"}
+                    onSelect={() => onAdd("pick")}
+                >
+                    <IconTableImport className={data ? undefined : "mt-0.5"} />
+                    <span className="flex flex-col">
+                        <span>Pick from the dataset…</span>
+                        {!data && (
+                            <span className="text-sm whitespace-normal text-muted-foreground">
+                                This model has no data yet.
+                            </span>
+                        )}
+                    </span>
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => router.history.push(playgroundHref(row.key))}>
+                    <IconMessage />
+                    Save from the Playground
+                </DropdownMenuItem>
+            </DropdownMenuContent>
+        </DropdownMenu>
     );
 }
 
@@ -111,7 +199,7 @@ export function TestedOnPanel({
 }) {
     const can = useCan();
     const presets = usePresets();
-    const [adding, setAdding] = useState(false);
+    const [adding, setAdding] = useState<Adding>(null);
     const builds = can.build && detail !== undefined;
     const preset = presets.data?.presets.find((item) => item.key === detail?.preset);
     const checked = builds && (preset?.checks.length ?? 0) > 0;
@@ -120,27 +208,41 @@ export function TestedOnPanel({
             icon={IconDatabase}
             anchor="tested-on"
             title="What it's tested on"
-            tip="Held-out rows are set aside when a dataset version is made: no version trains on them, and every version made from it is scored on the same rows. Test examples join them."
+            tip="No version trains on the golden set or the held-out rows. Held-out rows are set aside when a dataset version is made, so every version made from it is scored on the same rows; the golden set joins them for every version."
             actions={
-                builds && (
-                    <>
-                        <Button asChild variant="outline">
-                            <Link href={playgroundHref(row.key)}>From the Playground</Link>
-                        </Button>
-                        <Button variant="outline" onClick={() => setAdding(true)}>
-                            <IconPlus aria-hidden="true" />
-                            Add test example
-                        </Button>
-                    </>
-                )
+                builds && detail && <AddExamplesMenu row={row} detail={detail} onAdd={setAdding} />
             }
             flush
         >
             <div className="p-panel">
-                <HeldOutRows detail={detail} versions={versions} checked={checked} />
+                <HeldOutRows
+                    row={row}
+                    detail={detail}
+                    versions={versions}
+                    checked={checked}
+                    builds={builds}
+                />
             </div>
             {builds && <ExamplesBlock row={row} />}
-            {builds && <AddExampleDialog detail={detail} open={adding} onOpenChange={setAdding} />}
+            {builds && detail && (
+                <>
+                    <AddExampleDialog
+                        detail={detail}
+                        open={adding === "write"}
+                        onOpenChange={(open) => setAdding(open ? "write" : null)}
+                    />
+                    <ImportExamplesDialog
+                        detail={detail}
+                        open={adding === "import"}
+                        onOpenChange={(open) => setAdding(open ? "import" : null)}
+                    />
+                    <PickExamplesDialog
+                        detail={detail}
+                        open={adding === "pick"}
+                        onOpenChange={(open) => setAdding(open ? "pick" : null)}
+                    />
+                </>
+            )}
         </PanelSection>
     );
 }

@@ -24,6 +24,7 @@ import { ActivityPanel, ActivityTab } from "./activity";
 import { CompareView } from "./compare";
 import { ModelActions } from "./deploy";
 import { EvaluationTab } from "./evaluation/EvaluationTab";
+import { TargetVerdict } from "./evaluation/scores";
 import { BaseFiles, CustomFiles, FilesSheet, adapterText, verifiedText } from "./files";
 import { ModelHeader, baseNameOf } from "./header";
 import { KeysTab } from "./keys";
@@ -183,6 +184,9 @@ function Overview({
             main={
                 <>
                     {row.kind === "base" && <ModelHealth model={row.key} />}
+                    {row.kind === "custom" && (
+                        <TargetVerdict row={row} detail={detail} versions={versions} />
+                    )}
                     <UsagePanel row={row} />
                     {row.kind === "base" ? (
                         <>

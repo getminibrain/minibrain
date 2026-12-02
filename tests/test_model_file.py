@@ -216,7 +216,7 @@ def test_run_creates_the_model_trains_when_v0_misses_and_exits_zero_on_the_targe
     assert [(item["number"], item["kind"], item["score"]) for item in found] == [(0, "prompt", 0.5), (1, "lora", 0.9)]
     assert found[1]["note"] == "minibrain run: v0 missed the target label_accuracy >= 0.85"
     detail = harness.client.get(f"/api/models/{SLUG}").json()
-    assert detail["promotion"]["thresholds"] == [{"metric": "label_accuracy", "op": ">=", "value": 0.85}]
+    assert detail["promotion"]["target"] == 0.85 and detail["promotion"]["thresholds"] == []
     jobs = job_count(harness)
     again: list[str] = []
     assert runner(harness, again, {}).file(path) == MET
@@ -240,7 +240,8 @@ def test_test_examples_in_a_new_file_are_held_out_for_v0(harness: Harness, tmp_p
     assert runner(harness, said, {0: 0.9}).file(write(tmp_path, model_text(test_examples=examples))) == MET
     assert "test examples: 1 added, 0 removed" in said[0]
     assert [item["number"] for item in versions(harness)] == [0]
-    assert versions(harness)[0]["dataset_version_rows"] == 201
+    assert versions(harness)[0]["dataset_version_rows"] == 200
+    assert versions(harness)[0]["golden_set"] == {"number": 1, "examples": 1}
 
 
 def test_run_without_a_target_scores_v0_and_stops(harness: Harness, tmp_path: Path) -> None:
@@ -314,7 +315,7 @@ def ui_model(harness: Harness) -> dict[str, Any]:
             "preset": "classify",
             "dataset": dataset.json()["slug"],
             "instructions": "Pick one team.",
-            "promotion": {"thresholds": [{"metric": "label_accuracy", "op": ">=", "value": 0.8}], "beats_live": False},
+            "promotion": {"target": 0.8, "beats_live": False},
         },
     )
     assert created.status_code == 201, created.text
@@ -477,3 +478,21 @@ def test_minibrain_run_needs_a_key(tmp_path: Path) -> None:
         timeout=60,
     )
     assert done.returncode == REFUSED and "MINIBRAIN_API_KEY" in done.stderr and done.stdout == ""
+
+
+def test_the_file_target_is_the_model_target_and_keeps_the_rest_of_the_deploy_rule(harness: Harness) -> None:
+    ui_model(harness)
+    rule = {"target": 0.8, "requires_target": False, "beats_live": False, "general_drop": 0.02}
+    assert harness.client.put(f"/api/models/{SLUG}/promotion", json=rule).status_code == 200
+    exported = parse(harness.client.get(f"/api/models/{SLUG}/minibrain.yaml").text)
+    assert exported.target is not None
+    assert (exported.target.min_score, exported.target.required, exported.target.general_drop) == (0.8, False, 0.02)
+    applied = harness.client.put(f"/api/models/{SLUG}/file", json=exported.model_dump(mode="json", by_alias=True))
+    assert applied.json()["changes"] == []
+    target = parse(model_text(target={"min_score": 0.7, "metric": "macro_f1"})).target
+    other = exported.model_copy(update={"target": target})
+    applied = harness.client.put(f"/api/models/{SLUG}/file", json=other.model_dump(mode="json", by_alias=True))
+    assert applied.json()["changes"] == ["target: macro_f1 >= 0.7"]
+    promotion = harness.client.get(f"/api/models/{SLUG}").json()["promotion"]
+    assert promotion["target"] is None
+    assert promotion["thresholds"] == [{"metric": "macro_f1", "op": ">=", "value": 0.7}]

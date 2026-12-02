@@ -1,6 +1,7 @@
 import { InfoTip, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, cn } from "obp-ui";
 import type { VersionInfo } from "~/api/client";
-import { costSortValue, costText } from "~/lib/cost";
+import type { HeadlineSide } from "~/api/goldenQueries";
+import { costSortValue, costText, money } from "~/lib/cost";
 import { count, milliseconds, percent } from "~/lib/format";
 import { metricName, metricOf } from "~/lib/metrics";
 import {
@@ -18,6 +19,7 @@ type Better = "higher" | "lower";
 
 export type Measure = {
     id: string;
+    reference?: (side: HeadlineSide) => number | null;
     label: string;
     value: (version: VersionInfo) => number | null;
     text: (version: VersionInfo) => string;
@@ -50,6 +52,7 @@ function latency(key: "latency_p50_ms" | "latency_p95_ms", label: string): Measu
         id: key,
         label,
         better: "lower",
+        reference: (side) => side[key],
         value: (item) => item[key],
         text: (item) => milliseconds(item[key]),
         change: (delta) => signed(delta, " ms"),
@@ -60,6 +63,7 @@ const COST: Measure = {
     id: "cost",
     label: "Cost / 1M tokens",
     better: "lower",
+    reference: (side) => side.per_1m,
     value: (item) => (item.cost ? costSortValue(item.cost) : null),
     text: (item) => costText(item.cost),
     change: (delta, base) => (base > 0 ? signed((delta / base) * 100, "%") : "–"),
@@ -71,6 +75,7 @@ export function mainMeasure(version: VersionInfo): Measure {
         id: "main",
         label: metricName(metric),
         better: "higher",
+        reference: (side) => side.score,
         ...share((item) => metricOf(item.held_out, metric) ?? item.score),
     };
 }
@@ -158,6 +163,52 @@ function Theirs({
     );
 }
 
+function withReferenceCost(list: Measure[], side: HeadlineSide | null | undefined): Measure[] {
+    if (!side || side.per_1m === null || list.includes(COST)) {
+        return list;
+    }
+    return [...list, COST];
+}
+
+function referenceText(measure: Measure, side: HeadlineSide, value: number): string {
+    if (measure.id === "cost") {
+        return side.currency ? money(value, side.currency) : "–";
+    }
+    if (measure.id === "main") {
+        return percent(value);
+    }
+    return milliseconds(value);
+}
+
+function sameCurrency(mine: VersionInfo, side: HeadlineSide): boolean {
+    return Boolean(mine.cost?.currency && mine.cost.currency === side.currency);
+}
+
+function ReferenceCell({
+    measure,
+    mine,
+    side,
+}: { measure: Measure; mine: VersionInfo; side: HeadlineSide }) {
+    const theirs = measure.reference?.(side) ?? null;
+    if (theirs === null) {
+        return <span className="text-muted-foreground">–</span>;
+    }
+    const ours = scored(mine) ? measure.value(mine) : null;
+    const comparable = measure.id !== "cost" || sameCurrency(mine, side);
+    const delta = ours !== null && comparable ? ours - theirs : null;
+    const change = delta === null ? null : measure.change(delta, theirs);
+    return (
+        <span className="flex items-baseline gap-2">
+            <span>{referenceText(measure, side, theirs)}</span>
+            {delta !== null && change && (
+                <span className={cn("text-sm", changeTone(delta, change, measure.better))}>
+                    {change}
+                </span>
+            )}
+        </span>
+    );
+}
+
 function scoreTableHeight(rows: number, notMeasured: boolean): number {
     return HEAD_HEIGHT + rows * ROW_HEIGHT + (notMeasured ? NOT_MEASURED_HEIGHT : 0);
 }
@@ -173,12 +224,15 @@ export function ScoreTable({
     phase: Phase;
     peers: Peers;
 }) {
-    const all = measures(version, versions);
+    const reference = phase === "ready" ? version.headline?.reference : null;
+    const all = withReferenceCost(measures(version, versions), reference);
     const columns = [peers.live, peers.zero].filter((item): item is VersionInfo => Boolean(item));
     const columnName = (item: VersionInfo) =>
         item === peers.live ? `live v${item.number}` : `baseline v${item.number}`;
-    const measured = all.filter((measure) =>
-        [version, ...columns].some((item) => shownValue(measure, item) !== null),
+    const measured = all.filter(
+        (measure) =>
+            [version, ...columns].some((item) => shownValue(measure, item) !== null) ||
+            Boolean(reference && (measure.reference?.(reference) ?? null) !== null),
     );
     const missing = all.filter((measure) => !measured.includes(measure));
     const mineName = peers.isLive ? `v${version.number} · live` : `v${version.number}`;
@@ -205,6 +259,13 @@ export function ScoreTable({
                                         {columnName(item)}
                                     </TableHead>
                                 ))}
+                                {reference && (
+                                    <TableHead className="w-52">
+                                        <span className="block truncate" title={reference.name}>
+                                            {`${reference.name} · reference`}
+                                        </span>
+                                    </TableHead>
+                                )}
                                 <TableHead>
                                     <span className="sr-only">Space</span>
                                 </TableHead>
@@ -234,6 +295,15 @@ export function ScoreTable({
                                             />
                                         </TableCell>
                                     ))}
+                                    {reference && (
+                                        <TableCell>
+                                            <ReferenceCell
+                                                measure={measure}
+                                                mine={version}
+                                                side={reference}
+                                            />
+                                        </TableCell>
+                                    )}
                                     <TableCell />
                                 </TableRow>
                             ))}

@@ -403,8 +403,8 @@ def with_feedback(session: Session, settings: Settings, model: Model, version: D
     with tempfile.TemporaryDirectory(dir=settings.work_dir()) as scratch:
         target = Path(scratch) / DATASET_VERSION_FILE
         plain_copy(settings, version, target)
-        _, added = merge_rows(target, feedback_tuples(extra))
-        if added == 0:
+        merged = merge_rows(target, feedback_tuples(extra))
+        if merged.changed == 0:
             return version
         result = checked(session, settings, target, recognisers_of(version.recognisers), faked_kinds(version.steps))
     moment = now()
@@ -420,7 +420,7 @@ def with_feedback(session: Session, settings: Settings, model: Model, version: D
     found.steps = version.steps
     found.recognisers = version.recognisers
     found.sample = version.sample
-    found.feedback_rows = added
+    found.feedback_rows = merged.added
     found.taken_at = moment
     found.taken_by = taker()
     session.flush()

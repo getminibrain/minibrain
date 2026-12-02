@@ -3,6 +3,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from minibrain.data.golden import scorable_rows
 from minibrain.jobs.queue import add_state, enqueue
 from minibrain.jobs.specs import eval_params, judge_params
 from minibrain.labelling import runs as labelling
@@ -17,6 +18,7 @@ from minibrain.registry.models import (
     BaseModelStatus,
     CatalogModel,
     CatalogVariant,
+    GoldenSet,
     Job,
     JobKind,
     JobStatus,
@@ -33,7 +35,7 @@ from minibrain.tasks.exports import exported, retried
 from minibrain.tasks.general_jobs import apply_general, queue_general
 from minibrain.tasks.judge import REASON_CHARACTERS, judge_of, pending_items
 from minibrain.tasks.live_scoring import LIVE, NAMING, apply_live_judge, apply_names, live_judge_failed, naming_failed
-from minibrain.tasks.rescore import RESCORE
+from minibrain.tasks.rescore import GOLDEN_SET, RESCORE
 from minibrain.tasks.service import graded, graders_of, judge_keys, judge_scores, scored_examples
 
 TRANSFERS = (JobKind.DOWNLOAD, JobKind.IMPORT)
@@ -152,11 +154,10 @@ class DomainEffects:
                 Version.kind == VersionKind.PROMPT,
                 Version.status == VersionStatus.READY,
                 Version.metrics.is_(None),
-                Version.dataset_version_id.is_not(None),
             )
         )
         for version in waiting:
-            if version.dataset_version is None or not version.dataset_version.counts:
+            if not scorable_rows(version):
                 continue
             if not index_ready(session, version):
                 continue
@@ -214,6 +215,9 @@ class DomainEffects:
         rescored = job.params.get(RESCORE)
         if rescored is not None:
             version.graders = list(rescored)
+        if GOLDEN_SET in job.params:
+            chosen = job.params[GOLDEN_SET]
+            version.golden_set = session.get(GoldenSet, int(chosen)) if chosen is not None else None
         sources = job.params.get("sources")
         version.metrics = dict(result.get("metrics", {})) | graded(session, store, version, answers, sources)
         if queue_sql(session, store, version, answers, job.id, rescored is not None) is not None:

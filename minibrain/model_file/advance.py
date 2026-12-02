@@ -13,15 +13,24 @@ from minibrain.data.dataset_versions import too_few_rows, training_dataset_versi
 from minibrain.jobs.queue import enqueue
 from minibrain.jobs.specs import eval_params
 from minibrain.model_file.export import RECIPE_KEYS, SFT, asked_recipe
-from minibrain.model_file.spec import RecipeSpec
+from minibrain.model_file.spec import RecipeSpec, written
 from minibrain.models.hardware import NodeReport
 from minibrain.models.registry import base_readiness
 from minibrain.registry.models import DatasetVersion, Job, JobKind, Model, Version, VersionKind, VersionStatus
 from minibrain.registry.service import ConflictError, get_version
 from minibrain.settings import Settings
 from minibrain.tasks.contracts import Contract
+from minibrain.tasks.graders import main_metric
 from minibrain.tasks.promotion import Rule, Threshold, decide
-from minibrain.tasks.service import contract_of, held_out, instructions_for, rule_of, version_contract, version_metric
+from minibrain.tasks.service import (
+    contract_of,
+    held_out,
+    instructions_for,
+    rule_of,
+    shown_graders,
+    version_contract,
+    version_metric,
+)
 from minibrain.tasks.training_methods import kind_for, require_runnable
 from minibrain.teardown import require_idle
 
@@ -119,15 +128,16 @@ def newest_job(session: Session, version: Version) -> Job | None:
 
 
 def target_rule(model: Model) -> Rule:
-    return Rule(rule_of(model).thresholds, beats_live=False)
+    rule = rule_of(model)
+    return Rule(rule.thresholds, beats_live=False, target=rule.target)
 
 
-def written(rule: Rule) -> str | None:
-    return ", ".join(item.text() for item in rule.thresholds) or None
+def sets_target(rule: Rule) -> bool:
+    return bool(rule.thresholds) or rule.target is not None
 
 
 def watched_metric(rule: Rule, version: Version) -> str | None:
-    first: Threshold | None = rule.thresholds[0] if rule.thresholds else None
+    first: Threshold | None = rule.thresholds[0] if rule.thresholds and rule.target is None else None
     return first.metric if first is not None else version_metric(version)
 
 
@@ -148,6 +158,7 @@ class Stepper:
         self.model = model
         self.request = request
         self.rule = target_rule(model)
+        self.main = main_metric(shown_graders(session, model))
         self.data: DatasetVersion | None = None
         self.baseline: Version | None = None
         self.trained: Version | None = None
@@ -167,7 +178,7 @@ class Stepper:
             version=version.number if version is not None else None,
             metric=metric,
             score=(scores or {}).get(metric) if metric is not None else None,
-            target=written(self.rule),
+            target=written(self.rule, self.main),
             job=job.id if job is not None else None,
             started=self.started,
         )
@@ -200,7 +211,9 @@ class Stepper:
         version = start_version(
             self.session, self.settings, self.store, self.model, kind, data, recipe, False, pool, None, planned.inputs
         )
-        return self.noted(version, f"minibrain run: v{baseline.number} missed the target {written(self.rule)}")
+        return self.noted(
+            version, f"minibrain run: v{baseline.number} missed the target {written(self.rule, self.main)}"
+        )
 
     def unscored(self, version: Version) -> RunStep:
         data = version.dataset_version
@@ -252,7 +265,7 @@ class Stepper:
         waiting = self.settled(self.baseline, "scoring")
         if waiting is not None:
             return waiting
-        if not self.rule.thresholds:
+        if not sets_target(self.rule):
             return self.step("no_target", f"v{self.baseline.number} is scored; the file sets no target", self.baseline)
         passed, checks = self.verdict(self.baseline)
         if passed:

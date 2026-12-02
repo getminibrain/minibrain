@@ -231,9 +231,9 @@ when a run starts, waits in the queue or makes progress: the pages show that.
 
 | Notification | When |
 |---|---|
-| "Fast Orchid v7: 91.2%, +3.1 vs live", with **Deploy v7** | Training you started is scored; **Deploy v7** when it passes the deploy rule |
+| "Fast Orchid v7: 91.2%, target 90% met, +3.1 vs live", with **Deploy v7** | Training you started is scored; the target shows when the model has a [target score](evaluation.md#the-target-score), and **Deploy v7** when it passes the deploy rule |
 | "Training Fast Orchid v7 failed: CUDA out of memory" | Training you started failed, with the reason |
-| "Fast Orchid v3 scored 88.0%" | Scoring you started is done, such as **Re-score** on a version or v0 when you add a model |
+| "Fast Orchid v3 scored 88.0%, target 90% not met" | Scoring you started is done, such as **Re-score** on a version or v0 when you add a model |
 | "Fast Orchid v7 is live", "Fast Orchid is rolled back to v5" | A version you deployed is served by an engine |
 | "Fast Orchid v7 is exported and ready to download", "Qwen3 4B is downloaded and ready to use" | An export or a base model download you started is ready; a failed one says why |
 

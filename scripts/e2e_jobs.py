@@ -2,7 +2,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from minibrain.data.splits import read_split
+from minibrain.data.golden_rows import scoring_splits
 from minibrain.ml.context import JobSpec, emit, run_child, write_result
 from minibrain.models.transfer import Target
 from minibrain.registry.models import VersionKind
@@ -10,9 +10,10 @@ from minibrain.registry.models import VersionKind
 ACCURACY = {VersionKind.PROMPT: 0.6, VersionKind.LORA: 0.9}
 TRAIN_STEPS = 4
 STEP_SECONDS = 0.2
-SPLITS = ("golden", "eval")
 TIMING = {"latency": {"p50_ms": 180.0, "p95_ms": 240.0}, "device": "cpu", "decoding": "constrained"}
 PROMPT_TOKENS = {VersionKind.PROMPT: 240, VersionKind.LORA: 44}
+SECONDS_PER_ANSWER = {VersionKind.PROMPT: 0.05, VersionKind.LORA: 0.018}
+ANSWER_TOKENS = 3
 
 
 def placeholder(path: Path, size: int) -> None:
@@ -55,13 +56,29 @@ def answers_at(rows: list[Any], labels: list[str], accuracy: float) -> list[str]
     return [row.expected if index < right else miss for index, (row, miss) in enumerate(zip(rows, wrong, strict=True))]
 
 
+def device_time(spec: JobSpec, kind: VersionKind, requests: int, prompt_tokens: int) -> dict[str, Any]:
+    return {
+        "source": "device_time",
+        "pool": spec.raw.get("pool"),
+        "device": "cpu",
+        "device_name": "CPU",
+        "batch_size": 1,
+        "requests": requests,
+        "device_seconds": requests * SECONDS_PER_ANSWER.get(kind, SECONDS_PER_ANSWER[VersionKind.PROMPT]),
+        "prompt_tokens": prompt_tokens,
+        "completion_tokens": ANSWER_TOKENS,
+    }
+
+
 def evaluate(spec: JobSpec) -> None:
     kind = VersionKind(spec.raw["version_kind"])
-    splits = {name: read_split(spec.path("dataset_version"), name) for name in SPLITS}
+    splits = scoring_splits(spec.optional_path("dataset_version"), spec.optional_path("golden_set"))
     labels = sorted({row.expected for rows in splits.values() for row in rows})
     accuracy = ACCURACY.get(kind, ACCURACY[VersionKind.PROMPT])
     answers = {name: answers_at(rows, labels, accuracy) for name, rows in splits.items()}
-    metrics = TIMING | {"prompt_tokens": PROMPT_TOKENS.get(kind, PROMPT_TOKENS[VersionKind.PROMPT])}
+    prompt_tokens = PROMPT_TOKENS.get(kind, PROMPT_TOKENS[VersionKind.PROMPT])
+    cost = device_time(spec, kind, len(splits["eval"]), prompt_tokens)
+    metrics = TIMING | {"prompt_tokens": prompt_tokens, "cost": cost}
     write_result(spec, {"metrics": metrics, "answers": answers})
     emit("score.done", f"Answered {sum(len(rows) for rows in splits.values())} rows", progress=1.0)
 

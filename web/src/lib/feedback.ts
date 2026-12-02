@@ -61,8 +61,17 @@ export function originLabel(origin: string): string {
     return ORIGINS[origin] ?? origin;
 }
 
+const GOLDEN_ORIGINS: Record<string, string> = {
+    playground: "Playground test example",
+    evaluation: "Golden set, written on the model",
+    import: "Golden set, imported",
+    dataset: "Golden set, picked from the dataset",
+};
+
 export function fromLabel(item: FeedbackInfo): string {
-    return item.held_out ? "Playground test example" : originLabel(item.origin);
+    return item.held_out
+        ? (GOLDEN_ORIGINS[item.origin] ?? "Golden set example")
+        : originLabel(item.origin);
 }
 
 export function ratingLabel(rating: FeedbackInfo["rating"]): string {

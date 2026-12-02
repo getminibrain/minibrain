@@ -58,7 +58,9 @@ class FeedbackInfo(BaseModel):
     reviewed_at: datetime | None
     response_id: str | None
     created_at: datetime
-    held_out: bool = Field(description="A test example: always in the held-out rows the next version is scored on.")
+    held_out: bool = Field(
+        description="A test example of the golden set: every version is scored on it, none trains on it."
+    )
     messages: list[ExampleTurn] | None = Field(
         default=None, description="A test example's turns before the expected answer."
     )
@@ -136,7 +138,7 @@ class FeedbackSummary(BaseModel):
     accepted: int
     pending: int
     rows: int
-    examples: int = Field(description="Test examples saved from the Playground, held out for scoring.")
+    examples: int = Field(description="Test examples in the golden set, held out for scoring.")
 
 
 class FeedbackTrainingRows(BaseModel):
@@ -419,9 +421,9 @@ def feedback_training_rows(
     dependencies=[Depends(builder)],
     summary="Save a test example",
     description=(
-        "Adds a conversation and its expected answer to the model's accepted feedback, held out for scoring: it joins "
-        "the held-out rows of the dataset version the next model version starts from, so that version is scored on "
-        "it. Audited as feedback.example."
+        "Adds a conversation and its expected answer to the model's golden set: every version made from now on is "
+        "scored on it and none trains on it, and versions already scored can be scored again on it with "
+        "POST /api/models/{name}/golden-set/score. Audited as feedback.example."
     ),
 )
 def save_test_example(name: str, body: SaveExampleBody, session: SessionDep) -> FeedbackInfo:
@@ -444,8 +446,8 @@ def save_test_example(name: str, body: SaveExampleBody, session: SessionDep) -> 
     dependencies=[Depends(builder)],
     summary="Remove a test example",
     description=(
-        "Rejects the test example, so the next version's held-out rows leave it out; versions already scored keep "
-        "their rows. Audited as feedback.example_remove."
+        "Rejects the test example, so it leaves the golden set; versions already scored keep it until they are scored "
+        "again. Audited as feedback.example_remove."
     ),
 )
 def remove_test_example(name: str, feedback_id: int, session: SessionDep) -> None:

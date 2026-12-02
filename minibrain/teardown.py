@@ -29,6 +29,7 @@ from minibrain.registry.models import (
     AuditEvent,
     BaseModel,
     DatasetVersion,
+    GoldenSet,
     Job,
     KeyScope,
     Model,
@@ -502,6 +503,8 @@ def drop_artifacts(session: Session, settings: Settings, candidates: set[str]) -
             is not None
         ):
             continue
+        if session.scalar(select(GoldenSet.id).where(GoldenSet.artifact_id == artifact_id).limit(1)) is not None:
+            continue
         found = session.get(Artifact, artifact_id)
         if found is not None:
             session.delete(found)
@@ -750,6 +753,7 @@ class Teardowns:
         adapters = {version.adapter_artifact_id for version in model.versions if version.adapter_artifact_id}
         adapters |= export_artifacts(model.versions)
         adapters |= only_here(session, model)
+        adapters |= set(session.scalars(select(GoldenSet.artifact_id).where(GoldenSet.model_id == model.id)))
         removed = {"versions": len(model.versions), "key_scopes": len(model.key_scopes)}
         kept = keep_custom_history(session, model)
         reserve_name(session, model.slug, "custom", model.name, record.actor)

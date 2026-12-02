@@ -5,6 +5,21 @@ What changed in each minibrain release, newest first. To move to a new version, 
 
 ## Unreleased
 
+- **Eval first.** **Add model** leads with **Test examples**: paste or drop 20 to 50 inputs with the answer each
+  should get, and pick **Dataset › No data yet** to start without data. They become the model's golden set; v0 is
+  scored on them at once, and **Output** is suggested from their answers. `POST /api/models` takes `test_examples` or
+  `test_examples_text` without a `dataset`.
+- **Golden set**: every version is scored on the model's test examples on top of the held-out rows, and no version
+  trained after one joins trains on its input. **What it's tested on › Add test examples** writes one, imports a file
+  (JSON Lines, JSON, CSV or TSV), picks rows from the dataset or opens the Playground. Each version records the golden
+  set it was scored on, and **Score them again** re-scores the versions scored on an older one.
+- **Target score** under **How it's scored**, such as 85% label accuracy: when v0 meets it the model says no
+  training is needed and offers **Deploy v0**, otherwise it names the gap. The deploy rule requires it unless
+  **Deploy only versions that meet it** is off, the model's Overview shows it, and a finished run's notification says
+  "target 90% met". `PUT /api/models/{name}/target`; `target.min_score` in `minibrain.yaml`.
+- **The headline**: one line per scored version against the target, the live version (or v0) and the best reference
+  model, with cost per 1M tokens and p50 latency beside, at the top of the version page, on Evaluations and on the
+  model card. The version page's Evaluation table adds the reference model as a column.
 - **What's new** in the menu under your name opens a dialog with up to five highlights of the release you run, read
   from the changelog that ships inside it, so it works offline; **Read all release notes** opens the full changelog.
   `GET /api/system/whats-new`.

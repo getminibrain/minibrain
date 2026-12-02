@@ -54,6 +54,8 @@ from minibrain.base_models import DEFAULT_BASE_MODEL
 from minibrain.data import splits
 from minibrain.data.dataset_versions import cleanup, take_version, version_if_mapped
 from minibrain.data.demo_data import demo_dataset, find_demo
+from minibrain.data.feedback import ORIGIN_EVALUATION, FeedbackError, SavedExample, add_examples, checked_example
+from minibrain.data.golden_import import parse_examples
 from minibrain.data.shared import (
     aliases_for,
     dataset_of,
@@ -74,6 +76,7 @@ from minibrain.registry.models import (
     BaseModel,
     BaseModelStatus,
     CatalogModel,
+    Dataset,
     DatasetVersion,
     Model,
     TeardownKind,
@@ -110,6 +113,7 @@ from minibrain.tasks.contracts import (
     proposed_schema,
 )
 from minibrain.tasks.duplicate import copied_version, duplicate_model, source_version
+from minibrain.tasks.examples import USER, Example, Turn
 from minibrain.tasks.judges import installed
 from minibrain.tasks.promotion import Rule, RuleError
 from minibrain.tasks.rescore import rescore
@@ -220,27 +224,74 @@ def database_for(
     return read_database(session, settings, database_choice(session, choice.connection_id, choice.demo), answers())
 
 
+def golden_examples(body: ModelCreate) -> list[Example]:
+    found: list[Example] = []
+    for index, item in enumerate(body.test_examples, start=1):
+        if item.messages:
+            turns = tuple(Turn(turn.role, turn.content) for turn in item.messages)
+        else:
+            turns = (Turn(USER, item.input),) if item.input else ()
+        try:
+            found.append(checked_example(SavedExample(turns=turns, expected=item.expected)))
+        except FeedbackError as error:
+            raise ConflictError(f"Test example {index}: {error}") from error
+    if body.test_examples_text and body.test_examples_text.strip():
+        parsed = parse_examples(body.test_examples_text)
+        if parsed.problems:
+            raise ConflictError(f"Test examples: {'; '.join(parsed.problems[:3])}")
+        found += parsed.examples
+    return found
+
+
+def golden_labels(chosen: Preset, body: ModelCreate, examples: list[Example]) -> ModelCreate:
+    asked = body.labels or (body.contract.labels if body.contract and body.contract.labels else [])
+    if not chosen.labels_from_data or asked:
+        return body
+    found = splits.answer_labels(examples)
+    if len(found) < 2:
+        raise ConflictError(
+            f"{chosen.label} answers with labels: type them, or give test examples with at least two different "
+            "expected answers"
+        )
+    return body.model_copy(update={"labels": found})
+
+
+def answers_for(
+    settings: Settings, store: ArtifactStore, dataset: Dataset | None, examples: list[Example]
+) -> Callable[[], list[str]]:
+    if dataset is None:
+        return lambda: [example.expected for example in examples]
+    return lambda: dataset_answers(settings, store, dataset)
+
+
 def configured(
     session: Session, settings: Settings, store: ArtifactStore, body: ModelCreate, base: str, first: bool = True
 ) -> Model:
     chosen = preset(body.preset)
     require_base(session, base)
+    examples = golden_examples(body)
+    dataset = get_dataset(session, body.dataset) if body.dataset else None
+    if dataset is None and not examples:
+        raise ConflictError("Pick a dataset, or write test examples to score version 0 on before there is data")
+    if dataset is None:
+        body = golden_labels(chosen, body, examples)
     model = create_model(session, body.name, body.preset, base, body.api_name)
     model.description = body.description.strip()
     model.tags = user_tags(body.tags)
     model.avatar = body.avatar.model_dump(exclude_none=True) if body.avatar is not None else None
-    dataset = get_dataset(session, body.dataset)
-    contract = starting_contract(chosen, body, lambda: dataset_answers(settings, store, dataset))
+    answers = answers_for(settings, store, dataset, examples)
+    contract = starting_contract(chosen, body, answers)
     model.contract = contract.as_dict() if contract != FREE_TEXT or not chosen.labels_from_data else {}
     model.instructions = (body.instructions or "").strip() or None
     model.graders = chosen_graders(body.graders)
     model.promotion = rule_from(body.promotion, chosen.promotion)
     model.dataset = dataset
     if chosen.database:
-        model.database = database_for(
-            session, settings, body.database, lambda: dataset_answers(settings, store, dataset)
-        )
+        model.database = database_for(session, settings, body.database, answers)
     session.add(AuditEvent(actor=current_actor(), action="model.create", target=model.slug, detail=created(model)))
+    session.flush()
+    if examples:
+        add_examples(session, model, examples, current_actor(), ORIGIN_EVALUATION)
     with_index(session, model)
     if first:
         first_version(session, settings, store, model, body.sample)

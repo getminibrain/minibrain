@@ -81,7 +81,11 @@ def queue_sql(
         EVAL_JOB: eval_job,
     }
     dataset_version = version.dataset_version
-    if dataset_version is not None and not checking(session, version.model_id, dataset_version.id):
+    if (
+        dataset_version is not None
+        and dataset_version.counts
+        and not checking(session, version.model_id, dataset_version.id)
+    ):
         for example in checked_examples(session, store, dataset_version):
             queries.setdefault(query_key(example.expected), query_of(example.expected))
         params[CHECKED] = dataset_version.id

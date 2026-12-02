@@ -8,9 +8,10 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from minibrain.artifacts import ArtifactStore
-from minibrain.data.splits import read_split
+from minibrain.data.golden import golden_location
+from minibrain.data.golden_rows import scoring_splits
 from minibrain.jobs.queue import enqueue
-from minibrain.jobs.specs import dataset_version_ref
+from minibrain.jobs.specs import golden_set_ref, scored_data_ref
 from minibrain.models.registry import resolve_spec
 from minibrain.models.usage import touch
 from minibrain.presets import preset
@@ -88,7 +89,8 @@ class Cost:
 
 def held_out_counts(version: Version) -> tuple[int, int]:
     counts = version.dataset_version.counts if version.dataset_version is not None else {}
-    return int(counts.get("golden", 0)), int(counts.get("eval", 0))
+    golden = version.golden_set.rows if version.golden_set is not None else 0
+    return int(counts.get("golden", 0)), int(counts.get("eval", 0)) + golden
 
 
 def has_rows(version: Version) -> bool:
@@ -106,7 +108,7 @@ def baseline_of(model: Model) -> Version | None:
 def plan_for(model: Model) -> Plan:
     baseline = baseline_of(model)
     if baseline is None:
-        raise ConflictError(f"{model.name} has no held-out rows yet: give it data first")
+        raise ConflictError(f"{model.name} has no held-out rows yet: give it data or a golden set first")
     test_rows, held_out_rows = held_out_counts(baseline)
     return Plan(baseline, test_rows, held_out_rows, len(baseline.shots or []))
 
@@ -136,7 +138,8 @@ def run_params(session: Session, model: Model, run: ReferenceRun, plan: Plan, re
         "region": region,
         "provider_model": run.provider_model,
         "rows": run.rows,
-        "dataset_version": dataset_version_ref(session, plan.baseline),
+        "dataset_version": scored_data_ref(session, plan.baseline),
+        "golden_set": golden_set_ref(session, plan.baseline.golden_set),
         "prompting": prompting_of(plan.baseline).as_dict(),
         "answer_tokens": preset(model.preset).answer_tokens,
     }
@@ -154,6 +157,7 @@ def audit_run(session: Session, actor: str, model: Model, run: ReferenceRun, pla
         "examples": plan.examples,
         "baseline": plan.baseline.number,
         "dataset_version": plan.baseline.dataset_version.hash if plan.baseline.dataset_version else None,
+        "golden_set": plan.baseline.golden_set.number if plan.baseline.golden_set else None,
         "job": run.job_id,
     }
     session.add(AuditEvent(actor=actor, action="model.reference_score", target=model.slug, detail=detail))
@@ -174,6 +178,7 @@ def start_run(
         model_id=model.id,
         reference_model_id=reference.id,
         dataset_version_id=baseline.dataset_version_id,
+        golden_set_id=baseline.golden_set_id,
         baseline=baseline.number,
         name=reference.name,
         provider=reference.provider,
@@ -232,10 +237,12 @@ def sql_runs(session: Session, run: ReferenceRun) -> dict[str, dict[str, Any]]:
 
 
 def examples_of(session: Session, store: ArtifactStore, run: ReferenceRun) -> dict[str, list[Example]]:
-    if run.dataset_version is None:
+    data = run.dataset_version
+    location = dataset_version_location(session, store, data) if data is not None and data.counts else None
+    golden = golden_location(session, store, run.golden_set) if run.golden_set is not None else None
+    if location is None and golden is None:
         return {}
-    location = dataset_version_location(session, store, run.dataset_version)
-    return {name: read_split(location, name) for name in SPLITS}
+    return scoring_splits(location, golden)
 
 
 def judge_keys(

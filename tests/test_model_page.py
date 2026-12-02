@@ -63,9 +63,23 @@ def test_a_name_finds_either_kind_of_model(harness: Harness) -> None:
 
 def test_the_next_step_follows_the_model(harness: Harness) -> None:
     create_with_dataset(harness)
-    assert page(harness)["next"] == {"kind": "train", "label": "Train v1", "version": 1, "count": None, "base": None}
+    assert page(harness)["next"] == {
+        "kind": "train",
+        "label": "Train v1",
+        "version": 1,
+        "count": None,
+        "base": None,
+        "note": None,
+    }
     deploy(harness)
-    assert page(harness)["next"] == {"kind": "train", "label": "Train v1", "version": 1, "count": None, "base": None}
+    assert page(harness)["next"] == {
+        "kind": "train",
+        "label": "Train v1",
+        "version": 1,
+        "count": None,
+        "base": None,
+        "note": None,
+    }
     add_version(harness, "prompt")
     assert page(harness)["next"] is None
     finish(harness, "eval", accuracy=1.0)
@@ -79,6 +93,7 @@ def test_the_next_step_follows_the_model(harness: Harness) -> None:
         "version": None,
         "count": 1,
         "base": None,
+        "note": None,
     }
 
 
@@ -97,6 +112,7 @@ def test_a_trained_live_model_asks_for_training_only_when_there_is_something_new
         "version": 2,
         "count": None,
         "base": None,
+        "note": None,
     }
 
 
@@ -110,6 +126,7 @@ def test_a_base_is_deployed_then_built_on(harness: Harness) -> None:
         "version": None,
         "count": None,
         "base": None,
+        "note": None,
     }
 
 

@@ -77,10 +77,14 @@ From `docs/models.md` › Catalogue:
   documented in `guides/data.md` › Splits; no setting shows or changes them.
 - Held-out rows are chosen per dataset version. A new dataset version is split again from scratch, so its held-out
   rows can differ from the previous version's; the Evaluations page's "Data vs live" flags this.
-- Rows whose `split` column is `eval` in the version's file are pinned into the held-out split on top of the 15%.
-  This is how accepted test examples (feedback with `split = eval`) join the held-out rows when feedback is merged into
-  a training run's dataset version. A user query that returns its own `split` column with `eval` values would pin rows
-  the same way; this is not documented for users.
+- Rows whose `split` column is `eval` in the version's file are pinned into the held-out split on top of the 15%. A
+  user query that returns its own `split` column with `eval` values pins rows this way; this is not documented for
+  users.
+- Accepted test examples (feedback with `split = eval`) are the golden set (`minibrain/data/golden.py`). They never
+  enter a dataset version: when feedback is merged into a training run's dataset version, any row whose input matches
+  a golden input (lower case, spaces collapsed) is dropped instead, and few-shot rows with a golden input are skipped.
+  Each version start snapshots the examples into a `golden_set` artifact (a Parquet file, numbered per model, reused
+  while the examples are the same), and the version records it in `versions.golden_set_id`.
 - Chat data: a `messages` column (JSON list of `{role, content}`), system turns skipped, must start with `user`,
   alternate, and end with `assistant`; the last assistant turn is the expected answer. In the dataset editor, Pick
   columns does not map a lone `messages` column; Write SQL (`SELECT messages FROM chats`) does. Models › Add model ›
@@ -133,6 +137,15 @@ Memory estimate parts (verbatim):
   time (latency p50/p95 and mean prompt tokens come from this pass), then the held-out rows in batches of 8 (GPU time
   per 1M tokens comes from this pass). Classifier answers use constrained decoding over the label set
   (`decoding: constrained`).
+- The held-out split a job scores is the dataset version's `eval` rows minus any row with a golden input, then the
+  golden set's rows (`minibrain/data/golden_rows.py`, `scoring_splits`); the test set loses golden inputs the same way.
+  A version with a golden set and no data has no test set: the job warms up on a golden row and answers the held-out
+  rows one at a time, so latency and GPU time come from that pass. **Score them again** queues an `eval` job with
+  `golden_set_id` in its params; the version takes the new golden set only when that job's answers are graded, and the
+  index's retrieved passages are fetched for the new rows when it is queued.
+- The headline (`minibrain/tasks/headline.py`) compares with the live version when another one is live and scored,
+  otherwise with v0, and with the reference run that scores highest on the same main metric. The cost relation shows
+  only when both sides are priced in the same currency.
 - Evaluation and judge jobs strip reasoning, so a reasoning base is scored on its answers.
 - Judge scores are cached by a digest of the messages, the expected answer and the answer.
 - Deploy rule (`minibrain/tasks/promotion.py`): thresholds use `>=`, `<=`, `>`, `<`, `==` (UI: at least, at most,

@@ -1,11 +1,12 @@
 import hashlib
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 
 from sqlalchemy import ColumnElement, func, or_, select
 from sqlalchemy.orm import Session, sessionmaker
 
+from minibrain.data.golden_rows import normalized
 from minibrain.data.splits import HELD_OUT
 from minibrain.policy import load as load_policy
 from minibrain.registry.models import AuditEvent, Feedback, FeedbackStatus, Model, RequestLog, Version, now
@@ -16,6 +17,9 @@ DOWN = "down"
 ORIGIN_API = "api"
 ORIGIN_PLAYGROUND = "playground"
 ORIGIN_LABELLING = "labelling"
+ORIGIN_EVALUATION = "evaluation"
+ORIGIN_IMPORT = "import"
+ORIGIN_DATASET = "dataset"
 REVIEWED_PRIORITY = 0
 CONFLICT = 2
 UNSURE = 1
@@ -319,7 +323,7 @@ def training_rows(session: Session, model: Model) -> list[FeedbackRow]:
     return list(latest.values())
 
 
-def save_example(session: Session, model: Model, saved: SavedExample, actor: str) -> Feedback:
+def checked_example(saved: SavedExample) -> Example:
     expected = saved.expected.strip()
     turns = tuple(Turn(turn.role, turn.content.strip()) for turn in saved.turns)
     if not expected:
@@ -329,21 +333,25 @@ def save_example(session: Session, model: Model, saved: SavedExample, actor: str
             "A test example is a conversation of user and assistant turns that ends with a user message, "
             "without tool calls."
         )
-    example = Example(turns=turns, expected=expected)
+    return Example(turns=turns, expected=expected)
+
+
+def example_row(model: Model, saved: SavedExample, actor: str, origin: str) -> Feedback:
+    example = checked_example(saved)
     output = cleaned(saved.output)
     moment = now()
-    item = Feedback(
+    return Feedback(
         model=model,
-        origin=ORIGIN_PLAYGROUND,
+        origin=origin,
         response_id=saved.response_id,
         version=saved.version,
-        rating=UP if output == expected else DOWN,
+        rating=UP if output == example.expected else DOWN,
         input=example.input,
         input_key=input_key(example.input),
         output=output,
-        correction=None if output == expected else expected,
+        correction=None if output == example.expected else example.expected,
         status=FeedbackStatus.ACCEPTED,
-        label=expected,
+        label=example.expected,
         priority=REVIEWED_PRIORITY,
         sent_by=actor,
         reviewed_by=actor,
@@ -353,12 +361,51 @@ def save_example(session: Session, model: Model, saved: SavedExample, actor: str
         messages=example.messages(),
         split=HELD_OUT,
     )
+
+
+def save_example(
+    session: Session, model: Model, saved: SavedExample, actor: str, origin: str = ORIGIN_PLAYGROUND
+) -> Feedback:
+    item = example_row(model, saved, actor, origin)
     session.add(item)
     session.flush()
-    detail = {"version": saved.version, "turns": len(turns), "split": HELD_OUT}
+    detail = {"version": saved.version, "turns": len(saved.turns), "split": HELD_OUT, "origin": origin}
     audit(session, item, actor, "feedback.example", detail)
     refresh_group(session, model.id, item.input_key)
     return item
+
+
+@dataclass(frozen=True)
+class AddedExamples:
+    added: int
+    duplicates: int
+
+
+def golden_keys(session: Session, model: Model) -> set[str]:
+    found = (example_of(item) for item in saved_examples(session, model))
+    return {normalized(example.input) for example in found if example is not None}
+
+
+def add_examples(session: Session, model: Model, examples: Sequence[Example], actor: str, origin: str) -> AddedExamples:
+    present = golden_keys(session, model)
+    added = 0
+    for example in examples:
+        key = normalized(example.input)
+        if key in present:
+            continue
+        present.add(key)
+        saved = SavedExample(turns=example.turns, expected=example.expected)
+        item = example_row(model, saved, actor, origin)
+        session.add(item)
+        refresh_group(session, model.id, item.input_key)
+        added += 1
+    session.flush()
+    duplicates = len(examples) - added
+    detail = {"name": model.name, "origin": origin, "added": added, "duplicates": duplicates, "split": HELD_OUT}
+    session.add(
+        AuditEvent(actor=actor, action="feedback.example_import", target=f"{model.slug}/feedback", detail=detail)
+    )
+    return AddedExamples(added=added, duplicates=duplicates)
 
 
 def remove_example(session: Session, item: Feedback, actor: str) -> Feedback:

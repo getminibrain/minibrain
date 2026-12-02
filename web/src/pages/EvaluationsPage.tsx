@@ -24,6 +24,7 @@ import { type ReactNode, useMemo, useState } from "react";
 import { type ModelRow, type ModelVersionRow, type VersionInfo, api, unwrap } from "~/api/client";
 import { useAllModels, useVersions } from "~/api/queries";
 import { SectionError } from "~/components/ErrorState";
+import { HeadlineTable } from "~/components/HeadlineTable";
 import { PageHeader } from "~/components/PageHeader";
 import { modelOption } from "~/components/PublisherLogo";
 import { ErrorLine, Page, Stat } from "~/components/Section";
@@ -221,7 +222,7 @@ function VersionDetail({ line, onDone }: { line: Line; onDone: () => void }) {
     const info = versions.data?.find((item) => item.number === line.version.number);
     const { model, version } = line;
     const kind = KIND_NAMES[version.kind] ?? version.kind;
-    const summary = lineHeadline(line);
+    const summary = info?.headline?.text ?? lineHeadline(line);
     const cost = info?.cost ?? version.cost;
     return (
         <>
@@ -233,6 +234,15 @@ function VersionDetail({ line, onDone }: { line: Line; onDone: () => void }) {
                 <DialogDescription>{`${kind} · created ${relativeTime(version.created_at)}`}</DialogDescription>
             </DialogHeader>
             {summary && <p className="text-base font-semibold tabular-nums">{summary}</p>}
+            {info?.headline &&
+                (info.headline.live || info.headline.baseline || info.headline.reference) && (
+                    <HeadlineTable
+                        version={info.headline.version}
+                        live={info.headline.live}
+                        baseline={info.headline.baseline}
+                        reference={info.headline.reference}
+                    />
+                )}
             <div className="grid gap-4 sm:grid-cols-2">
                 <FactGroup title="Quality">
                     <Stat

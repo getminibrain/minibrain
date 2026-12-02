@@ -82,7 +82,8 @@ export function TestExamples({ slug }: { slug: string }) {
             title: "Remove this test example?",
             description: (
                 <p>
-                    The next version is not scored on it. Versions already scored keep their rows.
+                    It leaves the golden set. Versions already scored keep it in their score until
+                    they are scored again.
                 </p>
             ),
             confirmLabel: "Remove",
@@ -126,7 +127,7 @@ export function TestExamples({ slug }: { slug: string }) {
                     examples.error ? (
                         <SectionError error={examples.error} retry={examples.refetch} />
                     ) : (
-                        "No test examples yet. Add one, or use Save as test example on an answer in the Playground."
+                        "No test examples yet. Add or import some, pick rows from the dataset, or use Save as test example on an answer in the Playground."
                     )
                 }
             />

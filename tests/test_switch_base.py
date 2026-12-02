@@ -72,6 +72,7 @@ def test_a_serve_only_model_offers_the_switch_and_refuses_training(harness: Harn
         "version": None,
         "count": None,
         "base": FULL,
+        "note": None,
     }
     refused = harness.client.post(f"/api/models/{SLUG}/versions", json={"kind": "lora", "max_rows": 100})
     assert refused.status_code == 409 and refused.json()["detail"] == REASON

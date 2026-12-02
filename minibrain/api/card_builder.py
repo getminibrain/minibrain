@@ -17,6 +17,9 @@ from minibrain.api.card_schemas import (
     CardEvent,
     CardGeneral,
     CardGeneralSuite,
+    CardGoldenSet,
+    CardHeadline,
+    CardHeadlineSide,
     CardLabelRows,
     CardLabelScore,
     CardLimit,
@@ -28,6 +31,7 @@ from minibrain.api.card_schemas import (
     CardScore,
     CardSource,
     CardSplits,
+    CardTarget,
     CardTraining,
     CardUse,
     CardVersion,
@@ -67,7 +71,10 @@ from minibrain.registry.prices import DevicePrices, eval_cost, load_prices
 from minibrain.settings import Settings
 from minibrain.tasks.examples import Example
 from minibrain.tasks.graders import metric_values
-from minibrain.tasks.service import decision, version_contract, version_metric
+from minibrain.tasks.headline import Headline, Side, headline
+from minibrain.tasks.promotion import meets_target
+from minibrain.tasks.promotion import percent as target_percent
+from minibrain.tasks.service import decision, rule_of, version_contract, version_metric
 
 CARD_ACTIONS = ("version.create", "version.promote", "model.deploy", "model.undeploy")
 FEW_TRAINING_ROWS = 10
@@ -522,6 +529,84 @@ def evaluation_card(session: Session, model: Model, version: Version) -> CardEva
         previous=comparison(version, previous, prices) if previous is not None else None,
         cost=cost_card(metrics, prices),
         general=general_card(session, model, version),
+        golden_set=golden_card(version),
+        target=target_card(model, version),
+        headline=headline_card(headline(session, model, version, prices)),
+    )
+
+
+def golden_card(version: Version) -> CardGoldenSet | None:
+    found = version.golden_set
+    return CardGoldenSet(number=found.number, examples=found.rows) if found is not None else None
+
+
+def rows_text(version: Version) -> str:
+    split = held_out(version) or {}
+    golden = version.golden_set.rows if version.golden_set is not None else 0
+    total = int(split.get("examples") or 0)
+    if golden and total > golden:
+        return f"on {golden:,} golden examples and {total - golden:,} held-out rows"
+    if golden:
+        return f"on {golden:,} golden examples"
+    return f"on {total:,} held-out rows"
+
+
+def target_text(version: Version, metric: str | None, target: float, score: float | None) -> str:
+    goal = f"the {target_percent(target)} target"
+    if score is None:
+        return f"Not scored yet against {goal}."
+    scored = f"v{version.number} scores {percent_text(score)} on {metric} {rows_text(version)}"
+    if not meets_target(score, target):
+        return f"{scored}, {percent_text(target - score).removesuffix('%')} points short of {goal}."
+    if version.kind == VersionKind.PROMPT:
+        return f"{scored}, which meets {goal} without training: no training is needed."
+    return f"{scored}, which meets {goal}."
+
+
+def target_card(model: Model, version: Version) -> CardTarget | None:
+    rule = rule_of(model)
+    if rule.target is None:
+        return None
+    metric = version_metric(version)
+    score = accuracy_of(version) if is_scored(version) else None
+    met = None if score is None else meets_target(score, rule.target)
+    return CardTarget(
+        min_score=rule.target,
+        metric=metric,
+        required=rule.requires_target,
+        met=met,
+        no_training_needed=bool(met) and version.kind == VersionKind.PROMPT,
+        text=target_text(version, metric, rule.target, score),
+    )
+
+
+def headline_side(side: Side | None) -> CardHeadlineSide | None:
+    if side is None:
+        return None
+    price = side.price
+    return CardHeadlineSide(
+        name=side.name,
+        score=side.score,
+        per_1m=rounded(price.per_1m, 6) if price is not None else None,
+        currency=price.currency if price is not None else None,
+        device_seconds_per_1m=rounded(price.device_seconds_per_1m, 3) if price is not None else None,
+        latency_p50_ms=rounded(side.p50_ms, 1),
+        latency_p95_ms=rounded(side.p95_ms, 1),
+    )
+
+
+def headline_card(found: Headline | None) -> CardHeadline | None:
+    if found is None:
+        return None
+    version = headline_side(found.version)
+    if version is None:
+        return None
+    return CardHeadline(
+        text=found.text,
+        version=version,
+        live=headline_side(found.live),
+        baseline=headline_side(found.baseline),
+        reference=headline_side(found.reference),
     )
 
 
@@ -605,7 +690,7 @@ def score_limits(evaluation: CardEvaluation) -> list[CardLimit]:
 
 
 def unscored_reason(version: Version, data: CardData | None) -> str:
-    if data is None:
+    if data is None and version.golden_set is None:
         return "the version has no data yet"
     return "scoring failed" if version.status == VersionStatus.FAILED else "scoring has not finished"
 

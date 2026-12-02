@@ -6,16 +6,18 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from minibrain.data.golden import scorable_rows
 from minibrain.jobs.queue import enqueue
-from minibrain.jobs.specs import eval_params
+from minibrain.jobs.specs import eval_params, scoring_params
 from minibrain.models.registry import base_readiness
-from minibrain.registry.models import ACTIVE_JOB_STATUSES, Job, JobKind, Model, Version, VersionStatus
+from minibrain.registry.models import ACTIVE_JOB_STATUSES, GoldenSet, Job, JobKind, Model, Version, VersionStatus
 from minibrain.registry.service import ConflictError
 from minibrain.retrieval.scoring import index_ready
 from minibrain.settings import Settings
 from minibrain.tasks.service import model_graders, told, version_contract
 
 RESCORE = "rescore"
+GOLDEN_SET = "golden_set_id"
 PENDING = (VersionStatus.TRAINING, VersionStatus.EVALUATING)
 
 
@@ -28,12 +30,10 @@ def graders_for(session: Session, model: Model, version: Version) -> list[dict[s
 
 
 def scorable(session: Session, version: Version) -> bool:
-    data = version.dataset_version
     return (
         version.status == VersionStatus.READY
         and version.metrics is not None
-        and data is not None
-        and bool(data.counts)
+        and scorable_rows(version)
         and base_readiness(session, version.base_model) == "ready"
         and index_ready(session, version)
     )
@@ -69,5 +69,43 @@ def rescore(session: Session, settings: Settings, model: Model, cancel: Callable
         for stale in stale_rescores(session, version, key):
             cancel(stale)
         params = eval_params(session, settings, version) | {RESCORE: graders}
+        jobs.append(enqueue(session, JobKind.EVAL, params, model.id, version.id, key))
+    return jobs
+
+
+def golden_rescore_key(version: Version, golden: GoldenSet | None) -> str:
+    return f"golden:{version.id}:{golden.id if golden is not None else 0}"
+
+
+def stale_golden_rescores(session: Session, version: Version, key: str) -> list[Job]:
+    return [job for job in stale_rescores(session, version, key) if GOLDEN_SET in job.params]
+
+
+def golden_scorable(session: Session, version: Version, golden: GoldenSet | None) -> bool:
+    data = version.dataset_version
+    has_rows = golden is not None or (data is not None and bool(data.counts))
+    return (
+        version.status == VersionStatus.READY
+        and has_rows
+        and version.golden_set_id != (golden.id if golden is not None else None)
+        and base_readiness(session, version.base_model) == "ready"
+        and index_ready(session, version)
+    )
+
+
+def rescore_golden(
+    session: Session, settings: Settings, golden: GoldenSet | None, model: Model, cancel: Callable[[Job], None]
+) -> list[Job]:
+    jobs: list[Job] = []
+    for version in sorted(model.versions, key=lambda item: item.number):
+        if not golden_scorable(session, version, golden):
+            continue
+        key = golden_rescore_key(version, golden)
+        for stale in stale_golden_rescores(session, version, key):
+            cancel(stale)
+        params = scoring_params(session, settings, version, golden) | {
+            GOLDEN_SET: golden.id if golden is not None else None,
+            RESCORE: list(version.graders),
+        }
         jobs.append(enqueue(session, JobKind.EVAL, params, model.id, version.id, key))
     return jobs

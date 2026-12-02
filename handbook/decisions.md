@@ -142,6 +142,11 @@ what exists is in `product.md`; what is not built yet is in `ROADMAP.md`.
 - 2026-11-26 · A general ability suite ships with each release, runs offline on every version and can gate the rule · because training on one task can cost general skills an app relies on.
 - 2026-11-26 · Live scoring is off by default and scores a share of live answers as jobs on the judge's pool, never in the `/v1` path · because model-risk rules ask for ongoing monitoring, and scoring must not slow requests.
 - 2026-12-02 · Claude on Amazon Bedrock is reached through the Messages API, with upstream routes translating to and from OpenAI's format; an "Inside your network" mark never changes a policy · because Bedrock has no OpenAI-compatible endpoint for Claude.
+- 2026-12-02 · The golden set is the model's accepted test examples: each version start snapshots them into a numbered golden set, every version is scored on it on top of the dataset's held-out rows, and no version trained after an example joins trains on its input · because versions compare only on the same rows, and the set must stay unseen.
+- 2026-12-02 · A changed golden set re-scores versions only when a Builder clicks Score them again, one job each · because every re-score costs GPU time and the older score stays readable until then.
+- 2026-12-02 · A model can start from test examples alone, and Add model leads with them, before the dataset; with no data, Output is suggested from their answers · because eval-first means defining good before there is training data.
+- 2026-12-02 · The target score is part of the deploy rule (`target`, `requires_target` on by default) and never re-scores; the status, next step, outcome notifications and model card name it · because a target that does not gate a deploy or show where people look is only a number.
+- 2026-12-02 · The headline compares a version with the target, the live version (v0 when nothing else is live) and the best-scoring reference model, with cost per 1M tokens and p50 latency against that reference · because the buyer asks whether it is good enough, better than what runs now and cheaper than the API it replaces.
 
 ## Serving and API
 

@@ -1,10 +1,13 @@
 import { IconChartLine } from "@tabler/icons-react";
+import { Link, StatusDot } from "obp-ui";
 import type { ModelDetail, ModelRow, VersionInfo } from "~/api/client";
 import { type ReferenceRunInfo, useReferenceRuns } from "~/api/referenceQueries";
 import { PanelSection } from "~/components/Section";
 import { LineChart, type LineMarker, SERIES_COLORS } from "~/components/charts/LineChart";
-import { percent } from "~/lib/format";
+import { count, percent, pointsSize } from "~/lib/format";
+import { targetPercent } from "~/lib/judging";
 import { metricName } from "~/lib/metrics";
+import { modelDataHref, trainHref } from "~/lib/modelLinks";
 import { comparison, scoredRuns } from "~/lib/references";
 import { isDeployed } from "../header";
 import { liveOf, versionLabel } from "../makeLive";
@@ -34,6 +37,13 @@ function ruleLevel(detail: ModelDetail | undefined, metric: string | null): Line
     return threshold
         ? { at: threshold.value * 100, label: `Deploy rule ${percent(threshold.value)}` }
         : null;
+}
+
+function targetLevel(detail: ModelDetail | undefined): LineMarker | null {
+    const target = detail?.promotion.target;
+    return target === null || target === undefined
+        ? null
+        : { at: target * 100, label: `Target ${targetPercent(target)}` };
 }
 
 function lowerBound(values: number[]): number {
@@ -113,6 +123,77 @@ function Headline({
     );
 }
 
+function scoredOn(version: VersionInfo): string {
+    const golden = version.golden_set?.examples ?? 0;
+    const total = version.held_out?.examples ?? 0;
+    if (golden > 0 && total > golden) {
+        return `${count(golden)} golden examples and ${count(total - golden)} held-out rows`;
+    }
+    return golden > 0 ? `its ${count(golden)} golden examples` : `${count(total)} held-out rows`;
+}
+
+export function TargetVerdict({
+    row,
+    detail,
+    versions,
+    compact = false,
+}: {
+    row: ModelRow;
+    detail: ModelDetail | undefined;
+    versions: VersionInfo[];
+    compact?: boolean;
+}) {
+    const target = detail?.promotion.target;
+    if (target === null || target === undefined) {
+        return null;
+    }
+    const trained = versions.some(
+        (version) => version.kind !== "prompt" && version.status === "ready",
+    );
+    if (trained) {
+        return null;
+    }
+    const prompts = scoredVersions(versions).filter((version) => version.kind === "prompt");
+    const meeting = prompts.find((version) => version.headline?.no_training_needed);
+    const goal = `the ${targetPercent(target)} target`;
+    if (meeting) {
+        return (
+            <p className="flex items-baseline gap-2 tabular-nums">
+                <StatusDot tone="success" className="translate-y-[-1px]" />
+                <span>
+                    <span className="font-medium">No training needed:</span>
+                    {` v${meeting.number} scores ${percent(meeting.score)} on ${scoredOn(meeting)}, at or above ${goal}. Deploy it as it is.`}
+                </span>
+            </p>
+        );
+    }
+    const baseline = prompts.at(-1);
+    if (!baseline || baseline.score === null) {
+        return null;
+    }
+    const gap = `${pointsSize(target - baseline.score)} pts short of ${goal}`;
+    return (
+        <p className="flex items-baseline gap-2 tabular-nums">
+            <StatusDot tone="warning" className="translate-y-[-1px]" />
+            <span>
+                {compact
+                    ? "A trained version has to close the gap. "
+                    : `v${baseline.number} scores ${percent(baseline.score)} on ${scoredOn(baseline)}, ${gap}: a trained version has to close the gap. `}
+                <Link
+                    href={detail?.dataset ? trainHref(row.key) : modelDataHref(row.key)}
+                    className="whitespace-nowrap text-primary hover:underline"
+                >
+                    {detail?.dataset ? `Train v${nextNumber(versions)}` : "Add data to train"}
+                </Link>
+            </span>
+        </p>
+    );
+}
+
+function nextNumber(versions: VersionInfo[]): number {
+    return Math.max(-1, ...versions.map((version) => version.number)) + 1;
+}
+
 export function ScoresPanel({
     row,
     detail,
@@ -132,6 +213,7 @@ export function ScoresPanel({
         [SCORE]: (version.score ?? 0) * 100,
     }));
     const level = ruleLevel(detail, metric);
+    const goal = targetLevel(detail);
     const references = scoredRuns(useReferenceRuns(row.key).data?.runs ?? []);
     const shownReferences = referenceLevels(references, metric);
     const best = references.find((run) => run.main_metric === metric);
@@ -141,6 +223,7 @@ export function ScoresPanel({
     const values = [
         ...rows.map((item) => item[SCORE]),
         ...(level ? [level.at] : []),
+        ...(goal ? [goal.at] : []),
         ...shownReferences.map((item) => item.at),
     ];
     const deployedScored = deployed && byNumber.has(deployed.number) ? deployed : undefined;
@@ -157,9 +240,17 @@ export function ScoresPanel({
                     deployed={deployed}
                     scoring={versions.find((version) => version.status === "evaluating")}
                 />
-                {latest && best && (
-                    <p className="text-muted-foreground tabular-nums">{comparison(latest, best)}</p>
+                {latest?.headline ? (
+                    <p className="font-medium tabular-nums">{latest.headline.text}</p>
+                ) : (
+                    latest &&
+                    best && (
+                        <p className="text-muted-foreground tabular-nums">
+                            {comparison(latest, best)}
+                        </p>
+                    )
                 )}
+                <TargetVerdict row={row} detail={detail} versions={versions} compact />
                 <LineChart
                     rows={rows}
                     series={[
@@ -198,7 +289,15 @@ export function ScoresPanel({
                             ? [{ at: deployedScored.number, label: "Deployed" }]
                             : undefined
                     }
-                    levels={empty ? undefined : [...(level ? [level] : []), ...shownReferences]}
+                    levels={
+                        empty
+                            ? undefined
+                            : [
+                                  ...(goal ? [goal] : []),
+                                  ...(level ? [level] : []),
+                                  ...shownReferences,
+                              ]
+                    }
                     empty={empty ? { title: "No scores yet" } : null}
                 />
             </div>

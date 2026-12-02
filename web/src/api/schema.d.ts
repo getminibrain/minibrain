@@ -3657,7 +3657,7 @@ export interface paths {
         put?: never;
         /**
          * Save a test example
-         * @description Adds a conversation and its expected answer to the model's accepted feedback, held out for scoring: it joins the held-out rows of the dataset version the next model version starts from, so that version is scored on it. Audited as feedback.example.
+         * @description Adds a conversation and its expected answer to the model's golden set: every version made from now on is scored on it and none trains on it, and versions already scored can be scored again on it with POST /api/models/{name}/golden-set/score. Audited as feedback.example.
          */
         post: operations["save_test_example_api_models__name__test_examples_post"];
         delete?: never;
@@ -3678,9 +3678,123 @@ export interface paths {
         post?: never;
         /**
          * Remove a test example
-         * @description Rejects the test example, so the next version's held-out rows leave it out; versions already scored keep their rows. Audited as feedback.example_remove.
+         * @description Rejects the test example, so it leaves the golden set; versions already scored keep it until they are scored again. Audited as feedback.example_remove.
          */
         delete: operations["remove_test_example_api_models__name__test_examples__feedback_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/models/{name}/golden-set": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read a model's golden set */
+        get: operations["read_golden_set_api_models__name__golden_set_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/models/{name}/test-examples/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add test examples from a file or pasted text
+         * @description Reads JSON Lines, a JSON list, CSV or TSV: each example has an input (or messages) and the expected answer. Inputs already in the golden set are left as they are. Audited as feedback.example_import.
+         */
+        post: operations["import_examples_api_models__name__test_examples_import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/models/{name}/golden-set/candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List dataset rows to pick for the golden set */
+        get: operations["golden_candidates_api_models__name__golden_set_candidates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/models/{name}/test-examples/from-dataset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add dataset rows to the golden set
+         * @description Copies the picked rows of the model's dataset version into the golden set. Versions trained from now on leave those inputs out of their training data. Audited as feedback.example_import.
+         */
+        post: operations["pick_examples_api_models__name__test_examples_from_dataset_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/models/{name}/golden-set/score": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Score versions on today's golden set
+         * @description Takes a new version of the golden set when it changed and scores every ready version again on it, so versions stay comparable. Audited as model.golden_score.
+         */
+        post: operations["score_on_golden_set_api_models__name__golden_set_score_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/models/{name}/target": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set a custom model's target score
+         * @description The score the main metric should reach on the held-out rows. When version 0 meets it, no training is needed; with requires_target the deploy rule also requires it. Audited as model.target.
+         */
+        put: operations["set_target_api_models__name__target_put"];
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -4614,6 +4728,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/test-examples/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read test examples before a model exists
+         * @description Reads JSON Lines, a JSON list, CSV or TSV as Import does, and suggests the output a model on these examples gives from their expected answers. Stores nothing.
+         */
+        post: operations["read_examples_api_test_examples_read_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -5287,6 +5421,35 @@ export interface components {
             /** File */
             file: string;
         };
+        /** CandidatePage */
+        CandidatePage: {
+            /** Dataset Version Id */
+            dataset_version_id: number | null;
+            /** Dataset Version Number */
+            dataset_version_number: number | null;
+            /** Total */
+            total: number;
+            /** Offset */
+            offset: number;
+            /** Rows */
+            rows: components["schemas"]["CandidateRow"][];
+        };
+        /** CandidateRow */
+        CandidateRow: {
+            /**
+             * Row
+             * @description The row's number in the dataset version.
+             */
+            row: number;
+            /** Messages */
+            messages: components["schemas"]["ExampleTurn"][];
+            /** Input */
+            input: string;
+            /** Expected */
+            expected: string;
+            /** In Golden Set */
+            in_golden_set: boolean;
+        };
         /** CardBaseModel */
         CardBaseModel: {
             /** Key */
@@ -5443,6 +5606,12 @@ export interface components {
             cost?: components["schemas"]["CardCost"] | null;
             /** @description General ability against the base, once scored. */
             general?: components["schemas"]["CardGeneral"] | null;
+            /** @description The golden set the version was scored on. */
+            golden_set?: components["schemas"]["CardGoldenSet"] | null;
+            /** @description The model's target score, when one is set. */
+            target?: components["schemas"]["CardTarget"] | null;
+            /** @description Once scored. */
+            headline?: components["schemas"]["CardHeadline"] | null;
         };
         /** CardEvent */
         CardEvent: {
@@ -5502,6 +5671,48 @@ export interface components {
             score: number | null;
             /** Base Score */
             base_score: number | null;
+        };
+        /** CardGoldenSet */
+        CardGoldenSet: {
+            /**
+             * Number
+             * @description The golden set's version, counted per model.
+             */
+            number: number;
+            /**
+             * Examples
+             * @description Test examples in it; they are held out and never trained on.
+             */
+            examples: number;
+        };
+        /** CardHeadline */
+        CardHeadline: {
+            /**
+             * Text
+             * @description The result against the target, the live version (or v0) and a reference model in one line.
+             */
+            text: string;
+            version: components["schemas"]["CardHeadlineSide"];
+            live: components["schemas"]["CardHeadlineSide"] | null;
+            baseline: components["schemas"]["CardHeadlineSide"] | null;
+            reference: components["schemas"]["CardHeadlineSide"] | null;
+        };
+        /** CardHeadlineSide */
+        CardHeadlineSide: {
+            /** Name */
+            name: string;
+            /** Score */
+            score: number;
+            /** Per 1M */
+            per_1m: number | null;
+            /** Currency */
+            currency: string | null;
+            /** Device Seconds Per 1M */
+            device_seconds_per_1m: number | null;
+            /** Latency P50 Ms */
+            latency_p50_ms: number | null;
+            /** Latency P95 Ms */
+            latency_p95_ms: number | null;
         };
         /** CardLabelRows */
         CardLabelRows: {
@@ -5653,6 +5864,36 @@ export interface components {
             test: number;
             /** Few Shot */
             few_shot: number;
+        };
+        /** CardTarget */
+        CardTarget: {
+            /**
+             * Min Score
+             * @description The score the main metric should reach on the held-out rows.
+             */
+            min_score: number;
+            /** Metric */
+            metric: string | null;
+            /**
+             * Required
+             * @description Whether the deploy rule requires it.
+             */
+            required: boolean;
+            /**
+             * Met
+             * @description Whether this version meets it; null while unscored.
+             */
+            met: boolean | null;
+            /**
+             * No Training Needed
+             * @description A prompt-only version meets it, so no training is needed.
+             */
+            no_training_needed: boolean;
+            /**
+             * Text
+             * @description What the target says about this version, in one sentence.
+             */
+            text: string;
         };
         /** CardTraining */
         CardTraining: {
@@ -6192,6 +6433,16 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /** ChatTurn */
+        ChatTurn: {
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "user" | "assistant";
+            /** Content */
+            content: string;
         };
         /** ChatUpdate */
         ChatUpdate: {
@@ -7823,6 +8074,26 @@ export interface components {
             /** Content */
             content: string;
         };
+        /** ExamplesRead */
+        ExamplesRead: {
+            /**
+             * Examples
+             * @description Examples read from the text.
+             */
+            examples: number;
+            /**
+             * Skipped
+             * @description Rows that could not be read as an example.
+             */
+            skipped: number;
+            /**
+             * Problems
+             * @description Why rows were skipped, the first 20.
+             */
+            problems: string[];
+            /** @description The output a model on these examples gives, from their answers. */
+            output: components["schemas"]["OutputSuggestion"];
+        };
         /** ExportInfo */
         ExportInfo: {
             /** Format */
@@ -8042,7 +8313,7 @@ export interface components {
             created_at: string;
             /**
              * Held Out
-             * @description A test example: always in the held-out rows the next version is scored on.
+             * @description A test example of the golden set: every version is scored on it, none trains on it.
              */
             held_out: boolean;
             /**
@@ -8138,7 +8409,7 @@ export interface components {
             created_at: string;
             /**
              * Held Out
-             * @description A test example: always in the held-out rows the next version is scored on.
+             * @description A test example of the golden set: every version is scored on it, none trains on it.
              */
             held_out: boolean;
             /**
@@ -8233,7 +8504,7 @@ export interface components {
             rows: number;
             /**
              * Examples
-             * @description Test examples saved from the Playground, held out for scoring.
+             * @description Test examples in the golden set, held out for scoring.
              */
             examples: number;
         };
@@ -8443,6 +8714,56 @@ export interface components {
             /** Base Score */
             base_score: number | null;
         };
+        /** GoldenExample */
+        GoldenExample: {
+            /**
+             * Input
+             * @description A single message; or send messages.
+             */
+            input?: string | null;
+            /**
+             * Messages
+             * @description User and assistant turns that end with a user message.
+             */
+            messages?: components["schemas"]["ChatTurn"][] | null;
+            /** Expected */
+            expected: string;
+        };
+        /** GoldenSetInfo */
+        GoldenSetInfo: {
+            /**
+             * Examples
+             * @description Test examples in the golden set now.
+             */
+            examples: number;
+            /** @description The newest version of the golden set a version was scored on. */
+            latest: components["schemas"]["GoldenSetRef"] | null;
+            /**
+             * Changed
+             * @description The golden set differs from the one the newest scored version used.
+             */
+            changed: boolean;
+            /**
+             * Stale
+             * @description Versions scored on another golden set than today's, newest first.
+             */
+            stale: number[];
+            /**
+             * Scoring
+             * @description Versions being scored on today's golden set.
+             */
+            scoring: number[];
+        };
+        /** GoldenSetRef */
+        GoldenSetRef: {
+            /**
+             * Number
+             * @description The golden set's version, counted per model.
+             */
+            number: number;
+            /** Examples */
+            examples: number;
+        };
         /** GpuInfo */
         GpuInfo: {
             /** Name */
@@ -8542,6 +8863,67 @@ export interface components {
             /** Known */
             known: boolean;
         };
+        /** HeadlineInfo */
+        HeadlineInfo: {
+            /** Number */
+            number: number;
+            /** Metric */
+            metric: string;
+            /** Score */
+            score: number;
+            /**
+             * Target
+             * @description The model's target on the main metric, if one is set.
+             */
+            target: number | null;
+            /** Meets Target */
+            meets_target: boolean | null;
+            /**
+             * No Training Needed
+             * @description A prompt-only version meets the target, so training is not needed.
+             */
+            no_training_needed: boolean;
+            version: components["schemas"]["HeadlineSide"];
+            /** @description The live version, when another version is live and scored. */
+            live: components["schemas"]["HeadlineSide"] | null;
+            /** @description Version 0, when this is another version and v0 is scored. */
+            baseline: components["schemas"]["HeadlineSide"] | null;
+            /** @description The best-scoring reference model on the same metric. */
+            reference: components["schemas"]["HeadlineSide"] | null;
+            /**
+             * Text
+             * @description The result in one line: against the target, the live version (or v0) and the reference model.
+             */
+            text: string;
+        };
+        /** HeadlineSide */
+        HeadlineSide: {
+            /**
+             * Name
+             * @description v0, v3 or the reference model's name.
+             */
+            name: string;
+            /** Score */
+            score: number;
+            /**
+             * Per 1M
+             * @description Cost per 1M tokens, prompt and output: priced GPU time or list price.
+             */
+            per_1m: number | null;
+            /** Currency */
+            currency: string | null;
+            /**
+             * Device Seconds Per 1M
+             * @description GPU time per 1M tokens; local versions only.
+             */
+            device_seconds_per_1m: number | null;
+            /** Device */
+            device: string | null;
+            /** Latency P50 Ms */
+            latency_p50_ms: number | null;
+            /** Latency P95 Ms */
+            latency_p95_ms: number | null;
+        };
         /** Health */
         Health: {
             /**
@@ -8640,6 +9022,14 @@ export interface components {
             /** Name */
             name?: string | null;
         };
+        /** ImportBody */
+        ImportBody: {
+            /**
+             * Content
+             * @description JSON Lines, a JSON list, CSV or TSV: input or messages, and expected (or answer or label).
+             */
+            content: string;
+        };
         /** ImportCheck */
         ImportCheck: {
             /** Ok */
@@ -8737,6 +9127,26 @@ export interface components {
             tags?: string[];
             /** Api Name */
             api_name?: string | null;
+        };
+        /** ImportResult */
+        ImportResult: {
+            /** Added */
+            added: number;
+            /**
+             * Duplicates
+             * @description Examples whose input is already in the golden set; left as they are.
+             */
+            duplicates: number;
+            /**
+             * Skipped
+             * @description Rows that could not be read as an example.
+             */
+            skipped: number;
+            /**
+             * Problems
+             * @description Why rows were skipped, the first 20.
+             */
+            problems: string[];
         };
         /** IndexDocumentInfo */
         IndexDocumentInfo: {
@@ -10810,8 +11220,21 @@ export interface components {
             /** Graders */
             graders?: components["schemas"]["GraderConfig"][] | null;
             promotion?: components["schemas"]["PromotionInfo"] | null;
-            /** Dataset */
-            dataset: string;
+            /**
+             * Dataset
+             * @description Left out, the model starts from test_examples alone.
+             */
+            dataset?: string | null;
+            /**
+             * Test Examples
+             * @description The golden set: version 0 is scored on it at once, with or without a dataset.
+             */
+            test_examples?: components["schemas"]["GoldenExample"][];
+            /**
+             * Test Examples Text
+             * @description More of the golden set as JSON Lines, a JSON list, CSV or TSV, as test examples import reads.
+             */
+            test_examples_text?: string | null;
             avatar?: components["schemas"]["ModelAvatar"] | null;
             /** Api Name */
             api_name?: string | null;
@@ -11307,6 +11730,11 @@ export interface components {
             /** Count */
             count?: number | null;
             /**
+             * Note
+             * @description Why this is the next step, such as no training needed.
+             */
+            note?: string | null;
+            /**
              * Base
              * @description The base to switch to, for switch_base.
              */
@@ -11716,6 +12144,13 @@ export interface components {
             role: components["schemas"]["Role"] | null;
             /** Role Locked */
             role_locked: boolean;
+        };
+        /** PickBody */
+        PickBody: {
+            /** Dataset Version Id */
+            dataset_version_id: number;
+            /** Rows */
+            rows: number[];
         };
         /** PiiScrubStep */
         PiiScrubStep: {
@@ -12418,6 +12853,17 @@ export interface components {
              * @description When set, a version's general ability may be at most this much below v0's (0.02 is 2 points).
              */
             general_drop?: number | null;
+            /**
+             * Target
+             * @description The target score on the main metric's held-out score, such as 0.85: what good looks like.
+             */
+            target?: number | null;
+            /**
+             * Requires Target
+             * @description Whether a version must meet the target to be deployed, when a target is set.
+             * @default true
+             */
+            requires_target?: boolean;
         };
         /** PromptLayout */
         PromptLayout: {
@@ -14656,6 +15102,20 @@ export interface components {
              */
             loops: "single" | "leader" | "standby";
         };
+        /** TargetBody */
+        TargetBody: {
+            /**
+             * Target
+             * @description The score the main metric should reach, such as 0.85.
+             */
+            target: number | null;
+            /**
+             * Requires Target
+             * @description Whether the deploy rule requires it.
+             * @default true
+             */
+            requires_target?: boolean;
+        };
         /** TargetSpec */
         TargetSpec: {
             /**
@@ -14669,6 +15129,12 @@ export interface components {
              */
             metric?: string | null;
             /**
+             * Required
+             * @description Whether the deploy rule requires min_score; false keeps it as the goal only.
+             * @default true
+             */
+            required?: boolean;
+            /**
              * Thresholds
              * @description More checks, such as latency_p95_ms <= 300.
              */
@@ -14678,6 +15144,11 @@ export interface components {
              * @default true
              */
             beats_live?: boolean;
+            /**
+             * General Drop
+             * @description How far general ability may fall below v0's, such as 0.02.
+             */
+            general_drop?: number | null;
         };
         /** TeardownInfo */
         TeardownInfo: {
@@ -15912,6 +16383,10 @@ export interface components {
             method_label?: string | null;
             /** @description General ability on the fixed general set, against its base. */
             general?: components["schemas"]["GeneralAbilityInfo"] | null;
+            /** @description The golden set this version was scored on. */
+            golden_set?: components["schemas"]["GoldenSetRef"] | null;
+            /** @description The result against the target, version 0 and the best reference model. */
+            headline?: components["schemas"]["HeadlineInfo"] | null;
         };
         /** VersionNoteEdit */
         VersionNoteEdit: {
@@ -23852,6 +24327,208 @@ export interface operations {
             };
         };
     };
+    read_golden_set_api_models__name__golden_set_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoldenSetInfo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_examples_api_models__name__test_examples_import_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    golden_candidates_api_models__name__golden_set_candidates_get: {
+        parameters: {
+            query?: {
+                q?: string;
+                offset?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CandidatePage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pick_examples_api_models__name__test_examples_from_dataset_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PickBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    score_on_golden_set_api_models__name__golden_set_score_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RescoreResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_target_api_models__name__target_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TargetBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_keys_api_keys_get: {
         parameters: {
             query?: never;
@@ -25865,6 +26542,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorDetail"];
+                };
+            };
+        };
+    };
+    read_examples_api_test_examples_read_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExamplesRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

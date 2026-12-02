@@ -2,15 +2,15 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
+from minibrain.data.golden import golden_splits, scorable_rows
 from minibrain.models.registry import base_readiness
 from minibrain.registry.files import store_for
-from minibrain.registry.models import Job, JobStatus, Model, ModelIndex, Version, VersionStatus
+from minibrain.registry.models import GoldenSet, Job, JobStatus, Model, ModelIndex, Version, VersionStatus
 from minibrain.retrieval.index import waits_for_index
 from minibrain.retrieval.manage import enqueue_sync, waiting_for
 from minibrain.retrieval.search import EVERYTHING
 from minibrain.retrieval.service import model_plan, sources_with
 from minibrain.settings import Settings
-from minibrain.tasks.service import split_examples
 
 
 def index_synced(session: Session, model: Model) -> bool:
@@ -35,8 +35,7 @@ def score_waiting_for_index(session: Session, model_id: int | None) -> list[Vers
         for version in sorted(model.versions, key=lambda item: item.number)
         if version.status == VersionStatus.READY
         and version.metrics is None
-        and version.dataset_version is not None
-        and bool(version.dataset_version.counts)
+        and scorable_rows(version)
         and base_readiness(session, version.base_model) == "ready"
     ]
 
@@ -57,12 +56,14 @@ def syncs_after_download(session: Session, base_key: str) -> list[Job]:
 
 
 def eval_sources(
-    session: Session, settings: Settings, version: Version
+    session: Session, settings: Settings, version: Version, golden: GoldenSet | None
 ) -> dict[str, list[list[dict[str, Any]]]] | None:
     plan = model_plan(session, version.model)
-    if plan is None or version.dataset_version is None:
+    if plan is None:
         return None
-    examples = split_examples(session, store_for(settings), version)
+    examples = golden_splits(session, store_for(settings), version, golden)
+    if not examples:
+        return None
     found: dict[str, list[list[dict[str, Any]]]] = {}
     for name, rows in examples.items():
         asked = [example.question for example in rows if not example.sources]

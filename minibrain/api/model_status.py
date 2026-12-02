@@ -33,8 +33,10 @@ from minibrain.registry.models import (
 from minibrain.registry.models import BaseModel as BaseRow
 from minibrain.registry.service import latest_dataset_version
 from minibrain.settings import Settings
+from minibrain.tasks.promotion import meets_target, target_verdict
+from minibrain.tasks.promotion import percent as target_percent
 from minibrain.tasks.rebase import ServeOnly
-from minibrain.tasks.service import decision, held_out_score, upcoming_version_number
+from minibrain.tasks.service import decision, held_out_score, rule_of, upcoming_version_number
 
 StatusKind = Literal[
     "promote",
@@ -174,6 +176,9 @@ def promote_status(model: Model) -> ModelStatus | None:
         text = f"v{number} {points(score - live_score)} vs live"
     else:
         text = f"v{number} ready · {share(score)}" if score is not None else f"v{number} ready"
+    verdict = target_verdict(rule_of(model).target, score)
+    if verdict:
+        text = f"{text} · {verdict}"
     return ModelStatus(
         tone="info", text=text, action=StatusAction(kind="promote", label=f"Deploy v{number}", version=number)
     )
@@ -262,6 +267,9 @@ def custom_status(session: Session, model: Model, pending: int, limit: ServeOnly
         return found
     if pending > 0:
         return neutral(rows_text(pending), StatusAction(kind="review_feedback", label="Review"))
+    found = target_status(model)
+    if found is not None:
+        return found
     if latest_dataset_version(model) is None:
         return neutral("No data yet", StatusAction(kind="add_data", label="Add data"))
     if limit is None and not trained(model):
@@ -274,6 +282,42 @@ def custom_status(session: Session, model: Model, pending: int, limit: ServeOnly
         move = StatusAction(kind="switch_base", label=f"Move to {limit.target.name} to train", base=limit.target.key)
         return neutral(f"{limit.format.upper()} weights can't be trained", move)
     return settled(session, model, found)
+
+
+def baseline_scores(model: Model) -> list[tuple[Version, float]]:
+    prompts = [v for v in model.versions if v.kind == VersionKind.PROMPT and v.status == VersionStatus.READY]
+    scored = [(v, held_out_score(v)) for v in sorted(prompts, key=lambda v: v.number, reverse=True)]
+    return [(v, score) for v, score in scored if score is not None]
+
+
+def meeting_target(model: Model) -> Version | None:
+    target = rule_of(model).target
+    if target is None or trained(model):
+        return None
+    return next((v for v, score in baseline_scores(model) if meets_target(score, target)), None)
+
+
+def target_status(model: Model) -> ModelStatus | None:
+    target = rule_of(model).target
+    if target is None or trained(model):
+        return None
+    scored = baseline_scores(model)
+    version = meeting_target(model)
+    if version is not None:
+        if model.deployment is not None:
+            return None
+        action = StatusAction(kind="promote", label=f"Deploy v{version.number}", version=version.number)
+        return ModelStatus(
+            tone="success",
+            text=f"No training needed: v{version.number} meets the {target_percent(target)} target",
+            action=action,
+        )
+    if not scored or latest_dataset_version(model) is not None:
+        return None
+    version, score = scored[0]
+    short = percent_text(target - score).removesuffix("%")
+    text = f"v{version.number} is {short} pts short of the {target_percent(target)} target: add data to train"
+    return neutral(text, StatusAction(kind="add_data", label="Add data"))
 
 
 def transfer_status(session: Session, base: BaseRow) -> ModelStatus | None:

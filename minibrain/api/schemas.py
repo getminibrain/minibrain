@@ -51,6 +51,15 @@ class PromotionInfo(BaseModel):
         le=1,
         description="When set, a version's general ability may be at most this much below v0's (0.02 is 2 points).",
     )
+    target: float | None = Field(
+        default=None,
+        ge=0,
+        le=1,
+        description="The target score on the main metric's held-out score, such as 0.85: what good looks like.",
+    )
+    requires_target: bool = Field(
+        default=True, description="Whether a version must meet the target to be deployed, when a target is set."
+    )
 
 
 class RuleCheckInfo(BaseModel):
@@ -231,6 +240,19 @@ class ModelAvatar(BaseModel):
         return self
 
 
+class ChatTurn(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(min_length=1, max_length=50_000)
+
+
+class GoldenExample(BaseModel):
+    input: str | None = Field(default=None, max_length=50_000, description="A single message; or send messages.")
+    messages: list[ChatTurn] | None = Field(
+        default=None, max_length=200, description="User and assistant turns that end with a user message."
+    )
+    expected: str = Field(min_length=1, max_length=50_000)
+
+
 class ModelCreate(BaseModel):
     name: str = Field(min_length=1, max_length=80)
     description: str = Field(default="", max_length=280)
@@ -242,7 +264,19 @@ class ModelCreate(BaseModel):
     instructions: str | None = Field(default=None, max_length=32000)
     graders: list[GraderConfig] | None = None
     promotion: PromotionInfo | None = None
-    dataset: str = Field(min_length=1, max_length=200)
+    dataset: str | None = Field(
+        default=None, min_length=1, max_length=200, description="Left out, the model starts from test_examples alone."
+    )
+    test_examples: list[GoldenExample] = Field(
+        default_factory=list,
+        max_length=2000,
+        description="The golden set: version 0 is scored on it at once, with or without a dataset.",
+    )
+    test_examples_text: str | None = Field(
+        default=None,
+        max_length=5_000_000,
+        description="More of the golden set as JSON Lines, a JSON list, CSV or TSV, as test examples import reads.",
+    )
     avatar: ModelAvatar | None = None
     api_name: str | None = Field(default=None, max_length=48)
     sample: "SampleRequest | None" = None
@@ -1191,6 +1225,38 @@ class EvalCost(BaseModel):
     per_1m: float | None
 
 
+class HeadlineSide(BaseModel):
+    name: str = Field(description="v0, v3 or the reference model's name.")
+    score: float
+    per_1m: float | None = Field(description="Cost per 1M tokens, prompt and output: priced GPU time or list price.")
+    currency: str | None
+    device_seconds_per_1m: float | None = Field(description="GPU time per 1M tokens; local versions only.")
+    device: str | None
+    latency_p50_ms: float | None
+    latency_p95_ms: float | None
+
+
+class HeadlineInfo(BaseModel):
+    number: int
+    metric: str
+    score: float
+    target: float | None = Field(description="The model's target on the main metric, if one is set.")
+    meets_target: bool | None
+    no_training_needed: bool = Field(description="A prompt-only version meets the target, so training is not needed.")
+    version: HeadlineSide
+    live: HeadlineSide | None = Field(description="The live version, when another version is live and scored.")
+    baseline: HeadlineSide | None = Field(description="Version 0, when this is another version and v0 is scored.")
+    reference: HeadlineSide | None = Field(description="The best-scoring reference model on the same metric.")
+    text: str = Field(
+        description="The result in one line: against the target, the live version (or v0) and the reference model."
+    )
+
+
+class GoldenSetRef(BaseModel):
+    number: int = Field(description="The golden set's version, counted per model.")
+    examples: int
+
+
 class Mistake(BaseModel):
     input: str
     gold: str
@@ -1309,6 +1375,10 @@ class VersionInfo(BaseModel):
     method_label: str | None = Field(default=None, description="The method in words, as the UI shows it.")
     general: GeneralAbilityInfo | None = Field(
         default=None, description="General ability on the fixed general set, against its base."
+    )
+    golden_set: GoldenSetRef | None = Field(default=None, description="The golden set this version was scored on.")
+    headline: HeadlineInfo | None = Field(
+        default=None, description="The result against the target, version 0 and the best reference model."
     )
 
 

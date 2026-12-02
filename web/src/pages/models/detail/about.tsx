@@ -28,8 +28,8 @@ import { type Place, PoolLink, PoolPlaces } from "~/components/PoolLink";
 import { ErrorLine, PanelSection } from "~/components/Section";
 import { TAGS_HINT, editableTags, isSystemTag } from "~/components/Tags";
 import { useCan } from "~/lib/access";
-import { count, percent } from "~/lib/format";
-import { ruleText } from "~/lib/judging";
+import { count, percent, pointsSize } from "~/lib/format";
+import { ruleText, targetPercent } from "~/lib/judging";
 import { metricName } from "~/lib/metrics";
 import {
     evaluationHref,
@@ -267,6 +267,39 @@ function scoreText(version: VersionInfo): string {
         : `${versionLabel(version)} · ${percent(version.score)} ${metricName(version.main_metric).toLowerCase()}`;
 }
 
+const TOLERANCE = 1e-9;
+
+function scoredNewestFirst(versions: VersionInfo[]): VersionInfo[] {
+    return versions
+        .filter((version) => version.status === "ready" && version.score !== null)
+        .sort((a, b) => b.number - a.number);
+}
+
+function targetState(target: number, versions: VersionInfo[], live: VersionInfo | undefined) {
+    const scored = scoredNewestFirst(versions);
+    const meets = (version: VersionInfo) => (version.score ?? 0) >= target - TOLERANCE;
+    const shown = live && live.score !== null ? live : (scored.find(meets) ?? scored[0]);
+    if (!shown || shown.score === null) {
+        return "not scored yet";
+    }
+    const who = shown === live ? `live v${shown.number}` : `v${shown.number}`;
+    return meets(shown)
+        ? `${who} meets it`
+        : `${who} ${pointsSize(target - shown.score)} pts short`;
+}
+
+export function targetText(
+    detail: ModelDetail | undefined,
+    versions: VersionInfo[],
+    live: VersionInfo | undefined,
+): string | null {
+    const target = detail?.promotion.target;
+    if (target === null || target === undefined) {
+        return null;
+    }
+    return `${targetPercent(target)} · ${targetState(target, versions, live)}`;
+}
+
 function createdText(page: ReturnType<typeof useModelPage>["data"]): string {
     const when = page?.created_at ? relativeTime(page.created_at) : null;
     return [page?.created_by, when].filter(Boolean).join(" · ") || "Unknown";
@@ -291,6 +324,7 @@ export function About({
     const live = isDeployed(row) ? liveOf(versions) : undefined;
     const data = detail?.dataset_version;
     const tags = userTags(row);
+    const target = targetText(detail, versions, live);
     return (
         <AboutSection
             notes={
@@ -319,6 +353,13 @@ export function About({
                     <Clipped text={scoreText(live)} href={modelVersionHref(row.key, live.number)} />
                 ) : (
                     <Muted>Not deployed</Muted>
+                )}
+            </Fact>
+            <Fact label="Target">
+                {target ? (
+                    <Clipped text={target} href={evaluationHref(row.key, "scores")} />
+                ) : (
+                    <Muted>Not set</Muted>
                 )}
             </Fact>
             <Fact label="Base">
@@ -460,6 +501,19 @@ export function Details({
                                 edit={editLink(evaluationHref(row.key), "Edit graders")}
                             >
                                 <Clipped text={gradersText(detail)} />
+                            </Row>
+                            <Row
+                                label="Target score"
+                                edit={editLink(evaluationHref(row.key), "Edit target score")}
+                            >
+                                {detail.promotion.target !== null &&
+                                detail.promotion.target !== undefined ? (
+                                    <Clipped
+                                        text={`${targetPercent(detail.promotion.target)} ${(detail.promotion.requires_target ?? true) ? "· required to deploy" : "· a goal only"}`}
+                                    />
+                                ) : (
+                                    <Muted>None</Muted>
+                                )}
                             </Row>
                             <Row
                                 label="Deploy rule"

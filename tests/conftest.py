@@ -24,17 +24,20 @@ from minibrain.auth import join_tokens
 from minibrain.auth.accounts import CSRF_HEADER, SESSION_COOKIE, create_local, csrf_for, find_local, start_session
 from minibrain.auth.engine_calls import call_headers, call_token
 from minibrain.auth.roles import Role
+from minibrain.data.golden import golden_location
+from minibrain.data.golden_rows import scoring_splits
 from minibrain.data.personal import MODEL_ENV, installed_model, name_finder
-from minibrain.data.splits import read_split
 from minibrain.jobs.queue import SqlJobQueue
 from minibrain.ml.completion import Completion
 from minibrain.models.hardware import GIB, LOCAL_POOL
 from minibrain.notifications.pressure import MainPressure
 from minibrain.registry.db import migrate
 from minibrain.registry.files import dataset_version_location
-from minibrain.registry.models import Job
+from minibrain.registry.models import GoldenSet, Job
 from minibrain.serve.backend import CompletionRequest
 from minibrain.settings import DATABASE_FILE, Settings
+from minibrain.tasks.examples import Example
+from minibrain.tasks.rescore import GOLDEN_SET
 from minibrain.tasks.service import version_contract
 from minibrain.worker import MainClient, Worker, WorkerConfig
 from tests.fake_s3 import ACCESS_KEY, SECRET_KEY, FakeS3, fake_s3
@@ -161,15 +164,25 @@ def wrong_label(expected: str, labels: tuple[str, ...]) -> str:
     return next(label for label in labels if label != expected)
 
 
+def scored_splits(session: Session, store: ArtifactStore, job: Job) -> dict[str, list[Example]]:
+    version = job.version
+    if version is None:
+        return {}
+    chosen = job.params.get(GOLDEN_SET, version.golden_set_id)
+    golden = session.get(GoldenSet, chosen) if chosen is not None else None
+    data = version.dataset_version
+    location = dataset_version_location(session, store, data) if data is not None and data.counts else None
+    return scoring_splits(location, golden_location(session, store, golden) if golden is not None else None)
+
+
 def scored_answers(harness: Harness, job_id: int, accuracy: float) -> dict[str, list[str]]:
     with harness.sessions() as session:
         job = session.get(Job, job_id)
         version = job.version if job is not None else None
-        if version is None or version.dataset_version is None:
-            raise RuntimeError(f"job {job_id} scores no version with data")
-        location = dataset_version_location(session, harness.app.state.store, version.dataset_version)
+        if job is None or version is None:
+            raise RuntimeError(f"job {job_id} scores no version")
         labels = version_contract(version).labels or LABELS
-        splits = {name: read_split(location, name) for name in ("golden", "eval")}
+        splits = scored_splits(session, harness.app.state.store, job)
     answers: dict[str, list[str]] = {}
     for name, rows in splits.items():
         right = round(len(rows) * accuracy)

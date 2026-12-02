@@ -1,0 +1,94 @@
+import type { ColumnDef } from "@tanstack/react-table";
+import { DataGrid } from "obp-ui";
+import { duration, money } from "~/lib/cost";
+import { milliseconds, percent } from "~/lib/format";
+
+export type HeadlineSideRow = {
+    name: string;
+    score: number;
+    per_1m: number | null;
+    currency: string | null;
+    device_seconds_per_1m: number | null;
+    latency_p50_ms: number | null;
+    latency_p95_ms: number | null;
+};
+
+type Row = HeadlineSideRow & { role: string };
+
+function costOf(side: Row): string {
+    if (side.per_1m !== null && side.currency) {
+        const price = money(side.per_1m, side.currency);
+        return side.role === "Reference" ? `${price} list price` : price;
+    }
+    if (side.device_seconds_per_1m !== null) {
+        return `${duration(side.device_seconds_per_1m)} GPU`;
+    }
+    return "–";
+}
+
+const COLUMNS: ColumnDef<Row, unknown>[] = [
+    {
+        id: "name",
+        header: "Compared",
+        cell: ({ row }) => (
+            <span className="flex items-baseline gap-2">
+                <span className="font-medium">{row.original.name}</span>
+                <span className="text-sm text-muted-foreground">{row.original.role}</span>
+            </span>
+        ),
+    },
+    {
+        id: "score",
+        header: "Score",
+        cell: ({ row }) => <span className="tabular-nums">{percent(row.original.score)}</span>,
+    },
+    {
+        id: "cost",
+        header: "Cost / 1M tokens",
+        cell: ({ row }) => <span className="tabular-nums">{costOf(row.original)}</span>,
+    },
+    {
+        id: "p50",
+        header: "p50",
+        cell: ({ row }) => (
+            <span className="tabular-nums">{milliseconds(row.original.latency_p50_ms)}</span>
+        ),
+    },
+    {
+        id: "p95",
+        header: "p95",
+        cell: ({ row }) => (
+            <span className="tabular-nums">{milliseconds(row.original.latency_p95_ms)}</span>
+        ),
+    },
+];
+
+export function HeadlineTable({
+    version,
+    live,
+    baseline,
+    reference,
+}: {
+    version: HeadlineSideRow;
+    live: HeadlineSideRow | null | undefined;
+    baseline: HeadlineSideRow | null | undefined;
+    reference: HeadlineSideRow | null | undefined;
+}) {
+    const rows: Row[] = [
+        { ...version, role: "This version" },
+        ...(live ? [{ ...live, role: "Live" }] : []),
+        ...(baseline && baseline.name !== live?.name
+            ? [{ ...baseline, role: "Untrained baseline" }]
+            : []),
+        ...(reference ? [{ ...reference, role: "Reference" }] : []),
+    ];
+    return (
+        <DataGrid
+            columns={COLUMNS}
+            rows={rows}
+            getRowId={(row) => `${row.role}:${row.name}`}
+            sortable={false}
+            resizable={false}
+        />
+    );
+}

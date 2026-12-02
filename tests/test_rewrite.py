@@ -143,7 +143,7 @@ def test_the_contract_moves_a_model_to_rewrite_and_back(harness: Harness) -> Non
     assert moved.status_code == 200, moved.text
     assert (moved.json()["preset"], moved.json()["promotion"]) == (
         "rewrite",
-        {"thresholds": [], "beats_live": True, "general_drop": None},
+        {"thresholds": [], "beats_live": True, "general_drop": None, "target": None, "requires_target": True},
     )
     assert versions(harness, "notes")[0]["view"] == "rewrite"
     schema = {"kind": "json", "json_schema": {"type": "object", "properties": {"a": {"type": "string"}}}}

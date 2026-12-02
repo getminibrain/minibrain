@@ -36,6 +36,7 @@ from minibrain.api.views import detail, job_info, version_info
 from minibrain.artifacts import ArtifactStore
 from minibrain.auth.identity import current_actor
 from minibrain.data.dataset_versions import require_splits, training_dataset_version
+from minibrain.data.golden import snapshot
 from minibrain.gateway.chat import conformed, prompting, run
 from minibrain.gateway.config import GatewayConfig, Route
 from minibrain.gateway.errors import OpenAIError
@@ -118,7 +119,8 @@ def start_version(
     base_model: str | None = None,
     origin: dict[str, Any] | None = None,
 ) -> Version:
-    version = new_version(session, store, model, kind, dataset_version, recipe, breaking, base_model)
+    golden = snapshot(session, settings, store, model)
+    version = new_version(session, store, model, kind, dataset_version, recipe, breaking, base_model, golden)
     version.from_version = from_version
     version.method = method_of(recipe) if version.trained else None
     audit_version(
@@ -128,6 +130,7 @@ def start_version(
         action="version.create",
         kind=str(kind),
         dataset_version=dataset_version.hash if dataset_version is not None else None,
+        golden_set=golden.number if golden is not None else None,
         recipe=dict(version.recipe),
         contract=version.contract_number,
         **({"from_version": from_version} if from_version is not None else {}),

@@ -36,7 +36,7 @@ function nextHref(model: ListModel, next: NextAction): string {
 
 function nextText(next: NextAction): string {
     if (next.kind === "promote" && next.version !== null && next.version !== undefined) {
-        return `Deploy v${next.version}`;
+        return `Deploy v${next.version}${next.note ? `: ${next.note}` : ""}`;
     }
     return next.label;
 }

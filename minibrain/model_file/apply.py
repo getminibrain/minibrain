@@ -40,7 +40,7 @@ from minibrain.data.dataset_versions import training_dataset_version
 from minibrain.data.feedback import SavedExample
 from minibrain.jobs.queue import SqlJobQueue
 from minibrain.model_file.export import examples_of, source_of
-from minibrain.model_file.spec import ModelFileSpec, StepsSpec, nested
+from minibrain.model_file.spec import ModelFileSpec, StepsSpec, nested, written
 from minibrain.presets import preset
 from minibrain.registry.models import Dataset, Model, Source, VersionKind
 from minibrain.registry.service import ConflictError, latest_dataset_version
@@ -163,7 +163,7 @@ def apply_target(session: Session, settings: Settings, model: Model, wanted: Mod
     if rule.as_dict() == Rule.from_dict(model.promotion).as_dict():
         return
     update_promotion(model.slug, PromotionInfo.model_validate(rule.as_dict()), session, settings)
-    shown = ", ".join(item.text() for item in rule.thresholds) or "none"
+    shown = written(rule, main_metric(shown_graders(session, model))) or "none"
     changes.append(f"target: {shown}")
 
 

@@ -27,6 +27,7 @@ import { FormRow, FormRows } from "~/components/FormRows";
 import { JudgeItems, judgeBases, useJudgePick } from "~/components/JudgeOptions";
 import { PanelSection, errorMessage } from "~/components/Section";
 import { useCan } from "~/lib/access";
+import { metricName } from "~/lib/metrics";
 import { JOBS_PATH } from "~/lib/modelLinks";
 import { beingDeleted } from "~/lib/teardown";
 import { AnswersRow, RubricRow } from "../../JudgedRows";
@@ -34,6 +35,7 @@ import { PromotionEditor, metricsFor } from "../../TaskFields";
 import { ConfirmAction, type Confirmation } from "../../dialogs";
 import { baseNameOf } from "../header";
 import { sameList, useReload } from "../settings";
+import { TargetEditor } from "./target";
 
 const JUDGE = "judge";
 const INSTALL_JUDGE = "install";
@@ -53,6 +55,11 @@ function gradersBody(names: string[], detail: ModelDetail): GraderConfig[] {
 function rescored(versions: VersionInfo[]): number {
     return versions.filter((version) => version.status === "ready" && version.score !== null)
         .length;
+}
+
+function mainMetricOf(versions: VersionInfo[], metrics: string[]): string | null {
+    const scored = versions.find((version) => version.main_metric);
+    return scored?.main_metric ?? metrics[0] ?? null;
 }
 
 function versionsText(count: number): string {
@@ -253,6 +260,19 @@ export function ScoringPanel({
                     </FormRow>
                 )}
                 <RubricRow detail={detail} />
+                <FormRow
+                    id="scoring-target"
+                    label="Target score"
+                    align="start"
+                    tip="What good looks like, on the held-out rows and the golden set. When version 0 meets it, no training is needed. Changing it does not re-score."
+                >
+                    <TargetEditor
+                        id="scoring-target"
+                        value={rule}
+                        metric={metricName(mainMetricOf(versions, metrics))}
+                        onChange={setRule}
+                    />
+                </FormRow>
                 <FormRow
                     id="scoring-rule"
                     label="Deploy rule"
