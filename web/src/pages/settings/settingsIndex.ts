@@ -184,7 +184,7 @@ export const YOUR_ACCOUNT = {
         mutes: onSection(
             setting(
                 "Notifications",
-                "Mute the kinds of notification you do not want in your inbox.",
+                "Choose which kinds of notification the bell shows you.",
                 ["bell", "inbox", "mute", "alerts", "unread", "training finished", "deployed"],
             ),
         ),

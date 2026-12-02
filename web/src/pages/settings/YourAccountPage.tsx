@@ -381,7 +381,7 @@ function NotificationsSection() {
             icon={IconBell}
             anchor={NOTIFICATIONS.anchor}
             title={NOTIFICATIONS.title}
-            description="What reaches the bell's inbox for you. Turning a kind off mutes it for you alone."
+            description="Choose what the bell tells you about. Changes here apply to you only."
         >
             <ErrorLine error={categories.error} onRetry={categories.refetch} />
             <SettingsGroup>
