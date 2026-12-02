@@ -34,6 +34,7 @@ from minibrain.serve.engine_output import (
     read_tail,
 )
 from minibrain.serve.engine_output import FailureReport as Report
+from minibrain.storage import GIB, Space
 from minibrain.supervise import Supervisor
 from tests.conftest import ENGINE_CALL_TOKEN, ENGINE_CALLS, Harness
 from tests.test_compute import RACK, announce
@@ -86,6 +87,11 @@ def crash_once(
     assert done.wait(30)
     supervisor.shutdown()
     return reported[0]
+
+
+@pytest.fixture(autouse=True)
+def roomy_disk(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("minibrain.api.system.disk_space", lambda _path: Space(free=100 * GIB, total=200 * GIB))
 
 
 def problems(harness: Harness) -> list[dict[str, Any]]:
