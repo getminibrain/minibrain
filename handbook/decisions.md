@@ -175,6 +175,7 @@ what exists is in `product.md`; what is not built yet is in `ROADMAP.md`.
 - 2026-11-24 · Every engine and GPU job on an NVIDIA machine gets an explicit GPU or share; an engine alone on a GPU takes it whole, except a training reserve on the machine's last idle GPU · because a second engine or a run beside a live model ran out of memory and restarted in a loop.
 - 2026-11-24 · Engines keep running only for live models; others start on the first call and stop after 15 minutes idle · because every ready version has a route, so nothing ever stopped.
 - 2026-11-24 · `/v1` calls run on their own bounded threads (64 per gateway) and get a 503 at once past that; keys are not rate-limited · because model traffic stalled the UI, worker check-ins and lease renewals.
+- 2026-12-02 · The Playground and the model Test buttons run on main's third pool of 8 threads, apart from `/v1` and the UI: a Playground chat past 8 gets a 503 at once, a Test waits for a thread, and both wait for a starting engine · because a person trying models must slow neither the apps nor the UI, and a person would rather wait for an engine than retry by hand.
 - 2026-11-26 · The MCP server calls the same `/api` routes with the key's role · because a key must not do through MCP what it cannot do through the API.
 - 2026-12-02 · Why a queued job waits is worked out when asked, never stored · because nothing has to keep it current.
 

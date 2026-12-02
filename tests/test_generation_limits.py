@@ -13,14 +13,21 @@ import pytest
 from anyio import to_thread
 from fastapi.testclient import TestClient
 
+from minibrain.auth.accounts import CSRF_HEADER
 from minibrain.base_models import BaseModelSpec
 from minibrain.gateway import capacity
-from minibrain.gateway.capacity import BUSY_RETRY_SECONDS, Generations
+from minibrain.gateway.capacity import BUSY_RETRY_SECONDS, PLAYGROUND, Generations
 from minibrain.gateway.standalone import create_gateway_app
 from minibrain.ml.completion import Completion
 from minibrain.registry.models import RequestLog
 from minibrain.serve.backend import CompletionRequest
-from minibrain.serve.engines import START_RETRY_SECONDS, EngineBackend, EngineManager, ManagedEngineBackend
+from minibrain.serve.engines import (
+    START_RETRY_SECONDS,
+    START_WAIT,
+    EngineBackend,
+    EngineManager,
+    ManagedEngineBackend,
+)
 from minibrain.settings import GATEWAY_CONCURRENCY, GATEWAY_CONCURRENCY_ENV, Settings, gateway_concurrency
 from minibrain.supervise import Supervisor
 from tests.conftest import FakeBackend, Harness
@@ -118,6 +125,77 @@ def test_a_full_v1_limit_answers_503_at_once_while_the_ui_and_workers_still_answ
     with harness.sessions() as session:
         statuses = sorted(log.status for log in session.query(RequestLog).filter(RequestLog.model == SLUG))
     assert statuses == [200] * LIMIT + [503]
+
+
+HOLD = "hold on"
+PLAYGROUND_CHAT = "/api/playground/chat/completions"
+
+
+@dataclass
+class HeldPlayground(FakeBackend):
+    gate: threading.Event = field(default_factory=threading.Event)
+
+    def complete(self, request: CompletionRequest) -> Completion:
+        if any(HOLD in str(message.get("content")) for message in request.messages):
+            self.gate.wait(60)
+        return super().complete(request)
+
+
+async def while_the_playground_is_full(harness: Harness, key: dict[str, str]) -> Measured:
+    to_thread.current_default_thread_limiter().total_tokens = SHARED_THREADS
+    held: HeldPlayground = harness.app.state.backend
+    playground: Generations = harness.app.state.playground
+    asked = {"model": SLUG, "messages": [{"role": "user", "content": HOLD}]}
+    measured = Measured()
+    transport = httpx.ASGITransport(app=harness.app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as client:
+        client.cookies.update(dict(harness.client.cookies.items()))
+        client.headers[CSRF_HEADER] = harness.client.headers[CSRF_HEADER]
+
+        async def call(body: dict[str, Any]) -> None:
+            measured.calls.append((await client.post(PLAYGROUND_CHAT, json=body)).status_code)
+
+        async with anyio.create_task_group() as group:
+            for index in range(LIMIT):
+                group.start_soon(call, asked | {"stream": index % 2 == 1})
+            with anyio.fail_after(30):
+                while playground.in_use < LIMIT:
+                    await anyio.sleep(0.05)
+                measured.refused = await client.post(PLAYGROUND_CHAT, json=asked)
+                measured.others["/api/jobs"] = (await client.get("/api/jobs")).status_code
+                measured.others["/api/models"] = (await client.get("/api/models")).status_code
+                answered = await client.post("/v1/chat/completions", headers=key, json=CHAT)
+                measured.others["/v1"] = answered.status_code
+            held.gate.set()
+    return measured
+
+
+def test_a_busy_playground_has_its_own_threads_and_stalls_neither_the_ui_nor_v1(harness: Harness) -> None:
+    key = servable(harness)
+    harness.app.state.backend = HeldPlayground()
+    harness.app.state.playground = Generations(LIMIT, PLAYGROUND, waits_for_engines=True)
+    measured = anyio.run(while_the_playground_is_full, harness, key)
+    assert measured.others == {"/api/jobs": 200, "/api/models": 200, "/v1": 200}
+    error = busy_body(measured.refused)
+    assert (error["type"], error["code"]) == ("server_error", "overloaded")
+    assert error["message"].startswith(f"The Playground is answering {LIMIT} calls")
+    assert measured.calls == [200] * LIMIT
+    assert harness.app.state.playground.in_use == 0 and harness.app.state.generations.in_use == 0
+
+
+def test_the_playground_waits_for_a_starting_engine_where_v1_answers_503(harness: Harness) -> None:
+    servable(harness)
+    seen: list[float | None] = []
+
+    class Watching(FakeBackend):
+        def complete(self, request: CompletionRequest) -> Completion:
+            seen.append(START_WAIT.get())
+            return super().complete(request)
+
+    harness.app.state.backend = Watching()
+    assert harness.client.post(PLAYGROUND_CHAT, json=CHAT).status_code == 200
+    assert harness.client.post("/v1/chat/completions", headers=bearer(harness), json=CHAT).status_code == 200
+    assert seen == [None, capacity.START_WAIT_SECONDS]
 
 
 def test_streams_and_errors_give_their_slot_back(harness: Harness) -> None:

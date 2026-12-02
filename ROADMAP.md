@@ -2313,7 +2313,8 @@ From the project review of 2026-11-24. Most bugs it found are fixed (Fixes); the
       datasets). Today an engine and a job each get one GPU, which caps the 30B to 120B sizes in Product priorities.
 - [x] A pinned version of a model that is not live (`name@2`) starts its engine on the first call and answers 503
       with `Retry-After` until it is up; said in the API docs and tested (2026-12-02).
-- [ ] The Playground and the model Test buttons still run on main's shared thread pool, outside the `/v1` limit.
+- [x] The Playground and the model Test buttons ran on main's shared thread pool, outside the `/v1` limit. They have 8
+      threads of their own now (2026-12-02).
 - [ ] Undeploy then delete, with a base switch in between, may not wait for an engine on the old base.
 - [ ] Windows (WSL) install verified.
 - [ ] Measure time from install to the first scored and trained model, on a Mac and on a GPU box.

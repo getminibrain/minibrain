@@ -39,6 +39,9 @@ flowchart LR
 - Chat and text completions run on their own threads, at most `MINIBRAIN_GATEWAY_CONCURRENCY` at once (64 by
   default), apart from the threads of the UI, workers and jobs. One more gets a 503 with `Retry-After` at once rather
   than waiting, so model traffic never slows the rest of main ([Errors](../api/overview.md#busy-and-starting-models)).
+- The Playground and the **Test** buttons run on 8 threads of their own on main, apart from both `/v1` and the UI. A
+  Playground chat past the 8 gets a 503 with `Retry-After` at once, and a Test waits for a thread. Unlike `/v1`,
+  they wait for an engine that is starting rather than answering 503 after 5 seconds.
 - To scale out, add gateways behind HAProxy, Envoy or a cloud load balancer, then add engines. GPUs are the bottleneck
   long before gateways or the database.
 - How a gateway picks among replicas: [Deployments](../guides/deployments.md).

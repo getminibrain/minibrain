@@ -1,5 +1,6 @@
 import time
 from collections.abc import Callable
+from functools import partial
 from typing import Any
 
 from fastapi import APIRouter, Depends, Request
@@ -8,7 +9,6 @@ from sqlalchemy.orm import Session
 
 from minibrain.api.access import admin, viewer
 from minibrain.api.deps import (
-    BackendDep,
     LocalNodeDep,
     SessionDep,
     SettingsDep,
@@ -35,6 +35,7 @@ from minibrain.api.schemas import (
 from minibrain.api.training_plan import base_train_fit
 from minibrain.artifacts import ArtifactStore
 from minibrain.auth.identity import current_actor
+from minibrain.base_models import BaseModelSpec
 from minibrain.ml.context import FinalError
 from minibrain.models.copies import BUCKET
 from minibrain.models.deployments import is_deployed
@@ -62,7 +63,7 @@ from minibrain.registry.engine_failures import failure_index
 from minibrain.registry.models import AuditEvent, BaseModel, BaseModelStatus, CatalogModel, Model, now
 from minibrain.registry.service import ConflictError, NotFoundError, check_rename, no_model
 from minibrain.retrieval.embedders import is_embedder
-from minibrain.serve.backend import CompletionRequest, EngineUnavailableError
+from minibrain.serve.backend import CompletionRequest, EngineUnavailableError, ServingBackend
 from minibrain.settings import Settings
 from minibrain.tags import merged_tags, user_tags
 from minibrain.teardown import cancel_stop, require_idle, undeploy_base
@@ -343,16 +344,24 @@ def deploy_base(
 
 
 @router.post("/models/{name}/test", dependencies=[Depends(viewer)], summary="Send a prompt to a base model")
-def test_base(
-    name: str, body: TestRequest, session: SessionDep, settings: SettingsDep, backend: BackendDep
-) -> TestResponse:
+async def test_base(name: str, body: TestRequest, request: Request) -> TestResponse:
+    return await request.app.state.playground.queued(partial(base_test, name, body, request))
+
+
+def base_spec(session: Session, settings: Settings, name: str) -> BaseModelSpec:
     model = get_base_model(session, name)
     if model.status != BaseModelStatus.AVAILABLE:
         raise ConflictError(f"{model.name} is {model.status}; test it once its files are available")
     require_usable(session, settings, model.id)
     touch(session, model.id)
     session.commit()
-    spec = resolve_spec(session, settings, name)
+    return resolve_spec(session, settings, name)
+
+
+def base_test(name: str, body: TestRequest, request: Request) -> TestResponse:
+    with request.app.state.sessions() as session:
+        spec = base_spec(session, request.app.state.settings, name)
+    backend: ServingBackend = request.app.state.backend
     started = time.monotonic()
     try:
         completion = backend.complete(

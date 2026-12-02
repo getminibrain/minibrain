@@ -1,4 +1,5 @@
 import json
+from functools import partial
 from typing import Any
 
 from fastapi import APIRouter, Depends, Request, Response
@@ -7,7 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from minibrain.api.access import builder, sees_rows, viewer
-from minibrain.api.deps import BackendDep, LocalNodeDep, QueueDep, SessionDep, SettingsDep, StoreDep
+from minibrain.api.deps import LocalNodeDep, QueueDep, SessionDep, SettingsDep, StoreDep
 from minibrain.api.jobs import canceller, retry
 from minibrain.api.placing import audit_deploy, place_custom
 from minibrain.api.schemas import (
@@ -604,15 +605,22 @@ def test_scores(version: Version, output: str, expected: str | None, messages: l
 @router.post(
     "/models/{name}/versions/{number}/test", dependencies=[Depends(viewer)], summary="Send a prompt to a version"
 )
-def test_version(
-    name: str, number: int, body: VersionTest, session: SessionDep, backend: BackendDep, request: Request
-) -> VersionTestResult:
+async def test_version(name: str, number: int, body: VersionTest, request: Request) -> VersionTestResult:
+    return await request.app.state.playground.queued(partial(version_test, name, number, body, request))
+
+
+def version_test(name: str, number: int, body: VersionTest, request: Request) -> VersionTestResult:
+    with request.app.state.sessions() as session:
+        return tested(session, request, name, number, body)
+
+
+def tested(session: Session, request: Request, name: str, number: int, body: VersionTest) -> VersionTestResult:
     model = get_model(session, name)
     version = get_version(model, number)
     config = request.app.state.gateway_config.current()
     route = routed(config, model, number)
     messages = [message.model_dump() for message in body.messages]
-    completion = answered(backend, config, route, messages, body.max_tokens)
+    completion = answered(request.app.state.backend, config, route, messages, body.max_tokens)
     touch(session, version.base_model)
     session.commit()
     answer = answer_of(version_contract(version), completion.text)

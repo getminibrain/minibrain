@@ -60,6 +60,9 @@ What changed in each minibrain release, newest first. To move to a new version, 
 - The API docs say what a call to a pinned version of a model that is not live, such as `support-triage@2`, gets
   while its engine starts: a 503 with `Retry-After: 10` after up to 5 seconds, as for a live model whose engine is
   starting, never a hang or an error 500.
+- The Playground and the **Test** buttons run on 8 threads of their own, so a busy Playground slows neither your
+  apps' `/v1` calls nor the rest of the UI. A ninth Playground chat gets "The Playground is answering 8 calls, as many
+  as it takes at once; try again in 5 s"; a Test waits its turn.
 
 - **What's new** in the menu under your name opens a dialog with up to five highlights of the release you run, read
   from the changelog that ships inside it, so it works offline; **Read all release notes** opens the full changelog.

@@ -32,6 +32,10 @@ models are not listed. The Playground remembers the last model picked in your br
 - An answer a safety model blocks shows **Blocked**, and the block is audited with you as the actor
   ([Safety](../api/safety.md)).
 - Playground calls are not request logs: they do not show under **Monitoring** or count as traffic.
+- The Playground answers up to 8 chats at once on its own threads, apart from your apps' `/v1` calls and the rest of
+  the UI, so a busy Playground never slows either. A ninth chat says "The Playground is answering 8 calls, as many
+  as it takes at once; try again in 5 s". A chat with a model whose engine is starting waits for it to start. The
+  **Test** buttons on a model's page use the same threads and wait their turn.
 
 ### Settings
 

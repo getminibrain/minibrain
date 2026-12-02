@@ -1,4 +1,5 @@
 from dataclasses import replace
+from functools import partial
 from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -16,7 +17,9 @@ from minibrain.auth.identity import current_actor, current_person
 from minibrain.auth.key_access import current_key
 from minibrain.auth.roles import Role
 from minibrain.base_models import BaseModelSpec
+from minibrain.gateway.capacity import Answer, Generations
 from minibrain.gateway.chat import (
+    ChatPlan,
     answer,
     chat_events,
     checked_base,
@@ -257,11 +260,15 @@ def audit_block(request: Request, actor: str, route: Route, identifier: str, ver
     description=CHAT_HELP,
     responses=CHAT_RESPONSES,
 )
-def playground_chat(
-    body: ChatCompletionRequest, request: Request, session: SessionDep, settings: SettingsDep
-) -> dict[str, Any] | StreamingResponse:
+async def playground_chat(body: ChatCompletionRequest, request: Request) -> dict[str, Any] | StreamingResponse:
+    playground: Generations = request.app.state.playground
+    slot = playground.admit()
+    return await playground.answer(slot, partial(played, body, request))
+
+
+def planned_chat(session: Session, body: ChatCompletionRequest, request: Request) -> tuple[Route, ChatPlan]:
     config: GatewayConfig = request.app.state.gateway_config.current()
-    route, base, adapter = playground_route(session, settings, config, body.model)
+    route, base, adapter = playground_route(session, request.app.state.settings, config, body.model)
     key = current_key()
     if key is not None and not key.grant.covers(route):
         raise HTTPException(status_code=403, detail=not_covered(body.model))
@@ -271,6 +278,12 @@ def playground_chat(
     chat = with_grounding(chat, ground(request.app.state.retriever, route, chat.conversation, access))
     touch(session, route.base_model)
     session.commit()
+    return route, chat
+
+
+def played(body: ChatCompletionRequest, request: Request) -> Answer:
+    with request.app.state.sessions() as session:
+        route, chat = planned_chat(session, body, request)
     actor = current_actor()
     identifier = response_id()
     backend = request.app.state.backend
@@ -280,8 +293,7 @@ def playground_chat(
 
     if body.stream:
         events = chat_events(backend, chat)
-        stream = sse(identifier, body.model, next(events), events, True, finished, chat.grounding)
-        return StreamingResponse(stream, media_type="text/event-stream")
+        return sse(identifier, body.model, next(events), events, True, finished, chat.grounding)
     completion = answer(backend, chat)
     finished(completion, None)
     return response_body(identifier, body.model, completion, chat.verdict, chat.grounding)
