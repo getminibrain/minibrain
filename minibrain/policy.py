@@ -94,6 +94,19 @@ FIELDS: tuple[Field, ...] = (
         ),
     ),
     Field(
+        "usage_statistics",
+        "Usage statistics",
+        "Send anonymous usage counts to minibrain's developers daily.",
+        "bool",
+        True,
+        detail=(
+            "The version, operating system, engines and accelerators, counts in ranges and the features in use, "
+            "under a random install id; never prompts, answers, data, names, addresses or keys. They go to "
+            "getminibrain.com over HTTPS. MINIBRAIN_TELEMETRY=0, telemetry: false in minibrain.yaml, "
+            "MINIBRAIN_OFFLINE=1 and the Offline network policy turn them off."
+        ),
+    ),
+    Field(
         "model_sources",
         "Model sources",
         "Approved publishers only, any model, or imported files only.",
@@ -447,6 +460,9 @@ OTEL_ENV = {
 OTEL_SIGNAL_ENDPOINTS = ("OTEL_EXPORTER_OTLP_TRACES_ENDPOINT", "OTEL_EXPORTER_OTLP_METRICS_ENDPOINT")
 TRUE = {"1", "true", "yes", "on"}
 CONFIG_ONLY = "config only"
+TELEMETRY_KEY = "telemetry"
+TELEMETRY_ENV = "MINIBRAIN_TELEMETRY"
+TELEMETRY_OFF = frozenset({"0", "false", "no", "off"})
 Sealer = Callable[[str, str], str]
 
 
@@ -465,13 +481,12 @@ def config_file() -> dict[str, Any]:
     return loaded if isinstance(loaded, dict) else {}
 
 
-def config_section(name: str) -> dict[str, Any]:
-    found = config_file().get(name)
+def mapping(found: Any) -> dict[str, Any]:
     return found if isinstance(found, dict) else {}
 
 
-def from_file() -> dict[str, Any]:
-    return config_section("policy")
+def config_section(name: str) -> dict[str, Any]:
+    return mapping(config_file().get(name))
 
 
 def header_pairs(text: str) -> list[tuple[str, str]]:
@@ -624,21 +639,33 @@ def offline_install() -> bool:
     return os.environ.get("MINIBRAIN_OFFLINE", "").strip().lower() in {"1", "true", "yes"}
 
 
+def telemetry_environment() -> bool | None:
+    raw = os.environ.get(TELEMETRY_ENV, "").strip().lower()
+    return None if not raw else raw not in TELEMETRY_OFF
+
+
 def locked_sources() -> dict[str, tuple[str, Any]]:
     found: dict[str, tuple[str, Any]] = {}
-    for name, value in from_file().items():
+    config = config_file()
+    for name, value in mapping(config.get("policy")).items():
         if name in BY_NAME:
             found[name] = ("config file", from_config(BY_NAME[name], value))
-    auth = config_section("auth")
+    if isinstance(config.get(TELEMETRY_KEY), bool):
+        found["usage_statistics"] = ("config file", config[TELEMETRY_KEY])
+    auth = mapping(config.get("auth"))
     if "default_role" in auth:
         found["default_role"] = ("config file", coerce(BY_NAME["default_role"], auth["default_role"]))
     found |= otel_environment(found)
     for name, variable in ENV.items():
         if os.environ.get(variable):
             found[name] = ("environment", coerce(BY_NAME[name], os.environ[variable]))
+    telemetry_env = telemetry_environment()
+    if telemetry_env is not None:
+        found["usage_statistics"] = ("environment", telemetry_env)
     if offline_install():
         found["network"] = ("environment", "offline")
         found["reference_models"] = ("environment", False)
+        found["usage_statistics"] = ("environment", False)
     return found | implied_locks(found)
 
 

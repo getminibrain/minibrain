@@ -23,6 +23,15 @@ What changed in each minibrain release, newest first. To move to a new version, 
 - A call whose last user message carries numbered passages under `Sources:` gets `citations` back for them, and the
   model's index is not searched for that call. A new guide, [Your own RAG](https://getminibrain.com/docs/guides/your-own-rag),
   covers when to use it, the data, the version page, the call and the scores.
+- Usage statistics: main sends anonymous usage counts to `https://getminibrain.com/usage` at most once a day, over
+  HTTPS: the version, the operating system, the engines and accelerators in use, how many models, versions, datasets,
+  machines and requests there are in ranges such as `10-99`, which features were used, and a random install id.
+  Never prompts, answers, data, names, addresses or keys. They are on by default and off with `MINIBRAIN_TELEMETRY=0`,
+  `telemetry: false` in `minibrain.yaml`, the new switch under **Settings › This install › Usage statistics** (the
+  `usage_statistics` policy), `MINIBRAIN_OFFLINE=1` or the Offline network policy; under Allowlist they go only when
+  `getminibrain.com` is listed. `minibrain serve` prints one line saying so at each start, This install shows the last
+  payload in full and lists the destination under Network, and a failed send is dropped until the next day.
+  [Every field](https://getminibrain.com/docs/observability/usage-statistics).
 - A queued job says where it will run and why it waits. Its page lists, under **Where it can start**, each pool used
   for training (or only the pool it was pinned to) with its online machines, the free GPU memory against what the job
   needs, the jobs ahead and the reason: "Would start here next", "Waiting for a GPU · 1 job ahead", "No worker online"

@@ -9,7 +9,7 @@ import yaml
 from pydantic import BaseModel, Field, StringConstraints, ValidationError
 
 from minibrain.api.schemas import DataSettingsUpdate
-from minibrain.policy import BY_NAME, LockedError, PolicyError, coerce, config_path, from_config
+from minibrain.policy import BY_NAME, TELEMETRY_KEY, LockedError, PolicyError, coerce, config_path, from_config
 
 log = logging.getLogger("minibrain")
 
@@ -17,7 +17,18 @@ FILE = "config file"
 ENVIRONMENT = "environment"
 ENV_NAME = r"^[A-Za-z_][A-Za-z0-9_]*$"
 PLAINTEXT = ("secret", "secret_key", "password", "passwd", "token")
-SECTIONS = ("policy", "auth", "logging", "metrics", "storage", "data", "compute", "catalogue", "connections")
+SECTIONS = (
+    "policy",
+    "auth",
+    "logging",
+    "metrics",
+    "storage",
+    "data",
+    "compute",
+    "catalogue",
+    "connections",
+    "telemetry",
+)
 AUTH_KEYS = ("default_role", "roles", "admins", "proxy", "oidc")
 LOCKED_BY = {FILE: "set in minibrain.yaml", ENVIRONMENT: "set by the server's environment"}
 MAX_HOURLY_PRICE = 1_000_000
@@ -248,6 +259,11 @@ def telemetry_problems() -> None:
         raise ConfigError(str(error)) from error
 
 
+def checked_telemetry(config: dict[str, Any]) -> None:
+    if TELEMETRY_KEY in config and not isinstance(config[TELEMETRY_KEY], bool):
+        raise ConfigError(f"{TELEMETRY_KEY}: must be true or false")
+
+
 def connection_problems() -> list[str]:
     from minibrain.connections.declared import declared
 
@@ -260,6 +276,7 @@ def problems() -> list[str]:
     for name, model in MODELS.items():
         warnings += unknown_keys(name, raw_section(config, name), (*model.model_fields, *PLAINTEXT))
         provided(name, config)
+    checked_telemetry(config)
     warnings += policy_problems(config)
     warnings += auth_problems(config)
     telemetry_problems()

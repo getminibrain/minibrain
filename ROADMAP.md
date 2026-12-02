@@ -1836,8 +1836,10 @@ thing minibrain sends to us.
 - Off with `MINIBRAIN_TELEMETRY=0`, `telemetry: false` in `minibrain.yaml`, or the switch in Settings (a policy, so
   config locks it). `MINIBRAIN_OFFLINE=1` and the Offline network policy turn them off; under Allowlist they are sent
   only when our host is on the list.
-- At most once a day, over HTTPS, to our own endpoint. A send that fails is dropped: it never retries in a loop and
-  never delays start or a request.
+- At most once a day, over HTTPS, to our own endpoint: `POST https://getminibrain.com/usage` on the site's Cloudflare
+  Worker, which checks the payload (schema 1, known fields only), rate-limits by install id and writes one data point
+  to Workers Analytics Engine (decided 2026-12-02, instead of OpenPanel). Only main sends, never workers. A send that
+  fails is dropped: it never retries in a loop and never delays start or a request.
 - Every field is listed in `docs/observability/usage-statistics.md`, and the destination shows under This install ›
   Network like any other.
 
@@ -2314,7 +2316,8 @@ Moved back from v2: a team with no labelled data can still start, from the model
       output schema, then go to the review queue, uncertain rows first. Opt-in and off with `MINIBRAIN_OFFLINE=1`,
       like every use of a reference model; the page says those rows go to that provider, and each run is audited
       (Labelling).
-- [ ] Usage statistics, on by default with one setting to turn them off (Observability › Usage statistics).
+- [x] Usage statistics, on by default with one setting to turn them off (Observability › Usage statistics).
+      Built 2026-12-02; the receiving end is `POST /usage` on getminibrain.com's Worker.
 - [x] Several mains share their tokens: today each main makes its own gateway and worker tokens in its home folder,
       so a second main needs `MINIBRAIN_GATEWAY_TOKEN` and `MINIBRAIN_WORKER_TOKEN` set by hand, and a bucket key
       saved in the UI lives on one main only. Keep them in the database, encrypted under the master key like

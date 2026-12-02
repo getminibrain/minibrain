@@ -8734,6 +8734,7 @@ export interface components {
             catalogue: components["schemas"]["InstallCatalogue"];
             compute: components["schemas"]["InstallCompute"];
             network: components["schemas"]["InstallNetwork"];
+            usage: components["schemas"]["InstallUsage"];
             observability: components["schemas"]["InstallObservability"];
         };
         /** InstallNetwork */
@@ -8822,6 +8823,42 @@ export interface components {
             system: string;
             /** Arch */
             arch: string;
+        };
+        /** InstallUsage */
+        InstallUsage: {
+            /**
+             * On
+             * @description Whether usage counts are sent: switched on and allowed by the network.
+             */
+            on: boolean;
+            /** Switched On */
+            switched_on: boolean;
+            /** Locked */
+            locked: boolean;
+            /** Source */
+            source: string;
+            /**
+             * Reachable
+             * @description Whether the network policy allows the destination.
+             */
+            reachable: boolean;
+            /** Notice */
+            notice: string;
+            /** Docs */
+            docs: string;
+            /** Destination */
+            destination: string;
+            /** Sent At */
+            sent_at: string | null;
+            /** Delivered */
+            delivered: boolean | null;
+            /**
+             * Payload
+             * @description The last payload sent, in full.
+             */
+            payload: {
+                [key: string]: unknown;
+            } | null;
         };
         /** InstructionTokens */
         InstructionTokens: {

@@ -42,6 +42,10 @@ from minibrain.telemetry.logs import log_format
 from minibrain.telemetry.prometheus import load_metrics_access
 from minibrain.telemetry.target import OtlpTarget, TargetError
 from minibrain.telemetry.target import target_of as otlp_target_of
+from minibrain.telemetry.usage import DOCS as USAGE_DOCS
+from minibrain.telemetry.usage import NOTICE as USAGE_NOTICE
+from minibrain.telemetry.usage import read_sent
+from minibrain.telemetry.usage import status_of as usage_status_of
 from minibrain.upstream.store import route_destinations, route_label
 from minibrain.versions import library_version
 
@@ -50,6 +54,7 @@ router = APIRouter(prefix="/api/system")
 BUILD_FILE = Path(__file__).resolve().parent.parent / "build.json"
 ENVIRONMENT_PREFIXES = ("MINIBRAIN_", "HF_", "HUGGING_FACE_", "AWS_")
 RECENT_FAILURES = 20
+USAGE_LABEL = "Usage statistics"
 
 
 class InstallSoftware(pydantic.BaseModel):
@@ -130,12 +135,27 @@ class InstallObservability(pydantic.BaseModel):
     log_format: Literal["text", "json"]
 
 
+class InstallUsage(pydantic.BaseModel):
+    on: bool = pydantic.Field(description="Whether usage counts are sent: switched on and allowed by the network.")
+    switched_on: bool
+    locked: bool
+    source: str
+    reachable: bool = pydantic.Field(description="Whether the network policy allows the destination.")
+    notice: str
+    docs: str
+    destination: str
+    sent_at: datetime | None
+    delivered: bool | None
+    payload: dict[str, Any] | None = pydantic.Field(description="The last payload sent, in full.")
+
+
 class InstallInfo(pydantic.BaseModel):
     software: InstallSoftware
     places: InstallPlaces
     catalogue: InstallCatalogue
     compute: InstallCompute
     network: InstallNetwork
+    usage: InstallUsage
     observability: InstallObservability
 
 
@@ -288,6 +308,11 @@ def network(session: Session, settings: Settings, store: ArtifactStore) -> Insta
     collector = otlp_target(policy.values)
     for name, url in collector.urls() if collector is not None else []:
         endpoints.append(InstallEndpoint(name=name, url=url, allowed=True, by_policy=False))
+    counts = usage_status_of(policy)
+    if counts.switched_on:
+        endpoints.append(
+            InstallEndpoint(name=USAGE_LABEL, url=counts.destination, allowed=counts.reachable, by_policy=True)
+        )
     return InstallNetwork(
         mode=policy["network"],
         locked=bool(described["locked"]),
@@ -316,6 +341,25 @@ def observability(session: Session) -> InstallObservability:
     )
 
 
+def usage(session: Session, settings: Settings) -> InstallUsage:
+    found = usage_status_of(load_policy(session))
+    described = next(item for item in describe(session) if item["name"] == "usage_statistics")
+    sent = read_sent(settings.home)
+    return InstallUsage(
+        on=found.on,
+        switched_on=found.switched_on,
+        locked=bool(described["locked"]),
+        source=str(described["source"]),
+        reachable=found.reachable,
+        notice=USAGE_NOTICE,
+        docs=USAGE_DOCS,
+        destination=found.destination,
+        sent_at=sent.sent_at,
+        delivered=sent.delivered,
+        payload=sent.payload,
+    )
+
+
 def install_info(session: Session, settings: Settings, store: ArtifactStore, node: NodeReport) -> InstallInfo:
     return InstallInfo(
         software=software(),
@@ -323,6 +367,7 @@ def install_info(session: Session, settings: Settings, store: ArtifactStore, nod
         catalogue=catalogue(session),
         compute=compute(session, node),
         network=network(session, settings, store),
+        usage=usage(session, settings),
         observability=observability(session),
     )
 

@@ -1,5 +1,6 @@
 import {
     IconBook2,
+    IconChartBar,
     IconCpu,
     IconDownload,
     IconFolders,
@@ -9,14 +10,16 @@ import {
     IconShieldCheck,
     IconWorld,
 } from "@tabler/icons-react";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
     Badge,
     Button,
+    CodeBlock,
     InfoTip,
     Link,
     SettingsGroup,
     SettingsRow,
+    Switch,
     Tooltip,
     TooltipContent,
     TooltipTrigger,
@@ -28,9 +31,11 @@ import type { components } from "~/api/schema";
 import { CopyButton } from "~/components/CopyButton";
 import { QueryError } from "~/components/ErrorState";
 import { PoolLink } from "~/components/PoolLink";
+import { errorMessage } from "~/components/Section";
 import { SettingsLayout } from "~/components/SettingsLayout";
 import { SettingsSection, SettingsSections } from "~/components/SettingsSection";
 import { SoftwareMark } from "~/components/SoftwareMark";
+import { SourceBadge } from "~/components/SourceBadge";
 import { When } from "~/components/When";
 import { BrandMark } from "~/components/brand/BrandMark";
 import { count } from "~/lib/format";
@@ -39,8 +44,11 @@ import { INSTALL, type Setting } from "~/pages/settings/settingsIndex";
 
 type InstallInfo = components["schemas"]["InstallInfo"];
 type Network = components["schemas"]["InstallNetwork"];
+type Usage = components["schemas"]["InstallUsage"];
 
 const DIAGNOSTICS = "/api/system/diagnostics";
+const INSTALL_KEY = ["system", "install"] as const;
+const USAGE_POLICY = "usage_statistics";
 const SHORT_COMMIT = 12;
 const SHORT_PATH = 48;
 
@@ -56,6 +64,7 @@ const CATALOGUE = INSTALL.catalogue.settings;
 const COMPUTE = INSTALL.compute.settings;
 const NETWORK = INSTALL.network.settings;
 const OBSERVABILITY = INSTALL.observability.settings;
+const USAGE = INSTALL.usage.settings;
 
 const LOCK_SOURCES: Record<string, string> = {
     environment: "Set by environment",
@@ -485,12 +494,144 @@ function NetworkSection({ info }: { info: InstallInfo }) {
                         }
                     />
                 ))}
-                <Row
-                    text={NETWORK.telemetry}
-                    description="No usage data, crash reports or analytics go to the minibrain developers or any third party."
-                >
-                    <Text>None</Text>
-                </Row>
+            </SettingsGroup>
+        </SettingsSection>
+    );
+}
+
+function DocsLink({ href }: { href: string }) {
+    return (
+        <a
+            href={href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-primary hover:underline"
+        >
+            Learn more
+        </a>
+    );
+}
+
+const OFF_BY: Record<string, string> = {
+    environment:
+        "Turned off in the server's environment, by MINIBRAIN_TELEMETRY=0 or MINIBRAIN_OFFLINE=1.",
+    "config file": "Turned off in minibrain.yaml.",
+};
+
+function usageText(usage: Usage, mode: Network["mode"]): string {
+    if (usage.on) {
+        return usage.notice;
+    }
+    if (!usage.switched_on) {
+        return usage.locked
+            ? (OFF_BY[usage.source] ?? "Turned off by configuration.")
+            : "Turned off here. Turn it back on to send anonymous usage counts once a day.";
+    }
+    return mode === "offline"
+        ? "On, but the Offline network policy keeps it from reaching getminibrain.com."
+        : "On, but getminibrain.com is not on the Allowlist, so the counts stay here.";
+}
+
+function lastSentText(usage: Usage): string {
+    if (!usage.sent_at) {
+        return usage.on
+            ? `The first send goes to ${usage.destination} about a minute after main starts, then once a day.`
+            : `Sent to ${usage.destination} once a day while on.`;
+    }
+    return usage.delivered
+        ? `Sent to ${usage.destination}. The next send is a day later.`
+        : `Could not reach ${usage.destination}, so that send was dropped. The next try is a day later.`;
+}
+
+function useUsageChange() {
+    const client = useQueryClient();
+    return useMutation({
+        mutationFn: (value: boolean) =>
+            unwrap(
+                api.PUT("/api/policies/{name}", {
+                    params: { path: { name: USAGE_POLICY } },
+                    body: { value },
+                }),
+            ),
+        onSuccess: async (policies) => {
+            client.setQueryData(["policies"], policies);
+            await Promise.all([
+                client.invalidateQueries({ queryKey: INSTALL_KEY }),
+                client.invalidateQueries({ queryKey: ["auth"] }),
+                client.invalidateQueries({ queryKey: ["audit"] }),
+            ]);
+        },
+    });
+}
+
+function UsageStatistics({ info }: { info: InstallInfo }) {
+    const usage = info.usage;
+    const change = useUsageChange();
+    const id = "policy-usage-statistics";
+    return (
+        <SettingsSection
+            icon={IconChartBar}
+            anchor={INSTALL.usage.anchor}
+            title={INSTALL.usage.title}
+            description={
+                <>
+                    {
+                        "Anonymous counts that show the minibrain developers which features people use. "
+                    }
+                    <DocsLink href={usage.docs} />
+                </>
+            }
+        >
+            <SettingsGroup>
+                <SettingsRow
+                    id={usage.locked ? undefined : id}
+                    anchor={USAGE.usageStatistics.anchor}
+                    label={USAGE.usageStatistics.label}
+                    toggle={!usage.locked}
+                    disabled={usage.locked}
+                    description={usageText(usage, info.network.mode)}
+                    error={errorMessage(change.error)}
+                    control={
+                        usage.locked ? (
+                            <>
+                                <Text>{usage.switched_on ? "On" : "Off"}</Text>
+                                <SourceBadge source={usage.source} />
+                            </>
+                        ) : (
+                            <Switch
+                                id={id}
+                                checked={usage.switched_on}
+                                readOnly={change.isPending}
+                                onCheckedChange={(checked) => change.mutate(checked === true)}
+                            />
+                        )
+                    }
+                />
+                {(usage.on || usage.sent_at) && (
+                    <Row text={USAGE.lastSent} description={lastSentText(usage)}>
+                        {usage.sent_at ? (
+                            <TimeText value={usage.sent_at} />
+                        ) : (
+                            <Muted>Not yet</Muted>
+                        )}
+                    </Row>
+                )}
+                {usage.payload && (
+                    <SettingsRow
+                        anchor={USAGE.payload.anchor}
+                        label={USAGE.payload.label}
+                        description="Exactly what the last send carried, field for field."
+                        control={null}
+                    >
+                        <div className="pb-2.5">
+                            <CodeBlock
+                                code={JSON.stringify(usage.payload, null, 2)}
+                                language="json"
+                                copyLabel="Copy the payload"
+                            />
+                        </div>
+                    </SettingsRow>
+                )}
             </SettingsGroup>
         </SettingsSection>
     );
@@ -553,7 +694,7 @@ function Observability({ info }: { info: InstallInfo }) {
 
 export function InstallSettingsPage() {
     const install = useQuery({
-        queryKey: ["system", "install"],
+        queryKey: INSTALL_KEY,
         queryFn: () => unwrap(api.GET("/api/system/install")),
     });
     const info = install.data;
@@ -584,6 +725,7 @@ export function InstallSettingsPage() {
                     <Catalogue info={info} />
                     <Compute info={info} />
                     <NetworkSection info={info} />
+                    <UsageStatistics info={info} />
                     <Observability info={info} />
                 </SettingsSections>
             )}

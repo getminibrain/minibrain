@@ -147,8 +147,9 @@ database credentials, and there is no switch that lets machines join unchecked. 
 ## What leaves your network
 
 - Governed by the Network policy (Open, Allowlist or Offline; [Policies](policies.md)): Hugging Face downloads, model
-  imports from S3, catalogue updates, connections to buckets and databases, DuckDB extension installs from a URL, and
-  reference models.
+  imports from S3, catalogue updates, connections to buckets and databases, DuckDB extension installs from a URL,
+  reference models, and anonymous [usage statistics](../observability/usage-statistics.md) to `getminibrain.com` once
+  a day, which their own switch also turns off.
 - Reference models also need the Reference models policy, off by default and off with `MINIBRAIN_OFFLINE=1`. Three
   things send data to the provider (OpenAI, Anthropic, Google or the OpenAI-compatible URL an admin set):
   - Scoring: a model's test set and held-out rows, with v0's instructions and few-shot examples, from the worker on

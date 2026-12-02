@@ -12,7 +12,7 @@ from minibrain.registry.service import slugify
 from minibrain.tasks.promotion import Rule, RuleError, Threshold
 
 FILE_NAME = "minibrain.yaml"
-INSTALL_KEYS = frozenset({*SECTIONS, "telemetry"})
+INSTALL_KEYS = frozenset(SECTIONS)
 UNBUILT_FIELDS = {
     "teacher": "labelling by a teacher model is not built yet, so a model file cannot name one",
     "golden": "list the test set under test_examples",

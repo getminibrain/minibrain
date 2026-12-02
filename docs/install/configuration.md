@@ -94,6 +94,8 @@ compute:                              # Settings > General > Compute prices
 catalogue:
   daily_sync: true                    # look for a newer model catalogue once a day
 
+telemetry: false                      # turn off anonymous usage statistics; locks the switch in Settings
+
 connections:                          # Settings > Connections
   - name: Exports bucket
     kind: s3
@@ -155,6 +157,7 @@ such as `MINIBRAIN_POLICY_LOG_RETENTION_DAYS=30`. The UI shows **Set by environm
 | `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_HEADERS`, `OTEL_SERVICE_NAME` | Export to your OpenTelemetry collector ([OpenTelemetry](../observability/opentelemetry.md)) |
 | `MINIBRAIN_PII_MODEL` | The spaCy model Presidio finds names and places with, such as `en_core_web_sm`; `none` turns names off ([Personal data](../guides/data.md#personal-data)) |
 | `MINIBRAIN_OFFLINE`, `HF_HUB_OFFLINE`, `HF_DATASETS_OFFLINE` | `1` turns off every outbound call ([Air-gapped installs](air-gapped.md)) |
-| `MINIBRAIN_TELEMETRY` | `0` turns off anonymous [usage statistics](../observability/usage-statistics.md) |
+| `MINIBRAIN_TELEMETRY` | `0` turns off anonymous [usage statistics](../observability/usage-statistics.md) and locks the switch in Settings; `telemetry: false` in the file does the same |
+| `MINIBRAIN_USAGE_URL` | Where usage statistics go, `https://getminibrain.com/usage` by default; for testing against your own receiver |
 
 Encryption keys and their providers have their own variables: [Key providers](../security/key-providers.md).

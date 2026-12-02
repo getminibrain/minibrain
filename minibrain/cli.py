@@ -97,10 +97,25 @@ def say_started(server: uvicorn.Server, line: str) -> None:
     say(line)
 
 
-def announce(server: uvicorn.Server, found: "FirstRun", base: str, browser: bool, line: str) -> None:
+def usage_notice(settings: "Settings") -> str | None:
+    from minibrain.registry.db import close_sessions, make_sessions
+    from minibrain.telemetry.usage import start_notice
+
+    sessions = make_sessions(settings.database_url)
+    try:
+        return start_notice(sessions)
+    finally:
+        close_sessions(sessions)
+
+
+def announce(
+    server: uvicorn.Server, found: "FirstRun", base: str, browser: bool, line: str, notice: str | None = None
+) -> None:
     from minibrain.auth.first_run import ADMIN_EMAIL_ENV, setup_link
 
     say_started(server, line)
+    if notice:
+        say(notice)
     if found.token is not None:
         link = setup_link(base, found.token)
         print(setup_banner(link), flush=True)
@@ -150,7 +165,8 @@ def serve(host: str, port: int, with_worker: bool, browser: bool) -> None:
     opens = browser and desktop_session()
     base = settings.ui_url or api_url
     line = start_line(f"main on {base}", settings.home)
-    threading.Thread(target=announce, args=(server, found, base, opens, line), daemon=True).start()
+    notice = usage_notice(settings)
+    threading.Thread(target=announce, args=(server, found, base, opens, line, notice), daemon=True).start()
     try:
         server.run()
     except KeyboardInterrupt:

@@ -138,6 +138,7 @@ from minibrain.telemetry.context import RequestContext
 from minibrain.telemetry.logs import configure_logging, quiet_reads
 from minibrain.telemetry.prometheus import load_metrics_access
 from minibrain.telemetry.setup import main_telemetry
+from minibrain.telemetry.usage import UsageReporter
 from minibrain.upstream.forward import LocalForwarder
 from minibrain.versions import library_version
 
@@ -253,6 +254,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             (rekey_forever, (app.state.sessions, app.state.store, keys_for(app.state.settings), stop, leader)),
             (app.state.siem.forever, (stop, leader)),
             (app.state.teardowns.forever, (stop, leader)),
+            (app.state.usage.forever, (stop, leader)),
             (LocalConfig.refresh_forever, (app.state.gateway_config, stop)),
             (LogBuffer.flush_forever, (app.state.request_logs, stop)),
             (app.state.telemetry.refresh_forever, (stop,)),
@@ -350,6 +352,7 @@ def create_app(
     app.state.retriever = LocalRetriever(sessions, settings)
     app.state.indexer = IndexRunner(sessions, settings, app.state.store, app.state.queue)
     app.state.siem = Forwarder(sessions)
+    app.state.usage = UsageReporter(sessions, settings, lambda: local_node(app))
     app.state.background = background
     app.state.machine_metrics = MetricsHistory()
     app.state.metrics_access = load_metrics_access()

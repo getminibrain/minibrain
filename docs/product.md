@@ -881,9 +881,9 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 - **OpenTelemetry export** · shipped · admin
   Send traces and metrics to your own collector only.
   UI: Settings › Security › OpenTelemetry export · Policy: otel_protocol, otel_endpoint, otel_headers, otel_service_name, otel_ca_bundle · Config: OTEL_EXPORTER_OTLP_ENDPOINT · Docs: observability/opentelemetry.md
-- **Usage statistics** · partial · admin
-  Anonymous counts, on by default; sign-in says so. Sending not built.
-  UI: Sign-in page · Config: MINIBRAIN_TELEMETRY · Docs: observability/usage-statistics.md · Roadmap: Usage statistics
+- **Usage statistics** · shipped · admin
+  Anonymous counts daily, on by default; one switch turns them off.
+  UI: Settings › This install › Usage statistics, Settings › This install › Network, Sign-in page · API: GET /api/system/install · CLI: minibrain serve · Config: telemetry, MINIBRAIN_TELEMETRY, MINIBRAIN_USAGE_URL · Policy: usage_statistics · Docs: observability/usage-statistics.md
 - **Prometheus metrics** · shipped · admin
   Scrape gateway, job, worker and problem metrics by token or address.
   API: GET /metrics · Config: metrics, MINIBRAIN_METRICS_TOKEN, MINIBRAIN_METRICS_ADDRESSES · Docs: observability/metrics.md

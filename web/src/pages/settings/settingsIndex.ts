@@ -986,14 +986,29 @@ export const INSTALL = {
                 "encryption in transit",
             ],
         ),
-        telemetry: aka(
-            ["analytics"],
-            setting(
-                "Telemetry",
-                "No usage data, crash reports or analytics go to the minibrain developers or any third party.",
-                ["analytics", "tracking", "phone home", "privacy", "crash reports"],
+    }),
+    usage: section("Usage statistics", {
+        usageStatistics: aka(
+            ["telemetry", "analytics"],
+            policy(
+                "usage_statistics",
+                ["telemetry", "analytics", "tracking", "phone home", "privacy", "opt out"],
+                {
+                    label: "Usage statistics",
+                    description:
+                        "Anonymous usage counts sent to the minibrain developers once a day, and the switch that turns them off.",
+                },
             ),
         ),
+        lastSent: setting("Last sent", "When the counts last went out, and where to.", [
+            "telemetry",
+            "getminibrain.com",
+        ]),
+        payload: setting("Last payload", "The last usage counts sent, in full.", [
+            "telemetry",
+            "json",
+            "install id",
+        ]),
     }),
     observability: section("Observability", {
         otel: setting(

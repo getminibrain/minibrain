@@ -27401,6 +27401,9 @@
           "network": {
             "$ref": "#/components/schemas/InstallNetwork"
           },
+          "usage": {
+            "$ref": "#/components/schemas/InstallUsage"
+          },
           "observability": {
             "$ref": "#/components/schemas/InstallObservability"
           }
@@ -27412,6 +27415,7 @@
           "catalogue",
           "compute",
           "network",
+          "usage",
           "observability"
         ],
         "title": "InstallInfo"
@@ -27703,6 +27707,95 @@
           "arch"
         ],
         "title": "InstallSoftware"
+      },
+      "InstallUsage": {
+        "properties": {
+          "on": {
+            "type": "boolean",
+            "title": "On",
+            "description": "Whether usage counts are sent: switched on and allowed by the network."
+          },
+          "switched_on": {
+            "type": "boolean",
+            "title": "Switched On"
+          },
+          "locked": {
+            "type": "boolean",
+            "title": "Locked"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "reachable": {
+            "type": "boolean",
+            "title": "Reachable",
+            "description": "Whether the network policy allows the destination."
+          },
+          "notice": {
+            "type": "string",
+            "title": "Notice"
+          },
+          "docs": {
+            "type": "string",
+            "title": "Docs"
+          },
+          "destination": {
+            "type": "string",
+            "title": "Destination"
+          },
+          "sent_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sent At"
+          },
+          "delivered": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivered"
+          },
+          "payload": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payload",
+            "description": "The last payload sent, in full."
+          }
+        },
+        "type": "object",
+        "required": [
+          "on",
+          "switched_on",
+          "locked",
+          "source",
+          "reachable",
+          "notice",
+          "docs",
+          "destination",
+          "sent_at",
+          "delivered",
+          "payload"
+        ],
+        "title": "InstallUsage"
       },
       "InstructionTokens": {
         "properties": {
