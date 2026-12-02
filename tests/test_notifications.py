@@ -1,4 +1,3 @@
-from collections.abc import Iterator
 from datetime import datetime, timedelta
 from types import SimpleNamespace
 from typing import Any
@@ -18,12 +17,11 @@ from minibrain.notifications.outcomes import MINUS
 from minibrain.notifications.pressure import ApiTimes, Limits, MainPressure
 from minibrain.notifications.store import Raise, prune, raise_one
 from minibrain.registry.models import BaseModel, EngineReplica, Job, JobKind, JobStatus, Model, Notification, User, now
-from tests.conftest import ADMIN_EMAIL, Harness
+from tests.conftest import ADMIN_EMAIL, QUIET_DISK, Harness
 from tests.test_flow import SLUG, add_version, create_with_dataset, deploy, finish
 from tests.test_jobs import fail
 
 SPACING = timedelta(seconds=15)
-QUIET_DISK = 500 * GIB
 
 
 class FakeClock:
@@ -32,13 +30,6 @@ class FakeClock:
 
     def __call__(self) -> float:
         return self.moment
-
-
-@pytest.fixture
-def pressure(harness: Harness) -> Iterator[MainPressure]:
-    found: MainPressure = harness.app.state.pressure
-    found.free_disk = lambda: QUIET_DISK
-    yield found
 
 
 def sample(cpu: float, memory: float = 0.1) -> MachineSample:

@@ -28,7 +28,8 @@ from minibrain.data.personal import MODEL_ENV, installed_model, name_finder
 from minibrain.data.splits import read_split
 from minibrain.jobs.queue import SqlJobQueue
 from minibrain.ml.completion import Completion
-from minibrain.models.hardware import LOCAL_POOL
+from minibrain.models.hardware import GIB, LOCAL_POOL
+from minibrain.notifications.pressure import MainPressure
 from minibrain.registry.db import migrate
 from minibrain.registry.files import dataset_version_location
 from minibrain.registry.models import Job
@@ -46,6 +47,7 @@ BOTH_STORES = "both_stores"
 GATEWAY_TOKEN = secrets.token_urlsafe(32)
 ENGINE_CALL_TOKEN = call_token(GATEWAY_TOKEN, LOCAL_POOL)
 ENGINE_CALLS = call_headers(GATEWAY_TOKEN, LOCAL_POOL)
+QUIET_DISK = 500 * GIB
 
 
 def pytest_configure(config: pytest.Config) -> None:
@@ -320,3 +322,10 @@ def harness(
         if store_kind == BUCKET:
             use_bucket(found, request.getfixturevalue("moto"))
         yield found
+
+
+@pytest.fixture
+def pressure(harness: Harness) -> Iterator[MainPressure]:
+    found: MainPressure = harness.app.state.pressure
+    found.free_disk = lambda: QUIET_DISK
+    yield found
