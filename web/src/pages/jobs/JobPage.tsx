@@ -336,7 +336,7 @@ function Summary({ job }: { job: JobDetail }) {
                 />
             )}
             <Checkpoint job={job} />
-            {job.device && (
+            {job.device && (!timedElsewhere(job) || job.fallback) && (
                 <Stat
                     label="Device"
                     value={
