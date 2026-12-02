@@ -10,7 +10,7 @@ import { Latency, Requests } from "~/components/models/ModelMetrics";
 import { useCan } from "~/lib/access";
 import { count } from "~/lib/format";
 import { modelPageHref, trainHref } from "~/lib/modelLinks";
-import { ModelAvatar, Muted, ScoreGain, StatusLineText } from "~/pages/models/list/cells";
+import { ModelAvatar, Muted, ScoreGain, StatusLines } from "~/pages/models/list/cells";
 import {
     type ListModel,
     baselineOf,
@@ -19,8 +19,6 @@ import {
     hrefOf,
     liveOf,
     pct,
-    replicasOf,
-    statusLine,
     usageOf,
 } from "~/pages/models/list/model";
 import { type HomeData, SHOWN_MODELS } from "./data";
@@ -111,9 +109,7 @@ const COLUMNS: ColumnDef<ListModel, unknown>[] = [
         header: "State",
         size: 200,
         enableSorting: false,
-        cell: ({ row }) => (
-            <StatusLineText line={statusLine(row.original)} replicas={replicasOf(row.original)} />
-        ),
+        cell: ({ row }) => <StatusLines model={row.original} />,
     },
     {
         id: "score",

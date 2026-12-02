@@ -117,7 +117,7 @@ def test_an_engine_that_crashes_says_why_keeps_its_log_and_shows_on_the_model(ha
 
     [problem] = problems(harness)
     assert problem["kind"] == "model_down" and problem["failure"]["engine_id"] == failure.id
-    assert problem["text"] == "Support Triage is live, but no engine is running it: out of memory"
+    assert problem["text"] == "Support Triage is down: out of memory"
     assert problem["machine"] == "rack/gpu-01"
 
     announce(harness, id="e-2", url="http://gpu-01:9001")
@@ -139,7 +139,7 @@ def test_an_engine_that_stops_responding_is_stopped_and_says_why(harness: Harnes
     assert (info["reason"], info["label"]) == ("unresponsive", "Stopped responding")
     assert "starts it again by itself" in info["advice"]
     [problem] = problems(harness)
-    assert problem["text"] == "Support Triage is live, but no engine is running it: stopped responding"
+    assert problem["text"] == "Support Triage is down: stopped responding"
 
 
 def test_an_engine_counts_as_silent_only_once_its_beats_stop(tmp_path: Path) -> None:

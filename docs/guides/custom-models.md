@@ -22,7 +22,7 @@ Viewers can read everything below; changes need the Builder role, and deleting a
 | **Requests, 7 days** | The count, its trend against the 7 days before, and a bar per day |
 | **Cost / 1M tokens** | GPU time per 1M tokens over 7 days; with no traffic, in grey, the estimate from scoring |
 | **p95** | Latency p95 over 7 days |
-| **Status** | Deployed, Not deployed, "v3 training 40%", "v4 failed", "2% of requests failing", Needs data, Update available |
+| **Status** | A deployed model starts with its serving state, the live version and the pool: "Deployed · v3 on local", "Starting · v3", "Waiting for a machine · v3", or in red "Down · Out of memory", which opens the reason, the engine's log and **Retry** on the model's **Monitoring** tab. Work shows under it: "v4 training 40%", "v4 failed", "2% of requests failing". Otherwise Not deployed, Needs data or Update available |
 
 A model's "…" menu has **View details**, **Quick look**, **Try it** and **Connect**; a Builder also gets **Edit**,
 **Duplicate**, **Train**, **Switch base**, **Undeploy** and **Delete model and all versions**. **Search** matches
@@ -71,8 +71,8 @@ vN** when a ready version beats live; then **Open model** and **Playground**. Es
 ## The model page
 
 The header shows the avatar, name, API name with a copy button and description, then the deployment ("Deployed · v3
-on local", "Deploying v3", "Waiting for a machine in gpu-a10", "Not deployed") and any version training or being
-scored ("Training v4 · 40%", "Queued v4"), linked to it. A Builder gets **Train**, **Deploy** and **Undeploy**;
+on local", "Deploying v3", "Waiting for a machine in gpu-a10", "Down · Out of memory", "Not deployed") and any version
+training or being scored ("Training v4 · 40%", "Queued v4"), linked to it. A Builder gets **Train**, **Deploy** and **Undeploy**;
 everyone gets **Use** (**Playground**, **API Connect**).
 
 A custom model's tabs are **Overview**, **Versions**, [**Evaluation**](evaluation.md#the-evaluation-tab),

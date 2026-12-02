@@ -88,7 +88,7 @@ seconds. A `/v1` call to a model that is still fetching or loading waits up to 5
 ## When an engine fails
 
 When an engine cannot load its model, or its process exits, minibrain records why and keeps what the engine printed.
-The same words show wherever the failure does: the model's header ("Deploy failed · Out of memory") and the line under
+The same words show wherever the failure does: the model's header ("Down · Out of memory") and the line under
 its tabs, its **Monitoring** tab, the machine's sheet under **Infrastructure** › **Machines**, and **Health** on
 **Home** and on the model's **Overview**. Each has **View engine log**, and **Retry** (Builder role) while the failed
 engine still runs: it restarts within about 10 seconds and loads the model again.
@@ -117,8 +117,8 @@ engine still runs: it restarts within about 10 seconds and loads the model again
 - Every engine marks a file beside its log every 5 seconds, from the moment its process starts. The machine that
   started it watches that file: after 2 minutes without a mark the process is frozen, whether it was loading or
   answering, so it is stopped, fails as "Stopped responding" and starts again like any engine that exits.
-- A model whose engines all failed reads "v3 is live, but no engine is running it" with the reason, as one problem
-  under **Health**. minibrain keeps the last 5 failures per model and pool, for 7 days.
+- A model whose engines all failed reads "v3 is down" with the reason ("Support triage v3 is down: out of memory"),
+  as one problem under **Health**; its **Monitoring** link opens the reason, the log and **Retry**. minibrain keeps the last 5 failures per model and pool, for 7 days.
 
 ## When main is down
 

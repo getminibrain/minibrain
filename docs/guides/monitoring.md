@@ -57,7 +57,7 @@ Open a model and its **Monitoring** tab for that model alone, over 24 hours, 7 d
 
 | Section | Shows |
 |---|---|
-| **… is live, but no engine is running it** | While its engines fail: the reason, what happened, the advice, the last lines the engine printed, **View engine log** and **Retry** ([When an engine fails](../reference/how-serving-works.md#when-an-engine-fails)) |
+| **… is down: no engine is running it** | While its engines fail: the reason, what happened, the advice, the last lines the engine printed, **View engine log** and **Retry** ([When an engine fails](../reference/how-serving-works.md#when-an-engine-fails)) |
 | **Traffic** | Requests, latency p95 and p99, error rate and cost per 1M tokens, each with its change against the period before, then four charts: requests, p95 latency, errors and cost. A custom model's charts are drawn by version, with a mark where a version was deployed |
 | **Live score** | For a custom model: live answers scored by day against the live version's held-out score ([Live scoring](#live-scoring)) |
 | **Failure modes** | Low-scoring live answers in groups, while live scoring is on ([Failure modes](#failure-modes)) |
@@ -174,13 +174,14 @@ Improve with feedback and new data."
 | **Training** | Runs running, and finished in the last 24 hours |
 | **Audit log** | For admins: the audit chain, and the SIEM when one is set |
 
-A problem replaces its area's line, worst first, with a link to the page that fixes it. **Show all** lists every
+A problem replaces its area's line, worst first, in full, with a link to the page that fixes it; a model that is down
+links to its **Monitoring** tab. **Show all** lists every
 problem.
 
 | Problem | Level | Do |
 |---|---|---|
 | "Support triage v3 · Out of memory", with what happened under it | Critical | Its engine failed. Follow the advice on the model's page, read **Engine log**, then **Retry** ([When an engine fails](../reference/how-serving-works.md#when-an-engine-fails)) |
-| "Support triage v3 is live, but no engine is running it" | Critical | Start a machine in its pool, or deploy it to another pool |
+| "Support triage v3 is down: no engine is running it" | Critical | Start a machine in its pool, or deploy it to another pool |
 | "Qwen3-8B on gpu-01 · Weights missing" | Critical | One engine failed while another replica of the model still runs; fix it as above |
 | "Audit log integrity broken at #…" | Critical, admins | [When the chain breaks](../security/audit.md#when-the-chain-breaks) |
 | "Audit events are not reaching the SIEM: …" | Warning, admins | [Send events to a SIEM](../security/audit.md#send-events-to-a-siem) |

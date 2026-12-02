@@ -167,7 +167,7 @@ function deploymentShown(row: ModelRow, brief = false): Shown {
         case "unhealthy":
             return {
                 tone: "destructive",
-                label: failure ? `Deploy failed · ${failure.label}` : "Deploy failed",
+                label: failure ? `Down · ${failure.label}` : "Down",
                 href: modelPageHref(row.key, "monitoring"),
             };
         case "stopping":

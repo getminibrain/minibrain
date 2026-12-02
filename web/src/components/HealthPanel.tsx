@@ -1,4 +1,5 @@
 import { IconHeartbeat } from "@tabler/icons-react";
+import { useLocation } from "@tanstack/react-router";
 import { Button, Link, StatusDot, cn, useToast } from "obp-ui";
 import { type ReactNode, useState } from "react";
 import { useMachineAction } from "~/api/machineQueries";
@@ -48,7 +49,7 @@ const GROUPS: Record<ProblemKind, { many: (n: number) => string; href: string }>
         href: "/settings/security#audit-integrity",
     },
     model_down: {
-        many: (n) => `${count(n)} live models have no running replica`,
+        many: (n) => `${count(n)} live models are down`,
         href: "/models",
     },
     engine_failed: { many: (n) => `${count(n)} engines failed`, href: "/infrastructure/machines" },
@@ -95,10 +96,17 @@ const PAGES: [string, string][] = [
 ];
 
 function pageName(href: string): string {
+    if (href.endsWith("/monitoring")) {
+        return "Monitoring";
+    }
     return PAGES.find(([prefix]) => href.startsWith(prefix))?.[1] ?? "Open";
 }
 
 function PageLink({ href }: { href: string }) {
+    const here = useLocation({ select: (location) => location.pathname });
+    if (href === here) {
+        return null;
+    }
     return (
         <Link href={href} className="shrink-0 text-primary hover:underline">
             {pageName(href)}
@@ -182,13 +190,13 @@ function ProblemParts({ line, more = 0 }: { line: Line; more?: number }) {
     const failure = many ? undefined : first.failure;
     const facts = !many && !failure;
     return (
-        <>
-            <span className="flex min-w-0 flex-1 flex-col">
-                <span className="truncate" title={text}>
+        <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1.5">
+            <span className="flex min-w-48 flex-1 flex-col">
+                <span className="break-words">
                     {failure ? `${first.subject} · ${failure.label}` : text}
                 </span>
                 {failure && (
-                    <span className="truncate text-sm text-muted-foreground" title={failure.text}>
+                    <span className="line-clamp-2 break-words text-sm text-muted-foreground">
                         {failure.text}
                     </span>
                 )}
@@ -216,14 +224,13 @@ function ProblemParts({ line, more = 0 }: { line: Line; more?: number }) {
                     />
                 ))}
             <PageLink href={many ? group.href : first.href} />
-        </>
+        </span>
     );
 }
 
 function ProblemLine({ line }: { line: Line }) {
-    const tall = line.problems.length === 1 && Boolean(line.problems[0].failure);
     return (
-        <li className={cn(LINE, tall && "h-auto min-h-10 py-2")}>
+        <li className={cn(LINE, "h-auto min-h-10 py-2")}>
             <Severity severity={worst(line.problems)} />
             <ProblemParts line={line} />
         </li>

@@ -21,7 +21,7 @@ import type { Abilities } from "~/lib/access";
 import { playgroundHref, trainHref } from "~/lib/modelLinks";
 import { REQUESTS_PATH, STATUS_TONES } from "~/lib/requests";
 import { bytes } from "~/lib/time";
-import { LiveStatus, ModelAvatar, Muted, StatusLineText } from "./cells";
+import { LiveStatus, ModelAvatar, Muted, StatusLineText, StatusLines } from "./cells";
 import {
     type ListModel,
     candidateOf,
@@ -33,9 +33,7 @@ import {
     liveOf,
     pct,
     plural,
-    replicasOf,
     scoredVersions,
-    statusLine,
     usageOf,
     variantLine,
 } from "./model";
@@ -244,7 +242,7 @@ function Body({ model, on, can }: { model: ListModel; on: Handlers; can: Abiliti
                     </div>
                 </div>
                 <div className="pt-1">
-                    <StatusLineText line={statusLine(model)} replicas={replicasOf(model)} />
+                    <StatusLines model={model} />
                 </div>
             </SheetHeader>
             {model.kind === "custom" ? (

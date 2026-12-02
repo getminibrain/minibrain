@@ -140,7 +140,7 @@ def test_a_model_whose_engine_failed_is_one_critical_problem_that_says_why(harne
         "rack/gpu-01",
         ["triage"],
     )
-    assert found["text"] == "Ticket Triage is live, but no engine is running it: out of memory"
+    assert found["text"] == "Ticket Triage is down: out of memory" and found["href"] == "/models/triage/monitoring"
     failure = found["failure"]
     assert (failure["engine_id"], failure["reason"], failure["label"]) == ("e-1", "no_memory", "Out of memory")
     assert failure["text"] == OUT_OF_MEMORY and failure["restartable"]
@@ -170,7 +170,7 @@ def test_a_live_model_without_a_running_replica_is_critical(harness: Harness) ->
         ["triage"],
         "rack",
     )
-    assert found["text"] == "Ticket Triage is live, but no engine is running it"
+    assert found["text"] == "Ticket Triage is down: no engine is running it"
     assert found["failure"] is None
     announce(harness, state="loading")
     assert problems(harness.client) == []

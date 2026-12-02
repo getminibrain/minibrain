@@ -171,6 +171,9 @@ export function VersionActivity({ row, versions }: { row: ModelRow; versions: Ve
 }
 
 export function versionStatus(row: ModelRow, version: VersionInfo): ShownStatus {
+    if (version.current && row.deployment.state === "unhealthy") {
+        return { tone: "destructive", label: "Down" };
+    }
     if (version.current && row.deployment.state === "starting") {
         return row.deployment.waiting
             ? { tone: "warning", label: "Waiting for a machine", waiting: true }
@@ -216,6 +219,7 @@ export function versionStatus(row: ModelRow, version: VersionInfo): ShownStatus 
 }
 
 const STATUS_ORDER = [
+    "Down",
     "Deployed",
     "Deploying",
     "Waiting for a machine",

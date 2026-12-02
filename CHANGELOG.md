@@ -9,6 +9,14 @@ What changed in each minibrain release, newest first. To move to a new version, 
   machine that started it stops it after 2 minutes without a mark, and the model reads **Stopped responding** with
   the engine's log, instead of "live, but no engine is running it" with no reason for as long as the frozen
   process stayed.
+- The models list always says what is deployed. A deployed model's status starts with its serving state, the live
+  version and the pool ("Deployed · v3 on local", "Starting · v3", "Waiting for a machine · v3"); training, scoring or
+  a failed version shows on a line under it instead of replacing it.
+- A model whose engine is not running reads **Down** with the reason, in red, everywhere: the models list, its version
+  row, the model's header and Versions tab, and Health ("Fast Orchid v3 is down: stopped responding", before "is live,
+  but no engine is running it"). The red status and Health's link open the model's **Monitoring** tab, where the
+  reason, the engine's log and **Retry** are. A version marked live is green only while an engine answers for it.
+- Health shows a problem's whole sentence on as many lines as it needs, and no longer links a model's page to itself.
 - A machine's sheet in **Infrastructure** charts the last hour: CPU and GPU busy, and memory in use, with peaks and a
   readout on hover. Macs now report how busy their GPU is.
 - Train and serve the model behind your own retrieval (LangChain, LlamaIndex, Elasticsearch, a vector database). A

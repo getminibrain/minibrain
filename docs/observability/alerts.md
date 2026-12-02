@@ -101,7 +101,7 @@ send calls to the others. Gateways inside `minibrain serve` count as main.
 ## MinibrainModelWithoutReplica
 
 **What it means.** A model is live but no engine for it runs or starts in its pool, so calls to it get 503. Home
-shows the same problem: "… is live but no replica is running".
+shows the same problem: "… is down: no engine is running it".
 
 **How to check.**
 

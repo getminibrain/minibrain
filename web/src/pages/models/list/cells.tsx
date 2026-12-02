@@ -15,9 +15,12 @@ import {
     type Replica,
     type StatusLine,
     isBaseline,
+    liveState,
     pct,
     points,
+    replicasOf,
     scoreNote,
+    statusLines,
     versionState,
 } from "./model";
 
@@ -74,6 +77,9 @@ export function Tip({ tip, children }: { tip: ReactNode; children: ReactNode }) 
     );
 }
 
+const PLACED = "flex min-w-0 max-w-full flex-wrap items-baseline gap-x-1.5";
+const WRAPS = "max-w-full items-baseline whitespace-normal";
+
 function PoolSuffix({ pool, joiner = "on" }: { pool?: string | null; joiner?: string }) {
     if (!pool) {
         return null;
@@ -93,7 +99,7 @@ export function LiveStatus({
 }: { replicas: Replica[]; text?: string; pool?: string | null }) {
     const here = pool ? replicas.filter((replica) => replica.pool === pool) : replicas;
     return (
-        <span className="flex min-w-0 flex-col items-start">
+        <span className={PLACED}>
             <ReplicaStatus replicas={here} text={text} />
             <PoolSuffix pool={pool} />
         </span>
@@ -136,17 +142,36 @@ function ReplicaStatus({ replicas, text }: { replicas: Replica[]; text: string }
     );
 }
 
-function Explained({ detail, children }: { detail?: string; children: ReactNode }) {
-    if (!detail) {
+function Explained({
+    detail,
+    href,
+    children,
+}: {
+    detail?: string;
+    href?: string;
+    children: ReactNode;
+}) {
+    if (!detail && !href) {
         return children;
+    }
+    const trigger = href ? (
+        <Link
+            href={href}
+            className="relative z-10 max-w-full rounded-sm text-inherit hover:underline"
+        >
+            {children}
+        </Link>
+    ) : (
+        <button type="button" className="relative z-10 max-w-full rounded-sm text-left">
+            {children}
+        </button>
+    );
+    if (!detail) {
+        return trigger;
     }
     return (
         <Tooltip>
-            <TooltipTrigger asChild>
-                <button type="button" className="relative z-10 rounded-sm text-left">
-                    {children}
-                </button>
-            </TooltipTrigger>
+            <TooltipTrigger asChild>{trigger}</TooltipTrigger>
             <TooltipContent className="max-w-sm whitespace-normal">{detail}</TooltipContent>
         </Tooltip>
     );
@@ -170,7 +195,7 @@ export function StatusLineText({ line, replicas }: { line: StatusLine; replicas:
         );
     }
     if (line.kind === "on") {
-        return <LiveStatus replicas={replicas} pool={line.row.deployment.pool} />;
+        return <LiveStatus replicas={replicas} text={line.text} pool={line.row.deployment.pool} />;
     }
     if (line.tone === null) {
         return <Muted>{line.text}</Muted>;
@@ -181,14 +206,17 @@ export function StatusLineText({ line, replicas }: { line: StatusLine; replicas:
             active={IN_PROGRESS.has(line.kind)}
             waiting={line.waiting}
             progress={"progress" in line ? percentOf(line.progress) : null}
+            className={WRAPS}
         >
-            <span className="tabular-nums">{line.text}</span>
+            <span className="min-w-0 tabular-nums">{line.text}</span>
         </StatusText>
     );
     if (line.kind === "starting") {
         return (
-            <span className="flex min-w-0 flex-col items-start">
-                {text}
+            <span className={PLACED}>
+                <Explained detail={line.detail} href={line.href}>
+                    {text}
+                </Explained>
                 <PoolSuffix
                     pool={line.row.deployment.pool}
                     joiner={line.row.deployment.waiting ? "in" : "on"}
@@ -205,7 +233,22 @@ export function StatusLineText({ line, replicas }: { line: StatusLine; replicas:
             text
         );
     }
-    return <Explained detail={line.detail}>{text}</Explained>;
+    return (
+        <Explained detail={line.detail} href={line.href}>
+            {text}
+        </Explained>
+    );
+}
+
+export function StatusLines({ model }: { model: ListModel }) {
+    const replicas = replicasOf(model);
+    return (
+        <span className="flex min-w-0 flex-col items-start gap-y-0.5">
+            {statusLines(model).map((line) => (
+                <StatusLineText key={line.kind} line={line} replicas={replicas} />
+            ))}
+        </span>
+    );
 }
 
 export function VersionName({ version }: { version: Pick<ModelVersionRow, "number" | "kind"> }) {
@@ -244,10 +287,24 @@ export function ScoreBadge({ model, version }: { model: ListModel; version: Mode
     );
 }
 
+function LiveVersionStatus({ row, replicas }: { row: ModelRow; replicas: Replica[] }) {
+    const live = liveState(row);
+    if (live.tone === "success") {
+        return <LiveStatus replicas={replicas} text={live.text} />;
+    }
+    return (
+        <StatusText tone={live.tone} active={live.active} waiting={live.waiting}>
+            {live.text}
+        </StatusText>
+    );
+}
+
 export function VersionStatus({
+    row,
     version,
     replicas,
 }: {
+    row: ModelRow;
     version: ModelVersionRow;
     replicas: Replica[];
 }) {
@@ -260,7 +317,7 @@ export function VersionStatus({
     }
     const state = versionState(version);
     if (version.live) {
-        return <LiveStatus replicas={replicas} text="Live" />;
+        return <LiveVersionStatus row={row} replicas={replicas} />;
     }
     if (version.status === "training" || version.status === "evaluating") {
         const share =

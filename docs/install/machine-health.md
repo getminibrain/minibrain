@@ -108,7 +108,7 @@ Problems show in a machine's Status and its sheet, as a badge on the pool's row,
 | gpu-01 runs other library versions than main: … | Version drift | [Version drift](#version-drift) |
 | gpu-01 /data has only 6.2 GB free | Disk low | Under 10 GB or 10% free on the disk under `MINIBRAIN_HOME`. The sheet says how much minibrain keeps there; **Infrastructure › Storage** lists the disks of other machines |
 | The engine for Qwen3-8B on gpu-01 failed: out of memory | Engine failed | Critical. The sheet shows the reason, the advice, the engine's last lines, **View engine log** and **Retry** ([When an engine fails](../reference/how-serving-works.md#when-an-engine-fails)) |
-| Support triage v3 is live, but no engine is running it | Badge on the pool's row | Critical. With a reason after a colon, its engine failed: as above. Without one, the model reads "Waiting for a machine in gpu-a10" while no worker of its pool is online: start one, or deploy to another pool |
+| Support triage v3 is down: out of memory | Badge on the pool's row | Critical. The words after the colon are the reason its engine failed: as above. "No engine is running it" there means none started: the model reads "Waiting for a machine in gpu-a10" while no worker of its pool is online: start one, or deploy to another pool |
 
 When `minibrain worker` stops, it prints why after `minibrain worker:`, with `main refused this machine:` first for a
 refused credential:

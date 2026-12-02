@@ -51,6 +51,7 @@ export type StatusLine = {
     row: ModelRow;
     hint?: StatusHint;
     detail?: string;
+    href?: string;
     version?: number;
     progress?: number | null;
     waiting?: boolean;
@@ -306,48 +307,88 @@ function failing(row: ModelRow): StatusLine | null {
     };
 }
 
-function serving(row: ModelRow): StatusLine | null {
+function blocked(row: ModelRow): StatusLine | null {
     if (row.teardown) {
         return { kind: "teardown", text: row.teardown.label, tone: "info", row };
     }
     if (row.health) {
         return { kind: "health", text: row.health.label, tone: "destructive", row };
     }
-    if (row.deployment.state === "unhealthy") {
-        const failure = row.deployment.failure;
+    return null;
+}
+
+function down(row: ModelRow): StatusLine | null {
+    if (row.deployment.state !== "unhealthy") {
+        return null;
+    }
+    const failure = row.deployment.failure;
+    return {
+        kind: "unhealthy",
+        text: failure ? `Down · ${failure.label}` : "Down",
+        tone: "destructive",
+        detail: failure?.text ?? "Its engine failed without saying why.",
+        href: modelPageHref(row.key, "monitoring"),
+        row,
+    };
+}
+
+function serving(row: ModelRow): StatusLine | null {
+    return blocked(row) ?? down(row) ?? failing(row);
+}
+
+function versioned(row: ModelRow, text: string): string {
+    const live = row.kind === "custom" ? row.current_version : null;
+    return live === null || live === undefined ? text : `${text} · v${live}`;
+}
+
+function startingLine(row: ModelRow): StatusLine {
+    const failure = row.deployment.failure;
+    if (failure) {
         return {
-            kind: "unhealthy",
-            text: failure ? `Deploy failed · ${failure.label}` : "Deploy failed",
-            tone: "destructive",
-            detail: failure?.text ?? "Its engine failed without saying why.",
+            kind: "starting",
+            text: `Restarting · ${failure.label}`,
+            tone: "warning",
+            detail: failure.text,
+            href: modelPageHref(row.key, "monitoring"),
             row,
         };
     }
-    return failing(row);
+    return {
+        kind: "starting",
+        text: versioned(row, lastPart(row.deployment.label)),
+        tone: "info",
+        waiting: row.deployment.waiting,
+        row,
+    };
 }
 
 function deployedLine(row: ModelRow): StatusLine {
     if (row.deployment.state === "starting") {
-        return {
-            kind: "starting",
-            text: lastPart(row.deployment.label),
-            tone: "info",
-            waiting: row.deployment.waiting,
-            row,
-        };
+        return startingLine(row);
     }
     if (isDeployed(row)) {
-        return { kind: "on", text: "Deployed", tone: "success", row };
+        return { kind: "on", text: versioned(row, "Deployed"), tone: "success", row };
     }
     return { kind: "off", text: "Not deployed", tone: null, row };
 }
 
-function customLine(model: ListModel): StatusLine {
-    const row = model.row;
-    const problem = serving(row);
-    if (problem) {
-        return problem;
+export type LiveState = { tone: Tone; text: string; active?: boolean; waiting?: boolean };
+
+export function liveState(row: ModelRow): LiveState {
+    if (row.deployment.state === "unhealthy") {
+        return { tone: "destructive", text: "Down" };
     }
+    if (row.deployment.state !== "starting") {
+        return { tone: "success", text: "Deployed" };
+    }
+    if (row.deployment.waiting) {
+        return { tone: "info", text: "Waiting for a machine", waiting: true };
+    }
+    return { tone: "info", text: row.deployment.failure ? "Restarting" : "Starting", active: true };
+}
+
+function workLine(model: ListModel): StatusLine | null {
+    const row = model.row;
     const newest = model.versions[0];
     if (newest?.status === "failed") {
         return {
@@ -389,6 +430,10 @@ function customLine(model: ListModel): StatusLine {
             row,
         };
     }
+    return null;
+}
+
+function idleLine(row: ModelRow): StatusLine {
     if (row.activity.state === "needs_examples") {
         if (isDeployed(row)) {
             return { ...deployedLine(row), hint: { text: "Needs data", href: trainHref(row.key) } };
@@ -396,6 +441,20 @@ function customLine(model: ListModel): StatusLine {
         return { kind: "setup", text: "Needs data", tone: null, row };
     }
     return deployedLine(row);
+}
+
+function customLine(model: ListModel): StatusLine {
+    return serving(model.row) ?? workLine(model) ?? idleLine(model.row);
+}
+
+function customLines(model: ListModel): StatusLine[] {
+    const row = model.row;
+    const stopped = blocked(row);
+    if (stopped || !isDeployed(row)) {
+        return [stopped ?? customLine(model)];
+    }
+    const work = failing(row) ?? workLine(model);
+    return work ? [down(row) ?? deployedLine(row), work] : [down(row) ?? idleLine(row)];
 }
 
 const TRANSFERS = new Set(["downloading", "importing"]);
@@ -473,6 +532,10 @@ function baseLine(model: ListModel): StatusLine {
 
 export function statusLine(model: ListModel): StatusLine {
     return model.kind === "custom" ? customLine(model) : baseLine(model);
+}
+
+export function statusLines(model: ListModel): StatusLine[] {
+    return model.kind === "custom" ? customLines(model) : [baseLine(model)];
 }
 
 export function attention(model: ListModel): boolean {

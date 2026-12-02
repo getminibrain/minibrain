@@ -216,6 +216,10 @@ def because(info: EngineFailureInfo | None) -> str:
     return f": {info.label.lower()}" if info is not None else ""
 
 
+def down_text(subject: str, info: EngineFailureInfo | None) -> str:
+    return f"{subject} is down: {info.label.lower() if info is not None else 'no engine is running it'}"
+
+
 def superseded(replica: EngineReplica, failures: Failures) -> bool:
     return replica.failed_at is not None and (replica.pool, replica.base_model) not in failures
 
@@ -342,8 +346,8 @@ def down_models(session: Session, failures: Failures) -> list[Problem]:
                 severity="critical",
                 scope="model",
                 subject=subject,
-                text=f"{subject} is live, but no engine is running it{because(info)}",
-                href=model_href(served_name(row)),
+                text=down_text(subject, info),
+                href=f"{model_href(served_name(row))}/monitoring",
                 since=last_seen(session, base, pool),
                 pool=pool,
                 machine=replica.node_id if replica is not None else None,

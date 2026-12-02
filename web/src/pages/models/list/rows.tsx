@@ -79,10 +79,11 @@ import {
     hrefOf,
     isDeployed,
     liveOf,
+    liveState,
     pct,
     plural,
     replicasOf,
-    statusLine,
+    statusLines,
     usageOf,
     variantLine,
 } from "./model";
@@ -287,18 +288,26 @@ function StatusHintLink({ hint }: { hint: StatusHint }) {
 }
 
 function ModelStatus({ model }: { model: ListModel }) {
-    const line = statusLine(model);
+    const lines = statusLines(model);
+    const [first] = lines;
     const prefix =
-        model.kind === "base" && model.variants.length > 1 && line.kind !== "update"
-            ? line.row.variant_label
+        model.kind === "base" && model.variants.length > 1 && first.kind !== "update"
+            ? first.row.variant_label
             : null;
     return (
-        <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
-            {prefix && line.kind !== "on" && line.kind !== "off" && (
-                <span className="text-sm text-muted-foreground">{prefix}</span>
-            )}
-            <StatusLineText line={line} replicas={replicasOf(model)} />
-            {line.hint && <StatusHintLink hint={line.hint} />}
+        <span className="flex min-w-0 flex-col items-start gap-y-0.5">
+            {lines.map((line, index) => (
+                <span
+                    key={line.kind}
+                    className="flex min-w-0 max-w-full flex-wrap items-center gap-x-2 gap-y-0.5"
+                >
+                    {index === 0 && prefix && line.kind !== "on" && line.kind !== "off" && (
+                        <span className="text-sm text-muted-foreground">{prefix}</span>
+                    )}
+                    <StatusLineText line={line} replicas={replicasOf(model)} />
+                    {line.hint && <StatusHintLink hint={line.hint} />}
+                </span>
+            ))}
         </span>
     );
 }
@@ -734,8 +743,8 @@ function ChildBox({
     );
 }
 
-function LiveDot({ live }: { live: boolean }) {
-    return <StatusDot tone="success" className={cn(!live && "invisible")} />;
+function LiveDot({ row, live }: { row: ModelRow; live: boolean }) {
+    return <StatusDot tone={liveState(row).tone} className={cn(!live && "invisible")} />;
 }
 
 function VersionMenu({
@@ -839,7 +848,7 @@ export function VersionLine({
                     onSelect={props.onSelect}
                 />
                 <span className="ml-1 flex min-w-0 items-center gap-2">
-                    <LiveDot live={version.live} />
+                    <LiveDot row={model.row} live={version.live} />
                     <Link
                         href={modelVersionHref(model.key, version.number)}
                         tabIndex={-1}
@@ -883,7 +892,7 @@ export function VersionLine({
                 }}
             />
             <div data-column="status" className="min-w-0">
-                <VersionStatus version={version} replicas={replicas} />
+                <VersionStatus row={model.row} version={version} replicas={replicas} />
             </div>
             <ActionsCell
                 pad="-my-1.5 py-1.5"
@@ -945,7 +954,7 @@ export function VariantLine({
                     onSelect={props.onSelect}
                 />
                 <span className="ml-1 flex min-w-0 items-center gap-2">
-                    <LiveDot live={live} />
+                    <LiveDot row={row} live={live} />
                     <span className="flex min-w-0 flex-col">
                         <span className="flex items-baseline gap-2 whitespace-nowrap">
                             <span className="font-medium">{label}</span>
