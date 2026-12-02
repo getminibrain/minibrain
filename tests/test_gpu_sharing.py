@@ -169,15 +169,15 @@ def test_training_waits_while_a_live_engine_holds_the_only_gpu(harness: Harness)
     engine = LocalEngineGpus(harness.app.state.gpus, lambda: SMALL_GPU)
     assert engine.grant(QWEN3_0_6B.key) is not None
     assert claim_on(harness, SMALL_GPU) is None
-    waiting = harness.client.get(f"/api/jobs/{job_id}").json()["waiting"]
-    assert waiting.startswith("Waiting for a GPU on gpu-small with ") and f"for training job {job_id}" in waiting
-    assert f"GPU 0 has 0.0 GB free (the engine for {QWEN3_0_6B.key} holds" in waiting
+    local = harness.client.get(f"/api/jobs/{job_id}").json()["wait"]["pools"][0]
+    assert local["pool"] == "local" and local["reason"].startswith("Needs ")
+    assert f"0.0 GB free (the engine for {QWEN3_0_6B.key} holds" in local["reason"]
     engine.release(QWEN3_0_6B.key)
     claim = claim_on(harness, SMALL_GPU)
     assert claim is not None and claim["job_id"] == job_id
     assert claim["gpu"] == {"device": 0, "bytes": 3 * GIB, "total_bytes": 3 * GIB, "beside_bytes": 0}
     shown = harness.client.get(f"/api/jobs/{job_id}").json()
-    assert shown["waiting"] is None and shown["status"] == "running"
+    assert shown["wait"] is None and shown["status"] == "running"
     with pytest.raises(NoGpuError, match=f"training job {job_id} holds 3.0 GB"):
         engine.grant(QWEN3_0_6B.key)
 
@@ -210,8 +210,9 @@ def test_a_joined_machine_reports_its_engine_gpus_and_jobs_wait_for_them(harness
     )
     assert response.status_code == 201, response.text
     assert MainClient(engine_host.config, http=harness.client).claim(0) is None
-    waiting = train_job(harness).waiting
-    assert waiting is not None and f"the engine for {QWEN3_0_6B.key} holds" in waiting
+    wait = harness.client.get(f"/api/jobs/{train_job(harness).id}").json()["wait"]
+    assert [row["pool"] for row in wait["pools"]] == ["rack"]
+    assert "(live model Support Triage" in wait["pools"][0]["reason"]
     engine_host.stop_all()
     claim = MainClient(engine_host.config, http=harness.client).claim(0)
     assert claim is not None and claim["gpu"]["device"] == 0

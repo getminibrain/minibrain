@@ -13,11 +13,12 @@ from sqlalchemy.orm import Session, joinedload
 from starlette.concurrency import run_in_threadpool
 
 from minibrain.api.access import builder, facts_of, sees_rows, still_allowed, viewer
-from minibrain.api.deps import QueueDep, SessionDep, SettingsDep, StoreDep
+from minibrain.api.deps import GpusDep, QueueDep, SessionDep, SettingsDep, StoreDep
 from minibrain.api.exports import reused_export
 from minibrain.api.job_facts import TRAINING_METHODS, job_setup
 from minibrain.api.job_rows import list_extras
 from minibrain.api.job_sorting import JobSort, job_keyset
+from minibrain.api.job_waits import job_wait
 from minibrain.api.key_reach import covered_jobs
 from minibrain.api.owners import custom_owned, custom_token, split_token
 from minibrain.api.schemas import (
@@ -243,8 +244,13 @@ def worker_place(session: Session, job: Job) -> dict[str, str | None]:
     return {"host": worker.host, "pool": pool_of_host(session, worker.host)}
 
 
-@router.get("/jobs/{job_id}", dependencies=[Depends(viewer)], summary="Read a job")
-def read_job(job_id: int, session: SessionDep) -> JobDetail:
+@router.get(
+    "/jobs/{job_id}",
+    dependencies=[Depends(viewer)],
+    summary="Read a job",
+    description="A queued job also says, per pool, whether it would start there next or why it waits.",
+)
+def read_job(job_id: int, session: SessionDep, gpus: GpusDep) -> JobDetail:
     job = get_job(session, job_id)
     context = {
         "device": device_of(session, job.id),
@@ -253,6 +259,7 @@ def read_job(job_id: int, session: SessionDep) -> JobDetail:
         "live": serving(job),
         "setup": job_setup(session, job),
         "rebase": rebase_of_job(session, job),
+        "wait": job_wait(session, gpus, job),
     }
     found = job_detail(job).model_copy(update=context)
     return found if sees_rows() else found.model_copy(update={"result": None, "outputs": {}})

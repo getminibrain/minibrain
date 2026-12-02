@@ -58,7 +58,6 @@ def job_brief(job: Json | None) -> Json | None:
             "progress": job.get("progress"),
             "score": job.get("score"),
             "error": job.get("error"),
-            "waiting": job.get("waiting"),
             "eta_seconds": job.get("eta_seconds"),
             "pool": job.get("pool"),
             "created_at": job.get("created_at"),
@@ -66,6 +65,17 @@ def job_brief(job: Json | None) -> Json | None:
             "finished_at": job.get("finished_at"),
         }
     )
+
+
+def wait_text(wait: Json | None) -> str | None:
+    if not wait:
+        return None
+    line = wait["line"]
+    return f"{line['before']}{line.get('pool') or ''}{line.get('after') or ''}"
+
+
+def pool_waits(wait: Json | None) -> list[Json]:
+    return [{"pool": item["pool"], "reason": item["reason"]} for item in (wait or {}).get("pools") or []]
 
 
 def job_view(job: Json) -> Json:
@@ -79,6 +89,8 @@ def job_view(job: Json) -> Json:
             "attempts": len(attempts) or None,
             "host": job.get("host"),
             "device": job.get("device"),
+            "waiting": wait_text(job.get("wait")),
+            "pools": pool_waits(job.get("wait")),
             "result": job.get("result"),
         }
     )

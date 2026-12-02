@@ -3596,7 +3596,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Read a job */
+        /**
+         * Read a job
+         * @description A queued job also says, per pool, whether it would start there next or why it waits.
+         */
         get: operations["read_job_api_jobs__job_id__get"];
         put?: never;
         post?: never;
@@ -8920,11 +8923,6 @@ export interface components {
              */
             pool?: string | null;
             /**
-             * Waiting
-             * @description Why a queued job has not started yet, such as no GPU with room for it.
-             */
-            waiting?: string | null;
-            /**
              * Trace Id
              * @description The trace id of the request that started the job, as in the JSON logs.
              */
@@ -8959,6 +8957,8 @@ export interface components {
              * @description The rebase whose rebuild this job is part of.
              */
             rebase?: number | null;
+            /** @description Where a queued job can start and why it waits. */
+            wait?: components["schemas"]["JobWait"] | null;
         };
         /** JobFacets */
         JobFacets: {
@@ -9111,11 +9111,6 @@ export interface components {
              */
             pool?: string | null;
             /**
-             * Waiting
-             * @description Why a queued job has not started yet, such as no GPU with room for it.
-             */
-            waiting?: string | null;
-            /**
              * Trace Id
              * @description The trace id of the request that started the job, as in the JSON logs.
              */
@@ -9183,6 +9178,21 @@ export interface components {
             /** Size Bytes */
             size_bytes?: number | null;
             training?: components["schemas"]["TrainingSetup"] | null;
+        };
+        /** JobWait */
+        JobWait: {
+            /**
+             * Automatic
+             * @description No pool was picked, so any pool that takes the job may run it.
+             */
+            automatic: boolean;
+            /** @description One line: where the job is closest to starting and why it waits. */
+            line: components["schemas"]["WaitLine"];
+            /**
+             * Pools
+             * @description Each pool that could run the job; only the picked one when pinned.
+             */
+            pools: components["schemas"]["PoolWait"][];
         };
         /** JoinApproval */
         JoinApproval: {
@@ -11478,6 +11488,42 @@ export interface components {
              * @description The prefix of the token this one revoked, if the pool had one.
              */
             replaced: string | null;
+        };
+        /** PoolWait */
+        PoolWait: {
+            /** Pool */
+            pool: string;
+            /**
+             * Machines
+             * @description Machines in the pool with an online worker that takes this kind of job.
+             */
+            machines: number;
+            /**
+             * Free Bytes
+             * @description GPU memory free on the roomiest GPU there, beside live engines and running jobs.
+             */
+            free_bytes?: number | null;
+            /**
+             * Needs Bytes
+             * @description GPU memory the job needs there: the training planner's smallest run or the base.
+             */
+            needs_bytes?: number | null;
+            /**
+             * Ahead
+             * @description Queued jobs the pool's workers take before this one.
+             */
+            ahead: number;
+            /**
+             * State
+             * @description next: it would start here next; waits: for a GPU or worker, or behind other jobs; short: no GPU has the memory it needs; closed: the pool is not used for this work; offline: no worker here takes it.
+             * @enum {string}
+             */
+            state: "next" | "waits" | "short" | "closed" | "offline";
+            /**
+             * Reason
+             * @description Why the job waits in this pool, or that it would start here next.
+             */
+            reason: string;
         };
         /** PreferencePairs */
         PreferencePairs: {
@@ -15084,6 +15130,25 @@ export interface components {
             prompt_tokens: number;
             /** Completion Tokens */
             completion_tokens: number;
+        };
+        /** WaitLine */
+        WaitLine: {
+            /**
+             * Before
+             * @description Text before the pool's name, or the whole line when it names no pool.
+             */
+            before: string;
+            /**
+             * Pool
+             * @description The pool the line is about.
+             */
+            pool?: string | null;
+            /**
+             * After
+             * @description Text after the pool's name.
+             * @default
+             */
+            after?: string;
         };
     };
     responses: never;

@@ -110,7 +110,8 @@ and scoring jobs ([Pool use](deployments.md#pool-use)).
 ## Follow the run
 
 The version page opens on the run. Its **Training** panel shows the progress, step, elapsed time, time left and where
-it runs, or "Waiting for a worker" while the job is queued.
+it runs. While the job is queued, one line says where it is closest to starting and why it waits, with a link to the
+job ([Why a queued job waits](#why-a-queued-job-waits)).
 
 - The **Loss** chart draws training loss (raw or smoothed) and held-out loss over the learning rate, marking warmup
   and epochs. One line reads the curve: "Held-out loss still falling", "Held-out loss flattened at step N" or
@@ -118,6 +119,27 @@ it runs, or "Waiting for a worker" while the job is queued.
   loss behind it.
 - A note under the figures names what changed against the version the run started from, or the live one, such as
   "Changed from Balanced: …" or "Same settings and data as v3".
+
+### Why a queued job waits
+
+A queued job's page lists, under **Where it can start**, each pool that could run it: with **Automatic** every pool
+used for training, with a named pool only that one. For each pool it shows the machines with a worker online, the free
+GPU memory on the roomiest GPU beside live models and running jobs, the memory the job needs (the planner's smallest
+workable run on that machine), the jobs it would take first, and why the job waits there:
+
+| Reason | What it means |
+|---|---|
+| Would start here next | A worker there is free, the run fits, and no job is ahead; it starts within seconds |
+| Waiting for a GPU · 1 job ahead | The run fits, but the workers are busy or other jobs go first |
+| Needs 14 GB, 6.0 GB free (live model Fast Orchid v3 holds 8.0 GB) | No GPU there has the room; it names what holds the memory. It starts when that model is undeployed or a running job ends |
+| No worker online | No worker of the pool has checked in for two minutes. Start one, or add a machine ([Add machines](../install/machines.md)) |
+| No online worker takes this kind of job | The pool's workers were started for other kinds of jobs |
+| Used for serving only | The job is pinned to a pool that no longer takes training ([Pool use](deployments.md#pool-use)) |
+
+The progress panel and the version page repeat the line for the pool where the job is closest to starting, such as
+"Waiting for a GPU in pool gpu-a100 · 1 job ahead" or "Pool local: needs 14 GB, 6.0 GB free (live model Fast Orchid
+v3 holds 8.0 GB)". A job waiting to retry says "Retrying in 40 s". It is worked out when the page asks, from what
+workers last reported, so it can lag a check-in behind.
 - **Training** in the sidebar lists every run across your models with its status, score and change, base, dataset
   version and GPU-hours. Tick runs to cancel, retry or delete them together.
 

@@ -193,8 +193,9 @@ their pool takes that kind of job, when every GPU there is in use, or when the p
 
 **How to check.**
 
-- **Jobs**, filtered by status, shows what waits and in which pool; a job waiting for a GPU says why on its page, such
-  as "Waiting for a GPU on gpu-01 with 38 GB free for training job 12: …".
+- **Jobs**, filtered by status, shows what waits and in which pool; a queued job's page says why for each pool, such
+  as "Pool gpu-01: needs 38 GB, 12 GB free (live model Fast Orchid v3 holds 24 GB)"
+  ([Why a queued job waits](../guides/training.md#why-a-queued-job-waits)).
 - **Infrastructure** › **Machines**: are the pool's machines online, and is the pool used for training
   ([Pool use](../guides/deployments.md#pool-use))?
 

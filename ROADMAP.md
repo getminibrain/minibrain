@@ -1251,12 +1251,14 @@ before. Not yet run on an NVIDIA GPU.
   others held on that GPU when it started, since SGLang counts every process's memory against the fraction), vLLM
   `--gpu-memory-utilization` (its own share). One GPU per engine; tensor parallel across GPUs comes later.
 - A GPU job takes all that is left of its GPU (the whole GPU when it was idle) and is claimed only where that is
-  enough (Training memory). Otherwise it stays queued and says why on the job page and the version: "Waiting for
-  a GPU on gpu-01 with 38 GB free for training job 12: GPU 0 has 12 GB free (the engine for qwen3-8b holds
-  24 GB)".
-- An engine with no room waits too: on main the request gets a 503 with the same sentence, on a worker it is
-  logged; it starts once a job or engine frees the GPU. A GPU id in the worker's own `CUDA_VISIBLE_DEVICES` (such
-  as Docker's device list) is kept: grants index into it.
+  enough (Training memory). Otherwise it stays queued and says why, for each pool that could run it, on the job page
+  and the version: "Pool gpu-01: needs 38 GB, 12 GB free (live model Fast Orchid v3 holds 24 GB)", "Waiting for a
+  GPU in pool gpu-01 · 1 job ahead" or "No worker online", worked out on request from the same book and the
+  planner's estimate, never stored (2026-12-02).
+- An engine with no room waits too: on main the request gets a 503 naming what holds each GPU ("Waiting for a GPU
+  on gpu-01 with 38 GB free for the engine for qwen3-8b: GPU 0 has 12 GB free (training job 12 holds 24 GB)"), on
+  a worker it is logged; it starts once a job or engine frees the GPU. A GPU id in the worker's own
+  `CUDA_VISIBLE_DEVICES` (such as Docker's device list) is kept: grants index into it.
 
 ## API and access
 

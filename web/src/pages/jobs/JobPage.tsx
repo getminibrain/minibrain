@@ -27,6 +27,7 @@ import { NotFoundState, QueryError } from "~/components/ErrorState";
 import { Facts } from "~/components/Facts";
 import { JobLogsSection } from "~/components/JobLogs";
 import { canCancel, canRetry } from "~/components/JobSelection";
+import { WaitSection } from "~/components/JobWait";
 import { ModelName } from "~/components/ModelName";
 import { type Crumb, PageCrumbs } from "~/components/PageCrumbs";
 import { PageHeader } from "~/components/PageHeader";
@@ -592,6 +593,7 @@ function JobView({ job, crumbs }: { job: JobDetail; crumbs: Crumb[] }) {
                     <ProgressSection job={job} metrics={metrics.data} />
                     <InputsSection job={job} />
                 </PanelColumns>
+                {job.wait && <WaitSection wait={job.wait} />}
                 {training && <LossSection job={job} metrics={metrics.data} />}
                 {(training || job.kind === "eval") && <ResultSection job={job} />}
                 <JobLogsSection key={job.id} job={job} anchor={JOB_LOGS_ID} />

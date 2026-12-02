@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import type { JobDetail, JobMetrics, ModelVersionRow, VersionInfo } from "~/api/client";
 import { isActiveJob, useAllModels, useVersions } from "~/api/queries";
 import { Facts } from "~/components/Facts";
+import { WaitLineText } from "~/components/JobWait";
 import { ErrorLine, PanelSection, Stat } from "~/components/Section";
 import { When } from "~/components/When";
 import { ProgressBar } from "~/components/models/StatusText";
@@ -88,12 +89,12 @@ function kindFacts(job: JobDetail, metrics: JobMetrics | undefined): Fact[] {
     return countedFacts(job, metrics);
 }
 
-function quietNote(job: JobDetail, facts: Fact[]): string | null {
+function quietNote(job: JobDetail, facts: Fact[]): ReactNode {
+    if (job.status === "queued") {
+        return job.wait ? <WaitLineText line={job.wait.line} /> : "Waiting for a worker.";
+    }
     if (facts.length > 0) {
         return null;
-    }
-    if (job.status === "queued") {
-        return job.waiting ?? "Waiting for a worker.";
     }
     return TRANSFERS.includes(job.kind) && !isActiveJob(job) ? "No files moved in this run." : null;
 }

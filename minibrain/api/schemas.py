@@ -830,9 +830,6 @@ class JobInfo(BaseModel):
     device_time: DeviceTime | None = Field(default=None, description="Device time of a finished run, on job lists.")
     eta_seconds: float | None = Field(default=None, description="Time left a running training run reports.")
     pool: str | None = Field(default=None, description="Pool the job ran in, or the pool a queued job waits for.")
-    waiting: str | None = Field(
-        default=None, description="Why a queued job has not started yet, such as no GPU with room for it."
-    )
     trace_id: str | None = Field(
         default=None, description="The trace id of the request that started the job, as in the JSON logs."
     )
@@ -918,6 +915,40 @@ class JobSetup(BaseModel):
     training: TrainingSetup | None = None
 
 
+class WaitLine(BaseModel):
+    before: str = Field(description="Text before the pool's name, or the whole line when it names no pool.")
+    pool: str | None = Field(default=None, description="The pool the line is about.")
+    after: str = Field(default="", description="Text after the pool's name.")
+
+
+PoolState = Literal["next", "waits", "short", "closed", "offline"]
+
+
+class PoolWait(BaseModel):
+    pool: str
+    machines: int = Field(description="Machines in the pool with an online worker that takes this kind of job.")
+    free_bytes: int | None = Field(
+        default=None, description="GPU memory free on the roomiest GPU there, beside live engines and running jobs."
+    )
+    needs_bytes: int | None = Field(
+        default=None, description="GPU memory the job needs there: the training planner's smallest run or the base."
+    )
+    ahead: int = Field(description="Queued jobs the pool's workers take before this one.")
+    state: PoolState = Field(
+        description=(
+            "next: it would start here next; waits: for a GPU or worker, or behind other jobs; short: no GPU has the "
+            "memory it needs; closed: the pool is not used for this work; offline: no worker here takes it."
+        )
+    )
+    reason: str = Field(description="Why the job waits in this pool, or that it would start here next.")
+
+
+class JobWait(BaseModel):
+    automatic: bool = Field(description="No pool was picked, so any pool that takes the job may run it.")
+    line: WaitLine = Field(description="One line: where the job is closest to starting and why it waits.")
+    pools: list[PoolWait] = Field(description="Each pool that could run the job; only the picked one when pinned.")
+
+
 class JobDetail(JobInfo):
     attempts: list[AttemptInfo]
     result: dict[str, Any] | None
@@ -928,6 +959,7 @@ class JobDetail(JobInfo):
     live: bool = False
     setup: JobSetup | None = None
     rebase: int | None = Field(default=None, description="The rebase whose rebuild this job is part of.")
+    wait: JobWait | None = Field(default=None, description="Where a queued job can start and why it waits.")
 
 
 class JobEventInfo(BaseModel):

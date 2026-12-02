@@ -59,7 +59,7 @@ class Gpus(Protocol):
     @property
     def lock(self) -> AbstractContextManager[Any]: ...
 
-    def job_grant(self, session: Session, job: Job, report: NodeReport, node: str) -> Grant | str: ...
+    def job_grant(self, session: Session, job: Job, report: NodeReport, node: str) -> Grant | None: ...
 
 
 @dataclass(frozen=True)
@@ -317,10 +317,8 @@ class SqlJobQueue:
             if not job.needs_gpu:
                 return job, None
             found = gpus.job_grant(session, job, report, machine)
-            if isinstance(found, Grant):
+            if found is not None:
                 return job, found
-            if job.waiting != found:
-                job.waiting = found
         return None, None
 
     def claim(self, worker: WorkerInfo) -> Claim | None:
@@ -351,7 +349,6 @@ class SqlJobQueue:
                     lease_expires_at=moment + LEASE,
                     started_at=func.coalesce(Job.started_at, moment),
                     gpu=gpu,
-                    waiting=None,
                 )
                 .returning(Job.id)
             )

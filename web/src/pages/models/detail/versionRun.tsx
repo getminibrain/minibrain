@@ -20,6 +20,7 @@ import {
     type JobDetail,
     type JobInfo,
     type JobMetrics,
+    type JobWait,
     type VersionInfo,
     api,
     unwrap,
@@ -27,13 +28,14 @@ import {
 import { useDatasetVersions } from "~/api/dataQueries";
 import { keys } from "~/api/queries";
 import { canCancel } from "~/components/JobSelection";
+import { WaitLineText } from "~/components/JobWait";
 import { PoolLink } from "~/components/PoolLink";
 import { ErrorLine, PanelSection } from "~/components/Section";
 import { ProgressBar } from "~/components/models/StatusText";
 import { useCan } from "~/lib/access";
 import { count, percent } from "~/lib/format";
 import { durationText, jobDuration } from "~/lib/jobs";
-import { jobLogsHref, trainingMethodOf } from "~/lib/modelLinks";
+import { jobHref, jobLogsHref, trainingMethodOf } from "~/lib/modelLinks";
 import { methodLabel } from "~/lib/trainingMethods";
 import { LossBody, stepText } from "../../jobs/TrainingPanel";
 import {
@@ -500,6 +502,18 @@ function Note({
     return <p className={cn("min-h-5 truncate text-sm", NOTE_TONES[tone])}>{children}</p>;
 }
 
+function WaitNote({ wait, run }: { wait: JobWait; run: JobInfo }) {
+    return (
+        <Note>
+            <WaitLineText line={wait.line} />
+            {" · "}
+            <Link href={jobHref(run)} className="text-primary tabular-nums hover:underline">
+                {`Job #${run.id}`}
+            </Link>
+        </Note>
+    );
+}
+
 function ChartBox({ children }: { children: ReactNode }) {
     return <div className={cn("flex flex-col overflow-hidden", CHART_BOX)}>{children}</div>;
 }
@@ -552,10 +566,7 @@ function phaseStats(
         return (
             <>
                 <Progress version={version} label="Training" />
-                <Stat
-                    label="Status"
-                    value={run?.waiting ? "Waiting for a free GPU" : "Waiting for a worker"}
-                />
+                <Stat label="Status" value={run && run.attempt > 0 ? "Retrying" : "Queued"} />
             </>
         );
     }
@@ -603,6 +614,7 @@ export function TrainingSection({
     peers,
     run,
     detail,
+    wait,
     metrics,
     metricsError,
     onRetry,
@@ -614,6 +626,7 @@ export function TrainingSection({
     peers: Peers;
     run: JobInfo | undefined;
     detail: JobDetail | undefined;
+    wait: JobWait | null | undefined;
     metrics: JobMetrics | undefined;
     metricsError: unknown;
     onRetry: () => unknown;
@@ -670,6 +683,7 @@ export function TrainingSection({
         <PanelSection icon={IconHourglass} title="Training" tip={runTip(version)} actions={actions}>
             <div className="flex flex-col gap-3">
                 <Stats>{stats}</Stats>
+                {wait && run && <WaitNote wait={wait} run={run} />}
                 {note}
                 <ErrorLine error={metricsError} onRetry={onRetry} />
                 {prompt ? (

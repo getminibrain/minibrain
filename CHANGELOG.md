@@ -5,6 +5,13 @@ What changed in each minibrain release, newest first. To move to a new version, 
 
 ## Unreleased
 
+- A queued job says where it will run and why it waits. Its page lists, under **Where it can start**, each pool used
+  for training (or only the pool it was pinned to) with its online machines, the free GPU memory against what the job
+  needs, the jobs ahead and the reason: "Would start here next", "Waiting for a GPU · 1 job ahead", "No worker online"
+  or "Needs 14 GB, 6.0 GB free (live model Fast Orchid v3 holds 8.0 GB)". The progress panel and the version page's
+  Training panel show the line for the closest pool, the version page with a link to the job.
+  `GET /api/jobs/{job_id}` returns it as `wait` and no longer returns `waiting`, the claim's last note about one
+  machine.
 - The Train page picks the method from cards that say what each method does and needs, instead of a dropdown wider
   than the page. The sidebar says a machine is low on disk only under 10 GB free.
 - A live version can be deleted like a live model: from its menu, its page, the Versions tab or the models list, the

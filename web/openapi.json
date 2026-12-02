@@ -11934,6 +11934,7 @@
           "Training and jobs"
         ],
         "summary": "Read a job",
+        "description": "A queued job also says, per pool, whether it would start there next or why it waits.",
         "operationId": "read_job_api_jobs__job_id__get",
         "parameters": [
           {
@@ -28016,18 +28017,6 @@
             "title": "Pool",
             "description": "Pool the job ran in, or the pool a queued job waits for."
           },
-          "waiting": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Waiting",
-            "description": "Why a queued job has not started yet, such as no GPU with room for it."
-          },
           "trace_id": {
             "anyOf": [
               {
@@ -28126,6 +28115,17 @@
             ],
             "title": "Rebase",
             "description": "The rebase whose rebuild this job is part of."
+          },
+          "wait": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JobWait"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where a queued job can start and why it waits."
           }
         },
         "type": "object",
@@ -28521,18 +28521,6 @@
             "title": "Pool",
             "description": "Pool the job ran in, or the pool a queued job waits for."
           },
-          "waiting": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Waiting",
-            "description": "Why a queued job has not started yet, such as no GPU with room for it."
-          },
           "trace_id": {
             "anyOf": [
               {
@@ -28817,6 +28805,34 @@
         },
         "type": "object",
         "title": "JobSetup"
+      },
+      "JobWait": {
+        "properties": {
+          "automatic": {
+            "type": "boolean",
+            "title": "Automatic",
+            "description": "No pool was picked, so any pool that takes the job may run it."
+          },
+          "line": {
+            "$ref": "#/components/schemas/WaitLine",
+            "description": "One line: where the job is closest to starting and why it waits."
+          },
+          "pools": {
+            "items": {
+              "$ref": "#/components/schemas/PoolWait"
+            },
+            "type": "array",
+            "title": "Pools",
+            "description": "Each pool that could run the job; only the picked one when pinned."
+          }
+        },
+        "type": "object",
+        "required": [
+          "automatic",
+          "line",
+          "pools"
+        ],
+        "title": "JobWait"
       },
       "JoinApproval": {
         "properties": {
@@ -35289,6 +35305,74 @@
           "replaced"
         ],
         "title": "PoolTokenIssued"
+      },
+      "PoolWait": {
+        "properties": {
+          "pool": {
+            "type": "string",
+            "title": "Pool"
+          },
+          "machines": {
+            "type": "integer",
+            "title": "Machines",
+            "description": "Machines in the pool with an online worker that takes this kind of job."
+          },
+          "free_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Free Bytes",
+            "description": "GPU memory free on the roomiest GPU there, beside live engines and running jobs."
+          },
+          "needs_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Needs Bytes",
+            "description": "GPU memory the job needs there: the training planner's smallest run or the base."
+          },
+          "ahead": {
+            "type": "integer",
+            "title": "Ahead",
+            "description": "Queued jobs the pool's workers take before this one."
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "next",
+              "waits",
+              "short",
+              "closed",
+              "offline"
+            ],
+            "title": "State",
+            "description": "next: it would start here next; waits: for a GPU or worker, or behind other jobs; short: no GPU has the memory it needs; closed: the pool is not used for this work; offline: no worker here takes it."
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason",
+            "description": "Why the job waits in this pool, or that it would start here next."
+          }
+        },
+        "type": "object",
+        "required": [
+          "pool",
+          "machines",
+          "ahead",
+          "state",
+          "reason"
+        ],
+        "title": "PoolWait"
       },
       "PreferencePairs": {
         "properties": {
@@ -45824,6 +45908,38 @@
           "completion_tokens"
         ],
         "title": "VersionTestResult"
+      },
+      "WaitLine": {
+        "properties": {
+          "before": {
+            "type": "string",
+            "title": "Before",
+            "description": "Text before the pool's name, or the whole line when it names no pool."
+          },
+          "pool": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pool",
+            "description": "The pool the line is about."
+          },
+          "after": {
+            "type": "string",
+            "title": "After",
+            "description": "Text after the pool's name.",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "before"
+        ],
+        "title": "WaitLine"
       }
     },
     "securitySchemes": {

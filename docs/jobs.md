@@ -62,6 +62,17 @@ Endpoints under `/internal/worker` in [`web/openapi.json`](../web/openapi.json).
 - Priorities, per-kind and per-minibrain concurrency limits, timeouts, idempotency keys and backpressure are columns
   and checks at claim time.
 
+## Why a queued job waits
+
+`GET /api/jobs/{job_id}` on a queued job carries `wait`, worked out on that request from the same facts the claim
+uses: the pool's online workers (checked in within two minutes, not draining) and the job kinds they take, the GPUs
+each machine reported, the engines and running jobs that hold them, the memory the job needs
+(`gpu_book.job_least`: the planner's smallest workable run for training, the base's weights otherwise) and the queued
+jobs its workers take first (higher priority, or the same priority and older). `wait.pools` has one row per pool that
+could run the job: every pool used for its work with automatic placement, only its own pool when pinned. Each row has
+a `state` (`next`, `waits`, `short`, `closed`, `offline`) and a `reason`; `wait.line` is the row closest to starting,
+split around the pool's name so the UI can link it. Nothing is stored and no loop recomputes it.
+
 ## Flow: training job
 
 ```mermaid

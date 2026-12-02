@@ -51,6 +51,7 @@ State = Literal[
     "removed",
 ]
 RUNNING_STATES = ("queued", "training", "scoring", "cancelling")
+QUEUED_REASON = "Queued. Its job page says where it can start and why it waits."
 
 
 @dataclass(frozen=True)
@@ -139,7 +140,7 @@ def rebuilding_progress(version: Version, job: Job | None) -> Progress:
     if version.status == VersionStatus.EVALUATING:
         return Progress("scoring", None, job)
     if job is not None and job.status == JobStatus.QUEUED:
-        return Progress("queued", job.waiting, job)
+        return Progress("queued", QUEUED_REASON, job)
     return Progress("training", None, job)
 
 

@@ -210,12 +210,9 @@ class GpuBook:
             return None
         return EngineRoom(held, max(0, room[device]), grant is None)
 
-    def job_grant(self, session: Session, job: Job, report: NodeReport, node: str) -> Grant | str:
+    def job_grant(self, session: Session, job: Job, report: NodeReport, node: str) -> Grant | None:
         with self.lock:
-            holds = self.holds(session, node)
-            least = job_least(session, job, report)
-            grant = choose(report, holds, least)
-            return grant if grant is not None else waiting_text(job_holder(job.id, job.kind), least, report, holds)
+            return choose(report, self.holds(session, node), job_least(session, job, report))
 
 
 class LocalEngineGpus:

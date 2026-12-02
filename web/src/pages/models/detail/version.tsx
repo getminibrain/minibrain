@@ -353,6 +353,7 @@ export function VersionView({ row, number }: { row: ModelRow; number: number | n
                     peers={peers}
                     run={run}
                     detail={trained ? detail : undefined}
+                    wait={detail?.status === "queued" ? detail.wait : null}
                     metrics={trainMetrics}
                     metricsError={trained ? metrics.error : null}
                     onRetry={metrics.refetch}
