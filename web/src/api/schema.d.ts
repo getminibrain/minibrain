@@ -5370,6 +5370,11 @@ export interface components {
              */
             embedding?: boolean;
             /**
+             * Data Sent
+             * @description Runs that sent the model's rows to a provider outside your network, newest first, from the audit log, so deleting a run keeps it here. Runs to an address marked Inside your network, and runs whose job never started, are left out.
+             */
+            data_sent?: components["schemas"]["DataSent"][];
+            /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
@@ -7100,6 +7105,42 @@ export interface components {
             done: number;
             /** Total */
             total: number;
+        };
+        /** DataSent */
+        DataSent: {
+            /**
+             * Kind
+             * @description reference: a reference model answered the held-out rows. labelling: a teacher labelled rows.
+             * @enum {string}
+             */
+            kind: "reference" | "labelling";
+            /**
+             * Job
+             * @description The job that sent the rows.
+             */
+            job: number | null;
+            /**
+             * Name
+             * @description The reference model the rows went to.
+             */
+            name: string;
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "openai" | "anthropic" | "google" | "bedrock" | "openai_compatible";
+            /**
+             * Destination
+             * @description Who received the rows: the provider, or the host of an OpenAI-compatible address.
+             */
+            destination: string;
+            /** Rows */
+            rows: number;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
         };
         /** DataSettings */
         DataSettings: {
@@ -11708,6 +11749,11 @@ export interface components {
              * @default false
              */
             embedding?: boolean;
+            /**
+             * Data Sent
+             * @description Runs that sent the model's rows to a provider outside your network, newest first, from the audit log, so deleting a run keeps it here. Runs to an address marked Inside your network, and runs whose job never started, are left out.
+             */
+            data_sent?: components["schemas"]["DataSent"][];
             /**
              * Kind
              * @enum {string}

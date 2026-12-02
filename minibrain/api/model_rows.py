@@ -6,6 +6,7 @@ from typing import Any
 from sqlalchemy import ColumnElement, func, select
 from sqlalchemy.orm import InstrumentedAttribute, Session, selectinload
 
+from minibrain.api.data_sent import sent_runs
 from minibrain.api.engine_failures import DeploymentFailure, deployment_failures, no_failures
 from minibrain.api.model_health import HealthContext, base_health, custom_health, version_health
 from minibrain.api.model_traffic import EMPTY, grouped_stats
@@ -695,13 +696,21 @@ def all_rows(
         ).all()
     )
     slugs = dict(session.execute(select(Model.slug, Model.id)).all())
+    sent = sent_runs(session)
     every = session.scalar(select(func.count()).select_from(ApiKey).where(ApiKey.all_models.is_(True))) or 0
     counts = {
         row_id(row): every
         + (custom_keys.get(slugs.get(row.key), 0) if row.kind == "custom" else base_keys.get(row.key, 0))
         for row in rows
     }
-    rows = [row.model_copy(update=facts.get(row_id(row), {}) | {"key_count": counts[row_id(row)]}) for row in rows]
+    rows = [
+        row.model_copy(
+            update=facts.get(row_id(row), {})
+            | {"key_count": counts[row_id(row)]}
+            | ({"data_sent": sent.get(row.key, [])} if row.kind == "custom" else {})
+        )
+        for row in rows
+    ]
     return sorted(rows, key=lambda row: row.updated_at, reverse=True)
 
 

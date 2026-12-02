@@ -53,6 +53,10 @@ What changed in each minibrain release, newest first. To move to a new version, 
   job page says "waiting for gpu-01, where its checkpoint is; any machine in 4 min", and `GET /api/jobs/{job_id}`
   adds `checkpoint_until`.
 - Upgrades drop the jobs table's unused `waiting` column: why a queued job waits is worked out when the page asks.
+- A model whose rows went to a provider outside your network says so: **Data sent to OpenAI** under its name on
+  **Models** and on its page. Hover it for each reference model run and teacher labelling run that sent rows,
+  with the rows, the date and the job. Runs to an address marked **Inside your network** do not count, and removing a
+  run keeps it listed: the list comes from the audit log. `GET /api/models` returns it as `data_sent`.
 
 - **What's new** in the menu under your name opens a dialog with up to five highlights of the release you run, read
   from the changelog that ships inside it, so it works offline; **Read all release notes** opens the full changelog.

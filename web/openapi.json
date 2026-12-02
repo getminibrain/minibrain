@@ -17474,6 +17474,14 @@
             "description": "An embedding model for indexes: not called through /v1.",
             "default": false
           },
+          "data_sent": {
+            "items": {
+              "$ref": "#/components/schemas/DataSent"
+            },
+            "type": "array",
+            "title": "Data Sent",
+            "description": "Runs that sent the model's rows to a provider outside your network, newest first, from the audit log, so deleting a run keeps it here. Runs to an address marked Inside your network, and runs whose job never started, are left out."
+          },
           "kind": {
             "type": "string",
             "const": "base",
@@ -22515,6 +22523,72 @@
           "total"
         ],
         "title": "CountedMetrics"
+      },
+      "DataSent": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "reference",
+              "labelling"
+            ],
+            "title": "Kind",
+            "description": "reference: a reference model answered the held-out rows. labelling: a teacher labelled rows."
+          },
+          "job": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job",
+            "description": "The job that sent the rows."
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "The reference model the rows went to."
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "openai",
+              "anthropic",
+              "google",
+              "bedrock",
+              "openai_compatible"
+            ],
+            "title": "Provider"
+          },
+          "destination": {
+            "type": "string",
+            "title": "Destination",
+            "description": "Who received the rows: the provider, or the host of an OpenAI-compatible address."
+          },
+          "rows": {
+            "type": "integer",
+            "title": "Rows"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "job",
+          "name",
+          "provider",
+          "destination",
+          "rows",
+          "at"
+        ],
+        "title": "DataSent"
       },
       "DataSettings": {
         "properties": {
@@ -35647,6 +35721,14 @@
             "title": "Embedding",
             "description": "An embedding model for indexes: not called through /v1.",
             "default": false
+          },
+          "data_sent": {
+            "items": {
+              "$ref": "#/components/schemas/DataSent"
+            },
+            "type": "array",
+            "title": "Data Sent",
+            "description": "Runs that sent the model's rows to a provider outside your network, newest first, from the audit log, so deleting a run keeps it here. Runs to an address marked Inside your network, and runs whose job never started, are left out."
           },
           "kind": {
             "type": "string",

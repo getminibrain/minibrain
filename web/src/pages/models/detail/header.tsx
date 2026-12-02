@@ -12,6 +12,7 @@ import { CopyButton } from "~/components/CopyButton";
 import { type Crumb, PageHeader } from "~/components/PageHeader";
 import { PoolLink } from "~/components/PoolLink";
 import { PublisherLogo } from "~/components/PublisherLogo";
+import { DataSentMark } from "~/components/models/DataSent";
 import { ProgressBar, type Tone } from "~/components/models/StatusText";
 import { jobHref, modelPageHref } from "~/lib/modelLinks";
 import { modelsHref } from "~/lib/modelsSearch";
@@ -275,6 +276,9 @@ export function ModelHeader({
                             </span>
                         </span>,
                         description ? <span key="description">{description}</span> : null,
+                        row.data_sent && row.data_sent.length > 0 ? (
+                            <DataSentMark key="sent" sent={row.data_sent} />
+                        ) : null,
                     ]}
                 />
             }

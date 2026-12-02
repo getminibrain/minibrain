@@ -2419,6 +2419,20 @@ class ModelDatasetRef(BaseModel):
     latest: int | None = Field(description="The newest saved version of the dataset.")
 
 
+class DataSent(BaseModel):
+    kind: Literal["reference", "labelling"] = Field(
+        description="reference: a reference model answered the held-out rows. labelling: a teacher labelled rows."
+    )
+    job: int | None = Field(description="The job that sent the rows.")
+    name: str = Field(description="The reference model the rows went to.")
+    provider: Provider
+    destination: str = Field(
+        description="Who received the rows: the provider, or the host of an OpenAI-compatible address."
+    )
+    rows: int
+    at: datetime
+
+
 class ImportOrigin(BaseModel):
     kind: Literal["hub", "s3", "folder"]
     location: str
@@ -2465,6 +2479,12 @@ class ModelFacts(BaseModel):
     )
     variant_label: str | None = Field(default=None, description="A base's format, such as BF16, FP8 or GGUF Q8_0.")
     embedding: bool = Field(default=False, description="An embedding model for indexes: not called through /v1.")
+    data_sent: list[DataSent] = Field(
+        default_factory=list,
+        description="Runs that sent the model's rows to a provider outside your network, newest first, from the "
+        "audit log, so deleting a run keeps it here. Runs to an address marked Inside your network, and runs whose "
+        "job never started, are left out.",
+    )
 
 
 class ModelRow(ModelFacts):

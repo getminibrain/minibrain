@@ -39,6 +39,7 @@ import type { ModelRow, ModelVersionRow } from "~/api/client";
 import { DeleteMenuItem } from "~/components/DeleteMenuItem";
 import { SkeletonBar } from "~/components/Skeletons";
 import { When } from "~/components/When";
+import { DataSentMark } from "~/components/models/DataSent";
 import type { HealthAction } from "~/components/models/HealthStatus";
 import { Requests } from "~/components/models/ModelMetrics";
 import type { Abilities } from "~/lib/access";
@@ -679,8 +680,21 @@ export function ModelLine({
                     >
                         {model.name}
                     </Link>
-                    <span className="truncate text-sm text-muted-foreground tabular-nums">
-                        {model.kind === "custom" ? `On ${model.baseName}` : baseFacts(model)}
+                    <span className="flex min-w-0 items-center gap-2 text-sm text-muted-foreground tabular-nums">
+                        <span
+                            className={cn(
+                                "truncate",
+                                (model.row.data_sent?.length ?? 0) > 0 && "shrink-0",
+                            )}
+                        >
+                            {model.kind === "custom" ? `On ${model.baseName}` : baseFacts(model)}
+                        </span>
+                        {model.kind === "custom" && (
+                            <DataSentMark
+                                sent={model.row.data_sent ?? []}
+                                className="relative z-10 min-w-0 shrink"
+                            />
+                        )}
                     </span>
                 </div>
             </div>

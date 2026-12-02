@@ -834,6 +834,9 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 - **Inside your network** · shipped · admin, product
   Mark a private endpoint so pages say data stayed inside.
   UI: Settings › Reference models, Settings › This install › Network, Models › model › Evaluation › Reference models, Feedback › Label rows · API: GET /api/reference-models, GET /api/models/{name}/reference-runs, POST /api/models/{name}/labelling/estimate, GET /api/upstream-routes · Docs: guides/reference-models.md#inside-your-network · Tests: tests/test_bedrock.py::test_rows_sent_to_an_endpoint_inside_the_network_say_so, tests/test_bedrock.py::test_bedrock_labels_rows_as_a_teacher_inside_the_network, tests/test_bedrock.py::test_a_bedrock_reference_defaults_to_the_regional_endpoint
+- **Data sent mark** · shipped · product, admin, ml
+  Models whose rows went to an outside provider say where and when.
+  UI: Models, Models › model · API: GET /api/models · Docs: guides/reference-models.md#models-whose-data-was-sent · Tests: tests/test_data_sent.py::test_a_model_whose_rows_went_to_a_provider_is_marked_with_the_date_and_run, tests/test_data_sent.py::test_an_openai_compatible_address_is_named_by_its_host_and_newest_runs_come_first, tests/test_data_sent.py::test_rows_labelled_by_a_teacher_mark_the_model_and_inside_the_network_does_not
 - **Model policy** · shipped · admin
   Limit models by publisher, licence and safe weight format.
   UI: Settings › Security › Models · Policy: model_sources, licence_mode, licences, safetensors_only · Docs: security/policies.md#the-policies · Tests: tests/test_policies.py::test_model_source_and_licence_policies, tests/test_policies.py::test_any_licence_lets_unreviewed_and_unticked_licences_through, tests/test_models.py::test_import_rejects_pickle_and_incomplete_shards

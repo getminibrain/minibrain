@@ -257,3 +257,17 @@ The provider receives the rows, v0's instructions and its few-shot examples, und
 keeps the answers with the run so it can grade them again, and keeps no prompts or answers in job logs. An upstream
 route sends each call as your app made it. Settings › This install › Network lists each reference model's address and
 each upstream route, with whether it is allowed ([Network and ports](../security/network.md#what-leaves-your-network)).
+
+### Models whose data was sent
+
+A model whose rows went to a provider outside your network says so where people look at it: **Data sent to OpenAI**
+under its name on **Models** and on its page, or **Data sent to OpenAI and Anthropic** when there were two, **Data
+sent to 3 providers** past that. An OpenAI-compatible address is named by its host.
+
+- Hover the mark for every run that sent rows, newest first: a reference model that answered the held-out rows, or a
+  teacher that labelled rows ([Labelling](labelling.md)), with the provider, the rows sent, the date and a link to the
+  job.
+- Runs to an address marked **Inside your network** are left out: those rows stayed inside. So is a run whose job
+  never started, such as one cancelled while queued.
+- The list comes from the audit log (`model.reference_score` and `model.label`), so removing a run from Evaluation
+  keeps it on the list. `GET /api/models` returns the runs in each custom model's `data_sent`.
