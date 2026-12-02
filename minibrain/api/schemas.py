@@ -2066,7 +2066,15 @@ class Activity(BaseModel):
 
 
 EngineFailureReason = Literal[
-    "no_memory", "weights_missing", "fetch_failed", "port_in_use", "cant_run", "start_timeout", "killed", "crashed"
+    "no_memory",
+    "weights_missing",
+    "fetch_failed",
+    "port_in_use",
+    "cant_run",
+    "start_timeout",
+    "unresponsive",
+    "killed",
+    "crashed",
 ]
 
 

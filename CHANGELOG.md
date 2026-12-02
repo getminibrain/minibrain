@@ -5,6 +5,10 @@ What changed in each minibrain release, newest first. To move to a new version, 
 
 ## Unreleased
 
+- An engine that freezes is noticed, stopped and started again. Every engine marks a file every 5 seconds; the
+  machine that started it stops it after 2 minutes without a mark, and the model reads **Stopped responding** with
+  the engine's log, instead of "live, but no engine is running it" with no reason for as long as the frozen
+  process stayed.
 - A machine's sheet in **Infrastructure** charts the last hour: CPU and GPU busy, and memory in use, with peaks and a
   readout on hover. Macs now report how busy their GPU is.
 - Train and serve the model behind your own retrieval (LangChain, LlamaIndex, Elasticsearch, a vector database). A

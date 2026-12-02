@@ -520,7 +520,7 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   Move a live model to another pool without dropping requests.
   UI: Models › model › Deploy › Pool, Models › model › Overview · API: POST /api/models/{name}/deploy, GET /api/models/{name}/placement, GET /api/models/{name}/overview · Docs: guides/deployments.md#move-to-another-pool
 - **Engine failure reasons** · shipped · engineer, admin
-  A failed engine says why, with its log, advice and Retry.
+  A failed or frozen engine says why, with log, advice and Retry.
   UI: Models › model, Models › model › Monitoring, Models › model › Overview › Health, Infrastructure › Machines, Home › Health · API: GET /api/compute/engines/{engine_id}/log, POST /api/compute/engines/{engine_id}/restart, GET /api/problems, GET /api/compute/pools · Docs: reference/how-serving-works.md#when-an-engine-fails
 - **Serve base models** · shipped · engineer
   Serve a downloaded base model by name through the gateway.

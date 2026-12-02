@@ -26,6 +26,8 @@ KEEP_LOGS_SECONDS = 7 * 24 * 3600.0
 DRAIN_SECONDS = 5.0
 DETAIL_LIMIT = 300
 UNKNOWN_ENGINE = "unknown"
+BEAT_SECONDS = 5.0
+SILENT_SECONDS = 120.0
 
 CRASHED = "crashed"
 KILLED = "killed"
@@ -33,7 +35,18 @@ FETCH_FAILED = "fetch_failed"
 WEIGHTS_MISSING = "weights_missing"
 PORT_IN_USE = "port_in_use"
 START_TIMEOUT = "start_timeout"
-REASONS = (NO_MEMORY, WEIGHTS_MISSING, FETCH_FAILED, PORT_IN_USE, CANT_RUN, START_TIMEOUT, KILLED, CRASHED)
+UNRESPONSIVE = "unresponsive"
+REASONS = (
+    NO_MEMORY,
+    WEIGHTS_MISSING,
+    FETCH_FAILED,
+    PORT_IN_USE,
+    CANT_RUN,
+    START_TIMEOUT,
+    UNRESPONSIVE,
+    KILLED,
+    CRASHED,
+)
 
 STAMP = re.compile(r"^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z)\t")
 CAUSES: tuple[tuple[str, re.Pattern[str]], ...] = (
@@ -61,6 +74,41 @@ log = logging.getLogger("minibrain.engines")
 
 def log_path(folder: Path, identity: str) -> Path:
     return folder / f"{identity}.log"
+
+
+def beat_path(folder: Path, identity: str) -> Path:
+    return folder / f"{identity}.alive"
+
+
+def beat_forever(path: Path, stop: threading.Event, every: float = BEAT_SECONDS) -> None:
+    while True:
+        with contextlib.suppress(OSError):
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.touch()
+        if stop.wait(every):
+            return
+
+
+def beat_of(path: Path) -> int | None:
+    try:
+        return path.stat().st_mtime_ns
+    except OSError:
+        return None
+
+
+class Pulse:
+    def __init__(self, path: Path, silence: float, clock: Callable[[], float] = time.monotonic) -> None:
+        self.path = path
+        self.silence = silence
+        self.clock = clock
+        self.beat = beat_of(path)
+        self.since = clock()
+
+    def silent(self) -> bool:
+        beat, moment = beat_of(self.path), self.clock()
+        if beat != self.beat:
+            self.beat, self.since = beat, moment
+        return moment - self.since > self.silence
 
 
 def older(path: Path) -> Path:
@@ -214,6 +262,11 @@ def place_of(pool: str, host: str) -> str:
     return f"pool {pool} ({host})"
 
 
+def silent_failure(seconds: float, key: str, where: str) -> Failure:
+    message = f"The engine for {key} in {where} did not respond for {seconds:.0f} s, so minibrain stopped it."
+    return Failure(UNRESPONSIVE, message)
+
+
 def exit_failure(code: int, tail: list[str], key: str, where: str) -> Failure:
     reason = cause_in(tail) or (KILLED if killed(code) else CRASHED)
     detail = last_error(tail)
@@ -229,18 +282,24 @@ class Ended:
     code: int
     tail: list[str]
     log: str | None
+    silent_for: float | None = None
 
 
 Report = Callable[[Ended], None]
 
 
 class EngineRun:
-    def __init__(self, folder: Path, report: Report, echo: IO[bytes] | None = None) -> None:
+    def __init__(
+        self, folder: Path, report: Report, echo: IO[bytes] | None = None, silence: float = SILENT_SECONDS
+    ) -> None:
         self.identity = uuid.uuid4().hex
         self.path = log_path(folder, self.identity)
+        self.alive = beat_path(folder, self.identity)
         self.report = report
         self.echo = echo if echo is not None else getattr(sys.stderr, "buffer", None)
-        self.arguments = ["--identity", self.identity, "--log", str(self.path)]
+        self.silence = silence
+        self.silent = False
+        self.arguments = ["--identity", self.identity, "--log", str(self.path), "--alive", str(self.alive)]
         self.capture: Capture | None = None
 
     def attach(self, process: subprocess.Popen[bytes]) -> None:
@@ -252,21 +311,35 @@ class EngineRun:
             log.warning("could not open the engine log %s; keeping only its last lines", self.path)
             output = None
         self.capture = Capture(process.stdout, output, self.echo)
+        threading.Thread(target=self.watch, args=(process,), daemon=True).start()
+
+    def watch(self, process: subprocess.Popen[bytes]) -> None:
+        pulse = Pulse(self.alive, self.silence)
+        while process.poll() is None:
+            if pulse.silent():
+                log.error("the engine %s did not respond for %.0f s; stopping it", self.identity, self.silence)
+                self.silent = True
+                process.kill()
+                return
+            time.sleep(min(BEAT_SECONDS, self.silence / 4))
 
     def ended(self, code: int, stopping: bool) -> None:
         tail = self.capture.lines() if self.capture is not None else []
-        if stopping or deliberate(code):
+        with contextlib.suppress(OSError):
+            self.alive.unlink(missing_ok=True)
+        if stopping or (deliberate(code) and not self.silent):
             return
+        silent_for = self.silence if self.silent else None
         try:
-            self.report(Ended(self.identity, code, tail, read_log(self.path)))
+            self.report(Ended(self.identity, code, tail, read_log(self.path), silent_for))
         except Exception:
             log.exception("could not report why the engine %s stopped", self.identity)
 
 
-def engine_runs(folder: Path, report: Report) -> Callable[[], EngineRun]:
+def engine_runs(folder: Path, report: Report, silence: float = SILENT_SECONDS) -> Callable[[], EngineRun]:
     def begin() -> EngineRun:
         prune_logs(folder)
-        return EngineRun(folder, report)
+        return EngineRun(folder, report, silence=silence)
 
     return begin
 
@@ -276,7 +349,12 @@ Reporter = Callable[[FailureReport], None]
 
 def exits_of(key: str, pool: str, host: str, url: str, reporter: Reporter) -> Report:
     def report(ended: Ended) -> None:
-        failure = exit_failure(ended.code, ended.tail, key, place_of(pool, host))
+        where = place_of(pool, host)
+        failure = (
+            exit_failure(ended.code, ended.tail, key, where)
+            if ended.silent_for is None
+            else silent_failure(ended.silent_for, key, where)
+        )
         reporter(
             FailureReport(
                 ended.identity, key, pool, host, url, failure.reason, failure.error, ended.code, ended.tail, ended.log

@@ -19,10 +19,13 @@ from minibrain.serve import engine as engine_module
 from minibrain.serve.engine import create_engine_app
 from minibrain.serve.engine_output import (
     LOG_FOLDER,
+    SILENT_SECONDS,
     Ended,
     EngineRun,
     OutputLog,
+    Pulse,
     Reporter,
+    beat_forever,
     engine_runs,
     exit_failure,
     exits_of,
@@ -52,7 +55,23 @@ CRASH = textwrap.dedent(
 )
 
 
-def crash_once(folder: Path, reporter: Reporter, pool: str = "rack", where: str = RACK.host) -> Report:
+FROZEN = textwrap.dedent(
+    f"""
+    import time
+    print("loading {BASE}", flush=True)
+    time.sleep(600)
+    """
+)
+
+
+def crash_once(
+    folder: Path,
+    reporter: Reporter,
+    pool: str = "rack",
+    where: str = RACK.host,
+    script: str = CRASH,
+    silence: float = SILENT_SECONDS,
+) -> Report:
     reported: list[Report] = []
     done = threading.Event()
 
@@ -61,8 +80,8 @@ def crash_once(folder: Path, reporter: Reporter, pool: str = "rack", where: str 
         reporter(failure)
         done.set()
 
-    runs = engine_runs(folder, exits_of(BASE, pool, where, f"http://{where}:9000", record))
-    supervisor = Supervisor("engine", [sys.executable, "-c", CRASH], dict(os.environ), runs=runs)
+    runs = engine_runs(folder, exits_of(BASE, pool, where, f"http://{where}:9000", record), silence)
+    supervisor = Supervisor("engine", [sys.executable, "-c", script], dict(os.environ), runs=runs)
     supervisor.start()
     assert done.wait(30)
     supervisor.shutdown()
@@ -103,6 +122,51 @@ def test_an_engine_that_crashes_says_why_keeps_its_log_and_shows_on_the_model(ha
 
     announce(harness, id="e-2", url="http://gpu-01:9001")
     assert deployment(harness)["failure"] is None and problems(harness) == []
+
+
+def test_an_engine_that_stops_responding_is_stopped_and_says_why(harness: Harness, tmp_path: Path) -> None:
+    body = join(harness, "rack")
+    create_model(harness)
+    assert deploy(harness, "rack").status_code == 200
+    engines, _ = host(harness, body)
+    failure = crash_once(tmp_path, engines.report, script=FROZEN, silence=1.0)
+    assert (failure.reason, failure.exit_code) == ("unresponsive", -signal.SIGKILL)
+    where = f"The engine for {BASE} in pool rack (gpu-01)"
+    assert failure.error == f"{where} did not respond for 1 s, so minibrain stopped it."
+    assert failure.tail == [f"loading {BASE}"] and list(tmp_path.glob("*.alive")) == []
+
+    info = deployment(harness)["failure"]
+    assert (info["reason"], info["label"]) == ("unresponsive", "Stopped responding")
+    assert "starts it again by itself" in info["advice"]
+    [problem] = problems(harness)
+    assert problem["text"] == "Support Triage is live, but no engine is running it: stopped responding"
+
+
+def test_an_engine_counts_as_silent_only_once_its_beats_stop(tmp_path: Path) -> None:
+    moment = [0.0]
+    beat = tmp_path / "engine.alive"
+    pulse = Pulse(beat, 120.0, clock=lambda: moment[0])
+    moment[0] = 119.0
+    assert not pulse.silent()
+    beat.touch()
+    os.utime(beat, ns=(1, 1))
+    moment[0] = 130.0
+    assert not pulse.silent()
+    os.utime(beat, ns=(2, 2))
+    moment[0] = 249.0
+    assert not pulse.silent()
+    moment[0] = 370.0
+    assert pulse.silent()
+
+
+def test_an_engine_beats_until_it_is_told_to_stop(tmp_path: Path) -> None:
+    beat, stop = tmp_path / "engine-logs" / "engine.alive", threading.Event()
+    thread = threading.Thread(target=beat_forever, args=(beat, stop, 0.01), daemon=True)
+    thread.start()
+    assert wait_until(beat.exists)
+    stop.set()
+    thread.join(5)
+    assert not thread.is_alive()
 
 
 def test_a_worker_reports_only_engines_on_its_own_machine(harness: Harness) -> None:

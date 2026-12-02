@@ -231,6 +231,11 @@ def advertised_url(host: str, port: int, explicit: str | None) -> str:
 
 
 def engine(args: argparse.Namespace) -> None:
+    from minibrain.serve.engine_output import beat_forever
+
+    if args.alive:
+        threading.Thread(target=beat_forever, args=(Path(args.alive), threading.Event()), daemon=True).start()
+
     import httpx
 
     from minibrain.base_models import BaseModelSpec
@@ -803,6 +808,7 @@ def build_parser() -> argparse.ArgumentParser:
     engine_command.add_argument("--parent", type=int, default=None, help=argparse.SUPPRESS)
     engine_command.add_argument("--identity", default=None, help=argparse.SUPPRESS)
     engine_command.add_argument("--log", default=None, help=argparse.SUPPRESS)
+    engine_command.add_argument("--alive", default=None, help=argparse.SUPPRESS)
     extensions_command = commands.add_parser("extensions", **about("extensions"))
     actions = extensions_command.add_subparsers(dest="action")
     actions.add_parser("status", help="show which extensions are installed")

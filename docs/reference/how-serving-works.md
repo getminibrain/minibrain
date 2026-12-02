@@ -102,6 +102,7 @@ engine still runs: it restarts within about 10 seconds and loads the model again
 | Port in use | Another process listens on the engine's port | Stop that process or restart minibrain on that machine, then **Retry** |
 | Can't run here | The machine lacks a package or engine the model needs, or main refused the engine's certificate; the message names it | Install it there, or deploy to another pool |
 | Did not start in time | It was still loading after 30 minutes | A slow disk or a model too large for the machine: deploy a smaller base, or to a faster pool |
+| Stopped responding | The process was running but froze: it gave no sign of life for 2 minutes, so minibrain stopped it | Nothing: it starts again by itself. If it keeps happening, read the log for the last thing it printed |
 | Crashed | The process exited with another code or signal | Read the log, fix the cause, then **Retry** |
 
 - minibrain keeps the exit code or the signal that stopped the process, one line that says what happened, and the last
@@ -113,6 +114,9 @@ engine still runs: it restarts within about 10 seconds and loads the model again
   "Restarting after a failure" with the last reason. An engine that cannot load its model stays up and failed until
   **Retry**, so a model that does not fit is not loaded again and again.
 - An engine still loading after 30 minutes fails as "Did not start in time"; if it finishes later, it serves after all.
+- Every engine marks a file beside its log every 5 seconds, from the moment its process starts. The machine that
+  started it watches that file: after 2 minutes without a mark the process is frozen, whether it was loading or
+  answering, so it is stopped, fails as "Stopped responding" and starts again like any engine that exits.
 - A model whose engines all failed reads "v3 is live, but no engine is running it" with the reason, as one problem
   under **Health**. minibrain keeps the last 5 failures per model and pool, for 7 days.
 

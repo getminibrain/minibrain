@@ -19,6 +19,7 @@ from minibrain.serve.engine_output import (
     LOG_FOLDER,
     PORT_IN_USE,
     START_TIMEOUT,
+    UNRESPONSIVE,
     WEIGHTS_MISSING,
     FailureReport,
     Reporter,
@@ -40,6 +41,7 @@ LABELS = {
     PORT_IN_USE: "Port in use",
     CANT_RUN: "Can't run here",
     START_TIMEOUT: "Did not start in time",
+    UNRESPONSIVE: "Stopped responding",
     KILLED: "Stopped by the system",
     CRASHED: "Crashed",
 }
@@ -67,6 +69,10 @@ ADVICE = {
     START_TIMEOUT: (
         "It was still loading when its time to start ran out. A slow disk or a model too large for the machine does "
         "this: deploy a smaller base, or deploy to a faster pool."
+    ),
+    UNRESPONSIVE: (
+        "The engine froze: its process was running but did nothing, so minibrain stopped it and starts it again by "
+        "itself. If it keeps happening, its log shows the last thing it printed before it froze."
     ),
     KILLED: (
         "The operating system stopped the engine, most often because the machine ran out of memory. Deploy a "
