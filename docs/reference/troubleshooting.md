@@ -131,3 +131,15 @@ Every status the API answers with, and its body: [Errors](../api/overview.md#err
 | Health says "… is down: no engine is running it" | No machine of the model's pool runs its engine | Start a worker in that pool, or deploy to another pool ([Machine health](../install/machine-health.md#troubleshooting)) |
 | A custom model ignores your system message | It answers after its own instructions and drops `system` and `developer` messages | Change the model's instructions instead ([Messages](../api/chat-completions.md#messages)) |
 | A revoked key still answers for a moment | Gateways pick up key changes within about a second | Nothing to do ([The request path](../reference/how-serving-works.md#the-request-path)) |
+
+## Request a feature or report a problem
+
+Open the menu under your name and pick **Request a feature or report a problem**. Say what you are trying to do, pick
+**Feature request** or **Problem**, and add your role or company if you like. Main sends exactly that and the minibrain
+version to `https://getminibrain.com/feedback`, which emails it to the people who build minibrain; nothing is stored
+there. Your email goes with it only when you tick **Reply to me at …**.
+
+Under `MINIBRAIN_OFFLINE=1`, the Offline network policy, or an Allowlist without `getminibrain.com`, nothing is sent:
+the dialog gives `hello@getminibrain.com` and [GitHub Discussions](https://github.com/getminibrain/minibrain/discussions)
+instead. **Settings › This install › Network** lists the destination and whether the policy allows it.
+`MINIBRAIN_FEEDBACK_URL` points it elsewhere, such as a test server.

@@ -890,6 +890,9 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 - **OpenTelemetry export** · shipped · admin
   Send traces and metrics to your own collector only.
   UI: Settings › Security › OpenTelemetry export · Policy: otel_protocol, otel_endpoint, otel_headers, otel_service_name, otel_ca_bundle · Config: OTEL_EXPORTER_OTLP_ENDPOINT · Docs: observability/opentelemetry.md
+- **Feature requests and problem reports** · shipped · product, ml, engineer, admin
+  Tell the minibrain team what you need, from the user menu.
+  UI: User menu › Request a feature or report a problem, Settings › This install › Network · API: GET /api/product-feedback, POST /api/product-feedback · Config: MINIBRAIN_FEEDBACK_URL · Docs: reference/troubleshooting.md#request-a-feature-or-report-a-problem
 - **Usage statistics** · shipped · admin
   Anonymous counts daily, on by default; one switch turns them off.
   UI: Settings › This install › Usage statistics, Settings › This install › Network, Sign-in page · API: GET /api/system/install · CLI: minibrain serve · Config: telemetry, MINIBRAIN_TELEMETRY, MINIBRAIN_USAGE_URL · Policy: usage_statistics · Docs: observability/usage-statistics.md

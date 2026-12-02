@@ -6,7 +6,9 @@ sidebar:
 ---
 
 minibrain sends anonymous usage counts so we can see which features people use and where they get stuck. They are on
-by default, the only thing minibrain sends to us, and one setting turns them off.
+by default, the only thing minibrain sends to us on its own, and one setting turns them off. A
+[feature request or problem report](../reference/troubleshooting.md#request-a-feature-or-report-a-problem) goes only
+when someone sends one.
 
 ## When and where
 

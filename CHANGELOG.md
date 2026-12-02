@@ -18,6 +18,13 @@ What changed in each minibrain release, newest first. To move to a new version, 
   columns added, removed or retyped between two versions, and a query that names a missing column says which ("no
   table the query reads has a column called body") in the preview, the saved version and the training data step.
   `POST /api/datasets/{slug}/schema`, `POST /api/datasets/{slug}/schema/swap`.
+- **Request a feature or report a problem** in the menu under your name: say what you are trying to do, pick Feature
+  request or Problem, add your role or company, and tick **Reply to me at …** if you want an answer; your email is
+  sent only then. Main sends just those fields and the minibrain version to `https://getminibrain.com/feedback`.
+  Offline, under the Offline network policy or an Allowlist without `getminibrain.com`, nothing is sent and the
+  dialog gives `hello@getminibrain.com` and GitHub Discussions instead. **Settings › This install › Network** lists
+  the destination; `MINIBRAIN_FEEDBACK_URL` points it elsewhere. `GET /api/product-feedback`,
+  `POST /api/product-feedback`.
 - An engine that freezes is noticed, stopped and started again. Every engine marks a file every 5 seconds; the
   machine that started it stops it after 2 minutes without a mark, and the model reads **Stopped responding** with
   the engine's log, instead of "live, but no engine is running it" with no reason for as long as the frozen

@@ -107,8 +107,9 @@ SETTINGS = Section(
 )
 ACCOUNTS = Section(
     "Accounts",
-    "Sign-in, your own account and sessions, and the people who use this install.",
-    ("/api/auth", "/api/me", "/api/accounts"),
+    "Sign-in, your own account and sessions, the people who use this install, and feature requests and problem "
+    "reports you send to the minibrain team.",
+    ("/api/auth", "/api/me", "/api/accounts", "/api/product-feedback"),
 )
 AUDIT = Section("Audit", "The audit log, its export and its hash chain.", ("/api/audit",))
 REFERENCE = Section("Reference", "The OpenAPI documents this page renders.", ("/api/openapi",))

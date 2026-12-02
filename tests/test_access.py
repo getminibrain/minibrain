@@ -191,6 +191,8 @@ ROUTE_ROLES = {
     ("GET", "/api/problems"): "viewer",
     ("GET", "/api/problems/checks"): "viewer",
     ("GET", "/api/notifications"): "viewer",
+    ("GET", "/api/product-feedback"): "viewer",
+    ("POST", "/api/product-feedback"): "viewer",
     ("POST", "/api/notifications/read"): "viewer",
     ("POST", "/api/notifications/clear"): "viewer",
     ("GET", "/api/notifications/categories"): "viewer",

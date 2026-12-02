@@ -1832,7 +1832,7 @@ Off by default, and only ever towards systems the customer runs. Details: `docs/
 ### Usage statistics
 
 Decided 2026-11-27: on by default, so we learn which features people use; one setting turns them off. The only
-thing minibrain sends to us.
+thing minibrain sends to us on its own; a feature request or problem report goes only when someone sends one.
 
 - Sent: anonymous counts only. The version, the operating system, the engines and accelerators in use, how many
   models, versions, datasets, machines and requests there are (in ranges, not exact numbers) and which features were
@@ -2364,6 +2364,13 @@ Teams that already run their own retrieval only want minibrain to train and serv
 - [x] Source schema changes (Data › Dataset versions): versions record their sources' columns; a lost column blocks
       the next version with a sentence naming it and a one-click swap to its likely replacement, a type change
       warns, and the compare page lists the column changes.
+- [x] Feature requests and problem reports (UI, the owner's decision of 2026-12-02, to hear from users while looking
+      for product-market fit): an item in the user menu opens a dialog (what you are trying to do, up to 4,000
+      characters; Feature request or Problem; an optional role or company; "Reply to me at <email>", off by
+      default). Main sends exactly those fields and the version to `POST https://getminibrain.com/feedback`
+      (`MINIBRAIN_FEEDBACK_URL` overrides it), which emails them to the team and stores nothing. Offline, under the
+      Offline policy or an Allowlist without our host, the dialog gives `hello@getminibrain.com` and GitHub
+      Discussions instead; the destination shows under This install › Network.
 
 ## v2
 

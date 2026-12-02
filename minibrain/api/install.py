@@ -29,6 +29,8 @@ from minibrain.models.hardware import NodeReport
 from minibrain.models.sources import s3_endpoint
 from minibrain.policy import describe
 from minibrain.policy import load as load_policy
+from minibrain.product_feedback import LABEL as FEEDBACK_LABEL
+from minibrain.product_feedback import reach
 from minibrain.recent_logs import RECENT
 from minibrain.recipes import DEFAULT_RECIPE
 from minibrain.redaction import redact
@@ -308,6 +310,10 @@ def network(session: Session, settings: Settings, store: ArtifactStore) -> Insta
     collector = otlp_target(policy.values)
     for name, url in collector.urls() if collector is not None else []:
         endpoints.append(InstallEndpoint(name=name, url=url, allowed=True, by_policy=False))
+    feedback = reach(policy)
+    endpoints.append(
+        InstallEndpoint(name=FEEDBACK_LABEL, url=feedback.destination, allowed=feedback.allowed, by_policy=True)
+    )
     counts = usage_status_of(policy)
     if counts.switched_on:
         endpoints.append(

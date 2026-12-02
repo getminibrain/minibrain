@@ -7762,6 +7762,60 @@
         }
       }
     },
+    "/api/product-feedback": {
+      "get": {
+        "tags": [
+          "Accounts"
+        ],
+        "summary": "Read where feature requests and problem reports go",
+        "operationId": "product_feedback_info_api_product_feedback_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductFeedbackInfo"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Accounts"
+        ],
+        "summary": "Send a feature request or a problem report",
+        "description": "Main sends exactly the typed fields and the minibrain version to the minibrain team over HTTPS: your email only when `reply` is true. Refused with 409, sending nothing, when the network policy does not allow the destination.",
+        "operationId": "send_product_feedback_api_product_feedback_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductFeedbackRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/compute/join-tokens": {
       "get": {
         "tags": [
@@ -36965,6 +37019,106 @@
           "host"
         ],
         "title": "ProblemAction"
+      },
+      "ProductFeedbackInfo": {
+        "properties": {
+          "can_send": {
+            "type": "boolean",
+            "title": "Can Send",
+            "description": "Whether the network policy lets main send it."
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason",
+            "description": "Why it cannot be sent from here, when it cannot."
+          },
+          "destination": {
+            "type": "string",
+            "title": "Destination"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email",
+            "description": "Your email, offered for a reply; it is sent only when you tick it."
+          },
+          "contact_email": {
+            "type": "string",
+            "title": "Contact Email"
+          },
+          "discussions": {
+            "type": "string",
+            "title": "Discussions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "can_send",
+          "reason",
+          "destination",
+          "email",
+          "contact_email",
+          "discussions"
+        ],
+        "title": "ProductFeedbackInfo"
+      },
+      "ProductFeedbackRequest": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "feature",
+              "problem"
+            ],
+            "title": "Kind",
+            "description": "A feature request or a problem report."
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Text",
+            "description": "What you are trying to do."
+          },
+          "reply": {
+            "type": "boolean",
+            "title": "Reply",
+            "description": "Send your email so we can reply; off unless ticked.",
+            "default": false
+          },
+          "role": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role",
+            "description": "Your role or company, if you want to say."
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "text"
+        ],
+        "title": "ProductFeedbackRequest"
       },
       "Profile": {
         "properties": {

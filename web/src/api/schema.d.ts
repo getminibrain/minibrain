@@ -2557,6 +2557,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/product-feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read where feature requests and problem reports go */
+        get: operations["product_feedback_info_api_product_feedback_get"];
+        put?: never;
+        /**
+         * Send a feature request or a problem report
+         * @description Main sends exactly the typed fields and the minibrain version to the minibrain team over HTTPS: your email only when `reply` is true. Refused with 409, sending nothing, when the network policy does not allow the destination.
+         */
+        post: operations["send_product_feedback_api_product_feedback_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/compute/join-tokens": {
         parameters: {
             query?: never;
@@ -12166,6 +12187,55 @@ export interface components {
             /** Host */
             host: string;
         };
+        /** ProductFeedbackInfo */
+        ProductFeedbackInfo: {
+            /**
+             * Can Send
+             * @description Whether the network policy lets main send it.
+             */
+            can_send: boolean;
+            /**
+             * Reason
+             * @description Why it cannot be sent from here, when it cannot.
+             */
+            reason: string | null;
+            /** Destination */
+            destination: string;
+            /**
+             * Email
+             * @description Your email, offered for a reply; it is sent only when you tick it.
+             */
+            email: string | null;
+            /** Contact Email */
+            contact_email: string;
+            /** Discussions */
+            discussions: string;
+        };
+        /** ProductFeedbackRequest */
+        ProductFeedbackRequest: {
+            /**
+             * Kind
+             * @description A feature request or a problem report.
+             * @enum {string}
+             */
+            kind: "feature" | "problem";
+            /**
+             * Text
+             * @description What you are trying to do.
+             */
+            text: string;
+            /**
+             * Reply
+             * @description Send your email so we can reply; off unless ticked.
+             * @default false
+             */
+            reply?: boolean;
+            /**
+             * Role
+             * @description Your role or company, if you want to say.
+             */
+            role?: string | null;
+        };
         /** Profile */
         Profile: {
             /** Id */
@@ -21107,6 +21177,57 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["NotificationCategory"][];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    product_feedback_info_api_product_feedback_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductFeedbackInfo"];
+                };
+            };
+        };
+    };
+    send_product_feedback_api_product_feedback_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductFeedbackRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

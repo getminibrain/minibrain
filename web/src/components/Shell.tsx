@@ -4,6 +4,7 @@ import {
     IconHelp,
     IconInfoCircle,
     IconLogout,
+    IconMessageDots,
     IconSettings,
     IconSparkles,
     IconSunMoon,
@@ -19,8 +20,9 @@ import {
     Rail,
     SectionLabel,
 } from "obp-ui/shell";
-import { type MouseEvent, type ReactNode, useEffect } from "react";
+import { type MouseEvent, type ReactNode, useEffect, useState } from "react";
 import { usePerson, useSession, useSignOut } from "~/api/authQueries";
+import { FEEDBACK_LABEL, FeedbackDialog } from "~/components/FeedbackDialog";
 import { CollapsedNotificationBell, NotificationBell } from "~/components/Notifications";
 import { SettingsSearch } from "~/components/SettingsSearch";
 import { BrandLockup, BrandMark } from "~/components/brand/BrandMark";
@@ -119,6 +121,7 @@ function SettingsNavigation({ pathname }: { pathname: string }) {
 function Account() {
     const session = useSession();
     const signOut = useSignOut();
+    const [feedback, setFeedback] = useState(false);
     const person = session.data?.person;
     const version = session.data?.version;
     const signsOut = person != null && person.source !== "proxy";
@@ -152,6 +155,15 @@ function Account() {
             label: <WhatsNew version={version} />,
             onSelect: () => window.open(changelogUrl(version), "_blank", "noopener,noreferrer"),
         },
+        ...(person?.role
+            ? [
+                  {
+                      icon: <IconMessageDots />,
+                      label: FEEDBACK_LABEL,
+                      onSelect: () => setFeedback(true),
+                  },
+              ]
+            : []),
         signsOut
             ? {
                   icon: <IconLogout />,
@@ -168,11 +180,16 @@ function Account() {
               },
     ];
     return (
-        <AccountMenu
-            trigger={<AccountButton tone="muted" initial={initialOf(name)} name={name} sub={sub} />}
-            items={items}
-            spacing="comfortable"
-        />
+        <>
+            <AccountMenu
+                trigger={
+                    <AccountButton tone="muted" initial={initialOf(name)} name={name} sub={sub} />
+                }
+                items={items}
+                spacing="comfortable"
+            />
+            <FeedbackDialog open={feedback} onOpenChange={setFeedback} />
+        </>
     );
 }
 
