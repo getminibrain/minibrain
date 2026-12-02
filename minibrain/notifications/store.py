@@ -13,7 +13,7 @@ KEEP_FOR = timedelta(days=30)
 REOPEN_WITHIN = timedelta(hours=1)
 INBOX_SIZE = 50
 
-Category = Literal["health", "models", "review", "keys", "training", "evaluation", "deploys", "downloads"]
+Category = Literal["health", "models", "review", "keys", "training", "evaluation", "deploys", "downloads", "updates"]
 Tone = Literal["success", "info", "warning", "destructive"]
 
 
@@ -39,6 +39,7 @@ CATEGORIES: dict[Category, CategoryInfo] = {
     "downloads": CategoryInfo(
         "Your exports and downloads", "An export or a base model download is ready.", Role.BUILDER
     ),
+    "updates": CategoryInfo("Updates", "minibrain is updated to a new version, with what's new.", Role.ADMIN),
 }
 
 

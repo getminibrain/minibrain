@@ -143,3 +143,12 @@ Under `MINIBRAIN_OFFLINE=1`, the Offline network policy, or an Allowlist without
 the dialog gives `hello@getminibrain.com` and [GitHub Discussions](https://github.com/getminibrain/minibrain/discussions)
 instead. **Settings › This install › Network** lists the destination and whether the policy allows it.
 `MINIBRAIN_FEEDBACK_URL` points it elsewhere, such as a test server.
+
+### On GitHub
+
+[Open an issue](https://github.com/getminibrain/minibrain/issues/new/choose) with the **Bug report** or
+**Feature request** form. Both ask for your minibrain version, which **What's new** in the menu under your name shows;
+a bug report also asks for the steps and what happened. Questions and ideas go to
+[GitHub Discussions](https://github.com/getminibrain/minibrain/discussions). **Star on GitHub** in the same menu
+opens the repository in a new tab: minibrain never asks for a star anywhere else, apart from one line at the foot of
+**What's new**.

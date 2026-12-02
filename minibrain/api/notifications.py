@@ -25,7 +25,7 @@ class NotificationInfo(BaseModel):
     needs_action: bool = Field(description="Stays until what it is about is fixed; outcomes are only news.")
     tone: Tone
     text: str
-    href: str = Field(description="The page its action opens.")
+    href: str = Field(description="The page its action opens, or #whats-new for the What's new dialog.")
     action: str = Field(description="The label of its one action, such as Deploy v7.")
     raised_at: datetime
     read: bool

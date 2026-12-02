@@ -7,6 +7,7 @@ import {
     IconMessageDots,
     IconSettings,
     IconSparkles,
+    IconStar,
     IconSunMoon,
 } from "@tabler/icons-react";
 import { Navigate, Outlet, useRouter, useRouterState } from "@tanstack/react-router";
@@ -25,13 +26,15 @@ import { usePerson, useSession, useSignOut } from "~/api/authQueries";
 import { FEEDBACK_LABEL, FeedbackDialog } from "~/components/FeedbackDialog";
 import { CollapsedNotificationBell, NotificationBell } from "~/components/Notifications";
 import { SettingsSearch } from "~/components/SettingsSearch";
+import { WhatsNewDialog } from "~/components/WhatsNewDialog";
 import { BrandLockup, BrandMark } from "~/components/brand/BrandMark";
 import { TeardownToasts } from "~/components/models/TeardownToasts";
 import {
     ACCOUNT_PATH,
     DOCS_URL,
+    GITHUB_URL,
     SETTINGS_PAGES,
-    changelogUrl,
+    WHATS_NEW_HASH,
     isSettingsPath,
     isUnder,
     sectionsFor,
@@ -46,6 +49,12 @@ const SECTION_LABEL = "pl-3.5 text-xs uppercase tracking-wide text-muted-foregro
 
 export const SET_PASSWORD_PATH = "/reset-password";
 const SETUP_PATH = "/setup";
+
+function hereWith(hash: string, router: ReturnType<typeof useRouter>): string {
+    const here = router.history.location;
+    return `${here.pathname}${here.search}${hash}`;
+}
+
 function KitLink({ href, onClick, ...rest }: UILinkProps) {
     const router = useRouter();
     const follow = (event: MouseEvent<HTMLAnchorElement>) => {
@@ -55,7 +64,7 @@ function KitLink({ href, onClick, ...rest }: UILinkProps) {
             return;
         }
         event.preventDefault();
-        router.history.push(href);
+        router.history.push(href.startsWith("#") ? hereWith(href, router) : href);
     };
     return <a href={href} onClick={follow} {...rest} />;
 }
@@ -118,10 +127,28 @@ function SettingsNavigation({ pathname }: { pathname: string }) {
     );
 }
 
+function useWhatsNewOpen(): [boolean, (open: boolean) => void] {
+    const router = useRouter();
+    const open = useRouterState({ select: (state) => state.location.hash === WHATS_NEW_HASH });
+    const change = (next: boolean) => {
+        if (next && !open) {
+            router.history.push(hereWith(`#${WHATS_NEW_HASH}`, router));
+        } else if (!next && open) {
+            router.history.replace(hereWith("", router));
+        }
+    };
+    return [open, change];
+}
+
+function openInNewTab(url: string) {
+    window.open(url, "_blank", "noopener,noreferrer");
+}
+
 function Account() {
     const session = useSession();
     const signOut = useSignOut();
     const [feedback, setFeedback] = useState(false);
+    const [whatsNew, setWhatsNew] = useWhatsNewOpen();
     const person = session.data?.person;
     const version = session.data?.version;
     const signsOut = person != null && person.source !== "proxy";
@@ -148,12 +175,12 @@ function Account() {
             icon: <IconHelp />,
             label: "Docs",
             separatorBefore: !person?.role,
-            onSelect: () => window.open(DOCS_URL, "_blank", "noopener,noreferrer"),
+            onSelect: () => openInNewTab(DOCS_URL),
         },
         {
             icon: <IconSparkles />,
-            label: <WhatsNew version={version} />,
-            onSelect: () => window.open(changelogUrl(version), "_blank", "noopener,noreferrer"),
+            label: <WhatsNewLabel version={version} />,
+            onSelect: () => setWhatsNew(true),
         },
         ...(person?.role
             ? [
@@ -164,6 +191,11 @@ function Account() {
                   },
               ]
             : []),
+        {
+            icon: <IconStar />,
+            label: "Star on GitHub",
+            onSelect: () => openInNewTab(GITHUB_URL),
+        },
         signsOut
             ? {
                   icon: <IconLogout />,
@@ -189,11 +221,12 @@ function Account() {
                 spacing="comfortable"
             />
             <FeedbackDialog open={feedback} onOpenChange={setFeedback} />
+            <WhatsNewDialog open={whatsNew} onOpenChange={setWhatsNew} version={version} />
         </>
     );
 }
 
-function WhatsNew({ version }: { version: string | null | undefined }) {
+function WhatsNewLabel({ version }: { version: string | null | undefined }) {
     return (
         <span className="flex w-full items-center justify-between gap-3">
             What's new

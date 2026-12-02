@@ -2578,6 +2578,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/system/whats-new": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read what's new in the version this install runs */
+        get: operations["whats_new_api_system_whats_new_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/compute/join-tokens": {
         parameters: {
             query?: never;
@@ -11348,7 +11365,7 @@ export interface components {
              * Category
              * @enum {string}
              */
-            category: "health" | "models" | "review" | "keys" | "training" | "evaluation" | "deploys" | "downloads";
+            category: "health" | "models" | "review" | "keys" | "training" | "evaluation" | "deploys" | "downloads" | "updates";
             /** Label */
             label: string;
             /** Description */
@@ -11392,7 +11409,7 @@ export interface components {
              * Category
              * @enum {string}
              */
-            category: "health" | "models" | "review" | "keys" | "training" | "evaluation" | "deploys" | "downloads";
+            category: "health" | "models" | "review" | "keys" | "training" | "evaluation" | "deploys" | "downloads" | "updates";
             /**
              * Needs Action
              * @description Stays until what it is about is fixed; outcomes are only news.
@@ -11407,7 +11424,7 @@ export interface components {
             text: string;
             /**
              * Href
-             * @description The page its action opens.
+             * @description The page its action opens, or #whats-new for the What's new dialog.
              */
             href: string;
             /**
@@ -15903,6 +15920,29 @@ export interface components {
              * @default
              */
             after?: string;
+        };
+        /** WhatsNew */
+        WhatsNew: {
+            /**
+             * Version
+             * @description The minibrain version this install runs.
+             */
+            version: string | null;
+            /**
+             * Date
+             * @description When it was released; empty when its changelog has no entry.
+             */
+            date: string | null;
+            /**
+             * Summary
+             * @description The paragraph that opens its changelog entry, in Markdown, if any.
+             */
+            summary: string | null;
+            /**
+             * Highlights
+             * @description Up to 5 changes from the changelog that ships with this version, in Markdown.
+             */
+            highlights: string[];
         };
     };
     responses: never;
@@ -21263,7 +21303,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                category: "health" | "models" | "review" | "keys" | "training" | "evaluation" | "deploys" | "downloads";
+                category: "health" | "models" | "review" | "keys" | "training" | "evaluation" | "deploys" | "downloads" | "updates";
             };
             cookie?: never;
         };
@@ -21340,6 +21380,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    whats_new_api_system_whats_new_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WhatsNew"];
                 };
             };
         };

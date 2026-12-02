@@ -11,8 +11,9 @@ SLSA build provenance ([Signing and provenance](#signing-and-provenance)). After
 1. Set the version. `uv version` writes `pyproject.toml` and `uv.lock` together; CI's `uv sync --locked` fails if
    only one changes. Pre-releases use PEP 440 (`0.2.0rc1`, `0.2.0b1`). In [`CHANGELOG.md`](../CHANGELOG.md), rename
    `## Unreleased` to `## 0.1.0 - YYYY-MM-DD` with today's date and read it as a user would: a few plain sentences on
-   what changed for them, not the commit list. A stable version without an entry fails the release's first job;
-   pre-releases may skip it. Set the same version in the deployment files: `appVersion` and `version` in
+   what changed for them, not the commit list. Put the changes that matter most first: the first five bullets are the
+   highlights **What's new** shows in the UI, read from the changelog the wheel carries. A stable version without an
+   entry fails the release's first job; pre-releases may skip it. Set the same version in the deployment files: `appVersion` and `version` in
    `deploy/helm/minibrain/Chart.yaml` (`version` in SemVer form, `0.2.0-rc1` for `0.2.0rc1`), the default
    `MINIBRAIN_IMAGE` in `deploy/compose/compose.yaml` and `deploy/compose/.env.example`, and `image.tag` in
    `deploy/helm/minibrain/values-airgapped.yaml`. `tests/test_deploy.py` fails until they match.
@@ -57,7 +58,7 @@ GitHub Release `v0.1.0`, with notes and these files:
 
 | File | Holds |
 |---|---|
-| `minibrain-0.1.0-py3-none-any.whl` | The wheel, with the built web UI in `minibrain/web` and the commit in `minibrain/build.json` |
+| `minibrain-0.1.0-py3-none-any.whl` | The wheel, with the built web UI in `minibrain/web`, the commit in `minibrain/build.json` and the changelog **What's new** reads in `minibrain/CHANGELOG.md` |
 | `minibrain-0.1.0.tar.gz` | The sdist, with the built UI in `web/dist`, so a wheel built from it needs no Node |
 | `minibrain-python.cdx.json` | CycloneDX 1.5 SBOM of the Python dependencies, from `uv.lock` ([Security → SBOM](security.md#software-sbom)) |
 | `minibrain-web.cdx.json` | CycloneDX 1.6 SBOM of the web dependencies, from `web/pnpm-lock.yaml` |

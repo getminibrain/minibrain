@@ -237,9 +237,10 @@ jobs:
           cache-dependency-path: web/pnpm-lock.yaml
       - name: Build the sdist and the wheel with the UI
         run: uv build
-      - name: Check the wheel and the sdist carry the UI
+      - name: Check the wheel and the sdist carry the UI and the changelog
         run: |
           unzip -l dist/minibrain-*.whl | grep -q "minibrain/web/index.html"
+          unzip -l dist/minibrain-*.whl | grep -q "minibrain/CHANGELOG.md"
           tar -tzf dist/minibrain-*.tar.gz | grep -q "/web/dist/index.html"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

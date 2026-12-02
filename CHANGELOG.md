@@ -5,6 +5,18 @@ What changed in each minibrain release, newest first. To move to a new version, 
 
 ## Unreleased
 
+- **What's new** in the menu under your name opens a dialog with up to five highlights of the release you run, read
+  from the changelog that ships inside it, so it works offline; **Read all release notes** opens the full changelog.
+  `GET /api/system/whats-new`.
+- After an upgrade, admins get one notification the first time main starts on the new release: "minibrain is updated
+  to v0.1.3: see what's new", which opens **What's new**. It comes once per release and never on a fresh install,
+  clears like any finished notification and mutes under **Updates**.
+- **Star on GitHub** in the same menu opens the repository in a new tab, and **What's new** ends with one quiet line
+  about it. Nothing pops up to ask.
+- The installer and the first `minibrain serve` of an install, under the setup link, end with one line: "Thanks for
+  trying minibrain. Ideas or problems: https://github.com/getminibrain/minibrain/discussions".
+- New GitHub issues start from a short **Bug report** or **Feature request** form that asks for the version;
+  questions and ideas go to GitHub Discussions.
 - Notifications: opening the bell counts as seeing them, so there is no Mark read. Finished ones clear with **✕** or
   **Clear all**, for you alone; what needs action leaves by itself once fixed and cannot be cleared.
 - Claude on Amazon Bedrock is a reference model: give the region, a Claude model ID (picked from a list or typed, such

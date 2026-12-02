@@ -27,6 +27,9 @@ On the first start with no accounts, `minibrain serve` prints a one-time setup l
   Lost it? minibrain admin setup-link prints a new one.
 ```
 
+Under it, that first start alone prints one more line: "Thanks for trying minibrain. Ideas or problems:
+https://github.com/getminibrain/minibrain/discussions". Later starts stay quiet.
+
 1. Open the link. The page says **Welcome**.
 2. Enter an email, then a password of at least 12 characters twice.
 3. Click **Create admin account**. You are signed in.

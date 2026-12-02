@@ -47,6 +47,15 @@ print(reply.choices[0].message.content)
 A model has one base model, one dataset and a list of versions, and a deployment runs its live version on a pool of
 machines: [Concepts](concepts.md) explains every term.
 
+## Updates and feedback
+
+After an upgrade, admins get one notification, "minibrain is updated to v0.1.3: see what's new", which opens the
+highlights of the new release; **What's new** in the menu under your name opens them any time
+([See what's new](../install/upgrades.md#see-whats-new)). Tell the people who build minibrain what you need with
+**Request a feature or report a problem** in the same menu, or on GitHub through an issue or a discussion
+([Request a feature or report a problem](../reference/troubleshooting.md#request-a-feature-or-report-a-problem)).
+minibrain is open source: **Star on GitHub** in the menu opens the repository, and a star helps others find it.
+
 ## Where to go next
 
 - [Quickstart](quickstart.md): install, add the demo model and get an answer over the API, in three steps.

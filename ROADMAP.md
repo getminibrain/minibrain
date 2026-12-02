@@ -2377,6 +2377,13 @@ Teams that already run their own retrieval only want minibrain to train and serv
       (`MINIBRAIN_FEEDBACK_URL` overrides it), which emails them to the team and stores nothing. Offline, under the
       Offline policy or an Allowlist without our host, the dialog gives `hello@getminibrain.com` and GitHub
       Discussions instead; the destination shows under This install › Network.
+- [x] What's new, a quiet star ask and thank-you lines (UI, the owner's decisions of 2026-12-02, to show what changed
+      and invite feedback while looking for product-market fit, without moving anything on Home): the first time main
+      starts on a newer release, admins get one finished notification, "minibrain is updated to v<new>: see what's
+      new", never on a fresh install; it and the user menu's What's new open a dialog with up to five highlights of the
+      running release from the changelog the wheel carries (offline), Read all release notes and one muted line asking
+      for a GitHub star. The user menu gains Star on GitHub (a new tab, never a pop-up). The installer and the first
+      `minibrain serve` print one thank-you line with the Discussions link. GitHub issue forms for bugs and features.
 
 ## v2
 

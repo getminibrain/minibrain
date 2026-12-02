@@ -65,6 +65,7 @@ from minibrain.api import (
     training_plan,
     upstream_routes,
     versions,
+    whats_new,
 )
 from minibrain.api.access import Identify, SecurityHeaders, TrustedProxy
 from minibrain.api.audit import PeerAddress
@@ -418,6 +419,7 @@ def create_app(
         problems,
         notifications,
         product_feedback,
+        whats_new,
         join_tokens,
         join_requests,
         policies,

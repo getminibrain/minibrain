@@ -899,6 +899,12 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 - **Feature requests and problem reports** · shipped · product, ml, engineer, admin
   Tell the minibrain team what you need, from the user menu.
   UI: User menu › Request a feature or report a problem, Settings › This install › Network · API: GET /api/product-feedback, POST /api/product-feedback · Config: MINIBRAIN_FEEDBACK_URL · Docs: reference/troubleshooting.md#request-a-feature-or-report-a-problem
+- **GitHub issue forms** · shipped · product, ml, engineer, admin
+  Report bugs and request features on GitHub through short forms.
+  Docs: reference/troubleshooting.md#on-github
+- **Star on GitHub** · shipped · product, ml, engineer, admin
+  Star the open-source repository from the user menu, never a pop-up.
+  UI: User menu › Star on GitHub, User menu › What's new · Docs: get-started/introduction.md#updates-and-feedback
 - **Usage statistics** · shipped · admin
   Anonymous counts daily, on by default; one switch turns them off.
   UI: Settings › This install › Usage statistics, Settings › This install › Network, Sign-in page · API: GET /api/system/install · CLI: minibrain serve · Config: telemetry, MINIBRAIN_TELEMETRY, MINIBRAIN_USAGE_URL · Policy: usage_statistics · Docs: observability/usage-statistics.md
@@ -936,8 +942,11 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   Browse /v1 and /api with this install's examples and try calls.
   UI: User menu › API reference, Models › model › API · API: GET /api/openapi/v1.json, GET /api/openapi/api.json · Docs: api/overview.md#endpoints
 - **What's new** · shipped · product, engineer, admin
-  Read what changed in each release, from the app.
-  UI: User menu › What's new · Docs: install/upgrades.md#read-the-release-notes
+  Read the running release's highlights, offline, from the user menu.
+  UI: User menu › What's new, User menu › What's new › Read all release notes, Sidebar › Notifications · API: GET /api/system/whats-new · Docs: install/upgrades.md#see-whats-new
+- **Update notice** · shipped · admin
+  Admins hear once when main starts on a newer release.
+  UI: Sidebar › Notifications, Settings › Your account › Notifications · API: GET /api/notifications, POST /api/notifications/clear · Docs: install/upgrades.md#see-whats-new
 - **OpenAPI schema** · shipped · engineer
   Print the /api and /v1 schema for generated clients.
   CLI: minibrain openapi · Docs: reference/cli.md#minibrain-openapi

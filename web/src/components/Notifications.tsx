@@ -73,6 +73,7 @@ const CATEGORY_LABELS: Record<NotificationInfo["category"], string> = {
     evaluation: "Evaluation",
     deploys: "Deploys",
     downloads: "Downloads",
+    updates: "Updates",
 };
 
 type Group = { key: string; title: string; items: NotificationInfo[] };

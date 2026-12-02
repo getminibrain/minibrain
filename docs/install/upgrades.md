@@ -24,7 +24,7 @@ Upgrades start from 0.1.1. A database made by 0.1.0 predates the current migrati
 
 | Where | Shows |
 |---|---|
-| The user menu | Its last line, such as `minibrain 0.1.2`, for anyone signed in |
+| The menu under your name | **What's new**, such as `v0.1.2`, for anyone signed in |
 | **Settings** › **This install** › **Software** | The `minibrain` row and the **Build** commit (admins) |
 | **Infrastructure** › **Machines**, a machine's **Versions** | Each library on that machine beside main's |
 
@@ -42,8 +42,9 @@ every release between yours and the one you install; main applies the migrations
 `minibrain.yaml` against them: main stops on a value it rejects and names the key, and logs a key it no longer knows
 as a warning ([Configuration](configuration.md)).
 
-**What's new** in the account menu opens the changelog on getminibrain.com at the release you run, in a new tab: a
-few plain sentences per release on what changed for people using it.
+**What's new** in the menu under your name shows the highlights of the release you run
+([See what's new](#see-whats-new)); **Read all release notes** there opens the changelog on getminibrain.com: a few
+plain sentences per release on what changed for people using it.
 
 ## Back up first
 
@@ -74,7 +75,7 @@ Every other command that opens the database migrates it: `minibrain serve` and t
    is installed; otherwise [verify the release](verify-release.md) first.
 5. Start main. It migrates the database before it listens ([What happens on start](#what-happens-on-start)). With
    several mains, start one, wait until `/readyz` answers, then start the others.
-6. Check `curl -s http://127.0.0.1:8000/healthz`, the version in the user menu and the log. A release with a new
+6. Check `curl -s http://127.0.0.1:8000/healthz`, the version beside **What's new** in the menu under your name and the log. A release with a new
    DuckDB needs that version's extensions: the image carries them; a native install runs `minibrain extensions install`.
 7. Upgrade the machines that joined main ([below](#upgrade-machines-that-joined-main)).
 
@@ -134,6 +135,17 @@ While main is down:
 | Engines on other machines | Keep serving; an adapter they have not loaded yet waits for main |
 | Workers on other machines | Keep running their jobs, retry main every 30 s at most, and send the jobs' events later |
 | Jobs on main's own worker | Stop with main and are retried; training resumes from its last checkpoint |
+
+## See what's new
+
+The first time main starts on a newer release, admins get one notification: "minibrain is updated to v0.1.3: see
+what's new". It comes once per release, never on a fresh install's first start nor when going back to an older
+release, and clears with **✕** like any finished notification. Mute it under **Settings** › **Your account** ›
+**Notifications** › **Updates**.
+
+Its action, and **What's new** in the menu under your name, open a dialog with up to five highlights of the release
+you run. They come from the changelog that ships inside that release, so the dialog works offline and never fetches
+anything. **Read all release notes** opens the full changelog on getminibrain.com in a new tab.
 
 ## Upgrade machines that joined main
 

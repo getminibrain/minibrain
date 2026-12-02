@@ -1,0 +1,34 @@
+name: Bug report
+description: Something in minibrain does not work as it should.
+labels: ["bug"]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: minibrain version
+      description: What's new in the menu under your name shows it; so does the first line of minibrain help.
+      placeholder: "0.1.2"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps
+      description: What you did, one step per line.
+      placeholder: |
+        1. Open Models and pick a model.
+        2. Click Train.
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened
+      description: What you saw and what you expected instead, with the error or log lines if there are any.
+    validations:
+      required: true
+  - type: input
+    id: setup
+    attributes:
+      label: Where it runs
+      description: Optional. How you installed it and on what, such as Docker on Ubuntu 24.04 with one NVIDIA L4.

@@ -112,6 +112,7 @@ def announce(
     server: uvicorn.Server, found: "FirstRun", base: str, browser: bool, line: str, notice: str | None = None
 ) -> None:
     from minibrain.auth.first_run import ADMIN_EMAIL_ENV, setup_link
+    from minibrain.product_feedback import THANKS
 
     say_started(server, line)
     if notice:
@@ -119,6 +120,7 @@ def announce(
     if found.token is not None:
         link = setup_link(base, found.token)
         print(setup_banner(link), flush=True)
+        print(THANKS, flush=True)
         if browser:
             webbrowser.open(link)
     elif found.waiting:
@@ -126,6 +128,7 @@ def announce(
         print(f"\n{RULE}\n  minibrain has no admin account yet. {note}\n{RULE}\n", flush=True)
     elif found.admin is not None:
         print(f"Created the admin account {found.admin} from {ADMIN_EMAIL_ENV}.", flush=True)
+        print(THANKS, flush=True)
 
 
 def checked_config() -> None:

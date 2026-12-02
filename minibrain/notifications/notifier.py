@@ -14,10 +14,12 @@ from minibrain.models.machine_metrics import MetricsHistory
 from minibrain.notifications.needs import LEADER_KINDS, MAIN_SHORT, platform_raises, shortage_raise
 from minibrain.notifications.outcomes import outcomes
 from minibrain.notifications.pressure import MainPressure, Shortage, limits_of
+from minibrain.notifications.release import release_raise
 from minibrain.notifications.store import Raise, prune, raise_one, resolve_key, resolve_missing, resolve_stale
 from minibrain.policy import load as load_policy
 from minibrain.registry.models import now
 from minibrain.settings import Settings
+from minibrain.versions import library_version
 
 SYNC_SECONDS = 15.0
 STALE_MAIN = timedelta(minutes=5)
@@ -43,6 +45,7 @@ class Notifier:
         self.metrics = metrics
         self.local = local
         self.leader = leader
+        self.version = library_version("minibrain")
 
     def own_machine(self, session: Session, shortage: Shortage | None, at: datetime) -> None:
         if shortage is None:
@@ -55,6 +58,7 @@ class Notifier:
             raise_one(session, item, at)
 
     def platform(self, session: Session, shortage: Shortage | None, at: datetime) -> None:
+        self.release(session, at)
         stores = main_stores(session, self.settings, self.store)
         problems = collect(session, self.local(), self.metrics, stores, True)
         needed = platform_raises(session, problems, shortage, at)
@@ -63,6 +67,11 @@ class Notifier:
         resolve_stale(session, MAIN_SHORT, at - STALE_MAIN, at)
         self.raise_all(session, outcomes(session, at), at)
         prune(session, at)
+
+    def release(self, session: Session, at: datetime) -> None:
+        found = release_raise(session, self.version)
+        if found is not None:
+            raise_one(session, found, at)
 
     def run_once(self, at: datetime | None = None) -> None:
         moment = at or now()

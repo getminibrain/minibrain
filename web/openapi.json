@@ -7717,7 +7717,8 @@
                 "training",
                 "evaluation",
                 "deploys",
-                "downloads"
+                "downloads",
+                "updates"
               ],
               "type": "string",
               "title": "Category"
@@ -7809,6 +7810,27 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/system/whats-new": {
+      "get": {
+        "tags": [
+          "Infrastructure"
+        ],
+        "summary": "Read what's new in the version this install runs",
+        "operationId": "whats_new_api_system_whats_new_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WhatsNew"
                 }
               }
             }
@@ -34851,7 +34873,8 @@
               "training",
               "evaluation",
               "deploys",
-              "downloads"
+              "downloads",
+              "updates"
             ],
             "title": "Category"
           },
@@ -34948,7 +34971,8 @@
               "training",
               "evaluation",
               "deploys",
-              "downloads"
+              "downloads",
+              "updates"
             ],
             "title": "Category"
           },
@@ -34974,7 +34998,7 @@
           "href": {
             "type": "string",
             "title": "Href",
-            "description": "The page its action opens."
+            "description": "The page its action opens, or #whats-new for the What's new dialog."
           },
           "action": {
             "type": "string",
@@ -47659,6 +47683,63 @@
           "before"
         ],
         "title": "WaitLine"
+      },
+      "WhatsNew": {
+        "properties": {
+          "version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version",
+            "description": "The minibrain version this install runs."
+          },
+          "date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date",
+            "description": "When it was released; empty when its changelog has no entry."
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary",
+            "description": "The paragraph that opens its changelog entry, in Markdown, if any."
+          },
+          "highlights": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Highlights",
+            "description": "Up to 5 changes from the changelog that ships with this version, in Markdown."
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "date",
+          "summary",
+          "highlights"
+        ],
+        "title": "WhatsNew"
       }
     },
     "securitySchemes": {

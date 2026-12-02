@@ -50,6 +50,11 @@ say() {
     printf '%s\n' "$*"
 }
 
+say_thanks() {
+    say ""
+    say "Thanks for trying minibrain. Ideas or problems: https://github.com/getminibrain/minibrain/discussions"
+}
+
 fail() {
     printf 'minibrain install: %s\n' "$*" >&2
     exit 1
@@ -359,6 +364,7 @@ main() {
     else
         install_native
     fi
+    say_thanks
 }
 
 main "$@"

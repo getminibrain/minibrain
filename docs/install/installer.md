@@ -40,6 +40,8 @@ It runs on Linux (x86_64 or arm64, with glibc) and macOS on Apple silicon. Elsew
 4. Prints the command that starts it. If uv's tool folder (`~/.local/bin`) is not on your `PATH` yet, it runs
    `uv tool update-shell` so new terminals find `minibrain`, and prints the full path to use in this one.
    `--no-modify-path` leaves your shell startup files alone.
+5. Ends with one line: "Thanks for trying minibrain. Ideas or problems:
+   https://github.com/getminibrain/minibrain/discussions".
 
 ## Options
 

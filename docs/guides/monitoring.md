@@ -239,6 +239,9 @@ when a run starts, waits in the queue or makes progress: the pages show that.
 
 Re-scoring every version after the graders change does not send one per version.
 
+**Updates**: the first time main starts on a newer release, admins get "minibrain is updated to v0.1.3: see what's
+new", once per release, which opens **What's new** ([See what's new](../install/upgrades.md#see-whats-new)).
+
 - Read and unread are yours alone: what you read stays unread for others.
 - Mute a kind under **Settings** › **Your account** › **Notifications**. Muted notifications are still kept, so
   turning a kind back on shows what is open.
