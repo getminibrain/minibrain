@@ -68,6 +68,7 @@ packages = ["minibrain"]
 
 [tool.hatch.build.targets.wheel.force-include]
 "CHANGELOG.md" = "minibrain/CHANGELOG.md"
+"THIRD_PARTY_NOTICES.md" = "minibrain/THIRD_PARTY_NOTICES.md"
 "demo_data/demo_travel_intents.jsonl" = "minibrain/demo_data/demo_travel_intents.jsonl"
 "demo_data/demo_banking77.csv" = "minibrain/demo_data/demo_banking77.csv"
 "demo_data/demo_clinc150.parquet" = "minibrain/demo_data/demo_clinc150.parquet"
@@ -133,6 +134,7 @@ ignore = ["S311"]
 "scripts/release_notes.py" = ["S603"]
 "scripts/check_licences.py" = ["S310", "S603"]
 "scripts/audit_dependencies.py" = ["S310", "S603"]
+"scripts/third_party_notices.py" = ["S310"]
 
 [tool.pyright]
 include = ["minibrain", "demo_data", "scripts", "tests", "hatch_build.py"]

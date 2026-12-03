@@ -1,13 +1,13 @@
 ---
 title: Supply chain
-description: The software bills of materials each release carries, the vulnerability checks on dependencies and images, the dependency licence policy, signed releases, and the AI bill of materials of every model version.
+description: The software bills of materials each release carries, the vulnerability checks on dependencies and images, the dependency licence policy, third-party notices, signed releases, and the AI bill of materials of every model version.
 sidebar:
   order: 7
 ---
 
 Each release says what is in it and proves where it came from: CycloneDX SBOMs for the Python packages, the web UI
 and each Docker image, known vulnerabilities checked on every build and in every image, a dependency licence policy
-checked on every build, and keyless Sigstore signatures with SLSA build provenance. Each model version gets its own AI
+checked on every build, third-party notices with every licence text, and keyless Sigstore signatures with SLSA build provenance. Each model version gets its own AI
 bill of materials.
 
 ## Software bills of materials
@@ -89,6 +89,14 @@ policy:
 
 The licences of models you download are a separate rule: the Allowed licences policy ([Policies](policies.md)), and
 no download starts until an admin accepts the model's licence ([Licences and policies](../guides/models.md#licences-and-policies)).
+
+## Third-party notices
+
+`THIRD_PARTY_NOTICES.md` lists every Python and web dependency with its version and licence, followed by each
+licence text with its copyright lines, as the package ships it. It also covers the DuckDB extensions the image carries
+and the benchmark rows the general ability set is built from. The wheel carries it as `minibrain/THIRD_PARTY_NOTICES.md`
+next to the changelog, and the Docker image has it inside the installed wheel. `scripts/third_party_notices.py`
+writes it from the lockfiles, and every build fails when it is out of date.
 
 ## Signed releases
 

@@ -277,6 +277,9 @@ What changed in each minibrain release, newest first. To move to a new version, 
   at release, in each Docker image, operating system packages included. Each release carries the image reports,
   `minibrain-image-{cpu,cuda}-{amd64,arm64}.vulns.json`, signed; the images take the operating system's security
   updates when they are built ([Supply chain](https://getminibrain.com/docs/security/supply-chain#known-vulnerabilities)).
+- `THIRD_PARTY_NOTICES.md` now lists every Python and web dependency with its version and licence, followed by each
+  licence text with its copyright lines. The wheel carries it as `minibrain/THIRD_PARTY_NOTICES.md` next to the
+  changelog, and so does the Docker image.
 - No model downloads before its licence is accepted. **Try with demo data** names the base it downloads, Qwen3 0.6B,
   with its licence and **Read it** under the button, and a model's **Index** tab does the same for a missing
   embedding model before **Sync** downloads it. `POST /api/models/demo` and `POST /api/models/{name}/index/sync` take

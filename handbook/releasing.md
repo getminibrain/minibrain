@@ -58,7 +58,7 @@ GitHub Release `v0.1.0`, with notes and these files:
 
 | File | Holds |
 |---|---|
-| `minibrain-0.1.0-py3-none-any.whl` | The wheel, with the built web UI in `minibrain/web`, the commit in `minibrain/build.json` and the changelog **What's new** reads in `minibrain/CHANGELOG.md` |
+| `minibrain-0.1.0-py3-none-any.whl` | The wheel, with the built web UI in `minibrain/web`, the commit in `minibrain/build.json`, the changelog **What's new** reads in `minibrain/CHANGELOG.md` and the [third-party notices](#third-party-notices) in `minibrain/THIRD_PARTY_NOTICES.md` |
 | `minibrain-0.1.0.tar.gz` | The sdist, with the built UI in `web/dist`, so a wheel built from it needs no Node |
 | `minibrain-python.cdx.json` | CycloneDX 1.5 SBOM of the Python dependencies, from `uv.lock` ([Supply chain](../docs/security/supply-chain.md#software-bills-of-materials)) |
 | `minibrain-web.cdx.json` | CycloneDX 1.6 SBOM of the web dependencies, from `web/pnpm-lock.yaml` |
@@ -162,6 +162,33 @@ a throwaway key pair in the job and signs and checks every release file with it 
 services, so nothing reaches Sigstore's certificate authority or transparency log. The bundles land in the run's
 `release-assets-signatures` artifact. The image signatures, the SBOM attestations, the provenance and the offline
 check of a saved image need the pushed images and the tag's OIDC identity, so they run only on a tag.
+
+## Third-party notices
+
+[`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md) starts with hand-written sections (the DuckDB extensions and
+the general ability set); [`scripts/third_party_notices.py`](../scripts/third_party_notices.py) replaces everything
+from `## Python packages` on:
+
+- Python: every package `uv export --no-dev --all-extras` pins, with the licence `scripts/check_licences.py` reads
+  from PyPI, and the licence files in its wheel's `.dist-info` folder, read from PyPI with HTTP range requests (the
+  central directory and those files only). A wheel with none falls back to its sdist (root and one folder down), then
+  to a multi-line `License` field in `METADATA`.
+- Web: every package `pnpm licenses list --prod` lists, with the `LICENSE`, `COPYING` and `NOTICE` files in its
+  folder under `web/node_modules`.
+- Identical texts are printed once, headed by every package and file that ships them; packages that ship no
+  licence file are listed at the end.
+
+Regenerate it after changing `uv.lock` or `web/pnpm-lock.yaml`, with the web dependencies installed:
+
+```sh
+pnpm --dir web install --frozen-lockfile
+uv run --no-project python -m scripts.third_party_notices
+```
+
+It needs PyPI and takes about three minutes. CI's Wheel and sdist job, which the release runs as Package, regenerates
+the file before building and fails when the committed copy differs, so the wheel always carries notices that match
+its lockfiles. `tests/test_third_party_notices.py` fails, offline, when the Python table misses a locked package. The
+Dockerfile's wheel stage copies the file in, so the image has it inside the installed wheel.
 
 ## Vulnerability checks
 

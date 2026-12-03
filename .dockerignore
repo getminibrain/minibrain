@@ -1,6 +1,7 @@
 *
 !CHANGELOG.md
 !LICENSE
+!THIRD_PARTY_NOTICES.md
 !hatch_build.py
 !pyproject.toml
 !uv.lock
