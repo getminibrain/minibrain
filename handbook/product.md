@@ -772,9 +772,9 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 - **Storage usage** · shipped · admin
   Disks and space per group; open a group for its items.
   UI: Infrastructure › Storage › What's using it · API: GET /api/system/infrastructure, GET /api/compute/pools · Docs: install/data-folder.md#see-what-uses-space · Tests: tests/test_storage_usage.py::test_usage_groups_space_by_base_model_adapter_dataset_upload_job_and_database, tests/test_compute.py::test_storage_groups_stores_by_disk
-- **Stores** · shipped · admin
+- **Locations** · shipped · admin
   See where each kind of file and record lives.
-  UI: Infrastructure › Setup › Stores · API: GET /api/system/infrastructure · Config: MINIBRAIN_HOME · Docs: install/data-folder.md#see-what-uses-space · Tests: tests/test_compute.py::test_infrastructure_reports_the_setup_and_where_data_lives, tests/test_compute.py::test_storage_groups_stores_by_disk
+  UI: Infrastructure › Storage › Locations · API: GET /api/system/infrastructure · Config: MINIBRAIN_HOME · Docs: install/data-folder.md#see-what-uses-space · Tests: tests/test_compute.py::test_infrastructure_reports_the_setup_and_where_data_lives, tests/test_compute.py::test_storage_groups_stores_by_disk
 - **Free up space** · shipped · admin
   Suggest unused items to delete, each on its own page.
   UI: Infrastructure › Storage › Free up space · API: GET /api/system/infrastructure, POST /api/system/job-logs/purge · Docs: install/data-folder.md#see-what-uses-space · Tests: tests/test_storage_usage.py::test_free_up_suggests_only_what_nothing_uses, tests/test_storage_usage.py::test_an_admin_deletes_old_job_logs_from_the_storage_page

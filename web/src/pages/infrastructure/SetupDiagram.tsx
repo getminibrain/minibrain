@@ -1,10 +1,17 @@
 import { IconSitemap } from "@tabler/icons-react";
-import { Link, cn } from "obp-ui";
+import { Link } from "obp-ui";
 import type { ReactNode } from "react";
 import { poolHref } from "~/components/PoolLink";
 import { PanelSection } from "~/components/Section";
 import { SkeletonBar } from "~/components/Skeletons";
-import { type InfrastructureInfo, OnlineCount, type PoolInfo, plural } from "./parts";
+import { gpuCount } from "./fleet";
+import {
+    type InfrastructureInfo,
+    OnlineCount,
+    type PoolInfo,
+    type StoreInfo,
+    plural,
+} from "./parts";
 
 const SETUPS: Record<InfrastructureInfo["setup"], { title: string; body: string }> = {
     one_machine: {
@@ -22,38 +29,95 @@ const SETUPS: Record<InfrastructureInfo["setup"], { title: string; body: string 
 };
 
 const LOOPS: Record<string, string> = {
-    single: "Runs background loops",
-    leader: "Runs background loops (leader)",
+    single: "Runs here",
+    leader: "Runs here (leader)",
     standby: "Standby",
 };
 
-function Node({
+const DATABASES: Record<StoreInfo["kind"], string> = {
+    sqlite: "SQLite",
+    postgres: "Postgres",
+    folder: "Folder",
+    s3: "S3 bucket",
+};
+
+const WORKLOADS: Record<string, string> = {
+    serving: "Serves models",
+    training: "Trains models",
+    "serving,training": "Serves and trains",
+};
+
+const COLUMNS =
+    "grid min-w-[54rem] grid-cols-[minmax(15rem,20rem)_minmax(5rem,1fr)_minmax(10rem,15rem)_minmax(5rem,1fr)_minmax(18rem,25rem)] gap-y-2";
+
+function databaseOf(info: InfrastructureInfo): string {
+    const database = info.stores.find(
+        (store) => store.kind === "sqlite" || store.kind === "postgres",
+    );
+    return database ? DATABASES[database.kind] : "Not reported";
+}
+
+function filesOf(info: InfrastructureInfo): string {
+    const files = info.stores.filter((store) => store.kind === "folder" || store.kind === "s3");
+    if (files.length === 0) {
+        return "Not reported";
+    }
+    return files.every((store) => store.kind === "s3")
+        ? "S3 bucket"
+        : files.some((store) => store.kind === "s3")
+          ? "Folders and S3"
+          : "Folders on main";
+}
+
+function workloadsOf(pool: PoolInfo): string {
+    const kinds = [...(pool.workloads ?? ["serving", "training"])].sort().join(",");
+    return WORKLOADS[kinds] ?? WORKLOADS["serving,training"];
+}
+
+function Heading({ children }: { children: ReactNode }) {
+    return <h3 className="text-sm text-muted-foreground">{children}</h3>;
+}
+
+function Card({
     title,
+    detail,
     children,
-    className,
 }: {
     title: ReactNode;
+    detail?: ReactNode;
     children?: ReactNode;
-    className?: string;
 }) {
     return (
-        <div
-            className={cn(
-                "flex min-w-0 flex-col gap-0.5 rounded-lg border bg-card px-3 py-2",
-                className,
-            )}
-        >
-            <span className="truncate font-medium">{title}</span>
+        <div className="flex min-w-0 flex-col gap-2 rounded-lg border bg-card px-3 py-2.5">
+            <span className="flex min-w-0 flex-col">
+                <span className="truncate font-medium">{title}</span>
+                {detail}
+            </span>
             {children}
         </div>
     );
 }
 
+type Fact = { label: string; value: string };
+
+function Facts({ rows }: { rows: Fact[] }) {
+    return (
+        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+            {rows.map((row) => (
+                <div key={row.label} className="contents">
+                    <dt className="text-muted-foreground">{row.label}</dt>
+                    <dd className="min-w-0 truncate text-right">{row.value}</dd>
+                </div>
+            ))}
+        </dl>
+    );
+}
+
 function Connector({ label }: { label: string }) {
     return (
-        <div className="flex min-w-fit max-w-40 flex-1 flex-col items-center justify-center gap-0.5 self-center">
-            <span className="px-2 text-sm whitespace-nowrap text-muted-foreground">{label}</span>
-            <span aria-hidden className="flex w-full items-center">
+        <div className="flex min-w-0 flex-col items-center justify-center gap-0.5 self-center px-2">
+            <span className="text-sm whitespace-nowrap text-muted-foreground">{label}</span>
+            <span aria-hidden="true" className="flex w-full items-center">
                 <span className="h-px flex-1 bg-border" />
                 <span className="size-0 border-y-4 border-l-6 border-y-transparent border-l-border" />
             </span>
@@ -61,16 +125,67 @@ function Connector({ label }: { label: string }) {
     );
 }
 
-function PoolBox({ pool }: { pool: PoolInfo }) {
+function MainCard({
+    info,
+    loops,
+}: {
+    info: InfrastructureInfo | undefined;
+    loops: string | undefined;
+}) {
+    const host = info ? (
+        <span title={info.host} className="truncate font-mono text-sm text-muted-foreground">
+            {info.host}
+        </span>
+    ) : (
+        <SkeletonBar small className="w-36" />
+    );
+    return (
+        <Card title="main" detail={host}>
+            {info ? (
+                <Facts
+                    rows={[
+                        { label: "Database", value: databaseOf(info) },
+                        { label: "Files", value: filesOf(info) },
+                        { label: "Background loops", value: LOOPS[loops ?? "single"] },
+                    ]}
+                />
+            ) : (
+                <div className="flex flex-col gap-1.5">
+                    <SkeletonBar small className="w-40" />
+                    <SkeletonBar small className="w-32" />
+                </div>
+            )}
+        </Card>
+    );
+}
+
+function GatewayCard({ separate }: { separate: boolean }) {
+    return (
+        <Card title="gateway">
+            <span className="text-sm text-muted-foreground">
+                {separate ? "Runs on its own" : "Runs inside main"}
+            </span>
+        </Card>
+    );
+}
+
+function PoolCard({ pool }: { pool: PoolInfo }) {
+    const gpus = pool.nodes.reduce((sum, node) => sum + gpuCount(node), 0);
     return (
         <li className="relative py-1 pl-6 before:absolute before:top-1/2 before:left-0 before:h-px before:w-6 before:bg-border after:absolute after:top-0 after:bottom-0 after:left-0 after:w-px after:bg-border first:after:top-1/2 last:after:bottom-1/2 only:after:hidden">
             <Link
                 href={poolHref(pool.name)}
-                className="flex min-w-0 flex-col gap-0.5 rounded-lg border bg-card px-3 py-2 hover:bg-accent"
+                className="flex min-w-0 flex-col gap-1 rounded-lg border bg-card px-3 py-2.5 hover:bg-accent"
             >
-                <span className="truncate font-medium">{pool.name}</span>
-                <span className="flex items-baseline gap-3 text-sm text-muted-foreground tabular-nums">
+                <span className="flex min-w-0 items-baseline justify-between gap-3">
+                    <span className="truncate font-medium">{pool.name}</span>
+                    <span className="shrink-0 text-sm text-muted-foreground">
+                        {workloadsOf(pool)}
+                    </span>
+                </span>
+                <span className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm text-muted-foreground tabular-nums">
                     <OnlineCount nodes={pool.nodes} />
+                    <span>{gpus > 0 ? plural(gpus, "GPU") : "No GPU"}</span>
                     <span>{plural(pool.engines.length, "engine")}</span>
                 </span>
             </Link>
@@ -98,34 +213,23 @@ export function SetupDiagram({
             }
         >
             <div className="overflow-x-auto">
-                <div className="flex min-w-[38rem] items-center">
-                    <Node title="main" className="w-44 shrink-0">
-                        {info ? (
-                            <span className="truncate font-mono text-sm text-muted-foreground">
-                                {info.host}
-                            </span>
-                        ) : (
-                            <SkeletonBar small className="w-28" />
-                        )}
-                        {info?.web && (
-                            <span className="truncate font-mono text-sm text-muted-foreground">
-                                {info.web}
-                            </span>
-                        )}
-                        <span className="text-sm text-muted-foreground">
-                            {LOOPS[loops ?? "single"]}
-                        </span>
-                    </Node>
-                    <Connector label={separate ? "config" : "hosts"} />
-                    <Node title="gateway" className="w-32 shrink-0">
-                        <span className="text-sm text-muted-foreground">
-                            {separate ? "Runs on its own" : "Inside main"}
-                        </span>
-                    </Node>
-                    <Connector label="/v1 traffic" />
-                    <ul className="flex max-w-80 min-w-56 flex-1 flex-col">
+                <div className={COLUMNS}>
+                    <Heading>Runs the platform</Heading>
+                    <span />
+                    <Heading>Takes your apps' calls</Heading>
+                    <span />
+                    <Heading>{`Does the work · ${plural(pools.length, "pool")}`}</Heading>
+                    <div className="self-center">
+                        <MainCard info={info} loops={loops} />
+                    </div>
+                    <Connector label={separate ? "configures" : "hosts"} />
+                    <div className="self-center">
+                        <GatewayCard separate={separate} />
+                    </div>
+                    <Connector label="/v1 calls" />
+                    <ul className="flex min-w-0 flex-col self-center">
                         {pools.map((pool) => (
-                            <PoolBox key={pool.name} pool={pool} />
+                            <PoolCard key={pool.name} pool={pool} />
                         ))}
                     </ul>
                 </div>

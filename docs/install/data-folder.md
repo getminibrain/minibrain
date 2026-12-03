@@ -81,9 +81,9 @@ there instead ([Key providers](../security/key-providers.md)).
 after that many days, 30 by default; 0 keeps them. Queued and running jobs keep theirs, and models, adapters and
 datasets are never touched.
 
-**Infrastructure › Setup › Stores** lists where each kind of file and record lives: the database (an SQLite file or
-Postgres), base model files, dataset versions, and uploads, adapters and results, each in a folder or an S3 bucket,
-with how much it holds.
+**Infrastructure › Storage › Locations** lists where each kind of file and record lives: the database (an SQLite file
+or Postgres), base model files, dataset versions, and uploads, adapters and results, each in a folder or an S3 bucket,
+with a button that copies its full path.
 
 ## Back up
 

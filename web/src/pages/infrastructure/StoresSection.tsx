@@ -5,7 +5,6 @@ import { CopyButton } from "~/components/CopyButton";
 import { MiddleTruncate } from "~/components/MiddleTruncate";
 import { PanelSection } from "~/components/Section";
 import { SkeletonBar } from "~/components/Skeletons";
-import { bytes } from "~/lib/time";
 import type { InfrastructureInfo, StoreInfo } from "./parts";
 
 const STORE_KIND: Record<StoreInfo["kind"], string> = {
@@ -49,15 +48,6 @@ function storeColumns(home: string): ColumnDef<StoreInfo, unknown>[] {
                 </span>
             ),
         },
-        {
-            header: "Used",
-            id: "used",
-            accessorFn: (store) => store.used_bytes ?? undefined,
-            sortUndefined: "last",
-            cell: ({ row }) => (
-                <span className="tabular-nums">{bytes(row.original.used_bytes)}</span>
-            ),
-        },
     ];
 }
 
@@ -67,8 +57,8 @@ export function StoresSection({ info }: { info: InfrastructureInfo | undefined }
         <PanelSection
             bare
             icon={IconStack2}
-            title="Stores"
-            description="Where each kind of file and record lives."
+            title="Locations"
+            description="Where each kind of file and record is kept, for backups and moves."
         >
             <div className="flex flex-col gap-3">
                 <DataGrid
@@ -76,7 +66,7 @@ export function StoresSection({ info }: { info: InfrastructureInfo | undefined }
                     rows={info?.stores ?? []}
                     loading={!info}
                     loadingRows={6}
-                    loadingLabel="Loading stores"
+                    loadingLabel="Loading locations"
                 />
                 <p className="flex min-w-0 items-baseline gap-1 text-sm text-muted-foreground">
                     <span className="shrink-0">Everything lives under</span>

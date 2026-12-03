@@ -231,9 +231,9 @@ takes over.
 1. main answers: `curl -s https://minibrain.example.com/healthz` returns `{"status":"ok"}`, and `/readyz` returns
    `{"status":"ready"}` once the database answers.
 2. Each gateway answers `/readyz` on its port 8100 once it holds a configuration.
-3. **Infrastructure** › **Setup** reads **Distributed**, and **Stores** lists the database as **Postgres** and the
-   artifacts as **S3 bucket**. With several mains, **Background loops** reads "Runs here (leader)" on one and
-   "Standby" on the others.
+3. **Infrastructure** › **Setup** reads **Distributed**, and its **main** card shows **Database** Postgres and
+   **Files** S3 bucket. With several mains, **Background loops** reads "Runs here (leader)" on one and "Standby" on
+   the others.
 4. **Infrastructure** › **Machines** lists every GPU machine as online in its pool, with no **Version drift**
    ([Machine health](machine-health.md)).
 5. **Home** › **Health** shows no problem.

@@ -113,6 +113,10 @@ What changed in each minibrain release, newest first. To move to a new version, 
   the docs.
 - The name in the logo sits level with the icon; it sat a little low.
 - The sidebar header holds the logo, the bell and the collapse button; the version moved to **What's new** in your menu.
+- **Infrastructure › Setup** draws main, the gateway and the pools as columns. main's card names its machine, database,
+  where files go and whether it runs the background loops; each pool's card says whether it serves or trains, with its
+  machines online, GPUs and engines, so a large fleet is still one card per pool. The table of where each kind of file
+  is kept moved to **Infrastructure › Storage › Locations**, without the sizes **What's using it** already shows.
 - The notifications panel is quieter: no **All** and **Needs action** tabs (what needs action is already first), plain
   icons, and each action link reaches the right edge of its row.
 - When a source's columns change, the dataset says how, instead of failing with DuckDB's error. Each version records

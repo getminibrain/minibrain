@@ -8,6 +8,7 @@ import { SkeletonBar, SkeletonRows } from "~/components/Skeletons";
 import { UsageGauge } from "~/components/UsageGauge";
 import { bytes, relativeTime } from "~/lib/time";
 import { FreeUpSection } from "./FreeUpSection";
+import { StoresSection } from "./StoresSection";
 import { UsageSection } from "./UsageSection";
 import { type Disk, diskSegments, disksOf, lowSpace, shareSegments } from "./disks";
 import { type InfrastructureInfo, MachineName, type NodeInfo, type PoolInfo } from "./parts";
@@ -220,6 +221,7 @@ export function StorageTab({
                 <UsageSection info={info} />
                 <FreeUpSection info={info} />
             </PanelColumns>
+            <StoresSection info={info} />
         </PanelSections>
     );
 }

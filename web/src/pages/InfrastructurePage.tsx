@@ -10,7 +10,6 @@ import { JoinRequests } from "./infrastructure/JoinRequests";
 import { MachinesTab } from "./infrastructure/MachinesTab";
 import { SetupDiagram } from "./infrastructure/SetupDiagram";
 import { StorageTab } from "./infrastructure/StorageTab";
-import { StoresSection } from "./infrastructure/StoresSection";
 import type { InfrastructureInfo, PoolInfo } from "./infrastructure/parts";
 
 type SystemInfo = components["schemas"]["SystemInfo"];
@@ -43,7 +42,6 @@ function SetupTab({
     return (
         <PanelSections>
             <SetupDiagram info={info} pools={pools} loops={system?.loops} />
-            <StoresSection info={info} />
         </PanelSections>
     );
 }
