@@ -242,6 +242,7 @@ what exists is in `product.md`; what is not built yet is in `ROADMAP.md`.
 - (undated) · Secrets are write-only: the API says only whether one is set · because a secret read back is a secret leaked.
 - (undated) · A worker gets a connection's credentials with its job claim and hands them to the child process in its environment, never on disk · because credentials must not outlive the job.
 - (undated) · The audit log is append-only and hash-chained, and a prune is itself an audited event carrying the hash it cuts at · because tampering must show and the chain must survive retention.
+- 2026-12-03 · A minor version ships first as a pre-release (`0.2.0rc1`) that is tested by hand on its published files, and the stable version follows once the checks pass; the stable release's notes count from the previous stable tag and its changelog entry covers everything since it · because the GPU and cluster checks pull the published images, and users read the stable notes, not the pre-releases'.
 - (undated) · Releases are signed keyless through Sigstore, and `trusted_root.json` is not attached to a release · because no signing key exists to leak, and a root from the same place as the files proves nothing.
 - (undated) · A model card and validation report per version · because it is the model-risk documentation US banks owe under SR 11-7.
 - (undated) · No route lets anyone, admins included, read another person's Playground chats, which are sealed at rest · because chats are request content.

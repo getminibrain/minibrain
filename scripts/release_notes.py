@@ -37,6 +37,7 @@ RECORD = "\x1e"
 UNRELEASED = "## Unreleased"
 RELEASE_HEADING = re.compile(r"^## (?P<version>\d+\.\d+\.\d+(?:(?:a|b|rc)\d+)?) - (?P<date>\d{4}-\d{2}-\d{2})$")
 PRERELEASE = re.compile(r"(a|b|rc|\.dev)\d+")
+PRERELEASE_TAGS = ("v*a[0-9]*", "v*b[0-9]*", "v*rc[0-9]*", "v*.dev[0-9]*")
 
 
 @dataclass(frozen=True)
@@ -114,8 +115,11 @@ def git(*args: str, cwd: Path = ROOT, check: bool = True) -> str:
     return done.stdout if done.returncode == 0 else ""
 
 
-def previous_tag(ref: str, cwd: Path = ROOT) -> str | None:
-    found = git("describe", "--tags", "--abbrev=0", "--match", "v[0-9]*", f"{ref}^", cwd=cwd, check=False).strip()
+def previous_tag(ref: str, cwd: Path = ROOT, *, stable: bool = False) -> str | None:
+    skipped = [option for pattern in PRERELEASE_TAGS for option in ("--exclude", pattern)] if stable else []
+    found = git(
+        "describe", "--tags", "--abbrev=0", "--match", "v[0-9]*", *skipped, f"{ref}^", cwd=cwd, check=False
+    ).strip()
     return found or None
 
 
@@ -192,7 +196,7 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     if args.check:
         return 0
-    since = previous_tag(args.ref)
+    since = previous_tag(args.ref, stable=not PRERELEASE.search(args.version))
     body = render(
         changes(args.ref, since), version=args.version, since=since, repo=args.repo, image=args.image, notes=notes
     )

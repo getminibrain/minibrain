@@ -66,6 +66,21 @@ def test_changes_since_the_previous_tag(repo: Path) -> None:
     assert [change.summary for change in changes("v0.1.0", None, cwd=repo)] == ["first"]
 
 
+def test_a_stable_release_counts_from_the_previous_stable_tag(repo: Path) -> None:
+    commit(repo, "feat: first")
+    git("tag", "v0.1.0", cwd=repo)
+    commit(repo, "feat: second")
+    git("tag", "v0.2.0rc1", cwd=repo)
+    commit(repo, "fix: third")
+    git("tag", "v0.2.0rc2", cwd=repo)
+    commit(repo, "fix: fourth")
+    git("tag", "v0.2.0", cwd=repo)
+
+    assert previous_tag("v0.2.0rc2", cwd=repo) == "v0.2.0rc1"
+    assert previous_tag("v0.2.0", cwd=repo, stable=True) == "v0.1.0"
+    assert [change.summary for change in changes("v0.2.0", "v0.1.0", cwd=repo)] == ["fourth", "third", "second"]
+
+
 def test_notes_list_breaking_changes_first_and_link_the_comparison() -> None:
     found = [
         Change("a1", "Fixes", "web", "wrap header actions"),

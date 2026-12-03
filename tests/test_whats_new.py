@@ -5,6 +5,7 @@ from typing import Any, cast
 
 import pytest
 import uvicorn
+from packaging.version import Version
 from sqlalchemy import select
 
 from minibrain import cli
@@ -138,7 +139,10 @@ def test_whats_new_reads_the_changelog_that_ships_with_the_running_version(
 
 def test_the_bundled_changelog_has_an_entry_for_this_version() -> None:
     assert bundled().is_file()
-    found = running_release(library_version("minibrain"))
+    version = library_version("minibrain")
+    if version is not None and Version(version).is_prerelease:
+        pytest.skip("a pre-release may ship without a changelog entry")
+    found = running_release(version)
     assert found is not None
     assert found.highlights
 

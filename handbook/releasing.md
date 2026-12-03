@@ -9,11 +9,12 @@ SLSA build provenance ([Signing and provenance](#signing-and-provenance)). After
 ## Cut a release
 
 1. Set the version. `uv version` writes `pyproject.toml` and `uv.lock` together; CI's `uv sync --locked` fails if
-   only one changes. Pre-releases use PEP 440 (`0.2.0rc1`, `0.2.0b1`). In [`CHANGELOG.md`](../CHANGELOG.md), rename
+   only one changes. Pre-releases use PEP 440 (`0.2.0rc1`, `0.2.0b1`); a new minor version starts as `rc1`, is tested by hand from
+   [`v1-checklist.md`](v1-checklist.md) on the published files, and the stable version follows once it passes. In [`CHANGELOG.md`](../CHANGELOG.md), rename
    `## Unreleased` to `## 0.1.0 - YYYY-MM-DD` with today's date and read it as a user would: a few plain sentences on
    what changed for them, not the commit list. Put the changes that matter most first: the first five bullets are the
    highlights **What's new** shows in the UI, read from the changelog the wheel carries. A stable version without an
-   entry fails the release's first job; pre-releases may skip it. Set the same version in the deployment files: `appVersion` and `version` in
+   entry fails the release's first job; pre-releases may skip it, and keep `## Unreleased` for the stable version. Set the same version in the deployment files: `appVersion` and `version` in
    `deploy/helm/minibrain/Chart.yaml` (`version` in SemVer form, `0.2.0-rc1` for `0.2.0rc1`), the default
    `MINIBRAIN_IMAGE` in `deploy/compose/compose.yaml` and `deploy/compose/.env.example`, and `image.tag` in
    `deploy/helm/minibrain/values-airgapped.yaml`. `tests/test_deploy.py` fails until they match.
@@ -84,6 +85,8 @@ The notes come from [`scripts/release_notes.py`](../scripts/release_notes.py): t
 under What's new, with a link to [getminibrain.com/changelog](https://getminibrain.com/changelog), which the site
 builds from the same file at the latest release; then install lines for the version, then
 every commit since the previous `v*` tag (all commits for the first release) grouped by Conventional Commit type.
+A stable release skips pre-release tags, so `0.2.0` lists everything since `0.1.2` and not only the fixes since
+`0.2.0rc1`; a pre-release counts from the tag just before it.
 Breaking changes (`type!:` or a `BREAKING CHANGE:` footer) come first; subjects that are not Conventional Commits go
 under Other changes; a compare link closes them. Preview them with
 `uv run python scripts/release_notes.py --version 0.1.0`.
