@@ -18,6 +18,7 @@ import {
     Input,
     Link,
     NumberField,
+    SearchInput,
     Select,
     SelectContent,
     SelectItem,
@@ -623,28 +624,43 @@ function documentColumns(): ColumnDef<IndexDocumentInfo, unknown>[] {
 }
 
 function DocumentsSection({ row, index }: { row: ModelRow; index: IndexInfo }) {
-    const documents = useIndexDocuments(row.key, index.documents > 0);
+    const [search, setSearch] = useState("");
+    const documents = useIndexDocuments(row.key, search, index.documents > 0);
     return (
         <PanelSection
             icon={IconFiles}
             title="Documents"
-            description={
-                index.documents > 200
-                    ? `The 200 most recently synced of ${count(index.documents)}.`
-                    : undefined
+            description="Most recently synced first."
+            actions={
+                index.documents > 0 && (
+                    <SearchInput
+                        aria-label="Search documents"
+                        placeholder="Search by title, location or source"
+                        value={search}
+                        onValueChange={setSearch}
+                        className="w-72"
+                    />
+                )
             }
             bare
         >
             <DataGrid
                 columns={documentColumns()}
-                rows={documents.data ?? []}
+                rows={documents.rows}
                 loading={documents.isLoading}
                 loadingLabel="Loading documents"
+                sortable={false}
+                hasMore={documents.hasMore}
+                loadingMore={documents.loadingMore}
+                onLoadMore={documents.loadMore}
+                total={documents.total}
                 getRowId={(document) => String(document.id)}
                 rowLabel={(document) => `Document ${document.title}`}
                 empty={
                     documents.error ? (
-                        <SectionError error={documents.error} retry={documents.refetch} />
+                        <SectionError error={documents.error} retry={documents.retry} />
+                    ) : documents.searched ? (
+                        `No document matches “${documents.searched}”.`
                     ) : (
                         "No documents yet. Sync the index to read its sources."
                     )

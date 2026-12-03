@@ -94,9 +94,10 @@ and, for a Builder, **Settings**; a base model's are **Overview**, **Monitoring*
 The **Activity** tab says who did what, newest first, by day: created or duplicated the model, trained and scored
 versions (with the score), deployed, undeployed, changed settings, added keys or reviewed feedback. Entries link the
 version, job or key; a deleted version reads "v3 (deleted)". Three or more of the same action by one person on one day
-fold into one line, such as "trained 4 versions · v7 best 91.2%", with **Show all 4**. **Show more** adds 25 entries;
-an Admin also gets **All activity →**, the [audit log](../security/audit.md) for the model. API:
-`GET /api/models/{name}/activity?limit=N`, up to 200.
+fold into one line, such as "trained 4 versions · v7 best 91.2%", with **Show all 4**. **Show more** adds 25 entries,
+up to the latest 200 events; a model with more says "Showing the latest 200 of 1,240 events." An Admin also gets **All
+activity →**, the [audit log](../security/audit.md) for the model, which keeps every event; anyone else asks an Admin
+for older ones. API: `GET /api/models/{name}/activity?limit=N`, up to 200, with `total`.
 
 ### Settings
 
@@ -121,13 +122,16 @@ dataset version that still has labels.
 
 The **Versions** tab lists every version, newest first: **Version** (v0 · Baseline, vN · Prompt, or vN when trained),
 **Status**, the main metric, **Data** and **Started**; **Note**, **Training** and **Duration** are in the column picker.
+**Started**, **Duration** and **Logs** come from the job that made the version, its training run or, for a prompt-only
+version, its scoring, however many jobs the model has run since.
 
 - A ready version that meets the [deploy rule](evaluation.md#the-deploy-rule) shows **Deploy** on its row (Builder).
 - A failed one shows **Retry** (Builder): it trains again when training failed, otherwise it is scored again
   ([Pause, cancel and retry](training.md#pause-cancel-and-retry)). One whose job was deleted cannot be retried.
 - The "…" menu has **Deploy vN**, **Compare with…**, **Train again**, **Logs · job #N** and **Delete vN**. Tick two
   scored versions for [**Compare vA and vB**](evaluation.md#compare-two-versions), or any for **Delete N**.
-- API: `GET /api/models/{name}/versions`, `POST …/versions/{number}/retry`, `DELETE …/versions/{number}`.
+- API: `GET /api/models/{name}/versions` (each with `run`, the job that made it), `POST …/versions/{number}/retry`,
+  `DELETE …/versions/{number}`.
 
 A version's page keeps one layout in every state, a figure not yet known reading "after training" or "Scoring…":
 **Summary** (scores against live and v0; note, base, data, started from, copied from, settings, deploy rule, job,

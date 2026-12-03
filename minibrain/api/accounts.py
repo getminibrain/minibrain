@@ -1,15 +1,17 @@
-from datetime import datetime
+from collections.abc import Collection
+from datetime import UTC, datetime
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Depends, Request
-from pydantic import BaseModel
-from sqlalchemy import func, select
+from fastapi import APIRouter, Depends, Query, Request
+from pydantic import BaseModel, Field
+from sqlalchemy import ColumnElement, SQLColumnExpression, String, func, literal, or_, select
 from sqlalchemy.orm import Session
 
 from minibrain import policy
 from minibrain.api.access import admin
 from minibrain.api.deps import SessionDep
 from minibrain.api.keys import revoke_keys_of
+from minibrain.api.sorting import CURSOR_PATTERN, Keyset, Order, keyset_rows
 from minibrain.auth.accounts import (
     LOCAL,
     AccountError,
@@ -35,6 +37,10 @@ ROLE_LOCKED = "This role comes from the identity provider's groups and is set in
 ADMIN_LISTED = "This person is listed in auth.admins in minibrain.yaml, so they stay an admin"
 LAST_ADMIN = "Keep at least one admin: give someone else the Admin role first"
 RoleChoice = Literal["viewer", "builder", "admin", "none"]
+AccountSort = Literal["name", "source", "last", "created"]
+PEOPLE_PAGE = 50
+PEOPLE_PAGE_MAX = 200
+NEVER = datetime(1970, 1, 1, tzinfo=UTC)
 
 
 class AccountInfo(BaseModel):
@@ -61,7 +67,9 @@ class RoleMapping(BaseModel):
 
 
 class AccountsInfo(BaseModel):
-    people: list[AccountInfo]
+    people: list[AccountInfo] = Field(description="One page of accounts in the order asked for.")
+    next_cursor: str | None = Field(description="Pass as cursor for the next page; null on the last page.")
+    total: int = Field(description="Accounts that match q, across every page.")
     mapping: list[RoleMapping]
     default_role: RoleChoice
     default_role_locked: bool
@@ -94,10 +102,12 @@ def auth_config(request: Request) -> AuthConfig:
 AuthDep = Annotated[AuthConfig, Depends(auth_config)]
 
 
-def key_counts(session: Session, user_id: int | None = None) -> dict[int, int]:
+def key_counts(session: Session, user_id: int | None = None, user_ids: Collection[int] | None = None) -> dict[int, int]:
     query = select(ApiKey.created_by_id, func.count()).group_by(ApiKey.created_by_id)
     if user_id is not None:
         query = query.where(ApiKey.created_by_id == user_id)
+    if user_ids is not None:
+        query = query.where(ApiKey.created_by_id.in_(user_ids))
     return {owner: count for owner, count in session.execute(query) if owner is not None}
 
 
@@ -152,14 +162,53 @@ def is_last_admin(session: Session, user: User) -> bool:
     return user.role == Role.ADMIN.value and not user.disabled and enabled_admins(session) <= 1
 
 
-@router.get("", dependencies=[Depends(admin)], summary="List accounts")
-def accounts(session: SessionDep, config: AuthDep) -> AccountsInfo:
-    counts = live_session_counts(session)
-    keys = key_counts(session)
-    people = session.scalars(select(User).order_by(func.lower(User.name), User.id))
+def lowered_name() -> ColumnElement[str]:
+    return func.lower(User.name, type_=String)
+
+
+ACCOUNT_SORTS: dict[str, tuple[SQLColumnExpression[Any], ...]] = {
+    "name": (lowered_name(), User.id),
+    "source": (User.source, lowered_name(), User.id),
+    "last": (func.coalesce(User.last_sign_in_at, literal(NEVER, User.last_sign_in_at.type)), User.id),
+    "created": (User.created_at, User.id),
+}
+
+
+def account_match(q: str) -> list[ColumnElement[bool]]:
+    term = q.strip()
+    if not term:
+        return []
+    return [or_(User.name.icontains(term, autoescape=True), User.email.icontains(term, autoescape=True))]
+
+
+@router.get(
+    "",
+    dependencies=[Depends(admin)],
+    summary="List accounts",
+    description="A page of accounts, by name unless sort says otherwise, with the install's sign-in settings. "
+    "q matches the name or email.",
+)
+def accounts(
+    session: SessionDep,
+    config: AuthDep,
+    q: Annotated[str, Query(max_length=200)] = "",
+    sort: AccountSort = "name",
+    order: Order = "asc",
+    limit: Annotated[int, Query(ge=1)] = PEOPLE_PAGE,
+    cursor: Annotated[str | None, Query(pattern=CURSOR_PATTERN)] = None,
+) -> AccountsInfo:
+    where = account_match(q)
+    keyset = Keyset(columns=ACCOUNT_SORTS[sort], descending=order == "desc")
+    found = keyset_rows(session, select(User).where(*where), keyset, cursor, min(limit, PEOPLE_PAGE_MAX))
+    people: list[User] = [row[0] for row in found.rows]
+    ids = [user.id for user in people]
+    counts = live_session_counts(session, ids)
+    keys = key_counts(session, user_ids=ids)
     proxy = config.proxy
     return AccountsInfo(
         people=[account_info(session, config, user, counts.get(user.id, 0), keys.get(user.id, 0)) for user in people],
+        next_cursor=keyset.encode(found.last) if found.more and found.last is not None else None,
+        total=session.scalar(select(func.count()).select_from(User).where(*where)) or 0,
         mapping=[RoleMapping(group=group, role=role) for group, role in sorted(config.roles.items())],
         default_role=policy.value(session, "default_role"),
         default_role_locked="default_role" in policy.locked_sources(),

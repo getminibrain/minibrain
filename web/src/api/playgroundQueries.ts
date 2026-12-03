@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, succeed, unwrap } from "~/api/client";
 import type { ChatState } from "~/lib/playground";
 
@@ -67,11 +67,33 @@ export function useDeletePreset() {
     });
 }
 
+const CHAT_PAGE = 100;
+
 export function useChats() {
-    return useQuery({
+    const pages = useInfiniteQuery({
         queryKey: playgroundKeys.chats,
-        queryFn: () => unwrap(api.GET("/api/playground/sessions")),
+        queryFn: ({ pageParam }) =>
+            unwrap(
+                api.GET("/api/playground/sessions", {
+                    params: { query: { cursor: pageParam, limit: CHAT_PAGE } },
+                }),
+            ),
+        initialPageParam: undefined as string | undefined,
+        getNextPageParam: (last) => last.next_cursor ?? undefined,
     });
+    return {
+        data: pages.data?.pages.flatMap((page) => page.items),
+        total: pages.data?.pages[0]?.total,
+        isLoading: pages.isLoading,
+        error: pages.error,
+        hasMore: pages.hasNextPage,
+        loadingMore: pages.isFetchingNextPage,
+        loadMore: () => {
+            if (!pages.isFetchingNextPage) {
+                pages.fetchNextPage();
+            }
+        },
+    };
 }
 
 export function useOpenChat() {

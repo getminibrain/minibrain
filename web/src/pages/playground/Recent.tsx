@@ -25,6 +25,7 @@ import { type FormEvent, type ReactNode, useEffect, useState } from "react";
 import { useChats, useDeleteChat, usePlaygroundModels, useSaveChat } from "~/api/playgroundQueries";
 import { PublisherLogo } from "~/components/PublisherLogo";
 import { ErrorLine } from "~/components/Section";
+import { count } from "~/lib/format";
 import type { ChatSummary, Target } from "~/lib/playground";
 import { DAY_GROUPS, ageText, dayGroup, exactTime } from "~/lib/time";
 
@@ -294,6 +295,21 @@ export function Recent({
                             onDelete={setDeleting}
                         />
                     </nav>
+                )}
+                {chats.hasMore && (
+                    <div className="flex items-center justify-between gap-3 px-2 py-2 text-sm">
+                        <span className="text-muted-foreground tabular-nums">
+                            {`${count(items.length)} of ${count(chats.total ?? items.length)} chats`}
+                        </span>
+                        <Button
+                            variant="ghost"
+                            size="sm"
+                            loading={chats.loadingMore}
+                            onClick={chats.loadMore}
+                        >
+                            Show more
+                        </Button>
+                    </div>
                 )}
                 <ErrorLine error={chats.error ?? remove.error} />
             </div>

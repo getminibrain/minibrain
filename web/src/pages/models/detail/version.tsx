@@ -22,7 +22,7 @@ import {
 import { useState } from "react";
 import type { ModelRow, VersionInfo } from "~/api/client";
 import { useJobMetrics, useJobUsage } from "~/api/jobPageQueries";
-import { isActiveJob, useJob, useJobs, useVersions } from "~/api/queries";
+import { isActiveJob, useJob, useVersions } from "~/api/queries";
 import { DeleteMenuItem } from "~/components/DeleteMenuItem";
 import { NotFoundState, QueryError } from "~/components/ErrorState";
 import { type Crumb, PageCrumbs } from "~/components/PageCrumbs";
@@ -294,10 +294,9 @@ function VersionLoading({ crumbs }: { crumbs: Crumb[] }) {
 
 export function VersionView({ row, number }: { row: ModelRow; number: number | null }) {
     const versions = useVersions(row.key);
-    const jobs = useJobs(row.key);
     const list = versions.data ?? [];
     const version = list.find((item) => item.number === number);
-    const run = version ? runJob(version, jobs.data ?? []) : undefined;
+    const run = version ? runJob(version) : undefined;
     const runDetail = useJob(run?.id ?? null);
     const detail = runDetail.data;
     const trained = run?.kind === "train";

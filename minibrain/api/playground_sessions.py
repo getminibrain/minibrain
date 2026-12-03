@@ -2,14 +2,15 @@ import json
 from datetime import datetime
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, Field, StringConstraints
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from minibrain.api.access import viewer
 from minibrain.api.deps import SessionDep, SettingsDep
 from minibrain.api.playground import owner_id
+from minibrain.api.sorting import CURSOR_PATTERN, Keyset, keyset_rows
 from minibrain.encryption.keys import Keys, keys_for
 from minibrain.gateway.config import GatewayConfig
 from minibrain.policy import PolicyError
@@ -19,7 +20,8 @@ from minibrain.registry.models import Model, PlaygroundSession, now
 
 router = APIRouter(prefix="/api/playground")
 
-LISTED = 500
+CHAT_PAGE = 100
+CHAT_PAGE_MAX = 500
 MAX_TURNS = 1000
 MAX_BYTES = 4_000_000
 TOO_LONG = "This chat is too long to save; start a new one."
@@ -61,6 +63,15 @@ class ChatSummary(BaseModel):
 
 class ChatDetail(ChatSummary):
     state: ChatState
+
+
+class ChatPage(BaseModel):
+    items: list[ChatSummary]
+    next_cursor: str | None = Field(description="Pass as cursor for the next page; null on the last page.")
+    total: int = Field(description="Your saved chats, across every page.")
+
+
+CHAT_ORDER = Keyset(columns=(PlaygroundSession.updated_at, PlaygroundSession.id), descending=True)
 
 
 def summary_of(keys: Keys, row: PlaygroundSession) -> ChatSummary:
@@ -108,15 +119,20 @@ def own_chat(session: Session, chat_id: int) -> PlaygroundSession:
 
 
 @router.get("/sessions", dependencies=[Depends(viewer)], summary="List my Playground chats", description=ABOUT)
-def list_chats(session: SessionDep, settings: SettingsDep) -> list[ChatSummary]:
+def list_chats(
+    session: SessionDep,
+    settings: SettingsDep,
+    limit: Annotated[int, Query(ge=1)] = CHAT_PAGE,
+    cursor: Annotated[str | None, Query(pattern=CURSOR_PATTERN)] = None,
+) -> ChatPage:
     keys = keys_for(settings)
-    query = (
-        select(PlaygroundSession)
-        .where(PlaygroundSession.user_id == owner_id())
-        .order_by(PlaygroundSession.updated_at.desc(), PlaygroundSession.id.desc())
-        .limit(LISTED)
+    mine = PlaygroundSession.user_id == owner_id()
+    found = keyset_rows(session, select(PlaygroundSession).where(mine), CHAT_ORDER, cursor, min(limit, CHAT_PAGE_MAX))
+    return ChatPage(
+        items=[summary_of(keys, row[0]) for row in found.rows],
+        next_cursor=CHAT_ORDER.encode(found.last) if found.more and found.last is not None else None,
+        total=session.scalar(select(func.count()).select_from(PlaygroundSession).where(mine)) or 0,
     )
-    return [summary_of(keys, row) for row in session.scalars(query)]
 
 
 @router.post("/sessions", status_code=201, dependencies=[Depends(viewer)], summary="Save a Playground chat")

@@ -3,7 +3,7 @@ import hmac
 import re
 import secrets
 import unicodedata
-from collections.abc import Iterable
+from collections.abc import Collection, Iterable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
@@ -214,11 +214,14 @@ def end_other_sessions(session: Session, user: User, keep: int | None) -> list[i
     return ended
 
 
-def live_session_counts(session: Session) -> dict[int, int]:
+def live_session_counts(session: Session, user_ids: Collection[int] | None = None) -> dict[int, int]:
     moment = now()
     limits = lifetimes(session)
     counts: dict[int, int] = {}
-    for row in session.scalars(select(LoginSession)):
+    query = select(LoginSession)
+    if user_ids is not None:
+        query = query.where(LoginSession.user_id.in_(user_ids))
+    for row in session.scalars(query):
         if session_alive(row, limits, moment):
             counts[row.user_id] = counts.get(row.user_id, 0) + 1
     return counts

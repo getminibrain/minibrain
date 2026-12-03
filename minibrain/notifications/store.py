@@ -187,21 +187,24 @@ def inbox(
     session: Session, person_id: int, role: Role | None, needs_action: bool = False, at: datetime | None = None
 ) -> list[tuple[Notification, bool]]:
     query = select(Notification, read_by(person_id)).where(visible_to(person_id, role, at))
-    if needs_action:
-        query = query.where(Notification.needs_action.is_(True))
-    ordered = query.order_by(Notification.raised_at.desc(), Notification.id.desc()).limit(INBOX_SIZE)
-    return [(row, bool(seen)) for row, seen in session.execute(ordered)]
+    newest = (Notification.raised_at.desc(), Notification.id.desc())
+    acting = query.where(Notification.needs_action.is_(True)).order_by(*newest)
+    rows = list(session.execute(acting))
+    if not needs_action:
+        rest = query.where(Notification.needs_action.is_(False)).order_by(*newest).limit(INBOX_SIZE)
+        rows = sorted([*rows, *session.execute(rest)], key=lambda row: (row[0].raised_at, row[0].id), reverse=True)
+    return [(row, bool(seen)) for row, seen in rows]
 
 
 def count(session: Session, *where: ColumnElement[bool]) -> int:
     return int(session.scalar(select(func.count()).select_from(Notification).where(*where)) or 0)
 
 
-def counts(session: Session, person_id: int, role: Role | None, at: datetime | None = None) -> tuple[int, int]:
+def counts(session: Session, person_id: int, role: Role | None, at: datetime | None = None) -> tuple[int, int, int]:
     shown = visible_to(person_id, role, at)
     unread = count(session, shown, ~read_by(person_id))
     action = count(session, shown, Notification.needs_action.is_(True))
-    return unread, action
+    return unread, action, count(session, shown)
 
 
 def mark_read(

@@ -22,6 +22,7 @@ import {
     Field,
     FieldGroup,
     Input,
+    SearchInput,
     Select,
     SelectContent,
     SelectItem,
@@ -41,10 +42,14 @@ import {
 } from "obp-ui";
 import { type FormEvent, useEffect, useState } from "react";
 import {
+    ACCOUNTS_BY_NAME,
     type AccountInfo,
+    type AccountSort,
+    type AccountSortKey,
     type PasswordLink,
     type Role,
     authKeys,
+    useAccountList,
     useAccounts,
     usePerson,
     useSession,
@@ -56,6 +61,7 @@ import { SettingsSection, SettingsSections } from "~/components/SettingsSection"
 import { When } from "~/components/When";
 import { ROLE_LABELS, SOURCE_LABELS, roleRank } from "~/lib/access";
 import { count } from "~/lib/format";
+import { sortFrom, sortSearch, sortingOf } from "~/lib/listSort";
 import { relativeTime, timeValue } from "~/lib/time";
 import { ACCOUNTS } from "~/pages/settings/settingsIndex";
 
@@ -470,6 +476,7 @@ function columns(): ColumnDef<AccountInfo, unknown>[] {
         {
             header: "Role",
             id: "role",
+            enableSorting: false,
             accessorFn: (row) => roleRank(row.role),
             cell: ({ row }) => <RoleCell person={row.original} />,
         },
@@ -488,16 +495,21 @@ function columns(): ColumnDef<AccountInfo, unknown>[] {
         {
             header: "Status",
             id: "status",
+            enableSorting: false,
             accessorFn: (row) => ACCOUNT_STATE[accountState(row)].rank,
             cell: ({ row }) => <StatusBadge person={row.original} />,
         },
     ];
 }
 
+const ACCOUNT_SORTS: AccountSortKey[] = ["name", "source", "last", "created"];
+
 function People() {
     const refresh = useRefreshAccounts();
     const me = usePerson();
-    const list = useAccounts(true);
+    const [search, setSearch] = useState("");
+    const [sort, setSort] = useState<AccountSort>(ACCOUNTS_BY_NAME);
+    const list = useAccountList(search, sort);
     const [adding, setAdding] = useState(false);
     const [editing, setEditing] = useState<AccountInfo | null>(null);
     const [link, setLink] = useState<PasswordLink | null>(null);
@@ -538,6 +550,15 @@ function People() {
             }
             flush
         >
+            <div className="border-b p-4">
+                <SearchInput
+                    aria-label="Search accounts"
+                    placeholder="Search by name or email"
+                    value={search}
+                    onValueChange={setSearch}
+                    className="max-w-xs"
+                />
+            </div>
             {(link || list.error || newLink.error || toggle.error) && (
                 <div className="flex flex-col gap-3 border-b p-4">
                     {link && <LinkNotice link={link} onDismiss={() => setLink(null)} />}
@@ -546,11 +567,27 @@ function People() {
             )}
             <DataGrid
                 columns={columns()}
-                rows={list.data?.people ?? []}
+                rows={list.rows}
                 getRowId={(row) => String(row.id)}
                 loading={list.isPending}
                 loadingLabel="Loading accounts"
-                empty="No accounts yet."
+                sorting={sortingOf(sort)}
+                onSortingChange={(next) =>
+                    setSort(
+                        sortFrom(
+                            ACCOUNT_SORTS,
+                            ACCOUNTS_BY_NAME,
+                            sortSearch(next, ACCOUNTS_BY_NAME),
+                        ),
+                    )
+                }
+                hasMore={list.hasMore}
+                loadingMore={list.loadingMore}
+                onLoadMore={list.loadMore}
+                total={list.total}
+                empty={
+                    list.searched ? `No account matches “${list.searched}”.` : "No accounts yet."
+                }
                 rowActions={(row) => (
                     <PersonMenu
                         person={row}

@@ -3,13 +3,14 @@ from typing import Annotated, Any, Literal, cast
 
 from fastapi import APIRouter, Depends, Form, Query, UploadFile
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import ColumnElement, func, or_, select
 from sqlalchemy.orm import Session
 
 from minibrain.api.access import builder, viewer
 from minibrain.api.catalog import ensure_reachable, require_acceptance
 from minibrain.api.deps import SessionDep, SettingsDep, StoreDep
 from minibrain.api.schemas import LicenceAcceptance
+from minibrain.api.sorting import CURSOR_PATTERN, Keyset, keyset_rows
 from minibrain.auth.identity import current_actor, current_role
 from minibrain.auth.roles import Role, allows
 from minibrain.connections.store import get_connection
@@ -55,7 +56,8 @@ router = APIRouter(prefix="/api/models/{name}/index")
 
 RetrievalMode = Literal["off", "on", "required"]
 SourceKind = Literal["folder", "bucket", "table", "files"]
-DOCUMENTS_SHOWN = 500
+DOCUMENT_PAGE = 50
+DOCUMENT_PAGE_MAX = 200
 
 
 class EmbedderChoice(BaseModel):
@@ -156,6 +158,12 @@ class IndexDocumentInfo(BaseModel):
     characters: int
     pages: int | None = Field(default=None, description="A PDF's page count; null for other documents.")
     synced_at: datetime
+
+
+class IndexDocumentPage(BaseModel):
+    items: list[IndexDocumentInfo]
+    next_cursor: str | None = Field(description="Pass as cursor for the next page; null on the last page.")
+    total: int = Field(description="Documents that match, across every page.")
 
 
 class IndexSearch(BaseModel):
@@ -463,31 +471,59 @@ def sync_index(
     return index_info(session, model)
 
 
-@router.get("/documents", dependencies=[Depends(builder)], summary="List the documents in a custom model's index")
-def list_documents(
-    name: str, session: SessionDep, limit: Annotated[int, Query(ge=1, le=DOCUMENTS_SHOWN)] = 200
-) -> list[IndexDocumentInfo]:
-    model = get_model(session, name)
-    query = (
-        select(IndexDocument)
-        .where(IndexDocument.model_id == model.id)
-        .order_by(IndexDocument.synced_at.desc(), IndexDocument.id.desc())
-        .limit(limit)
-    )
-    return [
-        IndexDocumentInfo(
-            id=row.id,
-            source=row.source,
-            title=row.title,
-            location=row.location,
-            labels=list(row.labels),
-            chunks=row.chunks,
-            characters=row.characters,
-            pages=row.pages,
-            synced_at=row.synced_at,
+DOCUMENT_ORDER = Keyset(columns=(IndexDocument.synced_at, IndexDocument.id), descending=True)
+
+
+def document_filter(model: Model, q: str) -> list[ColumnElement[bool]]:
+    where: list[ColumnElement[bool]] = [IndexDocument.model_id == model.id]
+    term = q.strip()
+    if term:
+        where.append(
+            or_(
+                IndexDocument.title.icontains(term, autoescape=True),
+                IndexDocument.location.icontains(term, autoescape=True),
+                IndexDocument.source.icontains(term, autoescape=True),
+            )
         )
-        for row in session.scalars(query)
-    ]
+    return where
+
+
+def document_info(row: IndexDocument) -> IndexDocumentInfo:
+    return IndexDocumentInfo(
+        id=row.id,
+        source=row.source,
+        title=row.title,
+        location=row.location,
+        labels=list(row.labels),
+        chunks=row.chunks,
+        characters=row.characters,
+        pages=row.pages,
+        synced_at=row.synced_at,
+    )
+
+
+@router.get(
+    "/documents",
+    dependencies=[Depends(builder)],
+    summary="List the documents in a custom model's index",
+    description="Most recently synced first, a page at a time. q matches the title, location or source.",
+)
+def list_documents(
+    name: str,
+    session: SessionDep,
+    q: Annotated[str, Query(max_length=200)] = "",
+    limit: Annotated[int, Query(ge=1)] = DOCUMENT_PAGE,
+    cursor: Annotated[str | None, Query(pattern=CURSOR_PATTERN)] = None,
+) -> IndexDocumentPage:
+    where = document_filter(get_model(session, name), q)
+    query = select(IndexDocument).where(*where)
+    found = keyset_rows(session, query, DOCUMENT_ORDER, cursor, min(limit, DOCUMENT_PAGE_MAX))
+    total = session.scalar(select(func.count()).select_from(IndexDocument).where(*where)) or 0
+    return IndexDocumentPage(
+        items=[document_info(row[0]) for row in found.rows],
+        next_cursor=DOCUMENT_ORDER.encode(found.last) if found.more and found.last is not None else None,
+        total=total,
+    )
 
 
 @router.post(

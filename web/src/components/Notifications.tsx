@@ -34,6 +34,7 @@ import {
 import { ErrorLine } from "~/components/Section";
 import { SkeletonRows } from "~/components/Skeletons";
 import { ACCOUNT_PATH } from "~/components/navigation";
+import { count } from "~/lib/format";
 import { exactTime, relativeTime } from "~/lib/time";
 import { YOUR_ACCOUNT } from "~/pages/settings/settingsIndex";
 
@@ -287,6 +288,7 @@ function InboxBody({ fresh, onClose }: { fresh: Set<number>; onClose: () => void
     if (groups.length === 0) {
         return <Empty />;
     }
+    const hidden = inbox.data.total - inbox.data.items.length;
     return (
         <div className="max-h-[min(32rem,65vh)] overflow-y-auto overscroll-contain p-2">
             {groups.map((group) => (
@@ -305,6 +307,11 @@ function InboxBody({ fresh, onClose }: { fresh: Set<number>; onClose: () => void
                     </ul>
                 </section>
             ))}
+            {hidden > 0 && (
+                <p className="px-2 pt-2 pb-1 text-sm text-muted-foreground tabular-nums">
+                    {`Showing the newest ${count(inbox.data.items.length)} of ${count(inbox.data.total)}. Clear all to see older ones.`}
+                </p>
+            )}
         </div>
     );
 }

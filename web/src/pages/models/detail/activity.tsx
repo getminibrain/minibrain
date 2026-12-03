@@ -14,7 +14,7 @@ import { SectionError } from "~/components/ErrorState";
 import { ErrorLine, PanelSection, PanelSections } from "~/components/Section";
 import { SkeletonRows } from "~/components/Skeletons";
 import { useCan } from "~/lib/access";
-import { percent } from "~/lib/format";
+import { count, percent } from "~/lib/format";
 import { auditHref, jobHref, modelPageHref, modelVersionHref } from "~/lib/modelLinks";
 import { exactTime } from "~/lib/time";
 
@@ -373,9 +373,12 @@ export function ActivityTab({ row }: { row: ModelRow }) {
     const can = useCan();
     const activity = useModelActivity(row.key, 200);
     const [limit, setLimit] = useState(PAGE);
-    const all = entries(activity.data?.events ?? []);
+    const events = activity.data?.events ?? [];
+    const all = entries(events);
     const shown = all.slice(0, limit);
     const more = all.length > shown.length;
+    const total = activity.data?.total ?? 0;
+    const capped = !more && total > events.length;
     return (
         <PanelSections>
             <PanelSection
@@ -398,7 +401,7 @@ export function ActivityTab({ row }: { row: ModelRow }) {
                     ) : (
                         <Timeline row={row} shown={shown} />
                     )}
-                    {shown.length > 0 && (more || can.admin) && (
+                    {shown.length > 0 && (more || capped || can.admin) && (
                         <div className="flex items-center justify-between gap-3 border-t border-border pt-3">
                             {more ? (
                                 <button
@@ -408,6 +411,10 @@ export function ActivityTab({ row }: { row: ModelRow }) {
                                 >
                                     Show more
                                 </button>
+                            ) : capped ? (
+                                <span className="text-sm text-muted-foreground tabular-nums">
+                                    {`Showing the latest ${count(events.length)} of ${count(total)} events.${can.admin ? "" : " An admin can see the rest in the audit log."}`}
+                                </span>
                             ) : (
                                 <span />
                             )}

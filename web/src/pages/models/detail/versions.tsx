@@ -31,7 +31,6 @@ import {
 } from "obp-ui";
 import { useMemo, useState } from "react";
 import { type JobInfo, type ModelRow, type VersionInfo, api, unwrap } from "~/api/client";
-import { useJobs } from "~/api/queries";
 import { DeleteMenuItem } from "~/components/DeleteMenuItem";
 import { PanelSection, PanelSections } from "~/components/Section";
 import { When } from "~/components/When";
@@ -312,15 +311,8 @@ export function recipeText(version: VersionInfo): string {
     return `SFT · ${adapter}${recipe.rank ? ` r${recipe.rank}` : ""} · ${data}`;
 }
 
-export function runJob(version: VersionInfo, jobs: JobInfo[]): JobInfo | undefined {
-    const own = jobs.filter((job) => job.version === version.number);
-    const wanted = version.kind !== "prompt" ? "train" : "eval";
-    return (
-        own.find((job) => job.kind === wanted) ??
-        own.find((job) => job.kind === "eval") ??
-        version.job ??
-        undefined
-    );
+export function runJob(version: VersionInfo): JobInfo | undefined {
+    return version.run ?? version.job ?? undefined;
 }
 
 export function ScoreBadge({
@@ -553,7 +545,6 @@ function DeployNow({ onDeploy }: { onDeploy: () => void }) {
 function versionColumns(
     row: ModelRow,
     versions: VersionInfo[],
-    jobs: JobInfo[],
     metric: string,
 ): ColumnDef<VersionInfo, unknown>[] {
     return [
@@ -632,11 +623,10 @@ function versionColumns(
         {
             id: "started",
             header: "Started",
-            accessorFn: (version) =>
-                Date.parse(runJob(version, jobs)?.started_at ?? version.created_at),
+            accessorFn: (version) => Date.parse(runJob(version)?.started_at ?? version.created_at),
             cell: ({ row: { original: version } }) => (
                 <span className="text-muted-foreground">
-                    <When value={runJob(version, jobs)?.started_at ?? version.created_at} />
+                    <When value={runJob(version)?.started_at ?? version.created_at} />
                 </span>
             ),
         },
@@ -644,12 +634,12 @@ function versionColumns(
             id: "duration",
             header: "Duration",
             accessorFn: (version) => {
-                const job = runJob(version, jobs);
+                const job = runJob(version);
                 return job ? jobSeconds(job) : -1;
             },
             cell: ({ row: { original: version } }) => (
                 <span className="whitespace-nowrap tabular-nums">
-                    {durationOf(runJob(version, jobs))}
+                    {durationOf(runJob(version))}
                 </span>
             ),
         },
@@ -659,7 +649,6 @@ function versionColumns(
 function VersionsTable({ row, versions }: { row: ModelRow; versions: VersionInfo[] }) {
     const router = useRouter();
     const can = useCan();
-    const jobs = useJobs(row.key);
     const [picked, setPicked] = useState<number[]>([]);
     const [promoting, setPromoting] = useState<number | null>(null);
     const [deleting, setDeleting] = useState<{ doomed: VersionInfo[]; note?: string } | null>(null);
@@ -671,10 +660,7 @@ function VersionsTable({ row, versions }: { row: ModelRow; versions: VersionInfo
         .sort((a, b) => a - b);
     const deletable = chosen.filter((version) => deleteReason(version) === null);
     const metric = metricName(versions.find((version) => version.main_metric)?.main_metric);
-    const columns = useMemo(
-        () => versionColumns(row, versions, jobs.data ?? [], metric),
-        [row, versions, jobs.data, metric],
-    );
+    const columns = useMemo(() => versionColumns(row, versions, metric), [row, versions, metric]);
     const kept = chosen
         .filter((version) => !deletable.includes(version))
         .map((version) =>
@@ -749,7 +735,7 @@ function VersionsTable({ row, versions }: { row: ModelRow; versions: VersionInfo
                                 row={row}
                                 version={version}
                                 versions={versions}
-                                job={runJob(version, jobs.data ?? [])}
+                                job={runJob(version)}
                                 onLive={() => setPromoting(version.number)}
                                 onDelete={() => setDeleting({ doomed: [version] })}
                             />

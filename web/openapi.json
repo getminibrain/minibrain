@@ -451,7 +451,79 @@
           "Accounts"
         ],
         "summary": "List accounts",
+        "description": "A page of accounts, by name unless sort says otherwise, with the install's sign-in settings. q matches the name or email.",
         "operationId": "accounts_api_accounts_get",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "default": "",
+              "title": "Q"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "name",
+                "source",
+                "last",
+                "created"
+              ],
+              "type": "string",
+              "default": "name",
+              "title": "Sort"
+            }
+          },
+          {
+            "name": "order",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "type": "string",
+              "default": "asc",
+              "title": "Order"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,2048}$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -459,6 +531,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AccountsInfo"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -472,14 +554,14 @@
         "summary": "Add an account",
         "operationId": "add_account_api_accounts_post",
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/AccountCreate"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "201": {
@@ -2410,6 +2492,7 @@
           "Retrieval"
         ],
         "summary": "List the documents in a custom model's index",
+        "description": "Most recently synced first, a page at a time. q matches the title, location or source.",
         "operationId": "list_documents_api_models__name__index_documents_get",
         "parameters": [
           {
@@ -2422,15 +2505,42 @@
             }
           },
           {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "default": "",
+              "title": "Q"
+            }
+          },
+          {
             "name": "limit",
             "in": "query",
             "required": false,
             "schema": {
               "type": "integer",
-              "maximum": 500,
               "minimum": 1,
-              "default": 200,
+              "default": 50,
               "title": "Limit"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,2048}$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
             }
           }
         ],
@@ -2440,11 +2550,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/IndexDocumentInfo"
-                  },
-                  "title": "Response List Documents Api Models  Name  Index Documents Get"
+                  "$ref": "#/components/schemas/IndexDocumentPage"
                 }
               }
             }
@@ -10226,17 +10332,53 @@
         "summary": "List my Playground chats",
         "description": "Playground chats are saved for the signed-in person only, encrypted at rest, when the model keeps request inputs and answers. They are deleted with the request logs (Log retention).",
         "operationId": "list_chats_api_playground_sessions_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,2048}$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/ChatSummary"
-                  },
-                  "type": "array",
-                  "title": "Response List Chats Api Playground Sessions Get"
+                  "$ref": "#/components/schemas/ChatPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -10250,14 +10392,14 @@
         "summary": "Save a Playground chat",
         "operationId": "create_chat_api_playground_sessions_post",
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/ChatBody"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "201": {
@@ -16070,7 +16212,25 @@
               "$ref": "#/components/schemas/AccountInfo"
             },
             "type": "array",
-            "title": "People"
+            "title": "People",
+            "description": "One page of accounts in the order asked for."
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor",
+            "description": "Pass as cursor for the next page; null on the last page."
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "description": "Accounts that match q, across every page."
           },
           "mapping": {
             "items": {
@@ -16115,6 +16275,8 @@
         "type": "object",
         "required": [
           "people",
+          "next_cursor",
+          "total",
           "mapping",
           "default_role",
           "default_role_locked",
@@ -21132,6 +21294,41 @@
           "content"
         ],
         "title": "ChatMessage"
+      },
+      "ChatPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ChatSummary"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor",
+            "description": "Pass as cursor for the next page; null on the last page."
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "description": "Your saved chats, across every page."
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor",
+          "total"
+        ],
+        "title": "ChatPage"
       },
       "ChatState": {
         "properties": {
@@ -28905,6 +29102,41 @@
           "synced_at"
         ],
         "title": "IndexDocumentInfo"
+      },
+      "IndexDocumentPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/IndexDocumentInfo"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor",
+            "description": "Pass as cursor for the next page; null on the last page."
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "description": "Documents that match, across every page."
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor",
+          "total"
+        ],
+        "title": "IndexDocumentPage"
       },
       "IndexFileInfo": {
         "properties": {
@@ -37051,7 +37283,7 @@
             },
             "type": "array",
             "title": "Items",
-            "description": "Newest first, at most 50."
+            "description": "Newest first: every open one that needs action, and the newest 50 of the rest."
           },
           "unread": {
             "type": "integer",
@@ -37061,13 +37293,19 @@
             "type": "integer",
             "title": "Needs Action",
             "description": "Open notifications that need someone to act."
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "description": "Every notification you can see, including those past the newest shown."
           }
         },
         "type": "object",
         "required": [
           "items",
           "unread",
-          "needs_action"
+          "needs_action",
+          "total"
         ],
         "title": "NotificationInbox"
       },
@@ -49418,6 +49656,17 @@
                 "type": "null"
               }
             ]
+          },
+          "run": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JobInfo"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The job that made the version: its training run, or its scoring for a prompt-only version."
           },
           "created_at": {
             "type": "string",

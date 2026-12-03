@@ -20,7 +20,6 @@ export const keys = {
     preview: (slug: string) => ["model", slug, "preview"] as const,
     golden: (slug: string) => ["model", slug, "golden"] as const,
     versions: (slug: string) => ["model", slug, "versions"] as const,
-    jobs: (slug: string) => ["model", slug, "jobs"] as const,
     apiKeys: ["keys"] as const,
     allModels: ["all-models"] as const,
     catalog: ["catalog"] as const,
@@ -212,17 +211,6 @@ export function useVersions(slug: string) {
                 ? POLL_MS
                 : false,
         enabled: slug !== "",
-    });
-}
-
-export function useJobs(slug: string) {
-    return useQuery({
-        queryKey: keys.jobs(slug),
-        queryFn: () =>
-            unwrap(api.GET("/api/jobs", { params: { query: { model: [slug] } } })).then(
-                (page) => page.items,
-            ),
-        refetchInterval: (query) => (query.state.data?.some(isActiveJob) ? POLL_MS : false),
     });
 }
 

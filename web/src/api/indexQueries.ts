@@ -1,5 +1,6 @@
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { api, unwrap } from "./client";
+import { TYPING_MS, useDebounced } from "./jobQueries";
 import type { components } from "./schema";
 
 type Schemas = components["schemas"];
@@ -16,6 +17,8 @@ export const indexKeys = {
     index: (slug: string) => ["model", slug, "index"] as const,
     documents: (slug: string) => ["model", slug, "index", "documents"] as const,
 };
+
+const DOCUMENT_PAGE = 50;
 
 export const RETRIEVAL_LABELS: Record<RetrievalMode, string> = {
     off: "Off",
@@ -44,13 +47,37 @@ export function useIndex(slug: string) {
     });
 }
 
-export function useIndexDocuments(slug: string, enabled: boolean) {
-    return useQuery({
-        queryKey: indexKeys.documents(slug),
-        queryFn: () =>
+export function useIndexDocuments(slug: string, search: string, enabled: boolean) {
+    const q = useDebounced(search.trim(), TYPING_MS);
+    const pages = useInfiniteQuery({
+        queryKey: [...indexKeys.documents(slug), q] as const,
+        queryFn: ({ pageParam }) =>
             unwrap(
-                api.GET("/api/models/{name}/index/documents", { params: { path: { name: slug } } }),
+                api.GET("/api/models/{name}/index/documents", {
+                    params: {
+                        path: { name: slug },
+                        query: { q: q || undefined, cursor: pageParam, limit: DOCUMENT_PAGE },
+                    },
+                }),
             ),
+        initialPageParam: undefined as string | undefined,
+        getNextPageParam: (last) => last.next_cursor ?? undefined,
+        placeholderData: keepPreviousData,
         enabled,
     });
+    return {
+        rows: pages.data?.pages.flatMap((page) => page.items) ?? [],
+        total: pages.data?.pages[0]?.total,
+        searched: q,
+        isLoading: pages.isLoading,
+        error: pages.error,
+        retry: () => pages.refetch(),
+        hasMore: pages.hasNextPage,
+        loadingMore: pages.isFetchingNextPage,
+        loadMore: () => {
+            if (!pages.isFetchingNextPage) {
+                pages.fetchNextPage();
+            }
+        },
+    };
 }

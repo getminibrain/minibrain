@@ -25,7 +25,7 @@ const PAGE = 50;
 const LIVE_MS = 2000;
 const IDLE_MS = 15000;
 const FACETS_LIVE_MS = 5000;
-const TYPING_MS = 250;
+export const TYPING_MS = 250;
 const SINCE_MS: Record<string, number> = {
     "24h": 24 * 3600 * 1000,
     "7d": 7 * 24 * 3600 * 1000,
@@ -38,7 +38,7 @@ export const SINCE_CHOICES = [
     { value: "30d", label: "Last 30 days" },
 ];
 
-function useDebounced<T>(value: T, delay: number): T {
+export function useDebounced<T>(value: T, delay: number): T {
     const [settled, setSettled] = useState(value);
     useEffect(() => {
         const timer = window.setTimeout(() => setSettled(value), delay);

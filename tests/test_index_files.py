@@ -117,7 +117,9 @@ def test_pdf_pages_reach_chunks_search_and_citations(harness: Harness, embedder:
     assert added.status_code == 201, added.text
     status = sync(harness)
     assert (status["documents"], status["problems"]) == (3, []), status["problems"]
-    documents = {item["location"]: item for item in harness.client.get(f"/api/models/{SLUG}/index/documents").json()}
+    documents = {
+        item["location"]: item for item in harness.client.get(f"/api/models/{SLUG}/index/documents").json()["items"]
+    }
     assert documents["Leave policy.pdf"]["pages"] == 3 and documents["Leave policy.pdf"]["chunks"] == 2
     assert documents["Expenses.docx"]["pages"] is None and documents["Expenses.docx"]["chunks"] == 2
     with harness.sessions() as session:

@@ -250,7 +250,7 @@ def test_a_table_becomes_one_document_a_row_with_labels_from_a_column(harness: H
     assert harness.client.post(f"/api/models/{SLUG}/index/sources", json=body).status_code == 201
     status = sync(harness)
     assert status["documents"] == 2
-    documents = harness.client.get(f"/api/models/{SLUG}/index/documents").json()
+    documents = harness.client.get(f"/api/models/{SLUG}/index/documents").json()["items"]
     labelled = {item["title"]: item["labels"] for item in documents}
     assert labelled == {"Leave": [], "Bands": ["finance", "hr"]}
     public = harness.client.post(f"/api/models/{SLUG}/index/search", json={"query": "band pounds", "groups": []})

@@ -100,7 +100,8 @@ Chats are saved as you go, for you alone, under **Recent** on the left (**…** 
 Each is named after its first message.
 
 - Chats are grouped under **Today**, **Yesterday**, **Previous 7 days** and **Older**, with their model and age.
-  **Filter chats** searches names and models.
+  **Recent** loads your newest 100; past that, "100 of 340 chats" and **Show more** load the next 100. **Filter
+  chats** searches the names and models of the chats loaded, since names are encrypted on the server.
 - Click a chat to reopen it with its model, settings and preset, and carry on. Its address,
   `/playground?chat=N`, opens it again.
 - A chat's **…** menu has **Rename** and **Delete**. Delete removes the conversation and its settings for good.
@@ -115,9 +116,10 @@ What is kept, and for how long:
 - While **Lock for every model** holds request inputs and answers off, no chat is saved, and **Recent** says "Chats
   are not saved: an admin turned off request content for every model (Settings, Security)."
   ([Request logs](../security/policies.md#request-logs)).
-- A chat over 1,000 turns or about 4 MB is not saved: start a new one. **Recent** lists your latest 500.
+- A chat over 1,000 turns or about 4 MB is not saved: start a new one.
 
-API: `/api/playground/sessions`.
+API: `/api/playground/sessions`; listing takes `limit` (up to 500) and `cursor`, and returns `items`, `next_cursor`
+and `total`.
 
 ## Try a base model
 

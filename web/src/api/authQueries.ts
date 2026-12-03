@@ -1,7 +1,16 @@
-import { type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+    type QueryClient,
+    keepPreviousData,
+    useInfiniteQuery,
+    useMutation,
+    useQuery,
+    useQueryClient,
+} from "@tanstack/react-query";
 import { useEffect } from "react";
+import type { ListSort } from "~/lib/listSort";
 import { api, clearSignOutReason, onSignedOut, setCsrfToken, succeed, unwrap } from "./client";
-import type { components } from "./schema";
+import { TYPING_MS, useDebounced } from "./jobQueries";
+import type { components, operations } from "./schema";
 
 type Schemas = components["schemas"];
 
@@ -12,6 +21,13 @@ export type PasswordLink = Schemas["PasswordLink"];
 export type Role = NonNullable<PersonInfo["role"]>;
 export type Profile = Schemas["Profile"];
 export type SignInSession = Schemas["SignInSession"];
+export type AccountSortKey = NonNullable<
+    NonNullable<operations["accounts_api_accounts_get"]["parameters"]["query"]>["sort"]
+>;
+export type AccountSort = ListSort<AccountSortKey>;
+export const ACCOUNTS_BY_NAME: AccountSort = { sort: "name", order: "asc" };
+
+const PEOPLE_PAGE = 50;
 
 export const authKeys = {
     session: ["auth", "session"] as const,
@@ -110,10 +126,48 @@ export function useSignOut() {
 
 export function useAccounts(enabled: boolean) {
     return useQuery({
-        queryKey: authKeys.accounts,
-        queryFn: () => unwrap(api.GET("/api/accounts")),
+        queryKey: [...authKeys.accounts, "settings"] as const,
+        queryFn: () => unwrap(api.GET("/api/accounts", { params: { query: { limit: 1 } } })),
         enabled,
     });
+}
+
+export function useAccountList(search: string, sort: AccountSort) {
+    const q = useDebounced(search.trim(), TYPING_MS);
+    const pages = useInfiniteQuery({
+        queryKey: [...authKeys.accounts, "list", q, sort] as const,
+        queryFn: ({ pageParam }) =>
+            unwrap(
+                api.GET("/api/accounts", {
+                    params: {
+                        query: {
+                            q: q || undefined,
+                            sort: sort.sort,
+                            order: sort.order,
+                            cursor: pageParam,
+                            limit: PEOPLE_PAGE,
+                        },
+                    },
+                }),
+            ),
+        initialPageParam: undefined as string | undefined,
+        getNextPageParam: (last) => last.next_cursor ?? undefined,
+        placeholderData: keepPreviousData,
+    });
+    return {
+        rows: pages.data?.pages.flatMap((page) => page.people) ?? [],
+        total: pages.data?.pages[0]?.total,
+        searched: q,
+        isPending: pages.isPending,
+        error: pages.error,
+        hasMore: pages.hasNextPage,
+        loadingMore: pages.isFetchingNextPage,
+        loadMore: () => {
+            if (!pages.isFetchingNextPage) {
+                pages.fetchNextPage();
+            }
+        },
+    };
 }
 
 export function useProfile() {

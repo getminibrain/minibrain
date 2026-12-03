@@ -1409,6 +1409,10 @@ class VersionInfo(BaseModel):
     cost: EvalCost | None = None
     mistakes: list[Mistake]
     job: JobInfo | None
+    run: JobInfo | None = Field(
+        default=None,
+        description="The job that made the version: its training run, or its scoring for a prompt-only version.",
+    )
     created_at: datetime
     contract: ContractInfo
     contract_number: int

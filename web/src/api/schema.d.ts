@@ -200,7 +200,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List accounts */
+        /**
+         * List accounts
+         * @description A page of accounts, by name unless sort says otherwise, with the install's sign-in settings. q matches the name or email.
+         */
         get: operations["accounts_api_accounts_get"];
         put?: never;
         /** Add an account */
@@ -838,7 +841,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List the documents in a custom model's index */
+        /**
+         * List the documents in a custom model's index
+         * @description Most recently synced first, a page at a time. q matches the title, location or source.
+         */
         get: operations["list_documents_api_models__name__index_documents_get"];
         put?: never;
         post?: never;
@@ -4899,8 +4905,21 @@ export interface components {
         };
         /** AccountsInfo */
         AccountsInfo: {
-            /** People */
+            /**
+             * People
+             * @description One page of accounts in the order asked for.
+             */
             people: components["schemas"]["AccountInfo"][];
+            /**
+             * Next Cursor
+             * @description Pass as cursor for the next page; null on the last page.
+             */
+            next_cursor: string | null;
+            /**
+             * Total
+             * @description Accounts that match q, across every page.
+             */
+            total: number;
             /** Mapping */
             mapping: components["schemas"]["RoleMapping"][];
             /**
@@ -6496,6 +6515,21 @@ export interface components {
             role: string;
             /** Content */
             content: string;
+        };
+        /** ChatPage */
+        ChatPage: {
+            /** Items */
+            items: components["schemas"]["ChatSummary"][];
+            /**
+             * Next Cursor
+             * @description Pass as cursor for the next page; null on the last page.
+             */
+            next_cursor: string | null;
+            /**
+             * Total
+             * @description Your saved chats, across every page.
+             */
+            total: number;
         };
         /** ChatState */
         ChatState: {
@@ -9372,6 +9406,21 @@ export interface components {
              */
             synced_at: string;
         };
+        /** IndexDocumentPage */
+        IndexDocumentPage: {
+            /** Items */
+            items: components["schemas"]["IndexDocumentInfo"][];
+            /**
+             * Next Cursor
+             * @description Pass as cursor for the next page; null on the last page.
+             */
+            next_cursor: string | null;
+            /**
+             * Total
+             * @description Documents that match, across every page.
+             */
+            total: number;
+        };
         /** IndexFileInfo */
         IndexFileInfo: {
             /** Name */
@@ -12238,7 +12287,7 @@ export interface components {
         NotificationInbox: {
             /**
              * Items
-             * @description Newest first, at most 50.
+             * @description Newest first: every open one that needs action, and the newest 50 of the rest.
              */
             items: components["schemas"]["NotificationInfo"][];
             /** Unread */
@@ -12248,6 +12297,11 @@ export interface components {
              * @description Open notifications that need someone to act.
              */
             needs_action: number;
+            /**
+             * Total
+             * @description Every notification you can see, including those past the newest shown.
+             */
+            total: number;
         };
         /** NotificationInfo */
         NotificationInfo: {
@@ -16689,6 +16743,8 @@ export interface components {
             /** Mistakes */
             mistakes: components["schemas"]["Mistake"][];
             job: components["schemas"]["JobInfo"] | null;
+            /** @description The job that made the version: its training run, or its scoring for a prompt-only version. */
+            run?: components["schemas"]["JobInfo"] | null;
             /**
              * Created At
              * Format: date-time
@@ -17280,7 +17336,13 @@ export interface operations {
     };
     accounts_api_accounts_get: {
         parameters: {
-            query?: never;
+            query?: {
+                q?: string;
+                sort?: "name" | "source" | "last" | "created";
+                order?: "asc" | "desc";
+                limit?: number;
+                cursor?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -17294,6 +17356,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AccountsInfo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -18600,7 +18671,9 @@ export interface operations {
     list_documents_api_models__name__index_documents_get: {
         parameters: {
             query?: {
+                q?: string;
                 limit?: number;
+                cursor?: string | null;
             };
             header?: never;
             path: {
@@ -18616,7 +18689,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["IndexDocumentInfo"][];
+                    "application/json": components["schemas"]["IndexDocumentPage"];
                 };
             };
             /** @description Validation Error */
@@ -23868,7 +23941,10 @@ export interface operations {
     };
     list_chats_api_playground_sessions_get: {
         parameters: {
-            query?: never;
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -23881,7 +23957,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ChatSummary"][];
+                    "application/json": components["schemas"]["ChatPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

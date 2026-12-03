@@ -87,6 +87,7 @@ from minibrain.registry.models import (
     TeardownStatus,
     TeardownStep,
     Version,
+    VersionKind,
     VersionStatus,
     now,
 )
@@ -359,6 +360,13 @@ def latest_job(model: Model, version: Version) -> Job | None:
     return max(jobs, key=lambda job: job.id, default=None)
 
 
+def run_job(model: Model, version: Version) -> Job | None:
+    own = sorted((job for job in model.jobs if job.version_id == version.id), key=lambda job: job.id, reverse=True)
+    wanted = JobKind.EVAL if version.kind == VersionKind.PROMPT else JobKind.TRAIN
+    made = next((job for job in own if job.kind == wanted), None)
+    return made or next((job for job in own if job.kind == JobKind.EVAL), None) or latest_job(model, version)
+
+
 def cost_info(metrics: dict[str, Any] | None, prices: DevicePrices) -> EvalCost | None:
     found = eval_cost(metrics, prices)
     return None if found is None else EvalCost.model_validate(asdict(found))
@@ -374,6 +382,7 @@ def version_info(model: Model, version: Version, prices: DevicePrices | None = N
     metrics = version.metrics or {}
     latency = metrics.get("latency") or {}
     job = latest_job(model, version)
+    run = run_job(model, version)
     dataset_version = version.dataset_version
     ready = version.status == VersionStatus.READY
     return VersionInfo(
@@ -400,6 +409,7 @@ def version_info(model: Model, version: Version, prices: DevicePrices | None = N
         cost=cost_info(metrics, prices or DevicePrices()),
         mistakes=[Mistake.model_validate(item) for item in (metrics.get("eval") or {}).get("mistakes", [])],
         job=job_info(job) if job is not None else None,
+        run=job_info(run) if run is not None else None,
         created_at=version.created_at,
         contract=contract_info(version_contract(version)),
         contract_number=version.contract_number,

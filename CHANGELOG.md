@@ -19,6 +19,17 @@ What changed in each minibrain release, newest first. To move to a new version, 
   nothing uses and lists what stays: a demo dataset a model uses keeps going, named with the model, until that model
   is deleted. Removed demo data never comes back on its own, and the removal is audited. `GET
   /api/demo-data/removal`, `DELETE /api/demo-data`.
+- Long lists no longer stop quietly at a limit. **Settings › Accounts** loads people 50 at a time as you scroll,
+  with **Search by name or email** and sorting by person, sign-in source or last sign-in across every account. An
+  index's **Documents** does the same, most recently synced first, with a search by title, location or source,
+  instead of stopping at the 200 newest. **Recent** in the Playground loads 100 chats at a time with **Show more**
+  instead of hiding everything past the newest 500. The notifications inbox keeps everything that needs action
+  however many others arrived, and says "Showing the newest 50 of 73" past 50. A model's **Activity** says "Showing
+  the latest 200 of 1,240 events" when there are more. A version's **Started**, **Duration** and **Logs** come from
+  its own run even after 50 newer jobs. A picker with more than 50 choices, such as a model's dataset or an index's
+  data source, opens a search. `GET /api/accounts` and `GET /api/models/{name}/index/documents` take `q`, `limit`
+  and `cursor`; they and `GET /api/playground/sessions` return a page with `next_cursor` and `total`. Versions carry
+  `run`, and `GET /api/notifications` returns `total`.
 - Light mode reads better: the sidebar's section titles, the sign-in page's footer, links in a selected row and grey
   details on a hovered row pass WCAG AA, and the lines for a third or fourth version, the p50 latency line and the
   storage legend's colours stand out at 3:1 or more on white.

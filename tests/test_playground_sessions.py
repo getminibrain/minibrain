@@ -58,15 +58,15 @@ def test_chats_are_saved_reopened_renamed_and_deleted_per_person(harness: Harnes
     renamed = harness.client.put(f"{SESSIONS}/{chat_id}", json={"title": "  Lisbon  "}).json()
     assert renamed["title"] == "Lisbon" and len(renamed["state"]["turns"]) == 3
     assert chat(harness, title="Porto").json()["title"] == "Porto"
-    assert [item["title"] for item in harness.client.get(SESSIONS).json()] == ["Porto", "Lisbon"]
+    assert [item["title"] for item in harness.client.get(SESSIONS).json()["items"]] == ["Porto", "Lisbon"]
     assert harness.client.get(f"{SESSIONS}/{chat_id}").json()["state"] == longer
     other = harness.person(Role.ADMIN, "other-admin@example.com")
-    assert other.get(SESSIONS).json() == []
+    assert other.get(SESSIONS).json()["items"] == []
     assert other.get(f"{SESSIONS}/{chat_id}").status_code == 404
     assert other.put(f"{SESSIONS}/{chat_id}", json={"title": "Mine"}).status_code == 404
     assert other.delete(f"{SESSIONS}/{chat_id}").status_code == 404
     assert harness.client.delete(f"{SESSIONS}/{chat_id}").status_code == 204
-    assert [item["title"] for item in harness.client.get(SESSIONS).json()] == ["Porto"]
+    assert [item["title"] for item in harness.client.get(SESSIONS).json()["items"]] == ["Porto"]
     assert harness.client.get(f"{SESSIONS}/{chat_id}").status_code == 404
 
 

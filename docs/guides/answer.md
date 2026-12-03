@@ -62,6 +62,8 @@ limit (Settings › Data).
 3. Only documents whose text changed are embedded again. Documents that left their source leave the index; a source
    that cannot be read keeps its documents and shows its problem.
 4. The tab shows the documents, the chunks, the last sync and each file that could not be read, with the reason.
+   **Documents** lists the most recently synced first, 50 at a time with more as you scroll, and its search finds any
+   document by title, location or source.
 
 An index holds at most 200,000 chunks. Nothing syncs on its own: press **Sync** when the documents change.
 
@@ -186,7 +188,7 @@ them instead of the index ([Your own RAG](your-own-rag.md)).
 | `POST /api/models/<name>/index/files` | Upload documents, with access labels |
 | `DELETE /api/models/<name>/index/sources/<id>` | Remove a source |
 | `POST /api/models/<name>/index/sync` | Sync the index |
-| `GET /api/models/<name>/index/documents` | The documents in the index |
+| `GET /api/models/<name>/index/documents` | The documents in the index, a page at a time: `q`, `limit` (up to 200), `cursor`; returns `items`, `next_cursor` and `total` |
 | `POST /api/models/<name>/index/search` | Try a search, as anyone or as some groups |
 | `PUT /api/keys/<id>/documents` | The access labels a key may read |
 

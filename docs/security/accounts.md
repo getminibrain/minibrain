@@ -41,6 +41,11 @@ links to these docs.
 2. Enter their email, name and role.
 3. Send them the link shown. It sets their password, works once and expires after 24 hours. It is not shown again.
 
+**People** lists every account by name, 50 at a time with more as you scroll, so an install where thousands sign in
+through single sign-on stays quick. **Search by name or email** finds anyone, and **Person**, **Signs in with** and
+**Last sign-in** sort the whole list. API: `GET /api/accounts` with `q`, `sort` (`name`, `source`, `last`,
+`created`), `order`, `limit` (up to 200) and `cursor`; it returns `people`, `next_cursor` and `total`.
+
 For someone who lost their password, choose **New password link** in their row's menu. **Turn off and sign out** in
 the same menu signs the person out everywhere at once and deletes the API keys they created; turning the account on
 again does not restore the keys. You cannot turn off your own account or the last admin.

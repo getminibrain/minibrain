@@ -220,7 +220,7 @@ def test_answers_cite_the_page_of_an_indexed_pdf_and_scoring_checks_the_citation
     status = sync_index(harness)
     assert (status["documents"], status["problems"], status["sync_error"]) == (2, [], None)
     assert status["job"]["status"] == "succeeded"
-    documents = harness.client.get(f"/api/models/{HANDBOOK}/index/documents").json()
+    documents = harness.client.get(f"/api/models/{HANDBOOK}/index/documents").json()["items"]
     assert {item["location"]: item["pages"] for item in documents} == {"Leave policy.pdf": 3, "expenses.md": None}
 
     found = harness.client.post(f"/api/models/{HANDBOOK}/index/search", json={"query": "annual leave days carry over"})

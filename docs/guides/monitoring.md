@@ -207,9 +207,10 @@ it is about and how long ago, and its action, such as **Deploy v7**; click it to
 
 Clear what has finished with the **✕** that shows when you hover it, or all of it at once with **Clear all**. Clearing
 is yours alone. What needs action cannot be cleared: it leaves by itself once it is fixed, so a cleared warning can
-never hide a problem that is still there. Anything not cleared goes after 30 days. The gear opens **Settings** › **Your
-account** › **Notifications**. With nothing there it says "You're all caught up." The bell checks for news every 15
-seconds.
+never hide a problem that is still there. Anything not cleared goes after 30 days. The inbox lists everything that
+needs action and the newest 50 of the rest; past that, a line under the list says "Showing the newest 51 of 73. Clear
+all to see older ones." The gear opens **Settings** › **Your account** › **Notifications**. With nothing there it says
+"You're all caught up." The bell checks for news every 15 seconds.
 
 There are two kinds of notification.
 

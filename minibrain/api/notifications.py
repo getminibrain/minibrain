@@ -10,7 +10,7 @@ from minibrain.api.deps import SessionDep
 from minibrain.auth.identity import Person, current_person
 from minibrain.auth.roles import RANK
 from minibrain.notifications import store
-from minibrain.notifications.store import CATEGORIES, Category, Tone
+from minibrain.notifications.store import CATEGORIES, INBOX_SIZE, Category, Tone
 from minibrain.registry.models import Notification
 
 router = APIRouter(prefix="/api/notifications")
@@ -32,9 +32,12 @@ class NotificationInfo(BaseModel):
 
 
 class NotificationInbox(BaseModel):
-    items: list[NotificationInfo] = Field(description="Newest first, at most 50.")
+    items: list[NotificationInfo] = Field(
+        description=f"Newest first: every open one that needs action, and the newest {INBOX_SIZE} of the rest."
+    )
     unread: int
     needs_action: int = Field(description="Open notifications that need someone to act.")
+    total: int = Field(description="Every notification you can see, including those past the newest shown.")
 
 
 class NotificationReadRequest(BaseModel):
@@ -94,8 +97,10 @@ def info(row: Notification, read: bool) -> NotificationInfo:
 def read_inbox(session: SessionDep, show: Show = "all") -> NotificationInbox:
     me = person()
     rows = store.inbox(session, me.id, me.role, needs_action=show == "action")
-    unread, action = store.counts(session, me.id, me.role)
-    return NotificationInbox(items=[info(row, read) for row, read in rows], unread=unread, needs_action=action)
+    unread, action, total = store.counts(session, me.id, me.role)
+    return NotificationInbox(
+        items=[info(row, read) for row, read in rows], unread=unread, needs_action=action, total=total
+    )
 
 
 @router.post("/read", dependencies=[Depends(viewer)], summary="Mark notifications read")
