@@ -154,7 +154,9 @@ def test_the_repository_changelog_is_well_formed_and_newest_first() -> None:
 
 def test_notes_lead_with_the_changelog_entry_when_there_is_one() -> None:
     notes = render([], version="0.2.0", since="v0.1.0", repo="o/m", image="i", notes="- tool calling")
-    assert notes.startswith("## What's new\n\n- tool calling\n\n[Changelog](https://getminibrain.com/docs/changelog#v0.2.0)")
+    assert notes.startswith(
+        "## What's new\n\n- tool calling\n\n[Changelog](https://getminibrain.com/docs/changelog#v0.2.0)"
+    )
     assert render([], version="0.2.0", since="v0.1.0", repo="o/m", image="i").startswith("## Install")
 
 
