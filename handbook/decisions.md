@@ -51,6 +51,7 @@ what exists is in `product.md`; what is not built yet is in `ROADMAP.md`.
 - 2026-11-24 · Health on Home always lists its checks, one line per area, with problems replacing their area's line · because "nothing wrong" should be visible, not a blank panel.
 - 2026-11-24 · Home shows no usage bars; they belong where memory or disk is the subject, one gauge at one size · because Home answers what needs attention.
 - 2026-12-02 · Home's layout never changes; updates arrive as a notification and a What's new dialog · because people find Home as they left it.
+- 2026-12-03 · Home has no Add model button; the journey strip's Models step and Models › Add model add one · because the basic experience should be simple, and Home answers what needs attention.
 
 ## Data
 

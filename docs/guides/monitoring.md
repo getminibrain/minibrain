@@ -129,7 +129,7 @@ judge's reason, the schema field that broke, or "not one of the labels". Each gr
 ## Home
 
 **Home** opens first, for every role. It shows how far the install has come, each model with its next step, the
-latest jobs and [Health](#health). Builders also get **Add model** in the header.
+latest jobs and [Health](#health). Builders add a model from the strip's **Models** step or from **Models**.
 
 ### From data to an app
 

@@ -15,6 +15,7 @@ What changed in each minibrain release, newest first. To move to a new version, 
   required target or a general ability check; the refusal then says to add test examples or pick a dataset. The
   model's Overview suggests that once. Adding test examples, or picking the model's first dataset on its **Data**
   page, scores v0 at once, so v1 has a baseline.
+- **Home** drops its **Add model** button; the **From data to an app** strip and **Models** still add one.
 - A machine's **Actions** in **Infrastructure** say its state with a coloured dot (taking work, draining, drained or
   offline) and list **Drain** or **Undrain** and **Remove from pool** as rows, each with an icon, what it does and its
   button; Remove is red, and while it is blocked the row says why.
