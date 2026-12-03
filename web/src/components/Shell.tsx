@@ -45,7 +45,7 @@ import { appPageToReturnTo, rememberAppPage } from "~/lib/lastAppPage";
 import { API_REFERENCE_PATH } from "~/lib/modelLinks";
 import { NoAccessPage, SetPasswordPage, SetupPage, SignInPage } from "~/pages/auth/AuthPages";
 
-const SECTION_LABEL = "pl-3.5 text-xs uppercase tracking-wide text-muted-foreground/45";
+const SECTION_LABEL = "pl-3.5 text-xs uppercase tracking-wide";
 
 export const SET_PASSWORD_PATH = "/reset-password";
 const SETUP_PATH = "/setup";

@@ -299,6 +299,7 @@ what exists is in `product.md`; what is not built yet is in `ROADMAP.md`.
 - 2026-12-02 · The notifications bell sits beside the sidebar's collapse button, under the logo when the rail is collapsed; the version moved into the user menu · because it must be visible on every page without crowding the logo.
 - 2026-12-02 · Status is the flexible column in the Models list · because its line carries the most text: what is deployed, a failure or the next step.
 - 2026-12-02 · Data on its way is a skeleton shaped like it, from `web/src/components/Skeletons.tsx` on obp-ui's `Skeleton` and `Busy`: as tall as the content, shown only after 300 ms, static under reduced motion, in a region that says "Loading <what>" to screen readers; never a "Loading…" line, a spinner alone or a panel that shows zeros or "No … yet" before its data · because a fast load should show nothing and a slow one should not move the page when the data arrives.
+- 2026-12-03 · Chart series and percentile lines clear 3:1 on the card and the page in both modes, and `text-primary` links on a selected row's `--accent` fill take `--accent-foreground` · because a light-mode pass found the third and fourth series, the p50 line and links in selected rows under WCAG AA.
 
 ## Code and process
 

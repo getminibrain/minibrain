@@ -1,12 +1,12 @@
 :root {
     --chart-series-1: #2a78d6;
-    --chart-series-2: #eb6834;
-    --chart-series-3: #1baf7a;
-    --chart-series-4: #eda100;
+    --chart-series-2: #e0622b;
+    --chart-series-3: #17986a;
+    --chart-series-4: #b97c00;
     --chart-series-5: #8b5cf6;
-    --chart-latency-1: #86b6ef;
-    --chart-latency-2: #2a78d6;
-    --chart-latency-3: #104281;
+    --chart-latency-1: #5889d6;
+    --chart-latency-2: #1d5fc4;
+    --chart-latency-3: #0d3a73;
     --chart-memory-1: #1d5fc4;
     --chart-memory-2: #5b93e6;
     --chart-memory-3: #a4c3f2;
@@ -21,7 +21,7 @@
     --chart-series-3: #199e70;
     --chart-series-4: #c98500;
     --chart-series-5: #a78bfa;
-    --chart-latency-1: #1c5cab;
+    --chart-latency-1: #2266ba;
     --chart-latency-2: #3987e5;
     --chart-latency-3: #9ec5f4;
     --chart-memory-1: #8ab8fa;

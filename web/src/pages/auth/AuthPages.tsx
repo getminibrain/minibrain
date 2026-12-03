@@ -121,7 +121,7 @@ function useTabTitle(title: string, installName: string | null | undefined) {
     }, [title, installName]);
 }
 
-const FOOT_LINE = "text-center text-base text-muted-foreground/70 sm:text-left";
+const FOOT_LINE = "text-center text-base text-faint sm:text-left";
 
 function UsageStatistics() {
     return (

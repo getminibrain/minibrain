@@ -126,7 +126,7 @@ export type RowProps = {
 };
 
 const ROW_STATE =
-    "relative cursor-pointer outline-none hover:bg-secondary focus-visible:bg-secondary focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset data-[state=selected]:bg-accent data-[peeked=true]:bg-accent";
+    "relative cursor-pointer outline-none hover:bg-secondary focus-visible:bg-secondary focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset data-[state=selected]:bg-accent data-[peeked=true]:bg-accent data-[state=selected]:[&_.text-primary]:text-accent-foreground";
 export const ROW_GRID = "col-span-full grid grid-cols-subgrid items-center px-4";
 
 const CELL_HIT =

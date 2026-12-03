@@ -5,6 +5,9 @@ What changed in each minibrain release, newest first. To move to a new version, 
 
 ## Unreleased
 
+- Light mode reads better: the sidebar's section titles, the sign-in page's footer, links in a selected row and grey
+  details on a hovered row pass WCAG AA, and the lines for a third or fourth version, the p50 latency line and the
+  storage legend's colours stand out at 3:1 or more on white.
 - **A training run's compute**: the job page's **Compute** panel names where it runs (pool, machine and GPU, such as
   "rack · gpu-01 · GPU 2"), the elapsed time, the time left and finish time from the step rate, and its GPU-hours and
   cost so far with the estimated total, at the pool's price from **Settings › General › Compute prices**; without a
