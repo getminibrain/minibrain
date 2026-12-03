@@ -5,6 +5,10 @@ What changed in each minibrain release, newest first. To move to a new version, 
 
 ## Unreleased
 
+- The Train page's instruction token count no longer fails with an error 500 on a base whose `tokenizer.json` has
+  no `added_tokens`, and is not asked again three times. GGUF bases are counted when llama-cpp-python is on main.
+  When a count cannot be made the page shows "–" with the reason on hover, and
+  `POST /api/models/{name}/instructions/tokens` answers `tokens: null` with a `reason`.
 - Light mode reads better: the sidebar's section titles, the sign-in page's footer, links in a selected row and grey
   details on a hovered row pass WCAG AA, and the lines for a third or fourth version, the p50 latency line and the
   storage legend's colours stand out at 3:1 or more on white.

@@ -19,6 +19,9 @@ import {
     MarkdownEditor,
     type MarkdownEditorHandle,
     Textarea,
+    Tooltip,
+    TooltipContent,
+    TooltipTrigger,
     cn,
     markdownOutline,
 } from "obp-ui";
@@ -247,7 +250,7 @@ function DataRow({ row, detail, run }: { row: ModelRow; detail: ModelDetail; run
     );
 }
 
-type Counted = { tokens: number | null; context_tokens: number | null };
+type Counted = { tokens: number | null; reason: string | null; context_tokens: number | null };
 
 function useInstructionTokens(slug: string, text: string): Counted | undefined {
     const [settled, setSettled] = useState(text);
@@ -266,18 +269,22 @@ function useInstructionTokens(slug: string, text: string): Counted | undefined {
             ),
         placeholderData: (previous) => previous,
         staleTime: Number.POSITIVE_INFINITY,
+        retry: false,
     });
     return counted.data;
 }
 
+function tokensShown(length: number, counted: Counted | undefined): string {
+    if (counted === undefined) {
+        return `≈ ${count(Math.ceil(length / CHARACTERS_PER_TOKEN))}`;
+    }
+    return counted.tokens === null ? "–" : count(counted.tokens);
+}
+
 function tokenText(length: number, counted: Counted | undefined): string {
-    const exact = counted?.tokens ?? null;
-    const tokens = exact ?? Math.ceil(length / CHARACTERS_PER_TOKEN);
-    const prefix = exact === null ? "≈ " : "";
+    const tokens = tokensShown(length, counted);
     const context = counted?.context_tokens;
-    return context
-        ? `${prefix}${count(tokens)} of ${count(context)} tokens`
-        : `${prefix}${count(tokens)} tokens`;
+    return context ? `${tokens} of ${count(context)} tokens` : `${tokens} tokens`;
 }
 
 function InstructionsCount({ length, counted }: { length: number; counted: Counted | undefined }) {
@@ -285,18 +292,28 @@ function InstructionsCount({ length, counted }: { length: number; counted: Count
     const context = counted?.context_tokens;
     const overContext =
         context !== null && context !== undefined && (counted?.tokens ?? 0) > context;
-    return (
-        <span
-            className={cn(
-                "ml-auto text-sm tabular-nums",
-                length >= MAX_INSTRUCTIONS || overContext
-                    ? "text-destructive"
-                    : "text-muted-foreground",
-            )}
-        >
+    const className = cn(
+        "ml-auto text-sm tabular-nums",
+        length >= MAX_INSTRUCTIONS || overContext ? "text-destructive" : "text-muted-foreground",
+    );
+    const text = (
+        <>
             {tokenText(length, counted)}
             {nearLimit && ` · ${count(length)} / ${count(MAX_INSTRUCTIONS)} characters`}
-        </span>
+        </>
+    );
+    if (!counted?.reason) {
+        return <span className={className}>{text}</span>;
+    }
+    return (
+        <Tooltip>
+            <TooltipTrigger asChild>
+                <button type="button" className={cn(className, "rounded-sm")}>
+                    {text}
+                </button>
+            </TooltipTrigger>
+            <TooltipContent className="max-w-xs whitespace-normal">{counted.reason}</TooltipContent>
+        </Tooltip>
     );
 }
 

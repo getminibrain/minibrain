@@ -154,6 +154,11 @@ extraPaths = ["."]
 reportMissingImports = "warning"
 
 [[tool.pyright.executionEnvironments]]
+root = "minibrain/models/tokens.py"
+extraPaths = ["."]
+reportMissingImports = "warning"
+
+[[tool.pyright.executionEnvironments]]
 root = "tests/test_engines.py"
 extraPaths = ["."]
 reportMissingImports = "warning"

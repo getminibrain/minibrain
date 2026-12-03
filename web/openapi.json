@@ -30090,7 +30090,19 @@
               }
             ],
             "title": "Tokens",
-            "description": "Tokens in the text by the base model's tokenizer; null when it is not on main"
+            "description": "Tokens in the text by the base model's tokenizer; null when they cannot be counted"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason",
+            "description": "Why tokens is null"
           },
           "context_tokens": {
             "anyOf": [
@@ -30108,6 +30120,7 @@
         "type": "object",
         "required": [
           "tokens",
+          "reason",
           "context_tokens"
         ],
         "title": "InstructionTokens"

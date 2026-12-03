@@ -99,6 +99,7 @@ export function useSourcePlan(state: SourceState): SourcePlan {
             ),
         enabled: path.length > 1,
         staleTime: 10_000,
+        retry: false,
     });
     const found = target.kind === "path" && path === location ? check.data : undefined;
     if (target.kind === "path") {

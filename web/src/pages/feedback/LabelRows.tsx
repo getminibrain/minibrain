@@ -131,6 +131,7 @@ function useEstimate(draft: Draft, ready: boolean) {
                 }),
             ),
         enabled: ready,
+        retry: false,
     });
 }
 

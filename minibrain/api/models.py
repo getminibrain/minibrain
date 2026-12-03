@@ -67,7 +67,7 @@ from minibrain.data.shared import (
 from minibrain.models.hardware import NodeReport
 from minibrain.models.placement import Asked
 from minibrain.models.registry import ACTIVE_STATUSES, base_readiness, start_download
-from minibrain.models.tokens import context_tokens, token_count
+from minibrain.models.tokens import NO_BASE, context_tokens, token_count
 from minibrain.policy import LockedError, PolicyError, bodies_choice
 from minibrain.presets import KIND_NAMES, Preset, kind_of, preset, preset_for
 from minibrain.references.runs import regrade
@@ -612,9 +612,10 @@ def instruction_tokens(
 ) -> InstructionTokens:
     base = session.get(BaseModel, get_model(session, name).base_model)
     if base is None:
-        return InstructionTokens(tokens=None, context_tokens=None)
+        return InstructionTokens(tokens=None, reason=NO_BASE, context_tokens=None)
+    counted = token_count(settings, base, body.text)
     return InstructionTokens(
-        tokens=token_count(settings, base, body.text), context_tokens=context_tokens(session, settings, base)
+        tokens=counted.tokens, reason=counted.reason, context_tokens=context_tokens(session, settings, base)
     )
 
 

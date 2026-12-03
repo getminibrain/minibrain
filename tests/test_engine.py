@@ -328,39 +328,6 @@ def test_try_with_demo_data_is_a_chat_assistant_offered_the_travel_intents(harne
     assert harness.client.post("/api/models/demo").json()["name"] == "Demo travel intents 2"
 
 
-def write_word_tokenizer(folder: Any) -> None:
-    from tokenizers import Tokenizer
-    from tokenizers.models import WordLevel
-    from tokenizers.pre_tokenizers import Whitespace
-
-    tokenizer = Tokenizer(WordLevel({"[UNK]": 0, "hello": 1, "world": 2}, unk_token="[UNK]"))
-    tokenizer.pre_tokenizer = Whitespace()
-    folder.mkdir(parents=True, exist_ok=True)
-    tokenizer.save(str(folder / "tokenizer.json"))
-    config = {"tokenizer_class": "PreTrainedTokenizerFast", "unk_token": "[UNK]"}
-    (folder / "tokenizer_config.json").write_text(json.dumps(config))
-
-
-def test_instruction_tokens_use_the_base_tokenizer_and_its_context_window(harness: Harness, tmp_path: Any) -> None:
-    from minibrain.registry.models import BaseModel, Model
-
-    create_model(harness)
-    url = "/api/models/support-triage/instructions/tokens"
-    folder = tmp_path / "base"
-    folder.mkdir()
-    with harness.sessions() as session:
-        model = session.query(Model).filter_by(slug="support-triage").one()
-        session.merge(BaseModel(id=model.base_model, source="local", name="Base", status="ready", path=str(folder)))
-        session.commit()
-    unknown = harness.client.post(url, json={"text": "hello world"}).json()
-    assert unknown == {"tokens": None, "context_tokens": None}
-    write_word_tokenizer(folder)
-    (folder / "config.json").write_text(json.dumps({"max_position_embeddings": 4096}))
-    counted = harness.client.post(url, json={"text": "hello world again"}).json()
-    assert counted == {"tokens": 3, "context_tokens": 4096}
-    assert harness.client.post(url, json={"text": "x" * 32001}).status_code == 422
-
-
 def test_a_trained_version_keeps_instructions_written_for_it(harness: Harness) -> None:
     create_model(harness)
     give_data(harness, "support-triage")

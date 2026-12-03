@@ -9739,9 +9739,14 @@ export interface components {
         InstructionTokens: {
             /**
              * Tokens
-             * @description Tokens in the text by the base model's tokenizer; null when it is not on main
+             * @description Tokens in the text by the base model's tokenizer; null when they cannot be counted
              */
             tokens: number | null;
+            /**
+             * Reason
+             * @description Why tokens is null
+             */
+            reason: string | null;
             /**
              * Context Tokens
              * @description The base model's context window in tokens, when known

@@ -90,8 +90,9 @@ class InstructionsText(BaseModel):
 
 class InstructionTokens(BaseModel):
     tokens: int | None = Field(
-        description="Tokens in the text by the base model's tokenizer; null when it is not on main"
+        description="Tokens in the text by the base model's tokenizer; null when they cannot be counted"
     )
+    reason: str | None = Field(description="Why tokens is null")
     context_tokens: int | None = Field(description="The base model's context window in tokens, when known")
 
 
