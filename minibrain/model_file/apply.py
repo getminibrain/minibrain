@@ -13,7 +13,6 @@ from minibrain.api.models import (
     update_custom,
     update_database,
     update_graders,
-    update_instructions,
     update_judge,
     update_mapping,
     update_promotion,
@@ -25,7 +24,6 @@ from minibrain.api.schemas import (
     DatasetCreate,
     GraderConfig,
     GradersUpdate,
-    InstructionsUpdate,
     JudgeUpdate,
     MappingUpdate,
     ModelCreate,
@@ -33,7 +31,7 @@ from minibrain.api.schemas import (
     PromotionInfo,
     SqlDatabaseChoice,
 )
-from minibrain.api.versions import start_version
+from minibrain.api.versions import save_instructions, start_version
 from minibrain.artifacts import ArtifactStore
 from minibrain.auth.identity import current_actor
 from minibrain.base_models import DEFAULT_BASE_MODEL
@@ -366,7 +364,8 @@ def apply_file(
     apply_contract(session, settings, store_, model, wanted, breaking, changes)
     apply_database(session, settings, store_, model, wanted, changes)
     if (wanted.instructions or "").strip() != (model.instructions or ""):
-        update_instructions(model.slug, InstructionsUpdate(instructions=wanted.instructions or ""), session, settings)
+        save_instructions(session, model, wanted.instructions or "")
+        session.commit()
         changes.append("instructions")
     apply_scoring(session, settings, queue, model, wanted, changes)
     apply_data(session, settings, store_, model, wanted, changes)

@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 
 from minibrain.settings import demo_file
-from tests.conftest import Harness, blank_dataset, tickets_csv
+from tests.conftest import Harness, blank_dataset, listed_dataset, listed_source, tickets_csv
 from tests.test_shared_data import dataset_version_hash, upload
 
 
@@ -20,7 +20,7 @@ def test_description_and_tags_round_trip_on_sources_and_datasets(harness: Harnes
         "Exported from the help desk",
         ["support"],
     )
-    assert harness.client.get(f"/api/sources/{source['id']}").json()["tags"] == ["support"]
+    assert listed_source(harness.client, source["id"])["tags"] == ["support"]
     harness.client.post("/api/datasets", json={"name": "Tickets", "source_id": source["id"]})
     edited = harness.client.patch(
         "/api/datasets/tickets", json={"description": "Category per ticket", "tags": ["triage", "en", "triage"]}
@@ -62,9 +62,8 @@ def test_column_stats_come_from_a_bounded_sample(harness: Harness) -> None:
     assert by_name["category"]["type"] == "VARCHAR"
     assert by_name["category"]["distinct"] == 4
     assert (by_name["category"]["min"], by_name["category"]["max"]) == ("account", "feature")
-    queried = harness.client.post(
-        f"/api/sources/{source['id']}/query", json={"sql": "SELECT category, count(*) AS n FROM source GROUP BY 1"}
-    ).json()
+    sql = f"SELECT category, count(*) AS n FROM {source['table']} GROUP BY 1"
+    queried = harness.client.post("/api/query", json={"sql": sql}).json()
     assert queried["columns"] == ["category", "n"] and len(queried["rows"]) == 4
 
 
@@ -151,16 +150,15 @@ def test_splits_come_from_the_latest_version(harness: Harness) -> None:
         },
     )
     harness.client.put("/api/models/triage/dataset", json={"dataset": "tickets"})
-    splits = harness.client.get("/api/datasets/tickets").json()["splits"]
+    splits = listed_dataset(harness.client, "tickets")["splits"]
     assert (
-        dataset_version_hash(harness, "triage")
-        == harness.client.get("/api/datasets/tickets").json()["dataset_version"]["hash"]
+        dataset_version_hash(harness, "triage") == listed_dataset(harness.client, "tickets")["dataset_version"]["hash"]
     )
     assert sum(splits.values()) == 200
     harness.client.patch("/api/datasets/tickets", json={"description": "still the same rows"})
-    assert harness.client.get("/api/datasets/tickets").json()["splits"] == splits
+    assert listed_dataset(harness.client, "tickets")["splits"] == splits
     harness.client.put("/api/datasets/tickets/mapping", json={"input_column": "category", "label_column": "text"})
-    assert harness.client.get("/api/datasets/tickets").json()["splits"] is None
+    assert listed_dataset(harness.client, "tickets")["splits"] is None
 
 
 def large_built_in(monkeypatch: pytest.MonkeyPatch, folder: Path) -> None:

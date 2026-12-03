@@ -6,8 +6,8 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Depends, Query, Request, Response
-from fastapi.responses import JSONResponse, StreamingResponse
+from fastapi import APIRouter, Depends, Query, Request
+from fastapi.responses import StreamingResponse
 from sqlalchemy import ColumnElement, and_, false, func, or_, select
 from sqlalchemy.orm import Session, joinedload
 from starlette.concurrency import run_in_threadpool
@@ -513,31 +513,6 @@ def delete_jobs(
     session.commit()
     leftovers.clear(store)
     return results
-
-
-@router.delete(
-    "/jobs/{job_id}",
-    status_code=204,
-    response_model=None,
-    responses={202: {"model": JobInfo, "description": "Cancelled; it goes once it stops"}},
-    dependencies=[Depends(builder)],
-    summary="Delete a job",
-)
-def delete_job(
-    job_id: int,
-    session: SessionDep,
-    queue: QueueDep,
-    settings: SettingsDep,
-    store: StoreDep,
-    cancel_jobs: bool = False,
-) -> Response:
-    job = get_job(session, job_id)
-    leftovers = delete(session, queue, settings, job, cancel_jobs)
-    session.commit()
-    if not leftovers.removed:
-        return JSONResponse(status_code=202, content=job_info(job).model_dump(mode="json"))
-    leftovers.clear(store)
-    return Response(status_code=204)
 
 
 def audit_export_download(session: Session, artifact: Artifact) -> None:

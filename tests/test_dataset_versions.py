@@ -6,7 +6,7 @@ from sqlalchemy import select
 from minibrain.data import splits
 from minibrain.registry.files import store_for
 from minibrain.registry.models import Artifact, DatasetVersion
-from tests.conftest import ADMIN_EMAIL, Harness, blank_dataset, tickets_csv
+from tests.conftest import ADMIN_EMAIL, Harness, blank_dataset, dataset_slugs, listed_dataset, tickets_csv
 from tests.test_flow import SLUG, create_with_dataset, finish
 
 pytestmark = pytest.mark.both_stores
@@ -71,7 +71,7 @@ def test_creating_a_dataset_saves_version_1_as_a_content_hashed_parquet_copy(har
     filtered = remap(harness, "category <> 'bug'")
     assert (filtered["number"], filtered["rows"]) == (2, 150) and filtered["hash"] != first["hash"]
     assert [item["number"] for item in versions(harness)] == [2, 1]
-    summary = harness.client.get("/api/datasets/tickets").json()
+    summary = listed_dataset(harness.client, "tickets")
     assert summary["dataset_version"]["id"] == filtered["id"]
     assert summary["changed"] == {"data": False, "query": False, "dataset": False}
     back = remap(harness, "category IS NOT NULL")
@@ -144,12 +144,12 @@ def test_a_source_change_offers_an_update_that_makes_the_next_version(harness: H
     assert (created["dataset_version"]["number"], created["dataset_version"]["rows"]) == (1, 150)
     assert created["changed"] == {"data": False, "query": False, "dataset": False}
     (root / "feb.csv").write_bytes(tickets_csv(60))
-    summary = harness.client.get("/api/datasets/exports").json()
+    summary = listed_dataset(harness.client, "exports")
     assert summary["changed"] == {"data": True, "query": False, "dataset": False}
     assert summary["splits"] is None and summary["dataset_version"]["number"] == 1
     updated = save(harness, "exports")
     assert (updated["number"], updated["rows"]) == (2, 210)
-    after = harness.client.get("/api/datasets/exports").json()
+    after = listed_dataset(harness.client, "exports")
     assert after["changed"]["data"] is False and after["dataset_version"]["number"] == 2
 
 
@@ -174,19 +174,19 @@ def test_the_row_limit_refuses_large_versions_with_a_way_out(harness: Harness) -
     assert (current["row_limit"], current["keep_versions"]) == (200_000, 5)
     changed = harness.client.put("/api/settings/data", json={"row_limit": 150}).json()
     assert (changed["row_limit"], changed["keep_versions"]) == (150, 5)
-    assert harness.client.get("/api/datasets/tickets").json()["row_limit"] == 150
+    assert listed_dataset(harness.client, "tickets")["row_limit"] == 150
     refused = harness.client.post("/api/datasets/tickets/versions")
     assert refused.status_code == 409
     assert "the limit is 150" in refused.json()["detail"] and refused.json()["total_rows"] == 200
     created = harness.client.post("/api/datasets", json={"name": "Too big", "source_id": source["id"]})
     assert created.status_code == 409 and "the limit is 150" in created.json()["detail"]
-    assert harness.client.get("/api/datasets/too-big").status_code == 404
+    assert "too-big" not in dataset_slugs(harness.client)
     remapped = harness.client.put(
         "/api/datasets/tickets/mapping",
         json={"sql": "SELECT text AS input, category AS label FROM tickets WHERE text <> ''"},
     )
     assert remapped.status_code == 409
-    assert harness.client.get("/api/datasets/tickets").json()["mapping"]["input_column"] == "text"
+    assert listed_dataset(harness.client, "tickets")["mapping"]["input_column"] == "text"
     assert harness.client.post(f"/api/models/{SLUG}/versions", json={"kind": "prompt"}).status_code == 201
     assert harness.client.put("/api/settings/data", json={"row_limit": 5}).status_code == 422
 

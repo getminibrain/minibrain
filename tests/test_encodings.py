@@ -5,7 +5,7 @@ import pytest
 
 from minibrain.data import remote
 from minibrain.data.encoding import UTF8, UTF16_BE, UTF16_LE, WINDOWS_1252
-from tests.conftest import Harness, tickets_csv
+from tests.conftest import Harness, listed_source, tickets_csv
 from tests.fake_s3 import FakeS3, fake_s3
 from tests.test_folders import allow
 from tests.test_remote_sources import s3_connection
@@ -97,7 +97,7 @@ def test_a_folder_of_windows_1252_files_is_read_and_says_so(harness: Harness, tm
     assert (source["encoding"], source["rows"], source["error"]) == (WINDOWS_1252, 7, None)
     assert set(ROWS) <= set(texts(harness, source["id"]))
     (root / "old.csv").write_bytes(tickets_csv(2))
-    again = harness.client.get(f"/api/sources/{source['id']}").json()
+    again = listed_source(harness.client, source["id"])
     assert (again["encoding"], again["rows"]) == (UTF8, 6)
 
 
@@ -112,4 +112,4 @@ def test_an_s3_csv_that_is_not_utf8_is_read_as_windows_1252(harness: Harness, bu
     assert (source["encoding"], source["rows"], source["error"]) == (WINDOWS_1252, 3, None)
     assert texts(harness, source["id"]) == sorted(ROWS)
     remote.STATES.clear()
-    assert harness.client.get(f"/api/sources/{source['id']}").json()["rows"] == 3
+    assert listed_source(harness.client, source["id"])["rows"] == 3

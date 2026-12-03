@@ -14,7 +14,7 @@ from minibrain.connections.store import Resolved
 from minibrain.data import extensions, remote
 from minibrain.data.sources import READERS, SourceError, statement_tables
 from minibrain.registry.models import Job
-from tests.conftest import Harness
+from tests.conftest import Harness, listed_dataset
 from tests.fake_hub import FILES
 from tests.fake_s3 import ACCESS_KEY, SECRET_KEY, FakeS3, fake_s3
 
@@ -263,11 +263,11 @@ def test_database_tables_read_in_place_and_track_changes(harness: Harness, shop:
     saved = harness.client.post(f"/api/datasets/{dataset['slug']}/versions")
     assert saved.status_code == 201, saved.text
     assert saved.json()["rows"] == 160
-    assert harness.client.get(f"/api/datasets/{dataset['slug']}").json()["changed"]["data"] is False
+    assert listed_dataset(harness.client, dataset["slug"])["changed"]["data"] is False
     with duckdb.connect(str(shop)) as writer:
         writer.execute("INSERT INTO tickets VALUES (999, 'late ticket', 'bug', TIMESTAMP '2026-02-01')")
     remote.STATES.clear()
-    assert harness.client.get(f"/api/datasets/{dataset['slug']}").json()["changed"]["data"] is True
+    assert listed_dataset(harness.client, dataset["slug"])["changed"]["data"] is True
     assert PASSWORD not in json.dumps(harness.client.get("/api/sources").json())
     in_use = harness.client.delete(f"/api/connections/{connection['id']}")
     assert in_use.status_code == 409 and "Tickets" not in in_use.json()["detail"]

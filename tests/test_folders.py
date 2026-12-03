@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from tests.conftest import Harness, tickets_csv
+from tests.conftest import Harness, listed_source, tickets_csv
 
 
 def allow(harness: Harness, *roots: Path) -> None:
@@ -62,10 +62,10 @@ def test_new_files_show_up_and_the_policy_still_applies(harness: Harness, export
     allow(harness, exports)
     source = harness.client.post("/api/sources/folders", json={"path": str(exports)}).json()
     (exports / "mar.csv").write_bytes(tickets_csv(30))
-    again = harness.client.get(f"/api/sources/{source['id']}").json()
+    again = listed_source(harness.client, source["id"])
     assert (again["files"], again["rows"]) == (3, 230)
     allow(harness, exports / "2025")
-    revoked = harness.client.get(f"/api/sources/{source['id']}").json()
+    revoked = listed_source(harness.client, source["id"])
     assert revoked["rows"] is None and "no longer in the folders" in revoked["error"]
 
 

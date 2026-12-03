@@ -133,9 +133,9 @@ def test_add_model_defaults_for_a_chat_assistant(harness: Harness) -> None:
 
 def test_v0_answers_a_whole_conversation_in_the_playground_at_once(harness: Harness) -> None:
     create_assistant(harness)
-    saved = harness.client.put(f"/api/models/{SLUG}/instructions", json={"instructions": "Answer as Acme support."})
-    assert saved.status_code == 200
-    v1 = harness.client.post(f"/api/models/{SLUG}/versions", json={"kind": "prompt"})
+    v1 = harness.client.post(
+        f"/api/models/{SLUG}/versions", json={"kind": "prompt", "instructions": "Answer as Acme support."}
+    )
     assert v1.status_code == 201, v1.text
     assert (v1.json()["number"], v1.json()["status"]) == (1, "ready")
     harness.backend.output = "It arrives on Friday."
@@ -261,9 +261,10 @@ def test_the_judge_setting_recommends_catalogue_judges_that_are_not_downloaded(
 def test_a_chat_assistant_end_to_end(harness: Harness) -> None:
     harness.client.put("/api/settings/judge", json={"model": JUDGE})
     create_assistant(harness)
-    harness.client.put(f"/api/models/{SLUG}/instructions", json={"instructions": "Answer as Acme support."})
     attach(harness, SLUG, "support.jsonl", chat_jsonl())
-    first = harness.client.post(f"/api/models/{SLUG}/versions", json={"kind": "prompt"})
+    first = harness.client.post(
+        f"/api/models/{SLUG}/versions", json={"kind": "prompt", "instructions": "Answer as Acme support."}
+    )
     assert first.status_code == 201, first.text
     v1 = first.json()
     assert v1["number"] == 1 and v1["shots"] == 3

@@ -558,7 +558,7 @@ def surfaces(harness: Harness, slug: str, model: str, version: int) -> dict[str,
     found = {
         path: shown(client.get(path))
         for path in (
-            f"/api/datasets/{slug}",
+            "/api/datasets",
             f"/api/datasets/{slug}/versions",
             f"/api/datasets/{slug}/preview?rows=500",
             f"/api/dataset-versions/{version}/rows?rows=500",

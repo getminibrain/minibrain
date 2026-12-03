@@ -171,7 +171,8 @@ def test_an_answer_model_waits_for_its_index_then_scores_with_sources(harness: H
 
 def test_sync_only_embeds_changed_documents_and_drops_removed_ones(harness: Harness, embedder: FakeEmbedder) -> None:
     create_answerer(harness)
-    upload(harness, DOCUMENTS)
+    upload(harness, {name: text for name, text in DOCUMENTS.items() if name != "expenses.md"})
+    finance = upload(harness, {"expenses.md": DOCUMENTS["expenses.md"]}, "finance")["sources"][-1]
     first = sync(harness)
     assert first["documents"] == 3
     before = embedder.embedded
@@ -180,8 +181,8 @@ def test_sync_only_embeds_changed_documents_and_drops_removed_ones(harness: Harn
     upload(harness, {"leave.md": DOCUMENTS["leave.md"].replace("25 days", "28 days")})
     sync(harness)
     assert embedder.embedded == before + 1
-    files = harness.client.get(f"/api/models/{SLUG}/index").json()["sources"][0]
-    removed = harness.client.delete(f"/api/models/{SLUG}/index/sources/{files['id']}/files/expenses.md")
+    assert finance["labels"] == ["finance"]
+    removed = harness.client.delete(f"/api/models/{SLUG}/index/sources/{finance['id']}")
     assert removed.status_code == 200
     final = sync(harness)
     assert (final["documents"], final["chunks"]) == (2, 2)

@@ -205,6 +205,7 @@ what exists is in `product.md`; what is not built yet is in `ROADMAP.md`.
 - 2026-12-03 · Gemma 4 serves without reasoning until its `<|channel>` thought tags are read · because an effort would turn thinking on and the thought would reach the answer.
 - 2026-12-03 · SGLang reads Hermes calls with its `qwen` parser · because SGLang 1.0 refuses `qwen25`, and 0.5.23 takes both.
 - 2026-12-03 · `tool_choice: none` sends no tools to SGLang and vLLM, as the other engines show none · because those servers put the tool definitions into the prompt, so one request got another prompt per engine.
+- 2026-12-03 · `/api` is the UI's API; unused routes are removed rather than kept for imagined scripts. Seven went that day: `GET /api/datasets/{slug}`, `GET /api/sources/{source_id}`, `POST /api/sources/{source_id}/query`, `DELETE /api/jobs/{job_id}`, `PUT /api/models/{name}/instructions`, `DELETE /api/models/{name}/index/sources/{source_id}/files/{file_name}` and `POST /api/models/{name}/versions/{number}/test`; `GET …/card.json` stayed, as the model card's Download › JSON and the AI-BOM's model card reference use it · because `/v1` and `/mcp` are the public interfaces, scripts use only the `/api` calls the docs give recipes for, and every route nothing calls is code, tests and access rules to keep.
 
 ## Improve
 

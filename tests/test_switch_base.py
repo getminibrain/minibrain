@@ -2,9 +2,10 @@ import hashlib
 from typing import Any
 
 import pytest
+from sqlalchemy import select
 
 from minibrain.auth.roles import Role
-from minibrain.registry.models import BaseModel, BaseModelStatus
+from minibrain.registry.models import BaseModel, BaseModelStatus, Model
 from tests.conftest import LABELS, Harness, blank_dataset, give_data
 from tests.test_flow import SLUG, add_version, bearer, build_dataset, deploy, finish
 from tests.test_model_page import page
@@ -106,7 +107,9 @@ def test_a_serve_only_model_offers_the_switch_and_refuses_training(harness: Harn
 
 def test_switching_keeps_settings_and_data_and_scores_a_new_version(harness: Harness) -> None:
     on_gguf(harness)
-    harness.client.put(f"/api/models/{SLUG}/instructions", json={"instructions": "Name the owning team."})
+    with harness.sessions() as session:
+        session.scalars(select(Model).where(Model.slug == SLUG)).one().instructions = "Name the owning team."
+        session.commit()
     harness.client.patch(f"/api/models/{SLUG}", json={"description": "Routes tickets", "tags": ["support"]})
     feedback = {"input": "I was charged twice", "output": "bug", "rating": "down", "correction": "billing"}
     assert harness.client.post(f"/api/models/{SLUG}/feedback", json=feedback).status_code == 201

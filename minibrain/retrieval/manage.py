@@ -221,18 +221,6 @@ def add_file(
     return target
 
 
-def remove_file(session: Session, store: ArtifactStore, index: ModelIndex, source_id: str, name: str) -> None:
-    source = source_in(index, source_id)
-    found = next((item for item in source.get("files") or [] if item.get("name") == name), None)
-    if found is None:
-        raise NotFoundError(f"this source has no file {name}")
-    kept = [item for item in source.get("files") or [] if item.get("name") != name]
-    changed = source | {"files": kept}
-    index.sources = [changed if item.get("id") == source_id else item for item in index.sources]
-    index.updated_at = now()
-    release_file(session, store, str(found["artifact"]))
-
-
 def file_artifacts(index: ModelIndex) -> set[str]:
     return {str(item["artifact"]) for source in index.sources for item in source.get("files") or []}
 

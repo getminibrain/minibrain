@@ -216,10 +216,6 @@ class ModelSafetyUpdate(BaseModel):
     answers: bool = False
 
 
-class InstructionsUpdate(BaseModel):
-    instructions: str = Field(max_length=32000)
-
-
 AvatarStyle = Literal["initials", "planets", "voxel-bot", "pixelbot"]
 AvatarTone = Literal["csv", "tsv", "json", "jsonl", "parquet", "avro", "iceberg", "delta", "sql", "text"]
 
@@ -1900,22 +1896,6 @@ class PreferencePairs(BaseModel):
     min_pairs: int
     feedback: int = Field(description="Accepted feedback rows on training inputs.")
     refusal: str | None
-
-
-class VersionTest(BaseModel):
-    messages: list[ChatMessage] = Field(min_length=1)
-    expected: str | None = None
-    max_tokens: int | None = Field(default=None, ge=1, le=4096)
-
-
-class VersionTestResult(BaseModel):
-    output: str
-    answer: str | None
-    valid: bool
-    scores: list[ScoreInfo]
-    latency_ms: float
-    prompt_tokens: int
-    completion_tokens: int
 
 
 class ReservedNameInfo(BaseModel):

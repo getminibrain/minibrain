@@ -5,7 +5,7 @@ import pytest
 from minibrain.data.mapping import ColumnMap, Condition
 from minibrain.data.schema_changes import compared, swapped_map, swapped_sql, usage_of
 from minibrain.registry.models import DatasetVersion
-from tests.conftest import Harness
+from tests.conftest import Harness, listed_dataset
 
 TOPICS = ("billing", "bug", "feature", "account")
 
@@ -47,9 +47,7 @@ def written(harness: Harness) -> dict[str, Any]:
 
 
 def dataset(harness: Harness) -> dict[str, Any]:
-    response = harness.client.get("/api/datasets/tickets")
-    assert response.status_code == 200, response.text
-    return response.json()
+    return listed_dataset(harness.client, "tickets")
 
 
 def test_each_version_records_its_sources_columns_and_types(harness: Harness) -> None:

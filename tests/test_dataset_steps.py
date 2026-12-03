@@ -6,7 +6,7 @@ from minibrain.data.fakes import KEY_NAME, Faker
 from minibrain.presets import presets
 from minibrain.registry.models import Dataset
 from minibrain.tasks.contracts import FREE_TEXT
-from tests.conftest import Harness
+from tests.conftest import Harness, listed_dataset
 
 SQL = "SELECT text AS input, category AS label FROM tickets"
 
@@ -73,7 +73,7 @@ def test_changing_steps_makes_the_next_version_and_unsaved_steps_show_as_changed
         dataset = session.query(Dataset).filter_by(slug="tickets").one()
         dataset.steps = [{"step": "strip_html"}]
         session.commit()
-    summary = harness.client.get("/api/datasets/tickets").json()
+    summary = listed_dataset(harness.client, "tickets")
     assert summary["changed"]["query"] is True
     cleared = harness.client.put("/api/datasets/tickets/mapping", json={"sql": SQL, "steps": []})
     assert cleared.json()["steps"] == [] and cleared.json()["dataset_version"]["steps"] == []
@@ -218,7 +218,7 @@ def test_a_dataset_and_its_versions_preview_as_its_model_trains(harness: Harness
     detail = harness.client.get(f"/api/models/{slug}").json()
     personal = next(item for item in detail["dataset_version"]["checks"] if item["check"] == "personal_data")
     assert personal["entities"] and personal["highlights"] == []
-    on_dataset = harness.client.get("/api/datasets/tickets").json()["dataset_version"]["checks"]
+    on_dataset = listed_dataset(harness.client, "tickets")["dataset_version"]["checks"]
     assert next(item for item in on_dataset if item["check"] == "personal_data")["highlights"]
     found = harness.client.post("/api/datasets/tickets/query/transcripts", json={"sql": SQL, "steps": STEPS}).json()
     assert (found["model"], found["preset"]) == (slug, "classify")

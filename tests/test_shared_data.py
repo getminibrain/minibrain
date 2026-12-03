@@ -1,7 +1,7 @@
 from sqlalchemy import select
 
 from minibrain.registry.models import DatasetVersion
-from tests.conftest import Harness, blank_dataset, tickets_csv
+from tests.conftest import Harness, blank_dataset, listed_dataset, tickets_csv
 from tests.test_flow import finish
 
 
@@ -40,7 +40,7 @@ def test_two_models_train_on_one_shared_dataset(harness: Harness) -> None:
         chosen = harness.client.put(f"/api/models/{slug}/dataset", json={"dataset": "tickets"}).json()
         assert (chosen["dataset"], chosen["source"]["rows"]) == ("tickets", 200)
     assert dataset_version_hash(harness, "triage-a") == dataset_version_hash(harness, "triage-b")
-    assert harness.client.get("/api/datasets/tickets").json()["models"] == ["triage-a", "triage-b"]
+    assert listed_dataset(harness.client, "tickets")["models"] == ["triage-a", "triage-b"]
 
 
 def test_deleting_a_dataset_in_use_releases_its_models_and_keeps_their_dataset_versions(harness: Harness) -> None:
@@ -59,7 +59,7 @@ def test_deleting_a_dataset_in_use_releases_its_models_and_keeps_their_dataset_v
     taken = dataset_version_hash(harness, "triage")
     assert harness.client.post("/api/models/triage/versions", json={"kind": "prompt"}).status_code == 201
     finish(harness, "eval")
-    assert harness.client.get("/api/datasets/tickets").json()["model_names"] == ["Triage"]
+    assert listed_dataset(harness.client, "tickets")["model_names"] == ["Triage"]
     assert "used by Tickets" in harness.client.delete(f"/api/sources/{source['id']}").json()["detail"]
     assert harness.client.delete("/api/datasets/tickets").status_code == 204
     model = harness.client.get("/api/models/triage").json()
@@ -85,10 +85,10 @@ def test_deleting_a_dataset_is_refused_while_a_job_uses_it(harness: Harness) -> 
         },
     )
     harness.client.put("/api/models/triage/dataset", json={"dataset": "tickets"})
-    assert harness.client.get("/api/datasets/tickets").json()["delete_lock"] is None
+    assert listed_dataset(harness.client, "tickets")["delete_lock"] is None
     assert harness.client.post("/api/models/triage/versions", json={"kind": "prompt"}).status_code == 201
     queued = "Scoring v1 of Triage is queued on this dataset; delete it once that finishes, or cancel the job."
-    assert harness.client.get("/api/datasets/tickets").json()["delete_lock"] == queued
+    assert listed_dataset(harness.client, "tickets")["delete_lock"] == queued
     refused = harness.client.delete("/api/datasets/tickets")
     assert refused.status_code == 409 and refused.json()["detail"] == queued
     assert harness.claim(["eval"]) is not None

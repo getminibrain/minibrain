@@ -627,23 +627,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/models/{name}/instructions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Change a custom model's instructions */
-        put: operations["update_instructions_api_models__name__instructions_put"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/models/{name}/judge": {
         parameters: {
             query?: never;
@@ -812,23 +795,6 @@ export interface paths {
          */
         post: operations["upload_files_api_models__name__index_files_post"];
         delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/models/{name}/index/sources/{source_id}/files/{file_name}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Remove an uploaded document from a custom model's index */
-        delete: operations["delete_file_api_models__name__index_sources__source_id__files__file_name__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1327,8 +1293,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Read a source */
-        get: operations["read_source_api_sources__source_id__get"];
+        get?: never;
         put?: never;
         post?: never;
         /** Delete a source */
@@ -1367,23 +1332,6 @@ export interface paths {
         get: operations["source_stats_api_sources__source_id__stats_get"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/sources/{source_id}/query": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Run SQL over a source */
-        post: operations["source_query_api_sources__source_id__query_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1475,8 +1423,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Read a dataset */
-        get: operations["read_dataset_api_datasets__slug__get"];
+        get?: never;
         put?: never;
         post?: never;
         /**
@@ -3109,23 +3056,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/models/{name}/versions/{number}/test": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Send a prompt to a version */
-        post: operations["test_version_api_models__name__versions__number__test_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/models/{name}/versions/{number}/prompt-layout": {
         parameters: {
             query?: never;
@@ -4013,8 +3943,7 @@ export interface paths {
         get: operations["read_job_api_jobs__job_id__get"];
         put?: never;
         post?: never;
-        /** Delete a job */
-        delete: operations["delete_job_api_jobs__job_id__delete"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -9931,11 +9860,6 @@ export interface components {
         InstructionsText: {
             /** Text */
             text: string;
-        };
-        /** InstructionsUpdate */
-        InstructionsUpdate: {
-            /** Instructions */
-            instructions: string;
         };
         /** JobActionResult */
         JobActionResult: {
@@ -16976,32 +16900,6 @@ export interface components {
              */
             method?: string | null;
         };
-        /** VersionTest */
-        VersionTest: {
-            /** Messages */
-            messages: components["schemas"]["ChatMessage"][];
-            /** Expected */
-            expected?: string | null;
-            /** Max Tokens */
-            max_tokens?: number | null;
-        };
-        /** VersionTestResult */
-        VersionTestResult: {
-            /** Output */
-            output: string;
-            /** Answer */
-            answer: string | null;
-            /** Valid */
-            valid: boolean;
-            /** Scores */
-            scores: components["schemas"]["ScoreInfo"][];
-            /** Latency Ms */
-            latency_ms: number;
-            /** Prompt Tokens */
-            prompt_tokens: number;
-            /** Completion Tokens */
-            completion_tokens: number;
-        };
         /** WaitLine */
         WaitLine: {
             /**
@@ -18302,41 +18200,6 @@ export interface operations {
             };
         };
     };
-    update_instructions_api_models__name__instructions_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                name: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["InstructionsUpdate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ModelDetail"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     update_judge_api_models__name__judge_put: {
         parameters: {
             query?: never;
@@ -18685,39 +18548,6 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["IndexInfo"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    delete_file_api_models__name__index_sources__source_id__files__file_name__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                name: string;
-                source_id: string;
-                file_name: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -19720,37 +19550,6 @@ export interface operations {
             };
         };
     };
-    read_source_api_sources__source_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                source_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SourceSummary"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     delete_source_api_sources__source_id__delete: {
         parameters: {
             query?: never;
@@ -19875,41 +19674,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SourceStats"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    source_query_api_sources__source_id__query_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                source_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["QueryRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["QueryResponse"];
                 };
             };
             /** @description Validation Error */
@@ -20067,37 +19831,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NameTakenInfo"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    read_dataset_api_datasets__slug__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                slug: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DatasetSummary"];
                 };
             };
             /** @description Validation Error */
@@ -23500,42 +23233,6 @@ export interface operations {
             };
         };
     };
-    test_version_api_models__name__versions__number__test_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                name: string;
-                number: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["VersionTest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["VersionTestResult"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     prompt_layout_api_models__name__versions__number__prompt_layout_get: {
         parameters: {
             query?: never;
@@ -25448,46 +25145,6 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["JobDetail"];
                 };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    delete_job_api_jobs__job_id__delete: {
-        parameters: {
-            query?: {
-                cancel_jobs?: boolean;
-            };
-            header?: never;
-            path: {
-                job_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Cancelled; it goes once it stops */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["JobInfo"];
-                };
-            };
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
             /** @description Validation Error */
             422: {

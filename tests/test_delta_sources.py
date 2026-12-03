@@ -11,7 +11,7 @@ from sqlalchemy import select
 from minibrain.data import delta, extensions
 from minibrain.data.sources import SourceError, Table, run_query, statement_tables
 from minibrain.registry.models import DatasetVersion
-from tests.conftest import LABELS, Harness
+from tests.conftest import LABELS, Harness, listed_dataset
 
 EXTENSIONS = os.environ.get("MINIBRAIN_TEST_DUCKDB_EXTENSIONS")
 
@@ -149,7 +149,7 @@ def test_delta_tables_read_in_place_and_save_their_version(
     assert first.status_code == 201, first.text
     assert first.json()["rows"] == 150 and first.json()["checks"]
     write(table, 150, 60)
-    summary = harness.client.get("/api/datasets/lake").json()
+    summary = listed_dataset(harness.client, "lake")
     assert summary["changed"] == {"data": True, "query": False, "dataset": False}
     second = harness.client.post("/api/datasets/lake/versions").json()
     assert second["rows"] == 210

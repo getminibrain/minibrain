@@ -250,8 +250,20 @@ def give_data(harness: "Harness", slug: str, data: bytes | None = None, name: st
 BLANK_DATASET = "blank"
 
 
+def dataset_slugs(client: TestClient, headers: dict[str, str] | None = None) -> set[str]:
+    return {item["slug"] for item in client.get("/api/datasets", headers=headers).json()}
+
+
+def listed_dataset(client: TestClient, slug: str) -> dict[str, Any]:
+    return next(item for item in client.get("/api/datasets").json() if item["slug"] == slug)
+
+
+def listed_source(client: TestClient, source_id: int) -> dict[str, Any]:
+    return next(item for item in client.get("/api/sources").json() if item["id"] == source_id)
+
+
 def blank_dataset(client: TestClient, headers: dict[str, str] | None = None) -> str:
-    if client.get(f"/api/datasets/{BLANK_DATASET}", headers=headers).status_code == 200:
+    if BLANK_DATASET in dataset_slugs(client, headers):
         return BLANK_DATASET
     files = {"file": ("blank.csv", b"id\n1\n", "text/csv")}
     source = client.post("/api/sources", files=files, headers=headers)

@@ -579,11 +579,6 @@ def create_dataset(body: DatasetCreate, session: SessionDep, settings: SettingsD
     return dataset_summary(settings, store, dataset)
 
 
-@router.get("/datasets/{slug}", dependencies=[Depends(builder)], summary="Read a dataset")
-def read_dataset(slug: str, session: SessionDep, settings: SettingsDep, store: StoreDep) -> DatasetSummary:
-    return dataset_summary(settings, store, get_dataset(session, slug))
-
-
 @router.patch(
     "/datasets/{slug}",
     responses={409: {"model": NameTakenInfo}},

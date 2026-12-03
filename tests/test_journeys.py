@@ -12,7 +12,7 @@ from minibrain.auth.roles import Role
 from minibrain.notifications.pressure import MainPressure
 from minibrain.registry.models import JobKind
 from minibrain.tasks.sources import Source, with_sources
-from tests.conftest import LABELS, Harness, tickets_csv
+from tests.conftest import LABELS, Harness, listed_dataset, tickets_csv
 from tests.fake_documents import pdf_bytes
 from tests.fake_embedder import FakeEmbedder
 from tests.test_extract import answer_all
@@ -300,7 +300,7 @@ def test_a_renamed_source_column_blocks_new_versions_until_it_is_remapped(harnes
     assert model_page(bea)["next"] is None
 
     upload(harness, tickets(rows=160, text="body"), replace=True)
-    note = bea.get("/api/datasets/tickets").json()["schema_change"]
+    note = listed_dataset(bea, "tickets")["schema_change"]
     assert (note["title"], note["tone"], note["blocking"]) == ("The source changed since v1", "destructive", True)
     assert note["message"].startswith("text is gone and body is new. Use body as the input?")
 

@@ -17,9 +17,9 @@ INSTRUCTIONS = "Answer with the team that owns the ticket."
 
 def live_source(harness: Harness) -> int:
     create_with_dataset(harness)
-    harness.client.put(f"/api/models/{SLUG}/instructions", json={"instructions": INSTRUCTIONS})
     harness.client.patch(f"/api/models/{SLUG}", json={"description": "Routes tickets", "tags": ["support"]})
-    add_version(harness, "lora")
+    body = {"kind": "lora", "max_rows": 100, "instructions": INSTRUCTIONS}
+    assert harness.client.post(f"/api/models/{SLUG}/versions", json=body).status_code == 201
     job = finish(harness, "train")
     finish(harness, "eval", accuracy=0.9)
     deploy(harness, 1)

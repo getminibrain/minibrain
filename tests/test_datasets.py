@@ -1,4 +1,4 @@
-from tests.conftest import Harness, blank_dataset, tickets_csv
+from tests.conftest import Harness, blank_dataset, dataset_slugs, listed_source, tickets_csv
 
 LABELS_CSV = b"label,team\nbilling,finance\nbug,engineering\naccount,support\nfeature,product\n"
 
@@ -36,7 +36,7 @@ def test_a_sql_dataset_joins_several_sources_by_table_name(harness: Harness) -> 
     assert preview["labels"] == ["engineering", "finance", "support"]
     assert preview["quality"]["rows"] == 150
     for source in (tickets, teams):
-        assert harness.client.get(f"/api/sources/{source['id']}").json()["datasets"] == ["routing"]
+        assert listed_source(harness.client, source["id"])["datasets"] == ["routing"]
     blocked = harness.client.delete(f"/api/sources/{teams['id']}")
     assert blocked.status_code == 409 and "Routing" in blocked.json()["detail"]
 
@@ -73,7 +73,7 @@ def test_column_mode_generates_the_select_over_the_picked_source(harness: Harnes
     assert mapped["source_id"] == other["id"]
     assert mapped["rows"] == 40
     assert mapped["mapping"]["sql"].endswith("FROM other_tickets")
-    assert harness.client.get(f"/api/sources/{tickets['id']}").json()["datasets"] == []
+    assert listed_source(harness.client, tickets["id"])["datasets"] == []
 
 
 def test_queries_must_be_one_select_over_known_sources(harness: Harness) -> None:
@@ -145,7 +145,7 @@ def test_a_new_dataset_takes_its_description_and_tags_or_is_not_made(harness: Ha
     picked = {"source_id": tickets["id"], "input_column": "text", "label_column": "category"}
     refused = harness.client.post("/api/datasets", json={"name": "Tickets", **picked, "tags": ["team:"]})
     assert refused.status_code == 422, refused.text
-    assert harness.client.get("/api/datasets/tickets").status_code == 404
+    assert "tickets" not in dataset_slugs(harness.client)
     created = harness.client.post(
         "/api/datasets",
         json={"name": "Tickets", **picked, "description": "  Routing  ", "tags": ["Team: fraud", "urgent"]},

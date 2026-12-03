@@ -4,7 +4,7 @@ from minibrain.data.checks import TOO_MUCH_TEXT, CheckLimits, Finding, blocking,
 from minibrain.data.patterns import masked, matches
 from minibrain.data.splits import Row, clean, split
 from minibrain.tasks.examples import Example, Turn, encode_turns, single
-from tests.conftest import Harness, tickets_csv
+from tests.conftest import Harness, listed_dataset, tickets_csv
 
 
 def by_check(findings: list[Finding]) -> dict[str, Finding]:
@@ -155,7 +155,7 @@ def test_a_version_carries_its_report_and_hard_stops_refuse_it(harness: Harness)
     single = {"sql": "SELECT text AS input, 'billing' AS label FROM tickets"}
     refused = harness.client.put("/api/datasets/tickets/mapping", json=single)
     assert refused.status_code == 409 and refused.json()["detail"].startswith("Only one label")
-    assert harness.client.get("/api/datasets/tickets").json()["mapping"]["sql"] != single["sql"]
+    assert listed_dataset(harness.client, "tickets")["mapping"]["sql"] != single["sql"]
     harness.client.put("/api/settings/data", json={"checks_off": ["duplicates", "balance"]})
     assert harness.client.put("/api/datasets/tickets/mapping", json=single).status_code == 409
 
@@ -170,7 +170,7 @@ def test_dismissed_warnings_return_when_their_result_changes(harness: Harness) -
         "/api/datasets/tickets/checks/duplicates/dismissal", json={"signature": duplicate["signature"]}
     )
     assert dismissed.status_code == 204
-    latest = report_of(harness.client.get("/api/datasets/tickets").json()["dataset_version"])
+    latest = report_of(listed_dataset(harness.client, "tickets")["dataset_version"])
     assert latest["duplicates"]["dismissed"] is True
     harness.client.put(
         "/api/datasets/tickets/mapping",

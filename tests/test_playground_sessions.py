@@ -13,7 +13,7 @@ from minibrain.maintenance import purge_playground_sessions
 from minibrain.registry.files import store_for
 from minibrain.registry.models import AuditEvent, Feedback, PlaygroundSession, Version, now
 from minibrain.registry.playground_sessions import LOCKED_OFF
-from tests.conftest import Harness
+from tests.conftest import Harness, listed_dataset
 from tests.test_flow import SLUG, add_version, create_with_dataset
 from tests.test_policies import set_policy
 from tests.test_safety import import_base
@@ -131,7 +131,7 @@ def test_a_saved_test_example_is_held_out_in_the_next_dataset_version(harness: H
     assert harness.client.get(EXAMPLES).json()[0]["id"] == item["id"]
     summary = harness.client.get(f"/api/models/{SLUG}/feedback/summary").json()
     assert (summary["examples"], summary["rows"], summary["pending"]) == (1, 1, 0)
-    dataset = harness.client.get(f"/api/datasets/{before['dataset']}").json()
+    dataset = listed_dataset(harness.client, before["dataset"])
     assert dataset["test_examples"] == {SLUG: 1}
     with harness.sessions() as session:
         event = session.scalars(select(AuditEvent).where(AuditEvent.action == "feedback.example")).one()

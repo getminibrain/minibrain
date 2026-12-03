@@ -1,5 +1,4 @@
 import json
-from functools import partial
 from typing import Any
 
 from fastapi import APIRouter, Depends, Request, Response
@@ -21,7 +20,6 @@ from minibrain.api.schemas import (
     PackedFileInfo,
     PromoteRequest,
     QueryRunInfo,
-    ScoreInfo,
     SqlAnswer,
     TurnInfo,
     VersionAnswers,
@@ -29,8 +27,6 @@ from minibrain.api.schemas import (
     VersionFiles,
     VersionInfo,
     VersionNoteEdit,
-    VersionTest,
-    VersionTestResult,
 )
 from minibrain.api.training_plan import refuse, require_trainable, training_plan
 from minibrain.api.views import detail, job_info, version_info
@@ -38,20 +34,14 @@ from minibrain.artifacts import ArtifactStore
 from minibrain.auth.identity import current_actor
 from minibrain.data.dataset_versions import require_splits, training_dataset_version
 from minibrain.data.golden import snapshot
-from minibrain.gateway.chat import conformed, prompting, run
-from minibrain.gateway.config import GatewayConfig, Route
-from minibrain.gateway.errors import OpenAIError
 from minibrain.jobs.queue import enqueue
 from minibrain.jobs.specs import eval_params, train_params
-from minibrain.ml.completion import Completion
 from minibrain.ml.methods import method_of
 from minibrain.ml.planner import Plan
 from minibrain.models.deployments import current_pool, is_deployed
 from minibrain.models.health import base_changed
 from minibrain.models.placement import Asked
 from minibrain.models.registry import base_hash, base_readiness, require_usable
-from minibrain.models.usage import touch
-from minibrain.presets import presets
 from minibrain.registry.files import packed_files
 from minibrain.registry.models import (
     Artifact,
@@ -69,19 +59,17 @@ from minibrain.registry.models import (
 from minibrain.registry.prices import load_prices
 from minibrain.registry.service import ConflictError, get_model, get_version, latest_dataset_version
 from minibrain.retrieval.scoring import index_ready
-from minibrain.serve.backend import ServingBackend
 from minibrain.settings import Settings
 from minibrain.sql.results import Outcome
 from minibrain.tasks.answers import Side, compared
-from minibrain.tasks.contracts import answer_of
-from minibrain.tasks.examples import Example, given_passages, turns_of
+from minibrain.tasks.examples import Example, given_passages
 from minibrain.tasks.general_jobs import queue_general
-from minibrain.tasks.graders import GraderError, supports
+from minibrain.tasks.graders import supports
 from minibrain.tasks.promotion import Decision
 from minibrain.tasks.rebase import other_base
 from minibrain.tasks.rebasing import adopt_rebuilt
 from minibrain.tasks.rescore import RESCORE
-from minibrain.tasks.service import decision, graders_of, new_version, version_contract
+from minibrain.tasks.service import decision, new_version
 from minibrain.tasks.sources import cited, passages_in
 from minibrain.tasks.training_methods import MethodInputs, kind_for, require_runnable
 from minibrain.teardown import (
@@ -96,9 +84,6 @@ from minibrain.teardown import (
 )
 
 router = APIRouter(prefix="/api")
-
-DEFAULT_ANSWER_TOKENS = 256
-ANSWER_TOKENS = {key: item.answer_tokens for key, item in presets().items()}
 
 
 def audit_version(session: Session, model: Model, number: int, action: str, **detail: Any) -> None:
@@ -561,82 +546,3 @@ def promote_version(
         audit_deploy(session, model, facts)
     session.commit()
     return detail(settings, model)
-
-
-def routed(config: GatewayConfig, model: Model, number: int | None) -> Route:
-    name = model.slug if number is None else f"{model.slug}@{number}"
-    route = config.routes.get(name)
-    if route is None:
-        raise ConflictError("no ready version to run; score or train one first")
-    return route
-
-
-def answer_text(route: Route, output: str) -> tuple[str | None, bool]:
-    found = prompting(route)
-    if found is None:
-        return output.strip(), True
-    answer = answer_of(found.contract, output)
-    shown = answer.value if isinstance(answer.value, str) or answer.value is None else output.strip()
-    return shown, answer.valid
-
-
-def answered(
-    backend: ServingBackend, config: GatewayConfig, route: Route, messages: list[dict[str, str]], tokens: int | None
-) -> Completion:
-    found = prompting(route)
-    budget = tokens or (DEFAULT_ANSWER_TOKENS if found is None else ANSWER_TOKENS.get(route.preset, 256))
-    completion = run(backend, config, route, messages, budget)
-    try:
-        return conformed(None, completion, route)
-    except OpenAIError:
-        return completion
-
-
-def test_scores(version: Version, output: str, expected: str | None, messages: list[dict[str, str]]) -> list[ScoreInfo]:
-    turns = turns_of(messages)
-    if expected is None or not turns:
-        return []
-    example = Example(turns=turns, expected=expected.strip())
-    try:
-        graders = graders_of(version)
-    except GraderError:
-        return []
-    return [
-        ScoreInfo(grader=grader.name, version=grader.version, metric=metric, value=value)
-        for grader in graders
-        for metric, value in grader.score(output, example).items()
-    ]
-
-
-@router.post(
-    "/models/{name}/versions/{number}/test", dependencies=[Depends(viewer)], summary="Send a prompt to a version"
-)
-async def test_version(name: str, number: int, body: VersionTest, request: Request) -> VersionTestResult:
-    return await request.app.state.playground.queued(partial(version_test, name, number, body, request))
-
-
-def version_test(name: str, number: int, body: VersionTest, request: Request) -> VersionTestResult:
-    with request.app.state.sessions() as session:
-        return tested(session, request, name, number, body)
-
-
-def tested(session: Session, request: Request, name: str, number: int, body: VersionTest) -> VersionTestResult:
-    model = get_model(session, name)
-    version = get_version(model, number)
-    config = request.app.state.gateway_config.current()
-    route = routed(config, model, number)
-    messages = [message.model_dump() for message in body.messages]
-    completion = answered(request.app.state.backend, config, route, messages, body.max_tokens)
-    touch(session, version.base_model)
-    session.commit()
-    answer = answer_of(version_contract(version), completion.text)
-    shown, _ = answer_text(route, completion.text)
-    return VersionTestResult(
-        output=completion.text,
-        answer=shown,
-        valid=answer.valid,
-        scores=test_scores(version, completion.text, body.expected, messages),
-        latency_ms=completion.seconds * 1000,
-        prompt_tokens=completion.prompt_tokens,
-        completion_tokens=completion.completion_tokens,
-    )

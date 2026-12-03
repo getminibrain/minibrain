@@ -13,7 +13,7 @@ from minibrain.connections import vault
 from minibrain.data import https_json, remote
 from minibrain.known_secrets import known_secrets
 from minibrain.registry.models import AuditEvent, Source
-from tests.conftest import Harness
+from tests.conftest import Harness, listed_dataset, listed_source
 from tests.test_key_scope import model_on, scoped_key
 from tests.test_mcp import dataset_slug
 
@@ -122,7 +122,7 @@ def test_the_auth_header_is_sent_and_never_returned(
     kept = harness.client.put(f"/api/sources/{source['id']}/https", json=body)
     assert kept.status_code == 200, kept.text
     remote.STATES.clear()
-    harness.client.get(f"/api/sources/{source['id']}")
+    listed_source(harness.client, source["id"])
     assert api.seen[-1].headers["authorization"] == TOKEN
     replaced = harness.client.put(f"/api/sources/{source['id']}/https", json=body | {"header_value": "Bearer two"})
     assert replaced.status_code == 200 and replaced.json()["header_set"] is True
@@ -169,7 +169,7 @@ def test_the_network_policy_governs_the_host(harness: Harness, api: FakeApi, mon
     monkeypatch.setenv("MINIBRAIN_OFFLINE", "1")
     remote.STATES.clear()
     calls = len(api.seen)
-    source = harness.client.get(f"/api/sources/{created.json()['id']}").json()
+    source = listed_source(harness.client, created.json()["id"])
     assert "Network policy is Offline: minibrain does not contact api.example.com" in source["error"]
     assert len(api.seen) == calls
     endpoints = harness.client.get("/api/system/install").json()["network"]["endpoints"]
@@ -221,13 +221,13 @@ def test_a_changed_response_changes_the_fingerprint(harness: Harness, api: FakeA
     sql = "SELECT body AS input, category AS label FROM tickets"
     slug = harness.client.post("/api/datasets", json={"name": "Tickets", "sql": sql}).json()["slug"]
     assert harness.client.post(f"/api/datasets/{slug}/versions").status_code == 201
-    assert harness.client.get(f"/api/datasets/{slug}").json()["changed"]["data"] is False
+    assert listed_dataset(harness.client, slug)["changed"]["data"] is False
     before = created.json()["fingerprint"]
     remote.STATES.clear()
     api.body = {"data": {"items": [*ROWS, {"id": 4, "subject": "Late", "body": "Parcel late", "category": "post"}]}}
-    after = harness.client.get(f"/api/sources/{created.json()['id']}").json()
+    after = listed_source(harness.client, created.json()["id"])
     assert after["fingerprint"] != before and after["rows"] == 4
-    assert harness.client.get(f"/api/datasets/{slug}").json()["changed"]["data"] is True
+    assert listed_dataset(harness.client, slug)["changed"]["data"] is True
     saved = harness.client.post(f"/api/datasets/{slug}/versions")
     assert saved.status_code == 201 and saved.json()["rows"] == 4
 

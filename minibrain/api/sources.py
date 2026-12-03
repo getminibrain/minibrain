@@ -413,11 +413,6 @@ def remove_demo(session: SessionDep, settings: SettingsDep, store: StoreDep) -> 
     return DemoDataRemoval(removed=demo_items(result.removed), kept=demo_items(result.kept))
 
 
-@router.get("/sources/{source_id}", dependencies=[Depends(builder)], summary="Read a source")
-def read_source(source_id: int, session: SessionDep, settings: SettingsDep, store: StoreDep) -> SourceSummary:
-    return source_summary(settings, store, get_source(session, source_id))
-
-
 @router.patch(
     "/sources/{source_id}",
     responses={409: {"model": NameTakenInfo}},
@@ -459,16 +454,6 @@ def source_stats(source_id: int, session: SessionDep, settings: SettingsDep, sto
         suggested_input=suggested_input,
         suggested_label=suggested_label,
     )
-
-
-@router.post("/sources/{source_id}/query", dependencies=[Depends(builder)], summary="Run SQL over a source")
-def source_query(
-    source_id: int, body: QueryRequest, session: SessionDep, settings: SettingsDep, store: StoreDep
-) -> QueryResponse:
-    source = get_source(session, source_id)
-    sources = sources_in(session, body.sql, [source])
-    with previewing(body.run):
-        return query_rows(tables_of(settings, store, sources), body.sql, aliases_for([source]), body.rows)
 
 
 @router.post("/query", dependencies=[Depends(builder)], summary="Run SQL over any sources", description=RUN_DESCRIPTION)

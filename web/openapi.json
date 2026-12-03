@@ -1821,58 +1821,6 @@
         }
       }
     },
-    "/api/models/{name}/instructions": {
-      "put": {
-        "tags": [
-          "Models"
-        ],
-        "summary": "Change a custom model's instructions",
-        "operationId": "update_instructions_api_models__name__instructions_put",
-        "parameters": [
-          {
-            "name": "name",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Name"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/InstructionsUpdate"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ModelDetail"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/models/{name}/judge": {
       "put": {
         "tags": [
@@ -2387,66 +2335,6 @@
         },
         "responses": {
           "201": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/IndexInfo"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/models/{name}/index/sources/{source_id}/files/{file_name}": {
-      "delete": {
-        "tags": [
-          "Retrieval"
-        ],
-        "summary": "Remove an uploaded document from a custom model's index",
-        "operationId": "delete_file_api_models__name__index_sources__source_id__files__file_name__delete",
-        "parameters": [
-          {
-            "name": "name",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Name"
-            }
-          },
-          {
-            "name": "source_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Source Id"
-            }
-          },
-          {
-            "name": "file_name",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "File Name"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
@@ -3908,46 +3796,6 @@
       }
     },
     "/api/sources/{source_id}": {
-      "get": {
-        "tags": [
-          "Data"
-        ],
-        "summary": "Read a source",
-        "operationId": "read_source_api_sources__source_id__get",
-        "parameters": [
-          {
-            "name": "source_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "title": "Source Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SourceSummary"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      },
       "patch": {
         "tags": [
           "Data"
@@ -4121,58 +3969,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SourceStats"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/sources/{source_id}/query": {
-      "post": {
-        "tags": [
-          "Data"
-        ],
-        "summary": "Run SQL over a source",
-        "operationId": "source_query_api_sources__source_id__query_post",
-        "parameters": [
-          {
-            "name": "source_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "title": "Source Id"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/QueryRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/QueryResponse"
                 }
               }
             }
@@ -4387,46 +4183,6 @@
       }
     },
     "/api/datasets/{slug}": {
-      "get": {
-        "tags": [
-          "Data"
-        ],
-        "summary": "Read a dataset",
-        "operationId": "read_dataset_api_datasets__slug__get",
-        "parameters": [
-          {
-            "name": "slug",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Slug"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DatasetSummary"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      },
       "patch": {
         "tags": [
           "Data"
@@ -9634,67 +9390,6 @@
         }
       }
     },
-    "/api/models/{name}/versions/{number}/test": {
-      "post": {
-        "tags": [
-          "Versions"
-        ],
-        "summary": "Send a prompt to a version",
-        "operationId": "test_version_api_models__name__versions__number__test_post",
-        "parameters": [
-          {
-            "name": "name",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Name"
-            }
-          },
-          {
-            "name": "number",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "title": "Number"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/VersionTest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/VersionTestResult"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/models/{name}/versions/{number}/prompt-layout": {
       "get": {
         "tags": [
@@ -13190,59 +12885,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/JobDetail"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      },
-      "delete": {
-        "tags": [
-          "Training and jobs"
-        ],
-        "summary": "Delete a job",
-        "operationId": "delete_job_api_jobs__job_id__delete",
-        "parameters": [
-          {
-            "name": "job_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "title": "Job Id"
-            }
-          },
-          {
-            "name": "cancel_jobs",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "boolean",
-              "default": false,
-              "title": "Cancel Jobs"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Successful Response"
-          },
-          "202": {
-            "description": "Cancelled; it goes once it stops",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/JobInfo"
                 }
               }
             }
@@ -30643,20 +30285,6 @@
           "text"
         ],
         "title": "InstructionsText"
-      },
-      "InstructionsUpdate": {
-        "properties": {
-          "instructions": {
-            "type": "string",
-            "maxLength": 32000,
-            "title": "Instructions"
-          }
-        },
-        "type": "object",
-        "required": [
-          "instructions"
-        ],
-        "title": "InstructionsUpdate"
       },
       "JobActionResult": {
         "properties": {
@@ -50386,100 +50014,6 @@
           "created_at"
         ],
         "title": "VersionRow"
-      },
-      "VersionTest": {
-        "properties": {
-          "messages": {
-            "items": {
-              "$ref": "#/components/schemas/ChatMessage"
-            },
-            "type": "array",
-            "minItems": 1,
-            "title": "Messages"
-          },
-          "expected": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Expected"
-          },
-          "max_tokens": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "maximum": 4096.0,
-                "minimum": 1.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Max Tokens"
-          }
-        },
-        "type": "object",
-        "required": [
-          "messages"
-        ],
-        "title": "VersionTest"
-      },
-      "VersionTestResult": {
-        "properties": {
-          "output": {
-            "type": "string",
-            "title": "Output"
-          },
-          "answer": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Answer"
-          },
-          "valid": {
-            "type": "boolean",
-            "title": "Valid"
-          },
-          "scores": {
-            "items": {
-              "$ref": "#/components/schemas/ScoreInfo"
-            },
-            "type": "array",
-            "title": "Scores"
-          },
-          "latency_ms": {
-            "type": "number",
-            "title": "Latency Ms"
-          },
-          "prompt_tokens": {
-            "type": "integer",
-            "title": "Prompt Tokens"
-          },
-          "completion_tokens": {
-            "type": "integer",
-            "title": "Completion Tokens"
-          }
-        },
-        "type": "object",
-        "required": [
-          "output",
-          "answer",
-          "valid",
-          "scores",
-          "latency_ms",
-          "prompt_tokens",
-          "completion_tokens"
-        ],
-        "title": "VersionTestResult"
       },
       "WaitLine": {
         "properties": {

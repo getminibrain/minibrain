@@ -9,7 +9,7 @@ from sqlalchemy import func, select
 from minibrain.data import remote, shared
 from minibrain.data.names import free_name
 from minibrain.registry.models import Artifact, Source
-from tests.conftest import Harness, tickets_csv
+from tests.conftest import Harness, listed_dataset, listed_source, tickets_csv
 from tests.fake_s3 import FakeS3
 from tests.test_folders import allow
 from tests.test_remote_sources import FileDatabase, database_connection, s3_connection
@@ -73,7 +73,7 @@ def test_the_same_bytes_as_another_file_type_are_a_new_source(harness: Harness) 
     assert (again.status_code, again.json()["id"]) == (200, as_tsv.json()["id"])
     assert harness.client.delete(f"/api/sources/{as_csv.json()['id']}").status_code == 204
     assert artifacts(harness) == 1
-    assert harness.client.get(f"/api/sources/{as_tsv.json()['id']}").json()["rows"] == 1
+    assert listed_source(harness.client, as_tsv.json()["id"])["rows"] == 1
 
 
 def test_a_taken_name_with_new_content_keeps_both_by_default(harness: Harness) -> None:
@@ -132,7 +132,7 @@ def test_replace_changes_the_content_so_datasets_reading_it_need_an_update(harne
     assert body["datasets"] == ["tickets"]
     assert not harness.app.state.store.has(old)
     assert artifacts(harness) == 2
-    dataset = harness.client.get("/api/datasets/tickets").json()
+    dataset = listed_dataset(harness.client, "tickets")
     assert dataset["changed"]["data"] is True and dataset["rows"] == 120
     update = harness.client.post("/api/datasets/tickets/versions")
     assert update.status_code == 201, update.text

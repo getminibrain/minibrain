@@ -15,7 +15,7 @@ from minibrain.auth.roles import Role
 from minibrain.model_file.client import FAILED, MET, MISSED, REFUSED, Run
 from minibrain.model_file.spec import ModelFileError, ModelFileSpec, parse, render
 from minibrain.registry.models import ApiKey, Job, Model, Version
-from tests.conftest import LABELS, Harness, fake_adapter, scored_answers, tickets_csv
+from tests.conftest import LABELS, Harness, fake_adapter, listed_dataset, scored_answers, tickets_csv
 from tests.test_flow import TIMING
 from tests.test_mcp import bearer, management_key, served
 
@@ -380,7 +380,7 @@ def test_columns_and_steps_round_trip(harness: Harness, tmp_path: Path) -> None:
     source = {"dataset": "tickets", "tables": [table], "input": "text", "label": "category", "skip_empty": True}
     path = write(tmp_path, model_text(source=source, steps={"personal_data": "mask", "per_label": 40}))
     assert runner(harness, [], {0: 0.9}).file(path) == MET
-    dataset = harness.client.get("/api/datasets/tickets").json()
+    dataset = listed_dataset(harness.client, "tickets")
     assert dataset["mode"] == "columns" and dataset["mapping"]["cleanup"]["per_label"] == 40
     exported = parse(harness.client.get(f"/api/models/{SLUG}/minibrain.yaml").text)
     assert exported.source == parse(path.read_text()).source

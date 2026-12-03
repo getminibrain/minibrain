@@ -51,14 +51,10 @@ def test_a_new_model_starts_with_a_prompt_only_v0_ready_to_test(harness: Harness
     assert v0["promotion"]["passed"] is True
     assert "billing" in v0["instructions"]
     assert v0["graders"] == [{"name": "label_accuracy", "rubric": None, "model": None, "fields": None}]
-    tested = harness.client.post(
-        "/api/models/support-triage/versions/0/test",
-        json={"messages": [{"role": "user", "content": "I was charged twice"}], "expected": "billing"},
-    )
+    tried = {"model": "support-triage@0", "messages": [{"role": "user", "content": "I was charged twice"}]}
+    tested = harness.client.post("/api/playground/chat/completions", json=tried)
     assert tested.status_code == 200, tested.text
-    found = tested.json()
-    assert (found["answer"], found["valid"]) == ("billing", True)
-    assert {(item["metric"], item["value"]) for item in found["scores"]} == {("label_accuracy", 1.0)}
+    assert tested.json()["choices"][0]["message"]["content"] == "billing"
     request = harness.backend.requests[-1]
     assert request.constraint is not None and request.constraint.choices == LABELS
     headers = bearer(harness)

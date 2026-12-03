@@ -13,7 +13,7 @@ from minibrain.artifacts import INCOMING
 from minibrain.encryption import keys, rekey
 from minibrain.registry.files import register, store_for
 from minibrain.registry.models import Setting
-from tests.conftest import Harness, stored_bytes, tickets_csv
+from tests.conftest import Harness, listed_source, stored_bytes, tickets_csv
 from tests.fake_s3 import ACCESS_KEY, SECRET_KEY, FakeS3
 
 BUCKET_KEY = "wJalrXUtnFEMI-not-a-real-key"
@@ -140,8 +140,8 @@ def test_artifacts_go_to_the_bucket_and_the_secret_never_comes_back(harness: Har
     artifact_id = other_artifact(harness, other)
     assert any(name.endswith(f"/{artifact_id[:2]}/{artifact_id}") for name in bucket.find("ml-artifacts/team-a"))
     assert not store.local(artifact_id)
-    assert harness.client.get(f"/api/sources/{other['id']}").json()["rows"] == 120
-    assert harness.client.get(f"/api/sources/{before['id']}").json()["rows"] == 200
+    assert listed_source(harness.client, other["id"])["rows"] == 120
+    assert listed_source(harness.client, before["id"])["rows"] == 200
     harness.client.post("/api/datasets", json={"name": "More", "source_id": other["id"]})
     dataset_version = harness.client.post("/api/datasets/more/versions").json()
     assert store.remote is not None and store.remote.has(dataset_version["hash"])
@@ -160,7 +160,7 @@ def test_switching_back_to_local_keeps_bucket_artifacts_readable(harness: Harnes
     later = harness.client.post("/api/sources", files={"file": ("later.csv", tickets_csv(30), "text/csv")}).json()
     store = store_for(harness.settings)
     assert store.local(other_artifact(harness, later))
-    assert harness.client.get(f"/api/sources/{remote['id']}").json()["rows"] == 200
+    assert listed_source(harness.client, remote["id"])["rows"] == 200
 
 
 def other_artifact(harness: Harness, source: dict) -> str:

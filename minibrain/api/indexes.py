@@ -45,7 +45,6 @@ from minibrain.retrieval.manage import (
     enqueue_sync,
     installed_embedders,
     last_sync,
-    remove_file,
     remove_source,
     require_index,
 )
@@ -459,20 +458,6 @@ def upload_files(
     for upload in files:
         target = add_file(session, store, index, upload.filename or "", upload.file, wanted)
         audit(session, model, "index.file_add", source=target["id"], file=upload.filename, labels=wanted)
-    session.commit()
-    return index_info(session, model)
-
-
-@router.delete(
-    "/sources/{source_id}/files/{file_name}",
-    dependencies=[Depends(builder)],
-    summary="Remove an uploaded document from a custom model's index",
-)
-def delete_file(name: str, source_id: str, file_name: str, session: SessionDep, store: StoreDep) -> IndexInfo:
-    model = get_model(session, name)
-    index = require_index(session, model)
-    remove_file(session, store, index, source_id, file_name)
-    audit(session, model, "index.file_remove", source=source_id, file=file_name)
     session.commit()
     return index_info(session, model)
 

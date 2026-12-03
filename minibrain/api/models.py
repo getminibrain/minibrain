@@ -25,7 +25,6 @@ from minibrain.api.schemas import (
     GraderConfig,
     GradersUpdate,
     InstructionsText,
-    InstructionsUpdate,
     InstructionTokens,
     JudgeUpdate,
     LabelDismissal,
@@ -769,18 +768,6 @@ def update_promotion(name: str, body: PromotionInfo, session: SessionDep, settin
     model.updated_at = now()
     session.add(
         AuditEvent(actor=current_actor(), action="model.promotion", target=name, detail=facts | {"to": model.promotion})
-    )
-    session.commit()
-    return detail(settings, model)
-
-
-@router.put("/{name}/instructions", dependencies=[Depends(builder)], summary="Change a custom model's instructions")
-def update_instructions(name: str, body: InstructionsUpdate, session: SessionDep, settings: SettingsDep) -> ModelDetail:
-    model = get_model(session, name)
-    model.instructions = body.instructions.strip() or None
-    model.updated_at = now()
-    session.add(
-        AuditEvent(actor=current_actor(), action="model.instructions", target=name, detail={"name": model.name})
     )
     session.commit()
     return detail(settings, model)

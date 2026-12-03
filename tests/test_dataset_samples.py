@@ -5,7 +5,7 @@ from sqlalchemy import select
 
 from minibrain.registry.files import store_for
 from minibrain.registry.models import AuditEvent, DatasetVersion
-from tests.conftest import Harness, tickets_csv
+from tests.conftest import Harness, dataset_slugs, listed_dataset, tickets_csv
 
 LIMIT = 1_000
 TOTAL = 5_000
@@ -36,7 +36,7 @@ def test_the_refusal_over_the_limit_carries_the_counts(harness: Harness) -> None
     body = refused.json()
     assert (body["total_rows"], body["row_limit"]) == (TOTAL, LIMIT)
     assert "returns 5,000 rows; the limit is 1,000" in body["detail"]
-    assert harness.client.get("/api/datasets/tickets").status_code == 404
+    assert "tickets" not in dataset_slugs(harness.client)
 
 
 def test_a_sample_holds_exactly_n_rows_and_is_reproducible_with_its_seed(harness: Harness) -> None:
@@ -81,7 +81,7 @@ def test_a_sample_above_the_limit_is_refused(harness: Harness) -> None:
     source = big_dataset(harness)
     refused = created(harness, source, "Tickets", {"rows": LIMIT + 1, "seed": 7})
     assert refused.status_code == 409 and "at most 1,000 rows" in refused.json()["detail"]
-    assert harness.client.get("/api/datasets/tickets").status_code == 404
+    assert "tickets" not in dataset_slugs(harness.client)
     assert created(harness, source, "Tickets", {"rows": 0}).status_code == 422
 
 
@@ -111,7 +111,7 @@ def test_a_model_on_a_dataset_without_a_version_takes_a_sample_when_over_the_lim
     assert harness.client.get("/api/models/triage").status_code == 404
     made = harness.client.post("/api/models", json=body | {"sample": {"rows": 700, "seed": 5}})
     assert made.status_code == 201, made.text
-    version = harness.client.get("/api/datasets/tickets").json()["dataset_version"]
+    version = listed_dataset(harness.client, "tickets")["dataset_version"]
     assert (version["rows"], version["sample"]) == (700, {"rows": 700, "seed": 5, "total": TOTAL})
 
 
