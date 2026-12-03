@@ -119,7 +119,7 @@ export function WhatsNewDialog({
                     <DialogTitle>{titleOf(shown)}</DialogTitle>
                     <DialogDescription>{describe(found)}</DialogDescription>
                 </DialogHeader>
-                <div className="flex flex-col gap-5">
+                <div className="flex flex-col gap-panel-gap">
                     {query.error ? (
                         <ErrorLine error={query.error} onRetry={query.refetch} />
                     ) : found ? (

@@ -143,7 +143,7 @@ function Step({
                 <StepMarker number={number} state={state} />
                 {!last && <span aria-hidden="true" className="mt-2 w-px flex-1 bg-border" />}
             </div>
-            <section className={cn("flex min-w-0 flex-col gap-3", !last && "pb-5")}>
+            <section className={cn("flex min-w-0 flex-col gap-3", !last && "pb-panel-gap")}>
                 <div className="flex min-h-6 items-center justify-between gap-3">
                     <h3 className="font-medium">{title}</h3>
                     {aside}
@@ -510,7 +510,7 @@ export function ConnectDialog({
                         <Endpoint baseUrl={baseUrl} model={row.key} />
                     </div>
                 </DialogHeader>
-                <ol className="min-h-0 flex-1 overflow-y-auto px-7 py-5">
+                <ol className="min-h-0 flex-1 overflow-y-auto px-7 py-panel-gap">
                     <Step
                         number={1}
                         state={keyState}

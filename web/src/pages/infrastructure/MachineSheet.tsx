@@ -56,7 +56,7 @@ const LINK = "text-primary hover:underline";
 
 function Block({ title, children }: { title: string; children: ReactNode }) {
     return (
-        <section className="flex min-w-0 flex-col gap-3 border-t pt-5">
+        <section className="flex min-w-0 flex-col gap-3 border-t pt-panel-gap">
             <h3 className="text-base font-medium">{title}</h3>
             {children}
         </section>
@@ -533,7 +533,7 @@ export function MachineSheet({
             <SheetContent
                 ref={popup}
                 initialFocus={popup}
-                className="flex flex-col gap-5 overflow-y-auto sm:max-w-xl"
+                className="flex flex-col gap-panel-gap overflow-y-auto sm:max-w-xl"
             >
                 {row && (
                     <>

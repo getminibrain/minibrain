@@ -119,7 +119,7 @@ function Block({
     children: ReactNode;
 }) {
     return (
-        <section className="flex min-w-0 flex-col gap-3 border-t pt-5">
+        <section className="flex min-w-0 flex-col gap-3 border-t pt-panel-gap">
             <div className="flex flex-col gap-1">
                 <h3 className="text-base font-medium">{title}</h3>
                 {caption && <p className="text-sm text-muted-foreground">{caption}</p>}
@@ -486,7 +486,7 @@ function Header({ entry, on }: { entry: CatalogEntry; on: Actions }) {
 
 function Loading() {
     return (
-        <Busy label="Loading the model" className="flex flex-col gap-5">
+        <Busy label="Loading the model" className="flex flex-col gap-panel-gap">
             <div className="flex items-center gap-3">
                 <Skeleton className="size-12" />
                 <div className="flex flex-col gap-1">
@@ -610,7 +610,7 @@ export function DiscoverSheet({
             <SheetContent
                 ref={popup}
                 initialFocus={popup}
-                className="flex flex-col gap-5 overflow-y-auto sm:max-w-3xl"
+                className="flex flex-col gap-panel-gap overflow-y-auto sm:max-w-3xl"
             >
                 {current !== undefined && (
                     <Body

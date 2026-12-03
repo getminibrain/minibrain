@@ -171,7 +171,7 @@ export function SplitDetail({
     const width = useResizableWidth(side.sizing);
     return (
         <div className="@container/detail flex min-h-0 min-w-0 flex-1 flex-col">
-            <div className="shrink-0 border-b px-6 py-5">{header}</div>
+            <div className="shrink-0 border-b px-panel py-panel-gap">{header}</div>
             <div className="flex min-h-0 flex-1 flex-col @3xl/data:flex-row">
                 <div
                     className={cn(

@@ -154,7 +154,7 @@ function RunElsewhere({
                         trains or serves once a machine that fits joins a pool.
                     </DialogDescription>
                 </DialogHeader>
-                <div className="flex min-w-0 flex-col gap-5">
+                <div className="flex min-w-0 flex-col gap-panel-gap">
                     <section className="flex min-w-0 flex-col gap-1.5">
                         <h3 className="font-medium">A compute pool that fits</h3>
                         {others.length > 0 ? (
