@@ -48,7 +48,8 @@ Version 0 is the base with instructions that hold the schema and a few examples 
 held-out rows as soon as the base is on the install, and it can be deployed as it is.
 
 Through the API, `POST /api/models` with `"preset": "sql"` and a `database`: `{"connection_id": 3}` or
-`{"demo": "shop"}`. `GET /api/sql-databases` lists the databases you can pick.
+`{"demo": "shop"}`. `GET /api/sql-databases` lists the databases you can pick. In a model file, `task: sql` with a
+`database` that names the connection or `demo: shop` ([Config as code](config-as-code.md#database)).
 
 ## What the model sees
 

@@ -7,6 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_valida
 from pydantic_core import ErrorDetails
 
 from minibrain.api.schemas import Cleanup, GraderConfig, MetricName, PresetKey, TrainingSettings
+from minibrain.presets import preset
 from minibrain.provision import SECTIONS
 from minibrain.registry.service import slugify
 from minibrain.tasks.promotion import Rule, RuleError, Threshold, allowed_target
@@ -16,13 +17,12 @@ INSTALL_KEYS = frozenset(SECTIONS)
 UNBUILT_FIELDS = {
     "teacher": "labelling by a teacher model is not built yet, so a model file cannot name one",
     "golden": "list the test set under test_examples",
-    "index": "an index over the model's documents is not built yet",
-    "retrieval": "retrieval over the model's documents is not built yet",
+    "index": "a model file cannot hold an index yet; set it up on the model's Index tab",
+    "retrieval": "a model file cannot hold retrieval settings yet; set them on the model's Index tab",
 }
 UNBUILT_TASKS = {
-    "sql": "Text-to-SQL is not built yet",
-    "text-to-sql": "Text-to-SQL is not built yet",
-    "answer": "the Answer task is not built yet",
+    "text-to-sql": "Text-to-SQL is written task: sql, with the database it queries",
+    "answer": "a model file cannot hold an Answer model and its index yet; add it with Add model",
 }
 UNBUILT_STEPS = {
     "strip_html": "strip_html is not built yet",
@@ -47,6 +47,7 @@ FIELD_ORDER = (
     "base",
     "labels",
     "schema",
+    "database",
     "instructions",
     "source",
     "steps",
@@ -106,6 +107,22 @@ class SourceSpec(Strict):
         if given == {"user", "assistant"} and self.user and self.assistant:
             return {"user": self.user, "assistant": self.assistant}
         return None
+
+
+class DatabaseSpec(Strict):
+    connection: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=200,
+        description="A PostgreSQL or MySQL connection's name, as under Settings, Connections.",
+    )
+    demo: str | None = Field(default=None, min_length=1, max_length=40, description="A demo database, such as shop.")
+
+    @model_validator(mode="after")
+    def one_database(self) -> "DatabaseSpec":
+        if (self.connection is None) == (self.demo is None):
+            raise ValueError("name one database: a connection by its name, or a demo such as shop")
+        return self
 
 
 class StepsSpec(Cleanup):
@@ -215,6 +232,7 @@ class ModelFileSpec(Strict):
     base: str | None = Field(default=None, min_length=1, max_length=200)
     labels: list[str] | None = Field(default=None, min_length=1)
     json_schema: dict[str, Any] | None = Field(default=None, alias="schema")
+    database: DatabaseSpec | None = None
     instructions: str | None = Field(default=None, max_length=32000)
     source: SourceSpec
     steps: StepsSpec | None = None
@@ -232,6 +250,14 @@ class ModelFileSpec(Strict):
             raise ValueError(f"labels are for the classify and custom tasks, not {self.task}")
         if self.json_schema is not None and self.task not in SCHEMA_TASKS:
             raise ValueError(f"a schema is for the extract and custom tasks, not {self.task}")
+        chosen = preset(self.task)
+        if chosen.database and self.database is None:
+            raise ValueError(
+                f"a {chosen.label} model queries a database: name it under database, as connection: <name> or "
+                "demo: shop"
+            )
+        if not chosen.database and self.database is not None:
+            raise ValueError(f"database is for the sql task, not {self.task}")
         if self.steps is not None and self.source.tables is None:
             raise ValueError("steps clean rows picked as tables with columns; with sql, write them into the query")
         return self
@@ -363,6 +389,7 @@ def as_data(found: ModelFileSpec) -> dict[str, Any]:
         "base": found.base,
         "labels": found.labels,
         "schema": found.json_schema,
+        "database": nested(found.database) if found.database is not None else None,
         "instructions": found.instructions,
         "source": nested(found.source),
         "steps": nested(found.steps) if found.steps is not None else None,

@@ -169,7 +169,11 @@ test_examples:
     [
         (model_text(teacher="large-local"), "teacher: labelling by a teacher model is not built yet"),
         (model_text(golden="golden.jsonl"), "golden: list the test set under test_examples"),
-        (model_text(task="sql"), "task: Text-to-SQL is not built yet"),
+        (model_text(task="text-to-sql"), "task: Text-to-SQL is written task: sql"),
+        (model_text(task="answer"), "task: a model file cannot hold an Answer model and its index yet"),
+        (model_text(task="sql", labels=None), "a Text-to-SQL model queries a database: name it under database"),
+        (model_text(task="sql", labels=None, database={"demo": "shop", "connection": "a"}), "name one database"),
+        (model_text(database={"demo": "shop"}), "database is for the sql task, not classify"),
         (model_text(steps=["strip_html"]), "steps: strip_html is not built yet"),
         (model_text(steps=["pii_scrub"]), "pii_scrub is written personal_data: mask"),
         (model_text(colour="blue"), "colour is not a field of a model file"),

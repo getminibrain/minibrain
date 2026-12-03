@@ -7,6 +7,7 @@ from minibrain.data import feedback as store
 from minibrain.data.cleanup import CLEANUP_KEYS
 from minibrain.data.mapping import legacy_template, read_map
 from minibrain.model_file.spec import (
+    DatabaseSpec,
     ExampleSpec,
     GraderSpec,
     ModelFileSpec,
@@ -16,8 +17,10 @@ from minibrain.model_file.spec import (
     TargetSpec,
     TurnSpec,
 )
-from minibrain.registry.models import Dataset, Job, JobKind, Model, Version, VersionStatus
-from minibrain.registry.service import slugify
+from minibrain.presets import preset
+from minibrain.registry.models import Connection, Dataset, Job, JobKind, Model, Version, VersionStatus
+from minibrain.registry.service import ConflictError, slugify
+from minibrain.sql.databases import DatabaseRef
 from minibrain.tags import is_system
 from minibrain.tasks.contracts import JSON
 from minibrain.tasks.promotion import Rule
@@ -31,7 +34,7 @@ TEMPLATE_FIELDS |= {"user": "user", "assistant": "assistant"}
 
 def source_of(dataset: Dataset | None) -> tuple[SourceSpec, StepsSpec | None]:
     if dataset is None:
-        raise ValueError("the model has no dataset")
+        raise ConflictError("the model has no data yet, and a model file needs its source: pick a dataset first")
     mapping = read_map(dataset.template)
     template = legacy_template(mapping)
     if mapping is None or template is None:
@@ -92,6 +95,25 @@ def examples_of(session: Session, model: Model) -> list[ExampleSpec]:
     return found
 
 
+def database_of(session: Session, model: Model) -> DatabaseSpec | None:
+    if not preset(model.preset).database:
+        return None
+    ref = DatabaseRef.from_dict(model.database)
+    if ref is None:
+        raise ConflictError(
+            f"{model.name} has no database to query yet: pick one under Evaluation, How it's scored, Answers"
+        )
+    if ref.demo is not None:
+        return DatabaseSpec(demo=ref.demo)
+    connection = session.get(Connection, ref.connection)
+    if connection is None:
+        raise ConflictError(
+            f"the connection {model.name} queries is gone: pick its database again under Evaluation, How it's "
+            "scored, Answers"
+        )
+    return DatabaseSpec(connection=connection.name)
+
+
 def model_file(session: Session, model: Model) -> ModelFileSpec:
     contract = contract_of(model)
     labels = list(contract.labels) if contract.labels is not None else None
@@ -108,6 +130,7 @@ def model_file(session: Session, model: Model) -> ModelFileSpec:
             "base": model.base_model,
             "labels": labels,
             "schema": schema,
+            "database": database_of(session, model),
             "instructions": model.instructions,
             "source": source,
             "steps": steps,

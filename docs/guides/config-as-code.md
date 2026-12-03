@@ -38,10 +38,11 @@ Only `name` and `source` are required. Everything left out takes the same defaul
 | `name` | The model's name. Its API name is made from it, as in the UI |
 | `api_name` | The API name, when it should not be made from `name`. A file with `api_name` can rename the model |
 | `description`, `tags` | As under **Settings › General** |
-| `task` | `general` (Chat assistant), `classify`, `extract`, `rewrite` or `custom` ([Concepts](../get-started/concepts.md)) |
+| `task` | `general` (Chat assistant), `classify`, `extract`, `rewrite`, `sql` (Text-to-SQL) or `custom` ([Concepts](../get-started/concepts.md)) |
 | `base` | The base model's key, as on the Models page; the install's default when left out |
 | `labels` | The labels a `classify` or `custom` model answers with. Left out for `classify`, they come from the data |
 | `schema` | The JSON schema an `extract` or `custom` model answers with |
+| `database` | The database an `sql` model queries: a connection by name, or a demo database (below) |
 | `instructions` | The model's instructions; the task's default when left out |
 | `source` | The rows it learns from and is scored on (below) |
 | `steps` | Clean-up steps for rows picked as columns (below) |
@@ -81,6 +82,30 @@ steps:
 
 The rows go into a dataset named after the model, or the one `source.dataset` names. With only `source.dataset`, the
 model uses that dataset as it is.
+
+### Database
+
+A Text-to-SQL model ([Text-to-SQL](text-to-sql.md)) names the database its queries run on, and is refused without
+one:
+
+```yaml title="models/shop-questions/minibrain.yaml"
+name: Shop questions
+task: sql
+database:
+  connection: Warehouse
+source:
+  dataset: shop-questions
+target:
+  min_score: 0.8
+```
+
+`connection` is a PostgreSQL or MySQL connection's name, as under **Settings › Connections** or in the install's
+`minibrain.yaml` under `connections` ([Configuration](../install/configuration.md)); the file names it and never
+holds its address or secret. `demo: shop` is the bundled demo shop instead. Give one of the two.
+
+minibrain reads the database's tables and columns when the model is created and when the file names another
+database, as **Read the schema again** does in the UI. A file whose connection does not exist, is not a database,
+or names an unknown demo is refused with the reason, and nothing is created.
 
 ### Target
 
@@ -126,9 +151,10 @@ to keep the test examples saved from the Playground.
 
 ### What a file cannot hold
 
-A file is refused, with the reason, when it names something minibrain does not do yet: a `teacher`, an `index`, the
-`sql` or `answer` task, or the steps `strip_html`, `chunk`, `dedupe_near` and `generate_qa` (`pii_scrub` is written
-`personal_data: mask`). Unknown fields are refused too, so a misspelt field never goes unnoticed.
+A file is refused, with the reason, when it names something it cannot hold: a `teacher`, the `answer` task or its
+`index` and `retrieval` (add an Answer model in the UI), or the steps `strip_html`, `chunk`, `dedupe_near` and
+`generate_qa` (`pii_scrub` is written `personal_data: mask`). Unknown fields are refused too, so a misspelt field never
+goes unnoticed. A model with no data yet does not export: a file needs its `source`, so pick a dataset first.
 
 ## Run it
 
@@ -205,8 +231,8 @@ does not merge. Training runs on your infrastructure, on main's workers; the CI 
 ## Export a model
 
 A model made in the UI exports as a file: open the model, then **Settings › Config as code › Download
-minibrain.yaml**. The file holds the model's current task, answers, instructions, source, steps, graders, judge,
-target and test examples, and the recipe of its newest trained version.
+minibrain.yaml**. The file holds the model's current task, answers, database, instructions, source, steps, graders,
+judge, target and test examples, and the recipe of its newest trained version.
 
 The file round-trips: running the downloaded file against the same install reports `no changes`, and downloading again
 gives the same file.

@@ -7258,6 +7258,19 @@ export interface components {
             /** Name */
             name?: string | null;
         };
+        /** DatabaseSpec */
+        DatabaseSpec: {
+            /**
+             * Connection
+             * @description A PostgreSQL or MySQL connection's name, as under Settings, Connections.
+             */
+            connection?: string | null;
+            /**
+             * Demo
+             * @description A demo database, such as shop.
+             */
+            demo?: string | null;
+        };
         /** DatasetChoice */
         DatasetChoice: {
             /** Dataset */
@@ -11719,6 +11732,7 @@ export interface components {
             schema?: {
                 [key: string]: unknown;
             } | null;
+            database?: components["schemas"]["DatabaseSpec"] | null;
             /** Instructions */
             instructions?: string | null;
             source: components["schemas"]["SourceSpec"];

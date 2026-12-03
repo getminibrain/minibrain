@@ -22,6 +22,12 @@ What changed in each minibrain release, newest first. To move to a new version, 
   page, scores v0 at once, so v1 has a baseline.
 - The MCP server's `add_model` tool no longer needs a `dataset`: left out, the model starts with no data, as in **Add
   model**, and its v0 reads `"score": "Not scored"` in `get_model`, `get_version` and the tools that list versions.
+- Config as code covers Text-to-SQL: a model file takes `task: sql` with a `database` that names a PostgreSQL or MySQL
+  connection (`connection: Warehouse`) or the demo shop (`demo: shop`). `minibrain run` creates the model on it, a new
+  `database` switches it and reads its tables again, and **Download minibrain.yaml** writes it, so the file round-trips.
+  A connection that does not exist or is not a database, or an unknown demo, is refused with the reason. The Answer
+  task, an index and retrieval are still refused, now saying to add the model in the UI, and a model with no data yet
+  does not export, saying to pick a dataset first.
 - **Home** drops its **Add model** button; the **From data to an app** strip and **Models** still add one.
 - A machine's **Actions** in **Infrastructure** say its state with a coloured dot (taking work, draining, drained or
   offline) and list **Drain** or **Undrain** and **Remove from pool** as rows, each with an icon, what it does and its

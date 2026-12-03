@@ -23080,6 +23080,41 @@
         ],
         "title": "DatabaseSourceCreate"
       },
+      "DatabaseSpec": {
+        "properties": {
+          "connection": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Connection",
+            "description": "A PostgreSQL or MySQL connection's name, as under Settings, Connections."
+          },
+          "demo": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Demo",
+            "description": "A demo database, such as shop."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "DatabaseSpec"
+      },
       "DatasetChoice": {
         "properties": {
           "dataset": {
@@ -35591,6 +35626,16 @@
               }
             ],
             "title": "Schema"
+          },
+          "database": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DatabaseSpec"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "instructions": {
             "anyOf": [

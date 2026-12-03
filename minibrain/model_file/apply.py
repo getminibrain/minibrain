@@ -11,6 +11,7 @@ from minibrain.api.models import (
     rescore_versions,
     update_contract,
     update_custom,
+    update_database,
     update_graders,
     update_instructions,
     update_judge,
@@ -30,21 +31,25 @@ from minibrain.api.schemas import (
     ModelCreate,
     ModelUpdate,
     PromotionInfo,
+    SqlDatabaseChoice,
 )
 from minibrain.api.versions import start_version
 from minibrain.artifacts import ArtifactStore
 from minibrain.auth.identity import current_actor
 from minibrain.base_models import DEFAULT_BASE_MODEL
+from minibrain.connections.spec import DATABASES
+from minibrain.connections.store import list_connections
 from minibrain.data import feedback as store
 from minibrain.data.dataset_versions import training_dataset_version
 from minibrain.data.feedback import SavedExample
 from minibrain.jobs.queue import SqlJobQueue
 from minibrain.model_file.export import examples_of, source_of
-from minibrain.model_file.spec import ModelFileSpec, StepsSpec, nested, written
+from minibrain.model_file.spec import DatabaseSpec, ModelFileSpec, StepsSpec, nested, written
 from minibrain.presets import preset
-from minibrain.registry.models import Dataset, Model, Source, VersionKind
+from minibrain.registry.models import Connection, Dataset, Model, Source, VersionKind
 from minibrain.registry.service import ConflictError, latest_dataset_version
 from minibrain.settings import Settings
+from minibrain.sql.databases import DatabaseRef
 from minibrain.tags import is_system
 from minibrain.tasks.contracts import FREE_TEXT, Contract, ContractError, json_contract, label_set
 from minibrain.tasks.examples import Turn
@@ -79,6 +84,28 @@ def contract_info(contract: Contract) -> ContractInfo:
     if contract.kind == FREE_TEXT.kind:
         return ContractInfo(kind="text")
     return ContractInfo(kind="json", json_schema=contract.schema)
+
+
+def connection_named(session: Session, name: str) -> Connection:
+    connections = list_connections(session)
+    found = next((item for item in connections if item.name == name), None)
+    if found is not None:
+        return found
+    named = [item.name for item in connections if item.kind in DATABASES]
+    known = f"the database connections are {', '.join(named)}" if named else "this install has no database connection"
+    raise ConflictError(f"database: no connection called {name}; {known}")
+
+
+def database_choice(session: Session, wanted: DatabaseSpec | None) -> SqlDatabaseChoice | None:
+    if wanted is None:
+        return None
+    if wanted.demo is not None:
+        return SqlDatabaseChoice(demo=wanted.demo)
+    return SqlDatabaseChoice(connection_id=connection_named(session, wanted.connection or "").id)
+
+
+def choice_ref(choice: SqlDatabaseChoice) -> DatabaseRef:
+    return DatabaseRef(connection=choice.connection_id, demo=choice.demo)
 
 
 def graders_of(wanted: ModelFileSpec) -> list[GraderConfig]:
@@ -209,11 +236,13 @@ def created_model(
         instructions=wanted.instructions,
         graders=graders_of(wanted) or None,
         dataset=dataset.slug,
+        database=database_choice(session, wanted.database),
         api_name=wanted.address,
     )
     model = configured(session, settings, store_, body, wanted.base or DEFAULT_BASE_MODEL, first=False)
     session.commit()
-    changes.append(f"created {model.slug} on {model.base_model} with the dataset {dataset.slug}")
+    queried = f", querying {model.database['name']}" if model.database else ""
+    changes.append(f"created {model.slug} on {model.base_model} with the dataset {dataset.slug}{queried}")
     if wanted.judge is not None:
         update_judge(model.slug, JudgeUpdate(model=wanted.judge), session, settings)
     apply_examples(session, model, wanted, changes)
@@ -266,9 +295,21 @@ def apply_contract(
     chosen = contract if contract is not None else current
     if chosen == current and model.preset == wanted.task:
         return
-    update = ContractUpdate(contract=contract_info(chosen), breaking=breaking, preset=wanted.task)
+    database = database_choice(session, wanted.database)
+    moved = model.preset != wanted.task
+    update = ContractUpdate(contract=contract_info(chosen), breaking=breaking, preset=wanted.task, database=database)
     update_contract(model.slug, update, session, settings, store_)
-    changes.append("task and answers" if model.preset != wanted.task else "answers")
+    changes.append("task and answers" if moved else "answers")
+
+
+def apply_database(
+    session: Session, settings: Settings, store_: ArtifactStore, model: Model, wanted: ModelFileSpec, changes: list[str]
+) -> None:
+    choice = database_choice(session, wanted.database)
+    if choice is None or choice_ref(choice) == DatabaseRef.from_dict(model.database):
+        return
+    update_database(model.slug, choice, session, settings, store_)
+    changes.append(f"database: {(model.database or {}).get('name')}")
 
 
 def apply_scoring(
@@ -323,6 +364,7 @@ def apply_file(
         raise ConflictError(f"{model.slug} has no dataset; pick one on its Data tab")
     apply_general(session, settings, model, wanted, changes)
     apply_contract(session, settings, store_, model, wanted, breaking, changes)
+    apply_database(session, settings, store_, model, wanted, changes)
     if (wanted.instructions or "").strip() != (model.instructions or ""):
         update_instructions(model.slug, InstructionsUpdate(instructions=wanted.instructions or ""), session, settings)
         changes.append("instructions")
