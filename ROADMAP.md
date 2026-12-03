@@ -632,7 +632,8 @@ Teacher labelling (in v1 the teacher is a reference model, opt-in; the local tea
 1. The teacher labels every row with the task's prompt and output schema.
 2. Review queue: the user accepts or corrects rows, uncertain ones first (the teacher disagrees with itself across a few
    samples), until ~50–200 are verified.
-3. Corrections go into the teacher prompt as examples; low-agreement rows are relabelled.
+3. Low-agreement rows are relabelled once corrections are in the teacher prompt (built: corrections go into it as
+   examples).
 4. Verified rows feed the golden set and the eval split; the rest train.
 
 Generated Q&A (`generate_qa`):

@@ -145,6 +145,9 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 - **Teacher labelling** · shipped · product, ml
   Label rows without answers with a reference model; uncertain rows reviewed first.
   UI: Feedback › Label rows · API: GET /api/models/{name}/labelling, POST /api/models/{name}/labelling/estimate, POST /api/models/{name}/labelling, GET /api/labelling-runs · Policy: reference_models · Config: MINIBRAIN_OFFLINE · Docs: guides/labelling.md · Tests: tests/test_labelling.py::test_labelled_rows_wait_for_review_with_uncertain_rows_first, tests/test_labelling.py::test_the_estimate_is_at_list_price_and_sends_nothing, tests/test_labelling.py::test_labelling_is_refused_when_the_policy_is_off_or_offline
+- **Corrections as teacher examples** · shipped · product, ml
+  Reviewers' corrections go to the reference model as examples.
+  UI: Feedback › Label rows · API: GET /api/models/{name}/labelling, POST /api/models/{name}/labelling · Docs: guides/labelling.md#corrections-teach-the-reference-model · Tests: tests/test_labelling.py::test_corrections_go_to_the_teacher_as_examples_and_test_examples_never_do
 - **Generated Q&A** · planned · product, ml
   Turn documents into checked question and answer pairs.
   Roadmap: v2

@@ -56,8 +56,22 @@ starts the run.
 ## What is sent
 
 Each row goes to the provider as version 0's prompt would: the model's instructions, the few-shot examples of its
-newest prompt-only version, and the row as the user message. A label set or JSON schema is sent as the provider's
-structured output, as when [scoring a reference model](reference-models.md#score-one).
+newest prompt-only version, the answers people corrected (below), and the row as the user message. A label set or
+JSON schema is sent as the provider's structured output, as when [scoring a reference model](reference-models.md#score-one).
+
+### Corrections teach the reference model
+
+The answers people corrected go with every row as examples, so the next run answers the way your reviewers do: up to
+the 10 most recently reviewed, the newest closest to the row. A correction is accepted feedback whose answer differs
+from the one it was given:
+
+- a suggestion from an earlier run that a reviewer fixed before accepting it;
+- a Playground or API answer rated down whose correction was accepted.
+
+Suggestions accepted as they were, thumbs-up answers and rejected feedback are not sent, and neither is any input of
+the model's test examples, which stay unseen ([The golden set](evaluation.md#the-golden-set)). The dialog says how
+many corrections a run sends, the estimate counts their tokens, and the run's `model.label` audit event records the
+number.
 
 The run is a background job on the worker on main's machine, four requests at a time and at most 120 a minute. Rate
 limits (429) and server errors are tried again with backoff, after the wait the provider asks for. A refused key, an

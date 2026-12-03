@@ -67,6 +67,15 @@ function planText(plan: LabellingPlan): string {
     return `${ready}${waiting}.`;
 }
 
+function sentWith(model: string, plan: LabellingPlan): string {
+    const output = OUTPUTS[plan.output];
+    if (plan.corrections === 0) {
+        return `${model}'s instructions and ${output}`;
+    }
+    const answers = `${count(plan.corrections)} ${plan.corrections === 1 ? "answer" : "answers"}`;
+    return `${model}'s instructions, ${output} and, as examples, the ${answers} people corrected`;
+}
+
 function tokens(value: number): string {
     return value >= 10_000
         ? `${(value / 1000).toLocaleString(undefined, { maximumFractionDigits: 0 })}k`
@@ -105,7 +114,7 @@ function WhatIsSent({
     return (
         <SentBox inside={inside} title={title}>
             <span className="text-sm text-muted-foreground">
-                {`Each row without an answer, with ${model}'s instructions and ${OUTPUTS[plan.output]}.${terms} The answers wait on this page for review, and every run is recorded in the audit log.`}
+                {`Each row without an answer, with ${sentWith(model, plan)}.${terms} The answers wait on this page for review, and every run is recorded in the audit log.`}
             </span>
             {estimate && (
                 <span className="text-sm">

@@ -4,14 +4,27 @@ from collections import Counter
 from dataclasses import asdict, dataclass, replace
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from minibrain.artifacts import ArtifactStore
-from minibrain.data.feedback import ORIGIN_LABELLING, UP, input_key, refresh_group
+from minibrain.data.feedback import (
+    DOWN,
+    ORIGIN_API,
+    ORIGIN_LABELLING,
+    ORIGIN_PLAYGROUND,
+    UP,
+    cleaned,
+    example_of,
+    golden_keys,
+    input_key,
+    refresh_group,
+)
+from minibrain.data.golden_rows import normalized
 from minibrain.data.mapping import PAIR, mapping_sql, read_map
 from minibrain.data.shared import dataset_sql, dataset_tables
 from minibrain.data.sources import SourceError, sandbox
+from minibrain.data.splits import HELD_OUT
 from minibrain.jobs.queue import enqueue
 from minibrain.labelling.job import PER_MINUTE
 from minibrain.labelling.queries import answer_length_sql, unanswered_sql
@@ -37,6 +50,7 @@ from minibrain.registry.service import ConflictError
 from minibrain.serve.structured import unfenced
 from minibrain.settings import Settings
 from minibrain.tasks.contracts import Contract
+from minibrain.tasks.examples import Example
 from minibrain.tasks.prompting import Prompting
 from minibrain.tasks.service import contract_of, instructions_for, prompting_of
 
@@ -54,6 +68,8 @@ TEXT_TOKENS = 300
 PER_TOKENS = 1_000_000
 COMMENT_CHARACTERS = 2_000
 OTHERS_SHOWN = 3
+CORRECTIONS_SHOWN = 10
+ANSWERED_BY_MACHINE = (ORIGIN_API, ORIGIN_PLAYGROUND, ORIGIN_LABELLING)
 NO_DATASET = "{name} has no dataset yet: give it data first"
 CHAT_DATA = (
     "labelling fills in answers for an input column; {name}'s dataset maps a messages column, so its rows are "
@@ -78,6 +94,7 @@ class Plan:
     unanswered: int
     waiting: int
     answer_chars: float | None
+    corrections: int
 
 
 @dataclass(frozen=True)
@@ -143,11 +160,49 @@ def newest_prompt(model: Model) -> Version | None:
     return max(prompts, key=lambda version: version.number, default=None)
 
 
-def prompting_for(model: Model) -> Prompting:
+def machine_answer(item: Feedback) -> str | None:
+    return cleaned(item.correction if item.origin == ORIGIN_LABELLING else item.output)
+
+
+def corrected(item: Feedback) -> bool:
+    machine = machine_answer(item)
+    if machine is None:
+        return item.rating == DOWN
+    return machine.split() != (item.label or "").split()
+
+
+def corrections_of(session: Session, model: Model) -> list[Example]:
+    query = select(Feedback).where(
+        Feedback.model_id == model.id,
+        Feedback.status == FeedbackStatus.ACCEPTED,
+        Feedback.label.is_not(None),
+        Feedback.origin.in_(ANSWERED_BY_MACHINE),
+        or_(Feedback.split.is_(None), Feedback.split != HELD_OUT),
+    )
+    seen = golden_keys(session, model)
+    found: list[Example] = []
+    for item in session.scalars(query.order_by(Feedback.reviewed_at.desc(), Feedback.id.desc())):
+        example = example_of(item)
+        if example is None or normalized(example.input) in seen:
+            continue
+        seen.add(normalized(example.input))
+        if corrected(item):
+            found.append(example)
+        if len(found) == CORRECTIONS_SHOWN:
+            break
+    return found[::-1]
+
+
+def prompting_for(model: Model, corrections: list[Example]) -> Prompting:
     contract = contract_of(model)
     newest = newest_prompt(model)
-    shots = prompting_of(newest).shots if newest is not None else ()
-    return Prompting(instructions_for(model, contract, VersionKind.PROMPT), contract, shots)
+    taken = {normalized(example.input) for example in corrections}
+    shots = [
+        shot
+        for shot in (prompting_of(newest).shots if newest is not None else ())
+        if normalized(shot.input) not in taken
+    ]
+    return Prompting(instructions_for(model, contract, VersionKind.PROMPT), contract, (*shots, *corrections))
 
 
 def plan_for(session: Session, settings: Settings, store: ArtifactStore, model: Model) -> Plan:
@@ -157,13 +212,15 @@ def plan_for(session: Session, settings: Settings, store: ArtifactStore, model: 
     found = found_rows(settings, store, model, dataset)
     taken = waiting_keys(session, model)
     inputs = [text for text in found.inputs if input_key(text) not in taken]
+    corrections = corrections_of(session, model)
     return Plan(
         dataset=dataset,
-        prompting=prompting_for(model),
+        prompting=prompting_for(model, corrections),
         inputs=inputs,
         unanswered=found.unanswered,
         waiting=found.unanswered - len(inputs),
         answer_chars=found.answer_chars,
+        corrections=len(corrections),
     )
 
 
@@ -245,7 +302,7 @@ def run_params(model: Model, run: LabellingRun, plan: Plan, inputs: list[str], r
     }
 
 
-def audit_run(session: Session, actor: str, model: Model, run: LabellingRun, estimate: Estimate) -> None:
+def audit_run(session: Session, actor: str, model: Model, run: LabellingRun, plan: Plan, estimate: Estimate) -> None:
     detail = {
         "name": model.name,
         "reference": run.name,
@@ -256,6 +313,7 @@ def audit_run(session: Session, actor: str, model: Model, run: LabellingRun, est
         "dataset": run.dataset,
         "rows": run.rows,
         "samples": run.samples,
+        "corrections": plan.corrections,
         "requests": estimate.requests,
         "estimate": round(estimate.total, 4),
         "currency": estimate.currency,
@@ -311,7 +369,7 @@ def start_run(
     params = run_params(model, run, plan, inputs, reference.region)
     job = enqueue(session, JobKind.LABEL, params, model.id, None, f"label:{run.id}")
     run.job_id = job.id
-    audit_run(session, actor, model, run, estimate)
+    audit_run(session, actor, model, run, plan, estimate)
     return run
 
 

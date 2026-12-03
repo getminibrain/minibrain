@@ -42,6 +42,10 @@ class LabellingPlan(BaseModel):
     most_rows: int = Field(description="The most rows one run sends.")
     samples: list[int] = Field(description="How many times a row can be asked.")
     output: Literal["labels", "json", "text"]
+    corrections: int = Field(
+        description="Answers people corrected in the review queue or the Playground, newest first, sent with every "
+        "row as examples; never test examples."
+    )
 
 
 class LabellingRequest(BaseModel):
@@ -185,6 +189,7 @@ def read_labelling(name: str, session: SessionDep, settings: SettingsDep, store:
             most_rows=MOST_ROWS,
             samples=list(SAMPLES),
             output=output_of(contract.labels is not None, contract.schema is not None),
+            corrections=planned.corrections,
         )
         plan_refusal = None
     runs = [run_info(run) for run in runs_for(session, model)]
@@ -216,7 +221,8 @@ def estimate_labelling(
     summary="Label a model's rows without answers with a reference model",
     description=(
         "Sends the rows of the model's dataset that have no answer to the reference model, with the model's "
-        "instructions and answer format, in a background job. The answers wait in the review queue."
+        "instructions, answer format and the answers people corrected as examples, in a background job. The answers "
+        "wait in the review queue."
     ),
 )
 def add_labelling(

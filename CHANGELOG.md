@@ -28,6 +28,10 @@ What changed in each minibrain release, newest first. To move to a new version, 
   A connection that does not exist or is not a database, or an unknown demo, is refused with the reason. The Answer
   task, an index and retrieval are still refused, now saying to add the model in the UI, and a model with no data yet
   does not export, saying to pick a dataset first.
+- **Label rows** sends the answers people corrected as examples with every row, so the reference model answers the
+  way your reviewers do: up to the 10 most recently reviewed suggestions fixed before accepting and accepted
+  thumbs-down corrections, never test examples. The dialog says how many it sends, the estimate counts them, and
+  `GET /api/models/{name}/labelling` returns the count as `plan.corrections`.
 - **Home** drops its **Add model** button; the **From data to an app** strip and **Models** still add one.
 - A machine's **Actions** in **Infrastructure** say its state with a coloured dot (taking work, draining, drained or
   offline) and list **Drain** or **Undrain** and **Remove from pool** as rows, each with an icon, what it does and its

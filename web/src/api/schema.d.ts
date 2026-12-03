@@ -4548,7 +4548,7 @@ export interface paths {
         put?: never;
         /**
          * Label a model's rows without answers with a reference model
-         * @description Sends the rows of the model's dataset that have no answer to the reference model, with the model's instructions and answer format, in a background job. The answers wait in the review queue.
+         * @description Sends the rows of the model's dataset that have no answer to the reference model, with the model's instructions, answer format and the answers people corrected as examples, in a background job. The answers wait in the review queue.
          */
         post: operations["add_labelling_api_models__name__labelling_post"];
         delete?: never;
@@ -10837,6 +10837,11 @@ export interface components {
              * @enum {string}
              */
             output: "labels" | "json" | "text";
+            /**
+             * Corrections
+             * @description Answers people corrected in the review queue or the Playground, newest first, sent with every row as examples; never test examples.
+             */
+            corrections: number;
         };
         /** LabellingRequest */
         LabellingRequest: {

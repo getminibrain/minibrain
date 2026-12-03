@@ -104,6 +104,7 @@ def test_the_plan_counts_rows_without_answers(harness: Harness, provider: FakePr
         "most_rows": 2000,
         "samples": [1, 3],
         "output": "labels",
+        "corrections": 0,
     }
     assert found["runs"] == []
 
@@ -304,3 +305,45 @@ def test_feedback_from_people_keeps_its_place_beside_labelled_rows(harness: Harn
     with harness.sessions() as session:
         item = session.scalars(select(Feedback)).one()
         assert (item.priority, item.agreement) == (1, 1.0)
+
+
+def test_corrections_go_to_the_teacher_as_examples_and_test_examples_never_do(
+    harness: Harness, provider: FakeProvider
+) -> None:
+    reference = prepared(harness, provider)
+    start(harness, reference, samples=1, rows=3)
+    assert run_job(harness)
+    kept, fixed, dropped = harness.client.get("/api/feedback", params={"model": SLUG}).json()["items"]
+    wrong = next(label for label in LABELS if label != fixed["suggestion"])
+    assert harness.client.post(f"/api/feedback/{kept['id']}/review", json={"decision": "accept"}).status_code == 200
+    review = {"decision": "accept", "label": wrong}
+    assert harness.client.post(f"/api/feedback/{fixed['id']}/review", json=review).status_code == 200
+    assert harness.client.post(f"/api/feedback/{dropped['id']}/review", json={"decision": "reject"}).status_code == 200
+    example = {"messages": [{"role": "user", "content": "secret test ticket"}], "expected": "bug", "output": "billing"}
+    assert harness.client.post(f"/api/models/{SLUG}/test-examples", json=example).status_code == 201
+    rated = [
+        {"rating": "down", "input": "the app closes at start", "output": "billing", "correction": "bug"},
+        {"rating": "up", "input": "please refund me", "output": "billing"},
+    ]
+    for body in rated:
+        made = harness.client.post(f"/api/models/{SLUG}/feedback", json=body)
+        assert made.status_code == 201, made.text
+        assert harness.client.post(f"/api/feedback/{made.json()['id']}/review", json={"decision": "accept"}).is_success
+    assert labelling(harness)["plan"]["corrections"] == 2
+    provider.seen.clear()
+    assert start(harness, reference, samples=1, rows=2).status_code == 201
+    assert run_job(harness)
+    sent = provider.requests_to("openai")
+    assert len(sent) == 2
+    for request in sent:
+        messages = request.body["messages"]
+        assert messages[-5:-1] == [
+            {"role": "user", "content": fixed["input"]},
+            {"role": "assistant", "content": wrong},
+            {"role": "user", "content": "the app closes at start"},
+            {"role": "assistant", "content": "bug"},
+        ]
+        said = json.dumps(messages)
+        assert all(text not in said for text in (kept["input"], "secret test ticket", "please refund me"))
+    [asked] = actions(harness, "model.label")[-1:]
+    assert asked.detail["corrections"] == 2
