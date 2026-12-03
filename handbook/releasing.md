@@ -82,7 +82,7 @@ pre-release; `latest` and `cuda` stay on the last stable release. Each index and
 and carries SBOM attestations; each index carries SLSA provenance.
 
 The notes come from [`scripts/release_notes.py`](../scripts/release_notes.py): the version's `CHANGELOG.md` entry
-under What's new, with a link to [getminibrain.com/changelog](https://getminibrain.com/changelog), which the site
+under What's new, with a link to [getminibrain.com/docs/changelog](https://getminibrain.com/docs/changelog), which the site
 builds from the same file at the latest release; then install lines for the version, then
 every commit since the previous `v*` tag (all commits for the first release) grouped by Conventional Commit type.
 A stable release skips pre-release tags, so `0.2.0` lists everything since `0.1.2` and not only the fixes since

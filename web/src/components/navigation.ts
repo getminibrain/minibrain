@@ -74,7 +74,7 @@ export const GITHUB_URL = "https://github.com/getminibrain/minibrain";
 
 export const WHATS_NEW_HASH = "whats-new";
 
-const CHANGELOG_URL = "https://getminibrain.com/changelog";
+const CHANGELOG_URL = "https://getminibrain.com/docs/changelog";
 
 export function changelogUrl(version?: string | null): string {
     return version && /^\d+\.\d+\.\d+$/.test(version)
