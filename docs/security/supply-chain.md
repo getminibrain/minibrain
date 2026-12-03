@@ -1,13 +1,14 @@
 ---
 title: Supply chain
-description: The software bills of materials each release carries, the dependency licence policy, signed releases, and the AI bill of materials of every model version.
+description: The software bills of materials each release carries, the vulnerability checks on dependencies and images, the dependency licence policy, signed releases, and the AI bill of materials of every model version.
 sidebar:
   order: 7
 ---
 
 Each release says what is in it and proves where it came from: CycloneDX SBOMs for the Python packages, the web UI
-and each Docker image, a dependency licence policy checked on every build, and keyless Sigstore signatures with SLSA
-build provenance. Each model version gets its own AI bill of materials.
+and each Docker image, known vulnerabilities checked on every build and in every image, a dependency licence policy
+checked on every build, and keyless Sigstore signatures with SLSA build provenance. Each model version gets its own AI
+bill of materials.
 
 ## Software bills of materials
 
@@ -45,6 +46,31 @@ SYFT_CHECK_FOR_APP_UPDATE=false SYFT_FILE_METADATA_DIGESTS=sha256 \
   Debian packages carry licence IDs newer than CycloneDX 1.6's SPDX list (`SMAIL-GPL`, `Artistic-dist`), so a strict
   schema check flags those two entries.
 
+## Known vulnerabilities
+
+Every build and every release fails on a known vulnerability rated high or critical that has a fixed version:
+
+| Checked | When | With |
+|---|---|---|
+| The Python dependencies in `uv.lock`, with every extra and no dev tools | Every CI build | `uv audit`, against the [OSV](https://osv.dev) database; each finding's severity is GitHub's advisory rating |
+| The web UI's production dependencies in `pnpm-lock.yaml` | Every CI build | `pnpm audit --prod`, against the npm registry's advisories |
+| Each of the four Docker images, operating system packages included | Every release, before anything is published | [Grype](https://github.com/anchore/grype), pinned by version and SHA-256 |
+
+- A finding without a fixed version, or rated medium or lower, is listed but does not fail. One with no rating
+  counts as high.
+- An exception names the advisory, the package, a reason and an expiry date. On that date it stops covering the
+  finding and fails the check itself, so every exception is looked at again.
+- The images take the operating system's security updates when they are built, so a fix published after the base
+  image was pinned is in the next release.
+- Each release carries the image reports, `minibrain-image-{cpu,cuda}-{amd64,arm64}.vulns.json` (Grype's JSON),
+  signed like every other file.
+
+To check an image you built yourself, operating system packages included:
+
+```sh title="Known vulnerabilities in a local image"
+GRYPE_CHECK_FOR_APP_UPDATE=false grype docker:minibrain:cuda --only-fixed --fail-on high
+```
+
 ## Dependency licences
 
 minibrain is licensed under Apache-2.0. Every CI build fails on a shipped dependency whose licence is outside this
@@ -61,7 +87,8 @@ policy:
   extra only. PyKCS11 is never a requirement of the wheel and is not in the image; you install it yourself.
 - The check needs PyPI and runs only in CI. Nothing in minibrain looks up licences at run time.
 
-The licences of models you download are a separate rule: the Allowed licences policy ([Policies](policies.md)).
+The licences of models you download are a separate rule: the Allowed licences policy ([Policies](policies.md)), and
+no download starts until an admin accepts the model's licence ([Licences and policies](../guides/models.md#licences-and-policies)).
 
 ## Signed releases
 

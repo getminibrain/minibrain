@@ -240,6 +240,10 @@ what exists is in `product.md`; what is not built yet is in `ROADMAP.md`.
 - (undated) · A model card and validation report per version · because it is the model-risk documentation US banks owe under SR 11-7.
 - (undated) · No route lets anyone, admins included, read another person's Playground chats, which are sealed at rest · because chats are request content.
 - (undated) · The diagnostics zip never carries secrets · because it is made to be sent to someone else.
+- 2026-12-02 · CI fails on a known high or critical vulnerability with a fix: `uv audit` (OSV, GitHub's rating) for Python and `pnpm audit --prod` for the UI on every push, grype on each image at release, an unrated finding counted as high; exceptions in `scripts/audit_exceptions.toml` carry a reason and an expiry and fail once expired · because a release must not ship a fixable hole, and an exception must be looked at again.
+- 2026-12-02 · The image scanner is grype downloaded by version and pinned SHA-256, like syft and cosign, not a scanner action; chosen over trivy-action · because syft already runs in the release, and a scanner action fetches its own binaries where no pin covers them.
+- 2026-12-02 · The image's base stages run `apt-get upgrade` at build · because the CUDA base image is rebuilt rarely, and its fixed OpenSSL and apt failed the scan.
+- 2026-12-02 · A generated test calls every `/api` route as each role below its minimum, with no session and with keys that have no access to it, and a key for one model on every route of another · because the route list already names each route's role, and a hand-written list would miss new routes.
 
 ## Operations and observability
 

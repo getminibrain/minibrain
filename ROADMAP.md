@@ -2255,11 +2255,13 @@ it finds:
 - [ ] Security review: auth, roles, joining, worker and engine tokens, secrets, audit; an outside review if possible
 - [x] Free checks on GitHub (2026-11-27): CodeQL code scanning on every push, Dependabot alerts, secret scanning with
       push protection, private vulnerability reporting and `SECURITY.md`
-- [ ] Dependency audit in CI: `pip-audit` on the locked Python packages and `pnpm audit` on the UI, failing on a
-      known vulnerability that has a fix
-- [ ] Image scan at release: Trivy or Grype on the CPU and CUDA images, the result published with the release
-- [ ] Abuse tests of our own, run in CI: every `/api` route against each role, the SQL sandbox, connections and
-      imports pointed at internal addresses, path traversal on artifacts and server folders, join and call tokens
+- [x] Dependency audit in CI (2026-12-02): `uv audit` on `uv.lock` and `pnpm audit --prod` on the UI, failing on a
+      fixable high or critical vulnerability, with dated exceptions (`scripts/audit_dependencies.py`)
+- [x] Image scan at release (2026-12-02): grype on the CPU and CUDA images, the reports published with the release
+- [ ] Abuse tests of our own, run in CI: every `/api` route against each role, no session and keys without access,
+      and a key for one model on another's routes (done 2026-12-02, `tests/test_access.py`); still to do: the SQL
+      sandbox, connections and imports pointed at internal addresses, path traversal on artifacts and server folders,
+      join and call tokens
 - A paid penetration test is not a v1 gate: commission one when a customer asks for the report
 - [ ] Documentation: install, first model, joining machines, training, serving, API, security, upgrades
 - [x] Logo and icon set: the Volt badge with the bolt-split brain (`web/src/components/brand/mark.ts`), the favicon in

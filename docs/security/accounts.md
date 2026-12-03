@@ -178,8 +178,11 @@ oauth2-proxy itself refuses people whose email is not verified.
 | Admin | Also run security, accounts, infrastructure and settings |
 | No role | Sign in, and see Ask an admin for access until an admin gives them a role |
 
-The server checks the role on every `/api` route, not only the UI. A person's role comes from the first of these that
-applies:
+The server checks the role on every `/api` route, not only the UI. Every build calls each route as every role below
+the one it needs, with no session, with no role and with API keys that have no access to it (a key for `/v1` only, an
+expired, revoked or made-up key, and a key whose owner was turned off or holds a lower role), and fails unless each
+call is refused with 401 or 403. A key for some models is also called on every route of another model and must be
+refused there. A person's role comes from the first of these that applies:
 
 1. `auth.admins`: emails or user names that are always Admin. A user name is the proxy's user header, or the
    `sub` claim for single sign-on.

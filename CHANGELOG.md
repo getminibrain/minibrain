@@ -273,6 +273,10 @@ What changed in each minibrain release, newest first. To move to a new version, 
 - `POST /v1/feedback` takes a `response_id` only from the key that made the response. Another key on the same model
   gets the answer it would get for an unknown ID, and can no longer replace that response's feedback or reuse its
   kept input and answer.
+- Every build fails on a known high or critical vulnerability that has a fix, in the Python and web dependencies and,
+  at release, in each Docker image, operating system packages included. Each release carries the image reports,
+  `minibrain-image-{cpu,cuda}-{amd64,arm64}.vulns.json`, signed; the images take the operating system's security
+  updates when they are built ([Supply chain](https://getminibrain.com/docs/security/supply-chain#known-vulnerabilities)).
 - No model downloads before its licence is accepted. **Try with demo data** names the base it downloads, Qwen3 0.6B,
   with its licence and **Read it** under the button, and a model's **Index** tab does the same for a missing
   embedding model before **Sync** downloads it. `POST /api/models/demo` and `POST /api/models/{name}/index/sync` take

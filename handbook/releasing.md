@@ -63,6 +63,7 @@ GitHub Release `v0.1.0`, with notes and these files:
 | `minibrain-python.cdx.json` | CycloneDX 1.5 SBOM of the Python dependencies, from `uv.lock` ([Supply chain](../docs/security/supply-chain.md#software-bills-of-materials)) |
 | `minibrain-web.cdx.json` | CycloneDX 1.6 SBOM of the web dependencies, from `web/pnpm-lock.yaml` |
 | `minibrain-image-{cpu,cuda}-{amd64,arm64}.cdx.json` | CycloneDX 1.6 SBOM of each of the four images, from syft against the built image, operating system packages included |
+| `minibrain-image-{cpu,cuda}-{amd64,arm64}.vulns.json` | Grype's report of known vulnerabilities in each image ([Vulnerability checks](#vulnerability-checks)) |
 | `install.sh` | The installer, as it is at the tag ([Installer](../docs/install/installer.md)) |
 | `SHA256SUMS` | The SHA-256 of every file above, for `sha256sum --check` |
 | `<file>.sigstore.json` | One Sigstore bundle per file above, `SHA256SUMS` included: signature, certificate and transparency log proof, for `cosign verify-blob` online or offline |
@@ -94,7 +95,7 @@ under Other changes; a compare link closes them. Preview them with
 | Version | Reads `version` from `pyproject.toml`; on a tag push, fails unless the tag is `v<version>`. A version with `a`, `b`, `rc` or `.dev` is a pre-release. Looks for a successful CI run of this commit (`push` event) | `contents: read`, `actions: read` |
 | Package | [`ci.yml`](../.github/workflows/ci.yml) with `part: package`: the wheel, the sdist and the SBOMs | `contents: read` |
 | CI | [`ci.yml`](../.github/workflows/ci.yml) with `part: checks`: Python checks on 3.12 and 3.13 and the web checks. `skip-tests` when the commit already passed CI; the lint, types and web build still run | `contents: read` |
-| Image (4) | `cpu` and `cuda`, each on an amd64 (`ubuntu-24.04`) and an arm64 (`ubuntu-24.04-arm`) runner, started by Package so they build while CI runs. Installs that wheel; on a tag push, pushes the image by digest, untagged. Then loads the same build (all cached) into Docker and writes its SBOM with syft | `contents: read`, `packages: write` |
+| Image (4) | `cpu` and `cuda`, each on an amd64 (`ubuntu-24.04`) and an arm64 (`ubuntu-24.04-arm`) runner, started by Package so they build while CI runs. Installs that wheel; on a tag push, pushes the image by digest, untagged. Then loads the same build (all cached) into Docker, writes its SBOM with syft and scans it with grype, and fails on a fixable high or critical finding ([Vulnerability checks](#vulnerability-checks)). A failed scan leaves the pushed digest untagged | `contents: read`, `packages: write` |
 | Image tags | Waits for CI, then joins each variant's two digests into one multi-arch index and tags it. Tag push only. A run whose CI fails leaves its digests untagged | `packages: write` |
 | Release assets | Checks the wheel, sdist, SBOMs and `install.sh` are there for this version, writes `SHA256SUMS` and the notes | `contents: read` |
 | Sign and attest | Signs every release file and image, attests the SBOMs and the provenance, and checks every signature ([below](#signing-and-provenance)). In a dry run, signs the files with a throwaway key only | `contents: read`, `packages: write`, `id-token: write`, `attestations: write` |
@@ -105,8 +106,9 @@ under Other changes; a compare link closes them. Preview them with
 - The workflow's default token has no permissions; each job asks for what it needs. Only the image jobs and Sign and
   attest can write packages, only Sign and attest can request an OIDC token or write attestations, and only the last
   job can write to the repository.
-- Every action is pinned to a full commit SHA of a release at least two weeks old, as in `ci.yml`. cosign and syft are
-  downloaded by version and checked against a pinned SHA-256 (`COSIGN_*` and `SYFT_*` in `release.yml`). `actionlint`
+- Every action is pinned to a full commit SHA of a release at least two weeks old, as in `ci.yml`. cosign, syft and
+  grype are downloaded by version, also at least two weeks old, and checked against a pinned SHA-256 (`COSIGN_*`,
+  `SYFT_*`, `GRYPE_VERSION` and the matrix's `grype-sha256` in `release.yml`). `actionlint`
   checks both workflows; the CI job Shell scripts runs ShellCheck on `install.sh` and `scripts/*.sh`.
 - CI does not run on tag pushes (`push: branches: ["**"]`), since the release runs it. Its concurrency group carries
   the calling workflow's name, so a push to `main` never cancels a release's CI.
@@ -160,6 +162,41 @@ a throwaway key pair in the job and signs and checks every release file with it 
 services, so nothing reaches Sigstore's certificate authority or transparency log. The bundles land in the run's
 `release-assets-signatures` artifact. The image signatures, the SBOM attestations, the provenance and the offline
 check of a saved image need the pushed images and the tag's OIDC identity, so they run only on a tag.
+
+## Vulnerability checks
+
+[`scripts/audit_dependencies.py`](../scripts/audit_dependencies.py) fails on a known vulnerability rated high or
+critical that has a fixed version, and lists the rest. It reads three reports:
+
+| Scope | Report | Runs |
+|---|---|---|
+| `python` | `uv audit --frozen --no-dev` (every extra, OSV), with each finding's rating from GitHub's advisory on OSV | CI job Known vulnerabilities, every push |
+| `web` | `pnpm audit --prod --json` in `web/` | CI job Known vulnerabilities, every push |
+| `image` | `grype docker:<image> -o json` | Each Image job of a release or dry run, before the image is removed |
+
+Run it locally with `uv run --no-project python scripts/audit_dependencies.py` (Python and web) or
+`--image <grype.json>`. A finding with no rating counts as high; grype's Negligible counts as low. The image's base
+stages run `apt-get upgrade`, so a security update published after the base image was pinned needs no new pin.
+
+### Exceptions
+
+An advisory that cannot be fixed yet, such as one in a base image or a package another one pins, goes in
+[`scripts/audit_exceptions.toml`](../scripts/audit_exceptions.toml), one table per advisory and package:
+
+```toml
+[[exception]]
+id = "CVE-2026-12345"
+package = "openssl"
+scope = "image"
+reason = "Ubuntu has not published the fix for noble yet; minibrain does not use the affected API"
+expires = 2027-01-15
+```
+
+- `id` matches the advisory or any of its aliases (GHSA, PYSEC, CVE), `package` the package name in the report, and
+  `scope` is `python`, `web` or `image`. Every field is required.
+- Keep `expires` within about a month. On that date the entry stops covering the finding and fails the check by
+  itself: upgrade, or renew it with a new reason and date in a commit that says why.
+- An entry nothing matches any more is listed as unused; remove it.
 
 ## PyPI
 

@@ -60,6 +60,7 @@ RUN set -- httpfs postgres_scanner iceberg avro delta \
 FROM ${CUDA_IMAGE} AS base-cuda
 ARG PYTHON_VERSION
 RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
     && apt-get install -y --no-install-recommends ca-certificates tini \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=uv /uv /uvx /usr/local/bin/
@@ -70,6 +71,7 @@ ENV UV_TORCH_BACKEND=${TORCH_BACKEND}
 
 FROM python AS base-cpu
 RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
     && apt-get install -y --no-install-recommends tini \
     && rm -rf /var/lib/apt/lists/*
 RUN uv venv --python /usr/local/bin/python3 /opt/minibrain

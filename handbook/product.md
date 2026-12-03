@@ -888,6 +888,9 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 - **SBOMs** · shipped · admin
   CycloneDX SBOMs for the Python, web and image dependency sets.
   Docs: security/supply-chain.md#software-bills-of-materials · Tests: none (built and checked in CI with uv export, syft and jq)
+- **Vulnerability checks** · shipped · admin
+  Fail builds on fixable high or critical vulnerabilities.
+  Docs: security/supply-chain.md#known-vulnerabilities · Tests: tests/test_audit_dependencies.py::test_fixable_high_and_critical_findings_fail_and_the_rest_are_listed, tests/test_audit_dependencies.py::test_an_exception_covers_its_finding_by_any_alias_until_it_expires, tests/test_audit_dependencies.py::test_each_report_becomes_findings_with_severity_and_fix
 - **Signed releases** · partial · admin
   Verify every release file and image offline with Sigstore.
   Docs: security/supply-chain.md#signed-releases · Tests: none (cosign signing in the release workflow, shell only) · Roadmap: Security and accreditation

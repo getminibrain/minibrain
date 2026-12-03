@@ -132,6 +132,7 @@ ignore = ["S311"]
 "hatch_build.py" = ["S603"]
 "scripts/release_notes.py" = ["S603"]
 "scripts/check_licences.py" = ["S310", "S603"]
+"scripts/audit_dependencies.py" = ["S310", "S603"]
 
 [tool.pyright]
 include = ["minibrain", "demo_data", "scripts", "tests", "hatch_build.py"]
