@@ -371,6 +371,9 @@ What changed in each minibrain release, newest first. To move to a new version, 
   printing over each other, and a label near the edge stays inside the chart. A label with no room is left out and
   the tooltip still names it. The loss chart labels its epoch lines the same way, every second or third one when
   they are close, and now past 10 epochs too.
+- **Train vN** opens the new version as soon as it exists. Before, the button kept spinning for seconds while every
+  panel on the page reloaded, and meanwhile read the next number, such as a disabled **Train v4** just after v3 was
+  created.
 
 ## 0.1.2 - 2026-11-20
 

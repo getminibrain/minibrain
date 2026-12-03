@@ -129,6 +129,7 @@ export function useTrainRun({
     const [breaking, setBreaking] = useState<string | null>(null);
     const [startVersion, setStartVersion] = useState<number | null>(start.startVersion);
     const [generations, setGenerations] = useState<number>(DEFAULT_GENERATIONS);
+    const [creating, setCreating] = useState<number | null>(null);
     const choice: MethodChoice = {
         method: trainingMethod,
         startVersion: trainingMethod === "dpo" || trainingMethod === "grpo" ? startVersion : null,
@@ -182,7 +183,7 @@ export function useTrainRun({
     const issues = training ? [...methodIssues(info), ...issuesOf(recipe, info, planError)] : [];
     const level: Level = custom ? "custom" : basis;
     const changed = changedFrom(recipe, basis, trainingMethod);
-    const number = nextVersion(row);
+    const number = creating ?? nextVersion(row);
     const heldOut = info?.held_out_rows ?? chosen?.counts.eval ?? 0;
     const pickedMachine = info?.machines.find((item) => item.picked) ?? null;
     const option = info?.chosen ?? pickedMachine?.smallest ?? null;
@@ -217,8 +218,11 @@ export function useTrainRun({
                 }),
             );
         },
+        onMutate: () => setCreating(nextVersion(row)),
         onSuccess: async (version) => {
-            await client.invalidateQueries();
+            setCreating(version.number);
+            await client.invalidateQueries({ queryKey: keys.versions(row.key) });
+            void client.invalidateQueries();
             if (version.kind === "prompt") {
                 toast({
                     title:
@@ -242,6 +246,7 @@ export function useTrainRun({
             router.history.push(modelVersionHref(row.key, version.number));
         },
         onError: (error, force) => {
+            setCreating(null);
             const reason = errorMessage(error) ?? "";
             if (!force && reason.includes("breaking change")) {
                 setBreaking(reason);
