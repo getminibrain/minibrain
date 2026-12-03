@@ -1,7 +1,7 @@
 image:
   registry: registry.internal
   repository: minibrain/minibrain
-  tag: 0.1.2-cuda
+  tag: 0.2.0rc1-cuda
   pullPolicy: IfNotPresent
 
 imagePullSecrets:

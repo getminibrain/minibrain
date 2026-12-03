@@ -1,6 +1,6 @@
 [project]
 name = "minibrain"
-version = "0.1.2"
+version = "0.2.0rc1"
 description = "Train, evaluate and serve AI models of any size on your own data and infrastructure"
 readme = "README.md"
 license = "Apache-2.0"

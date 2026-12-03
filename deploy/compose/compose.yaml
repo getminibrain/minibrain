@@ -1,5 +1,5 @@
 x-minibrain: &minibrain
-  image: ${MINIBRAIN_IMAGE:-ghcr.io/getminibrain/minibrain:0.1.2-cuda}
+  image: ${MINIBRAIN_IMAGE:-ghcr.io/getminibrain/minibrain:0.2.0rc1-cuda}
   restart: unless-stopped
   stop_grace_period: 30s
 
