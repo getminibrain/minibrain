@@ -212,8 +212,8 @@ In **Add model**, pick **Dataset → No data yet**. The model is created with it
 scored yet, and no scoring job is queued. **Labels** needs at least two labels typed, since there are no answers to
 read them from; **JSON fields** needs its schema and **SQL query** its database, as with data.
 
-- v0 shows **Not scored** on its version page, the **Versions** tab, the model's **Overview**, **Evaluations** and
-  **Models**.
+- v0 shows **Not scored** on its version page and in its version picker, the **Versions** tab, the model's
+  **Overview**, **Evaluations** and **Models**.
 - v0 can be tried in the Playground and deployed as it is; the deploy dialog says "Nothing measures this version yet"
   ([The deploy rule](#the-deploy-rule)).
 - The **Versions** list on the model's **Overview** says once that nothing measures v0 yet, with links to add test

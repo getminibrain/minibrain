@@ -15,10 +15,10 @@ What changed in each minibrain release, newest first. To move to a new version, 
   it's tested on › Add test examples**, as before. `POST /api/test-examples/read` is gone; `POST /api/models` still
   takes `test_examples` and `test_examples_text`, and needs neither.
 - A model can start with no data at all. Its v0 is the base with its instructions and output format, shows **Not
-  scored** on the version page, the Versions tab, Evaluations, Models and Home, and queues no scoring job. It deploys
-  as it is, with "Nothing measures this version yet" in the deploy dialog, unless the deploy rule has a threshold, a
-  required target or a general ability check; the refusal then says to add test examples or pick a dataset. The
-  model's Overview suggests that once. Adding test examples, or picking the model's first dataset on its **Data**
+  scored** on the version page and in its version picker, the Versions tab, Evaluations, Models and Home, and queues
+  no scoring job. It deploys as it is, with "Nothing measures this version yet" in the deploy dialog, unless the
+  deploy rule has a threshold, a required target or a general ability check; the refusal then says to add test
+  examples or pick a dataset. The model's Overview suggests that once. Adding test examples, or picking the model's first dataset on its **Data**
   page, scores v0 at once, so v1 has a baseline.
 - The MCP server's `add_model` tool no longer needs a `dataset`: left out, the model starts with no data, as in **Add
   model**, and its v0 reads `"score": "Not scored"` in `get_model`, `get_version` and the tools that list versions.

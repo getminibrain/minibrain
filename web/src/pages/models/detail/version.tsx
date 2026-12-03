@@ -30,7 +30,6 @@ import { PageHeader, PageHeaderSkeleton } from "~/components/PageHeader";
 import { Page, PanelColumns, PanelSections, SkeletonPanel } from "~/components/Section";
 import { SkeletonFacts, SkeletonRows } from "~/components/Skeletons";
 import { useCan } from "~/lib/access";
-import { percent } from "~/lib/format";
 import {
     modelCardHref,
     modelCompareHref,
@@ -52,7 +51,7 @@ import { PromptLayoutSection } from "./versionLayout";
 import { TrainingSection } from "./versionRun";
 import { type Peers, type Phase, peersOf, phaseOf } from "./versionState";
 import { SummarySection } from "./versionSummary";
-import { VersionStatus, runJob } from "./versions";
+import { ScoreValue, VersionStatus, runJob } from "./versions";
 
 function shown(versions: VersionInfo[]): VersionInfo[] {
     return versions
@@ -187,7 +186,7 @@ function VersionPicker({
                             <span className="tabular-nums">{versionLabel(item)}</span>
                             <span className="ml-auto flex items-center gap-2 text-sm text-muted-foreground tabular-nums">
                                 {item.number === live && <span className="text-success">Live</span>}
-                                {item.score === null ? "–" : percent(item.score)}
+                                <ScoreValue version={item} />
                             </span>
                         </DropdownMenuRadioItem>
                     ))}
