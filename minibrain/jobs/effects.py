@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from minibrain.data.golden import scorable_rows
 from minibrain.jobs.device_time import closed_seconds, with_earlier
 from minibrain.jobs.queue import add_state, enqueue
+from minibrain.jobs.side import LIVE, NAMING
 from minibrain.jobs.specs import eval_params, judge_params
 from minibrain.labelling import runs as labelling
 from minibrain.models.catalog import apply_sync
@@ -35,7 +36,7 @@ from minibrain.sql.scoring import eval_job_of, queue_sql
 from minibrain.tasks.exports import exported, retried
 from minibrain.tasks.general_jobs import apply_general, queue_general
 from minibrain.tasks.judge import REASON_CHARACTERS, judge_of, pending_items
-from minibrain.tasks.live_scoring import LIVE, NAMING, apply_live_judge, apply_names, live_judge_failed, naming_failed
+from minibrain.tasks.live_scoring import apply_live_judge, apply_names, live_judge_failed, naming_failed
 from minibrain.tasks.rescore import GOLDEN_SET, RESCORE
 from minibrain.tasks.service import graded, graders_of, judge_keys, judge_scores, scored_examples
 

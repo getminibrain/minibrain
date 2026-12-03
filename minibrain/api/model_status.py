@@ -108,10 +108,6 @@ def rows_text(count: int) -> str:
     return f"{count} feedback {'row' if count == 1 else 'rows'} to review"
 
 
-def share(value: float) -> str:
-    return percent_text(value)
-
-
 def replicas_text(count: int) -> str:
     return f"{count} {'replica' if count == 1 else 'replicas'}"
 
@@ -134,10 +130,10 @@ def errors_status(session: Session, subject: Subject) -> ModelStatus | None:
     rate = recent["error_rate"]
     if recent["requests"] < ERROR_MINIMUM or rate is None or rate < ERROR_FLOOR or rate < usual * ERROR_FACTOR:
         return None
-    usually = share(usual) if usual > 0 else "none"
+    usually = percent_text(usual) if usual > 0 else "none"
     return ModelStatus(
         tone="warning",
-        text=f"Errors {share(rate)} in the last 24 hours (usually {usually})",
+        text=f"Errors {percent_text(rate)} in the last 24 hours (usually {usually})",
         action=StatusAction(kind="open_monitoring", label="Open monitoring", everyone=True),
     )
 
@@ -160,10 +156,6 @@ def failed_status(session: Session, model: Model) -> ModelStatus | None:
     )
 
 
-def points(value: float) -> str:
-    return points_text(value)
-
-
 def promote_status(model: Model) -> ModelStatus | None:
     number = passing_candidate(model)
     if number is None:
@@ -173,9 +165,9 @@ def promote_status(model: Model) -> ModelStatus | None:
     live = live_version(model)
     live_score = held_out_score(live) if live is not None else None
     if live is not None and score is not None and live_score is not None:
-        text = f"v{number} {points(score - live_score)} vs live"
+        text = f"v{number} {points_text(score - live_score)} vs live"
     else:
-        text = f"v{number} ready · {share(score)}" if score is not None else f"v{number} ready"
+        text = f"v{number} ready · {percent_text(score)}" if score is not None else f"v{number} ready"
     verdict = target_verdict(rule_of(model).target, score)
     if verdict:
         text = f"{text} · {verdict}"

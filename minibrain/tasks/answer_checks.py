@@ -3,7 +3,8 @@ from collections.abc import Callable, Sequence
 from functools import lru_cache
 from typing import Any
 
-from minibrain.data.checks import EXAMPLES, TABLE_ROWS, Finding, clip, normalized
+from minibrain.data.checks import EXAMPLES, TABLE_ROWS, Finding, clip
+from minibrain.data.near import normalized
 from minibrain.data.splits import read_split
 from minibrain.serve.structured import violation
 from minibrain.tasks.contracts import JSON, TEXT, Contract, parse_json

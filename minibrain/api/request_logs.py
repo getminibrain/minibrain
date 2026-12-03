@@ -134,10 +134,6 @@ def status_match(chosen: str) -> ColumnElement[bool]:
     return RequestLog.status >= SERVER_ERROR
 
 
-def model_match(keys: list[str]) -> ColumnElement[bool]:
-    return log_owned(keys)
-
-
 def version_match(values: list[str]) -> ColumnElement[bool]:
     pairs = [value.rpartition("@") for value in values]
     chosen = [
@@ -179,7 +175,7 @@ class RequestFilter:
     def conditions(self, skip: Facet | None = None) -> list[ColumnElement[bool]]:
         where: list[ColumnElement[bool]] = []
         if self.models and skip != "model":
-            where.append(model_match(self.models))
+            where.append(log_owned(self.models))
         if self.versions and skip != "version":
             where.append(version_match(self.versions))
         if self.keys and skip != "key":

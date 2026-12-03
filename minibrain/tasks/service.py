@@ -300,10 +300,6 @@ def runs_of(session: Session, version: Version) -> dict[str, dict[str, Any]]:
     return version_runs(session, version.id) if needs_runs(version) else {}
 
 
-def split_examples(session: Session, store: ArtifactStore, version: Version) -> dict[str, list[Example]]:
-    return version_splits(session, store, version)
-
-
 def grounded(examples: dict[str, list[Example]], sources: Retrieved | None) -> dict[str, list[Example]]:
     if not sources:
         return examples
@@ -323,7 +319,7 @@ def grounded(examples: dict[str, list[Example]], sources: Retrieved | None) -> d
 def scored_examples(
     session: Session, store: ArtifactStore, version: Version, sources: Retrieved | None = None
 ) -> dict[str, list[Example]]:
-    return grounded(split_examples(session, store, version), sources)
+    return grounded(version_splits(session, store, version), sources)
 
 
 def judge_keys(version: Version, examples: dict[str, list[Example]], answers: Mapping[str, Sequence[str]]) -> list[str]:

@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from minibrain.artifacts import ArtifactStore
 from minibrain.data.checks import EXAMPLES, TABLE_ROWS, Finding, clip
+from minibrain.data.golden import version_splits
 from minibrain.data.splits import read_split
 from minibrain.jobs.queue import enqueue
 from minibrain.registry.files import dataset_version_location
@@ -16,7 +17,6 @@ from minibrain.sql.statements import query_key, query_of
 from minibrain.tasks.examples import Example
 from minibrain.tasks.graders import EXECUTION
 from minibrain.tasks.rescore import RESCORE
-from minibrain.tasks.service import split_examples
 from minibrain.wording import agree
 
 CHECK = "queries_run"
@@ -71,7 +71,7 @@ def queue_sql(
     rescored: bool,
 ) -> Job | None:
     config = execution_config(version)
-    examples = split_examples(session, store, version)
+    examples = version_splits(session, store, version)
     if config is None or not examples:
         return None
     queries = queued_queries(examples, answers)

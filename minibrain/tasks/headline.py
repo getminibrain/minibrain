@@ -51,10 +51,6 @@ class Headline:
     text: str
 
 
-def percent(value: float) -> str:
-    return percent_text(value)
-
-
 def points(value: float) -> str:
     shown = percent_text(abs(value)).removesuffix("%")
     return f"{'+' if value >= 0 else MINUS}{shown} pts"
@@ -189,7 +185,7 @@ def headline(session: Session, model: Model, version: Version, prices: DevicePri
     base_version = baseline_of(model, version)
     base = version_side(base_version, metric, prices) if base_version is not None else None
     reference = best_reference(session, model, metric)
-    parts = [f"{mine.name} {percent(mine.score)}{target_clause(mine.score, target, no_training)}"]
+    parts = [f"{mine.name} {percent_text(mine.score)}{target_clause(mine.score, target, no_training)}"]
     against = versus_clause(mine, live, base)
     if against:
         parts.append(against)

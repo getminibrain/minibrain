@@ -482,10 +482,6 @@ def version_number(dataset_version: DatasetVersion) -> int | None:
     return dataset_version.base.number if dataset_version.base is not None else None
 
 
-def latest_of(dataset: Dataset) -> DatasetVersion | None:
-    return latest_version(dataset)
-
-
 def versions_of(dataset: Dataset) -> list[DatasetVersion]:
     numbered = [dataset_version for dataset_version in dataset.versions if dataset_version.number is not None]
     return sorted(numbered, key=lambda dataset_version: dataset_version.number or 0, reverse=True)

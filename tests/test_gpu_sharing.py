@@ -14,7 +14,6 @@ from minibrain.models.gpus import (
     BUDGET_ENV,
     CEILING_ENV,
     FRACTION_ENV,
-    VISIBLE_DEVICES,
     Grant,
     Hold,
     NoGpuError,
@@ -22,7 +21,7 @@ from minibrain.models.gpus import (
     choose_engine,
     usable,
 )
-from minibrain.models.hardware import GIB, Gpu, NodeReport
+from minibrain.models.hardware import GIB, VISIBLE_DEVICES, Gpu, NodeReport
 from minibrain.registry.models import Job
 from minibrain.serve import engines as engines_module
 from minibrain.serve import sglang_backend, vllm_backend

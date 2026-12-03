@@ -5,14 +5,14 @@ from typing import Any, BinaryIO
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from minibrain.artifacts import ArtifactStore
+from minibrain.artifacts import ArtifactStore, Packing
 from minibrain.connections.store import get_connection, resolve
 from minibrain.data.folders import check_folder
 from minibrain.data.remote import parse_s3
 from minibrain.data.shared import source_columns
 from minibrain.data.sources import SourceError
 from minibrain.jobs.queue import enqueue
-from minibrain.registry.files import Packing, register
+from minibrain.registry.files import register
 from minibrain.registry.models import (
     ACTIVE_JOB_STATUSES,
     Artifact,

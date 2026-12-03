@@ -12,8 +12,7 @@ from alembic.migration import MigrationContext
 from sqlalchemy import Engine, create_engine, inspect, text
 
 from minibrain.registry.audit_chain import GENESIS, HEAD
-from minibrain.registry.db import MIGRATIONS, make_engine, migrate
-from minibrain.registry.models import Base
+from minibrain.registry.db import MIGRATIONS, Base, make_engine, migrate
 from tests.conftest import POSTGRES, needs_postgres
 
 MASTER = "SELECT type, name, sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' AND name != 'alembic_version'"

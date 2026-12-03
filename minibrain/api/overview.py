@@ -11,8 +11,8 @@ from sqlalchemy.orm import Session
 
 from minibrain.api.access import viewer
 from minibrain.api.deps import SessionDep
-from minibrain.api.owners import base_owned, base_token, custom_owned, log_custom_token, split_token
-from minibrain.api.request_logs import CLIENT_ERROR, aware, base_names, live_names, model_match
+from minibrain.api.owners import base_owned, base_token, custom_owned, log_custom_token, log_owned, split_token
+from minibrain.api.request_logs import CLIENT_ERROR, aware, base_names, live_names
 from minibrain.registry.models import RequestLog, now
 
 router = APIRouter(prefix="/api")
@@ -242,7 +242,7 @@ def window_of(
 ) -> tuple[datetime, datetime]:
     end = aware(until) if until is not None else now()
     if since is None:
-        scope = [model_match(models)] if models else []
+        scope = [log_owned(models)] if models else []
         first = session.scalar(select(func.min(RequestLog.at)).where(*scope, RequestLog.at < end))
         start = aware(first) if first is not None else end - DEFAULT_SPAN
     else:
@@ -282,7 +282,7 @@ def request_overview(
     count = math.ceil((end - first).total_seconds() / step)
     edges = [first + timedelta(seconds=step * index) for index in range(count)]
     buckets = [OverviewBucket(at=edge, seconds=min(step, math.ceil((end - edge).total_seconds()))) for edge in edges]
-    where = [RequestLog.at >= first, RequestLog.at < end, *([model_match(chosen)] if chosen else [])]
+    where = [RequestLog.at >= first, RequestLog.at < end, *([log_owned(chosen)] if chosen else [])]
     rows = model_rows(session, where)
     names = names_for(session, [identity for identity, _ in rows])
     leaders = [identity for identity, _ in rows[:top]]

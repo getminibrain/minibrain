@@ -19,7 +19,7 @@ from minibrain.api.model_status import (
     trained,
 )
 from minibrain.api.overview import Identity, model_rows, series_points
-from minibrain.api.request_logs import model_match
+from minibrain.api.owners import log_owned
 from minibrain.api.schemas import ModelAvatar
 from minibrain.api.views import avatar_of
 from minibrain.data import feedback as feedback_store
@@ -97,7 +97,7 @@ def day_edges(until: datetime) -> list[datetime]:
 def traffic(session: Session, name: str, identity: Identity) -> ModelTraffic:
     until = now()
     edges = day_edges(until)
-    where = [RequestLog.at >= edges[0], RequestLog.at < until, model_match([name])]
+    where = [RequestLog.at >= edges[0], RequestLog.at < until, log_owned([name])]
     overall = dict(model_rows(session, where)).get(identity)
     points = {point.bucket: point for point in series_points(session, where, [identity], edges) if point.series == 0}
     days = [

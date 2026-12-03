@@ -90,7 +90,6 @@ from minibrain.data.dataset_folders import folder_or_root, require_free_dataset_
 from minibrain.data.dataset_versions import (
     changes_since,
     cleanup,
-    latest_of,
     mapping_of,
     refuse_lost_columns,
     schema_change_of,
@@ -196,7 +195,7 @@ from minibrain.data.transcripts import SHOWN, Viewpoint, model_view, preset_view
 from minibrain.policy import PolicyError, locked_sources
 from minibrain.registry.files import dataset_version_location
 from minibrain.registry.models import AuditEvent, Dataset, DatasetVersion, Source, now
-from minibrain.registry.service import ConflictError, NotFoundError, get_model
+from minibrain.registry.service import ConflictError, NotFoundError, get_model, latest_version
 from minibrain.settings import Settings
 from minibrain.sql.statements import SQL_BASIS, sql_answers
 from minibrain.tags import merged_tags, user_tags
@@ -451,7 +450,7 @@ def dataset_shape(
 def dataset_summary(settings: Settings, store: ArtifactStore, dataset: Dataset) -> DatasetSummary:
     columns, rows, problem = dataset_shape(settings, store, dataset)
     columns_mode = shown_as_columns(read_map(dataset.template)) or not dataset.sql
-    latest = latest_of(dataset)
+    latest = latest_version(dataset)
     changed = dataset_changes(settings, dataset, latest)
     session = object_session(dataset)
     return DatasetSummary(
@@ -1198,7 +1197,7 @@ def dataset_output(slug: str, session: SessionDep, settings: SettingsDep, store:
     dataset = get_dataset(session, slug)
     if not dataset.sql:
         return OutputSuggestion(contract=contract_info(FREE_TEXT), basis=NO_ANSWER_COLUMN, preset="general")
-    latest = latest_of(dataset)
+    latest = latest_version(dataset)
     rows = dataset_rows(settings, store, dataset)
     found = suggested_contract(latest.labels if latest else [], [expected for _, _, expected in rows if expected])
     pairs = [(text, expected) for _, text, expected in rows if text and expected]

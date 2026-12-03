@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Annotated, Any
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, Header, Request
 from pydantic import BaseModel, Field, StringConstraints
@@ -66,16 +66,12 @@ class JoinApproval(BaseModel):
     pool: str = Field(min_length=1, max_length=63)
 
 
-def hardware_of(stored: dict[str, Any]) -> JoinHardware:
-    return JoinHardware.model_validate(stored)
-
-
 def info(row: JoinRequest) -> JoinRequestInfo:
     return JoinRequestInfo(
         id=row.id,
         code=row.code,
         host=row.host,
-        hardware=hardware_of(row.hardware),
+        hardware=JoinHardware.model_validate(row.hardware),
         pool=row.asked_pool,
         address=row.address,
         created_at=row.created_at,

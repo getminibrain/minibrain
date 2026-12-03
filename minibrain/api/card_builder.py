@@ -606,10 +606,6 @@ def headline_card(found: Headline | None) -> CardHeadline | None:
     )
 
 
-def listed(items: list[str]) -> str:
-    return ", ".join(items)
-
-
 def few_rows_limit(data: CardData) -> CardLimit | None:
     rare = [row for row in data.label_balance or [] if row.train < FEW_TRAINING_ROWS]
     if not rare:
@@ -619,7 +615,7 @@ def few_rows_limit(data: CardData) -> CardLimit | None:
     return CardLimit(
         kind="few_training_rows",
         text=f"{len(rare)} {noun} fewer than {FEW_TRAINING_ROWS} training rows: "
-        + listed([f"{row.label} ({row.train})" for row in rare])
+        + ", ".join([f"{row.label} ({row.train})" for row in rare])
         + ".",
         labels=[row.label for row in rare],
     )
@@ -633,7 +629,7 @@ def label_limits(evaluation: CardEvaluation) -> list[CardLimit]:
         found.append(
             CardLimit(
                 kind="unmeasured_labels",
-                text=f"Not measured, with no held-out rows: {listed(missing)}.",
+                text=f"Not measured, with no held-out rows: {', '.join(missing)}.",
                 labels=missing,
             )
         )
@@ -644,7 +640,7 @@ def label_limits(evaluation: CardEvaluation) -> list[CardLimit]:
             CardLimit(
                 kind="low_recall",
                 text=f"Held-out recall is below {LOW_RECALL:.0%} for "
-                + listed([f"{score.label} ({score.correct} of {score.support})" for score in weak])
+                + ", ".join([f"{score.label} ({score.correct} of {score.support})" for score in weak])
                 + ".",
                 labels=[score.label for score in weak],
             )
