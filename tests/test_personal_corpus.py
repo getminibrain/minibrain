@@ -65,6 +65,17 @@ PHONES = (
     "0612345678",
     "015112345678",
     "02079460958",
+    "0151 12345678",
+    "030 12345678",
+    "089 1234567",
+    "06 12345678",
+    "4155550123",
+    "0049 151 12345678",
+    "0049 30 901820",
+    "004915112345678",
+    "0014155552671",
+    "+49 15112345678",
+    "+1 4155552671",
 )
 CARDS = (
     "4111 1111 1111 1111",
@@ -131,6 +142,23 @@ LOOKALIKES = (
     "is12 the best offer we have seen in years",
     "ab12cdef12345678901234",
     "gb82west1234569876543",
+    "order 4155550123",
+    "Order #4155550123",
+    "invoice no. 4155550123",
+    "ref: 004915112345678",
+    "INV-4155550123",
+    "1234567890",
+    "9112345678",
+    "4951234567",
+    "2000000000",
+    "0012345678",
+    "001234567890",
+    "0001-12345678",
+    "1.20251201.3",
+    "20261201 103000",
+    "2026-12-01 10:30:00",
+    "0.123456 0.12",
+    "2026 12345678",
 )
 NOT_AS = (
     ("GB82 WEST 1234 5698 7654 33", "IBAN_CODE"),
@@ -188,6 +216,40 @@ def test_lookalikes_are_not_flagged(text: str) -> None:
 @pytest.mark.parametrize(("text", "entity"), NOT_AS)
 def test_invalid_numbers_are_not_flagged_as_what_they_imitate(text: str, entity: str) -> None:
     assert entity not in {found for found, _ in found_in(Scanner(), f"Note: {text} done")}
+
+
+def checked(country: str, bban: str) -> str:
+    check = 98 - int("".join(str(int(char, 36)) for char in bban + country + "00")) % 97
+    return f"{country}{check:02d}{bban}"
+
+
+@pytest.mark.parametrize("value", IBANS)
+def test_an_iban_is_found_in_either_case_by_the_same_check(value: str) -> None:
+    for form in (value.upper(), value.lower()):
+        assert found_in(Scanner(), f"Pay into {form} today") == [("IBAN_CODE", form)], form
+
+
+@pytest.mark.parametrize(
+    "value",
+    [checked("XY", "WEST12345698765432"), checked("GB", "WEST1234569876543"), checked("DE", "3704004405320130")],
+)
+def test_a_checksum_alone_does_not_make_an_iban_in_either_case(value: str) -> None:
+    for form in (value.upper(), value.lower()):
+        assert "IBAN_CODE" not in {entity for entity, _ in found_in(Scanner(), f"Pay into {form} today")}, form
+
+
+@pytest.mark.parametrize(
+    ("text", "number"),
+    [
+        ("call 4155550123 after five", "4155550123"),
+        ("my phone number: 4155550123", "4155550123"),
+        ("phone no. 0612345678", "0612345678"),
+        ("reorder 4155550123 now", "4155550123"),
+        ("order 0612345678 from the shop", "0612345678"),
+    ],
+)
+def test_a_reference_word_only_hides_numbers_without_a_national_prefix(text: str, number: str) -> None:
+    assert found_in(Scanner(), text) == [("PHONE_NUMBER", number)]
 
 
 def test_several_values_in_one_row_are_all_found() -> None:
@@ -301,6 +363,7 @@ def test_names_places_and_your_patterns_get_fakes_of_the_same_kind() -> None:
 SAME_VALUES = (
     ("EMAIL_ADDRESS", ("Ana@Corp.io", "ana@corp.io", "ANA@CORP.IO")),
     ("PHONE_NUMBER", ("+44 20 7946 0958", "+44-20-7946-0958", "+44.20.7946.0958")),
+    ("PHONE_NUMBER", ("415-555-2671", "415.555.2671", "4155552671")),
     ("CREDIT_CARD", ("4111 1111 1111 1111", "4111-1111-1111-1111", "4111111111111111")),
     ("IBAN_CODE", ("GB82 WEST 1234 5698 7654 32", "GB82WEST12345698765432")),
 )

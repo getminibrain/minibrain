@@ -89,6 +89,7 @@ what exists is in `product.md`; what is not built yet is in `ROADMAP.md`.
 - 2026-12-03 · Demo sources and datasets carry the system tag `minibrain:demo`, which people cannot set or remove, and seeding skips a set over the row limit · because the badge and Remove demo data must find exactly what minibrain added, and a limit from `minibrain.yaml` must not stop the first start.
 - 2026-12-03 · Remove demo data deletes only what nothing uses: a demo dataset a model uses stays, named with its models, until they are deleted, unlike Delete on a dataset, which releases its models · because clearing sample data must never change a model.
 - 2026-12-03 · Add model lists demo datasets with the rest, with a Demo badge, and its separate Demo data group is gone; Data › Add › Demo data still adds a set on request · because demo data is plain data once the install has it.
+- 2026-12-03 · A bare run of digits is a phone number only when phone-shaped (a national 0 and a non-zero digit, a US area code and exchange that exist, or 00 and a country code), and a US-shaped or 00 run after `#` or a reference word such as order, invoice or ID is that reference; national numbers keep groups of up to 8 digits, and IBANs in either case need a known country, its length and the checksum · because a real test on 1 Dec missed `0151 12345678`, `4155550123` and `0049 …` numbers, while order and invoice numbers must stay unflagged and upper-case IBANs passed on the checksum alone.
 
 ## Models and task types
 

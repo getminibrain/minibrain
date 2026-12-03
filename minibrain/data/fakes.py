@@ -3,7 +3,7 @@ import hmac
 import string
 from collections.abc import Callable, Iterator
 
-from minibrain.data.patterns import luhn
+from minibrain.data.patterns import NANP_EXIT, NANP_NUMBER, luhn
 
 KEY_NAME = "pii_fake_key"
 FIRST_NAMES = (
@@ -91,6 +91,8 @@ PLACES = (
 EMAIL_DOMAINS = ("example.com", "example.org", "example.net")
 CARD_PREFIX = "4"
 NATIONAL_PREFIX_DIGITS = 3
+NANP_DIGITS = 10
+PHONE_TRIES = 20
 
 
 def digits_of(value: str) -> str:
@@ -162,12 +164,27 @@ def after_digits(value: str, count: int) -> int:
     return len(value)
 
 
+def dialable(fake: str) -> bool:
+    digits = digits_of(fake)
+    if len(set(digits)) <= 2:
+        return False
+    if fake.startswith("+"):
+        return True
+    if digits.startswith(NANP_EXIT):
+        return NANP_NUMBER.fullmatch(digits[len(NANP_EXIT) :]) is not None
+    return digits.startswith("0") or len(digits) != NANP_DIGITS or NANP_NUMBER.fullmatch(digits) is not None
+
+
 def phone(value: str, stream: Stream) -> str:
-    if value.startswith("0"):
-        kept = after_digits(value, NATIONAL_PREFIX_DIGITS)
-        return value[:kept] + shaped(value[kept:], stream, letters=False)
-    lead = len(value) - len(value.lstrip("+0"))
-    return value[:lead] + shaped(value[lead:], stream, letters=False)
+    kept = (
+        after_digits(value, NATIONAL_PREFIX_DIGITS) if value.startswith("0") else len(value) - len(value.lstrip("+0"))
+    )
+    fake = value
+    for _ in range(PHONE_TRIES):
+        fake = value[:kept] + shaped(value[kept:], stream, letters=False)
+        if dialable(fake):
+            return fake
+    return fake
 
 
 def with_check_digit(digits: str) -> str:

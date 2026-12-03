@@ -25,6 +25,12 @@ What changed in each minibrain release, newest first. To move to a new version, 
   providers such as Microsoft Entra ID that may not mark emails verified. It is off by default, so unverified emails are
   still left out. **Settings › Accounts › Sign-in and roles** says which applies, and the first start after the value
   changes records `auth.trust_email` in the audit log.
+- Personal data checks and the scrub step find national phone numbers with groups of up to 8 digits
+  (`0151 12345678`), 10-digit US numbers written without separators (`4155550123`) and numbers dialled with `00`
+  (`0049 151 12345678`, `004915112345678`). A US-shaped run right after a word such as order, invoice or ID is read as
+  that reference, and a run whose area code does not exist, a date with a time and a decimal are not flagged. A number
+  after `+` or one that starts with 0 is no longer taken for a card number. IBANs in capitals are checked like
+  lower-case ones: a known country, its length and the checksum.
 - The Train page's instruction token count no longer fails with an error 500 on a base whose `tokenizer.json` has
   no `added_tokens`, and is not asked again three times. GGUF bases are counted when llama-cpp-python is on main.
   When a count cannot be made the page shows "–" with the reason on hover, and

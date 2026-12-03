@@ -469,13 +469,18 @@ you can judge what it found before you choose what **Scrub personal data** does 
 | Your own patterns, such as `CUSTOMER_ID` | A regular expression you add under **Steps › Your patterns** |
 | Names and places | Presidio with a spaCy language model, when they are installed |
 
-- Phone numbers are found written with spaces, dashes, dots or brackets, with a `+` country code, or as national
-  numbers in one run of digits: a 0 then 9 or 10 digits, such as `07700900123` or `0612345678`, or a German mobile
-  such as `015112345678`. A run of digits without a leading 0 (an order number, a timestamp), a run that starts with
-  `00` and one inside a longer code such as `INV-0612345678` are not taken for a phone number, nor is a national
-  number written as 4 and 8 digits (`0151 12345678`).
-- IBANs are found in capitals or lower case, with or without spaces. A lower-case IBAN must also have its country's
-  length.
+- Phone numbers are found written with spaces, dashes, dots or brackets, in groups of up to 8 digits after a national
+  0 (`0151 12345678`, `030 12345678`), with a `+` or `00` country code (`+49 15112345678`, `0049 151 12345678`), or
+  in one run of digits: a 0 then 9 or 10 digits (`07700900123`, `0612345678`), a German mobile (`015112345678`), a
+  US number of 10 digits with a real area code and exchange (`4155550123`), or `00` and a country code with 10 to 13
+  digits (`004915112345678`).
+- A run of digits that is not shaped like a phone number is not taken for one: a timestamp, a number such as
+  `1234567890` whose area code does not exist, a code padded with zeros (`0012345678`), a run inside a longer code
+  such as `INV-0612345678`, a date and time, or a decimal. Nor is a 10-digit US-shaped run or a `00` run that follows
+  `#` or a word such as order, invoice, ticket, account, ref or ID (`order 4155550123`): that is the reference it
+  names. A number after `+` or one that starts with 0 is never taken for a card number.
+- IBANs are found in capitals or lower case, with or without spaces, and both are checked the same way: a known
+  country code, that country's length and the checksum.
 
 - Your patterns belong to the dataset, so every model on it shares them. Each is a name (letters, digits and
   underscores, such as `EMPLOYEE_ID`) and a regular expression for one value, such as `CUST-\d{6}`. A pattern that
