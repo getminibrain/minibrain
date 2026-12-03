@@ -307,3 +307,19 @@ def test_a_display_name_never_takes_over_someone_elses_keys(proxied: Proxied) ->
         ("bea@example.com", bea.id),
         ("proxy:mallory", mal.id),
     ]
+
+
+def test_a_role_change_in_the_proxy_groups_is_audited(proxied: Proxied) -> None:
+    client = proxied.client()
+    client.get("/api/auth/session", headers=as_person("bea", "bea@example.com", "ml-team"))
+    client.get("/api/auth/session", headers=as_person("bea", "bea@example.com", "ml-team"))
+    client.get("/api/auth/session", headers=as_person("bea", "bea@example.com", "ml-team, minibrain-admins"))
+    [change] = proxied.events("account.provider_role")
+    assert (change.actor, change.detail["from"], change.detail["to"], change.detail["sign_in"]) == (
+        "bea@example.com",
+        "builder",
+        "admin",
+        "proxy",
+    )
+    [signed] = proxied.events("auth.sign_in")
+    assert signed.detail == {"sign_in": "proxy", "role": "builder"}

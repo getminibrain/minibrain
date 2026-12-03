@@ -5,6 +5,12 @@ What changed in each minibrain release, newest first. To move to a new version, 
 
 ## Unreleased
 
+- The audit log records what the identity provider decides. A failed single sign-on is `auth.sign_in_failed` with
+  its reason, such as the provider denied it or the ID token did not verify, and never a token. A single sign-on or
+  proxy person whose role changes because their groups changed at the provider, such as Builder to Viewer, gets an
+  `account.provider_role` event with the role before and after. A sign-in with no mapped role shows **No role** in
+  the Result column, and one whose email was not marked verified says it was left out. Failed single sign-ons count
+  toward the 30 attempts per address in 5 minutes.
 - Docs: Microsoft Entra ID single sign-on, with minibrain roles mapped from Entra app roles (`groups_claim: roles`)
   instead of group object IDs. **Settings › Accounts › Sign-in and roles** names the claim roles come from.
 - Single sign-on can take the provider's email without `email_verified`: `trust_email: true` under `auth.oidc`, for

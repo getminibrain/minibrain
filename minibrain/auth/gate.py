@@ -7,10 +7,12 @@ from minibrain.auth.accounts import (
     NAME_LENGTH,
     PROXY,
     TURNED_OFF,
+    access_of,
     checked_session,
     external_user,
     groups_of,
     person_for,
+    role_value,
 )
 from minibrain.auth.config import AuthConfig
 from minibrain.auth.identity import Person
@@ -52,13 +54,18 @@ def proxy_identity(session: Session, config: AuthConfig, facts: RequestFacts) ->
     email = facts.headers.get(proxy.email_header)
     name = facts.headers.get(proxy.name_header)
     user, created = external_user(
-        session, PROXY, subject, email, name, groups_of(facts.headers.get(proxy.groups_header))
+        session, config, PROXY, subject, email, name, groups_of(facts.headers.get(proxy.groups_header))
     )
     if user.disabled:
         return Identity(person=None, refused=TURNED_OFF)
     person = person_for(session, user, config)
     if created:
-        detail = {"name": user.name, "source": PROXY, "groups": list(user.groups or [])}
+        detail = {
+            "name": user.name,
+            "source": PROXY,
+            "groups": list(user.groups or []),
+            "role": role_value(person.role),
+        }
         session.add(
             AuditEvent(
                 actor=person.actor, actor_id=person.id, action="account.create", target=person.actor, detail=detail
@@ -73,7 +80,7 @@ def proxy_identity(session: Session, config: AuthConfig, facts: RequestFacts) ->
                 actor_id=person.id,
                 action="auth.sign_in",
                 target=person.actor,
-                detail={"sign_in": PROXY},
+                detail={"sign_in": PROXY} | access_of(person),
             )
         )
     return Identity(person=person, csrf_subject=f"proxy:{user.id}")

@@ -76,6 +76,7 @@ const ACTIONS: Record<string, string> = {
     "account.sessions_end": "Other sessions ended",
     "account.reset": "Password link created",
     "account.update": "Account changed",
+    "account.provider_role": "Role changed by the identity provider",
     "audit.chain_break_acknowledged": "Audit chain break acknowledged",
     "audit.chain_broken": "Audit chain broken",
     "audit.export": "Audit log exported",
@@ -189,6 +190,7 @@ const KEY_LABELS: Record<string, string> = {
     days: "Retention",
     deleted: "Events deleted",
     disabled: "Turned off",
+    email_unverified: "Email",
     files: "Files",
     first_admin: "First admin",
     format: "Format",
@@ -205,6 +207,7 @@ const KEY_LABELS: Record<string, string> = {
     link_expires_at: "Link expires",
     models: "Models",
     name: "Name",
+    no_role: "No role",
     older_than: "Older than",
     outcome: "Outcome",
     pool: "Pool",
@@ -237,6 +240,7 @@ const CHANGED_FIELDS: Record<string, string> = {
     "dataset_folder.rename": "Name",
     "model.relocate": "Location",
     "job_logs.retention": "Keep job logs for (days)",
+    "auth.trust_email": "Take emails without email_verified",
 };
 
 const STORAGE_KINDS: Record<string, string> = { local: "Local folder", s3: "S3-compatible bucket" };
@@ -323,6 +327,9 @@ const OK: Result = { label: "OK", failed: false };
 
 export function resultOf(event: AuditEvent): Result {
     const detail = event.detail as Detail;
+    if (event.action === "auth.sign_in" && detail.no_role) {
+        return { label: "No role", failed: true };
+    }
     if (event.action === "safety.block") {
         return { label: "Blocked", failed: true };
     }
@@ -451,6 +458,9 @@ export function changesOf(event: AuditEvent, policies: Map<string, PolicyInfo>):
         return [];
     }
     const policy = policyFor(event, policies);
+    if (event.action === "account.provider_role") {
+        return [{ field: "Role", before: roleName(detail.from), after: roleName(detail.to) }];
+    }
     if (event.action === "storage.update") {
         return [
             {
@@ -480,6 +490,18 @@ export function changesOf(event: AuditEvent, policies: Map<string, PolicyInfo>):
             after: plainValue(detail.to, policy, event.target),
         },
     ];
+}
+
+function roleName(value: unknown): string {
+    return typeof value === "string" ? (ROLES[value] ?? value) : "No role";
+}
+
+function signInSummary(detail: Detail): string {
+    const notes = [
+        detail.no_role ? "no role: no group maps to one" : "",
+        detail.email_unverified ? "email left out: not marked verified" : "",
+    ].filter(Boolean);
+    return [`With ${plainValue(detail.sign_in, undefined, "sign_in")}`, ...notes].join("; ");
 }
 
 function listChange(before: unknown[], after: unknown[], policy?: PolicyInfo): string {
@@ -532,6 +554,7 @@ const SUMMARIES: Record<string, (detail: Detail) => string> = {
         typeof detail.session_ip === "string" ? `From ${detail.session_ip}` : "One session",
     "account.sessions_end": (detail) =>
         Array.isArray(detail.sessions) ? sessionCount(detail.sessions.length) : "Other sessions",
+    "account.provider_role": (detail) => `${roleName(detail.from)} → ${roleName(detail.to)}`,
     "account.reset": (detail) =>
         `Link expires ${plainValue(detail.link_expires_at, undefined, "link_expires_at")}`,
     "pool.workloads": (detail) => `Pool ${plainValue(detail.pool)} used for ${usedFor(detail.to)}`,
@@ -540,7 +563,7 @@ const SUMMARIES: Record<string, (detail: Detail) => string> = {
             ? `Pool ${plainValue(detail.pool)}: ${detail.to}`
             : `Pool ${plainValue(detail.pool)} description cleared`,
     "auth.setup_link": () => "For the first admin; earlier links stop working",
-    "auth.sign_in": (detail) => `With ${plainValue(detail.sign_in, undefined, "sign_in")}`,
+    "auth.sign_in": signInSummary,
     "auth.sign_in_failed": (detail) => plainValue(detail.reason),
     "auth.sign_out": () => "Session ended",
     "auth.trust_email": (detail) =>

@@ -58,7 +58,8 @@ password, or read it with `--password-stdin`, and record `command line` as the a
 
 - 12 to 1,024 characters, and not only spaces.
 - Stored as PBKDF2-HMAC-SHA256 with 600,000 iterations and a random 16-byte salt.
-- One client address gets 30 sign-in attempts in 5 minutes, then 429 until the oldest ages out.
+- One client address gets 30 sign-in attempts in 5 minutes, then 429 until the oldest ages out. Failed single
+  sign-ons count toward the same limit.
 - 10 wrong passwords for one account from one address lock that account for 15 minutes, from that address only, so
   guessing from one place cannot lock the admin out everywhere. A password reset clears the account's lockouts.
 - The client address is the connecting peer, or the address a [trusted proxy](#sign-in-through-a-reverse-proxy)
@@ -142,7 +143,9 @@ document. main calls the provider directly; the network policy does not apply to
 3. Set `issuer` to `https://<keycloak>/realms/<realm>`. Run Keycloak with `KC_HOSTNAME` set to its public address,
    so the issuer is the same whichever address minibrain uses to reach it.
 
-A group change in Keycloak takes effect the next time the person signs in to minibrain.
+A group change in Keycloak takes effect the next time the person signs in to minibrain. When it changes their role,
+the audit log records `account.provider_role` with the role before and after ([Sign-in
+events](audit.md#sign-in-events)).
 
 ### Microsoft Entra ID
 

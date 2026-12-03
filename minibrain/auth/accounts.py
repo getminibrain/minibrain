@@ -17,7 +17,7 @@ from minibrain.auth.config import AuthConfig
 from minibrain.auth.identity import Person, handle_of
 from minibrain.auth.passwords import PasswordError, check_strength, hash_password, verify_password
 from minibrain.auth.roles import Role, role_of
-from minibrain.registry.models import LoginSession, Setting, User, now
+from minibrain.registry.models import AuditEvent, LoginSession, Setting, User, now
 from minibrain.registry.service import ConflictError, NotFoundError
 from minibrain.registry.settings_store import read, write
 
@@ -40,6 +40,8 @@ EMAIL = re.compile(r"[^@\s]+@[^@\s]+")
 WRONG = "Wrong email or password"
 TURNED_OFF = "This account is turned off. Ask an admin to turn it back on."
 TAKEN = "This install already has an admin account; sign in instead"
+PROVIDER_ROLE = "account.provider_role"
+NO_ROLE = "No group maps to a role"
 WRONG_CURRENT = "Your current password is wrong"
 UNCHANGED = "Choose a password different from your current one"
 
@@ -385,16 +387,57 @@ def find_external(session: Session, source: str, subject: str) -> User | None:
     return session.scalar(select(User).where(User.source == source, User.subject == subject))
 
 
+def role_value(role: Role | None) -> str | None:
+    return role.value if role is not None else None
+
+
+def access_of(person: Person) -> dict[str, str | None]:
+    found: dict[str, str | None] = {"role": role_value(person.role)}
+    if person.role is None:
+        found["no_role"] = NO_ROLE
+    return found
+
+
+def provider_role_event(user: User, before: Role | None, after: Role | None) -> AuditEvent:
+    person = person_of(user)
+    detail = {
+        "name": user.name,
+        "from": role_value(before),
+        "to": role_value(after),
+        "sign_in": user.source,
+        "groups": list(user.groups or []),
+    }
+    return AuditEvent(actor=person.actor, actor_id=person.id, action=PROVIDER_ROLE, target=person.actor, detail=detail)
+
+
+def refresh_external(session: Session, config: AuthConfig, user: User, address: str | None, groups: list[str]) -> None:
+    new_email = address is not None and address != user.email
+    new_groups = groups != list(user.groups or [])
+    if not (new_email or new_groups):
+        return
+    before, _ = role_for(session, user, config)
+    if new_email:
+        user.email = address
+    if new_groups:
+        user.groups = groups
+    after, _ = role_for(session, user, config)
+    if after != before:
+        session.add(provider_role_event(user, before, after))
+
+
 def external_user(
-    session: Session, source: str, subject: str, email: str | None, name: str | None, groups: list[str]
+    session: Session,
+    config: AuthConfig,
+    source: str,
+    subject: str,
+    email: str | None,
+    name: str | None,
+    groups: list[str],
 ) -> tuple[User, bool]:
     address = (email or "").strip().lower()[:NAME_LENGTH] or None
     user = find_external(session, source, subject)
     if user is not None:
-        if address and address != user.email:
-            user.email = address
-        if groups != list(user.groups or []):
-            user.groups = groups
+        refresh_external(session, config, user, address, groups)
         return user, False
     user = User(
         email=address,

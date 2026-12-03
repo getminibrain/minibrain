@@ -15,7 +15,7 @@ from joserfc import jwt
 from joserfc.errors import JoseError
 from joserfc.jwk import KeySet
 
-from minibrain.auth.accounts import csrf_for, csrf_matches, unique_groups
+from minibrain.auth.accounts import TURNED_OFF, csrf_for, csrf_matches, unique_groups
 from minibrain.auth.config import OidcConfig
 
 PENDING_COOKIE = "minibrain_oidc"
@@ -26,6 +26,21 @@ LEEWAY_SECONDS = 60
 ALGORITHMS = ("RS256", "RS384", "RS512", "PS256", "PS384", "PS512", "ES256", "ES384", "ES512")
 DISCOVERY = "/.well-known/openid-configuration"
 CLIENT_ERRORS = frozenset({"invalid_client", "unauthorized_client"})
+NOT_SET_UP = "not_set_up"
+TURNED_OFF_CODE = "turned_off"
+REASONS = {
+    "unreachable": "Could not reach the identity provider",
+    "misconfigured": "The identity provider's settings do not match auth.oidc",
+    "expired": "The sign-in took too long or started in another browser",
+    "mismatch": "The sign-in response did not match the request",
+    "no_code": "The identity provider sent no sign-in code",
+    "denied": "The identity provider denied the sign-in",
+    "sign_in_there": "The identity provider wanted the person to sign in there first",
+    "unavailable": "The identity provider was unavailable",
+    "refused": "The identity provider refused the sign-in",
+    "unverified": "The identity provider's ID token did not verify",
+    TURNED_OFF_CODE: TURNED_OFF,
+}
 
 
 class OidcError(Exception):
@@ -57,6 +72,7 @@ class OidcClaims:
     email: str | None
     name: str | None
     groups: list[str]
+    unverified_email: bool = False
 
 
 def encoded(raw: bytes) -> str:
@@ -239,4 +255,5 @@ class OidcClient:
             email=str(email) if email else None,
             name=str(name) if name else None,
             groups=groups_from(claims.get(self.config.groups_claim)),
+            unverified_email=bool(claims.get("email")) and not trusted,
         )

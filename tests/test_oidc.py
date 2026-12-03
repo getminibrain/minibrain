@@ -15,6 +15,7 @@ from minibrain.auth.accounts import MAX_GROUPS, NAME_LENGTH
 from minibrain.auth.config import OIDC_CREDENTIAL_ENV, AuthConfigError, load_auth
 from minibrain.auth.first_run import FirstRun, prepare
 from minibrain.auth.oidc import groups_from
+from minibrain.auth.throttle import ADDRESS_LIMIT
 from minibrain.registry.models import AuditEvent, User
 from minibrain.settings import Settings
 from tests.conftest import FakeBackend, blank_dataset
@@ -339,3 +340,95 @@ def test_entra_app_roles_map_from_the_roles_claim(settings: Settings, monkeypatc
         assert user.groups == ["minibrain.admin", "Minibrain.Builder"]
         accounts = again.get("/api/accounts").json()
         assert (accounts["oidc_groups_claim"], accounts["oidc_trust_email"]) == ("roles", True)
+
+
+def test_a_role_change_from_the_provider_is_audited_at_sign_in(
+    settings: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    roles = {"minibrain-admins": "admin", "ml-team": "builder", "readers": "viewer"}
+    for sso in sso_install(settings, monkeypatch, {"oidc": OIDC, "roles": roles}):
+        sign_in(sso, sso.browser())
+        sign_in(sso, sso.browser())
+        assert sso.events("account.provider_role") == []
+        sso.provider.claims["groups"] = ["readers"]
+        sign_in(sso, sso.browser())
+        sso.provider.claims["groups"] = ["sales"]
+        sign_in(sso, sso.browser())
+        changes = [(event.actor, event.target, event.detail) for event in sso.events("account.provider_role")]
+        assert changes == [
+            (
+                "ada@example.com",
+                "ada@example.com",
+                {"name": "Ada Lovelace", "from": "builder", "to": "viewer", "sign_in": "oidc", "groups": ["readers"]},
+            ),
+            (
+                "ada@example.com",
+                "ada@example.com",
+                {"name": "Ada Lovelace", "from": "viewer", "to": None, "sign_in": "oidc", "groups": ["sales"]},
+            ),
+        ]
+        [created] = sso.events("account.create")
+        assert created.detail["role"] == "builder"
+
+
+def test_failed_single_sign_ons_are_audited_with_their_reason_and_no_token(
+    sso: Sso, caplog: pytest.LogCaptureFixture
+) -> None:
+    refused = sso.browser().get("/api/auth/oidc/callback", params={"error": "access_denied"})
+    assert error_of(refused.headers["location"]) == "denied"
+    sso.provider.token_claims = {"aud": "someone-else"}
+    browser = sso.browser()
+    started = browser.get("/api/auth/oidc/start")
+    callback = urlparse(sso.provider.authorize(started.headers["location"]))
+    code = parse_qs(callback.query)["code"][0]
+    assert error_of(browser.get(f"{callback.path}?{callback.query}").headers["location"]) == "unverified"
+    sso.provider.token_claims = {}
+    sign_in(sso, sso.browser())
+    with sso.app.state.sessions() as session:
+        session.scalars(select(User)).one().disabled = True
+        session.commit()
+    assert error_of(sign_in(sso, sso.browser())) == "turned_off"
+    failed = [(event.actor, event.actor_id is None, event.detail) for event in sso.events("auth.sign_in_failed")]
+    assert failed == [
+        ("unknown", True, {"sign_in": "oidc", "reason": "The identity provider denied the sign-in", "code": "denied"}),
+        (
+            "unknown",
+            True,
+            {"sign_in": "oidc", "reason": "The identity provider's ID token did not verify", "code": "unverified"},
+        ),
+        (
+            "ada@example.com",
+            False,
+            {
+                "sign_in": "oidc",
+                "reason": "This account is turned off. Ask an admin to turn it back on.",
+                "code": "turned_off",
+            },
+        ),
+    ]
+    recorded = caplog.text + "".join(repr(event.detail) for event in sso.events("auth.sign_in_failed"))
+    assert code not in recorded and "eyJ" not in recorded
+
+
+def test_failed_single_sign_ons_share_the_password_limit_per_address(sso: Sso) -> None:
+    browser = sso.browser()
+    for _ in range(ADDRESS_LIMIT + 5):
+        browser.get("/api/auth/oidc/callback", params={"error": "access_denied"})
+    assert len(sso.events("auth.sign_in_failed")) == ADDRESS_LIMIT
+    refused = browser.post("/api/auth/login", json={"email": "ada@example.com", "password": "x" * 12})
+    assert refused.status_code == 429
+
+
+def test_a_sign_in_with_no_role_or_an_unverified_email_says_so(sso: Sso) -> None:
+    sso.provider.claims = {"sub": "nobody-1", "email": "nobody@example.com", "email_verified": False, "groups": []}
+    sign_in(sso, sso.browser())
+    sso.provider.claims = dict(ADA)
+    sign_in(sso, sso.browser())
+    nobody, ada = sso.events("auth.sign_in")
+    assert nobody.actor == "oidc:nobody-1"
+    assert {key: nobody.detail[key] for key in ("role", "no_role", "email_unverified")} == {
+        "role": None,
+        "no_role": "No group maps to a role",
+        "email_unverified": "Not marked verified by the identity provider, so left out",
+    }
+    assert ada.detail["role"] == "builder" and "no_role" not in ada.detail and "email_unverified" not in ada.detail

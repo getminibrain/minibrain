@@ -23,6 +23,7 @@ ACTION_LABELS = {
     "account.create": "Account created",
     "account.password": "Password set",
     "account.password_change": "Password changed",
+    "account.provider_role": "Role changed by the identity provider",
     "account.password_change_failed": "Password change refused",
     "account.reset": "Password link created",
     "account.session_end": "Session ended",

@@ -23,6 +23,21 @@ A change made with a key that has MCP access names the person who created the ke
 Reading the audit log is recorded too (`audit.view`, at most once an hour per person), and so is every export
 (`audit.export`, with its filters).
 
+## Sign-in events
+
+| Action | When | Detail |
+|---|---|---|
+| `auth.sign_in` | Someone signs in | `sign_in`: password, `oidc` or `proxy`. For single sign-on and proxy people, `role` is the role they got; `no_role` says when no group maps to one, so they see Ask an admin for access. `email_unverified` says the provider's email was left out because it was not marked verified |
+| `auth.sign_in_failed` | A sign-in ends without a session | `reason` in words. For single sign-on, `code` too: `denied`, `refused`, `sign_in_there` or `unavailable` (the provider said no), `unreachable`, `misconfigured` (issuer or client secret), `unverified` (the ID token did not verify), `expired` or `mismatch` (the browser that started it did not finish it), `no_code`, `turned_off` |
+| `account.provider_role` | A single sign-on or proxy person's role changes because their groups or email changed at the provider | `from` and `to` (a role or none), the groups now sent, and `sign_in`. The actor is the person, at the sign-in that brought the change |
+| `auth.trust_email` | The first start after `auth.oidc.trust_email` changed in `minibrain.yaml` | `from` and `to`. The actor is the system |
+
+A failed single sign-on names the person only once their ID token has verified, such as a turned-off account; before
+that the actor is `unknown`. No event holds a token, a sign-in code or the provider's own error text; the server log
+keeps the provider's message. Failed sign-ins count toward the limit of 30 attempts per address in 5 minutes
+([Passwords](accounts.md#passwords)), and attempts beyond it are refused, or for single sign-on sent back to the
+sign-in page, without an event, so nobody can fill the log from outside.
+
 ## Browse and export
 
 Settings › Audit log has a search box and filters for area, actor and time range. Open an event to see its sequence

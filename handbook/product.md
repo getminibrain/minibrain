@@ -864,6 +864,9 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 - **Audit log** · shipped · admin
   Search, filter, inspect and export every audited change, linked to its target.
   UI: Settings › Audit log, Settings › Security › Audit retention · API: GET /api/audit, GET /api/audit/facets, GET /api/audit/{event_id}, GET /api/audit/export · Policy: audit_retention_days · Docs: security/audit.md#browse-and-export · Tests: tests/test_audit.py::test_filters_combine_and_facets_count, tests/test_audit.py::test_changes_record_the_peer_address_and_open_by_id, tests/test_audit.py::test_exports_follow_the_filter_and_defuse_formulas
+- **Sign-in audit** · shipped · admin
+  Audit failed single sign-ons and role changes from the identity provider.
+  UI: Settings › Audit log · API: GET /api/auth/oidc/start, GET /api/auth/oidc/callback · Docs: security/audit.md#sign-in-events · Tests: tests/test_oidc.py::test_failed_single_sign_ons_are_audited_with_their_reason_and_no_token, tests/test_oidc.py::test_failed_single_sign_ons_share_the_password_limit_per_address, tests/test_oidc.py::test_a_role_change_from_the_provider_is_audited_at_sign_in, tests/test_oidc.py::test_a_sign_in_with_no_role_or_an_unverified_email_says_so, tests/test_proxy.py::test_a_role_change_in_the_proxy_groups_is_audited
 - **Tamper-evident audit** · shipped · admin
   Prove no audit event was changed or removed.
   UI: Settings › Security › Audit integrity, Settings › Audit log · API: GET /api/audit/chain · CLI: minibrain audit verify · Docs: security/audit.md#the-hash-chain · Tests: tests/test_audit_chain.py::test_tampering_shows_as_the_first_break, tests/test_audit_chain.py::test_cli_verifies_the_database, tests/test_audit_chain.py::test_exports_carry_the_chain_and_verify_offline
