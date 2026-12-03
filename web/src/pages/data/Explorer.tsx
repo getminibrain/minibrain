@@ -45,7 +45,6 @@ import { type DatasetFolder, useDatasetFolders, useFolderRoots } from "~/api/dat
 import { useDatasets, useSources } from "~/api/queries";
 import { BlockedButton } from "~/components/BlockedButton";
 import { DeleteMenuItem } from "~/components/DeleteMenuItem";
-import { DemoBadge } from "~/components/DemoBadge";
 import { NotFoundState, QueryError } from "~/components/ErrorState";
 import { PageHeader } from "~/components/PageHeader";
 import { ErrorLine, Stat, pageFrame } from "~/components/Section";
@@ -137,7 +136,6 @@ function sourceNode(source: SourceSummary): TreeNode {
         label: <FileName name={source.name} />,
         textValue: source.name,
         icon: <SourceIcon source={source} />,
-        meta: source.demo ? <DemoBadge /> : undefined,
     };
 }
 
@@ -155,7 +153,6 @@ function folderNodes(index: FolderIndex, parent: number | null): TreeNode[] {
         id: itemHref({ kind: "dataset", id: dataset.slug }),
         label: dataset.name,
         icon: <IconTable />,
-        meta: dataset.demo ? <DemoBadge /> : undefined,
         draggable: true,
     }));
     return [...folders, ...datasets];

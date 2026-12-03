@@ -17,7 +17,6 @@ import {
 import { useEffect, useState } from "react";
 import { type SourceSummary, api, succeed } from "~/api/client";
 import { useDatasets } from "~/api/queries";
-import { DemoBadge } from "~/components/DemoBadge";
 import { ErrorLine } from "~/components/Section";
 import { When } from "~/components/When";
 import { StatusText } from "~/components/models/StatusText";
@@ -38,7 +37,6 @@ const COLUMNS: ColumnDef<SourceSummary, unknown>[] = [
                 <Link href={itemHref(sourceRef(row.original))} className="truncate">
                     {row.original.name}
                 </Link>
-                <DemoBadge demo={row.original.demo} />
             </span>
         ),
     },
