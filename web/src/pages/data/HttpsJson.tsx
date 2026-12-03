@@ -34,7 +34,7 @@ const SECRET_TIP = "Encrypted on this server and never shown again, like a conne
 const JSON_PATH_TIP =
     'The keys to the list of rows, joined by dots: data.items for a response such as {"data": {"items": [...]}}. A number picks a list item. Leave it empty when the whole response is the list.';
 
-export const WHOLE_RESPONSE =
+const WHOLE_RESPONSE =
     "No paging and no incremental sync: each read fetches the whole response with one GET, up to 64 MB and the row limit, within 30 seconds.";
 
 type Draft = {

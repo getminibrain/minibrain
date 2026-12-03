@@ -1,7 +1,7 @@
 import type { components } from "~/api/schema";
 
 export type Cleanup = components["schemas"]["Cleanup"];
-export type CleanupKey = keyof Cleanup;
+type CleanupKey = keyof Cleanup;
 export type Step = (table: string) => string;
 
 export const NO_CLEANUP: Cleanup = {
@@ -85,10 +85,6 @@ function stepOf(key: CleanupKey, cleanup: Cleanup, chars: number): Step | null {
     return per_label ? perLabelStep(per_label) : null;
 }
 
-export function hasCleanup(cleanup: Cleanup): boolean {
-    return ORDER.some((key) => cleanup[key] !== null && cleanup[key] !== undefined);
-}
-
 export function sameCleanup(left: Cleanup, right: Cleanup): boolean {
     return ORDER.every((key) => (left[key] ?? null) === (right[key] ?? null));
 }
@@ -109,7 +105,7 @@ export function cleanedSql(sql: string, cleanup: Cleanup, chars: number): string
     return `WITH ${parts.join(", ")} SELECT * FROM ${names.at(-1)}`;
 }
 
-export function bareSql(sql: string): string {
+function bareSql(sql: string): string {
     return sql.trim().replace(/;+\s*$/, "");
 }
 
@@ -117,9 +113,7 @@ export function wrappedSql(sql: string, step: Step): string {
     return `WITH base AS (\n${bareSql(sql)}\n)\n${step("base")}`;
 }
 
-export type CheckName = "duplicates" | "conflicts" | "balance" | "length" | "personal_data";
-
-export type Thresholds = { minLabelRows: number; longTokens: number; charsPerToken: number };
+type Thresholds = { minLabelRows: number; longTokens: number; charsPerToken: number };
 
 export function affectedStep(
     check: string,

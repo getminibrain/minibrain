@@ -151,7 +151,7 @@ function QueryResult({ result }: { result: QueryResponse }) {
 
 type MappingBody = { input_column?: string; label_column?: string; sql?: string };
 
-export function MappingSection({
+function MappingSection({
     columns,
     mapping,
     onSave,
@@ -265,10 +265,7 @@ export function MappingSection({
     );
 }
 
-export function PreviewSection({
-    data,
-    error,
-}: { data: PreviewResponse | undefined; error: unknown }) {
+function PreviewSection({ data, error }: { data: PreviewResponse | undefined; error: unknown }) {
     const quality = data?.quality;
     return (
         <Section
@@ -482,7 +479,7 @@ function DatasetPicker({ detail }: { detail: ModelDetail }) {
     );
 }
 
-export function DataSections({ slug }: { slug: string }) {
+function DataSections({ slug }: { slug: string }) {
     const { data } = useModel(slug);
     const refresh = useRefresh(slug);
     const mapped = Boolean(data?.mapping.sql);

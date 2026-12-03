@@ -23,7 +23,7 @@ function json(value: unknown): string {
     return JSON.stringify(value, null, 2);
 }
 
-export function mcpClients(origin: string, key: string): McpClient[] {
+function mcpClients(origin: string, key: string): McpClient[] {
     const url = `${origin}/mcp`;
     return [
         {

@@ -605,7 +605,3 @@ function LossChart({
         </div>
     );
 }
-
-export function RateSection(_props: { job: JobDetail; metrics: JobMetrics | undefined }) {
-    return null;
-}

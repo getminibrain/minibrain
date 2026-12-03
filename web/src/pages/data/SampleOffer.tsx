@@ -9,9 +9,9 @@ import { useCan } from "~/lib/access";
 import { count } from "~/lib/format";
 
 type Schemas = components["schemas"];
-export type OverLimit = Schemas["OverLimitInfo"];
+type OverLimit = Schemas["OverLimitInfo"];
 export type SampleRequest = Schemas["SampleRequest"];
-export type SampleInfo = Schemas["SampleInfo"];
+type SampleInfo = Schemas["SampleInfo"];
 
 export function overLimitOf(error: unknown): OverLimit | null {
     if (!(error instanceof ApiError) || error.status !== 409) {
@@ -43,7 +43,7 @@ export function SampleNote({ sample }: { sample: SampleInfo | null | undefined }
     return <p className="text-muted-foreground tabular-nums">{sampleText(sample)}</p>;
 }
 
-export type SampleSubject = "query" | "file" | "source" | "sources" | "dataset";
+type SampleSubject = "query" | "file" | "source" | "sources" | "dataset";
 
 const SUBJECT_TEXT: Record<SampleSubject, string> = {
     query: "This query returns",

@@ -47,7 +47,7 @@ export const keys = {
 const MOVING_MODEL = new Set(["downloading", "importing"]);
 const MOVING_ACTIVITY = new Set(["running", "queued"]);
 
-export function isModelMoving(row: ModelRow): boolean {
+function isModelMoving(row: ModelRow): boolean {
     return (
         MOVING_MODEL.has(row.availability.state) ||
         MOVING_ACTIVITY.has(row.activity.state) ||
@@ -66,7 +66,7 @@ async function loadDetail(name: string) {
     return unwrap(api.GET("/api/models/{name}", modelPath(name)));
 }
 
-export async function loadCustomModel(name: string): Promise<ModelDetail> {
+async function loadCustomModel(name: string): Promise<ModelDetail> {
     const found = await loadDetail(name);
     if (found.kind !== "custom") {
         throw new Error(`${name} is a base model, not a custom model`);
@@ -74,7 +74,7 @@ export async function loadCustomModel(name: string): Promise<ModelDetail> {
     return found;
 }
 
-export async function loadBaseModel(name: string): Promise<BaseModelDetail> {
+async function loadBaseModel(name: string): Promise<BaseModelDetail> {
     const found = await loadDetail(name);
     if (found.kind !== "base") {
         throw new Error(`${name} is a custom model, not a base model`);
@@ -90,11 +90,11 @@ export function isUnfinishedJob(job: JobInfo): boolean {
     return isActiveJob(job) || job.status === "paused";
 }
 
-export function isActiveVersion(version: VersionInfo): boolean {
+function isActiveVersion(version: VersionInfo): boolean {
     return ACTIVE_VERSION.has(version.status);
 }
 
-export function generalRunning(version: VersionInfo): boolean {
+function generalRunning(version: VersionInfo): boolean {
     return ACTIVE_JOB.has(version.general?.state ?? "");
 }
 
@@ -345,13 +345,6 @@ export function useJudgeSetting() {
     return useQuery({
         queryKey: keys.judge,
         queryFn: () => unwrap(api.GET("/api/settings/judge")),
-    });
-}
-
-export function useSafetySetting() {
-    return useQuery({
-        queryKey: keys.safety,
-        queryFn: () => unwrap(api.GET("/api/settings/safety")),
     });
 }
 

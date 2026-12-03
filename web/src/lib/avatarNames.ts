@@ -1,4 +1,4 @@
-export const ADJECTIVES = [
+const ADJECTIVES = [
     "Able",
     "Adept",
     "Agile",
@@ -210,7 +210,7 @@ export const ADJECTIVES = [
     "Zealous",
 ];
 
-export const NOUNS = [
+const NOUNS = [
     "Acacia",
     "Agate",
     "Albatross",

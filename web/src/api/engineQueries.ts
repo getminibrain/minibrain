@@ -5,7 +5,6 @@ import { keys } from "./queries";
 import type { components } from "./schema";
 
 export type EngineFailure = components["schemas"]["EngineFailureInfo"];
-export type EngineLog = components["schemas"]["EngineLog"];
 export type EngineLogLine = components["schemas"]["EngineLogLine"];
 
 const LOG_POLL_MS = 10000;

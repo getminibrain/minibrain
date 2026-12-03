@@ -35,7 +35,7 @@ export type ReadoutLine = {
 
 export type Readout = { title: string; lines: ReadoutLine[] };
 
-export type Marker = { step: number; label: string };
+type Marker = { step: number; label: string };
 
 const AXIS_WIDTH = 56;
 const MARGIN_RIGHT = 16;

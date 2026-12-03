@@ -8,7 +8,6 @@ type Schemas = components["schemas"];
 export type IndexInfo = Schemas["IndexInfo"];
 export type IndexSourceInfo = Schemas["IndexSourceInfo"];
 export type IndexSourceCreate = Schemas["IndexSourceCreate"];
-export type IndexUpdate = Schemas["IndexUpdate"];
 export type IndexDocumentInfo = Schemas["IndexDocumentInfo"];
 export type IndexHit = Schemas["IndexHit"];
 export type RetrievalMode = IndexInfo["retrieval"];

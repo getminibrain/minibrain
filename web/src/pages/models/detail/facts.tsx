@@ -16,7 +16,7 @@ function cut(element: HTMLElement | null): boolean {
     );
 }
 
-export function useCutTooltip<T extends HTMLElement>() {
+function useCutTooltip<T extends HTMLElement>() {
     const ref = useRef<T>(null);
     const [open, setOpen] = useState(false);
     return {
@@ -55,28 +55,6 @@ export function Clipped({
             <TooltipContent className="max-w-xs whitespace-normal break-words">
                 {text}
             </TooltipContent>
-        </Tooltip>
-    );
-}
-
-export function TwoLines({
-    children,
-    full,
-    className,
-}: {
-    children: ReactNode;
-    full: string;
-    className?: string;
-}) {
-    const { ref, open, onOpenChange } = useCutTooltip<HTMLSpanElement>();
-    return (
-        <Tooltip open={open} onOpenChange={onOpenChange}>
-            <TooltipTrigger asChild>
-                <span ref={ref} className={cn("line-clamp-2 min-w-0 break-words", className)}>
-                    {children}
-                </span>
-            </TooltipTrigger>
-            <TooltipContent className="max-w-xs whitespace-normal">{full}</TooltipContent>
         </Tooltip>
     );
 }

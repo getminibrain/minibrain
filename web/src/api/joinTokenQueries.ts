@@ -7,7 +7,7 @@ type Schemas = components["schemas"];
 export type PoolToken = Schemas["PoolToken"];
 export type PoolTokenIssued = Schemas["PoolTokenIssued"];
 
-export const JOIN_TOKENS_KEY = ["compute", "join-tokens"] as const;
+const JOIN_TOKENS_KEY = ["compute", "join-tokens"] as const;
 
 export function useJoinTokens({ enabled = true } = {}) {
     return useQuery({

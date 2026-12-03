@@ -18,7 +18,7 @@ import { CHART_HEIGHT } from "./size";
 
 export type ChartSeries = { key: string; label: string; color: string };
 export type ChartRow = { at: number; [series: string]: number | null };
-export type ChartKind = "stacked-area" | "lines" | "stacked-bars";
+type ChartKind = "stacked-area" | "lines" | "stacked-bars";
 
 const HEIGHT = CHART_HEIGHT;
 const AXIS_WIDTH = 60;

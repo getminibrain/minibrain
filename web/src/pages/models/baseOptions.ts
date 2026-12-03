@@ -6,7 +6,7 @@ import { FIT_ORDER, type LicenceUse } from "./DiscoverFilters";
 import { trainable } from "./formats";
 import { runnable } from "./runsHere";
 
-export type TaskKey = "classify" | "custom" | "extract" | "general" | "rewrite" | "sql" | "answer";
+type TaskKey = "classify" | "custom" | "extract" | "general" | "rewrite" | "sql" | "answer";
 
 export type FitLevel = FitInfo["level"];
 
@@ -267,8 +267,4 @@ export function searchText(option: BaseOption): string {
 export function gigabytes(value: number): string {
     const gib = value / 1024 ** 3;
     return gib >= 10 ? gib.toFixed(0) : gib.toFixed(1);
-}
-
-export function addedKey(entry: CatalogEntry, variant: CatalogVariantInfo): string {
-    return entry.variants[0]?.id === variant.id ? entry.id : variant.id.replaceAll(":", "-");
 }

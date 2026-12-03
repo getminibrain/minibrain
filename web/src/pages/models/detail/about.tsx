@@ -296,7 +296,7 @@ function targetState(target: number, versions: VersionInfo[], live: VersionInfo 
         : `${who} ${pointsSize(target - shown.score)} pts short`;
 }
 
-export function targetText(
+function targetText(
     detail: ModelDetail | undefined,
     versions: VersionInfo[],
     live: VersionInfo | undefined,

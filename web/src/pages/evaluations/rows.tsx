@@ -43,11 +43,11 @@ const SCORE_INFO =
 const VERSION_INFO =
     "A collapsed model shows its latest candidate: the newest scored version newer than the live one, or else the newest in progress. Open the model to list every version.";
 
-export function kindName(version: { kind: string; method?: string | null }): string {
+function kindName(version: { kind: string; method?: string | null }): string {
     return KIND_NAMES[version.kind] ?? `Trained · ${methodShort(version.method)}`;
 }
 
-export function shownLine(row: GridRow): Line | undefined {
+function shownLine(row: GridRow): Line | undefined {
     if (row.type === "version") {
         return row.line;
     }

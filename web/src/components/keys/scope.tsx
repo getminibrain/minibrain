@@ -64,7 +64,7 @@ export function keyCovers(key: KeyInfo, scope: ModelRef): boolean {
     );
 }
 
-export function ModelMark({ choice }: { choice: Choice }) {
+function ModelMark({ choice }: { choice: Choice }) {
     if (choice.kind === "route") {
         return choice.provider ? (
             <ProviderMark provider={choice.provider} />

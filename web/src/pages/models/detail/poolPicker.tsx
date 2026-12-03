@@ -132,7 +132,7 @@ export function replicasText(count: number): string {
     return `${count} ${count === 1 ? "replica" : "replicas"}`;
 }
 
-export function replicaRoom(placement: Placement | undefined, target: string | null): number {
+function replicaRoom(placement: Placement | undefined, target: string | null): number {
     return placement?.pools.find((pool) => pool.name === target)?.room ?? 1;
 }
 

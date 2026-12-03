@@ -30,7 +30,7 @@ const STATE_TEXT: Record<GeneralAbilityInfo["state"], string> = {
     none: "Not scored",
 };
 
-export function generalChange(info: GeneralAbilityInfo | null | undefined): string | null {
+function generalChange(info: GeneralAbilityInfo | null | undefined): string | null {
     if (!info || info.change === null || info.change === undefined) {
         return null;
     }
@@ -44,7 +44,7 @@ function changeTone(info: GeneralAbilityInfo): string {
     return (info.change ?? 0) > 0.0005 ? "text-success" : "text-muted-foreground";
 }
 
-export function DropBadge({ info }: { info: GeneralAbilityInfo | null | undefined }) {
+function DropBadge({ info }: { info: GeneralAbilityInfo | null | undefined }) {
     if (!info?.warning) {
         return null;
     }

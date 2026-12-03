@@ -23,11 +23,11 @@ import {
     startingSchema,
 } from "./TaskFields";
 
-export const OUTPUT_ID = "create-output";
+const OUTPUT_ID = "create-output";
 
 export const OUTPUT_DETAIL_ID = "create-output-detail";
 
-export type OutputDraft = {
+type OutputDraft = {
     dataset: string | null;
     choice: AnswerChoice;
     labels: string;

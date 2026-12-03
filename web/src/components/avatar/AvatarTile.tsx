@@ -4,7 +4,7 @@ import { styleById } from "./avatarStyles";
 import { type AvatarChoice, avatarSvg, useDicebear } from "./avatarSvg";
 import { usePalette } from "./palette";
 
-export type AvatarSize = "sm" | "md" | "lg" | "field" | "xl" | "hero" | "fill";
+type AvatarSize = "sm" | "md" | "lg" | "field" | "xl" | "hero" | "fill";
 
 const AVATAR_TILE: Record<AvatarSize, string> = {
     sm: "size-5",
@@ -26,7 +26,7 @@ const AVATAR_PX: Record<AvatarSize, number> = {
     fill: 40,
 };
 
-export function SvgMarkup({ markup }: { markup: string }) {
+function SvgMarkup({ markup }: { markup: string }) {
     const host = useRef<HTMLSpanElement>(null);
     useLayoutEffect(() => {
         const svg = new DOMParser().parseFromString(markup, "image/svg+xml").documentElement;

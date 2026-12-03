@@ -4,7 +4,6 @@ import { jobHref, modelPageHref, modelVersionHref } from "~/lib/modelLinks";
 import type { NodeInfo, ReplicaInfo } from "./parts";
 
 export type NodeJob = NodeInfo["jobs"][number];
-export type RecentJob = NonNullable<NodeInfo["recent"]>[number];
 export type Served = ReplicaInfo["serves"][number];
 
 export const MEMORY_LABELS: Record<string, string> = {
@@ -18,18 +17,12 @@ export function hasGpuMemory(node: NodeInfo): boolean {
     return node.accelerator !== "cpu";
 }
 
-export const ENGINE_LABELS: Record<string, string> = {
+const ENGINE_LABELS: Record<string, string> = {
     sglang: "SGLang",
     vllm: "vLLM",
     mlx: "MLX",
     transformers: "Transformers",
     llamacpp: "llama.cpp",
-};
-
-export const ENGINE_DOING: Record<string, string> = {
-    loading: "Loading",
-    fetching: "Fetching weights for",
-    failed: "Engine failed for",
 };
 
 export type EngineState = { label: string; tone: Tone; active: boolean };
@@ -48,7 +41,7 @@ export function engineState(state: string): EngineState {
     return ENGINE_STATES[state] ?? ENGINE_STATES.loading;
 }
 
-export function worstKey(engines: ReplicaInfo[]): string {
+function worstKey(engines: ReplicaInfo[]): string {
     const states = engines.map((engine) => engine.state);
     return STATE_RANK.find((state) => states.includes(state)) ?? states[0] ?? "loading";
 }
@@ -99,7 +92,7 @@ export function jobSubject(job: {
     return versioned(job.model_name ?? job.model ?? `job ${job.id}`, job.version);
 }
 
-export function memorySegments(node: NodeInfo, engines: ReplicaInfo[]): GaugeSegment[] {
+function memorySegments(node: NodeInfo, engines: ReplicaInfo[]): GaugeSegment[] {
     const served = engines
         .filter((engine) => engine.state !== "failed")
         .flatMap((engine) => [

@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, succeed, unwrap } from "./client";
 import { PROBLEMS_KEY } from "./problemQueries";
 
-export type MachineAction = "drain" | "undrain" | "remove";
+type MachineAction = "drain" | "undrain" | "remove";
 
 const METRICS_POLL_MS = 15000;
 
@@ -45,7 +45,7 @@ export function useMachineMetrics(pool: string, host: string, enabled: boolean) 
 
 export type Workload = "serving" | "training";
 
-export type PoolSettings = { description?: string; workloads?: Workload[] };
+type PoolSettings = { description?: string; workloads?: Workload[] };
 
 export function usePoolSettings(pool: string) {
     const client = useQueryClient();

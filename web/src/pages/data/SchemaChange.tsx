@@ -11,7 +11,7 @@ import { useCan } from "~/lib/access";
 import { UpdateVersion, useVersionRefresh } from "./DatasetVersions";
 
 type Schemas = components["schemas"];
-export type SchemaChange = Schemas["SchemaChangeInfo"];
+type SchemaChange = Schemas["SchemaChangeInfo"];
 export type ColumnSwap = Schemas["ColumnSwapInfo"];
 export type SchemaCheck = Schemas["SchemaCheckRequest"];
 export type ColumnChange = Schemas["ColumnChangeInfo"];

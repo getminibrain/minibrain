@@ -15,7 +15,7 @@ export type GaugeKind =
 
 type KindStyle = { label: string; color: string; danger: string };
 
-export const GAUGE_KINDS: Record<GaugeKind, KindStyle> = {
+const GAUGE_KINDS: Record<GaugeKind, KindStyle> = {
     weights: {
         label: "Model weights",
         color: "var(--chart-memory-1)",
@@ -61,7 +61,7 @@ export const GAUGE_KINDS: Record<GaugeKind, KindStyle> = {
 
 export type GaugeBasis = "measured" | "estimated";
 
-export const BASIS_LABELS: Record<GaugeBasis, string> = {
+const BASIS_LABELS: Record<GaugeBasis, string> = {
     measured: "Measured",
     estimated: "Estimated",
 };
@@ -72,7 +72,7 @@ export const BASIS_HINTS: Record<GaugeBasis, string> = {
         "Worked out from weight and adapter files and each training plan; not read from the machine.",
 };
 
-export function BasisLabel({ basis }: { basis: GaugeBasis }) {
+function BasisLabel({ basis }: { basis: GaugeBasis }) {
     return (
         <Tooltip>
             <TooltipTrigger asChild>
@@ -146,7 +146,7 @@ function used(segments: GaugeSegment[]): number {
     return segments.reduce((sum, segment) => sum + Math.max(0, segment.bytes), 0);
 }
 
-export function gaugeSummary(segments: GaugeSegment[], capacity: number): string {
+function gaugeSummary(segments: GaugeSegment[], capacity: number): string {
     const total = used(segments);
     const parts = segments
         .filter((segment) => segment.bytes > 0)

@@ -1,15 +1,8 @@
-import type { ColumnDef } from "@tanstack/react-table";
 import { Link } from "obp-ui";
 import type { VersionInfo } from "~/api/client";
 import { useModel } from "~/api/queries";
 import { ChangeNotice } from "./DatasetVersions";
 import { datasetCompareHref } from "./catalogue";
-
-function previousOf(version: VersionInfo, versions: VersionInfo[]): VersionInfo | undefined {
-    return versions
-        .filter((item) => item.number < version.number)
-        .sort((left, right) => right.number - left.number)[0];
-}
 
 export function datasetVersionDiffHref(before: VersionInfo, after: VersionInfo): string | null {
     const dataset = after.dataset_slug;
@@ -19,68 +12,6 @@ export function datasetVersionDiffHref(before: VersionInfo, after: VersionInfo):
         return null;
     }
     return datasetCompareHref(dataset, from, to);
-}
-
-function AccuracyChange({ version, previous }: { version: VersionInfo; previous?: VersionInfo }) {
-    const now = version.score;
-    const then = previous?.main_metric === version.main_metric ? previous?.score : null;
-    if (now === undefined || then === undefined || now === null || then === null) {
-        return <span className="text-muted-foreground">–</span>;
-    }
-    const points = ((now - then) * 100).toFixed(1);
-    if (points === "0.0" || points === "-0.0") {
-        return <span className="text-muted-foreground tabular-nums">Same</span>;
-    }
-    return now > then ? (
-        <span className="text-success tabular-nums">{`+${points} pts`}</span>
-    ) : (
-        <span className="text-destructive tabular-nums">{`−${points.replace("-", "")} pts`}</span>
-    );
-}
-
-function DataChange({ version, previous }: { version: VersionInfo; previous?: VersionInfo }) {
-    if (!previous) {
-        return <span className="text-muted-foreground">–</span>;
-    }
-    if (previous.dataset_version_id === version.dataset_version_id) {
-        return <span className="text-muted-foreground">Same data</span>;
-    }
-    const href = datasetVersionDiffHref(previous, version);
-    return href ? (
-        <Link href={href} className="text-primary hover:underline">
-            {`Compare with v${previous.number}`}
-        </Link>
-    ) : (
-        <span className="text-muted-foreground">Other data</span>
-    );
-}
-
-export function withDataColumns(
-    columns: ColumnDef<VersionInfo, unknown>[],
-    versions: VersionInfo[],
-): ColumnDef<VersionInfo, unknown>[] {
-    const extra: ColumnDef<VersionInfo, unknown>[] = [
-        {
-            header: "vs previous",
-            id: "change",
-            cell: ({ row }) => (
-                <AccuracyChange
-                    version={row.original}
-                    previous={previousOf(row.original, versions)}
-                />
-            ),
-        },
-        {
-            header: "Data",
-            id: "data",
-            cell: ({ row }) => (
-                <DataChange version={row.original} previous={previousOf(row.original, versions)} />
-            ),
-        },
-    ];
-    const created = columns.findIndex((column) => column.id === "created");
-    const at = created < 0 ? columns.length : created;
-    return [...columns.slice(0, at), ...extra, ...columns.slice(at)];
 }
 
 export function ModelDataNotice({ slug }: { slug: string }) {

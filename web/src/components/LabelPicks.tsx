@@ -14,7 +14,7 @@ import { useSuggestedLabels } from "~/api/feedbackQueries";
 import type { components } from "~/api/schema";
 import { editsText, plainKey } from "~/lib/keys";
 
-export type SuggestedLabel = components["schemas"]["SuggestedLabel"];
+type SuggestedLabel = components["schemas"]["SuggestedLabel"];
 type Source = SuggestedLabel["sources"][number];
 type LabelKey = { label: string } | "other";
 
@@ -210,7 +210,7 @@ export function useLabelChoice(
     };
 }
 
-export type LabelChoice = ReturnType<typeof useLabelChoice>;
+type LabelChoice = ReturnType<typeof useLabelChoice>;
 
 export function LabelChoicePicks({ choice, ...props }: PicksProps & { choice: LabelChoice }) {
     if (choice.loading) {

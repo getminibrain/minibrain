@@ -2,9 +2,9 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "obp-ui";
 import type { components } from "~/api/schema";
 import { StatusText, type Tone } from "./StatusText";
 
-export type Health = components["schemas"]["Health"];
+type Health = components["schemas"]["Health"];
 export type HealthAction = components["schemas"]["HealthAction"];
-export type FileState = NonNullable<components["schemas"]["ModelFile"]["state"]>;
+type FileState = NonNullable<components["schemas"]["ModelFile"]["state"]>;
 
 export const FILE_STATES: Record<FileState, { label: string; tone: Tone }> = {
     ok: { label: "Matches", tone: "success" },

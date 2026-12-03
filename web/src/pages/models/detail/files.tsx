@@ -48,13 +48,6 @@ export function FilesSheet({
     );
 }
 
-export function baseWeightsText(model: BaseModelDetail): string {
-    const checked = model.verified_at
-        ? `verified ${relativeTime(model.verified_at)}`
-        : "not verified yet";
-    return `${model.files.length} files · ${bytes(model.size_bytes)} · ${checked}`;
-}
-
 export function verifiedText(model: BaseModelDetail): string {
     if (!model.verified_at) {
         return "Each file is checked against the SHA-256 saved at install.";
@@ -130,13 +123,6 @@ export function BaseFiles({ model, verify }: { model: BaseModelDetail; verify: (
             <Facts items={storageFacts(model)} />
         </div>
     );
-}
-
-export function liveVersion(
-    versions: VersionInfo[] | undefined,
-    current: number | null | undefined,
-): VersionInfo | undefined {
-    return versions?.find((version) => version.number === current);
 }
 
 export function adapterText(live: VersionInfo | undefined, base: string): string {

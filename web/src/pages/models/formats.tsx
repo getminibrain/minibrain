@@ -13,7 +13,7 @@ const FULL_PRECISION = new Map([
     ["float32", "FP32"],
 ]);
 
-export type FormatKind = "full" | "quantized";
+type FormatKind = "full" | "quantized";
 
 export const FORMAT_KINDS: { value: FormatKind; label: string }[] = [
     { value: "full", label: "Full precision" },
@@ -32,7 +32,7 @@ export function scheme(variant: Weights): string {
     return FULL_PRECISION.get(variant.precision.toLowerCase()) ?? variant.precision.toUpperCase();
 }
 
-export function formatKind(variant: Weights): FormatKind {
+function formatKind(variant: Weights): FormatKind {
     return quantized(variant) ? "quantized" : "full";
 }
 

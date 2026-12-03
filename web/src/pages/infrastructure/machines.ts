@@ -24,7 +24,7 @@ export const STATUSES = [
     { value: "offline", label: "Offline" },
 ];
 
-export type MachineStatus = { label: string; tone: Tone; active?: boolean };
+type MachineStatus = { label: string; tone: Tone; active?: boolean };
 
 export function busyOf(node: NodeInfo, engines: ReplicaInfo[]): boolean {
     return node.jobs.length > 0 || engines.length > 0;
@@ -67,7 +67,7 @@ export function acceleratorOf(node: NodeInfo): string {
 
 export type HardwareFacts = Pick<NodeInfo, "gpus" | "accelerator_name" | "ram_bytes">;
 
-export function hardwareParts(node: HardwareFacts): { device: string; memory: string | null } {
+function hardwareParts(node: HardwareFacts): { device: string; memory: string | null } {
     if (node.gpus.length === 0) {
         return {
             device: node.accelerator_name || "CPU",

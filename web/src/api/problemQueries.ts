@@ -5,8 +5,8 @@ import type { components } from "./schema";
 export type Problem = components["schemas"]["Problem"];
 export type ProblemKind = Problem["kind"];
 export type ProblemSeverity = Problem["severity"];
-export type ProblemView = "infrastructure" | "model";
-export type ProblemFilter = { scope?: ProblemView; model?: string };
+type ProblemView = "infrastructure" | "model";
+type ProblemFilter = { scope?: ProblemView; model?: string };
 
 export const PROBLEMS_KEY = ["problems"] as const;
 const POLL_MS = 15000;
@@ -22,8 +22,6 @@ export function useProblems(filter: ProblemFilter = {}) {
 export function problemsOfMachine(problems: Problem[] | undefined, machine: string): Problem[] {
     return (problems ?? []).filter((problem) => problem.machine === machine);
 }
-
-export type HealthChecks = components["schemas"]["Checks"];
 export type AreaCheck = components["schemas"]["AreaCheck"];
 export type Area = AreaCheck["area"];
 

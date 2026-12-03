@@ -23,7 +23,7 @@ import { SkeletonText } from "~/components/Skeletons";
 import { StatusText } from "~/components/models/StatusText";
 import { useCan } from "~/lib/access";
 
-export function logEntries(lines: EngineLogLine[]): LogEntry[] {
+function logEntries(lines: EngineLogLine[]): LogEntry[] {
     return lines.map((line, index) => ({
         id: index,
         level: line.level,
@@ -105,7 +105,7 @@ export function EngineLogButton({
     );
 }
 
-export function RetryEngineButton({
+function RetryEngineButton({
     failure,
     size = "sm",
 }: {

@@ -16,9 +16,9 @@ import { Page, errorMessage } from "~/components/Section";
 import { navEntryFor } from "~/components/navigation";
 import { errorDetails } from "~/lib/errorDetails";
 
-export type ErrorAction = { label: string; href?: string; onClick?: () => void };
+type ErrorAction = { label: string; href?: string; onClick?: () => void };
 
-export const GO_HOME: ErrorAction = { label: "Go home", href: "/" };
+const GO_HOME: ErrorAction = { label: "Go home", href: "/" };
 
 function ActionButton({ action, primary }: { action: ErrorAction; primary: boolean }) {
     const variant = primary ? "default" : "outline";

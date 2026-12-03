@@ -73,7 +73,7 @@ const GAP = 0.75;
 const PADDING = 2;
 const DROP_FIRST: Column[] = ["p95", "cost", "data", "requests", "quality"];
 
-export type TableLayout = { columns: Column[]; template: string };
+type TableLayout = { columns: Column[]; template: string };
 
 export type Sized = Column | "model" | "status";
 

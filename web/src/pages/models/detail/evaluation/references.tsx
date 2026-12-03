@@ -81,7 +81,7 @@ export function ProviderMark({ provider }: { provider: ReferenceProvider }) {
     return <Mark aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />;
 }
 
-export function InsideNetwork() {
+function InsideNetwork() {
     return (
         <span className="inline-flex items-center gap-1 text-sm text-success">
             <IconShieldLock aria-hidden="true" className="size-4 shrink-0" />

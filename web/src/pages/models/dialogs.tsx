@@ -18,7 +18,6 @@ import { type ModelRow, api, succeed, unwrap } from "~/api/client";
 import { keys } from "~/api/queries";
 import { ErrorLine } from "~/components/Section";
 import { TAGS_HINT, editableTags } from "~/components/Tags";
-import { bytes } from "~/lib/time";
 
 export function useModelsRefresh() {
     const queryClient = useQueryClient();
@@ -183,72 +182,6 @@ export function ConfirmAction({
                         loading={action.isPending}
                     >
                         {confirmation?.confirmLabel}
-                    </Button>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
-    );
-}
-
-export function TestBaseDialog({
-    row,
-    onOpenChange,
-}: { row: ModelRow | null; onOpenChange: (open: boolean) => void }) {
-    const [text, setText] = useState("Say hello in one short sentence.");
-    const test = useMutation({
-        mutationFn: () =>
-            unwrap(
-                api.POST("/api/models/{name}/test", {
-                    params: { path: { name: row?.key ?? "" } },
-                    body: { text, max_tokens: 128 },
-                }),
-            ),
-    });
-    useEffect(() => {
-        if (row === null) {
-            test.reset();
-        }
-    }, [row, test.reset]);
-    return (
-        <Dialog open={row !== null} onOpenChange={onOpenChange}>
-            <DialogContent>
-                <DialogHeader>
-                    <DialogTitle>Test {row?.name}</DialogTitle>
-                    <DialogDescription>
-                        If {row?.name} is not loaded, minibrain starts a runtime for it on this
-                        machine
-                        {row?.needed_bytes
-                            ? `, using about ${bytes(row.needed_bytes)} of memory`
-                            : ""}
-                        . It unloads after 15 minutes without requests. Nothing is deployed.
-                    </DialogDescription>
-                </DialogHeader>
-                <Textarea
-                    value={text}
-                    onChange={(event) => setText(event.target.value)}
-                    rows={3}
-                    aria-label="Prompt"
-                />
-                {test.data && (
-                    <div className="flex flex-col gap-1 rounded-md border bg-secondary p-3">
-                        <p className="whitespace-pre-wrap">{test.data.output}</p>
-                        <p className="text-sm tabular-nums text-muted-foreground">
-                            {Math.round(test.data.latency_ms)} ms · {test.data.completion_tokens}{" "}
-                            tokens
-                        </p>
-                    </div>
-                )}
-                <ErrorLine error={test.error} />
-                <DialogFooter>
-                    <Button variant="outline" onClick={() => onOpenChange(false)}>
-                        Close
-                    </Button>
-                    <Button
-                        onClick={() => test.mutate()}
-                        disabled={!text.trim()}
-                        loading={test.isPending}
-                    >
-                        Run
                     </Button>
                 </DialogFooter>
             </DialogContent>

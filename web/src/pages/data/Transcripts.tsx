@@ -9,7 +9,7 @@ import { SkeletonRows } from "~/components/Skeletons";
 import { asCode, count } from "~/lib/format";
 import { type AppliedStep, STEP_TITLES, type Steps, namedSteps } from "./steps";
 
-export type TranscriptsData = components["schemas"]["TranscriptsInfo"];
+type TranscriptsData = components["schemas"]["TranscriptsInfo"];
 
 export type Viewpoint = { model: string | null; preset: string | null };
 

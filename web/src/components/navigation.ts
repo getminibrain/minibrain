@@ -26,7 +26,7 @@ import type { IconComponent } from "obp-ui/shell";
 import type { Role } from "~/api/authQueries";
 import { allows } from "~/lib/access";
 
-export type NavEntry = {
+type NavEntry = {
     label: string;
     path: string;
     icon: IconComponent;
@@ -34,9 +34,9 @@ export type NavEntry = {
     also?: string[];
 };
 
-export type NavSection = { label: string | null; items: NavEntry[] };
+type NavSection = { label: string | null; items: NavEntry[] };
 
-export const SECTIONS: NavSection[] = [
+const SECTIONS: NavSection[] = [
     { label: null, items: [{ label: "Home", path: "/", icon: IconHome }] },
     {
         label: "Explore",
@@ -115,7 +115,7 @@ export function isSettingsPath(pathname: string): boolean {
     return pathname === "/settings" || pathname.startsWith("/settings/");
 }
 
-export type NavMatch = NavEntry & { group: string | null };
+type NavMatch = NavEntry & { group: string | null };
 
 const GROUPED: NavMatch[] = [
     ...SETTINGS_PAGES.map((entry) => ({ ...entry, group: "Settings" })),

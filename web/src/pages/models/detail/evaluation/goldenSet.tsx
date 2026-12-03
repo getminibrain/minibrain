@@ -46,7 +46,7 @@ function examplesText(total: number): string {
     return total === 1 ? "1 example" : `${count(total)} examples`;
 }
 
-export function resultText(result: ImportResult): string {
+function resultText(result: ImportResult): string {
     const parts = [`${count(result.added)} added`];
     if (result.duplicates > 0) {
         parts.push(`${count(result.duplicates)} already in the golden set`);

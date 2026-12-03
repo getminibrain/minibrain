@@ -33,7 +33,7 @@ const OPERATOR_NAMES: Record<ThresholdInfo["op"], string> = {
     "<": "below",
 };
 
-export function splitLabels(text: string): string[] {
+function splitLabels(text: string): string[] {
     return [
         ...new Set(
             text
@@ -58,13 +58,13 @@ export function schemaProblem(text: string): string | undefined {
     }
 }
 
-export type AnswerKind = "text" | "labels" | "json";
+type AnswerKind = "text" | "labels" | "json";
 
 export type PresetKey = PresetInfo["key"];
 
 export type AnswerChoice = "labels" | "extract" | "rewrite" | "sql" | "answer" | "text" | "json";
 
-export type AnswerOption = {
+type AnswerOption = {
     value: AnswerChoice;
     kind: AnswerKind;
     preset: PresetKey;
@@ -166,7 +166,7 @@ export function answerOption(choice: AnswerChoice): AnswerOption {
     return found;
 }
 
-export function answerKind(contract: ContractInfo): AnswerKind {
+function answerKind(contract: ContractInfo): AnswerKind {
     if (contract.labels) {
         return "labels";
     }

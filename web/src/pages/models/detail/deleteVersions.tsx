@@ -16,7 +16,7 @@ import { UndeployChoice } from "~/components/models/UndeployChoice";
 import { isDeployed } from "./header";
 import { versionLabel } from "./makeLive";
 
-export function isLiveVersion(row: ModelRow, version: Pick<VersionInfo, "number">): boolean {
+function isLiveVersion(row: ModelRow, version: Pick<VersionInfo, "number">): boolean {
     return isDeployed(row) && row.current_version === version.number;
 }
 

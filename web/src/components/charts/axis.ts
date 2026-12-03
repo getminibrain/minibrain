@@ -12,7 +12,7 @@ const BYTE_UNITS: [number, string][] = [
     [1024, "KB"],
 ];
 
-export function stepDigits(step: number): number {
+function stepDigits(step: number): number {
     const size = Math.abs(step);
     if (size === 0 || !Number.isFinite(size)) {
         return 0;
@@ -67,7 +67,7 @@ export function axisBytes(value: number, step: number): string {
     return `${axisNumber(value / size, step / size)} ${name}`;
 }
 
-export type TickOptions = {
+type TickOptions = {
     count: number;
     integer?: boolean;
     zero?: boolean;

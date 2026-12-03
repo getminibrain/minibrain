@@ -3,9 +3,9 @@ import { Button, DataGrid } from "obp-ui";
 import { type ReactNode, useState } from "react";
 import { count } from "~/lib/format";
 
-export const LABELS_SHOWN = 20;
-export const ENDS_SHOWN = 10;
-export const ROWS_SHOWN = 10;
+const LABELS_SHOWN = 20;
+const ENDS_SHOWN = 10;
+const ROWS_SHOWN = 10;
 export const FOLDED_LABELS = ENDS_SHOWN * 2 + 1;
 
 export type ListColumn<T> = {

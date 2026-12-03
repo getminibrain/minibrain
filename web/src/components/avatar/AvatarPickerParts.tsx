@@ -10,12 +10,12 @@ import { TONE_KEYS, TONE_LABELS, type ToneName, toneToken } from "./tones";
 const LETTERS_LIMIT = 2;
 const TIP_DELAY = 350;
 
-export type Peek = (choice: AvatarChoice | null) => void;
+type Peek = (choice: AvatarChoice | null) => void;
 
 const PRESS_RING =
     "outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background";
 
-export function choiceKey(choice: AvatarChoice): string {
+function choiceKey(choice: AvatarChoice): string {
     return `${choice.style}-${choice.seed}-${choice.tone}-${choice.letters ?? ""}`;
 }
 
@@ -136,7 +136,7 @@ export function ContextStrip({ choice, name }: { choice: AvatarChoice; name: str
     );
 }
 
-export function StepHeader({
+function StepHeader({
     id,
     label,
     detail,

@@ -70,7 +70,7 @@ export function ageText(value: string, now: number = Date.now()): string {
 }
 
 export const DAY_GROUPS = ["Today", "Yesterday", "Previous 7 days", "Older"] as const;
-export type DayGroup = (typeof DAY_GROUPS)[number];
+type DayGroup = (typeof DAY_GROUPS)[number];
 
 function dayStart(at: Date): number {
     return new Date(at.getFullYear(), at.getMonth(), at.getDate()).getTime();

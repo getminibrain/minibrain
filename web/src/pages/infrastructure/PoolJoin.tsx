@@ -25,7 +25,7 @@ export const LOCAL_POOL = "local";
 const NEW_POOL = "__new__";
 const POOL_PATTERN = /^[a-z0-9][a-z0-9._-]{0,62}$/;
 
-export function poolProblem(name: string, taken: string[]): string | null {
+function poolProblem(name: string, taken: string[]): string | null {
     if (!name) {
         return "Name the new pool.";
     }

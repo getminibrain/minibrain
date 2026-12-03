@@ -29,7 +29,7 @@ export function Muted({ children = "—" }: { children?: ReactNode }) {
     return <span className="text-muted-foreground">{children}</span>;
 }
 
-export const ESTIMATE_HINT =
+const ESTIMATE_HINT =
     "Measured when this version was scored; there were no requests in the last 7 days.";
 
 export function CostCell({ shown }: { shown: CostShown }) {

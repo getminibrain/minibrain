@@ -28,7 +28,7 @@ function textWidth(text: string): number {
     return ruler.getBoundingClientRect().width;
 }
 
-export function mergedLabel(markers: ChartMarker[]): string {
+function mergedLabel(markers: ChartMarker[]): string {
     const [first] = markers;
     const suffix = first.merge?.suffix;
     if (markers.length > 1 && suffix && markers.every((item) => item.merge?.suffix === suffix)) {
@@ -70,7 +70,7 @@ function laidOut(
     return placed;
 }
 
-export function placeLabels(
+function placeLabels(
     spots: Spot[],
     left: number,
     right: number,

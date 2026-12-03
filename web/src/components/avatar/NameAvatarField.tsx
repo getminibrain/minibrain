@@ -9,7 +9,7 @@ import { type AvatarChoice, TWO_LETTERS, randomTone, sameChoice } from "./avatar
 
 export type Identity = { name: string; avatar: AvatarChoice };
 
-export type NameTaken = (name: string) => boolean;
+type NameTaken = (name: string) => boolean;
 
 export function newIdentity(taken: NameTaken): Identity {
     return {

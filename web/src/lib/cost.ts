@@ -3,7 +3,7 @@ import { percent } from "~/lib/format";
 
 type FullCost = components["schemas"]["EvalCost"];
 
-export type EvalCost = Pick<FullCost, "device" | "device_seconds_per_1m" | "per_1m" | "currency">;
+type EvalCost = Pick<FullCost, "device" | "device_seconds_per_1m" | "per_1m" | "currency">;
 
 type Side = { number: number; score?: number | null; cost?: EvalCost | null };
 
@@ -26,7 +26,7 @@ export const CURRENCIES = [
     "CNY",
 ];
 
-export function deviceKind(device: string | null | undefined): string {
+function deviceKind(device: string | null | undefined): string {
     return device === "cpu" ? "CPU" : "GPU";
 }
 

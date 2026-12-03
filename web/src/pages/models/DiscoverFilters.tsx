@@ -54,7 +54,7 @@ type Facet =
     | "licences"
     | "latest";
 
-export type Filters = Record<Facet, string[]> & { q: string; runs: RunsHere | null };
+type Filters = Record<Facet, string[]> & { q: string; runs: RunsHere | null };
 
 const FACET_KEYS: Record<Facet, ModelsSearchKey> = {
     access: "access",

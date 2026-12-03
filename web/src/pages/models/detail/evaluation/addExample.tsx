@@ -18,7 +18,7 @@ import { useSaveTestExample } from "~/api/feedbackQueries";
 import { LabelChoicePicks, useLabelChoice } from "~/components/LabelPicks";
 import { ErrorLine } from "~/components/Section";
 
-export type FoundExample = {
+type FoundExample = {
     input: string;
     output: string;
     version: number | null;

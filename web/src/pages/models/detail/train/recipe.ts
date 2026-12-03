@@ -43,10 +43,9 @@ export const QUALITIES: { id: Quality; label: string }[] = [
 
 export const MAX_RANK = 64;
 export const MIN_HELD_OUT = 50;
-export const HEADROOM = 0.85;
-export const WARMUP = 0.05;
+const WARMUP = 0.05;
 export const MAX_WARMUP = 0.5;
-export const DROPOUT = 0.05;
+const DROPOUT = 0.05;
 export const MAX_DROPOUT = 0.3;
 export const MAX_WEIGHT_DECAY = 0.2;
 export const SCHEDULERS: { value: Scheduler; label: string }[] = [
@@ -106,7 +105,7 @@ export function presetRecipe(quality: Quality, method: TrainingMethod = "sft"): 
     return METHOD_PRESETS[method][quality];
 }
 
-export function qualityOf(recipe: Recipe, method: TrainingMethod = "sft"): Quality | null {
+function qualityOf(recipe: Recipe, method: TrainingMethod = "sft"): Quality | null {
     const keys = Object.keys(recipe) as (keyof Recipe)[];
     const presets = METHOD_PRESETS[method];
     return (
@@ -172,7 +171,7 @@ export type MethodChoice = {
     generations: number;
 };
 
-export const SFT_CHOICE: MethodChoice = {
+const SFT_CHOICE: MethodChoice = {
     method: "sft",
     startVersion: null,
     generations: DEFAULT_GENERATIONS,
@@ -257,12 +256,6 @@ export function duration(minutes: number | null | undefined): string {
     return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`;
 }
 
-export function deviceHours(minutes: number, kind: string | null | undefined): string {
-    const hours = minutes / 60;
-    const amount = hours < 0.1 ? "< 0.1" : `≈ ${hours.toFixed(1)}`;
-    return `${amount} ${kind === "cpu" ? "CPU" : "GPU"}-hours`;
-}
-
 export function gigabytes(bytes: number | null | undefined): string {
     if (bytes === null || bytes === undefined) {
         return "–";
@@ -271,7 +264,7 @@ export function gigabytes(bytes: number | null | undefined): string {
     return amount >= 10 ? `${Math.round(amount)} GB` : `${amount.toFixed(1)} GB`;
 }
 
-export function rateText(value: number): string {
+function rateText(value: number): string {
     return value.toExponential(0).replace("e-", "e-");
 }
 
@@ -374,7 +367,7 @@ export function recordedRun(run: RunValues): boolean {
     return PRESET_KEYS.some((key) => runValue(run, key) !== null);
 }
 
-export function runPreset(run: RunValues): Quality {
+function runPreset(run: RunValues): Quality {
     const matched = QUALITIES.find((item) =>
         PRESET_KEYS.every((key) => {
             const value = runValue(run, key);

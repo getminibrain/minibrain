@@ -135,7 +135,7 @@ export function useMoveItem() {
     });
 }
 
-export function moveProblem(index: FolderIndex, target: MoveTarget, into: number | null) {
+function moveProblem(index: FolderIndex, target: MoveTarget, into: number | null) {
     if (target.item.kind === "dataset") {
         const taken = datasetNamed(index.datasets.get(into) ?? [], target.name, target.item.id);
         return taken
@@ -620,7 +620,7 @@ function DeleteContentsDialog({
     );
 }
 
-export function FolderContents({
+function FolderContents({
     index,
     folderId,
     empty,

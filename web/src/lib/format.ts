@@ -5,7 +5,7 @@ function halfUp(value: number, digits: number): number {
     return (Math.sign(value) * Math.round(shifted)) / 10 ** digits;
 }
 
-export function percentNumber(value: number): number {
+function percentNumber(value: number): number {
     return halfUp(value * 100, 1);
 }
 

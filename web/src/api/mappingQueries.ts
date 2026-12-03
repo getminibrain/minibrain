@@ -33,7 +33,7 @@ function compileQuery(compiling: Compiling) {
     };
 }
 
-export function compilesNow(compiling: Compiling): boolean {
+function compilesNow(compiling: Compiling): boolean {
     return compiling.ids.length > 0 && complete(compiling.mapping);
 }
 

@@ -3,7 +3,7 @@ import { count } from "~/lib/format";
 
 export type Previous = NonNullable<JobMetrics["previous"]>;
 export type Training = NonNullable<NonNullable<JobDetail["setup"]>["training"]>;
-export type Point = TrainingMetrics["points"][number];
+type Point = TrainingMetrics["points"][number];
 export type Held = TrainingMetrics["evals"][number];
 
 export type CurveRow = {
@@ -40,7 +40,7 @@ export function domainEnd(
     return Math.max(own, lastStep(previous?.points ?? []));
 }
 
-export function smoothed(points: readonly Point[]): Map<number, number> {
+function smoothed(points: readonly Point[]): Map<number, number> {
     const result = new Map<number, number>();
     let value = 0;
     let weight = 0;
@@ -182,7 +182,7 @@ export function bestHeld(evals: readonly Held[]): Held | null {
     );
 }
 
-export function flattenedAt(evals: readonly Held[]): number | null {
+function flattenedAt(evals: readonly Held[]): number | null {
     for (let index = 0; index < evals.length - 1; index += 1) {
         const later = Math.min(...evals.slice(index + 1).map((point) => point.eval_loss));
         if (later >= evals[index].eval_loss * (1 - FLAT)) {

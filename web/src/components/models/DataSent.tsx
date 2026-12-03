@@ -12,7 +12,7 @@ const RUN_KINDS: Record<DataSent["kind"], string> = {
     labelling: "Labelling by",
 };
 
-export function sentTitle(sent: DataSent[]): string | null {
+function sentTitle(sent: DataSent[]): string | null {
     const places = [...new Set(sent.map((item) => item.destination))];
     if (places.length === 0) {
         return null;

@@ -1,8 +1,6 @@
-import { useQueryClient } from "@tanstack/react-query";
 import type { LogEntry } from "obp-ui";
 import { useEffect, useState } from "react";
 import { type JobEvent, type JobInfo, jobEventsUrl } from "~/api/client";
-import { keys } from "~/api/queries";
 
 const MAX_EVENTS = 20000;
 const FLUSH_MS = 250;
@@ -106,16 +104,6 @@ export function jobPageHref(id: number): string {
     return `/jobs/${id}`;
 }
 
-export function useInvalidate(slug: string) {
-    const queryClient = useQueryClient();
-    return () =>
-        Promise.all([
-            queryClient.invalidateQueries({ queryKey: ["model", slug] }),
-            queryClient.invalidateQueries({ queryKey: keys.models }),
-            queryClient.invalidateQueries({ queryKey: ["jobs"] }),
-        ]);
-}
-
 export function durationText(seconds: number): string {
     if (seconds < 60) {
         return `${Math.round(seconds)} s`;
@@ -150,7 +138,7 @@ function sentence(text: string): string {
     return text ? text[0].toUpperCase() + text.slice(1) : text;
 }
 
-export function logEntry(event: JobEvent): LogEntry {
+function logEntry(event: JobEvent): LogEntry {
     const { traceback, ...fields } = event.data ?? {};
     const structured = event.kind === "event" && Object.keys(fields).length > 0;
     return {

@@ -8,14 +8,12 @@ type Schemas = components["schemas"];
 
 export type GoldenSetInfo = Schemas["GoldenSetInfo"];
 export type ImportResult = Schemas["ImportResult"];
-export type CandidatePage = Schemas["CandidatePage"];
 export type CandidateRow = Schemas["CandidateRow"];
-export type HeadlineInfo = Schemas["HeadlineInfo"];
 export type HeadlineSide = Schemas["HeadlineSide"];
 
 const PAGE = 50;
 
-export const goldenKeys = {
+const goldenKeys = {
     golden: (slug: string) => [...feedbackKeys.root, "golden-set", slug] as const,
     candidates: (slug: string, q: string, offset: number) =>
         [...feedbackKeys.root, "golden-set", slug, "candidates", q, offset] as const,

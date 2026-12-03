@@ -54,7 +54,7 @@ const RETENTION_CHOICES: [number, string][] = [
 
 const CHAIN_KEY = ["audit", "chain"] as const;
 
-export function useChain() {
+function useChain() {
     const client = useQueryClient();
     return useQuery({
         queryKey: CHAIN_KEY,
@@ -434,7 +434,7 @@ function retentionChoices(days: number): [number, string][] {
         : [...RETENTION_CHOICES, [days, `${days.toLocaleString()} ${days === 1 ? "day" : "days"}`]];
 }
 
-export function retentionText(days: number): string {
+function retentionText(days: number): string {
     return retentionChoices(days).find(([value]) => value === days)?.[1] ?? `${days} days`;
 }
 

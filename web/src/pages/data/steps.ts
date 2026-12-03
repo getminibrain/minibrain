@@ -8,7 +8,7 @@ export type ChunkStep = Schemas["ChunkStep"];
 export type PiiScrubStep = Schemas["PiiScrubStep"];
 export type DedupeNearStep = Schemas["DedupeNearStep"];
 export type DatasetStep = StripHtmlStep | ChunkStep | PiiScrubStep | DedupeNearStep;
-export type StepName = DatasetStep["step"];
+type StepName = DatasetStep["step"];
 export type Recogniser = Schemas["RecogniserInfo"];
 export type PiiAction = NonNullable<PiiScrubStep["actions"]>[string];
 export type AppliedStep = Schemas["AppliedStepInfo"];
@@ -17,7 +17,7 @@ export type Steps = { steps: DatasetStep[]; recognisers: Recogniser[] };
 
 export const NO_STEPS: Steps = { steps: [], recognisers: [] };
 
-export const STEP_ORDER: StepName[] = ["strip_html", "chunk", "pii_scrub", "dedupe_near"];
+const STEP_ORDER: StepName[] = ["strip_html", "chunk", "pii_scrub", "dedupe_near"];
 
 export const STEP_TITLES: Record<StepName, string> = {
     strip_html: "Strip HTML",

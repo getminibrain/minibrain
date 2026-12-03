@@ -23,7 +23,7 @@ export type ApiDocument = {
     [key: string]: unknown;
 };
 
-export const KEY_PLACEHOLDER = "YOUR_KEY";
+const KEY_PLACEHOLDER = "YOUR_KEY";
 export const CSRF_PLACEHOLDER = "CSRF_TOKEN";
 const EXAMPLE_MODEL = "support-triage";
 const SAMPLE = "I was charged twice";

@@ -4,7 +4,7 @@ export type SparkPoint = { key: string; label: string; value: number; marked?: b
 
 const DOT = 4;
 
-export type SparkDomain = [number, number];
+type SparkDomain = [number, number];
 
 function bounds(points: SparkPoint[], domain: SparkDomain | undefined) {
     if (domain && domain[1] > domain[0]) {

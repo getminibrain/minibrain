@@ -6,7 +6,7 @@ export type MappingCondition = Required<Schemas["MappingCondition"]>;
 export type MappingTurns = Required<Schemas["MappingTurns"]>;
 export type MappingProposal = Schemas["MappingProposal"];
 export type MappingReason = Schemas["MappingReason"];
-export type ConditionOp = MappingCondition["op"];
+type ConditionOp = MappingCondition["op"];
 export type ColumnMapping = {
     inputs: string[];
     context: string[];
@@ -88,7 +88,7 @@ export function needsValue(op: ConditionOp): boolean {
     return !VALUELESS.includes(op);
 }
 
-export function readyCondition(condition: MappingCondition): boolean {
+function readyCondition(condition: MappingCondition): boolean {
     return condition.column !== "" && (!needsValue(condition.op) || condition.value !== "");
 }
 
@@ -218,7 +218,7 @@ function sameTurns(left: MappingTurns | null | undefined, right: MappingTurns | 
     );
 }
 
-export function sameColumns(left: ColumnMapping, right: ColumnMapping): boolean {
+function sameColumns(left: ColumnMapping, right: ColumnMapping): boolean {
     const equal = (a: string, b: string) => a === b;
     return (
         sameList(left.inputs, right.inputs, equal) &&

@@ -240,7 +240,7 @@ const ALREADY: Record<SourceSummary["kind"], string> = {
     https: "This URL is already added",
 };
 
-export function alreadyText(source: SourceSummary): string {
+function alreadyText(source: SourceSummary): string {
     const what =
         source.kind === "database" && source.query
             ? "This query is already added"

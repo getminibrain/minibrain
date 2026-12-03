@@ -21,9 +21,9 @@ import type { Confirmation } from "../dialogs";
 import { variantLine } from "../list/model";
 import { parametersText } from "./facts";
 
-export type Fact = ReactElement | null | false;
+type Fact = ReactElement | null | false;
 
-export function Inline({ items }: { items: Fact[] }) {
+function Inline({ items }: { items: Fact[] }) {
     const shown = items.filter((item): item is ReactElement => Boolean(item));
     return (
         <>
@@ -63,7 +63,7 @@ export function Tip({ tip, children }: { tip: ReactNode; children: ReactNode }) 
     );
 }
 
-export function InlineFacts({ items }: { items: Fact[] }) {
+function InlineFacts({ items }: { items: Fact[] }) {
     return (
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1 tabular-nums">
             <Inline items={items} />
@@ -287,7 +287,7 @@ export function ModelHeader({
     );
 }
 
-export function rolloutBlock(row: ModelRow): string | null {
+function rolloutBlock(row: ModelRow): string | null {
     if (busyTearingDown(row)) {
         return row.teardown?.label ?? "A rollout is running.";
     }

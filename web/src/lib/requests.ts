@@ -24,7 +24,7 @@ export const STATUS_CLASSES: { value: StatusClass; label: string }[] = [
     { value: "server_error", label: "Server error (5xx)" },
 ];
 
-export type RequestKind = "chat" | "completion";
+type RequestKind = "chat" | "completion";
 
 export const REQUEST_KINDS: Record<RequestKind, { label: string; path: string }> = {
     chat: { label: "Chat", path: "/v1/chat/completions" },
@@ -39,7 +39,7 @@ export const STATUS_TONES: Record<StatusClass, Tone> = {
 
 const HOUR_MS = 3600 * 1000;
 
-export type TimeRange = { value: string; label: string; phrase: string; span: number | null };
+type TimeRange = { value: string; label: string; phrase: string; span: number | null };
 
 const DAY: TimeRange = {
     value: "24h",

@@ -145,7 +145,7 @@ function hoursValue(usage: JobUsage, running: boolean): ReactNode {
     );
 }
 
-export function usageFacts(usage: JobUsage, job: Pick<JobDetail, "status">): Fact[] {
+function usageFacts(usage: JobUsage, job: Pick<JobDetail, "status">): Fact[] {
     const phase = phaseOf(job);
     const running = phase === "running";
     const facts: Fact[] = [

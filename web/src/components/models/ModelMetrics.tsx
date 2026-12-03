@@ -1,6 +1,5 @@
 import { Tooltip, TooltipContent, TooltipTrigger, cn } from "obp-ui";
 import type { ModelUsage } from "~/api/client";
-import { When } from "~/components/When";
 import { count } from "~/lib/format";
 
 function recentDays(total: number): string[] {
@@ -145,10 +144,6 @@ export function Requests({
             {(total > 0 || live) && <DailyBars values={usage.daily} days={days} />}
         </span>
     );
-}
-
-export function LastUsed({ usage }: { usage: ModelUsage | null | undefined }) {
-    return <When value={usage?.last_at} empty="Never" />;
 }
 
 export function Latency({ usage }: { usage: ModelUsage | null | undefined }) {

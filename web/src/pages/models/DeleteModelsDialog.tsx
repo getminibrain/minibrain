@@ -27,7 +27,7 @@ import type { Entry } from "./entries";
 import { PartialOutcome } from "./list/PartialOutcome";
 import { PartialError } from "./list/actions";
 
-export type DeleteItem = {
+type DeleteItem = {
     id: string;
     name: string;
     publisher: string | null;
@@ -48,7 +48,7 @@ function baseName(rows: ModelRow[], key: string | null | undefined): string {
     return rows.find((row) => row.kind === "base" && row.key === key)?.name ?? key ?? "its base";
 }
 
-export function rowItem(row: ModelRow, rows: ModelRow[], detail?: string): DeleteItem {
+function rowItem(row: ModelRow, rows: ModelRow[], detail?: string): DeleteItem {
     const versions = row.versions?.length ?? 0;
     const live = isLiveRow(row);
     return {
@@ -133,7 +133,7 @@ function cancelLabel(count: number): string {
     return count === 1 ? "Cancel this job first" : `Cancel these ${count} jobs first`;
 }
 
-export function DeleteList({ items }: { items: DeleteItem[] }) {
+function DeleteList({ items }: { items: DeleteItem[] }) {
     return (
         <ul className="flex max-h-64 flex-col divide-y overflow-y-auto rounded-lg border">
             {items.map((item) => (

@@ -63,7 +63,7 @@ function useDebounced(value: string, ms: number): string {
 
 type Inspection = ImportCheck;
 
-export type SourceState = {
+type SourceState = {
     text: string;
     variant: string;
     accepted: boolean;

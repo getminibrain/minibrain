@@ -45,7 +45,7 @@ import { NoAccessPage, SetPasswordPage, SetupPage, SignInPage } from "~/pages/au
 
 const SECTION_LABEL = "pl-3.5 text-xs uppercase tracking-wide";
 
-export const SET_PASSWORD_PATH = "/reset-password";
+const SET_PASSWORD_PATH = "/reset-password";
 const SETUP_PATH = "/setup";
 
 function hereWith(hash: string, router: ReturnType<typeof useRouter>): string {

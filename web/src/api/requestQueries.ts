@@ -9,17 +9,15 @@ type Schemas = components["schemas"];
 
 export type RequestRow = Schemas["RequestRow"];
 export type RequestDetail = Schemas["RequestDetail"];
-export type RequestFacets = Schemas["RequestFacets"];
 export type RequestSummary = Schemas["RequestSummary"];
 export type RequestFeedback = Schemas["RequestFeedback"];
 export type RequestOverview = Schemas["RequestOverview"];
 export type OverviewModel = Schemas["OverviewModel"];
-export type OverviewSeries = Schemas["OverviewSeries"];
 
 export type RequestSortKey = NonNullable<
     NonNullable<operations["list_requests_api_requests_get"]["parameters"]["query"]>["sort"]
 >;
-export type RequestSort = ListSort<RequestSortKey>;
+type RequestSort = ListSort<RequestSortKey>;
 export const NEWEST_REQUESTS: RequestSort = { sort: "at", order: "desc" };
 
 export type RequestFilter = {

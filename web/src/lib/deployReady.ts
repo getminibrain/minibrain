@@ -1,4 +1,4 @@
-export type DeployCandidate = {
+type DeployCandidate = {
     status: string;
     base_refusal?: string | null;
     promotion?: { passed: boolean } | null;

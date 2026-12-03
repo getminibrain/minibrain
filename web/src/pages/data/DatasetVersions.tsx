@@ -55,7 +55,7 @@ export function takenAt(datasetVersion: DatasetVersionInfo): string {
     return datasetVersion.taken_at ?? datasetVersion.created_at;
 }
 
-export function shortId(datasetVersion: DatasetVersionInfo): string {
+function shortId(datasetVersion: DatasetVersionInfo): string {
     return datasetVersion.hash.slice(0, 12);
 }
 
@@ -75,7 +75,7 @@ function shortName(datasetVersion: DatasetVersionInfo): string {
         : `v${datasetVersion.number}`;
 }
 
-export function changeText(
+function changeText(
     changed: ChangeInfo | null | undefined,
     datasetVersion: DatasetVersionInfo,
 ): string | null {
@@ -214,9 +214,9 @@ export function needsSample(dataset: DatasetSummary): boolean {
     return !current;
 }
 
-export type SaveVersion = ReturnType<typeof useSaveVersion>;
+type SaveVersion = ReturnType<typeof useSaveVersion>;
 
-export function fullVersionBlock(dataset: DatasetSummary): string | null {
+function fullVersionBlock(dataset: DatasetSummary): string | null {
     const rows = dataset.rows ?? null;
     const limit = dataset.row_limit ?? 0;
     if (rows === null) {

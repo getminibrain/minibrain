@@ -224,9 +224,9 @@ export function useLivePreview(
     };
 }
 
-export type LivePreview = ReturnType<typeof useLivePreview>;
+type LivePreview = ReturnType<typeof useLivePreview>;
 
-export function missingColumns(result: QueryResponse): PairColumn[] {
+function missingColumns(result: QueryResponse): PairColumn[] {
     return result.columns.includes("messages")
         ? []
         : PAIR.filter((name) => !result.columns.includes(name));
@@ -238,7 +238,7 @@ function missingText(missing: PairColumn[]): string {
         : `No ${missing[0]} column: return one named ${missing[0]}`;
 }
 
-export function shapeSummary(shape: QueryShape | undefined): string | null {
+function shapeSummary(shape: QueryShape | undefined): string | null {
     if (!shape?.quality) {
         return null;
     }
@@ -345,7 +345,7 @@ function RoleMenu({
 
 export type Focus = { check: string; title: string; majority: string | null };
 
-export type QualityProps = {
+type QualityProps = {
     dataset: string | null;
     context: FixContext;
     effect: FixEffect | null;
@@ -379,7 +379,7 @@ function FocusBar({
     );
 }
 
-export type TranscriptProps = {
+type TranscriptProps = {
     dataset: string | null;
     steps: Steps;
     models: { slug: string; name: string }[];

@@ -21,7 +21,7 @@ import { KeyDialog, type KeyEditing, useRefreshKeys } from "./KeyDialog";
 import { NewSecret } from "./NewSecret";
 import { type Choice, ScopeCell, useChoiceIndex } from "./scope";
 
-export const KEY_STATUS: Record<
+const KEY_STATUS: Record<
     KeyInfo["status"],
     { label: string; variant: "success" | "warning" | "destructive"; rank: number }
 > = {

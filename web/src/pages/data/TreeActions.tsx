@@ -24,7 +24,7 @@ export type TreeAction =
     | { kind: "delete-dataset"; dataset: DatasetSummary }
     | { kind: "delete-source"; source: SourceSummary };
 
-export type Removal =
+type Removal =
     | { kind: "folder"; folder: DatasetFolder }
     | { kind: "dataset"; dataset: DatasetSummary }
     | { kind: "source"; source: SourceSummary };

@@ -134,7 +134,7 @@ function installed(entry: CatalogEntry, variant: CatalogVariantInfo): boolean {
     );
 }
 
-export function ServeOnlyNotice({
+function ServeOnlyNotice({
     entry,
     variant,
     onVariant,

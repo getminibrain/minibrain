@@ -12,7 +12,7 @@ import { FileTypeIcon } from "obp-ui";
 import type { SourceSummary } from "~/api/client";
 import { type SourceGroupId, groupOf, tableFormat } from "./catalogue";
 
-export const GROUP_ICONS: Record<SourceGroupId, TablerIcon> = {
+const GROUP_ICONS: Record<SourceGroupId, TablerIcon> = {
     upload: IconFolderUp,
     folder: IconFolder,
     s3: IconCloud,

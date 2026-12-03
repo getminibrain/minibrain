@@ -8,7 +8,6 @@ export type RebaseInfo = Schemas["RebaseInfo"];
 export type RebaseDetail = Schemas["RebaseDetail"];
 export type RebaseModelInfo = Schemas["RebaseModelInfo"];
 export type RebaseSide = Schemas["RebaseSide"];
-export type RebasePlan = Schemas["RebasePlan"];
 export type RebasePlanModel = Schemas["RebasePlanModel"];
 export type RebaseState = RebaseModelInfo["state"];
 

@@ -38,7 +38,7 @@ export function Clamp({ text }: { text: unknown }) {
     );
 }
 
-export type MappingState = {
+type MappingState = {
     parsed: MappingParsed | null;
     current: boolean;
     onBack: () => void;

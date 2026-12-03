@@ -24,7 +24,7 @@ type IconComponent = typeof IconFilter;
 
 export type RecipeSource = { table: string; input: string; label: string };
 
-export type Recipe = {
+type Recipe = {
     key: string;
     label: string;
     detail: string;

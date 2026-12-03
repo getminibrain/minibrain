@@ -648,7 +648,7 @@ export const ACCOUNTS = {
     }),
 };
 
-export const AUDIT = {
+const AUDIT = {
     events: section("Audit events", {
         exportLog: pageTop(
             setting("Export audit log", "Downloads the filtered events as CSV or JSONL.", [

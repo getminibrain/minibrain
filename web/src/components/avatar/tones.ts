@@ -30,14 +30,6 @@ export function toneToken(name: ToneName): string {
     return `--file-${name}`;
 }
 
-export function slugOf(name: string): string {
-    return name
-        .trim()
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, "-")
-        .replace(/^-|-$/g, "");
-}
-
 function cyrb53(text: string, seed = 0): number {
     let h1 = 0xdeadbeef ^ seed;
     let h2 = 0x41c6ce57 ^ seed;

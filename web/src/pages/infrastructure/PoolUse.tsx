@@ -28,7 +28,7 @@ const USES: { key: UseKey; label: string; hint: string; workloads: Workload[] }[
     { key: "training", label: "Training", hint: "Training and scoring", workloads: ["training"] },
 ];
 
-export function useOf(workloads: readonly string[] | undefined): UseKey {
+function useOf(workloads: readonly string[] | undefined): UseKey {
     const serving = workloads?.includes("serving") ?? true;
     const training = workloads?.includes("training") ?? true;
     if (serving && !training) {

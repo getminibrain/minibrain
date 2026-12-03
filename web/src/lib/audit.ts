@@ -8,7 +8,7 @@ import { bytes, exactTime } from "~/lib/time";
 import { datasetHref, itemHref } from "~/pages/data/catalogue";
 
 export type AuditEvent = components["schemas"]["AuditInfo"];
-export type AuditTarget = components["schemas"]["AuditTarget"];
+type AuditTarget = components["schemas"]["AuditTarget"];
 type PolicyInfo = components["schemas"]["PolicyInfo"];
 type Detail = Record<string, unknown>;
 
@@ -28,7 +28,7 @@ export const AUDIT_KEYS = [
     "sort",
     "order",
 ] as const;
-export type AuditSearch = Partial<Record<(typeof AUDIT_KEYS)[number], string>>;
+type AuditSearch = Partial<Record<(typeof AUDIT_KEYS)[number], string>>;
 
 const ACTIONS: Record<string, string> = {
     "connection.create": "Connection created",
@@ -293,10 +293,6 @@ export function actionLabel(action: string): string {
     return ACTIONS[action] ?? sentence(action);
 }
 
-export function categoryOf(action: string): string {
-    return action.split(".")[0];
-}
-
 export function categoryLabel(category: string): string {
     return CATEGORIES[category] ?? sentence(category);
 }
@@ -321,7 +317,7 @@ export function actorOf(event: AuditEvent): string {
     return actorLabel(event.actor, event.actor_name);
 }
 
-export type Result = { label: string; failed: boolean };
+type Result = { label: string; failed: boolean };
 
 const OK: Result = { label: "OK", failed: false };
 
@@ -423,10 +419,7 @@ export function plainValue(value: unknown, policy?: PolicyInfo, key = ""): strin
     return policy?.choices.find((choice) => choice.value === text)?.label ?? text;
 }
 
-export function policyFor(
-    event: AuditEvent,
-    policies: Map<string, PolicyInfo>,
-): PolicyInfo | undefined {
+function policyFor(event: AuditEvent, policies: Map<string, PolicyInfo>): PolicyInfo | undefined {
     return event.action === "policy.update" ? policies.get(event.target) : undefined;
 }
 
@@ -450,7 +443,7 @@ export function targetLabel(event: AuditEvent, policies: Map<string, PolicyInfo>
     return version && name !== event.target ? `${name} v${version}` : name;
 }
 
-export type Change = { field: string; before: string; after: string };
+type Change = { field: string; before: string; after: string };
 
 export function changesOf(event: AuditEvent, policies: Map<string, PolicyInfo>): Change[] {
     const detail = event.detail as Detail;

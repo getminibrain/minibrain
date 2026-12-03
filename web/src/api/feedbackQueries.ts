@@ -14,13 +14,12 @@ type Schemas = components["schemas"];
 
 export type FeedbackInfo = Schemas["FeedbackInfo"];
 export type FeedbackDetail = Schemas["FeedbackDetail"];
-export type FeedbackSummary = Schemas["FeedbackSummary"];
 export type UntrainedFeedback = Schemas["UntrainedFeedback"];
 export type FeedbackStatus = FeedbackInfo["status"];
-export type PlaygroundFeedback = Schemas["PlaygroundFeedback"];
-export type SaveExampleBody = Schemas["SaveExampleBody"];
+type PlaygroundFeedback = Schemas["PlaygroundFeedback"];
+type SaveExampleBody = Schemas["SaveExampleBody"];
 
-export type FeedbackFilter = {
+type FeedbackFilter = {
     model?: string[];
     status?: string[];
     assignee?: string[];

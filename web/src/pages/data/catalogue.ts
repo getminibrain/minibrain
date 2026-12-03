@@ -22,7 +22,7 @@ export type ItemRef =
     | { kind: "folder"; id: number }
     | { kind: "dataset"; id: string };
 
-export type SourceGroup = {
+type SourceGroup = {
     id: SourceGroupId;
     path: string;
     label: string;
@@ -87,7 +87,7 @@ export function datasetHref(slug: string): string {
     return `${DATA_PATH}/datasets/${encodeURIComponent(slug)}`;
 }
 
-export const NEW_DATASET = "new";
+const NEW_DATASET = "new";
 
 export function newDatasetHref({
     sources = [],
@@ -111,7 +111,7 @@ export function datasetEditHref(slug: string, focus?: "query"): string {
     return `${datasetHref(slug)}/edit${focus ? `?focus=${focus}` : ""}`;
 }
 
-export type EditPage = { kind: "new" } | { kind: "edit"; slug: string };
+type EditPage = { kind: "new" } | { kind: "edit"; slug: string };
 
 export function datasetVersionHref(slug: string, number: number): string {
     return `${datasetHref(slug)}/versions/${number}`;
@@ -344,13 +344,13 @@ export function datasetsInside(index: FolderIndex, id: number | null): DatasetSu
     return ids.flatMap((at) => index.datasets.get(at) ?? []);
 }
 
-export function sameName(first: string, second: string): boolean {
+function sameName(first: string, second: string): boolean {
     return first.trim().toLocaleLowerCase() === second.trim().toLocaleLowerCase();
 }
 
 const DATA_SUFFIX = /\.(csv|tsv|json|jsonl|ndjson|parquet)$/i;
 
-export function freeName(name: string, taken: string[]): string {
+function freeName(name: string, taken: string[]): string {
     if (!taken.some((item) => sameName(item, name))) {
         return name;
     }
@@ -404,7 +404,7 @@ export function datasetNameProblem(
     return taken ? `There is already a dataset called ${taken.name} here` : null;
 }
 
-export function sourceNamed(
+function sourceNamed(
     sources: SourceSummary[],
     name: string,
     except?: number,

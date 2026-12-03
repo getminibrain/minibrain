@@ -7,7 +7,7 @@ export type ColumnFacts = {
     distinct: number | null;
 };
 
-export type Suggestion = { input: string; label: string };
+type Suggestion = { input: string; label: string };
 
 const SAMPLES = 3;
 

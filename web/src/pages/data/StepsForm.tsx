@@ -30,7 +30,7 @@ import {
 
 const WHOLE = { maximumFractionDigits: 0 } as const;
 
-export const NOT_A_GUARANTEE =
+const NOT_A_GUARANTEE =
     "Detection reduces risk and is not a guarantee: it can miss personal data or flag text that is not. Who can open the dataset stays the real control.";
 
 function ActionSelect({

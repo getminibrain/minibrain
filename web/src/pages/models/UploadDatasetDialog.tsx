@@ -36,7 +36,7 @@ function freeName(name: string, datasets: DatasetSummary[]): string {
     return `${name} ${index}`;
 }
 
-export function useDatasetMaker(datasets: DatasetSummary[], onMade: (slug: string) => void) {
+function useDatasetMaker(datasets: DatasetSummary[], onMade: (slug: string) => void) {
     const client = useQueryClient();
     const create = useMutation({
         mutationFn: async ({

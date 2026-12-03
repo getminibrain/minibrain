@@ -110,7 +110,7 @@ function rank(check: Finding): number {
     return RANK[check.status] + (check.status === "warning" && check.handled ? 1 : 0);
 }
 
-export function openFindings(checks: CheckInfo[]): Finding[] {
+function openFindings(checks: CheckInfo[]): Finding[] {
     return checks
         .map(findingOf)
         .filter(
@@ -124,7 +124,7 @@ export function toLookAt(checks: CheckInfo[]): Finding[] {
     return openFindings(checks).filter((check) => check.status === "warning" && !check.handled);
 }
 
-export function toneOf(check: Finding): Tone {
+function toneOf(check: Finding): Tone {
     if (check.status === "blocked") {
         return "destructive";
     }

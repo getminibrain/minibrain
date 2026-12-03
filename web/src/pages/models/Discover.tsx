@@ -67,7 +67,7 @@ import {
     useRunsHere,
 } from "./runsHere";
 
-export function leastMemory(entry: CatalogEntry): number {
+function leastMemory(entry: CatalogEntry): number {
     return Math.min(...entry.variants.map((variant) => variant.fit.needed_bytes));
 }
 

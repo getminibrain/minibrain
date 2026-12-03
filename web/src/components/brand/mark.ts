@@ -2,8 +2,6 @@ export const PRODUCT_NAME = "minibrain";
 
 export const MARK_TILES = { light: "#a6d900", dark: "#bcf600" } as const;
 
-export type MarkTheme = keyof typeof MARK_TILES;
-
 export const MARK_GLYPH = "#1b1c1d";
 
 export const MARK_BRAIN = [

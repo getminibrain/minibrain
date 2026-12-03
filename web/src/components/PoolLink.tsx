@@ -77,7 +77,7 @@ function MachineRow({ node }: { node: NodeInfo }) {
     );
 }
 
-export function PoolCard({
+function PoolCard({
     name,
     pool,
     details,
@@ -151,7 +151,7 @@ export function PoolCard({
     );
 }
 
-export function usePool(name: string | null | undefined): PoolInfo | undefined {
+function usePool(name: string | null | undefined): PoolInfo | undefined {
     const pools = usePools();
     return name ? pools.data?.find((item) => item.name === name) : undefined;
 }
@@ -216,48 +216,6 @@ export function PoolLink({
                     <span className="font-mono">{machine}</span>
                 </span>
             )}
-        </span>
-    );
-}
-
-export function PoolList({ names, details }: { names: string[]; details?: ReactNode }) {
-    const newTab = useNewTab();
-    const [first, ...rest] = names;
-    if (!first) {
-        return null;
-    }
-    const also = rest.length > 0 && (
-        <span>
-            {"Also: "}
-            {rest.map((name, index) => (
-                <span key={name}>
-                    {index > 0 && ", "}
-                    <Link
-                        href={poolHref(name)}
-                        {...newTab}
-                        className="text-primary hover:underline"
-                    >
-                        {name}
-                        <NewTabIcon />
-                    </Link>
-                </span>
-            ))}
-        </span>
-    );
-    return (
-        <span className="inline-flex flex-wrap items-baseline gap-x-1">
-            <PoolLink
-                name={first}
-                details={
-                    also || details ? (
-                        <>
-                            {details}
-                            {also}
-                        </>
-                    ) : undefined
-                }
-            />
-            {rest.length > 0 && <span>{`and ${count(rest.length)} more`}</span>}
         </span>
     );
 }

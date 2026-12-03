@@ -5,7 +5,7 @@ import { useCan } from "~/lib/access";
 import { modelsHref } from "~/lib/modelsSearch";
 import { relativeTime } from "~/lib/time";
 
-export function ApiName({ name }: { name: string }) {
+function ApiName({ name }: { name: string }) {
     return <code className="font-mono text-foreground">{name}</code>;
 }
 

@@ -16,7 +16,7 @@ import { API_REFERENCE_PATH } from "~/lib/modelLinks";
 
 type HarnessGroup = "language" | "tool";
 
-export type Harness = {
+type Harness = {
     id: string;
     label: string;
     logo: SoftwareId;

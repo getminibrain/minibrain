@@ -99,7 +99,7 @@ function count(results: JobActionResult[], test: (result: JobActionResult) => bo
     return results.filter(test).length;
 }
 
-export function actionSummary(action: JobAction, results: JobActionResult[]): ToastOptions {
+function actionSummary(action: JobAction, results: JobActionResult[]): ToastOptions {
     const done = count(results, (result) => result.done);
     const refused = count(results, (result) => !result.done && result.status !== null);
     const missing = count(results, (result) => !result.done && result.status === null);

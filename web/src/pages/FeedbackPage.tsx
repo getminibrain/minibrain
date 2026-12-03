@@ -87,7 +87,7 @@ function ReviewHeader({ id, back }: { id: number | null; back: string }) {
     );
 }
 
-export function FeedbackStatusBadge({ item }: { item: FeedbackInfo }) {
+function FeedbackStatusBadge({ item }: { item: FeedbackInfo }) {
     return (
         <Badge variant={feedbackStatusVariant(item.status)}>
             {feedbackStatusLabel(item.status)}

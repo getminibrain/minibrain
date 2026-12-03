@@ -78,7 +78,7 @@ export function cancelling(version: VersionInfo): boolean {
     );
 }
 
-export function isPaused(version: VersionInfo): boolean {
+function isPaused(version: VersionInfo): boolean {
     return version.status === "training" && version.job?.status === "paused";
 }
 
@@ -169,7 +169,7 @@ export function VersionActivity({ row, versions }: { row: ModelRow; versions: Ve
     );
 }
 
-export function versionStatus(row: ModelRow, version: VersionInfo): ShownStatus {
+function versionStatus(row: ModelRow, version: VersionInfo): ShownStatus {
     if (version.current && row.deployment.state === "unhealthy") {
         return { tone: "destructive", label: "Down" };
     }
@@ -235,7 +235,7 @@ const STATUS_ORDER = [
     "Deleting",
 ];
 
-export function versionStatusRank(row: ModelRow, version: VersionInfo): number {
+function versionStatusRank(row: ModelRow, version: VersionInfo): number {
     const label = versionStatus(row, version).label;
     const index = STATUS_ORDER.findIndex((name) => label.startsWith(name));
     return index === -1 ? STATUS_ORDER.length : index;
@@ -288,7 +288,7 @@ function presetOf(version: VersionInfo): string {
     return labelOf(start.basis);
 }
 
-export function trainingText(version: VersionInfo): string {
+function trainingText(version: VersionInfo): string {
     if (version.kind === "prompt") {
         return "Instructions";
     }
@@ -326,7 +326,7 @@ export function runJob(version: VersionInfo): JobInfo | undefined {
     return version.run ?? version.job ?? undefined;
 }
 
-export function ScoreBadge({
+function ScoreBadge({
     row,
     version,
     versions,

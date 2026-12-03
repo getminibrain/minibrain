@@ -175,7 +175,7 @@ export function SkeletonCards({
     );
 }
 
-export type SkeletonColumn = "dot" | "icon" | "avatar" | "fill" | (string & {});
+type SkeletonColumn = "dot" | "icon" | "avatar" | "fill" | (string & {});
 
 function Column({ column, lines, row }: { column: SkeletonColumn; lines: number; row: number }) {
     if (column === "dot") {

@@ -3,7 +3,7 @@ import { DataGrid } from "obp-ui";
 import { duration, money } from "~/lib/cost";
 import { milliseconds, percent } from "~/lib/format";
 
-export type HeadlineSideRow = {
+type HeadlineSideRow = {
     name: string;
     score: number;
     per_1m: number | null;

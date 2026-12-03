@@ -11,9 +11,9 @@ export type ModelPlace = { pool: PoolInfo; engines: ReplicaInfo[]; machines: Mod
 
 export type ModelGroup = { model: DeployedModel; places: ModelPlace[] };
 
-export type ServedHere = { served: Served; engines: ReplicaInfo[] };
+type ServedHere = { served: Served; engines: ReplicaInfo[] };
 
-export type ModelState = { label: string; tone: EngineState["tone"]; active: boolean };
+type ModelState = { label: string; tone: EngineState["tone"]; active: boolean };
 
 export function servedOn(engines: ReplicaInfo[]): { models: ServedHere[]; bare: ReplicaInfo[] } {
     const models = new Map<string, ServedHere>();

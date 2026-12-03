@@ -20,7 +20,7 @@ export type ParamRow = {
 
 export type Starter = { label: string; name: string; description: string; parameters: Schema };
 
-export type PastedTool = { name: string | null; description: string | null; parameters: Schema };
+type PastedTool = { name: string | null; description: string | null; parameters: Schema };
 
 export const EMPTY_PARAMETERS: Schema = { type: "object", properties: {}, required: [] };
 

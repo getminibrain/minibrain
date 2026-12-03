@@ -16,11 +16,11 @@ export type Palette = {
 
 export type Options = Record<string, unknown>;
 
-export type ContrastPair = { label: string; fg: string; bg: string; floor: number; mark?: string };
+type ContrastPair = { label: string; fg: string; bg: string; floor: number; mark?: string };
 
 export type Frame = { x: number; y: number; size: number };
 
-export type AvatarStyle = {
+type AvatarStyle = {
     id: AvatarStyleId;
     name: string;
     licence: string;
@@ -32,8 +32,8 @@ export type AvatarStyle = {
     pairs: (palette: Palette, tone: string) => ContrastPair[];
 };
 
-export const TEXT_FLOOR = 4.5;
-export const GRAPHIC_FLOOR = 3;
+const TEXT_FLOOR = 4.5;
+const GRAPHIC_FLOOR = 3;
 const LICENCE = "CC0 1.0";
 const TINT_WEIGHT = 0.2;
 const LADDER_STEP = 0.05;
@@ -70,7 +70,7 @@ export function luminance(hex: string): number {
     return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
 }
 
-export function contrast(one: string, two: string): number {
+function contrast(one: string, two: string): number {
     const [dark, light] = [luminance(one), luminance(two)].sort((a, b) => a - b);
     return (light + 0.05) / (dark + 0.05);
 }

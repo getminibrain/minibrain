@@ -28,7 +28,7 @@ const KEPT =
 const CARD =
     "flex cursor-pointer rounded-lg border px-3 py-2.5 font-normal leading-snug hover:bg-secondary has-[[data-checked]]:border-primary has-[[data-checked]]:bg-accent has-[[data-disabled]]:cursor-default has-[[data-disabled]]:opacity-60 has-[[data-disabled]]:hover:bg-transparent";
 
-export function useBaseOptions(slug: string, enabled: boolean) {
+function useBaseOptions(slug: string, enabled: boolean) {
     return useQuery({
         queryKey: ["model", slug, "base-options"],
         queryFn: () =>

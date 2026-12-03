@@ -51,7 +51,7 @@ function cascading(whole: ModelRow[], rows: ModelRow[], cascade: boolean): Set<s
     );
 }
 
-export type StepFailure = { name: string; error: string };
+type StepFailure = { name: string; error: string };
 
 export class PartialError extends Error {
     done: string[];

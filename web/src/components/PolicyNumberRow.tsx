@@ -5,16 +5,16 @@ import { NumberSettingRow } from "~/components/NumberSettingRow";
 import { PolicyLabel } from "~/components/PolicyLabel";
 import { policyAnchor } from "~/pages/settings/settingsIndex";
 
-export type PolicyInfo = components["schemas"]["PolicyInfo"];
+type PolicyInfo = components["schemas"]["PolicyInfo"];
 
-export const POLICIES_KEY = ["policies"] as const;
+const POLICIES_KEY = ["policies"] as const;
 const WHOLE: Intl.NumberFormatOptions = { maximumFractionDigits: 0 };
 
 export function usePolicies() {
     return useQuery({ queryKey: POLICIES_KEY, queryFn: () => unwrap(api.GET("/api/policies")) });
 }
 
-export function usePolicyChange(name: string) {
+function usePolicyChange(name: string) {
     const client = useQueryClient();
     return useMutation({
         mutationFn: (value: unknown) =>

@@ -8,7 +8,7 @@ export function quoted(name: string): string {
     return `"${name.replaceAll('"', '""')}"`;
 }
 
-export function fromSql(tables: string[]): string {
+function fromSql(tables: string[]): string {
     if (tables.length === 1) {
         return quoted(tables[0] ?? "");
     }

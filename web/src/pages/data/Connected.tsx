@@ -48,7 +48,7 @@ import { FORMAT_LABELS } from "./Folders";
 import { usesSource } from "./catalogue";
 import { useDataRefresh, useSourceNameProblem } from "./parts";
 
-export type ConnectedKind = "s3" | "database";
+type ConnectedKind = "s3" | "database";
 
 const CONNECTION_KINDS: Record<ConnectedKind, ConnectionInfo["kind"][]> = {
     s3: ["s3"],

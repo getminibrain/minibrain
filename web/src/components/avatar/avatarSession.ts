@@ -30,7 +30,7 @@ export type Session = {
     recent: AvatarChoice[];
 };
 
-export function withRecent(list: AvatarChoice[], choice: AvatarChoice): AvatarChoice[] {
+function withRecent(list: AvatarChoice[], choice: AvatarChoice): AvatarChoice[] {
     return [choice, ...list.filter((item) => !sameChoice(item, choice))].slice(0, RECENT_LIMIT);
 }
 

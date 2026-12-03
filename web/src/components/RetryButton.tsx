@@ -2,7 +2,7 @@ import { IconRotateClockwise } from "@tabler/icons-react";
 import { Button } from "obp-ui";
 import { useState } from "react";
 
-export function useRetry(retry: () => unknown): { pending: boolean; run: () => void } {
+function useRetry(retry: () => unknown): { pending: boolean; run: () => void } {
     const [pending, setPending] = useState(false);
     const run = () => {
         setPending(true);

@@ -89,7 +89,7 @@ export function PublisherLogo({
     return <FoundModel name={name} modelKey={modelKey} size={size} />;
 }
 
-export function ModelLabel({
+function ModelLabel({
     publisher,
     name,
     modelKey,

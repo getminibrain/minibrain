@@ -143,7 +143,7 @@ export function ResizeHandle({
     );
 }
 
-export type SplitSide = {
+type SplitSide = {
     label: string;
     sizing: WidthOptions;
     widths: string;
@@ -266,10 +266,6 @@ export function Fact({ label, value }: { label: string; value: ReactNode }) {
             <dd className="min-w-0 truncate">{value}</dd>
         </>
     );
-}
-
-export function Stats({ children }: { children: ReactNode }) {
-    return <div className="grid grid-cols-3 gap-x-4 gap-y-3">{children}</div>;
 }
 
 export type EditFocus = "name" | "description";

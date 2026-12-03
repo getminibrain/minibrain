@@ -2,7 +2,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tansta
 import { api, succeed, unwrap } from "~/api/client";
 import type { ChatState } from "~/lib/playground";
 
-export const playgroundKeys = {
+const playgroundKeys = {
     models: ["playground", "models"] as const,
     presets: ["playground", "presets"] as const,
     chats: ["playground", "chats"] as const,

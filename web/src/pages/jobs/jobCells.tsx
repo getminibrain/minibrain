@@ -30,7 +30,7 @@ function timestamp(value: string | null | undefined): number {
 const METHODS: Record<string, string> = { sft: "SFT", full: "Full", dpo: "DPO", grpo: "GRPO" };
 const STRATEGIES: Record<string, string> = { lora: "LoRA", qlora: "QLoRA", full: "full weights" };
 
-export function jobState(job: JobInfo): { tone: Tone; label: string } {
+function jobState(job: JobInfo): { tone: Tone; label: string } {
     if (job.delete_requested) {
         return { tone: "warning", label: "Deleting" };
     }
@@ -102,7 +102,7 @@ export function JobState({ job }: { job: JobInfo }) {
     return <span className="flex items-center">{text}</span>;
 }
 
-export function JobOwner({ job }: { job: JobInfo }) {
+function JobOwner({ job }: { job: JobInfo }) {
     return (
         <span className="flex min-w-0 items-center gap-2">
             <PublisherLogo

@@ -5,10 +5,7 @@ import type { components } from "./schema";
 type Schemas = components["schemas"];
 
 export type UpstreamRouteInfo = Schemas["UpstreamRouteInfo"];
-export type UpstreamRouteBody = Schemas["UpstreamRouteBody"];
 export type UpstreamRoutes = Schemas["UpstreamRoutes"];
-export type RouteCallCounts = Schemas["RouteCallCounts"];
-export type LabellingInfo = Schemas["Labelling"];
 export type LabellingPlan = Schemas["LabellingPlan"];
 export type LabellingEstimate = Schemas["LabellingEstimate"];
 export type LabellingRunInfo = Schemas["LabellingRunInfo"];

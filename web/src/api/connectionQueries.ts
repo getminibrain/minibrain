@@ -7,7 +7,7 @@ type Schemas = components["schemas"];
 export type ConnectionInfo = Schemas["ConnectionInfo"];
 export type ConnectionBody = Schemas["ConnectionBody"];
 export type ConnectionKind = Schemas["ConnectionBody"]["kind"];
-export type ExtensionsInfo = Schemas["ExtensionsInfo"];
+type ExtensionsInfo = Schemas["ExtensionsInfo"];
 
 export const connectionKeys = {
     all: ["connections"] as const,

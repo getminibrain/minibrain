@@ -33,7 +33,7 @@ export function setDeployed(row: ModelRow, deployed: boolean, pool?: string, rep
     );
 }
 
-export type DeleteOptions = { cascade?: boolean; undeploy?: boolean; cancelJobs?: boolean };
+type DeleteOptions = { cascade?: boolean; undeploy?: boolean; cancelJobs?: boolean };
 
 export function deleteModel(row: ModelRow, options: DeleteOptions = {}) {
     const undeploy = options.undeploy ?? false;

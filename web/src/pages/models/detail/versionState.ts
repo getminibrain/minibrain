@@ -104,7 +104,7 @@ export function pts(delta: number): string {
 
 const SHORT_REASON = 140;
 
-export function shortReason(text: string | null | undefined): string {
+function shortReason(text: string | null | undefined): string {
     const line =
         (text ?? "")
             .split("\n")
@@ -116,7 +116,7 @@ export function shortReason(text: string | null | undefined): string {
     return line.length > SHORT_REASON ? `${line.slice(0, SHORT_REASON - 1)}…` : line;
 }
 
-export type VerdictText = {
+type VerdictText = {
     tone: Tone;
     text: string;
     active?: boolean;
@@ -200,7 +200,7 @@ export function verdictLine({
 
 export type RulePart = { met: boolean | null; missed: string | null };
 
-export function rulePart(version: VersionInfo): RulePart {
+function rulePart(version: VersionInfo): RulePart {
     const checks = version.promotion?.checks ?? [];
     if (checks.length === 0) {
         return { met: null, missed: null };

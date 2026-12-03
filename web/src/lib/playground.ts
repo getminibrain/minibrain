@@ -3,11 +3,10 @@ import { apiFetch } from "~/api/client";
 import type { components } from "~/api/schema";
 
 export type Target = components["schemas"]["PlaygroundTarget"];
-export type Guard = components["schemas"]["GuardInfo"];
 export type SavedPreset = components["schemas"]["SavedPresetInfo"];
 export type ChatSummary = components["schemas"]["ChatSummary"];
 export type ChatState = components["schemas"]["ChatState"];
-export type ExampleTurn = components["schemas"]["ExampleTurn"];
+type ExampleTurn = components["schemas"]["ExampleTurn"];
 
 export type ResponseFormat = "text" | "json_object" | "json_schema";
 
@@ -79,7 +78,7 @@ export type AssistantTurn = {
 };
 export type Turn = UserTurn | ToolTurn | AssistantTurn;
 
-export const DEFAULT_SCHEMA = JSON.stringify(
+const DEFAULT_SCHEMA = JSON.stringify(
     {
         type: "object",
         properties: { answer: { type: "string" } },
@@ -122,7 +121,7 @@ const SAMPLING = [
     "seed",
 ] as const;
 
-export const SDK_EXTRAS = new Set(["top_k", "min_p", "repetition_penalty", "safety"]);
+const SDK_EXTRAS = new Set(["top_k", "min_p", "repetition_penalty", "safety"]);
 
 export function newId(): string {
     return Math.random().toString(36).slice(2, 10);
@@ -148,7 +147,7 @@ export function sameSettings(a: Settings, b: Settings): boolean {
     return sortedJson(a) === sortedJson(b);
 }
 
-export function parsedJson(text: string): unknown {
+function parsedJson(text: string): unknown {
     try {
         return JSON.parse(text);
     } catch {
@@ -361,7 +360,7 @@ function jsValue(value: unknown, depth: number): string {
     return JSON.stringify(value, null, 4).replaceAll("\n", `\n${"    ".repeat(depth)}`);
 }
 
-export type Sample = { id: string; label: string; language: CodeLanguage; code: string };
+type Sample = { id: string; label: string; language: CodeLanguage; code: string };
 
 export function samples(baseUrl: string, body: Record<string, unknown>): Sample[] {
     const curl = [
@@ -415,10 +414,7 @@ type Chunk = {
     citations?: Citation[];
 };
 
-export type Progress = Pick<
-    AssistantTurn,
-    "content" | "reasoning" | "calls" | "refusal" | "citations"
-> & {
+type Progress = Pick<AssistantTurn, "content" | "reasoning" | "calls" | "refusal" | "citations"> & {
     id: string;
     finishReason: string | null;
     promptTokens: number;
@@ -527,7 +523,7 @@ export function prettyJson(text: string): string | null {
     return value === undefined ? null : JSON.stringify(value, null, 2);
 }
 
-export const REASONING_LABELS: Record<string, string> = {
+const REASONING_LABELS: Record<string, string> = {
     none: "Off",
     low: "Low",
     medium: "Medium",

@@ -113,7 +113,7 @@ export function SummarySection({
     );
 }
 
-export function SummaryIcon({ icon: Icon }: { icon: TablerIcon }) {
+function SummaryIcon({ icon: Icon }: { icon: TablerIcon }) {
     return (
         <span aria-hidden="true" className="flex h-lh shrink-0 items-center">
             <Icon className="size-4 text-muted-foreground" />

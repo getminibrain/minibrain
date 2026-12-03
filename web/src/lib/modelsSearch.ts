@@ -28,7 +28,7 @@ const KEYS = [
 export type ModelsSearchKey = (typeof KEYS)[number];
 export type ModelsSearch = Partial<Record<ModelsSearchKey, string>>;
 
-export type ModelsPath = "/models" | "/discover";
+type ModelsPath = "/models" | "/discover";
 
 const PAGE_KEYS: Record<ModelsPath, readonly ModelsSearchKey[]> = {
     "/models": ["q", "state", "kind", "base", "sort"],
@@ -54,7 +54,7 @@ function storageKey(path: ModelsPath): string {
     return `minibrain${path.replace("/", ".")}.search`;
 }
 
-export function readModelsSearch(search: unknown, path?: ModelsPath): ModelsSearch {
+function readModelsSearch(search: unknown, path?: ModelsPath): ModelsSearch {
     const source = (search ?? {}) as Record<string, unknown>;
     const found: ModelsSearch = {};
     for (const key of path ? PAGE_KEYS[path] : KEYS) {

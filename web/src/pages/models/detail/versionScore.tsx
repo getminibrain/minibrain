@@ -93,7 +93,7 @@ export function costMeasure(versions: VersionInfo[]): Measure | null {
     return versions.some((item) => item.cost) ? COST : null;
 }
 
-export function measures(version: VersionInfo, versions: VersionInfo[]): Measure[] {
+function measures(version: VersionInfo, versions: VersionInfo[]): Measure[] {
     const list: Measure[] = [mainMeasure(version)];
     if (version.main_metric === "label_accuracy") {
         list.push({

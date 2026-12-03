@@ -1,7 +1,7 @@
 import { useRouter, useRouterState } from "@tanstack/react-router";
 import { useCallback, useMemo } from "react";
 
-export type ListSearch<K extends string> = Partial<Record<K, string>>;
+type ListSearch<K extends string> = Partial<Record<K, string>>;
 
 function hrefWith(path: string, params: URLSearchParams): string {
     const text = params.toString().replaceAll("%2C", ",").replaceAll("%40", "@");

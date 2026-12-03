@@ -87,7 +87,7 @@ const NO_LIMIT = "none";
 
 type Change = { name: string; before: string; after: string };
 
-export type Available = (version: VersionInfo) => number | null;
+type Available = (version: VersionInfo) => number | null;
 
 function recipeOf(version: VersionInfo): Record<string, unknown> {
     return version.recipe as Record<string, unknown>;
@@ -148,10 +148,7 @@ function dataChange(version: VersionInfo, other: VersionInfo): Change | null {
         : { name: "Data", before, after };
 }
 
-export function previousTrained(
-    versions: VersionInfo[],
-    version: VersionInfo,
-): VersionInfo | undefined {
+function previousTrained(versions: VersionInfo[], version: VersionInfo): VersionInfo | undefined {
     return versions
         .filter(
             (item) =>
@@ -449,7 +446,7 @@ function CancelRun({ slug, job }: { slug: string; job: JobInfo }) {
     );
 }
 
-export type RanOn = {
+type RanOn = {
     pool: string | null;
     machine: string | null;
     moved?: string | null;

@@ -4,10 +4,9 @@ import { api, unwrap } from "./client";
 import type { components } from "./schema";
 
 export type NotificationInfo = components["schemas"]["NotificationInfo"];
-export type NotificationInbox = components["schemas"]["NotificationInbox"];
 export type NotificationCategory = components["schemas"]["NotificationCategory"];
 export type NotificationTone = NotificationInfo["tone"];
-export type InboxShow = "all" | "action";
+type InboxShow = "all" | "action";
 
 const NOTIFICATIONS_KEY = ["notifications"] as const;
 const CATEGORIES_KEY = [...NOTIFICATIONS_KEY, "categories"] as const;

@@ -34,8 +34,8 @@ import {
 } from "./model";
 import type { Handlers } from "./rows";
 
-export type PickedVersion = { model: ListModel; version: ModelVersionRow };
-export type PickedVariant = { model: ListModel; row: ModelRow };
+type PickedVersion = { model: ListModel; version: ModelVersionRow };
+type PickedVariant = { model: ListModel; row: ModelRow };
 
 export function pickedVersions(models: ListModel[], keys: string[]): PickedVersion[] {
     return models.flatMap((model) =>
@@ -72,7 +72,7 @@ function selectionText(versions: PickedVersion[], variants: PickedVariant[]): st
     return `${parts.join(" and ")} selected${owners.length === 1 ? ` of ${owners[0]}` : ""}`;
 }
 
-export function deletable(versions: PickedVersion[], variants: PickedVariant[]): Entry[] {
+function deletable(versions: PickedVersion[], variants: PickedVariant[]): Entry[] {
     return [
         ...versions
             .filter((item) => deleteBlock(item.version) === null)

@@ -6,7 +6,6 @@ type Schemas = components["schemas"];
 
 export type DatasetVersionInfo = Schemas["DatasetVersionInfo"];
 export type DatasetVersionStats = Schemas["DatasetVersionStats"];
-export type DatasetVersionRows = Schemas["DatasetVersionRows"];
 export type ChangeInfo = Schemas["ChangeInfo"];
 export type DataSettings = Schemas["DataSettings"];
 export type DatasetFolder = Schemas["DatasetFolderInfo"];

@@ -222,7 +222,7 @@ export function RuleCell({ item }: { item: RebaseModelInfo }) {
     return <span className="text-muted-foreground">–</span>;
 }
 
-export function summaryOf(rebase: RebaseInfo): Shown {
+function summaryOf(rebase: RebaseInfo): Shown {
     const counts = rebase.counts;
     if (counts.rebuilding > 0) {
         const done = counts.models - counts.skipped - counts.rebuilding;

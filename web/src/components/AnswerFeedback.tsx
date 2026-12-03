@@ -7,7 +7,7 @@ import { ErrorLine } from "~/components/Section";
 
 type Rating = "up" | "down";
 
-export type Answered = { id: string; model: string; output: string };
+type Answered = { id: string; model: string; output: string };
 
 function versionOf(model: string): number | null {
     const number = Number(model.split("@")[1]);

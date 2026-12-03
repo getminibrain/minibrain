@@ -21,7 +21,7 @@ import { useDataRefresh } from "./parts";
 type DemoDataItem = components["schemas"]["DemoDataItem"];
 export type DemoDataRemoval = components["schemas"]["DemoDataRemoval"];
 
-export const demoRemovalKey = ["demo-data", "removal"] as const;
+const demoRemovalKey = ["demo-data", "removal"] as const;
 
 export function useDemoRemoval(enabled = true) {
     return useQuery({
@@ -75,7 +75,7 @@ function verb(items: DemoDataItem[], one: string, many: string): string {
     return items.length === 1 ? one : many;
 }
 
-export function RemoveDemoDataDialog({
+function RemoveDemoDataDialog({
     open,
     onOpenChange,
     onRemoved,

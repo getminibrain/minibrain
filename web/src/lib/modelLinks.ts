@@ -7,13 +7,13 @@ export type TrainingMethod = "sft" | "full" | "dpo" | "grpo";
 
 export type TrainMethod = TrainingMethod | "instructions";
 
-export const TRAINING_METHODS: TrainingMethod[] = ["sft", "full", "dpo", "grpo"];
+const TRAINING_METHODS: TrainingMethod[] = ["sft", "full", "dpo", "grpo"];
 
 export function trainingMethodOf(value: string | null | undefined): TrainingMethod | null {
     return TRAINING_METHODS.find((item) => item === value) ?? null;
 }
 
-export type TrainFrom = { from?: number; data?: number; method?: TrainMethod };
+type TrainFrom = { from?: number; data?: number; method?: TrainMethod };
 
 export function trainHref(slug: string, opts: TrainFrom = {}): string {
     const search = new URLSearchParams();
@@ -94,7 +94,7 @@ export function modelPageHref(name: string, tab: ModelTab = "overview"): string 
     return tab === "overview" ? page : `${page}/${tab}`;
 }
 
-export type EvaluationPart = "scores" | "failures" | "tested-on" | "test-examples" | "scoring";
+type EvaluationPart = "scores" | "failures" | "tested-on" | "test-examples" | "scoring";
 
 export function evaluationHref(name: string, part: EvaluationPart = "scoring"): string {
     return `${modelPageHref(name, "evaluation")}#${part}`;

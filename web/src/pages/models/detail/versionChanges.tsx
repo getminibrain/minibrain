@@ -32,7 +32,7 @@ export function useAnswers(slug: string, number: number, against: number | null,
     });
 }
 
-export type Verdict = "better" | "worse" | "same";
+type Verdict = "better" | "worse" | "same";
 
 export function verdictOf(answer: ExampleAnswer, metric: string | null | undefined): Verdict {
     if (!answer.live || !metric) {
@@ -120,7 +120,7 @@ function recall(item: { support: number; correct: number }): number {
     return item.support > 0 ? item.correct / item.support : 0;
 }
 
-export function labelChanges(version: VersionInfo, reference: VersionInfo): LabelChange[] {
+function labelChanges(version: VersionInfo, reference: VersionInfo): LabelChange[] {
     const theirs = new Map((reference.held_out?.labels ?? []).map((item) => [item.label, item]));
     return (version.held_out?.labels ?? [])
         .filter((item) => item.support > 0)

@@ -6,11 +6,9 @@ type Schemas = components["schemas"];
 
 export type ReferenceModelInfo = Schemas["ReferenceModelInfo"];
 export type ReferenceModelBody = Schemas["ReferenceModelBody"];
-export type ReferenceModels = Schemas["ReferenceModels"];
 export type ReferenceProvider = ReferenceModelBody["provider"];
 export type ReferenceAuth = NonNullable<ReferenceModelBody["auth"]>;
 export type ReferenceRunInfo = Schemas["ReferenceRunInfo"];
-export type ReferenceRuns = Schemas["ReferenceRuns"];
 export type ReferenceCost = Schemas["ReferenceCost"];
 export type ReferencePlan = Schemas["ReferencePlan"];
 
@@ -27,7 +25,7 @@ export const PROVIDER_LABELS: Record<ReferenceProvider, string> = {
     openai_compatible: "OpenAI-compatible",
 };
 
-export const DEFAULT_URLS: Record<ReferenceProvider, string> = {
+const DEFAULT_URLS: Record<ReferenceProvider, string> = {
     openai: "https://api.openai.com/v1",
     anthropic: "https://api.anthropic.com/v1",
     google: "https://generativelanguage.googleapis.com/v1beta",

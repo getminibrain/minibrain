@@ -38,7 +38,7 @@ export type StatusKind =
 
 export type JobLink = { id: number; kind: string };
 
-export function jobOf(id: number | null | undefined, kind: string): JobLink | null {
+function jobOf(id: number | null | undefined, kind: string): JobLink | null {
     return id === null || id === undefined ? null : { id, kind };
 }
 
@@ -71,7 +71,7 @@ const ATTENTION: StatusKind[] = [
 const PROBLEMS: StatusKind[] = ["teardown", "health", "transfer", "failed", "unhealthy", "failing"];
 const FAILING_SHARE = 0.01;
 const SAME = 0.0005;
-export const SHOWN_VERSIONS = 5;
+const SHOWN_VERSIONS = 5;
 export const BASELINE_HINT = "Prompt only, not fine-tuned";
 
 export function plural(count: number, word: string): string {
@@ -95,7 +95,7 @@ export function variantKey(row: ModelRow): string {
     return `variant:${row.key}`;
 }
 
-export function baseGroupOf(row: ModelRow): string {
+function baseGroupOf(row: ModelRow): string {
     return row.catalog_id ?? row.key;
 }
 
@@ -193,7 +193,7 @@ export function settled(model: ListModel): boolean {
     return model.kind === "base" || model.versions.some((version) => version.status === "ready");
 }
 
-export function deltaOf(model: ListModel, version: ModelVersionRow): number | null {
+function deltaOf(model: ListModel, version: ModelVersionRow): number | null {
     const live = liveOf(model);
     if (!live || live.number === version.number || live.score == null || version.score == null) {
         return null;
@@ -213,11 +213,11 @@ export function canMakeLive(model: ListModel, version: ModelVersionRow): boolean
     return !model.row.teardown && !version.live && goesLive(version);
 }
 
-export function readyToDeploy(version: ModelVersionRow): boolean {
+function readyToDeploy(version: ModelVersionRow): boolean {
     return deployReady(version, Boolean(version.live));
 }
 
-export function readyOf(model: ListModel): ModelVersionRow | undefined {
+function readyOf(model: ListModel): ModelVersionRow | undefined {
     return model.versions
         .filter(readyToDeploy)
         .sort(
@@ -225,7 +225,7 @@ export function readyOf(model: ListModel): ModelVersionRow | undefined {
         )[0];
 }
 
-export function beatsLive(model: ListModel, version: ModelVersionRow): boolean {
+function beatsLive(model: ListModel, version: ModelVersionRow): boolean {
     const delta = deltaOf(model, version);
     return readyToDeploy(version) && delta !== null && delta > SAME;
 }
@@ -239,7 +239,7 @@ function isBusy(version: ModelVersionRow): boolean {
     return version.status === "training" || version.status === "evaluating";
 }
 
-export function busyVersions(model: ListModel): ModelVersionRow[] {
+function busyVersions(model: ListModel): ModelVersionRow[] {
     return model.versions.filter(isBusy);
 }
 
@@ -274,7 +274,7 @@ export function versionName(version: Pick<ModelVersionRow, "number" | "kind">): 
     return isBaseline(version) ? `v${version.number} · Baseline` : `v${version.number}`;
 }
 
-export type ScoreNote = { kind: "beats"; delta: number } | { kind: "below"; reason: string };
+type ScoreNote = { kind: "beats"; delta: number } | { kind: "below"; reason: string };
 
 export function scoreNote(model: ListModel, version: ModelVersionRow): ScoreNote | null {
     if (version.score == null || version.live || isBaseline(version)) {
@@ -376,7 +376,7 @@ function deployedLine(row: ModelRow): StatusLine {
     return { kind: "off", text: "Not deployed", tone: null, row };
 }
 
-export type LiveState = { tone: Tone; text: string; active?: boolean; waiting?: boolean };
+type LiveState = { tone: Tone; text: string; active?: boolean; waiting?: boolean };
 
 export function liveState(row: ModelRow): LiveState {
     if (row.deployment.state === "unhealthy") {
@@ -659,7 +659,7 @@ export function versionState(version: ModelVersionRow): {
     return version.live ? { label: "Live", tone: "success" } : { label: "Ready", tone: "neutral" };
 }
 
-export function modelText(model: ListModel): string {
+function modelText(model: ListModel): string {
     return [
         model.name,
         model.row.description,

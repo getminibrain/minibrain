@@ -8,7 +8,7 @@ import {
     initialsMarkup,
     styleById,
 } from "./avatarStyles";
-import { TONE_KEYS, type ToneName, slugOf, toneOf } from "./tones";
+import { TONE_KEYS, type ToneName, toneOf } from "./tones";
 
 const DEFAULT_PX = 48;
 
@@ -17,7 +17,7 @@ export const ONE_LETTER = "one-letter";
 
 export type AvatarChoice = { style: AvatarStyleId; seed: string; tone: ToneName; letters?: string };
 
-export type Renderer = typeof import("./dicebear");
+type Renderer = typeof import("./dicebear");
 
 let renderer: Renderer | undefined;
 let loading: Promise<Renderer> | undefined;
@@ -49,11 +49,7 @@ export function useDicebear(needed: boolean): Renderer | undefined {
     return ready;
 }
 
-export function baseSeed(name: string): string {
-    return slugOf(name) || "model";
-}
-
-export function fallbackChoice(name: string): AvatarChoice {
+function fallbackChoice(name: string): AvatarChoice {
     return { style: "initials", seed: TWO_LETTERS, tone: toneOf(name.trim().toLowerCase()) };
 }
 
@@ -80,14 +76,6 @@ function randomHex(): string {
 export function randomTone(except?: ToneName): ToneName {
     const pool = TONE_KEYS.filter((tone) => tone !== except);
     return pool[crypto.getRandomValues(new Uint32Array(1))[0] % pool.length];
-}
-
-export function rerollChoice(current: AvatarChoice, keepTone = false): AvatarChoice {
-    return {
-        ...current,
-        seed: randomHex(),
-        tone: keepTone ? current.tone : randomTone(current.tone),
-    };
 }
 
 export function randomSeeds(count: number): string[] {

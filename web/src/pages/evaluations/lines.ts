@@ -62,7 +62,7 @@ export function moved(line: Line): "better" | "worse" | "same" | null {
     return delta > 0 ? "better" : "worse";
 }
 
-export function scored(version: ModelVersionRow): boolean {
+function scored(version: ModelVersionRow): boolean {
     return version.status === "ready" && version.score !== null;
 }
 
@@ -74,7 +74,7 @@ function newestFirst(left: Line, right: Line): number {
     return right.version.number - left.version.number;
 }
 
-export function rankOf(line: Line): Rank {
+function rankOf(line: Line): Rank {
     const { version, live } = line;
     const direction = moved(line);
     if (!scored(version) || version.live) {
@@ -88,7 +88,7 @@ export function rankOf(line: Line): Rank {
     return passes && (direction === "better" || unrivalled) ? "ready" : "other";
 }
 
-export function candidateOf(lines: Line[]): Line | undefined {
+function candidateOf(lines: Line[]): Line | undefined {
     const newer = lines.filter(
         ({ version, live }) => !version.live && (!live || version.number > live.number),
     );

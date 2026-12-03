@@ -8,10 +8,10 @@ import type { operations } from "./schema";
 export type JobSortKey = NonNullable<
     NonNullable<operations["list_jobs_api_jobs_get"]["parameters"]["query"]>["sort"]
 >;
-export type JobSort = ListSort<JobSortKey>;
+type JobSort = ListSort<JobSortKey>;
 export const NEWEST_JOBS: JobSort = { sort: "id", order: "desc" };
 
-export type JobFilter = {
+type JobFilter = {
     kind?: string[];
     method?: string[];
     model?: string[];
@@ -31,12 +31,6 @@ const SINCE_MS: Record<string, number> = {
     "7d": 7 * 24 * 3600 * 1000,
     "30d": 30 * 24 * 3600 * 1000,
 };
-
-export const SINCE_CHOICES = [
-    { value: "24h", label: "Last 24 hours" },
-    { value: "7d", label: "Last 7 days" },
-    { value: "30d", label: "Last 30 days" },
-];
 
 export function useDebounced<T>(value: T, delay: number): T {
     const [settled, setSettled] = useState(value);

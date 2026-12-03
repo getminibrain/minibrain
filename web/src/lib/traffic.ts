@@ -130,7 +130,7 @@ export function metricText(metric: TrafficMetric, totals: TrafficStats): string 
     return priced(totals) ? gpu(gpuPerMillionTokens(totals)) : "–";
 }
 
-export function priced(totals: TrafficStats): boolean {
+function priced(totals: TrafficStats): boolean {
     return totals.tokens > 0 && totals.device_seconds > 0;
 }
 
@@ -237,7 +237,7 @@ export function readoutNotes(report: TrafficReport): ((value: number) => string[
             .map((item) => item.label);
 }
 
-export type VersionRef = { number: number; current: boolean; live_at?: string | null };
+type VersionRef = { number: number; current: boolean; live_at?: string | null };
 
 export function versionColors(versions: VersionRef[]): Map<number, string> {
     const everLive = versions
@@ -273,7 +273,7 @@ function merged(stats: TrafficStats[]): TrafficStats {
     };
 }
 
-export type Usage = {
+type Usage = {
     rows: LineRow[];
     series: LineSeries[];
     legend: LineSeries[];

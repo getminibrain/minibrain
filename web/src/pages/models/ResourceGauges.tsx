@@ -27,13 +27,13 @@ function Where({ children }: { children: ReactNode }) {
     );
 }
 
-export type WeightsStore = {
+type WeightsStore = {
     kind: "folder" | "s3";
     label: string;
     stagingFree: number | null | undefined;
 };
 
-export const MAIN_POOL = "local";
+const MAIN_POOL = "local";
 
 function FolderPlace({ label }: { label: string }) {
     return (

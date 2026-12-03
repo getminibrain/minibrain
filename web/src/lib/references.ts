@@ -59,7 +59,7 @@ function share(ratio: number): string {
     return `${(1 / ratio).toLocaleString(undefined, { maximumFractionDigits: 1 })}× its cost`;
 }
 
-export function costAgainst(version: VersionInfo, run: ReferenceRunInfo): string | null {
+function costAgainst(version: VersionInfo, run: ReferenceRunInfo): string | null {
     const theirs = run.cost?.per_1m;
     if (!theirs || !run.cost) {
         return null;

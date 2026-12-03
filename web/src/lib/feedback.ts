@@ -81,7 +81,3 @@ export function ratingLabel(rating: FeedbackInfo["rating"]): string {
 export function feedbackHref(id: number): string {
     return `${FEEDBACK_PATH}?item=${id}`;
 }
-
-export function feedbackForModel(slug: string): string {
-    return `${FEEDBACK_PATH}?model=${encodeURIComponent(slug)}`;
-}

@@ -31,7 +31,7 @@ function engineCommand(origin: string): string {
     return `minibrain engine --model <model> --main-url ${origin} --host 0.0.0.0`;
 }
 
-export function restartCommand(node: NodeInfo, pool: string, origin: string): string {
+function restartCommand(node: NodeInfo, pool: string, origin: string): string {
     const worker = node.roles.includes("worker");
     if (node.joined === "local") {
         return worker ? `minibrain worker --main ${origin}` : engineCommand(origin);

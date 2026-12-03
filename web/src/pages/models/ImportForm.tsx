@@ -248,7 +248,7 @@ function sizeText(value: number): string {
     return value >= 1024 ** 3 ? `${gigabytes(value)} GB` : bytes(value);
 }
 
-export function diskShort(size: number, free: number | null | undefined): boolean {
+function diskShort(size: number, free: number | null | undefined): boolean {
     return free !== null && free !== undefined && size > free;
 }
 

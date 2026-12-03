@@ -1,6 +1,6 @@
 import { IconAlertTriangle, IconHourglass, IconMemory } from "@tabler/icons-react";
 import { Link, cn } from "obp-ui";
-import { Fragment, type ReactNode } from "react";
+import { Fragment } from "react";
 import { SummaryLine } from "~/components/CreateLayout";
 import { NewTabIcon, useNewTab } from "~/components/NewTab";
 import { PoolLink } from "~/components/PoolLink";
@@ -8,30 +8,6 @@ import { type GaugeSegment, UsageGauge } from "~/components/UsageGauge";
 import { count } from "~/lib/format";
 import { servedHref, versioned } from "~/pages/infrastructure/activity";
 import { type LiveModels, type OptionInfo, duration, gigabytes } from "./recipe";
-
-export function Row({
-    id,
-    label,
-    children,
-}: { id: string; label: ReactNode; children: ReactNode }) {
-    return (
-        <section
-            aria-labelledby={id}
-            className="grid gap-label py-4 sm:grid-cols-[6rem_minmax(0,1fr)] sm:gap-x-6"
-        >
-            <h3 id={id} className="text-base font-medium sm:leading-8">
-                {label}
-            </h3>
-            <div className="flex min-w-0 flex-col gap-2">{children}</div>
-        </section>
-    );
-}
-
-export function Meta({ children, className }: { children: ReactNode; className?: string }) {
-    return (
-        <p className={cn("text-sm text-muted-foreground tabular-nums", className)}>{children}</p>
-    );
-}
 
 export type PresetTime = number | null | undefined | "unplanned";
 
@@ -220,24 +196,5 @@ export function MemorySummary({
             </SummaryLine>
             {live && <LiveModelsWarning live={live} />}
         </>
-    );
-}
-
-export function PaneHeader({
-    id,
-    title,
-    action,
-}: {
-    id: string;
-    title: string;
-    action?: ReactNode;
-}) {
-    return (
-        <div className="flex min-h-12 items-center justify-between gap-3 border-b">
-            <h3 id={id} className="font-medium">
-                {title}
-            </h3>
-            {action}
-        </div>
     );
 }
