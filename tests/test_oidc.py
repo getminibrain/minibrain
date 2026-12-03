@@ -11,7 +11,7 @@ from joserfc.jwk import RSAKey
 from sqlalchemy import select
 
 from minibrain.app import create_app
-from minibrain.auth.accounts import MAX_GROUPS, NAME_LENGTH
+from minibrain.auth.accounts import MAX_GROUPS, NAME_LENGTH, create_local
 from minibrain.auth.config import (
     OIDC_CREDENTIAL_ENV,
     AuthConfig,
@@ -22,12 +22,13 @@ from minibrain.auth.config import (
 )
 from minibrain.auth.first_run import FirstRun, prepare, sso_way_in
 from minibrain.auth.oidc import groups_from
+from minibrain.auth.roles import Role
 from minibrain.auth.throttle import ADDRESS_LIMIT
 from minibrain.registry.models import AuditEvent, User
 from minibrain.settings import Settings
 from tests.conftest import FakeBackend, blank_dataset
 from tests.fake_oidc import CLIENT_CREDENTIAL, CLIENT_ID, ISSUER, FakeProvider
-from tests.test_accounts import announced, csrf, run_cli
+from tests.test_accounts import PASSWORD, announced, csrf, run_cli
 from tests.test_proxy import write_config
 
 OIDC = {
@@ -464,3 +465,22 @@ def test_a_sign_in_with_no_role_or_an_unverified_email_says_so(sso: Sso) -> None
         "email_unverified": "Not marked verified by the identity provider, so left out",
     }
     assert ada.detail["role"] == "builder" and "no_role" not in ada.detail and "email_unverified" not in ada.detail
+
+
+def test_sign_in_offers_only_single_sign_on_until_an_account_has_a_password(
+    sso: Sso, settings: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    browser = sso.browser()
+    assert browser.get("/api/auth/session").json()["methods"] == {"local": False, "oidc": "Keycloak", "proxy": False}
+    sign_in(sso, browser)
+    assert sso.browser().get("/api/auth/session").json()["methods"]["local"] is False
+    with sso.app.state.sessions() as session:
+        create_local(session, "invited@example.com", "", Role.VIEWER)
+        session.commit()
+    assert sso.browser().get("/api/auth/session").json()["methods"]["local"] is False
+    monkeypatch.setenv("MINIBRAIN_HOME", str(settings.home))
+    monkeypatch.delenv("MINIBRAIN_DATABASE_URL", raising=False)
+    run_cli(monkeypatch, "admin", "create", "--email", "ops@example.com", "--password-stdin", stdin=f"{PASSWORD}\n")
+    assert sso.browser().get("/api/auth/session").json()["methods"]["local"] is True
+    signed = sso.browser().post("/api/auth/login", json={"email": "ops@example.com", "password": PASSWORD})
+    assert signed.status_code == 200 and signed.json()["person"]["role"] == "admin"

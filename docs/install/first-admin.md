@@ -124,6 +124,8 @@ minibrain admin create --email ops@example.com
 ```
 
 - `reset-password` sets a new password for a local account, clears its lockout and ends its sessions.
-- `create` adds another admin; `--name` sets the display name.
+- `create` adds another admin; `--name` sets the display name. On an install that signs in with single sign-on only,
+  the sign-in page has no password form until an account has a password: `create` adds one, and the form comes back
+  for it ([Single sign-on only](../security/accounts.md#single-sign-on-only)).
 - Both ask for the password, or read it from standard input with `--password-stdin`, and record `command line` as
   the actor in the [audit log](../security/audit.md).

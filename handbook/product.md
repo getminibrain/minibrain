@@ -825,6 +825,9 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 - **Entra app roles** · shipped · admin
   Map roles from Microsoft Entra app roles instead of group IDs.
   UI: Settings › Accounts › Sign-in and roles · Config: auth.oidc, auth.roles · Docs: security/accounts.md#microsoft-entra-id · Tests: tests/test_oidc.py::test_entra_app_roles_map_from_the_roles_claim
+- **Single sign-on only** · shipped · admin
+  Sign-in shows only single sign-on while no account has a password.
+  UI: Sign-in page, Settings › Accounts › Sign-in and roles · API: GET /api/auth/session · CLI: minibrain admin create · Config: auth.oidc · Docs: security/accounts.md#single-sign-on-only · Tests: tests/test_oidc.py::test_sign_in_offers_only_single_sign_on_until_an_account_has_a_password
 - **First admin** · shipped · admin
   Create the first admin by one-time link, environment or SSO.
   API: POST /api/auth/setup · CLI: minibrain admin setup-link, minibrain admin create · Config: auth.admins, MINIBRAIN_ADMIN_EMAIL, MINIBRAIN_ADMIN_PASSWORD_FILE · Docs: install/first-admin.md · Tests: tests/test_accounts.py::test_first_run_creates_the_admin_and_signs_them_in, tests/test_accounts.py::test_first_start_creates_the_admin_from_a_secret_file, tests/test_oidc.py::test_an_sso_group_mapped_to_admin_needs_no_setup_link, tests/test_oidc.py::test_an_sso_only_first_start_says_how_the_first_admin_gets_in

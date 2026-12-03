@@ -256,6 +256,7 @@ what exists is in `product.md`; what is not built yet is in `ROADMAP.md`.
 - 2026-12-03 · A failed single sign-on is audited as `auth.sign_in_failed` with a fixed reason and code, never a token, a sign-in code or the provider's own text, and counts toward the password limit per address, past which it is not audited · because the callback is public and must not fill the audit log, and the provider's text can carry anything.
 - 2026-12-03 · A single sign-on with an unverified email or no mapped role still signs the person in, as before; its `auth.sign_in` event says so (`email_unverified`, `no_role`) and the audit log shows No role as a refusal · because the person must exist for an admin to give them a role, and the admin needs to see why they cannot get in.
 - 2026-12-03 · An install whose `minibrain.yaml` names its admins through single sign-on prints, at each start with no accounts, how the first admin gets in: the admin groups and `auth.admins` it names, or `minibrain admin create`; `minibrain admin setup-link` prints the same, since it issues no link there · because the start was silent, and the person installing could not tell how to get in.
+- 2026-12-03 · With `auth.oidc` set and no account that has a password, the sign-in page shows only the single sign-on button; a proxy alone does not hide the form, and recovery is `minibrain admin create` on the server, which brings the form back · because a password form nobody can use only invites guessing and confuses people sent to the provider.
 
 ## Operations and observability
 

@@ -5,6 +5,10 @@ What changed in each minibrain release, newest first. To move to a new version, 
 
 ## Unreleased
 
+- With single sign-on set up and no account that has a password, the sign-in page shows only **Sign in with** the
+  provider, without the email and password form, and **Settings › Accounts** shows Passwords as Hidden. The form
+  comes back once an account has a password; `minibrain admin create` on the server adds a local admin to get in
+  when single sign-on does not. `GET /api/auth/session` says so in `methods.local`.
 - An install set up for single sign-on only, with a group or `auth.admins` naming the admins, says at each start with
   no accounts yet how the first admin gets in: sign in with the provider as someone in the admin group or listed in
   `auth.admins`, or add a local admin with `minibrain admin create`. `minibrain admin setup-link` says the same

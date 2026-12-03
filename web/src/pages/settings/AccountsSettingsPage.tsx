@@ -636,8 +636,16 @@ function SignInSources() {
                 <SettingsRow
                     anchor={SIGN_IN.passwords.anchor}
                     label={SIGN_IN.passwords.label}
-                    description={SIGN_IN.passwords.description}
-                    control={<Badge variant="success">On</Badge>}
+                    description={
+                        methods?.local === false
+                            ? "No account has a password, so the sign-in page shows only single sign-on. Invite someone here, or run minibrain admin create on the server, to bring the form back."
+                            : SIGN_IN.passwords.description
+                    }
+                    control={
+                        <Badge variant={methods?.local === false ? "neutral" : "success"}>
+                            {methods?.local === false ? "Hidden" : "On"}
+                        </Badge>
+                    }
                 />
                 <SettingsRow
                     anchor={SIGN_IN.sso.anchor}

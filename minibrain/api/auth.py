@@ -25,6 +25,7 @@ from minibrain.auth.accounts import (
     end_session,
     external_user,
     lifetimes,
+    password_accounts_exist,
     person_for,
     person_of,
     redeem_reset,
@@ -81,7 +82,10 @@ class PersonInfo(BaseModel):
 
 
 class SignInMethods(BaseModel):
-    local: bool = True
+    local: bool = Field(
+        default=True,
+        description="Whether sign-in offers email and password: false with single sign-on and no account that has one",
+    )
     oidc: str | None = None
     proxy: bool = False
 
@@ -126,9 +130,13 @@ def person_info(person: Person | None) -> PersonInfo | None:
     )
 
 
-def methods_of(request: Request) -> SignInMethods:
+def methods_of(request: Request, session: Session) -> SignInMethods:
     config: AuthConfig = request.app.state.auth
-    return SignInMethods(proxy=config.proxy is not None, oidc=config.oidc.label if config.oidc else None)
+    return SignInMethods(
+        local=config.oidc is None or password_accounts_exist(session),
+        proxy=config.proxy is not None,
+        oidc=config.oidc.label if config.oidc else None,
+    )
 
 
 def session_info(
@@ -139,7 +147,7 @@ def session_info(
         setup=setup,
         person=person_info(person),
         csrf_token=csrf_for(key, csrf_subject) if csrf_subject else None,
-        methods=methods_of(request),
+        methods=methods_of(request, session),
         version=library_version("minibrain") if person is not None else None,
         usage_statistics=usage_status(session).on,
         install_name=str(policy.value(session, "install_name")) or None,

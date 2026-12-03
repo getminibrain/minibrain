@@ -91,6 +91,11 @@ def users_exist(session: Session) -> bool:
     return session.scalar(select(User.id).limit(1)) is not None
 
 
+def password_accounts_exist(session: Session) -> bool:
+    query = select(User.id).where(User.source == LOCAL, User.password_hash.is_not(None)).limit(1)
+    return session.scalar(query) is not None
+
+
 def get_user(session: Session, user_id: int) -> User:
     user = session.get(User, user_id)
     if user is None:

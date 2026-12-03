@@ -35,6 +35,18 @@ Password label tells the person to ask an admin. The admin sends a new password 
 ([below](#invite-people)); the only admin runs `minibrain admin reset-password` on the server. The foot of the page
 links to these docs.
 
+### Single sign-on only
+
+With `auth.oidc` set and no account that has a password, the sign-in page shows only **Sign in with** the provider:
+no email, password or Forgot password?. **Settings › Accounts › Sign-in and roles** shows Passwords as Hidden. The
+form comes back once any account has a password, such as someone invited from **Settings › Accounts** who has set
+theirs. A proxy alone does not hide it.
+
+If single sign-on stops letting admins in, such as when the provider is down or the admin group was renamed, get in
+from the server: `minibrain admin create --email ops@example.com` adds a local admin, the form shows again, and that
+admin signs in with the password. `minibrain admin reset-password` sets a new one for that account later
+([Recover access](../install/first-admin.md#recover-access)).
+
 ## Invite people
 
 1. Open **Settings › Accounts** and choose **Invite person**.

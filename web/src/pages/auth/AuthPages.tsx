@@ -295,7 +295,7 @@ function ssoError(): string | null {
     return Object.hasOwn(SSO_ERRORS, code) ? SSO_ERRORS[code] : SSO_FAILED;
 }
 
-function SingleSignOn({ label, divider }: { label: string; divider: string }) {
+function SingleSignOn({ label, divider }: { label: string; divider?: string }) {
     const error = ssoError();
     return (
         <div className="flex flex-col gap-4">
@@ -303,12 +303,27 @@ function SingleSignOn({ label, divider }: { label: string; divider: string }) {
             <Button asChild>
                 <a href={ssoHref()}>{`Sign in with ${label}`}</a>
             </Button>
-            <div className="flex items-center gap-3 text-sm text-muted-foreground">
-                <span className="h-px flex-1 bg-border" />
-                {divider}
-                <span className="h-px flex-1 bg-border" />
-            </div>
+            {divider && (
+                <div className="flex items-center gap-3 text-sm text-muted-foreground">
+                    <span className="h-px flex-1 bg-border" />
+                    {divider}
+                    <span className="h-px flex-1 bg-border" />
+                </div>
+            )}
         </div>
+    );
+}
+
+function SignInNotices({ reason }: { reason: string | null }) {
+    return (
+        <>
+            <InsecureNotice />
+            {reason && (
+                <p className="rounded-md border bg-secondary px-3 py-2">
+                    {`${reason} Sign in again to carry on where you were.`}
+                </p>
+            )}
+        </>
     );
 }
 
@@ -350,9 +365,24 @@ function ForgotPassword() {
 }
 
 export function SignInPage({ session }: { session?: SessionInfo }) {
-    const signIn = useSignIn();
     const [reason] = useState(signOutReason);
     const sso = session?.methods.oidc;
+    return (
+        <AuthFrame title="Sign in" contours>
+            {sso && session?.methods.local === false ? (
+                <FieldGroup>
+                    <SignInNotices reason={reason} />
+                    <SingleSignOn label={sso} />
+                </FieldGroup>
+            ) : (
+                <PasswordSignIn sso={sso} reason={reason} />
+            )}
+        </AuthFrame>
+    );
+}
+
+function PasswordSignIn({ sso, reason }: { sso?: string | null; reason: string | null }) {
+    const signIn = useSignIn();
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const submit = (event: FormEvent) => {
@@ -360,48 +390,41 @@ export function SignInPage({ session }: { session?: SessionInfo }) {
         signIn.mutate({ email, password });
     };
     return (
-        <AuthFrame title="Sign in" contours>
-            <form onSubmit={submit}>
-                <FieldGroup>
-                    <InsecureNotice />
-                    {reason && (
-                        <p className="rounded-md border bg-secondary px-3 py-2">
-                            {`${reason} Sign in again to carry on where you were.`}
-                        </p>
-                    )}
-                    {sso && <SingleSignOn label={sso} divider="or with a password" />}
-                    <Field id="email" label="Email">
-                        <Input
-                            id="email"
-                            type="email"
-                            autoComplete="username"
-                            value={email}
-                            onChange={(event) => setEmail(event.target.value)}
-                            required
-                            autoFocus={!sso}
-                        />
-                    </Field>
-                    <Field id="password" label="Password" action={<ForgotPassword />}>
-                        <Input
-                            id="password"
-                            type="password"
-                            autoComplete="current-password"
-                            value={password}
-                            onChange={(event) => setPassword(event.target.value)}
-                            required
-                        />
-                    </Field>
-                    <ErrorLine error={signIn.error} />
-                    <Button
-                        type="submit"
-                        variant={sso ? "outline" : "default"}
-                        loading={signIn.isPending}
-                    >
-                        Sign in
-                    </Button>
-                </FieldGroup>
-            </form>
-        </AuthFrame>
+        <form onSubmit={submit}>
+            <FieldGroup>
+                <SignInNotices reason={reason} />
+                {sso && <SingleSignOn label={sso} divider="or with a password" />}
+                <Field id="email" label="Email">
+                    <Input
+                        id="email"
+                        type="email"
+                        autoComplete="username"
+                        value={email}
+                        onChange={(event) => setEmail(event.target.value)}
+                        required
+                        autoFocus={!sso}
+                    />
+                </Field>
+                <Field id="password" label="Password" action={<ForgotPassword />}>
+                    <Input
+                        id="password"
+                        type="password"
+                        autoComplete="current-password"
+                        value={password}
+                        onChange={(event) => setPassword(event.target.value)}
+                        required
+                    />
+                </Field>
+                <ErrorLine error={signIn.error} />
+                <Button
+                    type="submit"
+                    variant={sso ? "outline" : "default"}
+                    loading={signIn.isPending}
+                >
+                    Sign in
+                </Button>
+            </FieldGroup>
+        </form>
     );
 }
 

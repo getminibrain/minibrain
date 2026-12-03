@@ -76,7 +76,7 @@ def test_proxy_headers_sign_people_in_and_map_their_groups(proxied: Proxied) -> 
     client = proxied.client()
     admin = as_person("ada", "Ada@Example.com", "staff, minibrain-admins")
     info = client.get("/api/auth/session", headers=admin).json()
-    assert info["methods"]["proxy"] is True
+    assert info["methods"] == {"local": True, "oidc": None, "proxy": True}
     assert info["person"] | {"id": None} == {
         "id": None,
         "name": "ada",

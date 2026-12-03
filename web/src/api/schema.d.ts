@@ -14979,6 +14979,7 @@ export interface components {
         SignInMethods: {
             /**
              * Local
+             * @description Whether sign-in offers email and password: false with single sign-on and no account that has one
              * @default true
              */
             local?: boolean;
