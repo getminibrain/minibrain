@@ -195,7 +195,8 @@ def test_an_old_version_keeps_its_training_run_past_fifty_newer_jobs(harness: Ha
         for index in range(60):
             enqueue(session, JobKind.LABEL, {"n": index}, model_id=model_id(harness))
         session.commit()
-    versions = {item["number"]: item for item in fetch(harness, f"/api/models/{SLUG}/versions", {})}
+    listed: list[dict[str, Any]] = harness.client.get(f"/api/models/{SLUG}/versions").json()
+    versions = {item["number"]: item for item in listed}
     assert versions[1]["run"]["kind"] == "train" and versions[1]["run"]["version"] == 1
     newest = fetch(harness, "/api/jobs", {"model": SLUG})["items"]
     assert versions[1]["run"]["id"] not in {job["id"] for job in newest}
