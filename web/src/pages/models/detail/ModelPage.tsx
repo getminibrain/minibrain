@@ -18,6 +18,7 @@ import { useScrollToHash } from "~/lib/scrollToHash";
 import { deleteModel, rowId } from "~/lib/teardown";
 import { BaseRebases } from "../../rebases/RebaseButton";
 import { DeleteModelsDialog } from "../DeleteModelsDialog";
+import { LabelProposalNotice } from "../LabelProposal";
 import { ConfirmAction, type Confirmation, useModelsRefresh } from "../dialogs";
 import type { Entry } from "../entries";
 import { useHealthActions } from "../healthActions";
@@ -185,7 +186,7 @@ function OverviewLayout({ main, side }: { main: ReactNode; side?: ReactNode }) {
     );
 }
 
-function Notices({ row }: { row: ModelRow }) {
+function Notices({ row, detail }: { row: ModelRow; detail: ModelDetail | undefined }) {
     const can = useCan();
     const router = useRouter();
     const client = useQueryClient();
@@ -229,6 +230,7 @@ function Notices({ row }: { row: ModelRow }) {
                 }
                 shown={(action) => action.kind !== "verify" || row.health?.actions[0] === action}
             />
+            {can.build && detail && <LabelProposalNotice detail={detail} />}
             {health.dialogs}
             <ConfirmAction
                 confirmation={confirmation}
@@ -373,7 +375,7 @@ function Loaded({ row }: { row: ModelRow }) {
                     label: TAB_LABELS[item],
                 }))}
             />
-            <Notices row={row} />
+            <Notices row={row} detail={modelDetail} />
             {custom && versions.error && !versions.data ? (
                 <QueryError error={versions.error} retry={versions.refetch} />
             ) : (

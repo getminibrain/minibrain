@@ -111,12 +111,19 @@ minibrain.yaml**, [Config as code](config-as-code.md)), **Base and copies**
 ### Labels for a chat assistant
 
 A model that answers in free text can become a classifier when its data shows labels: 2 to 256 distinct answers, each
-one line of up to 100 characters, with at least twice as many rows as answers. `GET /api/models/{name}` then returns
-`label_proposal`: those labels and the dataset version they came from. To accept, open **Evaluation** › **How
-it's scored** › **Answers** › **Edit** and pick **One of these labels**; the **Labels** field starts with the labels
-found ([How it's scored](evaluation.md#how-its-scored); API: `PUT /api/models/{name}/contract`). To keep free text,
-`PUT /api/models/{name}/label-proposal/dismissal` with the `dataset_version_id`; the proposal returns only with a new
-dataset version that still has labels.
+one line of up to 100 characters, with at least twice as many rows as answers, such as a model added with **No data
+yet** that got its dataset later. A Builder then sees "Answers look like labels: … Restrict answers to these?" above
+every tab of the model's page:
+
+- **Restrict answers** makes it a classifier that answers with one of those labels, scored by accuracy and per label,
+  and scores a prompt-only version with them. A model that has gone live asks first, as the change can break apps.
+- **Keep free text** dismisses the proposal; it returns only with a new dataset version that still has labels.
+
+You can also pick **One of these labels** under **Evaluation** › **How it's scored** › **Answers** › **Edit**; the
+**Labels** field starts with the labels found ([How it's scored](evaluation.md#how-its-scored)). API:
+`GET /api/models/{name}` returns the proposal as `label_proposal` (the labels and the dataset version they came from);
+`PUT /api/models/{name}/contract` accepts it and `PUT /api/models/{name}/label-proposal/dismissal` with the
+`dataset_version_id` dismisses it.
 
 ## Versions
 

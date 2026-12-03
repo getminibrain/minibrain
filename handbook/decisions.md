@@ -126,6 +126,7 @@ what exists is in `product.md`; what is not built yet is in `ROADMAP.md`.
 - 2026-12-03 · A model file names a Text-to-SQL model's database as `database: {connection: <name>}` or `{demo: shop}`, never by id, address or secret, and reads the schema again only when the file names another database · because a file must work on any install that has a connection of that name and report `no changes` on a rerun, while the address and secret stay in the install's settings.
 - 2026-12-03 · A model file still refuses the Answer task, an index and retrieval settings, now saying to add the model in the UI instead of "not built yet", and a model with no data does not export, saying to pick a dataset · because an Answer model's sources and index cannot be written in a file yet, and a file needs its source.
 - 2026-12-03 · Phi-3.5 mini stops at `<|end|>`, its end of turn, as Phi-4 mini does · because its catalogue entry named no stop tokens, so the engines minibrain drives kept generating past the answer.
+- 2026-12-03 · The label proposal is a notice above every tab of a custom model's page, for Builders, beside the engine, teardown and health notices; it was lost when the model page was rebuilt from the prototype on 2026-11-11, which never had it, while the API, its tests and the 2026-11-06 decision kept it · because Add model suggests labels only for a dataset picked at the start, and a model that gets its data later still needs the offer.
 
 ## Training
 
