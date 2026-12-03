@@ -23,7 +23,7 @@ are scored, how apps call it, and where it all runs. Each term links to the page
 | Term | Meaning |
 |---|---|
 | [Version](../guides/training.md#what-a-version-keeps) | One fixed result: the base model, its instructions and, once trained, an adapter and the dataset version it learned from. Versions are numbered from v0 and never change |
-| [Version 0](../guides/training.md#when-to-train) | The untrained baseline, made with the model: the base model with the model's instructions and a few examples from its data. It is scored at once and can be deployed as it is |
+| [Version 0](../guides/training.md#when-to-train) | The untrained baseline, made with the model: the base model with the model's instructions and a few examples from its data. It is scored as soon as there are rows to score it on, and can be deployed as it is |
 | [Adapter](../guides/training.md#what-a-run-does) | The LoRA weights a training run fits to the dataset. A trained version is its base model plus its adapter; the base model's own weights stay as they are |
 | [Grader](../guides/evaluation.md#how-a-version-is-scored) | A check that scores each answer a version gives on the held-out rows, such as Label accuracy or Exact match. A model's graders give every version its scores |
 | [Deploy rule](../guides/evaluation.md#the-deploy-rule) | The checks a version's scores must pass before it can be deployed. By default it must score at least as well as the deployed version |

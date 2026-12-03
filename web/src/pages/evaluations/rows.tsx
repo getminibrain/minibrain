@@ -97,7 +97,7 @@ export function Change({ line }: { line: Line }) {
 
 function Score({ version, measure }: { version: ModelVersionRow; measure: string | null }) {
     if (version.score === null) {
-        return <Muted />;
+        return <Muted>{version.status === "ready" ? "Not scored" : "–"}</Muted>;
     }
     const other = Boolean(version.metric) && version.metric !== measure;
     return (

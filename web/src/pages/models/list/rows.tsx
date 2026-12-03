@@ -86,6 +86,7 @@ import {
     pct,
     plural,
     replicasOf,
+    settled,
     statusLines,
     usageOf,
     variantLine,
@@ -225,7 +226,7 @@ function Milliseconds({ value }: { value: number | null | undefined }) {
 function QualityCell({ model, on }: { model: ListModel; on: Handlers }) {
     const headline = headlineOf(model);
     if (model.kind === "base" || !headline || headline.score == null) {
-        return <Muted>{model.kind === "base" ? "Not scored" : "—"}</Muted>;
+        return <Muted>{settled(model) ? "Not scored" : "—"}</Muted>;
     }
     const live = liveOf(model);
     const baseline = baselineOf(model);

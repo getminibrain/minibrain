@@ -6,12 +6,23 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from minibrain.data.golden import scorable_rows
+from minibrain.artifacts import ArtifactStore
+from minibrain.data.golden import scorable_rows, snapshot
 from minibrain.jobs.queue import enqueue
 from minibrain.jobs.specs import eval_params, scoring_params
 from minibrain.models.registry import base_readiness
-from minibrain.registry.models import ACTIVE_JOB_STATUSES, GoldenSet, Job, JobKind, Model, Version, VersionStatus
-from minibrain.registry.service import ConflictError
+from minibrain.registry.models import (
+    ACTIVE_JOB_STATUSES,
+    DatasetVersion,
+    GoldenSet,
+    Job,
+    JobKind,
+    Model,
+    Version,
+    VersionKind,
+    VersionStatus,
+)
+from minibrain.registry.service import ConflictError, latest_dataset_version
 from minibrain.retrieval.scoring import index_ready
 from minibrain.settings import Settings
 from minibrain.tasks.service import model_graders, told, version_contract
@@ -109,3 +120,31 @@ def rescore_golden(
         }
         jobs.append(enqueue(session, JobKind.EVAL, params, model.id, version.id, key))
     return jobs
+
+
+def counted(data: DatasetVersion | None) -> bool:
+    return data is not None and bool(data.counts)
+
+
+def unscored_baseline(model: Model) -> Version | None:
+    found = next((version for version in model.versions if version.number == 0), None)
+    if found is None or found.kind != VersionKind.PROMPT or found.status != VersionStatus.READY:
+        return None
+    return found if found.metrics is None else None
+
+
+def score_baseline(session: Session, settings: Settings, store: ArtifactStore, model: Model) -> Job | None:
+    version = unscored_baseline(model)
+    if version is None:
+        return None
+    data = latest_dataset_version(model)
+    if counted(data) and not counted(version.dataset_version):
+        version.dataset_version = data
+    version.golden_set = snapshot(session, settings, store, model)
+    ready = base_readiness(session, version.base_model) == "ready" and index_ready(session, version)
+    if not scorable_rows(version) or not ready:
+        return None
+    version.status = VersionStatus.EVALUATING
+    session.flush()
+    params = eval_params(session, settings, version)
+    return enqueue(session, JobKind.EVAL, params, model.id, version.id, f"eval:{version.id}")

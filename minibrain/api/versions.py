@@ -77,6 +77,7 @@ from minibrain.tasks.contracts import answer_of
 from minibrain.tasks.examples import Example, given_passages, turns_of
 from minibrain.tasks.general_jobs import queue_general
 from minibrain.tasks.graders import GraderError, supports
+from minibrain.tasks.promotion import Decision
 from minibrain.tasks.rebase import other_base
 from minibrain.tasks.rebasing import adopt_rebuilt
 from minibrain.tasks.rescore import RESCORE
@@ -499,6 +500,11 @@ def deleting(model: Model, version: Version) -> JSONResponse:
     return JSONResponse(status_code=202, content=version_info(model, version).model_dump(mode="json"))
 
 
+def rule_refusal(name: str, version: Version, found: Decision) -> str:
+    text = f"{name} does not meet the deploy rule: {found.reason()}"
+    return text if version.metrics is not None else f"{text}. Add test examples or pick a dataset to score it."
+
+
 @router.post(
     "/models/{name}/versions/{number}/promote",
     dependencies=[Depends(builder)],
@@ -530,7 +536,7 @@ def promote_version(
     if version.live_at is None:
         found = decision(model, version)
         if not found.passed:
-            raise ConflictError(f"{name}@{number} does not meet the deploy rule: {found.reason()}")
+            raise ConflictError(rule_refusal(f"{name}@{number}", version, found))
     previous, was_deployed = model.current_version, is_deployed(model)
     cancel_stop(session, model.teardown, model.name)
     if (previous, was_deployed) != (number, True):

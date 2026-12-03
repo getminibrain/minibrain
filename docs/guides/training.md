@@ -15,7 +15,8 @@ model with a dataset and a scored v0.
 
 Every custom model starts with v0: the base model with the model's instructions and a few examples from its data. v0
 has no weights of its own, is scored on the held-out rows at once and can be deployed as it is. Every trained version
-is compared with it.
+is compared with it. A model started with **No data yet** has a v0 that is not scored until it gets test examples or a
+dataset ([Start with no data](evaluation.md#start-with-no-data)).
 
 - Try instructions first. On the Train page, the method **Instructions only (no training)** saves new instructions as
   a prompt-only version (**Create vN**), scored at once.

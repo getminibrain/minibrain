@@ -373,7 +373,7 @@ export interface paths {
         get?: never;
         /**
          * Choose the dataset a custom model trains on
-         * @description Refused with 409 while a training or scoring job of the model is queued or running.
+         * @description Refused with 409 while a training or scoring job of the model is queued or running. The first dataset of a model that started with no data scores version 0 on its latest version, when version 0 has no score yet.
          */
         put: operations["choose_dataset_api_models__name__dataset_put"];
         post?: never;
@@ -3690,7 +3690,7 @@ export interface paths {
         put?: never;
         /**
          * Save a test example
-         * @description Adds a conversation and its expected answer to the model's golden set: every version made from now on is scored on it and none trains on it, and versions already scored can be scored again on it with POST /api/models/{name}/golden-set/score. Audited as feedback.example.
+         * @description Adds a conversation and its expected answer to the model's golden set: every version made from now on is scored on it and none trains on it, and versions already scored can be scored again on it with POST /api/models/{name}/golden-set/score. On a model with no data, version 0 is scored on it at once while it has no score. Audited as feedback.example.
          */
         post: operations["save_test_example_api_models__name__test_examples_post"];
         delete?: never;
@@ -3747,7 +3747,7 @@ export interface paths {
         put?: never;
         /**
          * Add test examples from a file or pasted text
-         * @description Reads JSON Lines, a JSON list, CSV or TSV: each example has an input (or messages) and the expected answer. Inputs already in the golden set are left as they are. Audited as feedback.example_import.
+         * @description Reads JSON Lines, a JSON list, CSV or TSV: each example has an input (or messages) and the expected answer. Inputs already in the golden set are left as they are. On a model with no data, version 0 is scored on them at once while it has no score. Audited as feedback.example_import.
          */
         post: operations["import_examples_api_models__name__test_examples_import_post"];
         delete?: never;
@@ -4815,26 +4815,6 @@ export interface paths {
          * @description The feedback waits in the review queue; accepted answers join the model's next training data.
          */
         post: operations["feedback_v1_feedback_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/test-examples/read": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Read test examples before a model exists
-         * @description Reads JSON Lines, a JSON list, CSV or TSV as Import does, and suggests the output a model on these examples gives from their expected answers. Stores nothing.
-         */
-        post: operations["read_examples_api_test_examples_read_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8309,26 +8289,6 @@ export interface components {
             /** Content */
             content: string;
         };
-        /** ExamplesRead */
-        ExamplesRead: {
-            /**
-             * Examples
-             * @description Examples read from the text.
-             */
-            examples: number;
-            /**
-             * Skipped
-             * @description Rows that could not be read as an example.
-             */
-            skipped: number;
-            /**
-             * Problems
-             * @description Why rows were skipped, the first 20.
-             */
-            problems: string[];
-            /** @description The output a model on these examples gives, from their answers. */
-            output: components["schemas"]["OutputSuggestion"];
-        };
         /** ExportInfo */
         ExportInfo: {
             /** Format */
@@ -11585,12 +11545,12 @@ export interface components {
             promotion?: components["schemas"]["PromotionInfo"] | null;
             /**
              * Dataset
-             * @description Left out, the model starts from test_examples alone.
+             * @description Left out, the model starts with no data, and version 0 is not scored until a dataset or test examples are added.
              */
             dataset?: string | null;
             /**
              * Test Examples
-             * @description The golden set: version 0 is scored on it at once, with or without a dataset.
+             * @description Optional: the golden set, scored on version 0 at once, with or without a dataset.
              */
             test_examples?: components["schemas"]["GoldenExample"][];
             /**
@@ -27159,39 +27119,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorDetail"];
-                };
-            };
-        };
-    };
-    read_examples_api_test_examples_read_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ImportBody"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ExamplesRead"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

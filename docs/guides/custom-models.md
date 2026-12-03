@@ -18,7 +18,7 @@ Viewers can read everything below; changes need the Builder role, and deleting a
 |---|---|
 | **Model** | Avatar, name and base ("On Qwen3 8B"); for a base model, its format and size, or "3 variants · 1 deployed" |
 | **Data** | The dataset, the version of it the live version trained on, and "v5 available" when there is newer data |
-| **Quality** | The live version's held-out score and its change against v0; hover for live, best and baseline |
+| **Quality** | The live version's held-out score and its change against v0; hover for live, best and baseline. **Not scored** when no version has a score yet |
 | **Requests, 7 days** | The count, its trend against the 7 days before, and a bar per day |
 | **Cost / 1M tokens** | GPU time per 1M tokens over 7 days; with no traffic, in grey, the estimate from scoring |
 | **p95** | Latency p95 over 7 days |

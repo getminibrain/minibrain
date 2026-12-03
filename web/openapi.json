@@ -1063,7 +1063,7 @@
           "Data"
         ],
         "summary": "Choose the dataset a custom model trains on",
-        "description": "Refused with 409 while a training or scoring job of the model is queued or running.",
+        "description": "Refused with 409 while a training or scoring job of the model is queued or running. The first dataset of a model that started with no data scores version 0 on its latest version, when version 0 has no score yet.",
         "operationId": "choose_dataset_api_models__name__dataset_put",
         "parameters": [
           {
@@ -11972,7 +11972,7 @@
           "Feedback"
         ],
         "summary": "Save a test example",
-        "description": "Adds a conversation and its expected answer to the model's golden set: every version made from now on is scored on it and none trains on it, and versions already scored can be scored again on it with POST /api/models/{name}/golden-set/score. Audited as feedback.example.",
+        "description": "Adds a conversation and its expected answer to the model's golden set: every version made from now on is scored on it and none trains on it, and versions already scored can be scored again on it with POST /api/models/{name}/golden-set/score. On a model with no data, version 0 is scored on it at once while it has no score. Audited as feedback.example.",
         "operationId": "save_test_example_api_models__name__test_examples_post",
         "parameters": [
           {
@@ -12156,7 +12156,7 @@
           "Feedback"
         ],
         "summary": "Add test examples from a file or pasted text",
-        "description": "Reads JSON Lines, a JSON list, CSV or TSV: each example has an input (or messages) and the expected answer. Inputs already in the golden set are left as they are. Audited as feedback.example_import.",
+        "description": "Reads JSON Lines, a JSON list, CSV or TSV: each example has an input (or messages) and the expected answer. Inputs already in the golden set are left as they are. On a model with no data, version 0 is scored on them at once while it has no score. Audited as feedback.example_import.",
         "operationId": "import_examples_api_models__name__test_examples_import_post",
         "parameters": [
           {
@@ -15983,48 +15983,6 @@
             "apiKey": []
           }
         ]
-      }
-    },
-    "/api/test-examples/read": {
-      "post": {
-        "tags": [
-          "Evaluations"
-        ],
-        "summary": "Read test examples before a model exists",
-        "description": "Reads JSON Lines, a JSON list, CSV or TSV as Import does, and suggests the output a model on these examples gives from their expected answers. Stores nothing.",
-        "operationId": "read_examples_api_test_examples_read_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ImportBody"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ExamplesRead"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
       }
     }
   },
@@ -26037,40 +25995,6 @@
         ],
         "title": "ExampleTurn"
       },
-      "ExamplesRead": {
-        "properties": {
-          "examples": {
-            "type": "integer",
-            "title": "Examples",
-            "description": "Examples read from the text."
-          },
-          "skipped": {
-            "type": "integer",
-            "title": "Skipped",
-            "description": "Rows that could not be read as an example."
-          },
-          "problems": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Problems",
-            "description": "Why rows were skipped, the first 20."
-          },
-          "output": {
-            "$ref": "#/components/schemas/OutputSuggestion",
-            "description": "The output a model on these examples gives, from their answers."
-          }
-        },
-        "type": "object",
-        "required": [
-          "examples",
-          "skipped",
-          "problems",
-          "output"
-        ],
-        "title": "ExamplesRead"
-      },
       "ExportInfo": {
         "properties": {
           "format": {
@@ -35109,7 +35033,7 @@
               }
             ],
             "title": "Dataset",
-            "description": "Left out, the model starts from test_examples alone."
+            "description": "Left out, the model starts with no data, and version 0 is not scored until a dataset or test examples are added."
           },
           "test_examples": {
             "items": {
@@ -35118,7 +35042,7 @@
             "type": "array",
             "maxItems": 2000,
             "title": "Test Examples",
-            "description": "The golden set: version 0 is scored on it at once, with or without a dataset."
+            "description": "Optional: the golden set, scored on version 0 at once, with or without a dataset."
           },
           "test_examples_text": {
             "anyOf": [

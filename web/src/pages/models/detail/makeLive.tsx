@@ -16,6 +16,7 @@ import { useAllModels, usePlacement } from "~/api/queries";
 import { FormRow, FormRows } from "~/components/FormRows";
 import { type PickOption, PickSelect } from "~/components/PickSelect";
 import { ErrorLine } from "~/components/Section";
+import { StatusText } from "~/components/models/StatusText";
 import { useCan } from "~/lib/access";
 import { deployReady } from "~/lib/deployReady";
 import { percent, points } from "~/lib/format";
@@ -28,6 +29,7 @@ import {
     resolvedPool,
     startingReplicas,
 } from "./poolPicker";
+import { unmeasured } from "./versionState";
 
 export const SAME = 0.0005;
 
@@ -75,9 +77,13 @@ export function liveBlock(row: ModelRow, version: VersionInfo): string | null {
 
 export function ruleReason(version: VersionInfo): string {
     const failed = version.promotion?.checks.filter((check) => !check.passed) ?? [];
-    return failed.length > 0
-        ? `Doesn't meet your deploy rule: ${failed.map((check) => check.detail).join("; ")}.`
-        : "Doesn't meet your deploy rule.";
+    const reason =
+        failed.length > 0
+            ? `Doesn't meet your deploy rule: ${failed.map((check) => check.detail).join("; ")}.`
+            : "Doesn't meet your deploy rule.";
+    return unmeasured(version)
+        ? `${reason} Add test examples or pick a dataset to score it.`
+        : reason;
 }
 
 export function canGoLive(row: ModelRow, version: VersionInfo): boolean {
@@ -266,6 +272,13 @@ export function DeployVersionDialog({
                 {blocked && (
                     <p className="rounded-md border border-warning/40 bg-warning-soft px-3 py-2">
                         {blocked}
+                    </p>
+                )}
+                {version && !already && !blocked && version.score === null && (
+                    <p>
+                        <StatusText tone="warning" className="text-warning">
+                            Nothing measures this version yet.
+                        </StatusText>
                     </p>
                 )}
                 <ErrorLine error={promote.error ?? placement.error} />

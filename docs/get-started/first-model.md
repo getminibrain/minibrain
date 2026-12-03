@@ -67,9 +67,9 @@ Other ways in, from the same **Add** menu:
 
 In **Add model**, **Dataset → Upload new…** uploads a file and makes the dataset in one step.
 
-No data yet? In **Add model**, paste 20 to 50 inputs with the answer each should get under **Test examples**, as JSON
-Lines or CSV, and pick **Dataset → No data yet**. They become the model's golden set, v0 is scored on them at once,
-and you add data later only if v0 falls short ([The golden set](../guides/evaluation.md#the-golden-set)).
+No data yet? In **Add model**, pick **Dataset → No data yet**. v0 is the base with your instructions, **Not scored**
+until you add test examples or pick a dataset on the model's **Data** page; either scores it at once
+([Start with no data](../guides/evaluation.md#start-with-no-data)).
 
 ## 3. Add the model
 
@@ -78,18 +78,17 @@ and you add data later only if v0 falls short ([The golden set](../guides/evalua
    filters include **Fits your compute** and **Trains on your compute**. A base that is not on the install yet
    downloads in the background once you create the model ([Models → Catalogue](../guides/models.md)).
 3. **Format**: keep a full-precision format. Quantized formats serve but cannot be trained.
-4. **Test examples**: optional with a dataset. Paste or drop inputs with the answer each should get; they become the
-   golden set, which every version is scored on and none trains on ([The golden set](../guides/evaluation.md#the-golden-set)).
-   **Instructions**, also optional, are what v0 answers with.
-5. **Dataset**: the dataset from step 2.
-6. **Output**: suggested from the dataset's answers. For a label column it suggests **Labels** and fills in the
+4. **Dataset**: the dataset from step 2, or **No data yet**.
+5. **Output**: suggested from the dataset's answers. For a label column it suggests **Labels** and fills in the
    labels it found; edit the list if needed. Labels makes a classifier (the Classify preset), scored by label
    accuracy. **JSON fields** makes an extractor that pulls fields out of text, held to a schema
    ([Extract](../guides/extract.md)); **Rewritten text** makes a rewriter that puts text in your house style
    ([Rewrite](../guides/rewrite.md)); **SQL query** makes a query writer that answers questions with SQL on a
    database you pick ([Text-to-SQL](../guides/text-to-sql.md)); **Answers with citations** makes an answerer that
    answers from your documents and cites them ([Answer](../guides/answer.md)); **Free text** makes a chat assistant; **Custom JSON**
-   holds every answer to a schema with your own instructions.
+   holds every answer to a schema with your own instructions. With **No data yet** nothing is suggested: type the
+   labels or the schema, or pick the database, the task needs.
+6. **Instructions**: optional, what v0 answers with. Left empty, the task's default.
 7. **Name**: replace the generated name, for example `Support triage`. **API name** shows the name apps call,
    `support-triage`. It never changes and is never reused.
 8. **Licence**: tick **I accept the … for this install** when the base is downloaded.
@@ -106,7 +105,7 @@ from the data. It is scored on the held-out rows as soon as the base is on the i
   the page says no training is needed and offers **Deploy v0: no training needed**: skip to step 7. Otherwise it shows
   the gap a trained version has to close ([The target score](../guides/evaluation.md#the-target-score)).
 - Add test examples you care about under **What it's tested on**: they join the held-out rows of every version and
-  no version trains on them.
+  no version trains on them ([The golden set](../guides/evaluation.md#the-golden-set)).
 
 ## 5. Train version 1
 

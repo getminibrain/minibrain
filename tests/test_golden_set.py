@@ -218,24 +218,10 @@ def test_a_model_starts_from_a_pasted_golden_set(harness: Harness) -> None:
     assert refused.status_code == 409 and "row 2: no expected answer" in refused.json()["detail"]
 
 
-def test_pasted_examples_are_read_and_suggest_the_output_before_a_model_exists(harness: Harness) -> None:
-    text = "\n".join(json.dumps(row) for row in golden_rows(8)) + "\nnot json"
-    read = harness.client.post("/api/test-examples/read", json={"content": text})
-    assert read.status_code == 200, read.text
-    found = read.json()
-    assert (found["examples"], found["skipped"], found["output"]["preset"]) == (8, 1, "classify")
-    assert sorted(found["output"]["contract"]["labels"]) == sorted(LABELS)
-    assert found["output"]["basis"] == "4 distinct answers in the test examples"
-    free = harness.client.post("/api/test-examples/read", json={"content": '{"input": "Hi", "expected": "Hello"}'})
-    assert free.json()["output"]["preset"] == "general"
-    viewer = harness.person(Role.VIEWER).post("/api/test-examples/read", json={"content": text})
-    assert viewer.status_code == 403
-
-
 def test_a_model_needs_two_labels_from_its_golden_set_to_classify(harness: Harness) -> None:
     body = {"name": "Odd", "preset": "classify", "test_examples": [{"input": "a", "expected": "billing"}]}
     refused = harness.client.post("/api/models", json=body)
-    assert refused.status_code == 409 and "at least two different" in refused.json()["detail"]
+    assert refused.status_code == 409 and "type at least two" in refused.json()["detail"]
     bad = body | {"test_examples": [{"expected": "billing"}]}
     assert "Test example 1" in harness.client.post("/api/models", json=bad).json()["detail"]
 

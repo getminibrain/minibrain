@@ -8,7 +8,7 @@ from sqlalchemy import ColumnElement, and_, func, or_, select
 from sqlalchemy.orm import Session, joinedload, selectinload
 
 from minibrain.api.access import builder, viewer
-from minibrain.api.deps import SessionDep, SettingsDep
+from minibrain.api.deps import SessionDep, SettingsDep, StoreDep
 from minibrain.auth.identity import current_actor
 from minibrain.data import feedback as store
 from minibrain.data.dataset_versions import chosen_dataset_version, feedback_additions
@@ -17,6 +17,7 @@ from minibrain.data.splits import HELD_OUT
 from minibrain.registry.models import ApiKey, Feedback, FeedbackStatus, Model
 from minibrain.registry.service import NotFoundError, get_model, latest_dataset_version
 from minibrain.tasks.examples import Turn
+from minibrain.tasks.rescore import score_baseline
 from minibrain.tasks.service import contract_of, upcoming_version_number
 
 router = APIRouter(prefix="/api")
@@ -423,10 +424,13 @@ def feedback_training_rows(
     description=(
         "Adds a conversation and its expected answer to the model's golden set: every version made from now on is "
         "scored on it and none trains on it, and versions already scored can be scored again on it with "
-        "POST /api/models/{name}/golden-set/score. Audited as feedback.example."
+        "POST /api/models/{name}/golden-set/score. On a model with no data, version 0 is scored on it at once while it "
+        "has no score. Audited as feedback.example."
     ),
 )
-def save_test_example(name: str, body: SaveExampleBody, session: SessionDep) -> FeedbackInfo:
+def save_test_example(
+    name: str, body: SaveExampleBody, session: SessionDep, settings: SettingsDep, store_: StoreDep
+) -> FeedbackInfo:
     model = get_model(session, name)
     saved = SavedExample(
         turns=tuple(Turn(turn.role, turn.content) for turn in body.messages),
@@ -436,6 +440,9 @@ def save_test_example(name: str, body: SaveExampleBody, session: SessionDep) -> 
         response_id=body.response_id,
     )
     item = store.save_example(session, model, saved, current_actor())
+    session.flush()
+    if model.dataset is None:
+        score_baseline(session, settings, store_, model)
     session.commit()
     return feedback_info(item)
 

@@ -4,12 +4,19 @@ import type { ModelRow, VersionInfo } from "~/api/client";
 import { useVersions } from "~/api/queries";
 import { PanelSection } from "~/components/Section";
 import { SkeletonRows } from "~/components/Skeletons";
-import { percent, points } from "~/lib/format";
-import { modelCardHref, modelPageHref, modelVersionHref } from "~/lib/modelLinks";
+import { useCan } from "~/lib/access";
+import { points } from "~/lib/format";
+import {
+    evaluationHref,
+    modelCardHref,
+    modelDataHref,
+    modelPageHref,
+    modelVersionHref,
+} from "~/lib/modelLinks";
 import { Tip, isDeployed } from "./header";
 import { SAME, deltaOf, liveOf, readyToDeploy, versionLabel } from "./makeLive";
-import { phaseOf } from "./versionState";
-import { VersionStatus, inFlight } from "./versions";
+import { phaseOf, unmeasured } from "./versionState";
+import { ScoreValue, VersionStatus, inFlight } from "./versions";
 
 const SHOWN = 5;
 
@@ -80,7 +87,7 @@ function VersionLine({
             {settled ? (
                 <>
                     <span className="text-right tabular-nums">
-                        {version.score === null ? "–" : percent(version.score)}
+                        <ScoreValue version={version} />
                     </span>
                     <span
                         className={cn(
@@ -104,6 +111,27 @@ function VersionLine({
     );
 }
 
+function MeasureHint({ row }: { row: ModelRow }) {
+    return (
+        <li className="col-span-4 flex min-h-10 items-center px-4 py-2 text-sm text-muted-foreground">
+            <span>
+                {"Nothing measures v0 yet. "}
+                <Link
+                    href={evaluationHref(row.key, "tested-on")}
+                    className="text-primary hover:underline"
+                >
+                    Add test examples
+                </Link>
+                {" or "}
+                <Link href={modelDataHref(row.key)} className="text-primary hover:underline">
+                    pick a dataset
+                </Link>
+                {" to score it."}
+            </span>
+        </li>
+    );
+}
+
 function recent(versions: VersionInfo[], live: VersionInfo | undefined): VersionInfo[] {
     const newest = [...versions].sort((a, b) => b.number - a.number);
     const top = newest.slice(0, SHOWN);
@@ -115,8 +143,11 @@ function recent(versions: VersionInfo[], live: VersionInfo | undefined): Version
 
 export function VersionsPanel({ row, versions }: { row: ModelRow; versions: VersionInfo[] }) {
     const loading = useVersions(row.key).isLoading;
+    const can = useCan();
     const live = isDeployed(row) ? liveOf(versions) : undefined;
     const shown = recent(versions, live);
+    const zero = versions.length === 1 ? versions[0] : undefined;
+    const hint = can.build && zero !== undefined && zero.number === 0 && unmeasured(zero);
     return (
         <PanelSection
             icon={IconHistory}
@@ -160,6 +191,7 @@ export function VersionsPanel({ row, versions }: { row: ModelRow; versions: Vers
                         <VersionLine key={version.number} row={row} version={version} live={live} />
                     ))
                 )}
+                {!loading && hint && <MeasureHint row={row} />}
             </ol>
         </PanelSection>
     );

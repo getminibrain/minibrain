@@ -68,6 +68,15 @@ export function scored(version: VersionInfo | undefined): version is VersionInfo
     return Boolean(version && version.status === "ready" && version.score !== null);
 }
 
+export function unmeasured(version: VersionInfo): boolean {
+    return (
+        version.status === "ready" &&
+        version.score === null &&
+        version.dataset_version_id === null &&
+        !version.golden_set
+    );
+}
+
 export function referenceOf(peers: Peers): { version: VersionInfo; label: string } | null {
     if (scored(peers.live)) {
         return { version: peers.live, label: `live v${peers.live.number}` };

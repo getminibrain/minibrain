@@ -6,11 +6,11 @@ sidebar:
 ---
 
 Every version of a custom model is scored on rows it never trained on, by the model's graders, before it can be
-deployed. v0 is scored as soon as the model exists, and each trained version when its run ends, the same way, so
-versions can be compared. Scores live on the model's **Evaluation** tab and on the **Evaluations** page.
+deployed. v0 is scored as soon as the model has rows to score it on, and each trained version when its run ends, the
+same way, so versions can be compared. Scores live on the model's **Evaluation** tab and on the **Evaluations** page.
 
-You can define what good looks like before there is any training data: write a [golden set](#the-golden-set), set a
-[target score](#the-target-score), and v0 is scored against both at once.
+A model can also start with no data at all: v0 is then **Not scored** until you add [test examples](#the-golden-set)
+or pick a dataset, and is scored on them as soon as they arrive ([Start with no data](#start-with-no-data)).
 
 ## How a version is scored
 
@@ -84,6 +84,11 @@ A version can be deployed only when every part of its model's deploy rule holds 
 Changing the rule does not re-score. A version that was live before can always be deployed again, whatever the rule
 says, so a rollback is never blocked ([Deployments](deployments.md#roll-back)). **Deploy vN** stays greyed out on a
 version that fails the rule, and its tooltip names the check that failed.
+
+A version with no score passes the default rule while nothing is live, so v0 of a model with no data can be deployed;
+the deploy dialog then says "Nothing measures this version yet". A threshold, a required target or a general ability
+check needs a score, so with one of those set a version with no score is refused, and the reason says to add test
+examples or pick a dataset to score it.
 
 ## The Evaluation tab
 
@@ -169,9 +174,8 @@ Playground on a version, and **Deploy vN** deploys it.
 ## The golden set
 
 The golden set is a model's test examples: inputs with the answer they should get, checked by a person. It defines
-the task, and 20 to 50 examples is a good start. Write them first, when you add the model
-([Start from a golden set alone](#start-from-a-golden-set-alone)); then Builders add more on the **Evaluation** tab,
-under **What it's tested on › Add test examples**:
+the task, and 20 to 50 examples is a good start. Builders add them on the model's **Evaluation** tab, under **What
+it's tested on › Add test examples**:
 
 - **Write one…**: one message and the expected answer.
 - **Import a file…**: paste or choose a file in JSON Lines, a JSON list, CSV or TSV. Each example has an `input` (or
@@ -201,25 +205,31 @@ What the golden set guarantees:
   scored on another golden set and offers **Score them again**: one job each, so versions stay comparable. The model
   card records the golden set's version and size.
 
-### Start from a golden set alone
+### Start with no data
 
-**Add model** leads with the golden set: after the base, paste or drop the **Test examples** (the same file formats
-as Import) and, optionally, the **Instructions** v0 answers with. Under the box, minibrain says how many examples it
-read and how many labels their answers hold, and names the rows it skipped. Then pick a **Dataset**, or **No data
-yet** to start from the test examples alone:
+In **Add model**, pick **Dataset → No data yet**. The model is created with its base, its **Output** and its
+**Instructions**, and v0 is that base with those instructions and that output format, with no score: nothing has been
+scored yet, and no scoring job is queued. **Labels** needs at least two labels typed, since there are no answers to
+read them from; **JSON fields** needs its schema and **SQL query** its database, as with data.
 
-- With **No data yet**, the test examples are required, and **Output** is suggested from their answers, such as
-  **Labels** with the five intents they use. v0 is created at once and scored on the golden set alone.
-- With a dataset, the test examples are optional: v0 is scored on them and on the dataset's held-out rows.
+- v0 shows **Not scored** on its version page, the **Versions** tab, the model's **Overview**, **Evaluations** and
+  **Models**.
+- v0 can be tried in the Playground and deployed as it is; the deploy dialog says "Nothing measures this version yet"
+  ([The deploy rule](#the-deploy-rule)).
+- The **Versions** list on the model's **Overview** says once that nothing measures v0 yet, with links to add test
+  examples or pick a dataset.
 
-The model page then guides the next step: deploy v0 when it already meets the [target](#the-target-score), or add
-data to train when it falls short. **Add data to train** opens the model on the **Data** page, where **Dataset** gives
-it one.
+While v0 has no score, it is scored as soon as there is something to score it on:
 
-Through the API, send `test_examples` (a list of `input` or `messages`, and `expected`) or `test_examples_text` (the
-same file formats as Import) to `POST /api/models`, and leave out `dataset` to start without data. For a classifier
-with no data, the labels come from the examples' expected answers when you send none. `POST /api/test-examples/read`
-reads the same text without storing anything and returns the count, the skipped rows and the suggested output.
+- Test examples added under **What it's tested on › Add test examples** (**Write one…** or **Import a file…**) or
+  saved from the Playground score v0 on the golden set.
+- A dataset picked under **Dataset** on the model's **Data** page scores v0 on the held-out rows of its latest
+  version, and on the golden set when there is one. v0 is then the baseline **Train v1** is compared with.
+
+Through the API, leave out `dataset` in `POST /api/models` to start with no data. `test_examples` (a list of `input`
+or `messages`, and `expected`) or `test_examples_text` (the same file formats as Import) add a golden set in the same
+call, and v0 is scored on it at once; for a classifier sent with no labels and no dataset, the labels then come from
+the examples' expected answers.
 
 ## The target score
 
@@ -233,6 +243,8 @@ as `model.target` and does not re-score.
   is **Deploy v0: no training needed** instead of training, and the version's model card records it.
 - When v0 falls short, the page names the gap a trained version has to close and links to the Train page, or to the
   Data page when the model has no data yet.
+- Until a version is scored, the target cannot be met: with **Deploy only versions that meet it** on, a version with
+  no score is not deployed until test examples or a dataset score it.
 - The model's **Overview** shows the target under **About › Target**, such as "85% · v1 meets it" or "85% · v0 25.0 pts
   short", and **Current setup › Target score** says whether it is required to deploy.
 - On the Evaluation tab, **Scores** draws the target as a line.

@@ -28,7 +28,7 @@ minibrain turns your data into models you own. Point it at a dataset, score a pr
 the numbers say it pays, and serve the winner on an OpenAI-compatible endpoint. Your data stays on your infrastructure.
 
 - **Any size.** From a fast task model to a private frontier endpoint, on the base model that fits the job.
-- **Eval first.** Every model starts as a scored baseline; each trained version is compared on the same held-out rows.
+- **Eval first.** Every model starts as a baseline, scored once it has data; each trained version is compared on the same held-out rows.
 - **Private by default.** It runs on your infrastructure from signed releases, and fully air-gapped when you need it.
 - **Yours to keep.** Weights, data, scores and logs stay on your infrastructure; export a model at any time.
 

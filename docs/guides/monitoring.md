@@ -155,7 +155,7 @@ Improve with feedback and new data."
 
 - **Models** lists up to eight: live models first, then the most recently changed custom models. A base model shows
   only while it is deployed. Each row has the base, the state, **Score** (the headline version, with its gain over
-  v0), **Requests, 7 days** and **p50**. **All models** opens the full list.
+  v0, or **Not scored**), **Requests, 7 days** and **p50**. **All models** opens the full list.
 - For Builders, **Next step** names the one thing the model needs, such as "Deploy v4", "v4 is better than live,
   deploy it", "Add training data", "Train v5 with 12 new answers", "Train v5 on new data" or "3 feedback rows to
   review", and links to it. It is empty while a job runs on the model.

@@ -189,6 +189,10 @@ export function headlineOf(model: ListModel): ModelVersionRow | undefined {
     );
 }
 
+export function settled(model: ListModel): boolean {
+    return model.kind === "base" || model.versions.some((version) => version.status === "ready");
+}
+
 export function deltaOf(model: ListModel, version: ModelVersionRow): number | null {
     const live = liveOf(model);
     if (!live || live.number === version.number || live.score == null || version.score == null) {

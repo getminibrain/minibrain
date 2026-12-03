@@ -117,7 +117,7 @@ from minibrain.tasks.duplicate import copied_version, duplicate_model, source_ve
 from minibrain.tasks.examples import USER, Example, Turn
 from minibrain.tasks.judges import installed
 from minibrain.tasks.promotion import Rule, RuleError
-from minibrain.tasks.rescore import rescore
+from minibrain.tasks.rescore import rescore, score_baseline
 from minibrain.tasks.service import (
     contract_of,
     latest_version_of,
@@ -251,8 +251,7 @@ def golden_labels(chosen: Preset, body: ModelCreate, examples: list[Example]) ->
     found = splits.answer_labels(examples)
     if len(found) < 2:
         raise ConflictError(
-            f"{chosen.label} answers with labels: type them, or give test examples with at least two different "
-            "expected answers"
+            f"{chosen.label} answers with labels: type at least two, or pick a dataset whose answers hold them"
         )
     return body.model_copy(update={"labels": found})
 
@@ -272,8 +271,6 @@ def configured(
     require_base(session, base)
     examples = golden_examples(body)
     dataset = get_dataset(session, body.dataset) if body.dataset else None
-    if dataset is None and not examples:
-        raise ConflictError("Pick a dataset, or write test examples to score version 0 on before there is data")
     if dataset is None:
         body = golden_labels(chosen, body, examples)
     model = create_model(session, body.name, body.preset, base, body.api_name)
@@ -503,16 +500,23 @@ def create_demo(
     "/{name}/dataset",
     dependencies=[Depends(builder)],
     summary="Choose the dataset a custom model trains on",
-    description="Refused with 409 while a training or scoring job of the model is queued or running.",
+    description="Refused with 409 while a training or scoring job of the model is queued or running. The first "
+    "dataset of a model that started with no data scores version 0 on its latest version, when version 0 has no "
+    "score yet.",
 )
-def choose_dataset(name: str, body: DatasetChoice, session: SessionDep, settings: SettingsDep) -> ModelDetail:
+def choose_dataset(
+    name: str, body: DatasetChoice, session: SessionDep, settings: SettingsDep, store: StoreDep
+) -> ModelDetail:
     model = get_model(session, name)
     chosen = get_dataset(session, body.dataset) if body.dataset else None
     lock = dataset_lock(model)
     if lock is not None and chosen is not model.dataset:
         raise ConflictError(lock)
+    first = model.dataset is None
     model.dataset = chosen
     model.updated_at = now()
+    if first:
+        score_baseline(session, settings, store, model)
     session.commit()
     return detail(settings, model)
 

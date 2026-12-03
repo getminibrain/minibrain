@@ -311,6 +311,17 @@ export function recipeText(version: VersionInfo): string {
     return `SFT · ${adapter}${recipe.rank ? ` r${recipe.rank}` : ""} · ${data}`;
 }
 
+export function ScoreValue({ version }: { version: VersionInfo }) {
+    if (version.score !== null) {
+        return <>{percent(version.score)}</>;
+    }
+    return version.status === "ready" ? (
+        <span className="text-muted-foreground">Not scored</span>
+    ) : (
+        <>–</>
+    );
+}
+
 export function runJob(version: VersionInfo): JobInfo | undefined {
     return version.run ?? version.job ?? undefined;
 }
@@ -581,7 +592,7 @@ function versionColumns(
             accessorFn: (version) => version.score ?? -1,
             cell: ({ row: { original: version } }) => (
                 <span className="inline-flex items-center gap-2 tabular-nums">
-                    {version.score === null ? "–" : percent(version.score)}
+                    <ScoreValue version={version} />
                     <ScoreBadge row={row} version={version} versions={versions} />
                 </span>
             ),

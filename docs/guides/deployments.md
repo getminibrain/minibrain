@@ -20,6 +20,10 @@ Deploying needs the Builder role, and a version that is ready and meets the mode
 3. **Replicas**: 1 by default.
 4. Click **Deploy vN**.
 
+A version with no score, such as v0 of a model started with **No data yet**, deploys too unless the deploy rule needs
+a score; the dialog then says "Nothing measures this version yet"
+([Start with no data](evaluation.md#start-with-no-data)).
+
 **Deploy vN** on a version's page opens the same dialog for that version. **Deploy vN** on an **Evaluations** row
 deploys at once: on the automatic pool for a model that is not deployed yet, otherwise where it already runs. The
 header says **Deploying vN** while the model loads, or "Fetching weights" while a machine copies them, then

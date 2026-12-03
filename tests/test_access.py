@@ -288,7 +288,6 @@ ROUTE_ROLES = {
     ("GET", "/api/models/{name}/golden-set/candidates"): "builder",
     ("POST", "/api/models/{name}/golden-set/score"): "builder",
     ("PUT", "/api/models/{name}/target"): "builder",
-    ("POST", "/api/test-examples/read"): "builder",
     ("GET", "/api/keys"): "builder",
     ("POST", "/api/keys"): "builder",
     ("PUT", "/api/keys/{key_id}/models"): "builder",

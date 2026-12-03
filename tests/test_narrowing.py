@@ -30,7 +30,7 @@ def dismiss(harness: Harness, dataset_version_id: int) -> Any:
     )
 
 
-def test_add_model_needs_a_dataset_and_a_name_and_starts_a_chat_assistant(harness: Harness) -> None:
+def test_add_model_needs_a_name_and_starts_a_chat_assistant(harness: Harness) -> None:
     created = add_assistant(harness)
     assert (created["name"], created["preset"], created["versions"]) == ("Assistant 1", "general", 1)
     assert created["contract"] == {"kind": "text", "json_schema": None, "labels": None}

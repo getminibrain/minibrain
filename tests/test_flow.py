@@ -295,9 +295,7 @@ def test_system_settings_and_ops(harness: Harness) -> None:
     assert harness.client.get("/metrics").status_code == 404
 
 
-def test_a_custom_model_needs_a_dataset_or_test_examples_and_scores_v0_on_its_held_out_rows(harness: Harness) -> None:
-    bare = harness.client.post("/api/models", json={"name": "Bare", "preset": "general"})
-    assert bare.status_code == 409 and "test examples" in bare.json()["detail"]
+def test_a_custom_model_on_a_dataset_scores_v0_on_its_held_out_rows(harness: Harness) -> None:
     empty = harness.client.post("/api/models", json={"name": "Bare", "preset": "general", "dataset": ""})
     assert empty.status_code == 422
     missing = harness.client.post("/api/models", json={"name": "Bare", "preset": "general", "dataset": "nope"})

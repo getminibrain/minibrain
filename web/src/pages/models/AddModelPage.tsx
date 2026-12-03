@@ -1,7 +1,7 @@
 import { IconCubePlus } from "@tabler/icons-react";
 import { useMutation } from "@tanstack/react-query";
 import { useRouter, useRouterState } from "@tanstack/react-router";
-import { useToast } from "obp-ui";
+import { Textarea, useToast } from "obp-ui";
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { type CatalogEntry, type DatasetSummary, type ModelRow, api, unwrap } from "~/api/client";
 import { useDatasetVersions } from "~/api/dataQueries";
@@ -33,16 +33,6 @@ import { BasePicker, type PickerTab } from "./BasePicker";
 import { type ImportPick, useSourcePlan } from "./BaseSource";
 import { BaseSummary, diskBlocks, diskNeed } from "./BaseSummary";
 import {
-    BLANK_START,
-    EXAMPLES_ID,
-    GoldenStartRows,
-    START_FROM_EXAMPLES,
-    examplesKey,
-    examplesProblem,
-    startBody,
-    useExamplesRead,
-} from "./GoldenStart";
-import {
     BLANK_OUTPUT,
     OUTPUT_DETAIL_ID,
     OutputField,
@@ -65,25 +55,16 @@ import { isTaken, takenNames } from "./names";
 
 type Problems = {
     model?: string;
-    examples?: string;
     dataset?: string;
     output?: string;
     name?: string;
     licence?: string;
 };
 
-const PROBLEM_ORDER: (keyof Problems)[] = [
-    "model",
-    "examples",
-    "dataset",
-    "output",
-    "name",
-    "licence",
-];
+const PROBLEM_ORDER: (keyof Problems)[] = ["model", "dataset", "output", "name", "licence"];
 
 const FIELD_IDS: Record<keyof Problems, string> = {
     model: "base-model",
-    examples: EXAMPLES_ID,
     dataset: "create-dataset",
     output: OUTPUT_DETAIL_ID,
     name: "create-name",
@@ -95,6 +76,8 @@ function FieldError({ text }: { text: string | undefined }) {
 }
 
 const UPLOAD_NEW = "upload-new";
+
+const NO_DATA = "no-data";
 
 type Picked =
     | { kind: "base"; key: string }
@@ -174,14 +157,14 @@ function datasetMeta(dataset: DatasetSummary): string {
     return [rowsMeta(dataset), number ? `v${number}` : "no version"].filter(Boolean).join(" · ");
 }
 
-function outcomeOf(dataset: DatasetSummary | null, examples: boolean): string {
+function outcomeOf(dataset: DatasetSummary | null, noData: boolean): string {
     const heldOut = heldOutOf(dataset);
-    if (heldOut === null) {
-        return examples
-            ? "v0 · untrained baseline, scored on the test examples"
-            : "v0 · untrained baseline";
+    if (noData) {
+        return "v0 · untrained baseline, not scored until it has data";
     }
-    return `v0 · untrained baseline, scored on ${examples ? "the test examples and " : ""}${count(heldOut)} held-out rows`;
+    return heldOut === null
+        ? "v0 · untrained baseline"
+        : `v0 · untrained baseline, scored on ${count(heldOut)} held-out rows`;
 }
 
 function DatasetPicker({
@@ -213,9 +196,9 @@ function DatasetPicker({
             onChange={pick}
             options={[
                 {
-                    value: START_FROM_EXAMPLES,
+                    value: NO_DATA,
                     label: "No data yet",
-                    meta: "test examples only",
+                    meta: "add it later",
                 },
                 ...datasets.map((dataset) => ({
                     value: dataset.slug,
@@ -257,8 +240,8 @@ export function AddModelPage() {
     const entries = catalog.data?.entries ?? [];
     const rows = models.data ?? [];
     const datasetList = datasets.data ?? [];
-    const fromExamples = dataset === START_FROM_EXAMPLES;
-    const [start, setStart] = useState(BLANK_START);
+    const noData = dataset === NO_DATA;
+    const [instructions, setInstructions] = useState("");
     const chosenDataset = datasetList.find((item) => item.slug === dataset) ?? null;
     const chosenSlug = chosenDataset?.slug ?? null;
     const [uploading, setUploading] = useState(false);
@@ -269,18 +252,12 @@ export function AddModelPage() {
             setOutput(suggestedDraft(chosenSlug, suggestion.data));
         }
     }, [chosenSlug, suggestion.data, output.dataset]);
-    const read = useExamplesRead(start.examples);
-    const readKey = read.data ? examplesKey(read.data) : null;
-    useEffect(() => {
-        if (!fromExamples || !read.data || readKey === null || output.dataset === readKey) {
-            return;
+    const pickDataset = (next: string) => {
+        setDataset(next);
+        if (next === NO_DATA) {
+            setOutput((draft) => ({ ...draft, dataset: NO_DATA, suggested: null, basis: null }));
         }
-        const untouched =
-            !output.dataset?.startsWith(START_FROM_EXAMPLES) || output.choice === output.suggested;
-        if (untouched) {
-            setOutput(suggestedDraft(readKey, read.data.output));
-        }
-    }, [fromExamples, read.data, readKey, output]);
+    };
     const outputPending =
         chosenSlug !== null && output.dataset !== chosenSlug && !suggestion.isError;
     const picks = recommend(entries, rows, "general");
@@ -349,8 +326,8 @@ export function AddModelPage() {
                         name: name.trim(),
                         base_model: baseModel || null,
                         ...outputBody(output),
-                        dataset: slug === START_FROM_EXAMPLES ? null : slug,
-                        ...startBody(start),
+                        dataset: slug === NO_DATA ? null : slug,
+                        instructions: instructions.trim() || null,
                         avatar: avatarBody(identity.avatar),
                         sample: sample ?? null,
                     },
@@ -381,7 +358,9 @@ export function AddModelPage() {
                     ? `${model.name}. ${need.verb === "import" ? "Importing" : "Downloading"} ${option?.name ?? "the base model"} (${bytes(need.size)}) first.`
                     : servesOnly(option)
                       ? `${model.name}. Its base serves but can't be fine-tuned.`
-                      : `${model.name}: v0 is being scored.`,
+                      : model.dataset
+                        ? `${model.name}: v0 is being scored.`
+                        : `${model.name}: add test examples or a dataset to score v0.`,
                 tone: "success",
             });
             const data = trainsOn(params, model.dataset ?? null);
@@ -412,10 +391,9 @@ export function AddModelPage() {
                     : current?.kind === "import" && !plan.ready && !licencePending
                       ? "Check the import location first."
                       : undefined,
-        examples: fromExamples ? examplesProblem(start) : undefined,
         dataset: !dataset
-            ? "Pick a dataset, or No data yet to start from the test examples alone."
-            : fromExamples
+            ? "Pick a dataset, or No data yet to add it later."
+            : noData
               ? undefined
               : datasets.isSuccess && !chosenDataset
                 ? `No dataset called ${dataset}. Pick another.`
@@ -433,7 +411,7 @@ export function AddModelPage() {
     const blocked = PROBLEM_ORDER.map((field) => problems[field]).filter((text): text is string =>
         Boolean(text),
     );
-    const ready = baseReady && blocked.length === 0 && (Boolean(chosenDataset) || fromExamples);
+    const ready = baseReady && blocked.length === 0 && (Boolean(chosenDataset) || noData);
     const checking = attempted && created === null;
     const shown = checking ? blocked : [];
     const shownFor = (field: keyof Problems) => (checking ? problems[field] : undefined);
@@ -441,7 +419,7 @@ export function AddModelPage() {
         if (add.isPending || outputPending) {
             return;
         }
-        if (!ready || !(chosenDataset || fromExamples)) {
+        if (!ready || !(chosenDataset || noData)) {
             setAttempted(true);
             const first = PROBLEM_ORDER.find((field) => problems[field]);
             if (first) {
@@ -449,7 +427,7 @@ export function AddModelPage() {
             }
             return;
         }
-        add.mutate({ slug: chosenDataset?.slug ?? START_FROM_EXAMPLES });
+        add.mutate({ slug: chosenDataset?.slug ?? NO_DATA });
     };
     const shortcut = (event: KeyboardEvent<HTMLFormElement>) => {
         if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
@@ -459,7 +437,7 @@ export function AddModelPage() {
     };
     const overLimit = useOverLimit(add.error, add.isPending && Boolean(add.variables?.sample));
     const over = add.variables?.slug === chosenSlug ? overLimit : null;
-    const outcome = outcomeOf(chosenDataset, Boolean(start.examples.trim()));
+    const outcome = outcomeOf(chosenDataset, noData);
     const showFormat = plan.target.kind === "catalogue" && Boolean(plan.variant);
     const form = (
         <FormCard>
@@ -505,13 +483,6 @@ export function AddModelPage() {
                         </FormControl>
                     </FormRow>
                 )}
-                <GoldenStartRows
-                    value={start}
-                    required={fromExamples}
-                    read={read.data}
-                    error={shownFor("examples")}
-                    onChange={setStart}
-                />
                 <FormRow
                     id="create-dataset"
                     label="Dataset"
@@ -522,7 +493,7 @@ export function AddModelPage() {
                             value={dataset}
                             datasets={datasetList}
                             invalid={Boolean(shownFor("dataset"))}
-                            onChange={setDataset}
+                            onChange={pickDataset}
                             onUpload={() => setUploading(true)}
                         />
                         <TrainsOnNote slug={dataset} data={trainsOn(params, dataset)} />
@@ -545,16 +516,30 @@ export function AddModelPage() {
                         <FieldError text={shownFor("dataset")} />
                     </FormControl>
                 </FormRow>
-                {(chosenDataset || fromExamples) && (
+                {(chosenDataset || noData) && (
                     <OutputField
                         draft={output}
-                        loading={
-                            fromExamples ? read.isFetching && !read.data : suggestion.isLoading
-                        }
+                        loading={!noData && suggestion.isLoading}
                         error={shownFor("output")}
                         onChange={setOutput}
                     />
                 )}
+                <FormRow
+                    id="create-instructions"
+                    label="Instructions"
+                    align="start"
+                    tip="The system prompt version 0 answers with. Left empty, the task's default."
+                >
+                    <FormControl width="wide">
+                        <Textarea
+                            id="create-instructions"
+                            rows={3}
+                            value={instructions}
+                            placeholder="Read the support ticket and answer with the team that handles it."
+                            onChange={(event) => setInstructions(event.target.value)}
+                        />
+                    </FormControl>
+                </FormRow>
                 <NameAvatarField
                     id="create-name"
                     labelled={false}
@@ -617,7 +602,7 @@ export function AddModelPage() {
         <Page>
             <PageHeader
                 title="Add model"
-                caption="Lead with the test examples that define the task: v0, the untrained baseline, is scored on them at once."
+                caption="Start from a base model and a dataset, or no data yet; v0 is the untrained baseline."
                 crumbs={[{ label: "Models", href: modelsHref() }, { label: "Add model" }]}
             />
             <CreateLayout

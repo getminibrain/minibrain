@@ -6,8 +6,8 @@ from minibrain.api.access import builder, viewer
 from minibrain.api.deps import QueueDep, SessionDep, SettingsDep, StoreDep
 from minibrain.api.feedback import ExampleTurn
 from minibrain.api.jobs import cancel
-from minibrain.api.schemas import GoldenSetRef, ModelDetail, OutputSuggestion, RescoreResult
-from minibrain.api.views import contract_info, detail
+from minibrain.api.schemas import GoldenSetRef, ModelDetail, RescoreResult
+from minibrain.api.views import detail
 from minibrain.artifacts import ArtifactStore
 from minibrain.auth.identity import current_actor
 from minibrain.data import feedback as store
@@ -15,7 +15,7 @@ from minibrain.data.golden import current_examples, golden_location, latest_gold
 from minibrain.data.golden_import import MAX_EXAMPLES, Parsed, parse_examples
 from minibrain.data.golden_rows import golden_inputs, normalized, read_golden
 from minibrain.data.sources import NumberedRow, rows_matching, rows_numbered
-from minibrain.data.splits import answer_labels, example_of
+from minibrain.data.splits import example_of
 from minibrain.registry.files import dataset_version_location
 from minibrain.registry.models import (
     ACTIVE_JOB_STATUSES,
@@ -28,14 +28,12 @@ from minibrain.registry.models import (
     now,
 )
 from minibrain.registry.service import ConflictError, get_model, latest_dataset_version
-from minibrain.tasks.contracts import suggested_contract
 from minibrain.tasks.examples import Example
 from minibrain.tasks.promotion import Rule, RuleError
-from minibrain.tasks.rescore import GOLDEN_SET, rescore_golden
+from minibrain.tasks.rescore import GOLDEN_SET, rescore_golden, score_baseline
 from minibrain.tasks.service import rule_of
 
 router = APIRouter(prefix="/api/models")
-reader = APIRouter(prefix="/api/test-examples")
 
 CANDIDATES = 50
 CONTENT_MAX = 5_000_000
@@ -63,13 +61,6 @@ class ImportResult(BaseModel):
     duplicates: int = Field(description="Examples whose input is already in the golden set; left as they are.")
     skipped: int = Field(description="Rows that could not be read as an example.")
     problems: list[str] = Field(description="Why rows were skipped, the first 20.")
-
-
-class ExamplesRead(BaseModel):
-    examples: int = Field(description="Examples read from the text.")
-    skipped: int = Field(description="Rows that could not be read as an example.")
-    problems: list[str] = Field(description="Why rows were skipped, the first 20.")
-    output: OutputSuggestion = Field(description="The output a model on these examples gives, from their answers.")
 
 
 class CandidateRow(BaseModel):
@@ -173,41 +164,21 @@ def room_for(session: Session, model: Model, incoming: int) -> None:
     summary="Add test examples from a file or pasted text",
     description=(
         "Reads JSON Lines, a JSON list, CSV or TSV: each example has an input (or messages) and the expected answer. "
-        "Inputs already in the golden set are left as they are. Audited as feedback.example_import."
+        "Inputs already in the golden set are left as they are. On a model with no data, version 0 is scored on them "
+        "at once while it has no score. Audited as feedback.example_import."
     ),
 )
-def import_examples(name: str, body: ImportBody, session: SessionDep) -> ImportResult:
+def import_examples(
+    name: str, body: ImportBody, session: SessionDep, settings: SettingsDep, store_: StoreDep
+) -> ImportResult:
     model = get_model(session, name)
     parsed = parse_examples(body.content)
     room_for(session, model, len(parsed.examples))
     added = store.add_examples(session, model, parsed.examples, current_actor(), store.ORIGIN_IMPORT)
+    if model.dataset is None:
+        score_baseline(session, settings, store_, model)
     session.commit()
     return import_result(parsed, added)
-
-
-@reader.post(
-    "/read",
-    dependencies=[Depends(builder)],
-    summary="Read test examples before a model exists",
-    description=(
-        "Reads JSON Lines, a JSON list, CSV or TSV as Import does, and suggests the output a model on these examples "
-        "gives from their expected answers. Stores nothing."
-    ),
-)
-def read_examples(body: ImportBody) -> ExamplesRead:
-    parsed = parse_examples(body.content)
-    answers = [example.expected for example in parsed.examples]
-    found = suggested_contract(answer_labels(parsed.examples), answers)
-    return ExamplesRead(
-        examples=len(parsed.examples),
-        skipped=parsed.skipped,
-        problems=parsed.problems,
-        output=OutputSuggestion(
-            contract=contract_info(found.contract),
-            basis=found.basis.replace("in the data", "in the test examples"),
-            preset=found.preset,
-        ),
-    )
 
 
 def candidate(row: NumberedRow, present: frozenset[str]) -> CandidateRow | None:

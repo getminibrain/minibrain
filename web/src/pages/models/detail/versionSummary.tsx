@@ -129,7 +129,9 @@ function Figure({
         <div className="flex min-w-0 flex-col gap-0.5 px-panel py-3">
             <span className="truncate text-sm text-muted-foreground">{measure.label}</span>
             <span className="flex min-w-0 items-baseline gap-x-3">
-                {phase === "ready" ? (
+                {phase === "ready" && compared && version.score === null ? (
+                    <span className="text-xl text-muted-foreground">Not scored</span>
+                ) : phase === "ready" ? (
                     <span className="text-xl font-semibold tabular-nums">
                         {measure.text(version)}
                     </span>

@@ -19,6 +19,7 @@ import {
     hrefOf,
     liveOf,
     pct,
+    settled,
     usageOf,
 } from "~/pages/models/list/model";
 import { type HomeData, SHOWN_MODELS } from "./data";
@@ -78,7 +79,7 @@ function NameCell({ model }: { model: ListModel }) {
 function ScoreCell({ model }: { model: ListModel }) {
     const headline = headlineOf(model);
     if (!headline || headline.score == null) {
-        return <Muted />;
+        return <Muted>{settled(model) ? "Not scored" : undefined}</Muted>;
     }
     const baseline = baselineOf(model);
     const versus = baseline && baseline.number !== headline.number ? baseline : undefined;

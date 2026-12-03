@@ -69,7 +69,6 @@ EVALUATIONS = Section(
     "A custom model's golden set, target score, contract, graders, judge and deploy rule, the answers a version "
     "was scored on, and reference models scored on the same rows.",
     (
-        "/api/test-examples",
         f"{MODEL}/golden-set",
         f"{MODEL}/target",
         f"{MODEL}/contract",

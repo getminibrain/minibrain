@@ -266,12 +266,16 @@ class ModelCreate(BaseModel):
     graders: list[GraderConfig] | None = None
     promotion: PromotionInfo | None = None
     dataset: str | None = Field(
-        default=None, min_length=1, max_length=200, description="Left out, the model starts from test_examples alone."
+        default=None,
+        min_length=1,
+        max_length=200,
+        description="Left out, the model starts with no data, and version 0 is not scored until a dataset or test "
+        "examples are added.",
     )
     test_examples: list[GoldenExample] = Field(
         default_factory=list,
         max_length=2000,
-        description="The golden set: version 0 is scored on it at once, with or without a dataset.",
+        description="Optional: the golden set, scored on version 0 at once, with or without a dataset.",
     )
     test_examples_text: str | None = Field(
         default=None,

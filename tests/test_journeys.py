@@ -1,3 +1,4 @@
+import json
 import threading
 import time
 from collections.abc import Iterator
@@ -151,18 +152,24 @@ def test_core_journey_from_a_csv_to_a_live_model_that_learns_from_feedback(
     assert model_page(bea)["next"]["label"] == "Train v2 with 1 new answer"
 
 
-def test_a_golden_set_sets_the_bar_and_a_version_that_meets_its_target_goes_live(
+def test_test_examples_added_later_set_the_bar_and_a_version_that_meets_its_target_goes_live(
     harness: Harness, pressure: MainPressure
 ) -> None:
     bea = harness.person(Role.BUILDER, TRAINER)
-    golden = [
-        {"input": f"golden ticket {index} about {LABELS[index % 4]}", "expected": LABELS[index % 4]}
-        for index in range(GOLDEN_EXAMPLES)
-    ]
-    body = {"name": "Returns", "preset": "classify", "instructions": "Name the team.", "test_examples": golden}
+    body = {"name": "Returns", "preset": "classify", "labels": list(LABELS), "instructions": "Name the team."}
     created = bea.post("/api/models", json=body)
     assert created.status_code == 201, created.text
     assert (created.json()["dataset"], sorted(created.json()["contract"]["labels"])) == (None, sorted(LABELS))
+    first = versions(bea, RETURNS)[0]
+    assert (first["status"], first["score"], first["golden_set"]) == ("ready", None, None)
+    assert harness.claim([JobKind.EVAL]) is None
+
+    golden = [
+        json.dumps({"input": f"golden ticket {index} about {LABELS[index % 4]}", "expected": LABELS[index % 4]})
+        for index in range(GOLDEN_EXAMPLES)
+    ]
+    imported = bea.post(f"/api/models/{RETURNS}/test-examples/import", json={"content": "\n".join(golden)})
+    assert imported.status_code == 200, imported.text
     first = versions(bea, RETURNS)[0]
     assert (first["status"], first["golden_set"]) == ("evaluating", {"number": 1, "examples": GOLDEN_EXAMPLES})
 

@@ -5,6 +5,16 @@ What changed in each minibrain release, newest first. To move to a new version, 
 
 ## Unreleased
 
+- **Add model** no longer asks for test examples: it takes the base, the dataset or **No data yet**, the output the
+  task needs, the instructions and the name. Test examples are added on the model's **Evaluation** tab, under **What
+  it's tested on › Add test examples**, as before. `POST /api/test-examples/read` is gone; `POST /api/models` still
+  takes `test_examples` and `test_examples_text`, and needs neither.
+- A model can start with no data at all. Its v0 is the base with its instructions and output format, shows **Not
+  scored** on the version page, the Versions tab, Evaluations, Models and Home, and queues no scoring job. It deploys
+  as it is, with "Nothing measures this version yet" in the deploy dialog, unless the deploy rule has a threshold, a
+  required target or a general ability check; the refusal then says to add test examples or pick a dataset. The
+  model's Overview suggests that once. Adding test examples, or picking the model's first dataset on its **Data**
+  page, scores v0 at once, so v1 has a baseline.
 - A machine's **Actions** in **Infrastructure** say its state with a coloured dot (taking work, draining, drained or
   offline) and list **Drain** or **Undrain** and **Remove from pool** as rows, each with an icon, what it does and its
   button; Remove is red, and while it is blocked the row says why.
