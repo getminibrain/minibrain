@@ -3,6 +3,8 @@ import signal
 import sys
 import textwrap
 import threading
+import time
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -36,13 +38,14 @@ from minibrain.serve.engine_output import (
 from minibrain.serve.engine_output import FailureReport as Report
 from minibrain.storage import GIB, Space
 from minibrain.supervise import Supervisor
-from tests.conftest import ENGINE_CALL_TOKEN, ENGINE_CALLS, Harness
+from tests.conftest import ENGINE_CALL_TOKEN, ENGINE_CALLS, FrozenClock, Harness
 from tests.test_compute import RACK, announce
 from tests.test_deploy_pools import deploy, deployment, host, join
 from tests.test_engines import CPU, wait_until, with_engines
 from tests.test_flow import create_model
 
 BASE = QWEN3_0_6B.key
+LONGEST_WAIT = 30.0
 OUT_OF_MEMORY = "torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 2.00 GiB"
 CRASH = textwrap.dedent(
     f"""
@@ -72,21 +75,41 @@ def crash_once(
     where: str = RACK.host,
     script: str = CRASH,
     silence: float = SILENT_SECONDS,
+    clock: Callable[[], float] = time.monotonic,
+    started: Callable[[], None] = lambda: None,
 ) -> Report:
     reported: list[Report] = []
     done = threading.Event()
 
     def record(failure: Report) -> None:
+        supervisor.stop.set()
         reported.append(failure)
         reporter(failure)
         done.set()
 
-    runs = engine_runs(folder, exits_of(BASE, pool, where, f"http://{where}:9000", record), silence)
+    runs = engine_runs(folder, exits_of(BASE, pool, where, f"http://{where}:9000", record), silence, clock)
     supervisor = Supervisor("engine", [sys.executable, "-c", script], dict(os.environ), runs=runs)
     supervisor.start()
-    assert done.wait(30)
-    supervisor.shutdown()
+    try:
+        started()
+        assert done.wait(LONGEST_WAIT)
+    finally:
+        supervisor.shutdown()
+    assert len(reported) == 1
     return reported[0]
+
+
+def logged(folder: Path, line: str) -> Callable[[], bool]:
+    return lambda: any(line in (read_log(path) or "") for path in folder.glob("*.log"))
+
+
+def soon(check: Callable[[], bool]) -> bool:
+    deadline = time.monotonic() + LONGEST_WAIT
+    while not check():
+        if time.monotonic() > deadline:
+            return False
+        threading.Event().wait(0.05)
+    return True
 
 
 @pytest.fixture(autouse=True)
@@ -98,7 +121,9 @@ def problems(harness: Harness) -> list[dict[str, Any]]:
     return harness.client.get("/api/problems").json()
 
 
-def test_an_engine_that_crashes_says_why_keeps_its_log_and_shows_on_the_model(harness: Harness, tmp_path: Path) -> None:
+def test_an_engine_that_crashes_says_why_keeps_its_log_and_shows_on_the_model(
+    harness: Harness, tmp_path: Path, clock: FrozenClock
+) -> None:
     body = join(harness, "rack")
     create_model(harness)
     assert deploy(harness, "rack").status_code == 200
@@ -126,16 +151,26 @@ def test_an_engine_that_crashes_says_why_keeps_its_log_and_shows_on_the_model(ha
     assert problem["text"] == "Support Triage is down: out of memory"
     assert problem["machine"] == "rack/gpu-01"
 
+    clock.advance(seconds=1)
     announce(harness, id="e-2", url="http://gpu-01:9001")
     assert deployment(harness)["failure"] is None and problems(harness) == []
 
 
+@pytest.mark.usefixtures("clock")
 def test_an_engine_that_stops_responding_is_stopped_and_says_why(harness: Harness, tmp_path: Path) -> None:
     body = join(harness, "rack")
     create_model(harness)
     assert deploy(harness, "rack").status_code == 200
     engines, _ = host(harness, body)
-    failure = crash_once(tmp_path, engines.report, script=FROZEN, silence=1.0)
+    moment = [0.0]
+
+    def silent_once_loading() -> None:
+        assert soon(logged(tmp_path, f"loading {BASE}"))
+        moment[0] = 2.0
+
+    failure = crash_once(
+        tmp_path, engines.report, script=FROZEN, silence=1.0, clock=lambda: moment[0], started=silent_once_loading
+    )
     assert (failure.reason, failure.exit_code) == ("unresponsive", -signal.SIGKILL)
     where = f"The engine for {BASE} in pool rack (gpu-01)"
     assert failure.error == f"{where} did not respond for 1 s, so minibrain stopped it."

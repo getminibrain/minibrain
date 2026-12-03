@@ -260,6 +260,7 @@ def test_the_baseline_stays_even_with_undeploy(harness: Harness) -> None:
     assert teardowns(harness) == [] and versions_of(harness) == [0]
 
 
+@pytest.mark.usefixtures("clock")
 def test_undeploy_shows_stopping_until_every_gateway_and_engine_confirms(harness: Harness) -> None:
     trained_and_live(harness)
     register_engine(harness, "qwen3-0.6b")
@@ -289,6 +290,7 @@ def test_undeploy_shows_stopping_until_every_gateway_and_engine_confirms(harness
     assert done.detail["outcome"] == "done" and done.detail["stopped"]["adapters"] == [f"{SLUG}-v1"]
 
 
+@pytest.mark.usefixtures("clock")
 def test_versions_do_not_answer_while_their_model_is_being_undeployed(harness: Harness) -> None:
     trained_and_live(harness)
     headers = bearer(harness)
@@ -310,6 +312,7 @@ def test_versions_do_not_answer_while_their_model_is_being_undeployed(harness: H
     assert harness.client.post("/v1/chat/completions", headers=headers, json=pinned).status_code == 200
 
 
+@pytest.mark.usefixtures("clock")
 def test_a_stop_that_is_never_confirmed_fails_with_the_reason_and_retries(harness: Harness) -> None:
     trained_and_live(harness)
     report_gateway(harness, [SLUG])
@@ -345,6 +348,7 @@ def test_a_teardown_resumes_after_a_restart(harness: Harness) -> None:
     assert row(harness, SLUG) is None and teardowns(harness) == []
 
 
+@pytest.mark.usefixtures("clock")
 def test_deleting_and_undeploying_twice_is_one_operation(harness: Harness) -> None:
     trained_and_live(harness)
     report_gateway(harness, [SLUG])
@@ -433,6 +437,7 @@ def test_a_failed_delete_shows_the_reason_and_retry_finishes_it(harness: Harness
     assert [event.detail["outcome"] for event in events(harness, "model.delete_finished")] == ["failed", "done"]
 
 
+@pytest.mark.usefixtures("clock")
 def test_released_engines_stop_once_nothing_routes_their_base(harness: Harness) -> None:
     add_base(harness)
     assert harness.client.post(f"/api/models/{BASE}/deploy", json={"deployed": True}).status_code == 200
@@ -491,6 +496,7 @@ def test_engines_finish_requests_in_flight_before_unloading_an_adapter(tmp_path:
         assert backend.unloaded == ["foo-v1"]
 
 
+@pytest.mark.usefixtures("clock")
 def test_teardowns_drain_engines_with_the_call_token_of_their_pool(harness: Harness, tmp_path: Path) -> None:
     trained_and_live(harness)
     adapter = f"{SLUG}-v1"

@@ -290,7 +290,12 @@ Report = Callable[[Ended], None]
 
 class EngineRun:
     def __init__(
-        self, folder: Path, report: Report, echo: IO[bytes] | None = None, silence: float = SILENT_SECONDS
+        self,
+        folder: Path,
+        report: Report,
+        echo: IO[bytes] | None = None,
+        silence: float = SILENT_SECONDS,
+        clock: Callable[[], float] = time.monotonic,
     ) -> None:
         self.identity = uuid.uuid4().hex
         self.path = log_path(folder, self.identity)
@@ -298,6 +303,7 @@ class EngineRun:
         self.report = report
         self.echo = echo if echo is not None else getattr(sys.stderr, "buffer", None)
         self.silence = silence
+        self.clock = clock
         self.silent = False
         self.arguments = ["--identity", self.identity, "--log", str(self.path), "--alive", str(self.alive)]
         self.capture: Capture | None = None
@@ -314,7 +320,7 @@ class EngineRun:
         threading.Thread(target=self.watch, args=(process,), daemon=True).start()
 
     def watch(self, process: subprocess.Popen[bytes]) -> None:
-        pulse = Pulse(self.alive, self.silence)
+        pulse = Pulse(self.alive, self.silence, self.clock)
         while process.poll() is None:
             if pulse.silent():
                 log.error("the engine %s did not respond for %.0f s; stopping it", self.identity, self.silence)
@@ -336,10 +342,12 @@ class EngineRun:
             log.exception("could not report why the engine %s stopped", self.identity)
 
 
-def engine_runs(folder: Path, report: Report, silence: float = SILENT_SECONDS) -> Callable[[], EngineRun]:
+def engine_runs(
+    folder: Path, report: Report, silence: float = SILENT_SECONDS, clock: Callable[[], float] = time.monotonic
+) -> Callable[[], EngineRun]:
     def begin() -> EngineRun:
         prune_logs(folder)
-        return EngineRun(folder, report, silence=silence)
+        return EngineRun(folder, report, silence=silence, clock=clock)
 
     return begin
 
