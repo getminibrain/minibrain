@@ -57,7 +57,12 @@ export function IndexTab({ row }: { row: ModelRow }) {
                 {can.build && <SearchSection row={row} index={index.data} />}
             </PanelColumns>
             {can.build && <DocumentsSection row={row} index={index.data} />}
-            <AddSourceDialog slug={row.key} open={adding} onOpenChange={setAdding} />
+            <AddSourceDialog
+                slug={row.key}
+                index={index.data}
+                open={adding}
+                onOpenChange={setAdding}
+            />
         </PanelSections>
     );
 }

@@ -760,6 +760,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/models/{name}/index/demo-documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add the demo documents to a custom model's index
+         * @description Adds the bundled demo documents, which a fresh install adds as a demo source, as a table source: one document a file, titled by its heading. Refused with 404 once Remove demo data has taken them; Data, Add, Demo data adds them again.
+         */
+        post: operations["add_demo_documents_api_models__name__index_demo_documents_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/models/{name}/index/sources/{source_id}": {
         parameters: {
             query?: never;
@@ -7630,6 +7650,11 @@ export interface components {
             credit: string;
             /** Large */
             large: boolean;
+            /**
+             * Documents
+             * @description Documents for a model's index, one row each with file, title and text, rather than rows to train on; added as a source only.
+             */
+            documents: boolean;
         };
         /** DemoDataItem */
         DemoDataItem: {
@@ -9356,6 +9381,17 @@ export interface components {
              */
             problems: string[];
         };
+        /** IndexDemoDocuments */
+        IndexDemoDocuments: {
+            /** Source Id */
+            source_id: number;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Documents */
+            documents: number;
+        };
         /** IndexDocumentInfo */
         IndexDocumentInfo: {
             /** Id */
@@ -9478,6 +9514,8 @@ export interface components {
              */
             changed: boolean;
             job: components["schemas"]["IndexJobInfo"] | null;
+            /** @description The bundled demo documents, while they are on this install and this index does not read them. */
+            demo_documents?: components["schemas"]["IndexDemoDocuments"] | null;
         };
         /** IndexJobInfo */
         IndexJobInfo: {
@@ -18501,6 +18539,37 @@ export interface operations {
                 "application/json": components["schemas"]["IndexSourceCreate"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IndexInfo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_demo_documents_api_models__name__index_demo_documents_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             201: {

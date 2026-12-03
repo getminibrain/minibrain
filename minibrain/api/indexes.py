@@ -14,6 +14,7 @@ from minibrain.api.sorting import CURSOR_PATTERN, Keyset, keyset_rows
 from minibrain.auth.identity import current_actor, current_role
 from minibrain.auth.roles import Role, allows
 from minibrain.connections.store import get_connection
+from minibrain.data.demo_data import demo_documents, document_columns
 from minibrain.models.registry import start_download
 from minibrain.policy import PolicyError
 from minibrain.registry.models import (
@@ -27,7 +28,7 @@ from minibrain.registry.models import (
 from minibrain.registry.models import (
     BaseModel as BaseRow,
 )
-from minibrain.registry.service import ConflictError, get_model
+from minibrain.registry.service import ConflictError, NotFoundError, get_model
 from minibrain.retrieval.documents import BUCKET, FOLDER, TABLE
 from minibrain.retrieval.index import IndexProblem, embedder_state, index_of
 from minibrain.retrieval.manage import (
@@ -108,6 +109,13 @@ class IndexJobInfo(BaseModel):
     error: str | None
 
 
+class IndexDemoDocuments(BaseModel):
+    source_id: int
+    name: str
+    description: str
+    documents: int
+
+
 class IndexInfo(BaseModel):
     retrieval: RetrievalMode = Field(
         description="off: the model answers without its index; on: it answers with the chunks found; required: it "
@@ -125,6 +133,10 @@ class IndexInfo(BaseModel):
     waiting: str | None = Field(description="Why the next sync has not started, such as a download in progress.")
     changed: bool = Field(description="Sources or settings changed since the last sync.")
     job: IndexJobInfo | None
+    demo_documents: IndexDemoDocuments | None = Field(
+        default=None,
+        description="The bundled demo documents, while they are on this install and this index does not read them.",
+    )
 
 
 class IndexUpdate(BaseModel):
@@ -271,6 +283,17 @@ def job_info(job: Job | None) -> IndexJobInfo | None:
     return IndexJobInfo(id=job.id, status=job.status, progress=job.progress, error=job.error)
 
 
+def demo_offer(session: Session, index: ModelIndex | None) -> IndexDemoDocuments | None:
+    found = demo_documents(session)
+    if found is None:
+        return None
+    demo, source = found
+    read = index is not None and any(item.get("source_id") == source.id for item in index.sources)
+    if read:
+        return None
+    return IndexDemoDocuments(source_id=source.id, name=demo.name, description=demo.description, documents=demo.rows)
+
+
 def index_info(session: Session, model: Model) -> IndexInfo:
     index = index_of(session, model)
     if index is None:
@@ -289,6 +312,7 @@ def index_info(session: Session, model: Model) -> IndexInfo:
             waiting=None,
             changed=False,
             job=None,
+            demo_documents=demo_offer(session, None),
         )
     counts = document_counts(session, model)
     changed = index.synced_at is None or index.updated_at > index.synced_at
@@ -306,6 +330,7 @@ def index_info(session: Session, model: Model) -> IndexInfo:
         waiting=index.waiting,
         changed=bool(index.sources) and changed,
         job=job_info(active_sync(session, model) or last_sync(session, model)),
+        demo_documents=demo_offer(session, index),
     )
 
 
@@ -374,6 +399,28 @@ def create_source(
         raise IndexProblem(str(error)) from error
     added = add_source(index, source, body.labels)
     audit(session, model, "index.source_add", source=added["id"], kind=added["kind"], labels=added["labels"])
+    session.commit()
+    return index_info(session, model)
+
+
+@router.post(
+    "/demo-documents",
+    status_code=201,
+    dependencies=[Depends(builder)],
+    summary="Add the demo documents to a custom model's index",
+    description="Adds the bundled demo documents, which a fresh install adds as a demo source, as a table source: "
+    "one document a file, titled by its heading. Refused with 404 once Remove demo data has taken them; Data, Add, "
+    "Demo data adds them again.",
+)
+def add_demo_documents(name: str, session: SessionDep, settings: SettingsDep, store: StoreDep) -> IndexInfo:
+    model = get_model(session, name)
+    index = require_index(session, model)
+    found = demo_documents(session)
+    if found is None:
+        raise NotFoundError("the demo documents are not on this install: add them under Data, Add, Demo data")
+    source = checked_table(session, settings, store, found[1].id, document_columns())
+    added = add_source(index, source, [])
+    audit(session, model, "index.source_add", source=added["id"], kind=added["kind"], labels=[], demo=True)
     session.commit()
     return index_info(session, model)
 

@@ -25,6 +25,7 @@ SEEDED = [
     "Demo travel intents",
 ]
 TRAVEL = "demo-travel-intents"
+DOCUMENTS = "demo_hr_policies.jsonl"
 
 
 @contextmanager
@@ -71,18 +72,21 @@ def test_a_fresh_install_adds_the_demo_data_once_in_a_demo_folder(
         datasets = client.get("/api/datasets").json()
         sources = client.get("/api/sources").json()
         assert seeding_state(app) == "seeded"
-        assert [sorted(detail["datasets"]) for detail in actions(app, "demo_data.seed")] == [SEEDED]
+        [seeded] = actions(app, "demo_data.seed")
+        assert (sorted(seeded["datasets"]), seeded["documents"]) == (SEEDED, [DOCUMENTS])
     assert [(folder["name"], folder["demo"]) for folder in folders] == [("Demo", True)]
     assert sorted(dataset["name"] for dataset in datasets) == SEEDED
     for dataset in datasets:
         assert (dataset["demo"], dataset["folder_id"]) == (True, folders[0]["id"])
         assert dataset["tags"] == ["minibrain:demo"]
         assert dataset["dataset_version"]["number"] == 1
-    assert len(sources) == len(SEEDED)
+    assert len(sources) == len(SEEDED) + 1
     assert all(source["demo"] and source["kind"] == "upload" for source in sources)
+    documents = next(source for source in sources if source["name"] == DOCUMENTS)
+    assert (documents["rows"], documents["datasets"]) == (5, [])
     with started(fresh) as (app, client):
         assert names(client, "/api/datasets") == SEEDED
-        assert len(client.get("/api/sources").json()) == len(SEEDED)
+        assert len(client.get("/api/sources").json()) == len(SEEDED) + 1
         assert len(actions(app, "demo_data.seed")) == 1
 
 
@@ -93,7 +97,7 @@ def test_removed_demo_data_never_comes_back(fresh: Settings) -> None:
         body = removed.json()
         assert body["kept"] == []
         assert sorted(item["name"] for item in body["removed"] if item["kind"] == "dataset") == SEEDED
-        assert len([item for item in body["removed"] if item["kind"] == "source"]) == len(SEEDED)
+        assert len([item for item in body["removed"] if item["kind"] == "source"]) == len(SEEDED) + 1
         assert client.get("/api/datasets").json() == []
         assert client.get("/api/sources").json() == []
         assert client.get("/api/dataset-folders").json() == []
@@ -152,6 +156,7 @@ def test_demo_data_env_var_turns_seeding_off_for_good(fresh: Settings, monkeypat
     monkeypatch.setenv(DEMO_DATA_ENV, "0")
     with started(fresh) as (app, client):
         assert client.get("/api/datasets").json() == []
+        assert client.get("/api/sources").json() == []
         assert client.get("/api/dataset-folders").json() == []
         assert seeding_state(app) == "off"
     monkeypatch.setenv(DEMO_DATA_ENV, "1")

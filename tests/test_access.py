@@ -72,6 +72,7 @@ ROUTE_ROLES = {
     ("GET", "/api/models/{name}/index"): "viewer",
     ("PUT", "/api/models/{name}/index"): "builder",
     ("POST", "/api/models/{name}/index/sources"): "builder",
+    ("POST", "/api/models/{name}/index/demo-documents"): "builder",
     ("DELETE", "/api/models/{name}/index/sources/{source_id}"): "builder",
     ("POST", "/api/models/{name}/index/files"): "builder",
     ("DELETE", "/api/models/{name}/index/sources/{source_id}/files/{file_name}"): "builder",

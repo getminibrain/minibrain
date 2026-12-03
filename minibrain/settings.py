@@ -112,6 +112,11 @@ def demo_file(name: str) -> Path:
     return packaged if packaged.is_file() else REPO_ROOT / "demo_data" / name
 
 
+def demo_folder_path(name: str) -> Path:
+    packaged = Path(__file__).resolve().parent / "demo_data" / name
+    return packaged if packaged.is_dir() else REPO_ROOT / "demo_data" / name
+
+
 def default_web_dist() -> Path:
     packaged = Path(__file__).resolve().parent / "web"
     return packaged if (packaged / "index.html").is_file() else REPO_ROOT / "web" / "dist"

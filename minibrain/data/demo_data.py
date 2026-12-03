@@ -1,8 +1,10 @@
+import io
+import json
 import logging
 import os
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, BinaryIO, Literal
 
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -14,13 +16,13 @@ from minibrain.data.dataset_versions import cleanup, take_version
 from minibrain.data.limits import load_limits
 from minibrain.data.mapping import read_map
 from minibrain.data.names import free_name
-from minibrain.data.removal import remove_dataset, remove_source
+from minibrain.data.removal import index_readers, remove_dataset, remove_source
 from minibrain.data.shared import Added, NameTaken, Outcome, add_dataset, add_source, proposed_map, table_of
 from minibrain.data.transcoded import drop_fallbacks
 from minibrain.registry import settings_store
 from minibrain.registry.models import SYSTEM_ACTOR, AuditEvent, Dataset, DatasetFolder, Model, Source, now
 from minibrain.registry.service import NotFoundError, latest_version
-from minibrain.settings import Settings, demo_file
+from minibrain.settings import Settings, demo_file, demo_folder_path
 
 log = logging.getLogger("minibrain.data")
 
@@ -47,14 +49,25 @@ class DemoData:
     credit: str
     large: bool = False
     task: str = "Classify"
+    documents: bool = False
 
     @property
     def path(self) -> Path:
+        if self.documents:
+            return demo_folder_path(Path(self.file).stem)
         return demo_file(f"{LARGE_FOLDER}/{self.file}" if self.large else self.file)
+
+    def present(self) -> bool:
+        return self.path.is_dir() if self.documents else self.path.is_file()
 
 
 LARGE_FOLDER = "large"
 BUILD_LARGE = "uv run python demo_data/build.py --large"
+DOCUMENT_SUFFIX = ".md"
+HEADING = "# "
+TEXT_COLUMN = "text"
+TITLE_COLUMN = "title"
+KEY_COLUMN = "file"
 
 DEMO_DATA = (
     DemoData(
@@ -115,6 +128,18 @@ DEMO_DATA = (
         task="Text-to-SQL",
     ),
     DemoData(
+        file="demo_hr_policies.jsonl",
+        name="Demo HR policies",
+        format="Markdown",
+        rows=5,
+        labels=0,
+        description="Five short HR policies of an invented bicycle maker, one document each, for an Answer model's "
+        "index: annual leave, sickness, hybrid working, expenses and parental leave.",
+        credit="Invented for minibrain: the company and every policy in it are fictional.",
+        task="Answer",
+        documents=True,
+    ),
+    DemoData(
         file="demo_dbpedia14.parquet",
         name="Demo DBpedia-14",
         format="Parquet",
@@ -138,7 +163,7 @@ DEMO_DATA = (
 
 
 def available_demos() -> list[DemoData]:
-    return [demo for demo in DEMO_DATA if not demo.large or demo.path.is_file()]
+    return [demo for demo in DEMO_DATA if not demo.large or demo.present()]
 
 
 def find_demo(file: str) -> DemoData:
@@ -149,14 +174,47 @@ def find_demo(file: str) -> DemoData:
 
 
 def demo_path(demo: DemoData) -> Path:
-    path = demo.path
-    if not path.is_file():
+    if not demo.present():
         raise NotFoundError(f"{demo.name} is not built on this install: run {BUILD_LARGE} first")
-    return path
+    return demo.path
+
+
+def title_of(text: str, fallback: str) -> str:
+    heading = next((line for line in text.splitlines() if line.startswith(HEADING)), None)
+    return heading.removeprefix(HEADING).strip() if heading else fallback
+
+
+def document_rows(folder: Path) -> bytes:
+    rows = []
+    for path in sorted(folder.glob(f"*{DOCUMENT_SUFFIX}")):
+        text = path.read_text(encoding="utf-8").strip()
+        row = {KEY_COLUMN: path.name, TITLE_COLUMN: title_of(text, path.stem), TEXT_COLUMN: text}
+        rows.append(json.dumps(row, ensure_ascii=False))
+    return ("\n".join(rows) + "\n").encode()
+
+
+def demo_stream(demo: DemoData) -> BinaryIO:
+    path = demo_path(demo)
+    return io.BytesIO(document_rows(path)) if demo.documents else path.open("rb")
 
 
 def is_demo(item: Source | Dataset) -> bool:
     return DEMO_TAG in (item.tags or [])
+
+
+def demo_documents(session: Session) -> tuple[DemoData, Source] | None:
+    for demo in DEMO_DATA:
+        if not demo.documents:
+            continue
+        found = session.scalars(select(Source).where(Source.filename == demo.file).order_by(Source.id))
+        source = next((item for item in found if is_demo(item)), None)
+        if source is not None:
+            return demo, source
+    return None
+
+
+def document_columns() -> dict[str, str | None]:
+    return {"text": TEXT_COLUMN, "title": TITLE_COLUMN, "key": KEY_COLUMN, "access": None}
 
 
 def seeding_on() -> bool:
@@ -180,7 +238,7 @@ def demo_folder(session: Session) -> DatasetFolder:
 
 def add_demo(session: Session, store: ArtifactStore, file: str, name_taken: NameTaken = NameTaken.KEEP_BOTH) -> Added:
     demo = find_demo(file)
-    with demo_path(demo).open("rb") as stream:
+    with demo_stream(demo) as stream:
         added = add_source(session, store, demo.file, stream, name_taken)
     if added.outcome == Outcome.CREATED:
         added.source.description = f"Demo data: {demo.description} {demo.credit}"
@@ -213,18 +271,25 @@ def fresh_install(session: Session) -> bool:
     return all(session.scalar(select(table.id).limit(1)) is None for table in (Source, Dataset, Model))
 
 
-def seed_demo_data(session: Session, settings: Settings, store: ArtifactStore) -> list[Dataset]:
+@dataclass(frozen=True)
+class Seeded:
+    datasets: list[Dataset]
+    documents: list[Source]
+
+
+def seed_demo_data(session: Session, settings: Settings, store: ArtifactStore) -> Seeded:
     demos = seeded_demos(load_limits(session).row_limit)
-    datasets = [demo_dataset(session, settings, store, demo.file) for demo in demos]
+    datasets = [demo_dataset(session, settings, store, demo.file) for demo in demos if not demo.documents]
+    documents = [add_demo(session, store, demo.file).source for demo in demos if demo.documents]
     session.add(
         AuditEvent(
             actor=SYSTEM_ACTOR,
             action="demo_data.seed",
             target="demo_data",
-            detail={"datasets": [dataset.name for dataset in datasets]},
+            detail={"datasets": [dataset.name for dataset in datasets], "documents": [item.name for item in documents]},
         )
     )
-    return datasets
+    return Seeded(datasets, documents)
 
 
 def seeding_record(state: str, **detail: Any) -> dict[str, Any]:
@@ -236,8 +301,9 @@ def first_start_seeding(session: Session, settings: Settings, store: ArtifactSto
         return seeding_record(SEEDING_OFF)
     if not fresh_install(session):
         return seeding_record(NOT_FRESH)
-    datasets = seed_demo_data(session, settings, store)
-    return seeding_record(SEEDED, datasets=[dataset.slug for dataset in datasets])
+    seeded = seed_demo_data(session, settings, store)
+    datasets = [dataset.slug for dataset in seeded.datasets]
+    return seeding_record(SEEDED, datasets=datasets, documents=[source.name for source in seeded.documents])
 
 
 def seed_on_first_start(sessions: sessionmaker[Session], settings: Settings, store: ArtifactStore) -> str | None:
@@ -304,11 +370,12 @@ def removal_plan(session: Session) -> DemoRemoval:
         if not is_demo(source):
             continue
         staying = [dataset for dataset in source.datasets if dataset.id not in leaving]
-        if not staying:
+        readers = sorted(model.name for model in index_readers(session, source))
+        if not staying and not readers:
             sources.append(source)
             continue
-        models = sorted({model.name for dataset in staying for model in dataset.models})
-        names = ", ".join(dataset.name for dataset in staying)
+        models = sorted({model.name for dataset in staying for model in dataset.models} | set(readers))
+        names = ", ".join([dataset.name for dataset in staying] + [f"the index of {name}" for name in readers])
         kept.append(DemoItem("source", str(source.id), source.name, f"{source.name} is used by {names}", models))
     return DemoRemoval(removable, sources, kept)
 

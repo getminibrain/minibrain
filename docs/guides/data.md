@@ -74,11 +74,17 @@ ordinary sources and datasets with a **Demo** badge wherever they are listed: th
 | Demo reply drafts | 240 | [Rewrite](rewrite.md): support drafts into a bookshop's house style |
 | Demo shop questions | 233 | [Text-to-SQL](text-to-sql.md): questions about a garden shop, on the Demo shop database |
 
+It also starts with **Demo HR policies**, the source `demo_hr_policies.jsonl`: five short Markdown policies of an
+invented bicycle maker (annual leave, sickness, hybrid working, expenses and parental leave), one row each with its
+`file`, `title` and `text`. It is not a dataset: it is documents for an [Answer](answer.md) model's index, which its
+**Index › Add source › Demo documents** reads in one click ([Try the demo documents](answer.md#try-the-demo-documents)).
+
 - They are added once, on the first start of a new install, from files that ship with minibrain, so an air-gapped
   install gets them too. A set larger than the [row limit](#dataset-versions) set in `minibrain.yaml` is left out.
 - **Remove demo data**, on the Demo folder and under **Settings › Data**, deletes the demo sources and datasets that
   nothing uses. The dialog lists what goes and what stays: a demo dataset a model uses stays, with the model's name,
-  until that model is deleted, and so does a demo source one of your own datasets reads. The removal is audited.
+  until that model is deleted, and so does a demo source one of your own datasets or a model's index reads. The
+  removal is audited.
 - Removed demo data never comes back on its own; **Add › Demo data** adds a set again on request.
 - `MINIBRAIN_DEMO_DATA=0` on the first start leaves them out, for installs that must start empty
   ([Configuration](../install/configuration.md#environment-variables)).

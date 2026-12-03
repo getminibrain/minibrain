@@ -1,8 +1,8 @@
 # Demo data
 
-Bundled files for the presets. A new install adds the small ones as datasets in a Demo folder on its first start
-(`MINIBRAIN_DEMO_DATA=0` leaves them out); Data › Add › Demo data adds one on request. The input and label columns are
-detected automatically.
+Bundled files for the presets. A new install adds the small ones as datasets in a Demo folder on its first start, and
+the HR policies as a source only (`MINIBRAIN_DEMO_DATA=0` leaves them out); Data › Add › Demo data adds one on
+request. The input and label columns are detected automatically.
 
 | File | Rows | Labels | Format | What it shows |
 |---|---|---|---|---|
@@ -13,13 +13,15 @@ detected automatically.
 ## Invented files
 
 Made up for minibrain, with no real company, person or amount in them, and rebuilt without a download by
-`uv run python demo_data/invent.py` and `uv run python demo_data/invent_shop.py` (seed 7).
+`uv run python demo_data/invent.py` and `uv run python demo_data/invent_shop.py` (seed 7); the HR policies are
+Markdown files edited by hand.
 
 | File | Rows | Preset | Format | What it shows |
 |---|---|---|---|---|
 | `demo_shop_questions.jsonl` | 233 | Text-to-SQL | JSON Lines | Questions about an invented garden shop → the SQLite query that answers each, on `demo_shop.sqlite` (customers, products, orders and order lines; the Demo shop database) |
 | `demo_reply_drafts.jsonl` | 240 | Rewrite | JSON Lines | Rough support drafts → replies in a fictional bookshop's house style: greeting by name, every fact kept, the shop's sign-off |
 | `demo_invoice_fields.jsonl` | 300 | Extract | JSON Lines | Invoice emails, letterheads, reminders and notes → vendor, invoice number, total, currency, due date (ISO, from several written forms) and purchase order, as a nested `fields` object |
+| `demo_hr_policies/` | 5 files | Answer | Markdown | Short HR policies of an invented bicycle maker (annual leave, sickness, hybrid working, expenses, parental leave), written by hand. A new install adds them as the source `demo_hr_policies.jsonl`, one row a file with `file`, `title` and `text`, for an Answer model's index (Index › Add source › Demo documents) |
 
 ## Large files
 

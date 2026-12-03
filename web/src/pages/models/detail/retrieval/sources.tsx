@@ -144,7 +144,11 @@ const STEPS = [
     ["Try a search", "See the chunks a question gets before anyone asks."],
 ] as const;
 
-function FirstSteps({ onAdd, build }: { onAdd: () => void; build: boolean }) {
+function FirstSteps({
+    onAdd,
+    build,
+    demo,
+}: { onAdd: () => void; build: boolean; demo: string | null }) {
     return (
         <div className="flex flex-col rounded-lg border bg-card">
             <ol className="grid grid-cols-3 divide-x">
@@ -171,7 +175,11 @@ function FirstSteps({ onAdd, build }: { onAdd: () => void; build: boolean }) {
                             ) : (
                                 <span className="font-medium">{title}</span>
                             )}
-                            <span className="text-sm text-muted-foreground">{detail}</span>
+                            <span className="text-sm text-muted-foreground">
+                                {position === 0 && demo && build
+                                    ? `${detail} Or start with ${demo}, bundled with minibrain.`
+                                    : detail}
+                            </span>
                         </span>
                     </li>
                 ))}
@@ -213,7 +221,11 @@ export function SourcesSection({
             bare
         >
             {index.sources.length === 0 ? (
-                <FirstSteps onAdd={onAdd} build={can.build} />
+                <FirstSteps
+                    onAdd={onAdd}
+                    build={can.build}
+                    demo={index.demo_documents?.name ?? null}
+                />
             ) : (
                 <ul className="grid gap-3 xl:grid-cols-2">
                     {index.sources.map((source) => (

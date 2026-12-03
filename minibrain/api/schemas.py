@@ -423,6 +423,10 @@ class DemoDataInfo(BaseModel):
     description: str
     credit: str
     large: bool
+    documents: bool = Field(
+        description="Documents for a model's index, one row each with file, title and text, rather than rows to "
+        "train on; added as a source only."
+    )
 
 
 class DemoDataItem(BaseModel):

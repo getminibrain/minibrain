@@ -288,7 +288,7 @@ export function AddMenu({
                                     <span className="flex min-w-0 flex-col gap-0.5">
                                         <span className="font-medium">{item.name}</span>
                                         <span className="text-sm text-muted-foreground tabular-nums">
-                                            {`${item.format} · ${count(item.rows)} rows · ${demoTask(item)}`}
+                                            {`${item.format} · ${count(item.rows)} ${item.documents ? "documents" : "rows"} · ${demoTask(item)}`}
                                         </span>
                                     </span>
                                 </DropdownMenuItem>

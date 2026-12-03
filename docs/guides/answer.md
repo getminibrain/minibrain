@@ -36,6 +36,23 @@ held-out rows. When every row carries its own passages in a Context column, it d
 with their passages ([Your own RAG](your-own-rag.md)). Through the API, `POST /api/models` with
 `"preset": "answer"`. Any custom model can have an index: its **Index** tab turns retrieval on.
 
+### Try the demo documents
+
+A new install ships with **Demo HR policies**: five short Markdown policies of an invented bicycle maker, on annual
+leave, sickness, hybrid working, expenses and parental leave ([Demo data](data.md#demo-data)). To try Answer on them:
+
+1. **Add model** with **Dataset → No data yet** and **Output → Answers with citations**.
+2. On the model's **Index** tab, click **Add source**. While the index has no source, the dialog opens on **Demo
+   documents**; click **Add source**. They are read as a table source, one document a file, titled by its heading.
+3. Click **Sync**, then ask in **Try a search** or the Playground: "How many days can I carry over?" or "What is the
+   mileage rate?".
+
+Nothing leaves the install: the documents ship with minibrain, so this works offline once the embedding model is on the
+install. Through the API, `POST /api/models/<name>/index/demo-documents`; `GET /api/models/<name>/index` returns
+`demo_documents` while they are on the install and the index does not read them yet. **Remove demo data** keeps them
+while an index reads them, naming the model; otherwise they go, and so does the tab. **Data › Add › Demo data › Demo
+HR policies** adds them again.
+
 ## The index
 
 The model's **Index** tab (`/models/<name>/index`) holds its sources, its status and its settings. It opens on the
@@ -52,6 +69,7 @@ files it holds, who may read it and how many of its files could not be read.
 | Server folder | Every such file under a folder the Folder sources policy allows ([Policies](../security/policies.md)), read in place |
 | Object storage | Every such object under an `s3://` path, read through an S3 connection ([Data](data.md)) |
 | Table | One document a row from a data source: a text column, and optionally a title, a key and access labels |
+| Demo documents | The bundled Demo HR policies, as a table source, while they are on the install |
 
 Hidden files are skipped, and a folder or bucket path holds at most 10,000 documents. A table reads at most the row
 limit (Settings › Data).

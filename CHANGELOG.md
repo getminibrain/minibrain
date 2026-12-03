@@ -32,6 +32,12 @@ What changed in each minibrain release, newest first. To move to a new version, 
   way your reviewers do: up to the 10 most recently reviewed suggestions fixed before accepting and accepted
   thumbs-down corrections, never test examples. The dialog says how many it sends, the estimate counts them, and
   `GET /api/models/{name}/labelling` returns the count as `plan.corrections`.
+- The Answer preset has demo data: **Demo HR policies**, five short Markdown policies of an invented bicycle maker,
+  added on a fresh install with the other demo data as the source `demo_hr_policies.jsonl`. An Answer model's **Index
+  › Add source › Demo documents** reads them in one click, and the dialog opens on it while the index has no source;
+  `POST /api/models/{name}/index/demo-documents` does the same. `MINIBRAIN_DEMO_DATA=0` leaves them out, **Remove demo
+  data** keeps them while an index reads them, and **Data › Add › Demo data** adds them again.
+- A data source an index reads as a table can no longer be deleted; the refusal names the model whose index reads it.
 - **Home** drops its **Add model** button; the **From data to an app** strip and **Models** still add one.
 - A machine's **Actions** in **Infrastructure** say its state with a coloured dot (taking work, draining, drained or
   offline) and list **Drain** or **Undrain** and **Remove from pool** as rows, each with an icon, what it does and its

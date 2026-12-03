@@ -76,6 +76,7 @@ packages = ["minibrain"]
 "demo_data/demo_reply_drafts.jsonl" = "minibrain/demo_data/demo_reply_drafts.jsonl"
 "demo_data/demo_shop_questions.jsonl" = "minibrain/demo_data/demo_shop_questions.jsonl"
 "demo_data/demo_shop.sqlite" = "minibrain/demo_data/demo_shop.sqlite"
+"demo_data/demo_hr_policies" = "minibrain/demo_data/demo_hr_policies"
 
 [tool.hatch.build.targets.wheel.hooks.custom]
 path = "hatch_build.py"

@@ -182,6 +182,7 @@ def test_demo_data_is_listed_and_can_be_added_again_after_a_delete(
         ("demo_invoice_fields.jsonl", False),
         ("demo_reply_drafts.jsonl", False),
         ("demo_shop_questions.jsonl", False),
+        ("demo_hr_policies.jsonl", False),
     ]
     first = harness.client.post("/api/demo-data/demo_banking77.csv").json()
     assert first["filename"] == "demo_banking77.csv"
