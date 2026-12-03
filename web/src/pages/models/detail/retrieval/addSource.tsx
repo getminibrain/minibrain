@@ -10,6 +10,7 @@ import {
     DialogTitle,
     DropZone,
     Input,
+    PickSelect,
     SegmentedTabs,
     Select,
     SelectContent,
@@ -24,7 +25,6 @@ import { useConnections } from "~/api/connectionQueries";
 import { type IndexSourceCreate, indexKeys } from "~/api/indexQueries";
 import { useSourceStats, useSources } from "~/api/queries";
 import { FormControl, FormRow, FormRows } from "~/components/FormRows";
-import { PickSelect } from "~/components/PickSelect";
 import { ErrorLine } from "~/components/Section";
 import { labelList } from "~/components/keys/KeyDialog";
 

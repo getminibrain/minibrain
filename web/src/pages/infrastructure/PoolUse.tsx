@@ -8,6 +8,7 @@ import {
     DialogHeader,
     DialogTitle,
     Input,
+    PickSelect,
     Tooltip,
     TooltipContent,
     TooltipTrigger,
@@ -15,7 +16,6 @@ import {
 import { useState } from "react";
 import { type Workload, usePoolSettings } from "~/api/machineQueries";
 import { FormControl, FormRow, FormRows } from "~/components/FormRows";
-import { PickSelect } from "~/components/PickSelect";
 import { ErrorLine } from "~/components/Section";
 
 const DESCRIPTION_LIMIT = 120;

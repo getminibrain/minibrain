@@ -1,7 +1,7 @@
+import { PickSelect } from "obp-ui";
 import { useEffect } from "react";
 import type { SqlDatabaseChoice, SqlDatabaseOption } from "~/api/client";
 import { useSqlDatabases } from "~/api/queries";
-import { PickSelect } from "~/components/PickSelect";
 import { ErrorLine } from "~/components/Section";
 
 const CONNECTION = "connection:";

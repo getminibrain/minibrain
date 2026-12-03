@@ -1,7 +1,7 @@
+import { type PickOption, PickSelect } from "obp-ui";
 import type { ReactNode } from "react";
 import type { Placement, PoolPlacement } from "~/api/client";
 import { FormRow } from "~/components/FormRows";
-import { type PickOption, PickSelect } from "~/components/PickSelect";
 import { PoolLink } from "~/components/PoolLink";
 import { bytes } from "~/lib/time";
 

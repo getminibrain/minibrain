@@ -7,13 +7,14 @@ import {
     DialogFooter,
     DialogHeader,
     DialogTitle,
+    type PickOption,
+    PickSelect,
     useToast,
 } from "obp-ui";
 import { useState } from "react";
 import type { ModelRow, Placement } from "~/api/client";
 import { usePlacements } from "~/api/queries";
 import { FormRow, FormRows } from "~/components/FormRows";
-import { type PickOption, PickSelect } from "~/components/PickSelect";
 import { PoolLink } from "~/components/PoolLink";
 import { ErrorLine } from "~/components/Section";
 import { DeployBaseDialog } from "../detail/deploy";

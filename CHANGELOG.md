@@ -5,6 +5,8 @@ What changed in each minibrain release, newest first. To move to a new version, 
 
 ## Unreleased
 
+- Light mode: a selected row's highlight is paler, so status colours and links on it read at 4.5:1 or more; the
+  selected sidebar item and tabs are a little paler with it.
 - **Add model** no longer asks for test examples: it takes the base, the dataset or **No data yet**, the output the
   task needs, the instructions and the name. Test examples are added on the model's **Evaluation** tab, under **What
   it's tested on › Add test examples**, as before. `POST /api/test-examples/read` is gone; `POST /api/models` still

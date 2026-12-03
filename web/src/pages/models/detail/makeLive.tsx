@@ -7,6 +7,8 @@ import {
     DialogFooter,
     DialogHeader,
     DialogTitle,
+    type PickOption,
+    PickSelect,
     useToast,
 } from "obp-ui";
 import { useState } from "react";
@@ -14,7 +16,6 @@ import type { ModelRow, VersionInfo } from "~/api/client";
 import { api, unwrap } from "~/api/client";
 import { useAllModels, usePlacement } from "~/api/queries";
 import { FormRow, FormRows } from "~/components/FormRows";
-import { type PickOption, PickSelect } from "~/components/PickSelect";
 import { ErrorLine } from "~/components/Section";
 import { StatusText } from "~/components/models/StatusText";
 import { useCan } from "~/lib/access";

@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { JsonEditor, Textarea } from "obp-ui";
+import { JsonEditor, PickSelect, Textarea } from "obp-ui";
 import {
     type ContractInfo,
     type OutputSuggestion,
@@ -8,7 +8,6 @@ import {
     unwrap,
 } from "~/api/client";
 import { FormControl, FormRow } from "~/components/FormRows";
-import { PickSelect } from "~/components/PickSelect";
 import { SkeletonText } from "~/components/Skeletons";
 import { DATABASE_PROBLEM, DatabasePicker, databaseChoice } from "./DatabasePicker";
 import {

@@ -6,10 +6,9 @@ import {
     IconScale,
     type TablerIcon,
 } from "@tabler/icons-react";
-import { Card, Collapsible, CollapsibleContent, CollapsibleTrigger, cn } from "obp-ui";
+import { Card, Collapsible, CollapsibleContent, CollapsibleTrigger, PickSelect, cn } from "obp-ui";
 import type { ReactNode } from "react";
 import { NewTabIcon } from "~/components/NewTab";
-import { PickSelect } from "~/components/PickSelect";
 import { DOCS_URL } from "~/components/navigation";
 import { Advanced } from "./advanced";
 import { timeText } from "./parts";

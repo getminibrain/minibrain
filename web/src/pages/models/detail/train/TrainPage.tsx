@@ -18,6 +18,7 @@ import {
     MarkdownDiff,
     MarkdownEditor,
     type MarkdownEditorHandle,
+    PickSelect,
     Textarea,
     Tooltip,
     TooltipContent,
@@ -34,7 +35,6 @@ import { NotFoundState, QueryError } from "~/components/ErrorState";
 import { FormControl, FormGroup, FormRow } from "~/components/FormRows";
 import { PageCrumbs } from "~/components/PageCrumbs";
 import { PageHeader, PageHeaderSkeleton } from "~/components/PageHeader";
-import { PickSelect } from "~/components/PickSelect";
 import { Page } from "~/components/Section";
 import { ModelNotFound } from "~/components/models/ModelNotFound";
 import { count } from "~/lib/format";

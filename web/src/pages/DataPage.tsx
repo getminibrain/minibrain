@@ -5,6 +5,7 @@ import {
     DataGrid,
     Field,
     Link,
+    PickSelect,
     Select,
     SelectContent,
     SelectItem,
@@ -27,7 +28,6 @@ import { keys, useDatasets, useGolden, useModel, useModels, usePreview } from "~
 import { DemoBadge } from "~/components/DemoBadge";
 import { NotFoundState, QueryError } from "~/components/ErrorState";
 import { PageHeader } from "~/components/PageHeader";
-import { PickSelect } from "~/components/PickSelect";
 import { ErrorLine, Page, Section, Stat } from "~/components/Section";
 import { SkeletonCards } from "~/components/Skeletons";
 import { asCode, count, dateTime } from "~/lib/format";

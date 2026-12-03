@@ -11,6 +11,8 @@ import {
     DialogTitle,
     Label,
     Link,
+    type PickOption,
+    PickSelect,
     useToast,
 } from "obp-ui";
 import { useState } from "react";
@@ -25,7 +27,6 @@ import {
     useRebasePlan,
 } from "~/api/rebaseQueries";
 import { FormRow, FormRows } from "~/components/FormRows";
-import { type PickOption, PickSelect } from "~/components/PickSelect";
 import { PublisherLogo } from "~/components/PublisherLogo";
 import { ErrorLine } from "~/components/Section";
 import { SkeletonRows } from "~/components/Skeletons";

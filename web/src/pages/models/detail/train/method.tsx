@@ -1,6 +1,6 @@
+import { PickSelect } from "obp-ui";
 import type { VersionInfo } from "~/api/client";
 import { FormControl, FormRow } from "~/components/FormRows";
-import { PickSelect } from "~/components/PickSelect";
 import { SkeletonText } from "~/components/Skeletons";
 import { count } from "~/lib/format";
 import { methodShort } from "~/lib/trainingMethods";

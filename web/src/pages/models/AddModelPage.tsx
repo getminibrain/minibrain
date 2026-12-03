@@ -1,7 +1,7 @@
 import { IconCubePlus } from "@tabler/icons-react";
 import { useMutation } from "@tanstack/react-query";
 import { useRouter, useRouterState } from "@tanstack/react-router";
-import { Textarea, useToast } from "obp-ui";
+import { PickSelect, Textarea, useToast } from "obp-ui";
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { type CatalogEntry, type DatasetSummary, type ModelRow, api, unwrap } from "~/api/client";
 import { useDatasetVersions } from "~/api/dataQueries";
@@ -10,7 +10,6 @@ import { CreateLayout, FormCard } from "~/components/CreateLayout";
 import { DemoBadge } from "~/components/DemoBadge";
 import { FormControl, FormGroup, FormRow } from "~/components/FormRows";
 import { PageHeader } from "~/components/PageHeader";
-import { PickSelect } from "~/components/PickSelect";
 import { ErrorLine, Page, errorMessage } from "~/components/Section";
 import { SkeletonText } from "~/components/Skeletons";
 import { type Identity, NameAvatarField, newIdentity } from "~/components/avatar/NameAvatarField";
