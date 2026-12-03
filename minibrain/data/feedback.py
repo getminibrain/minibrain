@@ -141,6 +141,16 @@ def missing_input(session: Session, model_id: int, response_id: str | None) -> s
     return f"Send input with the feedback: no kept request has the response ID {response_id or '(none)'}."
 
 
+def same_sender(submission: Submission) -> list[ColumnElement[bool]]:
+    if submission.key_id is not None:
+        return [Feedback.key_id == submission.key_id]
+    return [
+        Feedback.key_id.is_(None),
+        Feedback.origin == submission.origin,
+        Feedback.sent_by.is_(None) if submission.sent_by is None else Feedback.sent_by == submission.sent_by,
+    ]
+
+
 def open_feedback(session: Session, submission: Submission) -> Feedback | None:
     if not submission.response_id:
         return None
@@ -148,9 +158,8 @@ def open_feedback(session: Session, submission: Submission) -> Feedback | None:
         Feedback.model_id == submission.model_id,
         Feedback.response_id == submission.response_id,
         Feedback.status == FeedbackStatus.PENDING,
+        *same_sender(submission),
     )
-    if submission.key_id is not None:
-        query = query.where(Feedback.key_id == submission.key_id)
     return session.scalar(query.order_by(Feedback.id.desc()).limit(1))
 
 

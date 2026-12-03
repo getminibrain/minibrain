@@ -27,7 +27,8 @@ Under each answer:
   otherwise. Type or pick the answer and click **Send correction**. A correction counts as a thumbs-down.
 
 A notice confirms it, such as "Correction sent for review", and the feedback waits on the Feedback page. Rating the
-same answer again replaces the feedback that still waits for review.
+same answer again replaces your own feedback that still waits for review; feedback an app sent with its API key, or
+someone else's, stays as it was and waits beside yours.
 
 ## Send feedback from an app
 

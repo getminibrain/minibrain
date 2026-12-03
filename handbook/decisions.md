@@ -191,6 +191,7 @@ what exists is in `product.md`; what is not built yet is in `ROADMAP.md`.
 - (undated) · Base models take no feedback · because there is nothing of the customer's to train.
 - 2026-11-06 · A test example saved from the Playground is accepted feedback held out for scoring, never trained on · because a known failure must keep testing every version.
 - 2026-11-13 · Every run from the Train page merges the accepted feedback; the "Train with feedback" button went with the Training tab · because a run that left feedback out would train on stale answers.
+- 2026-12-03 · New feedback replaces only pending feedback from the same sender: the same API key, or the same person through the same path (Playground, failure modes); a person's rating never overwrites what an app sent with its key · because the app's report must reach review as it was sent, and two opinions on one answer are a disagreement to review, not an edit.
 
 ## Infrastructure and architecture
 

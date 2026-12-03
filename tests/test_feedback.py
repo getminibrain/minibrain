@@ -5,11 +5,13 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
+from minibrain.api.live_scoring import ORIGIN_LIVE
+from minibrain.data.feedback import DOWN, Submission, record
 from minibrain.data.splits import read_rows
 from minibrain.gateway.standalone import create_gateway_app
 from minibrain.registry.files import dataset_version_location, store_for
 from minibrain.registry.models import AuditEvent, DatasetVersion, Feedback, RequestLog
-from tests.conftest import FakeBackend, Harness, blank_dataset
+from tests.conftest import ADMIN_EMAIL, FakeBackend, Harness, blank_dataset
 from tests.test_flow import SLUG, add_key, add_version, bearer, create_with_dataset, finish
 from tests.test_gateway import CHAT, Down, servable
 
@@ -118,6 +120,37 @@ def test_only_the_key_that_made_a_response_writes_its_feedback(harness: Harness)
     assert harness.client.get(f"/api/feedback/{mine.json()['id']}").json()["request"]["status"] == 200
     row = harness.client.get("/api/requests").json()["items"][0]
     assert (row["response_id"], row["feedback_up"], row["feedback_down"]) == (response_id, 0, 1)
+
+
+def test_a_persons_feedback_never_replaces_feedback_a_key_sent(harness: Harness) -> None:
+    headers = servable(harness)
+    assert harness.client.put(f"/api/models/{SLUG}/request-bodies", json={"kept": True}).status_code == 200
+    response_id = chat(harness, headers)
+    harness.flush_logs()
+    from_key = send(harness, headers, response_id=response_id, rating="down", correction="bug", comment="from the app")
+    assert from_key.status_code == 201, from_key.text
+    rated = played(harness, "I was charged twice", "up", response_id=response_id)
+    corrected = played(harness, "I was charged twice", "down", correction="billing", response_id=response_id)
+    with harness.sessions() as session:
+        log = session.scalars(select(RequestLog)).one()
+        live = Submission(log.model_id or 0, ORIGIN_LIVE, DOWN, response_id=response_id, sent_by=ADMIN_EMAIL)
+        scored = record(session, live).id
+        session.commit()
+    resent = send(harness, headers, response_id=response_id, rating="down", correction="bug", comment="still wrong")
+    assert corrected["id"] == rated["id"] and resent.json()["id"] == from_key.json()["id"]
+    assert len({from_key.json()["id"], rated["id"], scored}) == 3
+    with harness.sessions() as session:
+        kept = session.get(Feedback, from_key.json()["id"])
+        assert kept is not None and (kept.origin, kept.key_id, kept.sent_by) == ("api", log.key_id, None)
+        assert (kept.rating, kept.correction, kept.comment, kept.status) == ("down", "bug", "still wrong", "pending")
+        person = session.get(Feedback, rated["id"])
+        assert person is not None and (person.origin, person.key_id, person.sent_by) == (
+            "playground",
+            None,
+            ADMIN_EMAIL,
+        )
+        assert (person.rating, person.correction) == ("down", "billing")
+        assert {item.origin for item in session.scalars(select(Feedback))} == {"api", "playground", ORIGIN_LIVE}
 
 
 def test_logs_without_bodies_keep_no_inputs(harness: Harness) -> None:

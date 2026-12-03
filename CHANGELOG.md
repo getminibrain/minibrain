@@ -31,6 +31,8 @@ What changed in each minibrain release, newest first. To move to a new version, 
   that reference, and a run whose area code does not exist, a date with a time and a decimal are not flagged. A number
   after `+` or one that starts with 0 is no longer taken for a card number. IBANs in capitals are checked like
   lower-case ones: a known country, its length and the checksum.
+- Rating an answer in the Playground, or sending a failure mode to review, no longer replaces feedback an app sent
+  for the same answer with its API key; both wait for review.
 - The Train page's instruction token count no longer fails with an error 500 on a base whose `tokenizer.json` has
   no `added_tokens`, and is not asked again three times. GGUF bases are counted when llama-cpp-python is on main.
   When a count cannot be made the page shows "–" with the reason on hover, and
