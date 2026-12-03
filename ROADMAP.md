@@ -2286,6 +2286,20 @@ it finds:
       every step done. `scripts/e2e_server.py` runs main on a free port with a fresh `MINIBRAIN_HOME`, a fake serving
       backend and a worker whose download, train and score jobs are `scripts/e2e_jobs.py` (placeholder weights, v0 at
       60% and trained versions at 90%), so it needs no model download and no GPU
+- [ ] More browser tests (added 2026-12-03): one Playwright spec per v1 area a person walks through in the UI, on the
+      same fake server, run by the CI job beside the core journey. A bug found by hand testing adds its case here or as a
+      backend test.
+      - Presets: Extract, Rewrite and Text-to-SQL from demo data to version 0 scored, with each preset's evaluation view
+        (Fields, Rewrites, Queries); `scripts/e2e_jobs.py` writes scores in each preset's shape
+      - Data steps: upload a CSV, New dataset with Strip HTML and Scrub, then Transcripts and the dataset's Steps panel
+      - Feedback to training: accept thumbs-down corrections, DPO counts the pairs, train, the version shows its method
+      - Deploy rule and rollback: a version below the rule is refused; rollback brings the previous live version back
+      - Roles and keys: a Viewer sees no build actions; an MCP key shows "Connect an agent"
+      - Backup and restore into a fresh home, then sign in and find the models
+- [ ] Release smoke on real hardware, scripted (added 2026-12-03): on a rented NVIDIA box, install the published release
+      with the installer, then through the API download a small model, score version 0, train a LoRA, deploy and answer
+      `/v1`; back up and restore; start Compose with Postgres. Run before every stable release, so the release gate
+      below is one command
 - [ ] A real GPU run: gpt-oss-20b serving and LoRA training on an NVIDIA box
 - [x] Backup and restore, tested and documented (base models left out unless `--with-base-models`, 2026-12-01)
 - [x] Licences (2026-12-02): generated third-party notices in the wheel and image, every download behind its model's
