@@ -1,7 +1,9 @@
 import json
 import struct
 from collections.abc import Callable
-from typing import BinaryIO
+from typing import Any, BinaryIO
+
+from minibrain.serve.rendering import SPECIAL_TOKENS
 
 GGUF_MAGIC = b"GGUF"
 TEMPLATE_KEY = "tokenizer.chat_template"
@@ -10,6 +12,7 @@ FIXED = {0: 1, 1: 1, 2: 2, 3: 2, 4: 4, 5: 4, 6: 4, 7: 1, 10: 8, 11: 8, 12: 8}
 STRING = 8
 ARRAY = 9
 TEMPLATE_FILES = ("chat_template.jinja", "chat_template.json", "tokenizer_config.json")
+TOKENIZER_CONFIG = "tokenizer_config.json"
 
 Opener = Callable[[str], bytes | None]
 
@@ -24,6 +27,22 @@ def from_config(raw: bytes) -> str | None:
         named = {item.get("name"): item.get("template") for item in template if isinstance(item, dict)}
         template = named.get("default") or next(iter(named.values()), None)
     return template if isinstance(template, str) else None
+
+
+def token_text(value: Any) -> str | None:
+    found = value.get("content") if isinstance(value, dict) else value
+    return found if isinstance(found, str) else None
+
+
+def special_tokens_in(raw: bytes | None) -> dict[str, str]:
+    try:
+        found = json.loads(raw) if raw is not None else None
+    except ValueError:
+        return {}
+    if not isinstance(found, dict):
+        return {}
+    tokens = {name: token_text(found.get(name)) for name in SPECIAL_TOKENS}
+    return {name: value for name, value in tokens.items() if value is not None}
 
 
 def template_in_files(read: Opener) -> str | None:

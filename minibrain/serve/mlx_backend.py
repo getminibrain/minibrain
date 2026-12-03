@@ -10,7 +10,7 @@ from typing import Any
 
 from minibrain.base_models import BaseModelSpec
 from minibrain.ml.completion import Completion
-from minibrain.serve.backend import MAX_ADAPTERS, CompletionRequest, Event, parsed, streamed
+from minibrain.serve.backend import MAX_ADAPTERS, CompletionRequest, Event, chat_prompt, parsed, streamed
 from minibrain.serve.sampling import GREEDY_SAMPLING, Sampling, StopCutter
 from minibrain.serve.structured import TokenTrie
 from minibrain.serve.weights import local_dir
@@ -146,14 +146,7 @@ class MlxRuntime:
     def render(self, request: CompletionRequest) -> list[int]:
         if request.prompt is not None:
             return list(self.tokenizer.encode(request.prompt))
-        text = self.tokenizer.apply_chat_template(
-            request.template_messages(),
-            tools=request.template_tools(),
-            tokenize=False,
-            add_generation_prompt=True,
-            **request.template_kwargs(),
-        )
-        return list(self.tokenizer.encode(text + request.prefill(), add_special_tokens=False))
+        return list(self.tokenizer.encode(chat_prompt(self.tokenizer, request), add_special_tokens=False))
 
     def attach(self, shape: LoraShape) -> None:
         import mlx.core as mx

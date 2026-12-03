@@ -17,6 +17,7 @@ from minibrain.serve.dialects import (
     template_messages,
     think_mode,
 )
+from minibrain.serve.rendering import Renderer, TemplateTools, chat_text
 from minibrain.serve.sampling import Sampling
 from minibrain.serve.structured import Constraint
 
@@ -24,7 +25,6 @@ if TYPE_CHECKING:
     from minibrain.ml.runtime import Runtime
 
 Message = dict[str, Any]
-TemplateTools = list[dict[Any, Any] | Callable[..., Any]] | None
 MAX_ADAPTERS = 32
 
 
@@ -96,6 +96,11 @@ class CompletionRequest:
 
 
 Event = Piece | Completion
+
+
+def chat_prompt(renderer: Renderer, request: CompletionRequest) -> str:
+    messages, tools, kwargs = request.template_messages(), request.template_tools(), request.template_kwargs()
+    return chat_text(renderer, messages, True, kwargs, tools) + request.prefill()
 
 
 def with_bos(bos: object, prompt: str) -> str:
@@ -192,8 +197,7 @@ class TransformersBackend:
             self.use_adapter(runtime, request.adapter)
         if request.prompt is not None:
             return with_bos(runtime.tokenizer.bos_token, request.prompt)
-        messages, tools, kwargs = request.template_messages(), request.template_tools(), request.template_kwargs()
-        return runtime.render(messages, tools, kwargs) + request.prefill()
+        return chat_prompt(runtime.tokenizer, request)
 
     def complete(self, request: CompletionRequest) -> Completion:
         with self.lock:

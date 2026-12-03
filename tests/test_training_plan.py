@@ -340,14 +340,16 @@ def test_the_chosen_settings_reach_the_trainer_config(tmp_path: Path) -> None:
     assert quantization_config(recipe | {"strategy": LORA}, "cuda") is None
 
 
-def test_examples_are_measured_the_way_trl_tokenizes_them() -> None:
+def test_examples_are_measured_on_the_tokens_training_uses() -> None:
     from minibrain.ml.examples import encode, longest, truncated
 
     class Tokenizer:
-        def apply_chat_template(self, messages: list[dict[str, str]], **options: Any) -> list[int]:
+        def apply_chat_template(self, messages: list[dict[str, str]], **options: Any) -> str:
             text = "".join(f"<{m['role']}>{m['content']}" for m in messages)
-            prompt = "<assistant>" if options.get("add_generation_prompt") else ""
-            return [ord(character) for character in text + prompt]
+            return text + ("<assistant>" if options.get("add_generation_prompt") else "")
+
+        def __call__(self, text: str, add_special_tokens: bool) -> dict[str, list[int]]:
+            return {"input_ids": [ord(character) for character in text]}
 
     prompting = Prompting(
         "Classify the input. Answer with the label only.", label_set(["billing", "bug"]), trained=True

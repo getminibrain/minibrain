@@ -21,7 +21,7 @@ from minibrain.models.health import MISSING, content_hash, listed, problem_of, s
 from minibrain.models.inspect import source_type_of
 from minibrain.models.rules import config_quantization, publisher_of
 from minibrain.models.sources import HUB, S3, s3_endpoint
-from minibrain.models.templates import gguf_template, template_in_files
+from minibrain.models.templates import TOKENIZER_CONFIG, gguf_template, special_tokens_in, template_in_files
 from minibrain.object_store import load_config
 from minibrain.policy import load as load_policy
 from minibrain.registry.files import store_for
@@ -39,6 +39,7 @@ from minibrain.registry.models import (
 )
 from minibrain.registry.service import ConflictError, NotFoundError, address_for, free_address, require_free_name
 from minibrain.serve.dialects import detect_guard, detect_reasoning, detect_tools
+from minibrain.serve.rendering import TemplateText
 from minibrain.settings import Settings
 from minibrain.storage import missing_room, staging_room
 
@@ -126,6 +127,17 @@ def chat_template(settings: Settings, model: BaseModel) -> str | None:
     if key not in TEMPLATES:
         TEMPLATES[key] = read_chat_template(settings, model)
     return TEMPLATES[key]
+
+
+def base_template(settings: Settings, model: BaseModel) -> TemplateText | None:
+    template = chat_template(settings, model)
+    if template is None:
+        return None
+    try:
+        tokens = special_tokens_in(stored_file(settings, model, TOKENIZER_CONFIG))
+    except (OSError, ArtifactError, EnvelopeError):
+        tokens = {}
+    return TemplateText(template, tokens)
 
 
 def base_publisher(model: BaseModel) -> str | None:

@@ -7,7 +7,6 @@ import pytest
 
 from minibrain.data.mapping import ColumnMap, mapping_sql
 from minibrain.data.splits import read_split
-from minibrain.ml import train
 from minibrain.ml.context import JobSpec
 from minibrain.registry.files import dataset_version_location
 from minibrain.registry.models import JobKind, Version
@@ -152,7 +151,7 @@ def test_the_page_shows_the_layout_the_trainer_used(harness: Harness, tmp_path: 
     shown = layout(harness, 1)
     assert shown["passages"] is True and (shown["fewest"], shown["most"]) == (2, 2)
     for example in splits["train"]:
-        prompt = train.example_rows(spec, prompting, example)[-1]["prompt"]
+        prompt = prompting.trained_on(example)[-1][0]
         assert prompt[0] == {"role": "system", "content": shown["system"]}
         asked, passages = passages_in(prompt[-1]["content"])
         assert asked.startswith("What is the rule on") and [source.number for source in passages] == [1, 2]

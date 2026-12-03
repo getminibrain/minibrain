@@ -97,7 +97,7 @@ and scoring jobs ([Pool use](deployments.md#pool-use)).
    lasts.
 2. A worker takes the job, fetches the dataset version and the base, plans how the run fits its memory and trains.
 3. It trains with TRL and PEFT. The prompt is built from the model's instructions and the base's chat template, the
-   same way the API builds it.
+   same way the API builds it ([Same prompt in training and serving](#same-prompt-in-training-and-serving)).
    - SFT and full fine-tuning (`SFTTrainer`): each answer in an example becomes one training row, with the
      conversation before it as the prompt, and the loss is computed on the answer only.
    - DPO (`DPOTrainer`): each pair is the prompt, the accepted answer and the model's answer. The reference is the
@@ -109,6 +109,30 @@ and scoring jobs ([Pool use](deployments.md#pool-use)).
    rows and the test set, an adapter on the full-precision base and full weights on their own, decoding the way
    serving does ([Evaluation](evaluation.md)).
 5. The version is ready. Deploying it is a separate step ([Deployments](deployments.md)).
+
+### Same prompt in training and serving
+
+A model answers best on the prompt it was trained on, so each training row starts with exactly the text the API sends
+the engine for the same conversation: the instructions, any examples, the earlier turns and the base's chat template
+with its settings, such as thinking off for the bases that switch it. Then comes the answer and the template's end of
+turn. The loss is on the answer only.
+
+Some templates lay out a conversation differently when it is the prompt than when it is history:
+
+- Gemma 4 opens an empty thought before the answer only in the prompt. Training keeps it, as serving does.
+- Mistral 7B v0.3 and Mistral Nemo show the instructions only in a prompt that ends on the user's turn. Training
+  keeps them in the prompt, as serving does.
+- DeepSeek-R1 distills and OLMo 3 Think open a thought in the prompt. Training closes it before the answer
+  (`</think>`), so the answer comes back as the answer and not as reasoning.
+
+Every base in the catalogue whose template can be downloaded without accepting a licence (Llama 3 and Gemma 2 and 3
+need one) is checked in minibrain's tests on each change, on every engine: transformers, MLX, llama.cpp, and the
+messages and template settings sent to SGLang and vLLM. A [rebase](models.md#rebase-onto-a-newer-base) runs the same
+check on the new base's own template first.
+
+A request that sets `reasoning_effort` on a base that switches thinking, or that sends tools, changes the prompt. A
+version trained without them answers a prompt it was not trained on; `tool_choice: none` leaves the tools out of the
+prompt on every engine.
 
 ### Multimodal bases
 

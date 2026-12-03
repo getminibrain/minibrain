@@ -5,7 +5,7 @@ from collections.abc import Callable, Iterator, Sequence
 from contextlib import AbstractContextManager, nullcontext
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, cast
+from typing import Any, cast
 
 import torch
 from peft import PeftModel, PeftModelForCausalLM
@@ -24,10 +24,8 @@ from transformers import (
 from minibrain.base_models import BaseModelSpec
 from minibrain.ml.completion import Completion
 from minibrain.ml.devices import pick_device, weights_dtype
+from minibrain.serve.rendering import TemplateTools, as_text, chat_text
 from minibrain.serve.sampling import Sampling, StopCutter, stopped_at
-
-if TYPE_CHECKING:
-    from minibrain.serve.backend import TemplateTools
 from minibrain.serve.structured import TokenTrie
 
 Message = dict[str, Any]
@@ -64,24 +62,14 @@ def load_base_model(spec: BaseModelSpec, device: str) -> PreTrainedModel:
     return AutoModelForCausalLM.from_pretrained(source, revision=revision, dtype=dtype, device_map=device)
 
 
-def as_text(rendered: object) -> str:
-    if not isinstance(rendered, str):
-        raise TypeError(f"expected text, got {type(rendered).__name__}")
-    return rendered
-
-
 def render_prompt(
     tokenizer: PreTrainedTokenizerBase,
     spec: BaseModelSpec,
     messages: list[Message],
-    tools: "TemplateTools" = None,
+    tools: TemplateTools = None,
     kwargs: dict[str, Any] | None = None,
 ) -> str:
-    chosen = spec.template_kwargs if kwargs is None else kwargs
-    rendered = tokenizer.apply_chat_template(
-        messages, tools=tools, tokenize=False, add_generation_prompt=True, **chosen
-    )
-    return as_text(rendered)
+    return chat_text(tokenizer, messages, True, spec.template_kwargs if kwargs is None else kwargs, tools)
 
 
 class CountPenalty(LogitsProcessor):
@@ -187,9 +175,7 @@ class Runtime:
             self.model.eval()
         self.adapters.discard(name)
 
-    def render(
-        self, messages: list[Message], tools: "TemplateTools" = None, kwargs: dict[str, Any] | None = None
-    ) -> str:
+    def render(self, messages: list[Message], tools: TemplateTools = None, kwargs: dict[str, Any] | None = None) -> str:
         return render_prompt(self.tokenizer, self.spec, messages, tools, kwargs)
 
     def adapter_scope(self, adapter: str | None) -> AbstractContextManager:

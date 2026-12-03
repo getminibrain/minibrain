@@ -38,7 +38,7 @@ def error_message(response: httpx.Response) -> str:
 
 def tool_fields(request: CompletionRequest) -> dict[str, Any]:
     use = request.tools
-    if not use.tools:
+    if not use.active:
         return {}
     return {"tools": list(use.tools), "tool_choice": use.choice or use.mode, "parallel_tool_calls": use.parallel}
 

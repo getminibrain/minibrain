@@ -9425,7 +9425,10 @@
    "recommended": false,
    "recommendation": null,
    "gated": false,
-   "stop_tokens": [],
+   "stop_tokens": [
+    "<|end|>",
+    "<|endoftext|>"
+   ],
    "template_kwargs": {},
    "popularity": 171883,
    "context_tokens": 131072,

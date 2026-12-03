@@ -14,6 +14,7 @@ from minibrain.ml.methods import label_of
 from minibrain.models.hardware import NodeReport
 from minibrain.models.placement import pool_options
 from minibrain.models.registry import base_readiness
+from minibrain.models.template_parity import template_problem
 from minibrain.registry.files import MissingArtifactError, ref
 from minibrain.registry.models import (
     AuditEvent,
@@ -53,6 +54,7 @@ class Target:
     key: str
     name: str
     serving: str | None
+    template: str | None = None
 
 
 def require_target(session: Session, settings: Settings, key: str) -> None:
@@ -74,10 +76,15 @@ def serving_refusal(session: Session, node: NodeReport, key: str, name: str) -> 
     return f"{name} fits in no pool that serves: {detail}"
 
 
+def template_refusal(session: Session, settings: Settings, key: str) -> str | None:
+    base = session.get(BaseModel, key)
+    return template_problem(settings, base) if base is not None else None
+
+
 def target_of(session: Session, settings: Settings, node: NodeReport, key: str) -> Target:
     require_target(session, settings, key)
     name = base_name(session, key)
-    return Target(key, name, serving_refusal(session, node, key, name))
+    return Target(key, name, serving_refusal(session, node, key, name), template_refusal(session, settings, key))
 
 
 def first_refusal(session: Session, model: Model, source: Version | None, target: Target) -> str | None:
@@ -126,6 +133,8 @@ def trained_plan(
         refuse(planned.plan)
     except REFUSALS as error:
         return Planned(model, source, skip=str(error))
+    if target.template is not None:
+        return Planned(model, source, skip=target.template)
     return Planned(
         model,
         source,

@@ -1,3 +1,5 @@
+import hashlib
+import json
 from typing import Any
 
 import pytest
@@ -5,7 +7,7 @@ from sqlalchemy import select
 
 from minibrain.auth.roles import Role
 from minibrain.models.hardware import GIB
-from minibrain.registry.models import Job, Model, Version
+from minibrain.registry.models import BaseModel, Job, Model, Version
 from minibrain.tasks.rebasing import carried_settings, continued_refusal
 from tests.conftest import LABELS, Harness, blank_dataset, fake_adapter, give_data, scored_answers
 from tests.test_flow import TIMING
@@ -17,6 +19,26 @@ FULL = "qwen3-0.6b"
 TRIAGE = "support-triage"
 BILLING = "billing-router"
 INTENTS = "intent-sorter"
+CHAT_TEMPLATE = (
+    "{% for message in messages %}<|im_start|>{{ message['role'] }}\n{{ message['content'] }}<|im_end|>\n"
+    "{% endfor %}{% if add_generation_prompt %}<|im_start|>assistant\n{% endif %}"
+)
+NO_SYSTEM_TEMPLATE = (
+    "{% if messages[0]['role'] == 'system' %}{{ raise_exception('System role not supported') }}{% endif %}"
+    + CHAT_TEMPLATE
+)
+
+
+def add_chat_base(harness: Harness, template: str = CHAT_TEMPLATE) -> None:
+    folder = add_base(harness)
+    data = json.dumps({"chat_template": template, "eos_token": "<|im_end|>"}).encode()
+    (folder / "tokenizer_config.json").write_bytes(data)
+    with harness.sessions() as session:
+        base = session.get(BaseModel, BASE)
+        assert base is not None
+        entry = {"path": "tokenizer_config.json", "size": len(data), "sha256": hashlib.sha256(data).hexdigest()}
+        base.files = [*base.files, entry]
+        session.commit()
 
 
 def create(harness: Harness, name: str, base: str = FULL) -> str:
@@ -122,7 +144,7 @@ def test_a_rebase_rebuilds_every_model_compares_it_and_promotes_only_on_request(
     billing = live_trained(harness, "Billing Router", 0.5)
     intents = prompted(harness, "Intent Sorter")
     assert promote(harness, intents, 1).status_code == 200
-    add_base(harness)
+    add_chat_base(harness)
     preview = harness.client.get("/api/rebases/plan", params={"base": BASE})
     assert preview.status_code == 200, preview.text
     planned = by_model(preview.json())
@@ -177,7 +199,7 @@ def test_a_rebase_rebuilds_every_model_compares_it_and_promotes_only_on_request(
 
 def test_every_start_and_promotion_is_audited(harness: Harness) -> None:
     triage = live_trained(harness, "Support Triage", 0.5)
-    add_base(harness)
+    add_chat_base(harness)
     rebase = start(harness).json()
     [started] = events(harness, "rebase.start")
     assert started.target == f"rebase:{rebase['id']}"
@@ -203,7 +225,7 @@ def test_every_start_and_promotion_is_audited(harness: Harness) -> None:
 
 
 def test_a_model_whose_new_base_fits_no_machine_is_skipped_with_the_reason(harness: Harness) -> None:
-    add_base(harness)
+    add_chat_base(harness)
     trained = create(harness, "Support Triage", base=BASE)
     train(harness, trained, 0.6)
     prompt_only = prompted(harness, "Intent Sorter", base=BASE)
@@ -225,7 +247,7 @@ def test_a_model_whose_new_base_fits_no_machine_is_skipped_with_the_reason(harne
 def test_cancelling_stops_the_rebuild_and_is_audited(harness: Harness) -> None:
     triage = live_trained(harness, "Support Triage", 0.6)
     billing = live_trained(harness, "Billing Router", 0.6)
-    add_base(harness)
+    add_chat_base(harness)
     rebase = start(harness).json()
     cancelled = harness.client.post(f"/api/rebases/{rebase['id']}/cancel", json={"models": [triage]})
     assert cancelled.status_code == 200, cancelled.text
@@ -249,7 +271,7 @@ def test_cancelling_stops_the_rebuild_and_is_audited(harness: Harness) -> None:
 
 
 def test_models_that_cannot_be_rebuilt_say_why(harness: Harness) -> None:
-    add_base(harness)
+    add_chat_base(harness)
     triage = live_trained(harness, "Support Triage", 0.6)
     on_target = prompted(harness, "Billing Router", base=BASE)
     first = start(harness, models=[triage, on_target])
@@ -264,7 +286,7 @@ def test_models_that_cannot_be_rebuilt_say_why(harness: Harness) -> None:
 
 def test_only_builders_start_or_cancel_and_viewers_can_read(harness: Harness) -> None:
     live_trained(harness, "Support Triage", 0.6)
-    add_base(harness)
+    add_chat_base(harness)
     viewer = harness.person(Role.VIEWER)
     assert start(harness, client=viewer).status_code == 403
     assert viewer.get("/api/rebases/plan", params={"base": BASE}).status_code == 403
@@ -291,7 +313,7 @@ def test_the_recipe_carries_the_learning_settings_and_refuses_continued_runs() -
 
 def test_a_failed_rebuild_shows_the_reason_and_retries(harness: Harness) -> None:
     triage = live_trained(harness, "Support Triage", 0.6)
-    add_base(harness)
+    add_chat_base(harness)
     rebase = start(harness).json()
     claim = harness.claim(["train"])
     assert claim is not None
@@ -310,7 +332,7 @@ def test_a_failed_rebuild_shows_the_reason_and_retries(harness: Harness) -> None
 def test_deleted_versions_and_models_show_as_removed(harness: Harness) -> None:
     triage = live_trained(harness, "Support Triage", 0.6)
     billing = live_trained(harness, "Billing Router", 0.6)
-    add_base(harness)
+    add_chat_base(harness)
     rebase = start(harness).json()
     finish_all(harness, "train")
     finish_all(harness, "eval", {triage: 0.9, billing: 0.9})
@@ -334,9 +356,23 @@ def test_a_serve_only_base_rebuilds_prompt_only_versions_and_skips_trained_ones(
     assert items[prompt_only]["version"]["kind"] == "prompt"
 
 
+def test_a_base_whose_chat_template_fails_parity_rebuilds_prompt_only_versions_and_skips_trained_ones(
+    harness: Harness,
+) -> None:
+    trained = live_trained(harness, "Support Triage", 0.6)
+    prompt_only = prompted(harness, "Intent Sorter")
+    add_chat_base(harness, NO_SYSTEM_TEMPLATE)
+    planned = by_model(harness.client.get("/api/rebases/plan", params={"base": BASE}).json())
+    reason = "Tiny's chat template fails on a conversation with instructions: System role not supported"
+    assert (planned[trained]["skip"] or "").startswith(reason)
+    items = by_model(start(harness).json())
+    assert (items[trained]["state"], (items[trained]["reason"] or "").startswith(reason)) == ("skipped", True)
+    assert items[prompt_only]["state"] == "scoring"
+
+
 def test_placement_can_be_asked_for_the_rebuilt_versions_base(harness: Harness) -> None:
     triage = live_trained(harness, "Support Triage", 0.6)
-    add_base(harness)
+    add_chat_base(harness)
     here = harness.client.get(f"/api/models/{triage}/placement").json()
     there = harness.client.get(f"/api/models/{triage}/placement", params={"base": BASE}).json()
     assert here["pools"][0]["fit"]["needed_bytes"] != there["pools"][0]["fit"]["needed_bytes"]

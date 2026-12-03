@@ -333,9 +333,9 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 - **Contracts** · shipped · engineer, ml
   Free text or a JSON schema; breaking changes confirmed once live.
   UI: Models › model › Evaluation › How it's scored · API: POST /api/models/{name}/contract/check, PUT /api/models/{name}/contract · Docs: api/structured-output.md#models-with-a-contract · Tests: tests/test_narrowing.py::test_after_going_live_a_new_answer_kind_is_a_confirmed_breaking_change, tests/test_contracts.py::test_removing_renaming_and_retyping_are_breaking, tests/test_contracts.py::test_free_text_has_no_constraint_and_json_checks_the_schema
-- **Chat template parity** · planned · ml
-  Prove training and serving render the same prompt per base.
-  Roadmap: Models and training
+- **Chat template parity** · shipped · ml
+  Train on exactly the prompt every engine serves, per base.
+  Docs: guides/training.md#same-prompt-in-training-and-serving · Tests: tests/test_template_parity.py::test_training_lays_out_the_prompt_every_engine_serves, tests/test_template_parity.py::test_every_chat_base_in_the_catalogue_has_its_template_here_or_is_gated, tests/test_template_parity.py::test_every_engine_renders_a_conversation_with_tool_calls_alike, tests/test_template_parity.py::test_every_template_here_passes_the_check_a_rebase_runs, tests/test_rebases.py::test_a_base_whose_chat_template_fails_parity_rebuilds_prompt_only_versions_and_skips_trained_ones
 - **OCI model sources** · planned · admin
   Pull models from Harbor, Quay or KitOps ModelKits.
   Roadmap: v2

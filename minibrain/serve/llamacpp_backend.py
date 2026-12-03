@@ -11,9 +11,11 @@ from minibrain.serve.backend import (
     CompletionRequest,
     Event,
     OutputFormatError,
+    chat_prompt,
     parsed,
     streamed,
 )
+from minibrain.serve.rendering import TemplateText
 from minibrain.serve.sampling import Sampling
 from minibrain.serve.structured import Constraint, choice_grammar
 from minibrain.serve.weights import gguf_path
@@ -69,23 +71,12 @@ class LlamaCppBackend:
     def render(self, model: Any, request: CompletionRequest) -> str:
         if request.prompt is not None:
             return request.prompt
-        from transformers.utils.chat_template_utils import render_jinja_template
-
         template = model.metadata.get("tokenizer.chat_template")
         if not template:
             raise ValueError(f"{request.base.key} has no chat template in its GGUF metadata")
         eos = model.detokenize([model.token_eos()]).decode(errors="ignore")
         bos = model.detokenize([model.token_bos()]).decode(errors="ignore")
-        rendered, _ = render_jinja_template(
-            conversations=[request.template_messages()],
-            tools=request.template_tools(),
-            chat_template=template,
-            add_generation_prompt=True,
-            bos_token=bos,
-            eos_token=eos,
-            **request.template_kwargs(),
-        )
-        return rendered[0] + request.prefill()
+        return chat_prompt(TemplateText(template, {"bos_token": bos, "eos_token": eos}), request)
 
     def complete(self, request: CompletionRequest) -> Completion:
         if request.adapter is not None:

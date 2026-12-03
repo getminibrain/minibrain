@@ -1,16 +1,16 @@
 from pathlib import Path
 from typing import Any
 
-from datasets import Dataset
+from datasets import Dataset, IterableDataset
 from peft import PeftModel
-from transformers import PreTrainedModel, PreTrainedTokenizerBase, TrainerCallback
+from transformers import PreTrainedModel, PreTrainedTokenizerBase, ProcessorMixin, TrainerCallback
 from trl.trainer.dpo_config import DPOConfig
 from trl.trainer.dpo_trainer import DPOTrainer
 
 from minibrain.data.preferences import Pair
 from minibrain.ml.arguments import lora_config, shared_arguments
 from minibrain.ml.context import FinalError, JobSpec
-from minibrain.ml.examples import Encoded, encode_all
+from minibrain.ml.examples import Encoded, encode_all, encode_turn
 from minibrain.ml.methods import DPO_BETA, MIN_PAIRS
 from minibrain.tasks.examples import ASSISTANT, Example
 from minibrain.tasks.prompting import Prompting
@@ -25,19 +25,34 @@ def stored_pairs(spec: JobSpec, max_rows: int) -> list[Pair]:
     return pairs
 
 
-def pair_row(spec: JobSpec, prompting: Prompting, pair: Pair) -> dict[str, Any]:
-    row: dict[str, Any] = {
-        "prompt": prompting.messages(pair.example.messages()),
-        "chosen": [{"role": ASSISTANT, "content": pair.chosen}],
-        "rejected": [{"role": ASSISTANT, "content": pair.rejected}],
-    }
-    if spec.base.template_kwargs:
-        row["chat_template_kwargs"] = dict(spec.base.template_kwargs)
-    return row
+def answer_of(tokenizer: Any, prompt: list[dict[str, Any]], answer: str, kwargs: dict[str, Any]) -> Encoded:
+    return encode_turn(tokenizer, prompt, {"role": ASSISTANT, "content": answer}, kwargs)
 
 
-def pair_rows(spec: JobSpec, prompting: Prompting, pairs: list[Pair]) -> Dataset:
-    return Dataset.from_list([pair_row(spec, prompting, pair) for pair in pairs])
+def pair_row(tokenizer: Any, prompting: Prompting, pair: Pair, kwargs: dict[str, Any]) -> dict[str, list[int]]:
+    prompt = prompting.messages(pair.example.messages())
+    chosen = answer_of(tokenizer, prompt, pair.chosen, kwargs)
+    rejected = answer_of(tokenizer, prompt, pair.rejected, kwargs)
+    context = chosen.tokens[: chosen.offset]
+    return {"prompt_ids": context, "chosen_ids": chosen.completion, "rejected_ids": rejected.completion}
+
+
+def pair_rows(tokenizer: Any, prompting: Prompting, pairs: list[Pair], kwargs: dict[str, Any]) -> Dataset:
+    return Dataset.from_list([pair_row(tokenizer, prompting, pair, kwargs) for pair in pairs])
+
+
+class EncodedPairsTrainer(DPOTrainer):
+    def _prepare_dataset(
+        self,
+        dataset: Dataset | IterableDataset,
+        processing_class: PreTrainedTokenizerBase | ProcessorMixin,
+        args: DPOConfig,
+        dataset_name: str,
+    ) -> Dataset | IterableDataset:
+        limit = args.max_length
+        if limit is None or args.truncation_mode != "keep_start":
+            return dataset
+        return dataset.filter(lambda row: len(row["prompt_ids"]) < limit)
 
 
 def longer(first: Encoded, second: Encoded) -> Encoded:
@@ -69,7 +84,7 @@ def dpo_trainer(
     callbacks: list[TrainerCallback],
 ) -> DPOTrainer:
     continued = isinstance(model, PeftModel)
-    return DPOTrainer(
+    return EncodedPairsTrainer(
         model=model,
         args=config,
         train_dataset=rows,

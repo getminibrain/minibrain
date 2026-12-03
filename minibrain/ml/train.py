@@ -219,39 +219,6 @@ def chosen_device(mark: Path, checkpoints: Path) -> str:
     return "cpu"
 
 
-def example_rows(spec: JobSpec, prompting: Prompting, example: Example) -> list[dict[str, Any]]:
-    rows: list[dict[str, Any]] = []
-    for prompt, completion in prompting.trained_on(example):
-        row: dict[str, Any] = {"prompt": prompt, "completion": [completion]}
-        if spec.base.template_kwargs:
-            row["chat_template_kwargs"] = dict(spec.base.template_kwargs)
-        rows.append(row)
-    return rows
-
-
-def training_examples(spec: JobSpec, max_rows: int | None) -> list[Example]:
-    return read_split(spec.path("dataset_version"), "train")[:max_rows]
-
-
-def training_rows(spec: JobSpec, prompting: Prompting, examples: list[Example]) -> Dataset:
-    return Dataset.from_list([row for example in examples for row in example_rows(spec, prompting, example)])
-
-
-def held_out_rows(spec: JobSpec, prompting: Prompting) -> Dataset | None:
-    examples = read_split(spec.path("dataset_version"), "eval")[:EVAL_ROWS]
-    return training_rows(spec, prompting, examples) if examples else None
-
-
-def sft_config(checkpoints: Path, recipe: dict[str, Any], device: str, rows: int, evaluate: bool = False) -> SFTConfig:
-    arguments = shared_arguments(checkpoints, recipe, device, rows, evaluate)
-    arguments |= {
-        "max_length": trainer_settings(recipe).max_length,
-        "prediction_loss_only": True,
-        "completion_only_loss": True,
-    }
-    return SFTConfig(**arguments)
-
-
 @dataclass(frozen=True)
 class Run:
     trainer: Any
@@ -269,6 +236,30 @@ class Inputs:
     pairs: list[Pair]
 
 
+def training_examples(spec: JobSpec, max_rows: int | None) -> list[Example]:
+    return read_split(spec.path("dataset_version"), "train")[:max_rows]
+
+
+def training_rows(inputs: Inputs, examples: list[Example]) -> Dataset:
+    encoded = encode_all(inputs.tokenizer, inputs.prompting, examples, inputs.spec.base.template_kwargs)
+    return Dataset.from_list([item.row() for item in encoded])
+
+
+def held_out_rows(inputs: Inputs) -> Dataset | None:
+    examples = read_split(inputs.spec.path("dataset_version"), "eval")[:EVAL_ROWS]
+    return training_rows(inputs, examples) if examples else None
+
+
+def sft_config(checkpoints: Path, recipe: dict[str, Any], device: str, rows: int, evaluate: bool = False) -> SFTConfig:
+    arguments = shared_arguments(checkpoints, recipe, device, rows, evaluate)
+    arguments |= {
+        "max_length": trainer_settings(recipe).max_length,
+        "prediction_loss_only": True,
+        "completion_only_loss": True,
+    }
+    return SFTConfig(**arguments)
+
+
 def starting_model(spec: JobSpec, device: str, recipe: dict[str, Any]) -> PreTrainedModel | PeftModel:
     model = load_training_model(spec.base, device, recipe)
     start = spec.optional_path("start_adapter")
@@ -284,10 +275,9 @@ def callbacks_for(device: str, stall: "StallWatch | None", pause: PauseWatch) ->
 def supervised_run(
     inputs: Inputs, recipe: dict[str, Any], device: str, checkpoints: Path, callbacks: list[TrainerCallback]
 ) -> Run:
-    spec, prompting = inputs.spec, inputs.prompting
-    rows = training_rows(spec, prompting, inputs.examples)
-    held_out = held_out_rows(spec, prompting)
-    model = load_training_model(spec.base, device, recipe)
+    rows = training_rows(inputs, inputs.examples)
+    held_out = held_out_rows(inputs)
+    model = load_training_model(inputs.spec.base, device, recipe)
     trainer = SFTTrainer(
         model=model,
         args=sft_config(checkpoints, recipe, device, len(rows), evaluate=held_out is not None),
@@ -303,7 +293,7 @@ def supervised_run(
 def preference_run(
     inputs: Inputs, recipe: dict[str, Any], device: str, checkpoints: Path, callbacks: list[TrainerCallback]
 ) -> Run:
-    rows = pair_rows(inputs.spec, inputs.prompting, inputs.pairs)
+    rows = pair_rows(inputs.tokenizer, inputs.prompting, inputs.pairs, inputs.spec.base.template_kwargs)
     config = dpo_config(checkpoints, recipe, device, len(rows))
     model = starting_model(inputs.spec, device, recipe)
     return Run(dpo_trainer(model, inputs.tokenizer, rows, config, recipe, callbacks), len(rows), 0)

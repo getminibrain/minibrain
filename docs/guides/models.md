@@ -179,6 +179,9 @@ A model is skipped, with the reason, when:
 - the version to rebuild already runs on the new base, or the model has no ready version;
 - the model is being deleted, or one of its versions is still being rebuilt in another rebase;
 - the new base serves only (GGUF, AWQ or FP8) and the version is trained;
+- the version is trained and the new base's chat template fails the parity check: it has no template, fails on a
+  conversation with instructions, examples or earlier turns, leaves the answer out, or lays out the prompt for
+  training otherwise than for serving ([Same prompt in training and serving](training.md#same-prompt-in-training-and-serving));
 - the training run does not fit any machine that trains, or the new base fits no pool that serves;
 - the version continued another one with DPO or GRPO: rebuild the version it started from, then continue it on the
   new base by hand.

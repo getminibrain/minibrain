@@ -394,4 +394,4 @@ def test_sglang_and_vllm_parse_tool_calls_natively(tmp_path: Path) -> None:
     assert completion.finish_reason == "tool_calls" and plain.tool_calls == ()
     bodies = [json.loads(line)["body"] for line in log.read_text().splitlines()]
     assert bodies[0]["tools"] == [WEATHER] and bodies[0]["tool_choice"] == "required"
-    assert bodies[0]["parallel_tool_calls"] is True and bodies[1]["tool_choice"] == "none"
+    assert bodies[0]["parallel_tool_calls"] is True and "tools" not in bodies[1] and "tool_choice" not in bodies[1]

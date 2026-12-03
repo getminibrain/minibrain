@@ -53,8 +53,6 @@ finishes it.
 
 ### Models and training
 
-- Chat template parity: a test per base model that the prompt rendered at training equals the one rendered at
-  serving; a new base runs it before a rebase.
 - The default recipe's general instruction mix, which training promises but does not add yet (it trains only on the
   dataset version's rows): a pinned, licence-clean, bundled general instruction set that works air-gapped and is
   hashed like a dataset version, sampled at a recipe share (about 10% of rows by default, 0 turns it off), recorded in
