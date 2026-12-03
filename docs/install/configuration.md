@@ -174,7 +174,7 @@ such as `MINIBRAIN_POLICY_LOG_RETENTION_DAYS=30` or `MINIBRAIN_POLICY_MAIN_BUSY_
 | `MINIBRAIN_LOG_FORMAT` | `json` for one JSON object per log line ([Logs](../observability/logs.md)) |
 | `MINIBRAIN_METRICS_TOKEN`, `MINIBRAIN_METRICS_ADDRESSES` | Turn on `/metrics` for Prometheus ([Metrics](../observability/metrics.md)) |
 | `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_HEADERS`, `OTEL_SERVICE_NAME` | Export to your OpenTelemetry collector ([OpenTelemetry](../observability/opentelemetry.md)) |
-| `MINIBRAIN_UPGRADE_BACKUP` | `0` lets main migrate the database without its automatic backup first, for a start after you backed up yourself ([Upgrades](upgrades.md#the-backup-before-migrating)) |
+| `MINIBRAIN_UPGRADE_BACKUP` | `0` lets main migrate a SQLite database without copying it first, for a start after you copied it yourself ([Upgrades](upgrades.md#the-backup-before-migrating)) |
 | `MINIBRAIN_DEMO_DATA` | `0` on the first start leaves out the demo datasets and demo documents a new install adds; for installs that must start empty ([Demo data](../guides/data.md#demo-data)) |
 | `MINIBRAIN_PII_MODEL` | The spaCy model Presidio finds names and places with, such as `en_core_web_sm`; `none` turns names off ([Personal data](../guides/data.md#personal-data)) |
 | `MINIBRAIN_OFFLINE`, `HF_HUB_OFFLINE`, `HF_DATASETS_OFFLINE` | `1` turns off every outbound call ([Air-gapped installs](air-gapped.md)) |

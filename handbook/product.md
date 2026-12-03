@@ -1041,8 +1041,8 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   Admins hear once when main starts on a newer release.
   UI: Sidebar › Notifications, Settings › Your account › Notifications · API: GET /api/notifications, POST /api/notifications/clear · Docs: install/upgrades.md#see-whats-new · Tests: tests/test_whats_new.py::test_admins_hear_once_per_new_version_and_can_clear_it, tests/test_whats_new.py::test_only_admins_hear_about_an_update, tests/test_whats_new.py::test_only_a_newer_release_counts_as_an_update
 - **Backup before upgrading** · shipped · admin
-  Back the database up on its own before each migration.
-  Config: MINIBRAIN_UPGRADE_BACKUP · Docs: install/upgrades.md#the-backup-before-migrating · Tests: tests/test_upgrades.py::test_an_install_of_the_previous_release_upgrades_keeps_its_data_serves_and_trains, tests/test_upgrades.py::test_a_failed_backup_refuses_to_migrate_and_says_how_to_go_on, tests/test_upgrades.py::test_nothing_to_migrate_takes_no_backup, tests/test_upgrades.py::test_only_the_last_backups_before_upgrades_are_kept
+  Copy the SQLite database before each migration; Postgres uses its own.
+  Config: MINIBRAIN_UPGRADE_BACKUP · Docs: install/upgrades.md#the-backup-before-migrating · Tests: tests/test_upgrades.py::test_an_install_of_the_previous_release_upgrades_keeps_its_data_serves_and_trains, tests/test_upgrades.py::test_a_failed_backup_refuses_to_migrate_and_says_how_to_go_on, tests/test_upgrades.py::test_nothing_to_migrate_takes_no_backup, tests/test_upgrades.py::test_only_the_last_backups_before_upgrades_are_kept, tests/test_upgrades.py::test_postgres_is_migrated_without_a_backup_and_says_to_use_its_own, tests/test_upgrades.py::test_a_postgres_database_of_the_previous_release_migrates_with_the_note
 - **Tested upgrades** · shipped · admin
   Upgrade the previous release's data, then sign in, serve and train.
   Docs: install/upgrades.md#what-happens-on-start · Tests: tests/test_upgrades.py::test_an_install_of_the_previous_release_upgrades_keeps_its_data_serves_and_trains
@@ -1050,8 +1050,8 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   Refuse workers, gateways and engines on another release, naming both.
   Docs: install/upgrades.md#machines-on-another-release · Tests: tests/test_machine_release.py::test_a_worker_on_another_release_stops_at_join_naming_both_versions, tests/test_machine_release.py::test_main_checks_the_release_on_every_call_a_worker_makes, tests/test_machine_release.py::test_gateways_and_engines_on_another_release_are_refused, tests/test_machine_release.py::test_a_refused_gateway_keeps_serving_its_saved_config_and_logs_why
 - **Roll back an upgrade** · shipped · admin
-  Restore the backup taken before migrating, with the release you had.
-  CLI: minibrain restore · Docs: install/upgrades.md#roll-back · Tests: tests/test_upgrades.py::test_rolling_back_restores_the_backup_at_the_previous_releases_schema
+  Put the pre-migration database copy back, with the release you had.
+  Docs: install/upgrades.md#roll-back · Tests: tests/test_upgrades.py::test_rolling_back_puts_the_database_back_at_the_previous_releases_schema
 - **OpenAPI schema** · shipped · engineer
   Print the /api and /v1 schema for generated clients.
   CLI: minibrain openapi · Docs: reference/cli.md#minibrain-openapi · Tests: tests/test_reference.py::test_internal_and_operator_routes_stay_out_of_the_schema

@@ -6,8 +6,9 @@ sidebar:
 ---
 
 An upgrade installs a new minibrain release on main and on every machine that joined it, keeps the data, and migrates
-the database when main starts. main backs the database up first, on its own, and a machine on another release than
-main is turned away until it is upgraded too. Going back means restoring that backup with the release you had.
+the database when main starts. main copies a SQLite database first, on its own; Postgres keeps its own backups. A
+machine on another release than main is turned away until it is upgraded too. Going back means putting that copy back
+and running the release you had.
 
 An upgrade stops main for as long as the restart takes. On one machine (`minibrain serve`) that stops inference too,
 because the gateway and the local engines run inside main. With standalone gateways and engines on other machines,
@@ -48,47 +49,54 @@ plain sentences per release on what changed for people using it.
 
 ## The backup before migrating
 
-When main starts on a release whose database migrations the database has not had yet, it backs the database up before
-it changes anything, and says where in one line:
+When main starts on a release whose migrations the database has not had yet, it copies the database before it changes
+anything, and says where in one line:
 
 ```text
-minibrain: backed up the database before migrating it to v0.2.1: /home/me/.minibrain/backups/minibrain-before-upgrade-20261203-171500.tar (without the master key)
+minibrain: backed up the database before migrating it to v0.2.1: /home/me/.minibrain/backups/minibrain-before-upgrade-20261203-171500.db
 ```
 
-- It is a `minibrain backup` archive ([What the archive holds](data-folder.md#what-the-archive-holds)): the database
-  (`pg_dump` with Postgres), the artifacts in the home folder and `minibrain.yaml`. The master key stays out, as
-  `minibrain backup` leaves it out by default; base models stay out too.
+- It is the SQLite database alone, copied with SQLite's online backup API as `minibrain backup` copies it: one file
+  that opens on its own. Migrations change only the database; artifacts, base models, the master key and
+  `minibrain.yaml` stay as they are, so the copy leaves them out.
 - It goes to `backups/` in the home folder. main keeps the last three and deletes older ones; other files there are
-  left alone. The archive is about as large as the database and the artifacts in the folder, so leave that much free
-  space. It sits on the same disk as the data: for a disk failure, copy it elsewhere.
-- Nothing is backed up when there is nothing to migrate: a new install, a restart on the same release, or a release
+  left alone. Each is about the size of the database. It sits on the same disk as the data: for a disk failure, copy it
+  elsewhere.
+- Nothing is copied when there is nothing to migrate: a new install, a restart on the same release, or a release
   without new migrations.
 - Every command that opens the database does the same before migrating it: `minibrain serve` and the `admin`,
   `audit`, `config`, `keys` and `extensions` commands. `minibrain restore` migrates what it restored without another
-  backup, as the archive it read is one. Workers, gateways and engines never open the database.
+  copy, as the archive it read is one. Workers, gateways and engines never open the database.
 
-If the backup fails, main migrates nothing and stops with the reason and what to do:
+If the copy fails, main migrates nothing and stops with the reason and what to do:
 
 ```text
-minibrain: the backup before migrating the database from revision 0037 to v0.2.1 failed, so nothing was migrated: pg_dump is not on the PATH. …
+minibrain: the backup before migrating the database from revision 0037 to v0.2.1 failed, so nothing was migrated: [Errno 28] No space left on device. …
 ```
 
-Fix the cause, such as a full disk, and start again. With Postgres the backup needs `pg_dump`, which the Docker image
-does not include ([Postgres](data-folder.md#postgres)): install the client tools, or back up yourself with the release
-you had, then start main once with `MINIBRAIN_UPGRADE_BACKUP=0`. It migrates without a backup and says so in its first
+Fix the cause, such as a full disk, and start again. To go on without it, copy the database file yourself with main
+stopped, then start main once with `MINIBRAIN_UPGRADE_BACKUP=0`: it migrates without a copy and says so in its first
 line. Leave the variable out again afterwards, so the next upgrade is backed up.
+
+With Postgres (`MINIBRAIN_DATABASE_URL`), main makes no copy and never refuses to migrate. It says so and migrates:
+
+```text
+Postgres: minibrain does not back up the database before migrating; use your database's own backups
+```
+
+Back it up the way you back up the server, with snapshots or point-in-time recovery, before you start the new release.
 
 ## Upgrade main
 
 1. Read the release notes. To shorten the stop, pull the new image or download the release first.
 2. Stop main. With several mains on Postgres, stop all of them: migrations are not yet written for two releases to
    share one database.
-3. Keep a copy of the master key if you have not ([Keep the master key apart](data-folder.md#keep-the-master-key-apart)):
-   neither backup holds it unless you ask. To keep a backup off the machine as well, run `minibrain backup` with
-   either release ([Back up](data-folder.md#back-up)); it never migrates the database.
+3. With Postgres, back the database up with its own tools ([above](#the-backup-before-migrating)). With SQLite, main
+   copies it on start. To keep a backup off the machine as well, run `minibrain backup`
+   ([Back up](data-folder.md#back-up)); it never migrates the database.
 4. Install the new release the way you installed the old one (below). The installer checks the signature when cosign
    is installed; otherwise [verify the release](verify-release.md) first.
-5. Start main. It backs the database up, then migrates it before it listens
+5. Start main. It copies the database (SQLite), then migrates it before it listens
    ([What happens on start](#what-happens-on-start)). With several mains, start one, wait until `/readyz` answers,
    then start the others: they find nothing to migrate.
 6. Check `curl -s http://127.0.0.1:8000/healthz`, the version beside **What's new** in the menu under your name and the
@@ -131,13 +139,13 @@ docker compose pull && docker compose up -d
 
 Keep every flag of your own `docker run` and change only the tag; the CPU image's tag is `<version>`
 ([Docker](docker.md#image-tags)). With Compose and a release pinned in `.env`, set `MINIBRAIN_IMAGE` to the new tag
-first; a local build is `docker compose up -d --build` ([Docker Compose](compose.md)). The backup lands in the volume,
-under `/data/backups`.
+first; a local build is `docker compose up -d --build` ([Docker Compose](compose.md)). The copy of the database lands
+in the volume, under `/data/backups`.
 
 ## What happens on start
 
-- main backs the database up when it has migrations to apply ([The backup before migrating](#the-backup-before-migrating)),
-  then runs every migration between the database's revision and the new release's before it listens, on SQLite and
+- main copies the SQLite database when it has migrations to apply
+  ([The backup before migrating](#the-backup-before-migrating)), then runs every migration between the database's revision and the new release's before it listens, on SQLite and
   Postgres alike, then checks `minibrain.yaml`. `/healthz` answers once all are done. A migration that fails stops main
   with the error in its log: [roll back](#roll-back).
 - An older release refuses a database a newer one migrated, with `Can't locate revision identified by '…'`.
@@ -211,38 +219,29 @@ Restart standalone gateways one at a time behind the load balancer; each reads i
 
 ## Roll back
 
-There is no downgrade command: migrations only run forward. To go back, restore the backup main took before it
-migrated, with the release you had. The backup's `manifest.json` names that release and the schema revision.
+There is no downgrade command: migrations only run forward. To go back, put back the database main copied before it
+migrated, and run the release you had. Artifacts need nothing: migrations do not touch them, and the older release
+reads them as it did.
 
 1. Stop main (every main) and the machines you upgraded.
 2. Install the older release: the installer with `MINIBRAIN_VERSION=<version>`,
    `uv tool install --python 3.12 'minibrain==<version>'`, `pip install 'minibrain==<version>'`, or the older image
    tag.
-3. Move the upgraded home folder aside, restore the backup with the older release into a new one, and put the master
-   key back, since the backup does not hold it. With Postgres, restore into a new empty database, or pass `--force`,
-   which drops every table in the database first:
+3. Put the copy back as the database file, keeping the upgraded one aside. Delete the upgraded database's `-wal` and
+   `-shm` files with it, or SQLite would apply them to the copy:
 
    ```sh
-   mv ~/.minibrain ~/.minibrain.upgraded
-   minibrain restore ~/.minibrain.upgraded/backups/minibrain-before-upgrade-20261203-171500.tar
-   cp -R ~/.minibrain.upgraded/keys ~/.minibrain/keys
+   cd ~/.minibrain && mv minibrain.db minibrain-upgraded.db && rm -f minibrain.db-wal minibrain.db-shm && cp -p backups/minibrain-before-upgrade-20261203-171500.db minibrain.db
+   docker run --rm -v minibrain-data:/data alpine sh -c 'cd /data && mv minibrain.db minibrain-upgraded.db && rm -f minibrain.db-wal minibrain.db-shm && cp -p backups/minibrain-before-upgrade-20261203-171500.db minibrain.db'
    ```
 
-   With Docker, restore into a new volume with the older image, then copy `keys/` across:
+   The second line is for Docker; `cp -p` keeps the file's owner, the container's user. With `MINIBRAIN_DATABASE_URL`
+   naming another SQLite file, put the copy there instead. With Postgres, restore the server's own backup.
+4. Start main on the older release, then the machines on the same release.
 
-   ```sh
-   docker run --rm -v minibrain-data:/data alpine cat /data/backups/minibrain-before-upgrade-20261203-171500.tar \
-     | docker run --rm -i -v minibrain-restored:/data ghcr.io/getminibrain/minibrain:<version>-cuda restore -
-   docker run --rm -v minibrain-data:/from -v minibrain-restored:/to alpine cp -a /from/keys /to/keys
-   ```
-
-   Run the restored container with `-v minibrain-restored:/data`. With Vault, an HSM or KMS the key stayed there.
-4. Start main, then the machines on the same release. Copy `models/` from the upgraded home folder, or download the
-   base models again: the backup leaves them out.
-
-What a rollback covers: the database as it was the moment before the migration, the artifacts in the home folder and
-`minibrain.yaml`. Everything after it is lost: jobs, trained versions, deploys, request logs and audit events since
-the upgrade (a SIEM keeps the events it received). Objects written to a bucket since then stay there, unused. The
-release you restore with must be the one that wrote the backup or newer: `minibrain restore` refuses a backup whose
-schema it does not know. minibrain's tests restore the backup taken before upgrading the previous release's database
-and check that it comes back at that release's schema with its rows; they do not run the older release itself.
+What a rollback covers: the database as it was the moment before the migration. Everything written to it since is
+lost: jobs, trained versions, deploys, request logs and audit events since the upgrade (a SIEM keeps the events it
+received). Files written since, such as adapters of versions trained after the upgrade, stay on disk or in the bucket,
+unused. Use the release you had, or a newer one that still knows that schema. minibrain's tests put the copy taken
+before upgrading the previous release's database back and check that it is at that release's schema with its rows and
+that no artifact moved; they do not run the older release itself.

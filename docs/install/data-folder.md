@@ -28,7 +28,7 @@ In Docker, a bind mount in place of the volume must be writable by uid 1000, the
 | `models/` | Downloaded and imported base models when storage is local; with a bucket, working copies | Yes, when storage is local |
 | `artifacts/` | Uploads, dataset versions, adapters and logs, encrypted, when storage is local | Yes |
 | `minibrain.yaml` | Optional settings that provision the install ([Configuration](configuration.md)) | Yes |
-| `backups/` | The backups main takes before it migrates the database, the last three ([Upgrades](upgrades.md#the-backup-before-migrating)) | Copy one elsewhere for a disk failure |
+| `backups/` | Copies of the SQLite database main takes before it migrates it, the last three ([Upgrades](upgrades.md#the-backup-before-migrating)) | Copy one elsewhere for a disk failure |
 | `cache/`, `staging/`, `work/` | Unpacked artifacts, DuckDB databases built from uploads, job scratch space | No: rebuilt on use |
 | `gateway/`, `engines/`, `worker/` | Copies kept by the gateway, the engines and the worker | No: fetched again |
 | `duckdb/extensions/` | Installed DuckDB extensions | No: installed again |
@@ -125,7 +125,7 @@ and provider keys cannot be read. `--with-master-key` puts it in the archive; th
 read everything, so store it as carefully as the key itself. With Vault, an HSM or KMS the key stays there, and the archive
 holds only older local key versions, if any.
 
-Not in it: the folders minibrain rebuilds ([above](#what-is-inside)); the backups main keeps in `backups/`; base models, unless `--with-base-models` (after a
+Not in it: the folders minibrain rebuilds ([above](#what-is-inside)); the database copies main keeps in `backups/`; base models, unless `--with-base-models` (after a
 restore, download them again: each keeps its source, revision and SHA-256); base models an admin pointed at a folder
 outside the home folder, which the summary names; and everything in a bucket. The manifest records the bucket: keep
 versioning on there, so objects deleted after the backup can still be found.

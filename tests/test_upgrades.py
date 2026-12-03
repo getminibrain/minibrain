@@ -1,6 +1,8 @@
 import hashlib
+import shutil
+import stat
 import sys
-import tarfile
+import uuid
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -19,11 +21,11 @@ from fastapi.testclient import TestClient
 from minibrain import cli
 from minibrain.app import create_app
 from minibrain.auth.passwords import hash_password
-from minibrain.backup.archive import MANIFEST, manifest_from
-from minibrain.backup.databases import head_revision
-from minibrain.backup.restore import restore_backup
+from minibrain.backup import upgrade
+from minibrain.backup.databases import head_revision, sqlite_path
 from minibrain.backup.upgrade import (
     KEEP,
+    POSTGRES_NOTE,
     PREFIX,
     SKIP_ENV,
     UpgradeBackupError,
@@ -38,11 +40,12 @@ from minibrain.backup.upgrade import (
 from minibrain.models.health import content_hash
 from minibrain.registry.db import MIGRATIONS, make_engine, migrate
 from minibrain.registry.service import key_digest
-from minibrain.settings import Settings
+from minibrain.settings import DATABASE_SIDE_FILES, Settings
 from minibrain.tasks.contracts import label_set
 from minibrain.tasks.examples import USER, Turn, encode_turns
 from minibrain.worker import MainClient, Worker, WorkerConfig
 from tests.conftest import FakeBackend, fake_adapter, sign_in
+from tests.test_leader import POSTGRES, needs_postgres
 from tests.test_worker import FAKE
 
 
@@ -282,11 +285,12 @@ def count(settings: Settings, table: str) -> int:
     return int(found)
 
 
-def manifest_of(archive: Path) -> Any:
-    with tarfile.open(archive) as opened:
-        stream = opened.extractfile(MANIFEST)
-        assert stream is not None
-        return manifest_from(stream.read())
+def rolled_back(settings: Settings, backup: Path) -> None:
+    database = sqlite_path(settings.database_url)
+    database.replace(database.with_name("minibrain-upgraded.db"))
+    for side in DATABASE_SIDE_FILES:
+        database.with_name(database.name + side).unlink(missing_ok=True)
+    shutil.copy2(backup, database)
 
 
 def schema_of(url: str) -> dict[str, list[str]]:
@@ -341,29 +345,31 @@ def test_an_install_of_the_previous_release_upgrades_keeps_its_data_serves_and_t
         assert Worker(config, client=MainClient(config, http=client), modules=FAKE).run_once()
         job = client.get("/api/jobs", params={"kind": "train"}).json()["items"][0]
         assert (job["version"], job["status"]) == (3, "succeeded")
-    manifest = manifest_of(archive)
-    assert (manifest.schema_revision, manifest.minibrain) == (PREVIOUS.revision, running_version())
-    assert manifest.master_key["in_archive"] is False
+    copy = Settings(home=previous.home, web_dist=previous.web_dist, database=f"sqlite:///{archive}")
+    assert current_revision(copy.database_url) == PREVIOUS.revision
+    assert (archive.suffix, count(copy, "versions"), stat.S_IMODE(archive.stat().st_mode)) == (".db", 2, 0o600)
 
 
-def test_rolling_back_restores_the_backup_at_the_previous_releases_schema(previous: Settings, tmp_path: Path) -> None:
+def test_rolling_back_puts_the_database_back_at_the_previous_releases_schema(
+    previous: Settings, tmp_path: Path
+) -> None:
     with started(previous):
-        archive = only_backup(previous)
+        backup = only_backup(previous)
     assert count(previous, "deployments") == 1
-    restored = Settings(home=tmp_path / "rolled-back", web_dist=tmp_path / "web")
-    with archive.open("rb") as source:
-        restore_backup(restored, source)
-    assert current_revision(restored.database_url) == PREVIOUS.revision
-    assert schema_of(restored.database_url) == fresh_schema(tmp_path, PREVIOUS.revision)
-    at_revision(restored.database_url, PREVIOUS.revision)
-    assert current_revision(restored.database_url) == PREVIOUS.revision
+    artifacts = sorted(path.name for path in (previous.home / "artifacts").rglob("*") if path.is_file())
+    rolled_back(previous, backup)
+    assert current_revision(previous.database_url) == PREVIOUS.revision
+    assert schema_of(previous.database_url) == fresh_schema(tmp_path, PREVIOUS.revision)
+    at_revision(previous.database_url, PREVIOUS.revision)
+    assert current_revision(previous.database_url) == PREVIOUS.revision
     tables = ("versions", "request_logs", "feedback", "audit_events")
-    assert [count(restored, table) for table in tables] == [2, 3, 1, 2]
-    engine = sa.create_engine(restored.database_url)
+    assert [count(previous, table) for table in tables] == [2, 3, 1, 2]
+    engine = sa.create_engine(previous.database_url)
     with engine.connect() as connection:
         live = connection.execute(sa.text("SELECT deployed, current_version FROM models")).one()
     engine.dispose()
     assert tuple(live) == (1, 2)
+    assert sorted(path.name for path in (previous.home / "artifacts").rglob("*") if path.is_file()) == artifacts
 
 
 def test_nothing_to_migrate_takes_no_backup(settings: Settings) -> None:
@@ -401,8 +407,45 @@ def test_only_the_last_backups_before_upgrades_are_kept(settings: Settings) -> N
     migrate(settings.database_url)
     folder = backups_folder(settings)
     folder.mkdir()
-    (folder / "mine.tar").write_bytes(b"kept")
+    (folder / "mine.db").write_bytes(b"kept")
     taken = [backup_before_upgrade(settings, MOMENT + timedelta(days=day)) for day in range(KEEP + 2)]
     assert kept_backups(folder) == taken[-KEEP:]
-    assert (folder / "mine.tar").read_bytes() == b"kept"
+    assert (folder / "mine.db").read_bytes() == b"kept"
     assert all(path.name.startswith(PREFIX) for path in taken)
+
+
+def test_postgres_is_migrated_without_a_backup_and_says_to_use_its_own(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    settings = Settings(home=tmp_path / "home", web_dist=tmp_path / "web", database="postgresql+psycopg://u:p@db/x")
+    migrated: list[str] = []
+    monkeypatch.setattr(upgrade, "pending", lambda url: PREVIOUS.revision)
+    monkeypatch.setattr(upgrade, "migrate", migrated.append)
+    said: list[str] = []
+    assert migrate_safely(settings, said.append) is None
+    assert said == [POSTGRES_NOTE] and migrated == [settings.database_url]
+    assert not backups_folder(settings).exists()
+
+
+@pytest.fixture
+def empty_postgres() -> Iterator[str]:
+    assert POSTGRES is not None
+    name = f"minibrain_{uuid.uuid4().hex[:8]}"
+    admin = sa.create_engine(POSTGRES, isolation_level="AUTOCOMMIT")
+    with admin.connect() as connection:
+        connection.execute(sa.text(f'create database "{name}"'))
+    yield POSTGRES.rsplit("/", 1)[0] + f"/{name}"
+    with admin.connect() as connection:
+        connection.execute(sa.text(f'drop database "{name}" with (force)'))
+    admin.dispose()
+
+
+@needs_postgres
+def test_a_postgres_database_of_the_previous_release_migrates_with_the_note(
+    empty_postgres: str, tmp_path: Path
+) -> None:
+    settings = Settings(home=tmp_path / "home", web_dist=tmp_path / "web", database=empty_postgres)
+    at_revision(empty_postgres, PREVIOUS.revision)
+    said: list[str] = []
+    assert migrate_safely(settings, said.append) is None
+    assert said == [POSTGRES_NOTE] and current_revision(empty_postgres) == head_revision()
