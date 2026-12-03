@@ -170,7 +170,7 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 ## Models
 - **Model catalogue** · shipped · product, ml
   Browse approved open models with size, fit and licence filters.
-  UI: Discover · API: GET /api/catalog · Docs: guides/models.md#browse-the-catalogue · Tests: tests/test_models.py::test_bundled_catalogue_is_seeded_once_and_real, tests/test_catalog_rules.py::test_bundled_catalogue_follows_the_rules, tests/test_catalog_rules.py::test_tiers_match_sizes_and_generations_are_kept
+  UI: Discover · API: GET /api/catalog · Docs: guides/models.md#browse-the-catalogue · Tests: tests/test_models.py::test_bundled_catalogue_is_seeded_once_and_real, tests/test_catalog_rules.py::test_bundled_catalogue_follows_the_rules, tests/test_catalog_rules.py::test_tiers_match_sizes_and_generations_are_kept, tests/test_catalog_rules.py::test_tools_and_reasoning_are_claimed_only_where_minibrain_reads_them, tests/test_catalog_rules.py::test_gemma4_is_listed_as_a_text_model_planned_with_its_encoders
 - **Catalogue model panel** · shipped · product, ml
   A model's facts, formats, licence and access in a shareable side panel.
   UI: Discover › model panel · API: GET /api/catalog · Docs: guides/models.md#browse-the-catalogue · Tests: tests/test_models.py::test_bundled_catalogue_is_seeded_once_and_real, tests/test_catalog_rules.py::test_every_reviewed_licence_says_what_it_allows
@@ -359,6 +359,9 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 - **LoRA training** · shipped · product, ml
   Train a LoRA version, then watch it train on its version page.
   UI: Models › model › Train, Versions › Train again · API: POST /api/models/{name}/versions · Docs: guides/training.md#start-a-run · Tests: tests/test_training_runs.py::test_sft_trains_a_lora_adapter, tests/test_worker.py::test_worker_runs_training_and_hands_over_to_eval, tests/test_training_methods.py::test_sft_stays_the_default_method_and_is_stored_on_the_version
+- **Multimodal bases train on text** · partial · ml
+  LoRA trains Gemma 4's language model; its encoders stay untouched.
+  UI: Models › model › Train · Docs: guides/training.md#multimodal-bases · Tests: tests/test_text_lora.py::test_lora_on_a_multimodal_base_trains_only_its_language_model, tests/test_text_lora.py::test_lora_on_a_text_model_still_targets_all_linear_layers, tests/test_text_lora.py::test_a_base_loaded_with_its_encoders_is_planned_on_every_parameter · Roadmap: Training memory
 - **Compare loss curves** · shipped · product, ml
   Draw any trained version's loss behind a run; live by default.
   UI: Models › model › Versions › version › Loss, Training › job › Loss · API: GET /api/jobs/{job_id}/metrics · Docs: guides/training.md#follow-the-run · Tests: tests/test_job_events.py::test_the_next_run_shows_the_previous_versions_curve, tests/test_job_events.py::test_the_live_version_is_the_default_comparison, tests/test_job_events.py::test_any_trained_version_can_be_compared

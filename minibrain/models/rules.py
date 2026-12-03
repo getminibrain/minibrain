@@ -111,6 +111,7 @@ SUPPORTED_ARCHITECTURES = {
     "mixtral",
     "gemma2",
     "gemma3_text",
+    "gemma4",
     "phi3",
     "granite",
     "olmo2",
@@ -123,6 +124,8 @@ SUPPORTED_ARCHITECTURES = {
     "glm4_moe_lite",
     "glm_moe_dsa",
 }
+
+WITH_ENCODERS = {"gemma3", "gemma3n", "gemma4", "gemma4_unified"}
 
 
 EMBEDDING_ARCHITECTURES = {"roberta", "xlm-roberta", "modernbert"}
@@ -167,9 +170,14 @@ def whole(value: Any) -> int | None:
     return value if isinstance(value, int) and not isinstance(value, bool) and value > 0 else None
 
 
+def has_experts(config: dict[str, Any]) -> bool:
+    text = config.get("text_config") or {}
+    return bool(whole(text.get("num_experts")) or whole(text.get("num_local_experts")))
+
+
 def active_intermediate(text: dict[str, Any], dense: int) -> int:
     per_expert = whole(text.get("moe_intermediate_size"))
-    chosen = whole(text.get("num_experts_per_tok"))
+    chosen = whole(text.get("num_experts_per_tok")) or whole(text.get("top_k_experts"))
     if per_expert is None or chosen is None:
         return dense
     shared = whole(text.get("shared_expert_intermediate_size")) or 0
@@ -194,7 +202,7 @@ def shape_of(config: dict[str, Any]) -> dict[str, Any] | None:
         "head_dim": head_dim,
         "intermediate": active_intermediate(text, dense),
         "tied": bool(tied),
-    }
+    } | ({"encoders": True} if config.get("model_type") in WITH_ENCODERS else {})
 
 
 def released_of(info: dict[str, Any]) -> str | None:

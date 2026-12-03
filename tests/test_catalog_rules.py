@@ -4,8 +4,10 @@ from pathlib import Path
 from types import ModuleType
 
 from minibrain.models.catalog import bundled
+from minibrain.serve.dialects import detect_reasoning, detect_tools
 
 SCRIPT = Path(__file__).resolve().parent.parent / "scripts" / "build_catalog.py"
+TEMPLATES = Path(__file__).resolve().parent / "fixtures" / "templates"
 
 
 def rules() -> ModuleType:
@@ -37,6 +39,31 @@ def test_bundled_catalogue_follows_the_rules() -> None:
             assert variant["files"] and all(item["size"] > 0 for item in variant["files"])
             assert not any(item["path"].startswith("consolidated") for item in variant["files"])
             assert variant["weights_bytes"] > 0
+
+
+def test_tools_and_reasoning_are_claimed_only_where_minibrain_reads_them() -> None:
+    build = rules()
+    candidates = {candidate["repo"]: candidate for candidate in build.CANDIDATES}
+    entries = {entry["id"]: entry for entry in bundled()["entries"]}
+    for entry in entries.values():
+        assert entry["capabilities"] == build.capabilities_of(candidates[entry["repo"]]), entry["id"]
+    for name in ("qwen3.5-4b", "qwen3.8-27b", "qwen3-coder-30b-a3b-instruct", "granite-4.2-8b", "glm-5.2", "glm-4.6"):
+        template = (TEMPLATES / f"{name}.jinja").read_text()
+        claims = set(entries[name]["capabilities"])
+        assert ("Tools" in claims) == (detect_tools(template) is not None), name
+        assert ("Reasoning" in claims) == (detect_reasoning(template) is not None), name
+    gemma = (TEMPLATES / "gemma-4-31b-it.jinja").read_text()
+    assert detect_tools(gemma) is None and detect_reasoning(gemma) is None
+    assert {"Tools", "Reasoning"}.isdisjoint(entries["gemma-4-31b-it"]["capabilities"])
+
+
+def test_gemma4_is_listed_as_a_text_model_planned_with_its_encoders() -> None:
+    entries = {entry["id"]: entry for entry in bundled()["entries"]}
+    for key in ("gemma-4-e2b-it", "gemma-4-e4b-it", "gemma-4-26b-a4b-it", "gemma-4-31b-it"):
+        entry = entries[key]
+        assert (entry["license"], entry["architecture"], entry["shape"]["encoders"]) == ("apache-2.0", "gemma4", True)
+        assert "text" in entry["description"] and entry["stop_tokens"] == ["<turn|>", "<eos>"]
+    assert entries["gemma-4-26b-a4b-it"]["moe"] and entries["gemma-4-26b-a4b-it"]["tier"] == "L"
 
 
 def test_tiers_match_sizes_and_generations_are_kept() -> None:

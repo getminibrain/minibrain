@@ -9,6 +9,9 @@ from minibrain.ml.planner import DEFAULT_SEED, EVAL_SHARE, scheduler_type, train
 from minibrain.ml.strategies import lora_settings, trainer_settings
 
 CHECKPOINT_STEPS = 50
+ALL_LINEAR = "all-linear"
+TEXT_MODEL = "language_model"
+OUTSIDE_TEXT_MODEL = rf"(?!(?:.*\.)?{TEXT_MODEL}\.).*"
 
 
 def micro_batches(recipe: dict[str, Any], device: str) -> tuple[int, int]:
@@ -59,12 +62,23 @@ def shared_arguments(
     }
 
 
-def lora_config(recipe: dict[str, Any]) -> LoraConfig:
+def lora_targets(model: torch.nn.Module) -> tuple[str | list[str], str | None]:
+    names = {
+        name.rsplit(".", 1)[-1]
+        for name, module in model.named_modules()
+        if isinstance(module, torch.nn.Linear) and TEXT_MODEL in name.split(".")[:-1]
+    }
+    return (sorted(names), OUTSIDE_TEXT_MODEL) if names else (ALL_LINEAR, None)
+
+
+def lora_config(recipe: dict[str, Any], model: torch.nn.Module) -> LoraConfig:
     settings = lora_settings(recipe)
+    targets, excluded = lora_targets(model)
     return LoraConfig(
         r=settings.rank,
         lora_alpha=settings.alpha,
         lora_dropout=settings.dropout,
-        target_modules="all-linear",
+        target_modules=targets,
+        exclude_modules=excluded,
         task_type="CAUSAL_LM",
     )

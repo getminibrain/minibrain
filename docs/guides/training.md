@@ -110,6 +110,17 @@ and scoring jobs ([Pool use](deployments.md#pool-use)).
    serving does ([Evaluation](evaluation.md)).
 5. The version is ready. Deploying it is a separate step ([Deployments](deployments.md)).
 
+### Multimodal bases
+
+Some bases load with their image or audio encoders, such as Gemma 4 and Gemma 3 from 4B up. minibrain trains and
+serves them on text: the LoRA adapter covers the linear layers of the language model only, and the encoders stay as
+they are. The encoders still load, so the memory plan counts every parameter of the base, not only the language
+model's. Requests with images or audio are not taken ([Chat completions](../api/chat-completions.md)).
+
+:::caution
+Training Gemma 4 has not yet been checked on an NVIDIA GPU.
+:::
+
 ## Follow the run
 
 The version page opens on the run. Its **Training** panel shows the progress, step, elapsed time, time left and where

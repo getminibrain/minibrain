@@ -80,6 +80,7 @@ class Shape:
     head_dim: int
     intermediate: int
     tied: bool = False
+    encoders: bool = False
 
     @property
     def q_dim(self) -> int:
@@ -112,6 +113,7 @@ class Shape:
                 head_dim=int(data["head_dim"]),
                 intermediate=int(data["intermediate"]),
                 tied=bool(data.get("tied", False)),
+                encoders=bool(data.get("encoders", False)),
             )
         except (KeyError, TypeError, ValueError):
             return None
@@ -147,7 +149,7 @@ class Base:
     ) -> "Base":
         listed = (params_b or 0.0) * 1e9 or (weights_bytes or 0) / 2
         found = Shape.from_dict(shape)
-        params = found.dense_params if found is not None and not moe else listed
+        params = found.dense_params if found is not None and not moe and not found.encoders else listed
         return Base(name, params, context, found or Shape.guess(listed), moe, quantized)
 
     def as_dict(self) -> dict[str, Any]:

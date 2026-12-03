@@ -14,6 +14,7 @@ from minibrain.models.rules import (
     PUBLISHERS,
     SUPPORTED_ARCHITECTURES,
     context_of,
+    has_experts,
     needed,
     released_of,
     shape_of,
@@ -29,6 +30,19 @@ GLM_STOPS = ["<|endoftext|>", "<|user|>", "<|observation|>"]
 GLM_TOKENS = {"stop_tokens": GLM_STOPS, "template_kwargs": {}}
 GLM_HYBRID_TOKENS = {"stop_tokens": GLM_STOPS, "template_kwargs": {"enable_thinking": False}}
 GRANITE_HYBRID_TOKENS = {"stop_tokens": ["<|im_end|>"], "template_kwargs": {"enable_thinking": False}}
+GEMMA4_TOKENS = {"stop_tokens": ["<turn|>", "<eos>"], "template_kwargs": {}}
+
+
+def gemma4(repo: str, size: str, encoders: str) -> dict[str, Any]:
+    return {
+        "repo": repo,
+        "family": "gemma",
+        "generation": "4",
+        "tokens": GEMMA4_TOKENS,
+        "description": f"Google multimodal model, {size}; minibrain trains and serves it on text, "
+        f"leaving its {encoders} as they are.",
+    }
+
 
 CANDIDATES: list[dict[str, Any]] = [
     {
@@ -141,6 +155,10 @@ CANDIDATES: list[dict[str, Any]] = [
         "tokens": CHATML_TOKENS,
         "extra": ["Code"],
     },
+    gemma4("google/gemma-4-E2B-it", "2B effective parameters", "image and audio encoders"),
+    gemma4("google/gemma-4-E4B-it", "4B effective parameters", "image and audio encoders"),
+    gemma4("google/gemma-4-26B-A4B-it", "a mixture of experts with 4B active parameters", "image encoder"),
+    gemma4("google/gemma-4-31B-it", "31B parameters", "image encoder"),
     {"repo": "google/gemma-3-1b-it", "family": "gemma", "generation": "3"},
     {"repo": "google/gemma-2-2b-it", "family": "gemma", "generation": "2"},
     {"repo": "google/gemma-2-9b-it", "family": "gemma", "generation": "2"},
@@ -318,12 +336,40 @@ TOOL_GENERATIONS = {
     ("llama", "3.2"),
     ("llama", "3.3"),
     ("smollm", "3"),
+    ("qwen", "3.5"),
+    ("qwen", "3.6"),
+    ("qwen", "3.8"),
+    ("qwen-coder", "3.2601"),
+    ("granite", "4.2"),
+    ("glm", "4.5"),
+    ("glm", "4.6"),
+    ("glm", "4.7"),
+    ("glm", "5.2"),
+}
+THINKING_GENERATIONS = {
+    ("qwen", "3"),
+    ("qwen", "3.5"),
+    ("qwen", "3.6"),
+    ("qwen", "3.8"),
+    ("granite", "4.2"),
+    ("glm", "5.2"),
+    ("smollm", "3"),
 }
 
 
 def tool_calling(candidate: dict[str, Any]) -> list[str]:
     family, generation = candidate["family"], candidate["generation"]
     return ["Tools"] if family in TOOL_FAMILIES or (family, generation) in TOOL_GENERATIONS else []
+
+
+def hybrid_reasoning(candidate: dict[str, Any]) -> list[str]:
+    hybrid = (candidate["family"], candidate["generation"]) in THINKING_GENERATIONS
+    return ["Reasoning"] if hybrid and "Reasoning" not in candidate.get("extra", []) else []
+
+
+def capabilities_of(candidate: dict[str, Any]) -> list[str]:
+    tasks = list(candidate.get("tasks", ["Chat", "Classification", "Extraction"]))
+    return tasks + candidate.get("extra", []) + hybrid_reasoning(candidate) + tool_calling(candidate)
 
 
 def slug(repo: str) -> str:
@@ -435,6 +481,7 @@ class Builder:
             "moe" in architecture
             or "num_experts" in config
             or "num_local_experts" in config
+            or has_experts(config)
             or architecture == "gpt_oss"
         )
         size_tier = tier(params, moe and params > 15, variant["weights_bytes"] / 1e9)
@@ -464,11 +511,7 @@ class Builder:
             + ".",
             "provider": PUBLISHERS[organisation],
             "repo": repo,
-            "capabilities": [
-                *candidate.get("tasks", ["Chat", "Classification", "Extraction"]),
-                *candidate.get("extra", []),
-                *tool_calling(candidate),
-            ],
+            "capabilities": capabilities_of(candidate),
             "recommended": bool(candidate.get("recommendation")),
             "recommendation": candidate.get("recommendation"),
             "gated": bool(info.get("gated")),
@@ -481,7 +524,6 @@ class Builder:
                 for key in (
                     "name",
                     "description",
-                    "capabilities",
                     "stop_tokens",
                     "template_kwargs",
                 )

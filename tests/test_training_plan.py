@@ -4,6 +4,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import torch
 
 from minibrain.ml.examples import Encoded
 from minibrain.ml.planner import (
@@ -327,7 +328,7 @@ def test_the_chosen_settings_reach_the_trainer_config(tmp_path: Path) -> None:
     assert (config.per_device_train_batch_size, config.gradient_accumulation_steps) == (8, 2)
     assert (config.gradient_checkpointing, config.gradient_checkpointing_kwargs) == (True, {"use_reentrant": False})
     assert getattr(config.optim, "value", config.optim) == "paged_adamw_8bit"
-    lora = train.lora_config(recipe | {"rank": 8, "alpha": 16})
+    lora = train.lora_config(recipe | {"rank": 8, "alpha": 16}, torch.nn.Linear(2, 2))
     assert (lora.r, lora.lora_alpha, lora.lora_dropout, lora.target_modules) == (8, 16, 0.05, "all-linear")
     quantized = quantization_config(recipe, "cpu")
     assert quantized is not None
@@ -630,7 +631,7 @@ def test_schedule_dropout_and_weight_decay_reach_the_trainer_config(tmp_path: Pa
     assert (constant.lr_scheduler_type, constant.warmup_steps) == ("constant_with_warmup", 9)
     flat = train.sft_config(tmp_path, recipe | {"scheduler": "constant", "warmup": 0}, "cpu", 3000)
     assert (flat.lr_scheduler_type, flat.warmup_steps) == ("constant", 0)
-    assert train.lora_config(recipe | {"dropout": 0.15}).lora_dropout == 0.15
+    assert train.lora_config(recipe | {"dropout": 0.15}, torch.nn.Linear(2, 2)).lora_dropout == 0.15
     old = {key: value for key, value in recipe.items() if key not in ("scheduler", "weight_decay")}
     legacy = train.sft_config(tmp_path, old, "cpu", 3000)
     assert (legacy.lr_scheduler_type, legacy.weight_decay) == ("cosine", 0.0)

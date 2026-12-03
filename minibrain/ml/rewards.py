@@ -188,6 +188,6 @@ def grpo_trainer(
         args=config,
         train_dataset=rows,
         processing_class=tokenizer,
-        peft_config=None if continued else lora_config(recipe),
+        peft_config=None if continued else lora_config(recipe, model),
         callbacks=callbacks,
     )

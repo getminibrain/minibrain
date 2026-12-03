@@ -20,6 +20,13 @@ What changed in each minibrain release, newest first. To move to a new version, 
   and GLM-5.2 refused `none`, and an effort could leave the thought in the answer. With `tool_choice` `required` or a
   named function, these models call at once without thinking first.
 - With SGLang, Hermes-format calls use SGLang's `qwen` parser, as SGLang 1.0 no longer accepts `qwen25`.
+- The catalogue adds Gemma 4 E2B, E4B, 26B A4B and 31B (Apache 2.0) as text models: they train and serve on text, and
+  their image and audio encoders load but stay as they are. Gemma 4 replaces Gemma 2 9B and 27B as the newer version.
+- LoRA on a base that loads with image or audio encoders, such as Gemma 4 or Gemma 3 from 4B, trains the linear
+  layers of its language model only, and the memory plan counts every parameter the base loads.
+- The catalogue's **Tools** and **Reasoning** follow what minibrain reads: Tools now on Qwen3.5, Qwen3.6, Qwen3.8,
+  Qwen3 Coder Next, Granite 4.2 and GLM-4.5 to GLM-5.2, and Reasoning on Qwen3, Qwen3.5 and later, Granite 4.2,
+  GLM-5.2 and SmolLM3. Qwen3 Coder's Tools, claimed before minibrain read its calls, is now right.
 - **Add model** no longer asks for test examples: it takes the base, the dataset or **No data yet**, the output the
   task needs, the instructions and the name. Test examples are added on the model's **Evaluation** tab, under **What
   it's tested on › Add test examples**, as before. `POST /api/test-examples/read` is gone; `POST /api/models` still

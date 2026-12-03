@@ -287,13 +287,14 @@ def supervised_run(
     spec, prompting = inputs.spec, inputs.prompting
     rows = training_rows(spec, prompting, inputs.examples)
     held_out = held_out_rows(spec, prompting)
+    model = load_training_model(spec.base, device, recipe)
     trainer = SFTTrainer(
-        model=load_training_model(spec.base, device, recipe),
+        model=model,
         args=sft_config(checkpoints, recipe, device, len(rows), evaluate=held_out is not None),
         train_dataset=rows,
         eval_dataset=held_out,
         processing_class=inputs.tokenizer,
-        peft_config=None if inputs.method == FULL else lora_config(recipe),
+        peft_config=None if inputs.method == FULL else lora_config(recipe, model),
         callbacks=callbacks,
     )
     return Run(trainer, len(rows), len(held_out) if held_out is not None else 0)

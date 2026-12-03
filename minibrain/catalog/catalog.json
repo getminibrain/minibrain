@@ -1,5 +1,5 @@
 {
- "snapshot": "2026-12-01T13:33",
+ "snapshot": "2026-12-03T16:35",
  "source": "https://huggingface.co",
  "entries": [
   {
@@ -12,6 +12,7 @@
     "Chat",
     "Classification",
     "Extraction",
+    "Reasoning",
     "Tools"
    ],
    "recommended": true,
@@ -147,6 +148,7 @@
     "Chat",
     "Classification",
     "Extraction",
+    "Reasoning",
     "Tools"
    ],
    "recommended": false,
@@ -292,6 +294,7 @@
     "Chat",
     "Classification",
     "Extraction",
+    "Reasoning",
     "Tools"
    ],
    "recommended": false,
@@ -442,6 +445,7 @@
     "Chat",
     "Classification",
     "Extraction",
+    "Reasoning",
     "Tools"
    ],
    "recommended": false,
@@ -673,6 +677,7 @@
     "Chat",
     "Classification",
     "Extraction",
+    "Reasoning",
     "Tools"
    ],
    "recommended": false,
@@ -822,6 +827,7 @@
     "Chat",
     "Classification",
     "Extraction",
+    "Reasoning",
     "Tools"
    ],
    "recommended": false,
@@ -1016,6 +1022,7 @@
     "Chat",
     "Classification",
     "Extraction",
+    "Reasoning",
     "Tools"
    ],
    "recommended": false,
@@ -1205,6 +1212,7 @@
     "Chat",
     "Classification",
     "Extraction",
+    "Reasoning",
     "Tools"
    ],
    "recommended": false,
@@ -2406,7 +2414,9 @@
    "capabilities": [
     "Chat",
     "Classification",
-    "Extraction"
+    "Extraction",
+    "Reasoning",
+    "Tools"
    ],
    "recommended": false,
    "recommendation": null,
@@ -2519,7 +2529,9 @@
    "capabilities": [
     "Chat",
     "Classification",
-    "Extraction"
+    "Extraction",
+    "Reasoning",
+    "Tools"
    ],
    "recommended": false,
    "recommendation": null,
@@ -2632,7 +2644,9 @@
    "capabilities": [
     "Chat",
     "Classification",
-    "Extraction"
+    "Extraction",
+    "Reasoning",
+    "Tools"
    ],
    "recommended": true,
    "recommendation": "Best small model: the newest Qwen generation, Apache 2.0.",
@@ -2750,7 +2764,9 @@
    "capabilities": [
     "Chat",
     "Classification",
-    "Extraction"
+    "Extraction",
+    "Reasoning",
+    "Tools"
    ],
    "recommended": true,
    "recommendation": "Best medium model: the newest Qwen generation, Apache 2.0.",
@@ -2878,7 +2894,9 @@
    "capabilities": [
     "Chat",
     "Classification",
-    "Extraction"
+    "Extraction",
+    "Reasoning",
+    "Tools"
    ],
    "recommended": true,
    "recommendation": "Best large model: the newest Qwen generation, Apache 2.0; FP8 runs on one 48 GB GPU.",
@@ -3477,7 +3495,9 @@
    "capabilities": [
     "Chat",
     "Classification",
-    "Extraction"
+    "Extraction",
+    "Reasoning",
+    "Tools"
    ],
    "recommended": false,
    "recommendation": null,
@@ -3996,7 +4016,9 @@
    "capabilities": [
     "Chat",
     "Classification",
-    "Extraction"
+    "Extraction",
+    "Reasoning",
+    "Tools"
    ],
    "recommended": false,
    "recommendation": null,
@@ -4566,7 +4588,9 @@
    "capabilities": [
     "Chat",
     "Classification",
-    "Extraction"
+    "Extraction",
+    "Reasoning",
+    "Tools"
    ],
    "recommended": false,
    "recommendation": null,
@@ -5687,7 +5711,8 @@
     "Chat",
     "Classification",
     "Extraction",
-    "Code"
+    "Code",
+    "Tools"
    ],
    "recommended": false,
    "recommendation": null,
@@ -7348,6 +7373,414 @@
    "position": 26
   },
   {
+   "id": "gemma-4-e2b-it",
+   "name": "gemma 4 E2B it",
+   "description": "Google multimodal model, 2B effective parameters; minibrain trains and serves it on text, leaving its image and audio encoders as they are.",
+   "provider": "Google",
+   "repo": "google/gemma-4-E2B-it",
+   "capabilities": [
+    "Chat",
+    "Classification",
+    "Extraction"
+   ],
+   "recommended": false,
+   "recommendation": null,
+   "gated": false,
+   "stop_tokens": [
+    "<turn|>",
+    "<eos>"
+   ],
+   "template_kwargs": {},
+   "popularity": 2482251,
+   "context_tokens": 131072,
+   "released": "2026-03-02",
+   "license": "apache-2.0",
+   "license_name": "Apache 2.0",
+   "license_summary": "Permissive: commercial use, changes and redistribution allowed; keep the licence and notices.",
+   "license_url": "https://www.apache.org/licenses/LICENSE-2.0",
+   "family": "gemma",
+   "generation": "4",
+   "architecture": "gemma4",
+   "tier": "M",
+   "params_b": 5.12,
+   "moe": false,
+   "shape": {
+    "hidden": 1536,
+    "layers": 35,
+    "vocab": 262144,
+    "heads": 8,
+    "kv_heads": 1,
+    "head_dim": 256,
+    "intermediate": 6144,
+    "tied": true,
+    "encoders": true
+   },
+   "variants": [
+    {
+     "id": "gemma-4-e2b-it:bf16:safetensors",
+     "label": "BF16 safetensors",
+     "format": "safetensors",
+     "precision": "bf16",
+     "repo": "google/gemma-4-E2B-it",
+     "revision": "4adf15748de9e1a0097b6274cee9c15836c41c37",
+     "files": [
+      {
+       "path": "chat_template.jinja",
+       "size": 18569,
+       "sha256": null
+      },
+      {
+       "path": "config.json",
+       "size": 4954,
+       "sha256": null
+      },
+      {
+       "path": "generation_config.json",
+       "size": 208,
+       "sha256": null
+      },
+      {
+       "path": "model.safetensors",
+       "size": 10246621918,
+       "sha256": "2db5482b20d746879bb3ef79b5203e9075a2e2b98f54ec7c2f281c1477ddc550"
+      },
+      {
+       "path": "tokenizer.json",
+       "size": 32155733,
+       "sha256": "ab26b2add729e6f645bd869f228f14190a06615538f3be6f7786f33d13d78ad2"
+      },
+      {
+       "path": "tokenizer_config.json",
+       "size": 3082,
+       "sha256": null
+      }
+     ],
+     "size_bytes": 10278804464,
+     "weights_bytes": 10246621918,
+     "runtimes": [
+      "transformers",
+      "sglang",
+      "vllm",
+      "mlx"
+     ],
+     "requires": {}
+    }
+   ],
+   "superseded_by": null,
+   "position": 27
+  },
+  {
+   "id": "gemma-4-e4b-it",
+   "name": "gemma 4 E4B it",
+   "description": "Google multimodal model, 4B effective parameters; minibrain trains and serves it on text, leaving its image and audio encoders as they are.",
+   "provider": "Google",
+   "repo": "google/gemma-4-E4B-it",
+   "capabilities": [
+    "Chat",
+    "Classification",
+    "Extraction"
+   ],
+   "recommended": false,
+   "recommendation": null,
+   "gated": false,
+   "stop_tokens": [
+    "<turn|>",
+    "<eos>"
+   ],
+   "template_kwargs": {},
+   "popularity": 3782915,
+   "context_tokens": 131072,
+   "released": "2026-03-02",
+   "license": "apache-2.0",
+   "license_name": "Apache 2.0",
+   "license_summary": "Permissive: commercial use, changes and redistribution allowed; keep the licence and notices.",
+   "license_url": "https://www.apache.org/licenses/LICENSE-2.0",
+   "family": "gemma",
+   "generation": "4",
+   "architecture": "gemma4",
+   "tier": "M",
+   "params_b": 8.0,
+   "moe": false,
+   "shape": {
+    "hidden": 2560,
+    "layers": 42,
+    "vocab": 262144,
+    "heads": 8,
+    "kv_heads": 2,
+    "head_dim": 256,
+    "intermediate": 10240,
+    "tied": true,
+    "encoders": true
+   },
+   "variants": [
+    {
+     "id": "gemma-4-e4b-it:bf16:safetensors",
+     "label": "BF16 safetensors",
+     "format": "safetensors",
+     "precision": "bf16",
+     "repo": "google/gemma-4-E4B-it",
+     "revision": "4ecc2ba63bcac23ba4a767fc87025b1450f84c9c",
+     "files": [
+      {
+       "path": "chat_template.jinja",
+       "size": 18569,
+       "sha256": null
+      },
+      {
+       "path": "config.json",
+       "size": 5145,
+       "sha256": null
+      },
+      {
+       "path": "generation_config.json",
+       "size": 208,
+       "sha256": null
+      },
+      {
+       "path": "model.safetensors",
+       "size": 15992595884,
+       "sha256": "cfbd3d2f1cd71bd471c37fe2bf8546d5028d41e5736f64e1ca6c6b8893125503"
+      },
+      {
+       "path": "tokenizer.json",
+       "size": 32156428,
+       "sha256": "91d9cf86906f78e197021fda88214d448e5c120665d0243a8e776e046986c6bc"
+      },
+      {
+       "path": "tokenizer_config.json",
+       "size": 3082,
+       "sha256": null
+      }
+     ],
+     "size_bytes": 16024779316,
+     "weights_bytes": 15992595884,
+     "runtimes": [
+      "transformers",
+      "sglang",
+      "vllm",
+      "mlx"
+     ],
+     "requires": {}
+    }
+   ],
+   "superseded_by": null,
+   "position": 28
+  },
+  {
+   "id": "gemma-4-26b-a4b-it",
+   "name": "gemma 4 26B A4B it",
+   "description": "Google multimodal model, a mixture of experts with 4B active parameters; minibrain trains and serves it on text, leaving its image encoder as they are.",
+   "provider": "Google",
+   "repo": "google/gemma-4-26B-A4B-it",
+   "capabilities": [
+    "Chat",
+    "Classification",
+    "Extraction"
+   ],
+   "recommended": false,
+   "recommendation": null,
+   "gated": false,
+   "stop_tokens": [
+    "<turn|>",
+    "<eos>"
+   ],
+   "template_kwargs": {},
+   "popularity": 4009658,
+   "context_tokens": 262144,
+   "released": "2026-03-11",
+   "license": "apache-2.0",
+   "license_name": "Apache 2.0",
+   "license_summary": "Permissive: commercial use, changes and redistribution allowed; keep the licence and notices.",
+   "license_url": "https://www.apache.org/licenses/LICENSE-2.0",
+   "family": "gemma",
+   "generation": "4",
+   "architecture": "gemma4",
+   "tier": "L",
+   "params_b": 25.81,
+   "moe": true,
+   "shape": {
+    "hidden": 2816,
+    "layers": 30,
+    "vocab": 262144,
+    "heads": 16,
+    "kv_heads": 8,
+    "head_dim": 256,
+    "intermediate": 5632,
+    "tied": true,
+    "encoders": true
+   },
+   "variants": [
+    {
+     "id": "gemma-4-26b-a4b-it:bf16:safetensors",
+     "label": "BF16 safetensors",
+     "format": "safetensors",
+     "precision": "bf16",
+     "repo": "google/gemma-4-26B-A4B-it",
+     "revision": "4d7ae4984b7db7de8f8457170b3f1a419ee76d52",
+     "files": [
+      {
+       "path": "chat_template.jinja",
+       "size": 18683,
+       "sha256": null
+      },
+      {
+       "path": "config.json",
+       "size": 3815,
+       "sha256": null
+      },
+      {
+       "path": "generation_config.json",
+       "size": 208,
+       "sha256": null
+      },
+      {
+       "path": "model-00001-of-00002.safetensors",
+       "size": 49907246508,
+       "sha256": "1127684971bbca40465435a5cad69d67ad603bf5e61c6dfd5561fae4a3bcfdb3"
+      },
+      {
+       "path": "model-00002-of-00002.safetensors",
+       "size": 1704763408,
+       "sha256": "aab47033e1e8a492ef8e581efae1cf36478d0433567e7729b3c1728bc8970db7"
+      },
+      {
+       "path": "model.safetensors.index.json",
+       "size": 103196,
+       "sha256": null
+      },
+      {
+       "path": "tokenizer.json",
+       "size": 32169626,
+       "sha256": "cc8d3a0ce36466ccc1278bf987df5f71db1719b9ca6b4118264f45cb627bfe0f"
+      },
+      {
+       "path": "tokenizer_config.json",
+       "size": 3082,
+       "sha256": null
+      }
+     ],
+     "size_bytes": 51644308526,
+     "weights_bytes": 51612009916,
+     "runtimes": [
+      "transformers",
+      "sglang",
+      "vllm",
+      "mlx"
+     ],
+     "requires": {}
+    }
+   ],
+   "superseded_by": null,
+   "position": 29
+  },
+  {
+   "id": "gemma-4-31b-it",
+   "name": "gemma 4 31B it",
+   "description": "Google multimodal model, 31B parameters; minibrain trains and serves it on text, leaving its image encoder as they are.",
+   "provider": "Google",
+   "repo": "google/gemma-4-31B-it",
+   "capabilities": [
+    "Chat",
+    "Classification",
+    "Extraction"
+   ],
+   "recommended": false,
+   "recommendation": null,
+   "gated": false,
+   "stop_tokens": [
+    "<turn|>",
+    "<eos>"
+   ],
+   "template_kwargs": {},
+   "popularity": 5096160,
+   "context_tokens": 262144,
+   "released": "2026-03-11",
+   "license": "apache-2.0",
+   "license_name": "Apache 2.0",
+   "license_summary": "Permissive: commercial use, changes and redistribution allowed; keep the licence and notices.",
+   "license_url": "https://www.apache.org/licenses/LICENSE-2.0",
+   "family": "gemma",
+   "generation": "4",
+   "architecture": "gemma4",
+   "tier": "L",
+   "params_b": 31.27,
+   "moe": false,
+   "shape": {
+    "hidden": 5376,
+    "layers": 60,
+    "vocab": 262144,
+    "heads": 32,
+    "kv_heads": 16,
+    "head_dim": 256,
+    "intermediate": 21504,
+    "tied": true,
+    "encoders": true
+   },
+   "variants": [
+    {
+     "id": "gemma-4-31b-it:bf16:safetensors",
+     "label": "BF16 safetensors",
+     "format": "safetensors",
+     "precision": "bf16",
+     "repo": "google/gemma-4-31B-it",
+     "revision": "842da3794eaa0b77d5f08bae87a17459d91ff475",
+     "files": [
+      {
+       "path": "chat_template.jinja",
+       "size": 18683,
+       "sha256": null
+      },
+      {
+       "path": "config.json",
+       "size": 4621,
+       "sha256": null
+      },
+      {
+       "path": "generation_config.json",
+       "size": 208,
+       "sha256": null
+      },
+      {
+       "path": "model-00001-of-00002.safetensors",
+       "size": 49784788364,
+       "sha256": "eeef8791537bc04f110967c513149e037d2a9ae97d49add7291ebfa62806bbfa"
+      },
+      {
+       "path": "model-00002-of-00002.safetensors",
+       "size": 12761549884,
+       "sha256": "018912220f559f7025d60333e0996183cd538aa77ad6f4988a89ce47be681f10"
+      },
+      {
+       "path": "model.safetensors.index.json",
+       "size": 120246,
+       "sha256": null
+      },
+      {
+       "path": "tokenizer.json",
+       "size": 32169626,
+       "sha256": "cc8d3a0ce36466ccc1278bf987df5f71db1719b9ca6b4118264f45cb627bfe0f"
+      },
+      {
+       "path": "tokenizer_config.json",
+       "size": 3082,
+       "sha256": null
+      }
+     ],
+     "size_bytes": 62578654714,
+     "weights_bytes": 62546338248,
+     "runtimes": [
+      "transformers",
+      "sglang",
+      "vllm",
+      "mlx"
+     ],
+     "requires": {}
+    }
+   ],
+   "superseded_by": null,
+   "position": 30
+  },
+  {
    "id": "gemma-3-1b-it",
    "name": "gemma 3 1b it",
    "description": "Google instruct model, 1.0B parameters.",
@@ -7443,7 +7876,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 27
+   "position": 31
   },
   {
    "id": "gemma-2-2b-it",
@@ -7546,7 +7979,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 28
+   "position": 32
   },
   {
    "id": "gemma-2-9b-it",
@@ -7658,8 +8091,8 @@
      "requires": {}
     }
    ],
-   "superseded_by": null,
-   "position": 29
+   "superseded_by": "gemma-4-e4b-it",
+   "position": 33
   },
   {
    "id": "gemma-2-27b-it",
@@ -7811,8 +8244,8 @@
      "requires": {}
     }
    ],
-   "superseded_by": null,
-   "position": 30
+   "superseded_by": "gemma-4-31b-it",
+   "position": 34
   },
   {
    "id": "llama-3.2-1b-instruct",
@@ -7914,7 +8347,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 31
+   "position": 35
   },
   {
    "id": "llama-3.2-3b-instruct",
@@ -8023,7 +8456,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 32
+   "position": 36
   },
   {
    "id": "llama-3.1-8b-instruct",
@@ -8150,7 +8583,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 33
+   "position": 37
   },
   {
    "id": "llama-3.3-70b-instruct",
@@ -8405,7 +8838,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 34
+   "position": 38
   },
   {
    "id": "mistral-7b-instruct-v0.3",
@@ -8514,7 +8947,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 35
+   "position": 39
   },
   {
    "id": "mistral-nemo-instruct-2407",
@@ -8643,7 +9076,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 36
+   "position": 40
   },
   {
    "id": "mistral-small-24b-instruct-2501",
@@ -8787,7 +9220,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 37
+   "position": 41
   },
   {
    "id": "mixtral-8x7b-instruct-v0.1",
@@ -8976,7 +9409,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 38
+   "position": 42
   },
   {
    "id": "phi-3.5-mini-instruct",
@@ -9089,7 +9522,7 @@
     }
    ],
    "superseded_by": "phi-4-mini-instruct",
-   "position": 39
+   "position": 43
   },
   {
    "id": "phi-4-mini-instruct",
@@ -9215,7 +9648,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 40
+   "position": 44
   },
   {
    "id": "phi-4",
@@ -9358,7 +9791,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 41
+   "position": 45
   },
   {
    "id": "granite-3.1-8b-instruct",
@@ -9486,7 +9919,7 @@
     }
    ],
    "superseded_by": "granite-4.2-8b",
-   "position": 42
+   "position": 46
   },
   {
    "id": "granite-3.3-2b-instruct",
@@ -9606,7 +10039,7 @@
     }
    ],
    "superseded_by": "granite-4.2-3b",
-   "position": 43
+   "position": 47
   },
   {
    "id": "granite-3.3-8b-instruct",
@@ -9734,7 +10167,7 @@
     }
    ],
    "superseded_by": "granite-4.2-8b",
-   "position": 44
+   "position": 48
   },
   {
    "id": "granite-4.2-3b",
@@ -9745,7 +10178,9 @@
    "capabilities": [
     "Chat",
     "Classification",
-    "Extraction"
+    "Extraction",
+    "Reasoning",
+    "Tools"
    ],
    "recommended": false,
    "recommendation": null,
@@ -9856,7 +10291,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 45
+   "position": 49
   },
   {
    "id": "granite-4.2-8b",
@@ -9867,7 +10302,9 @@
    "capabilities": [
     "Chat",
     "Classification",
-    "Extraction"
+    "Extraction",
+    "Reasoning",
+    "Tools"
    ],
    "recommended": false,
    "recommendation": null,
@@ -9988,7 +10425,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 46
+   "position": 50
   },
   {
    "id": "granite-4.2-30b",
@@ -9999,7 +10436,9 @@
    "capabilities": [
     "Chat",
     "Classification",
-    "Extraction"
+    "Extraction",
+    "Reasoning",
+    "Tools"
    ],
    "recommended": false,
    "recommendation": null,
@@ -10155,7 +10594,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 47
+   "position": 51
   },
   {
    "id": "llama-3.1-nemotron-nano-8b-v1",
@@ -10268,7 +10707,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 48
+   "position": 52
   },
   {
    "id": "deepseek-r1-distill-qwen-1.5b",
@@ -10362,7 +10801,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 49
+   "position": 53
   },
   {
    "id": "deepseek-r1-distill-qwen-7b",
@@ -10466,7 +10905,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 50
+   "position": 54
   },
   {
    "id": "deepseek-r1-distill-llama-8b",
@@ -10570,7 +11009,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 51
+   "position": 55
   },
   {
    "id": "deepseek-r1-distill-qwen-14b",
@@ -10684,7 +11123,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 52
+   "position": 56
   },
   {
    "id": "deepseek-r1-distill-qwen-32b",
@@ -10818,7 +11257,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 53
+   "position": 57
   },
   {
    "id": "deepseek-r1-distill-llama-70b",
@@ -10998,7 +11437,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 54
+   "position": 58
   },
   {
    "id": "deepseek-v3",
@@ -11897,7 +12336,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 55
+   "position": 59
   },
   {
    "id": "gpt-oss-20b",
@@ -12017,7 +12456,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 56
+   "position": 60
   },
   {
    "id": "gpt-oss-120b",
@@ -12198,7 +12637,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 57
+   "position": 61
   },
   {
    "id": "olmo-2-1b-instruct",
@@ -12303,7 +12742,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 58
+   "position": 62
   },
   {
    "id": "olmo-2-1124-7b-instruct",
@@ -12421,7 +12860,7 @@
     }
    ],
    "superseded_by": "olmo-3-7b-instruct",
-   "position": 59
+   "position": 63
   },
   {
    "id": "olmo-2-1124-13b-instruct",
@@ -12554,7 +12993,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 60
+   "position": 64
   },
   {
    "id": "olmo-3-7b-instruct",
@@ -12680,7 +13119,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 61
+   "position": 65
   },
   {
    "id": "olmo-3.1-32b-instruct",
@@ -12861,7 +13300,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 62
+   "position": 66
   },
   {
    "id": "olmo-3-7b-think",
@@ -12988,7 +13427,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 63
+   "position": 67
   },
   {
    "id": "olmo-3.1-32b-think",
@@ -13170,7 +13609,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 64
+   "position": 68
   },
   {
    "id": "smollm2-360m-instruct",
@@ -13273,7 +13712,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 65
+   "position": 69
   },
   {
    "id": "smollm2-1.7b-instruct",
@@ -13378,7 +13817,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 66
+   "position": 70
   },
   {
    "id": "smollm3-3b",
@@ -13390,6 +13829,7 @@
     "Chat",
     "Classification",
     "Extraction",
+    "Reasoning",
     "Tools"
    ],
    "recommended": false,
@@ -13487,7 +13927,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 67
+   "position": 71
   },
   {
    "id": "glm-4-9b-0414",
@@ -13614,7 +14054,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 68
+   "position": 72
   },
   {
    "id": "glm-4-32b-0414",
@@ -13791,7 +14231,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 69
+   "position": 73
   },
   {
    "id": "glm-4.5-air",
@@ -13803,7 +14243,8 @@
     "Chat",
     "Classification",
     "Extraction",
-    "Reasoning"
+    "Reasoning",
+    "Tools"
    ],
    "recommended": false,
    "recommendation": null,
@@ -14127,7 +14568,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 70
+   "position": 74
   },
   {
    "id": "glm-4.6",
@@ -14139,7 +14580,8 @@
     "Chat",
     "Classification",
     "Extraction",
-    "Reasoning"
+    "Reasoning",
+    "Tools"
    ],
    "recommended": false,
    "recommendation": null,
@@ -14693,7 +15135,7 @@
     }
    ],
    "superseded_by": "glm-4.7",
-   "position": 71
+   "position": 75
   },
   {
    "id": "glm-4.7-flash",
@@ -14705,7 +15147,8 @@
     "Chat",
     "Classification",
     "Extraction",
-    "Reasoning"
+    "Reasoning",
+    "Tools"
    ],
    "recommended": false,
    "recommendation": null,
@@ -15033,7 +15476,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 72
+   "position": 76
   },
   {
    "id": "glm-4.7",
@@ -15045,7 +15488,8 @@
     "Chat",
     "Classification",
     "Extraction",
-    "Reasoning"
+    "Reasoning",
+    "Tools"
    ],
    "recommended": false,
    "recommendation": null,
@@ -15599,7 +16043,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 73
+   "position": 77
   },
   {
    "id": "glm-5.2",
@@ -15610,7 +16054,9 @@
    "capabilities": [
     "Chat",
     "Classification",
-    "Extraction"
+    "Extraction",
+    "Reasoning",
+    "Tools"
    ],
    "recommended": false,
    "recommendation": null,
@@ -17114,7 +17560,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 74
+   "position": 78
   },
   {
    "id": "llama-guard-3-1b",
@@ -17210,7 +17656,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 75
+   "position": 79
   },
   {
    "id": "llama-guard-3-8b",
@@ -17331,7 +17777,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 76
+   "position": 80
   },
   {
    "id": "shieldgemma-2b",
@@ -17432,7 +17878,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 77
+   "position": 81
   },
   {
    "id": "shieldgemma-9b",
@@ -17543,7 +17989,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 78
+   "position": 82
   },
   {
    "id": "qwen3guard-gen-0.6b",
@@ -17644,7 +18090,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 79
+   "position": 83
   },
   {
    "id": "qwen3guard-gen-4b",
@@ -17760,7 +18206,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 80
+   "position": 84
   },
   {
    "id": "qwen3guard-gen-8b",
@@ -17886,7 +18332,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 81
+   "position": 85
   },
   {
    "id": "gpt-oss-safeguard-20b",
@@ -18002,7 +18448,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 82
+   "position": 86
   },
   {
    "id": "gpt-oss-safeguard-120b",
@@ -18179,7 +18625,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 83
+   "position": 87
   },
   {
    "id": "granite-embedding-30m-english",
@@ -18272,7 +18718,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 84
+   "position": 88
   },
   {
    "id": "granite-embedding-107m-multilingual",
@@ -18355,7 +18801,7 @@
     }
    ],
    "superseded_by": "granite-embedding-97m-multilingual-r2",
-   "position": 85
+   "position": 89
   },
   {
    "id": "granite-embedding-97m-multilingual-r2",
@@ -18438,7 +18884,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 86
+   "position": 90
   },
   {
    "id": "granite-embedding-311m-multilingual-r2",
@@ -18521,7 +18967,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 87
+   "position": 91
   }
  ]
 }

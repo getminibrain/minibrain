@@ -24,8 +24,13 @@ architectures minibrain's engines serve and safetensors weights.
   it, and its licence. **Add model** on a format starts a custom model on it.
 - Tick up to 6 models and click **Compare** to see them side by side; the page's link can be shared.
 - Older generations stay listed; the **Newer version** column names the model that replaces them.
-- GLM-4.5 and 4.6 are hybrid reasoning models; their thinking stays off unless a request asks for it
-  ([Reasoning](../api/reasoning.md)).
+- Qwen3, Qwen3.5 and later, Granite 4.2 and GLM-4.5 and later are hybrid reasoning models (task **Reasoning**); their
+  thinking stays off unless a request asks for it ([Reasoning](../api/reasoning.md)).
+- Task **Tools** marks the models whose function calls minibrain reads, from the JSON or XML their template writes
+  ([Tool calling](../api/tool-calling.md)).
+- Gemma 4 (E2B, E4B, 26B A4B and 31B) is listed for text: it trains and serves on text, and its image and audio
+  encoders load but stay as they are ([Multimodal bases](training.md#multimodal-bases)). Its size counts the encoders,
+  and its own tool calls and thinking are not read yet, so it shows neither **Tools** nor **Reasoning**.
 
 | Size | Parameters |
 |---|---|
