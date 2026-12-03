@@ -8,8 +8,6 @@ import {
     DialogFooter,
     DialogHeader,
     DialogTitle,
-    Field,
-    FieldGroup,
     Input,
     Tree,
     type TreeNode,
@@ -18,6 +16,7 @@ import { useEffect, useState } from "react";
 import { type DatasetSummary, api, unwrap } from "~/api/client";
 import { type DatasetFolder, dataKeys } from "~/api/dataQueries";
 import { keys } from "~/api/queries";
+import { FormRow, FormRows } from "~/components/FormRows";
 import { ErrorLine } from "~/components/Section";
 import { plural } from "~/lib/format";
 import {
@@ -161,8 +160,8 @@ export function NameDialog({
                         <DialogTitle>{title}</DialogTitle>
                         <DialogDescription>{description}</DialogDescription>
                     </DialogHeader>
-                    <FieldGroup>
-                        <Field id="dataset-folder-name" label="Name">
+                    <FormRows labels="compact">
+                        <FormRow id="dataset-folder-name" label="Name">
                             <Input
                                 id="dataset-folder-name"
                                 value={name}
@@ -171,8 +170,8 @@ export function NameDialog({
                                 aria-invalid={clash ? true : undefined}
                                 onChange={(event) => setName(event.target.value)}
                             />
-                        </Field>
-                    </FieldGroup>
+                        </FormRow>
+                    </FormRows>
                     <ErrorLine error={clash ?? save.error} />
                     <DialogFooter>
                         <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>

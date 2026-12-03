@@ -8,11 +8,8 @@ import {
     DialogFooter,
     DialogHeader,
     DialogTitle,
-    Field,
-    FieldGroup,
     Input,
     JsonEditor,
-    Label,
     Select,
     SelectContent,
     SelectItem,
@@ -28,6 +25,7 @@ import {
     cn,
 } from "obp-ui";
 import { type FormEvent, useState } from "react";
+import { FORM_ROW_GAP, FormControl, FormRow, FormRows } from "~/components/FormRows";
 import {
     EMPTY_PARAMETERS,
     NAME_LIMIT,
@@ -289,60 +287,59 @@ function FunctionForm({
                     to it.
                 </DialogDescription>
             </DialogHeader>
-            {!spec && (
-                <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-sm text-muted-foreground">Start from</span>
-                    {STARTERS.map((starter) => (
-                        <Button
-                            key={starter.label}
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={() => applyStarter(starter)}
+            <Tabs
+                value={mode}
+                onValueChange={(next) => setMode(next as Mode)}
+                className={FORM_ROW_GAP}
+            >
+                <FormRows labels="narrow">
+                    {!spec && (
+                        <FormRow label="Start from">
+                            {STARTERS.map((starter) => (
+                                <Button
+                                    key={starter.label}
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => applyStarter(starter)}
+                                >
+                                    {starter.label}
+                                </Button>
+                            ))}
+                        </FormRow>
+                    )}
+                    <FormRow id="function-name" label="Name" align="start">
+                        <FormControl
+                            width="full"
+                            hint={
+                                showName
+                                    ? null
+                                    : `Letters, digits, underscores and dashes, up to ${NAME_LIMIT}.`
+                            }
+                            error={showName}
                         >
-                            {starter.label}
-                        </Button>
-                    ))}
-                </div>
-            )}
-            <FieldGroup>
-                <Field
-                    id="function-name"
-                    label="Name"
-                    hint={
-                        showName
-                            ? null
-                            : `Letters, digits, underscores and dashes, up to ${NAME_LIMIT}.`
-                    }
-                    error={showName}
-                >
-                    <Input
-                        id="function-name"
-                        value={name}
-                        className="font-mono"
-                        autoFocus
-                        aria-invalid={showName !== null}
-                        onBlur={() => setTouched(true)}
-                        onChange={(event) => setName(event.target.value)}
-                    />
-                </Field>
-                <Field id="function-description" label="Description">
-                    <Textarea
-                        id="function-description"
-                        value={description}
-                        rows={2}
-                        placeholder="What it does and when to call it, for the model"
-                        onChange={(event) => setDescription(event.target.value)}
-                    />
-                </Field>
-                <Tabs
-                    value={mode}
-                    onValueChange={(next) => setMode(next as Mode)}
-                    className="gap-label"
-                >
-                    <div className="flex items-center justify-between gap-3">
-                        <Label id="function-parameters">Parameters</Label>
-                        <TabsList aria-labelledby="function-parameters">
+                            <Input
+                                id="function-name"
+                                value={name}
+                                className="font-mono"
+                                autoFocus
+                                aria-invalid={showName !== null}
+                                onBlur={() => setTouched(true)}
+                                onChange={(event) => setName(event.target.value)}
+                            />
+                        </FormControl>
+                    </FormRow>
+                    <FormRow id="function-description" label="Description" align="start">
+                        <Textarea
+                            id="function-description"
+                            value={description}
+                            rows={2}
+                            placeholder="What it does and when to call it, for the model"
+                            onChange={(event) => setDescription(event.target.value)}
+                        />
+                    </FormRow>
+                    <FormRow label="Parameters">
+                        <TabsList aria-label="Parameters">
                             <TabsTrigger value="form" className="px-3">
                                 Form
                             </TabsTrigger>
@@ -350,7 +347,9 @@ function FunctionForm({
                                 JSON
                             </TabsTrigger>
                         </TabsList>
-                    </div>
+                    </FormRow>
+                </FormRows>
+                <FormControl width="full">
                     <div className="h-56 overflow-y-auto">
                         {mode === "form" ? (
                             <ParamForm
@@ -379,8 +378,8 @@ function FunctionForm({
                     >
                         {problem ?? note ?? (mode === "json" ? JSON_HINT : null)}
                     </p>
-                </Tabs>
-            </FieldGroup>
+                </FormControl>
+            </Tabs>
             <DialogFooter>
                 <Button type="button" variant="outline" onClick={onClose}>
                     Cancel

@@ -2,6 +2,7 @@ import { IconArrowLeft, IconDownload } from "@tabler/icons-react";
 import { Button, Input } from "obp-ui";
 import { useEffect, useRef, useState } from "react";
 import type { CatalogResponse } from "~/api/client";
+import { FormControl, FormRow, FormRows } from "~/components/FormRows";
 import {
     ConnectionChoice,
     type ImportPick,
@@ -150,54 +151,56 @@ export function ImportForm({
         <div className="flex min-h-0 flex-1 flex-col">
             <div className="-mx-1 flex min-h-0 flex-1 flex-col gap-field overflow-y-auto px-1 pt-1 pb-4">
                 {intro && <p className="text-muted-foreground">{intro}</p>}
-                <SourceChoice
-                    kind={kind}
-                    hubOff={hubOff}
-                    onKind={(next) => {
-                        setKind(next);
-                        setAccepted(false);
-                        window.requestAnimationFrame(() => field.current?.focus());
-                    }}
-                />
-                <div className="flex flex-col gap-label">
-                    <label htmlFor="import-location" className="font-medium">
-                        {info.label}
-                    </label>
-                    <Input
-                        ref={field}
-                        id="import-location"
-                        value={text}
-                        onChange={(event) => change(event.target.value)}
-                        onKeyDown={(event) => {
-                            if (event.key === "Enter") {
-                                event.preventDefault();
-                                use();
-                            }
+                <FormRows labels="narrow">
+                    <SourceChoice
+                        kind={kind}
+                        hubOff={hubOff}
+                        onKind={(next) => {
+                            setKind(next);
+                            setAccepted(false);
+                            window.requestAnimationFrame(() => field.current?.focus());
                         }}
-                        placeholder={info.placeholder}
-                        spellCheck={false}
-                        autoComplete="off"
-                        aria-invalid={relative || undefined}
-                        aria-describedby="import-location-hint"
-                        className="font-mono"
                     />
-                    <p id="import-location-hint" className="text-sm text-muted-foreground">
-                        {relative ? (
-                            <span className="text-destructive">
-                                Use an absolute path on the server, such as /srv/models/qwen3.
-                            </span>
-                        ) : (
-                            info.hint
-                        )}
-                    </p>
-                </div>
-                {kind === "s3" && (
-                    <ConnectionChoice
-                        value={connection}
-                        found={plan.found}
-                        onChange={setConnection}
-                    />
-                )}
+                    <FormRow id="import-location" label={info.label} align="start">
+                        <FormControl width="full">
+                            <Input
+                                ref={field}
+                                id="import-location"
+                                value={text}
+                                onChange={(event) => change(event.target.value)}
+                                onKeyDown={(event) => {
+                                    if (event.key === "Enter") {
+                                        event.preventDefault();
+                                        use();
+                                    }
+                                }}
+                                placeholder={info.placeholder}
+                                spellCheck={false}
+                                autoComplete="off"
+                                aria-invalid={relative || undefined}
+                                aria-describedby="import-location-hint"
+                                className="font-mono"
+                            />
+                            <p id="import-location-hint" className="text-sm text-muted-foreground">
+                                {relative ? (
+                                    <span className="text-destructive">
+                                        Use an absolute path on the server, such as
+                                        /srv/models/qwen3.
+                                    </span>
+                                ) : (
+                                    info.hint
+                                )}
+                            </p>
+                        </FormControl>
+                    </FormRow>
+                    {kind === "s3" && (
+                        <ConnectionChoice
+                            value={connection}
+                            found={plan.found}
+                            onChange={setConnection}
+                        />
+                    )}
+                </FormRows>
                 <div aria-live="polite" className="flex flex-col gap-3">
                     {noRoom && (
                         <ProblemBox

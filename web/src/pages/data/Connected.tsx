@@ -9,8 +9,6 @@ import {
     DialogHeader,
     DialogTitle,
     EmptyState,
-    Field,
-    FieldGroup,
     Input,
     Label,
     Link,
@@ -40,6 +38,7 @@ import {
     useConnections,
     useExtensions,
 } from "~/api/connectionQueries";
+import { FormControl, FormRow, FormRows } from "~/components/FormRows";
 import { ErrorLine, Stat } from "~/components/Section";
 import { StatusText } from "~/components/models/StatusText";
 import { count } from "~/lib/format";
@@ -103,32 +102,34 @@ export function ConnectionPicker({
 }) {
     const chosen = options.find((item) => item.id === value);
     return (
-        <Field id={id} label="Connection">
-            <Select
-                value={value === null ? "" : String(value)}
-                onValueChange={(next) => onChange(Number(next))}
-            >
-                <SelectTrigger id={id} className="w-full">
-                    <SelectValue placeholder="Pick a connection" />
-                </SelectTrigger>
-                <SelectContent>
-                    {options.map((item) => (
-                        <SelectItem
-                            key={item.id}
-                            value={String(item.id)}
-                            description={`${KIND_LABELS[item.kind]} · ${item.summary}`}
-                        >
-                            {item.name}
-                        </SelectItem>
-                    ))}
-                </SelectContent>
-            </Select>
-            {chosen?.problem && (
-                <StatusText tone="destructive" className="mt-1 whitespace-normal">
-                    {chosen.problem}
-                </StatusText>
-            )}
-        </Field>
+        <FormRow id={id} label="Connection" align="start">
+            <FormControl width="full">
+                <Select
+                    value={value === null ? "" : String(value)}
+                    onValueChange={(next) => onChange(Number(next))}
+                >
+                    <SelectTrigger id={id} className="w-full">
+                        <SelectValue placeholder="Pick a connection" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        {options.map((item) => (
+                            <SelectItem
+                                key={item.id}
+                                value={String(item.id)}
+                                description={`${KIND_LABELS[item.kind]} · ${item.summary}`}
+                            >
+                                {item.name}
+                            </SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
+                {chosen?.problem && (
+                    <StatusText tone="destructive" className="whitespace-normal">
+                        {chosen.problem}
+                    </StatusText>
+                )}
+            </FormControl>
+        </FormRow>
     );
 }
 
@@ -161,6 +162,7 @@ export function AddDialog({
     error,
     onOpenChange,
     onSubmit,
+    notice,
     children,
 }: {
     open: boolean;
@@ -172,6 +174,7 @@ export function AddDialog({
     error: unknown;
     onOpenChange: (open: boolean) => void;
     onSubmit: () => void;
+    notice?: ReactNode;
     children: ReactNode;
 }) {
     return (
@@ -190,7 +193,8 @@ export function AddDialog({
                         <DialogTitle>{title}</DialogTitle>
                         <DialogDescription>{description}</DialogDescription>
                     </DialogHeader>
-                    <FieldGroup>{children}</FieldGroup>
+                    <FormRows labels="narrow">{children}</FormRows>
+                    {notice}
                     <ErrorLine error={error} />
                     <DialogFooter>
                         <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
@@ -228,20 +232,21 @@ export function NameField({
     onChange,
 }: { value: string; problem: string | null; onChange: (value: string) => void }) {
     return (
-        <Field
-            id="connected-name"
-            label="Name"
-            hint="Taken from the path or table if empty; a taken one gets a number."
-            error={problem}
-        >
-            <Input
-                id="connected-name"
-                value={value}
-                maxLength={120}
-                aria-invalid={problem ? true : undefined}
-                onChange={(event) => onChange(event.target.value)}
-            />
-        </Field>
+        <FormRow id="connected-name" label="Name" align="start">
+            <FormControl
+                width="full"
+                hint="Taken from the path or table if empty; a taken one gets a number."
+                error={problem}
+            >
+                <Input
+                    id="connected-name"
+                    value={value}
+                    maxLength={120}
+                    aria-invalid={problem ? true : undefined}
+                    onChange={(event) => onChange(event.target.value)}
+                />
+            </FormControl>
+        </FormRow>
     );
 }
 
@@ -293,6 +298,7 @@ export function AddS3Dialog({
             error={add.error}
             onOpenChange={onOpenChange}
             onSubmit={() => add.mutate()}
+            notice={<ExtensionWarning needed={EXTENSIONS_FOR.s3} />}
         >
             <ConnectionPicker
                 id="s3-connection"
@@ -300,20 +306,21 @@ export function AddS3Dialog({
                 value={chosen}
                 onChange={setConnection}
             />
-            <Field
-                id="s3-path"
-                label="Path or pattern"
-                hint="A prefix reads every file of one format under it; * and ** match names."
-            >
-                <Input
-                    id="s3-path"
-                    value={path}
-                    className="font-mono"
-                    placeholder={`s3://${bucket || "bucket"}/exports/*.parquet`}
-                    onChange={(event) => setPath(event.target.value)}
-                />
-            </Field>
-            <Field id="s3-format" label="Files to read">
+            <FormRow id="s3-path" label="Path or pattern" align="start">
+                <FormControl
+                    width="full"
+                    hint="A prefix reads every file of one format under it; * and ** match names."
+                >
+                    <Input
+                        id="s3-path"
+                        value={path}
+                        className="font-mono"
+                        placeholder={`s3://${bucket || "bucket"}/exports/*.parquet`}
+                        onChange={(event) => setPath(event.target.value)}
+                    />
+                </FormControl>
+            </FormRow>
+            <FormRow id="s3-format" label="Files to read">
                 <Select
                     value={format}
                     onValueChange={(next) => setFormat((next ?? "auto") as S3Format | "auto")}
@@ -329,9 +336,8 @@ export function AddS3Dialog({
                         ))}
                     </SelectContent>
                 </Select>
-            </Field>
+            </FormRow>
             <NameField value={name} problem={nameProblem} onChange={setName} />
-            <ExtensionWarning needed={EXTENSIONS_FOR.s3} />
         </AddDialog>
     );
 }
@@ -390,6 +396,13 @@ export function AddDatabaseDialog({
             error={add.error}
             onOpenChange={onOpenChange}
             onSubmit={() => add.mutate()}
+            notice={
+                <ExtensionWarning
+                    needed={
+                        picked?.kind === "mysql" ? EXTENSIONS_FOR.mysql : EXTENSIONS_FOR.postgres
+                    }
+                />
+            }
         >
             <ConnectionPicker
                 id="database-connection"
@@ -397,77 +410,78 @@ export function AddDatabaseDialog({
                 value={chosen}
                 onChange={setConnection}
             />
-            <RadioGroup
-                value={mode}
-                onValueChange={(next) => setMode(next === "query" ? "query" : "table")}
-                className="flex flex-wrap gap-4"
-                aria-label="Read"
+            <FormRow
+                id={mode === "table" ? "database-table" : "database-query"}
+                label={mode === "table" ? "Table" : "Query"}
+                align="start"
             >
-                <Label className="flex items-center gap-2 font-normal">
-                    <RadioGroupItem value="table" />A table
-                </Label>
-                <Label className="flex items-center gap-2 font-normal">
-                    <RadioGroupItem value="query" />A query
-                </Label>
-            </RadioGroup>
-            {mode === "table" ? (
-                <Field
-                    id="database-table"
-                    label="Table"
+                <FormControl
+                    width="full"
                     hint={
-                        tables.data
-                            ? `${count(tables.data.tables.length)} tables and views visible to this user.`
-                            : "name or schema.name"
+                        mode === "query"
+                            ? "One SELECT or WITH query in the database's own SQL."
+                            : tables.data
+                              ? `${count(tables.data.tables.length)} tables and views visible to this user.`
+                              : "name or schema.name"
                     }
                 >
-                    <Input
-                        id="database-table"
-                        value={table}
-                        list="database-tables"
-                        className="font-mono"
-                        placeholder="public.tickets"
-                        onChange={(event) => setTable(event.target.value)}
-                    />
-                    <datalist id="database-tables">
-                        {(tables.data?.tables ?? []).map((item) => (
-                            <option key={item} value={item} />
-                        ))}
-                    </datalist>
-                    <ErrorLine error={tables.error} onRetry={tables.refetch} />
-                </Field>
-            ) : (
-                <Field
-                    id="database-query"
-                    label="Query"
-                    hint="One SELECT or WITH query in the database's own SQL."
+                    <RadioGroup
+                        value={mode}
+                        onValueChange={(next) => setMode(next === "query" ? "query" : "table")}
+                        className="flex min-h-8 flex-wrap items-center gap-4"
+                        aria-label="Read"
+                    >
+                        <Label className="flex items-center gap-2 font-normal">
+                            <RadioGroupItem value="table" />A table
+                        </Label>
+                        <Label className="flex items-center gap-2 font-normal">
+                            <RadioGroupItem value="query" />A query
+                        </Label>
+                    </RadioGroup>
+                    {mode === "table" ? (
+                        <>
+                            <Input
+                                id="database-table"
+                                value={table}
+                                list="database-tables"
+                                className="font-mono"
+                                placeholder="public.tickets"
+                                onChange={(event) => setTable(event.target.value)}
+                            />
+                            <datalist id="database-tables">
+                                {(tables.data?.tables ?? []).map((item) => (
+                                    <option key={item} value={item} />
+                                ))}
+                            </datalist>
+                            <ErrorLine error={tables.error} onRetry={tables.refetch} />
+                        </>
+                    ) : (
+                        <Textarea
+                            id="database-query"
+                            value={query}
+                            rows={5}
+                            className="font-mono"
+                            placeholder="SELECT subject, body, category FROM tickets WHERE closed"
+                            onChange={(event) => setQuery(event.target.value)}
+                        />
+                    )}
+                </FormControl>
+            </FormRow>
+            <FormRow id="database-change-column" label="Updated-at column" align="start">
+                <FormControl
+                    width="full"
+                    hint="Optional. With it, minibrain tells when the data changed; without it, every read counts as new data."
                 >
-                    <Textarea
-                        id="database-query"
-                        value={query}
-                        rows={5}
+                    <Input
+                        id="database-change-column"
+                        value={changeColumn}
                         className="font-mono"
-                        placeholder="SELECT subject, body, category FROM tickets WHERE closed"
-                        onChange={(event) => setQuery(event.target.value)}
+                        placeholder="updated_at"
+                        onChange={(event) => setChangeColumn(event.target.value)}
                     />
-                </Field>
-            )}
-            <Field
-                id="database-change-column"
-                label="Updated-at column"
-                hint="Optional. With it, minibrain tells when the data changed; without it, every read counts as new data."
-            >
-                <Input
-                    id="database-change-column"
-                    value={changeColumn}
-                    className="font-mono"
-                    placeholder="updated_at"
-                    onChange={(event) => setChangeColumn(event.target.value)}
-                />
-            </Field>
+                </FormControl>
+            </FormRow>
             <NameField value={name} problem={nameProblem} onChange={setName} />
-            <ExtensionWarning
-                needed={picked?.kind === "mysql" ? EXTENSIONS_FOR.mysql : EXTENSIONS_FOR.postgres}
-            />
         </AddDialog>
     );
 }

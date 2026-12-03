@@ -9,7 +9,6 @@ import {
     DialogFooter,
     DialogHeader,
     DialogTitle,
-    Field,
     Link,
     Select,
     SelectContent,
@@ -24,6 +23,7 @@ import { type ComponentProps, type FormEvent, Fragment, useMemo, useState } from
 import { api, unwrap } from "~/api/client";
 import { PROBLEMS_KEY } from "~/api/problemQueries";
 import type { components } from "~/api/schema";
+import { FormControl, FormRow, FormRows } from "~/components/FormRows";
 import { ErrorLine, errorMessage } from "~/components/Section";
 import { SettingsSection } from "~/components/SettingsSection";
 import { StatusText, type Tone } from "~/components/models/StatusText";
@@ -226,19 +226,22 @@ function AcknowledgeDialog({ found, onClose }: { found: ChainBreak | null; onClo
                                 : ""}
                         </DialogDescription>
                     </DialogHeader>
-                    <Field
-                        id="break-note"
-                        label="Note"
-                        hint="What you found and what you did about it."
-                    >
-                        <Textarea
-                            id="break-note"
-                            rows={4}
-                            maxLength={NOTE_MAX}
-                            value={note}
-                            onChange={(event) => setNote(event.target.value)}
-                        />
-                    </Field>
+                    <FormRows labels="compact">
+                        <FormRow id="break-note" label="Note" align="start">
+                            <FormControl
+                                width="full"
+                                hint="What you found and what you did about it."
+                            >
+                                <Textarea
+                                    id="break-note"
+                                    rows={4}
+                                    maxLength={NOTE_MAX}
+                                    value={note}
+                                    onChange={(event) => setNote(event.target.value)}
+                                />
+                            </FormControl>
+                        </FormRow>
+                    </FormRows>
                     <ErrorLine error={acknowledge.error} />
                     <DialogFooter>
                         <Button type="button" variant="outline" onClick={close}>

@@ -54,13 +54,21 @@ const CONTROL_WIDTHS = {
 
 export function FormControl({
     width = "select",
+    hint,
+    error,
     children,
 }: {
     width?: keyof typeof CONTROL_WIDTHS;
+    hint?: ReactNode;
+    error?: ReactNode;
     children: ReactNode;
 }) {
     return (
-        <div className={cn("flex w-full flex-col gap-1.5", CONTROL_WIDTHS[width])}>{children}</div>
+        <div className={cn("flex w-full flex-col gap-1.5", CONTROL_WIDTHS[width])}>
+            {children}
+            {hint && <p className="text-sm text-muted-foreground">{hint}</p>}
+            {error && <p className="text-sm text-destructive">{error}</p>}
+        </div>
     );
 }
 
@@ -74,7 +82,7 @@ export function FormRow({
     children,
 }: {
     id?: string;
-    label: string;
+    label?: string;
     detail?: ReactNode;
     tip?: ReactNode;
     align?: "center" | "start";
@@ -83,29 +91,37 @@ export function FormRow({
 }) {
     return (
         <>
-            <div
-                className={cn(
-                    "flex min-w-0 flex-col justify-center sm:min-h-8",
-                    align === "start" ? "sm:self-start" : "sm:self-center",
-                )}
-            >
-                <span className="flex items-center gap-1.5">
-                    {check ? (
-                        <CheckboxField
-                            id={id}
-                            label={label}
-                            checked={check.checked}
-                            onCheckedChange={(checked) => check.onCheckedChange(checked === true)}
-                        />
-                    ) : id ? (
-                        <label htmlFor={id}>{label}</label>
-                    ) : (
-                        <span>{label}</span>
+            {label === undefined ? (
+                <div />
+            ) : (
+                <div
+                    className={cn(
+                        "flex min-w-0 flex-col justify-center sm:min-h-8",
+                        align === "start" ? "sm:self-start" : "sm:self-center",
                     )}
-                    {tip && <InfoTip label={`About ${label.toLowerCase()}`}>{tip}</InfoTip>}
-                </span>
-                {detail && <span className="truncate text-sm text-muted-foreground">{detail}</span>}
-            </div>
+                >
+                    <span className="flex items-center gap-1.5">
+                        {check ? (
+                            <CheckboxField
+                                id={id}
+                                label={label}
+                                checked={check.checked}
+                                onCheckedChange={(checked) =>
+                                    check.onCheckedChange(checked === true)
+                                }
+                            />
+                        ) : id ? (
+                            <label htmlFor={id}>{label}</label>
+                        ) : (
+                            <span>{label}</span>
+                        )}
+                        {tip && <InfoTip label={`About ${label.toLowerCase()}`}>{tip}</InfoTip>}
+                    </span>
+                    {detail && (
+                        <span className="truncate text-sm text-muted-foreground">{detail}</span>
+                    )}
+                </div>
+            )}
             <div
                 className={cn("flex min-h-8 min-w-0 flex-wrap items-center gap-2", STACKED_ROW_END)}
             >

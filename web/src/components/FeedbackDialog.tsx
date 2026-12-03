@@ -9,8 +9,6 @@ import {
     DialogFooter,
     DialogHeader,
     DialogTitle,
-    Field,
-    FieldGroup,
     Input,
     Label,
     RadioGroup,
@@ -21,6 +19,7 @@ import {
 import { type FormEvent, useState } from "react";
 import { api, succeed, unwrap } from "~/api/client";
 import type { components } from "~/api/schema";
+import { FormControl, FormRow, FormRows } from "~/components/FormRows";
 import { ErrorLine } from "~/components/Section";
 import { SkeletonFields } from "~/components/Skeletons";
 import { count } from "~/lib/format";
@@ -125,40 +124,47 @@ function FeedbackForm({ info, onDone }: { info: Info; onDone: () => void }) {
     };
     return (
         <form onSubmit={submit} className="flex flex-col gap-6">
-            <FieldGroup>
-                <KindChoice value={kind} onChange={setKind} />
-                <Field
-                    id="feedback-text"
-                    label="What are you trying to do?"
-                    hint={`${count(text.length)} of ${count(MAX_TEXT)} characters`}
-                >
-                    <Textarea
-                        id="feedback-text"
-                        rows={7}
-                        maxLength={MAX_TEXT}
-                        value={text}
-                        required
-                        onChange={(event) => setText(event.target.value)}
-                    />
-                </Field>
-                <Field id="feedback-role" label="Your role or company" hint="Optional.">
-                    <Input
-                        id="feedback-role"
-                        maxLength={MAX_ROLE}
-                        value={role}
-                        onChange={(event) => setRole(event.target.value)}
-                    />
-                </Field>
+            <FormRows labels="narrow">
+                <FormRow>
+                    <KindChoice value={kind} onChange={setKind} />
+                </FormRow>
+                <FormRow id="feedback-text" label="What are you trying to do?" align="start">
+                    <FormControl
+                        width="full"
+                        hint={`${count(text.length)} of ${count(MAX_TEXT)} characters`}
+                    >
+                        <Textarea
+                            id="feedback-text"
+                            rows={7}
+                            maxLength={MAX_TEXT}
+                            value={text}
+                            required
+                            onChange={(event) => setText(event.target.value)}
+                        />
+                    </FormControl>
+                </FormRow>
+                <FormRow id="feedback-role" label="Your role or company" align="start">
+                    <FormControl width="full" hint="Optional.">
+                        <Input
+                            id="feedback-role"
+                            maxLength={MAX_ROLE}
+                            value={role}
+                            onChange={(event) => setRole(event.target.value)}
+                        />
+                    </FormControl>
+                </FormRow>
                 {info.email && (
-                    <CheckboxField
-                        id="feedback-reply"
-                        label={`Reply to me at ${info.email}`}
-                        description="Your email is sent only when this is ticked."
-                        checked={reply}
-                        onCheckedChange={(checked) => setReply(checked === true)}
-                    />
+                    <FormRow>
+                        <CheckboxField
+                            id="feedback-reply"
+                            label={`Reply to me at ${info.email}`}
+                            description="Your email is sent only when this is ticked."
+                            checked={reply}
+                            onCheckedChange={(checked) => setReply(checked === true)}
+                        />
+                    </FormRow>
                 )}
-            </FieldGroup>
+            </FormRows>
             <ErrorLine error={send.error} />
             <DialogFooter>
                 <Button type="button" variant="outline" onClick={onDone}>

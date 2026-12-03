@@ -6,12 +6,12 @@ import {
     DialogFooter,
     DialogHeader,
     DialogTitle,
-    Field,
     Textarea,
     useToast,
 } from "obp-ui";
 import { type FormEvent, useState } from "react";
 import { useSaveTestExample } from "~/api/feedbackQueries";
+import { FormControl, FormRow, FormRows } from "~/components/FormRows";
 import { LabelChoicePicks, useLabelChoice } from "~/components/LabelPicks";
 import { ErrorLine } from "~/components/Section";
 import { type Target, type Turn, exampleTurns } from "~/lib/playground";
@@ -114,32 +114,34 @@ export function SaveExample({
                             calls.
                         </p>
                     )}
-                    {labels.length > 0 ? (
-                        <Field id="example-expected" label="Expected answer">
-                            <LabelChoicePicks
-                                id="example-expected"
-                                choice={choice}
-                                labels={labels}
-                                onPick={setExpected}
-                                value={expected}
-                            />
-                            <ErrorLine error={choice.error} />
-                        </Field>
-                    ) : (
-                        <Field
-                            id="example-expected"
-                            label="Expected answer"
-                            hint="Starts as the model's answer."
-                        >
-                            <Textarea
-                                id="example-expected"
-                                rows={6}
-                                value={expected}
-                                onChange={(event) => setExpected(event.target.value)}
-                                className={target.contract === "json" ? "font-mono" : undefined}
-                            />
-                        </Field>
-                    )}
+                    <FormRows labels="narrow">
+                        <FormRow id="example-expected" label="Expected answer" align="start">
+                            {labels.length > 0 ? (
+                                <FormControl width="full">
+                                    <LabelChoicePicks
+                                        id="example-expected"
+                                        choice={choice}
+                                        labels={labels}
+                                        onPick={setExpected}
+                                        value={expected}
+                                    />
+                                    <ErrorLine error={choice.error} />
+                                </FormControl>
+                            ) : (
+                                <FormControl width="full" hint="Starts as the model's answer.">
+                                    <Textarea
+                                        id="example-expected"
+                                        rows={6}
+                                        value={expected}
+                                        onChange={(event) => setExpected(event.target.value)}
+                                        className={
+                                            target.contract === "json" ? "font-mono" : undefined
+                                        }
+                                    />
+                                </FormControl>
+                            )}
+                        </FormRow>
+                    </FormRows>
                     <ErrorLine error={save.error} />
                     <DialogFooter>
                         <Button type="button" variant="outline" onClick={onClose}>

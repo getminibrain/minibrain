@@ -8,8 +8,6 @@ import {
     DialogHeader,
     DialogTitle,
     EmptyState,
-    Field,
-    FieldGroup,
     Input,
     Link,
     Select,
@@ -27,6 +25,7 @@ import {
     unwrap,
 } from "~/api/client";
 import { useFolderRoots } from "~/api/dataQueries";
+import { FormControl, FormRow, FormRows } from "~/components/FormRows";
 import { ErrorLine, Stat } from "~/components/Section";
 import { count } from "~/lib/format";
 import { bytes } from "~/lib/time";
@@ -130,35 +129,34 @@ export function AddFolderDialog({
                             query runs. Nothing is copied until a dataset saves a version.
                         </DialogDescription>
                     </DialogHeader>
-                    <FieldGroup>
-                        <Field
-                            id="folder-path"
-                            label="Folder on this server"
-                            hint={`Inside ${roots.join(", ")}.`}
-                        >
-                            <Input
-                                id="folder-path"
-                                value={path}
-                                className="font-mono"
-                                placeholder={roots[0] ? `${roots[0]}/exports` : "/data/exports"}
-                                onChange={(event) => setPath(event.target.value)}
-                            />
-                        </Field>
-                        <Field
-                            id="folder-name"
-                            label="Name"
-                            hint="The folder's name if empty; a taken one gets a number."
-                            error={nameProblem}
-                        >
-                            <Input
-                                id="folder-name"
-                                value={name}
-                                maxLength={120}
-                                aria-invalid={nameProblem ? true : undefined}
-                                onChange={(event) => setName(event.target.value)}
-                            />
-                        </Field>
-                        <Field id="folder-format" label="Files to read">
+                    <FormRows labels="narrow">
+                        <FormRow id="folder-path" label="Folder on this server" align="start">
+                            <FormControl width="full" hint={`Inside ${roots.join(", ")}.`}>
+                                <Input
+                                    id="folder-path"
+                                    value={path}
+                                    className="font-mono"
+                                    placeholder={roots[0] ? `${roots[0]}/exports` : "/data/exports"}
+                                    onChange={(event) => setPath(event.target.value)}
+                                />
+                            </FormControl>
+                        </FormRow>
+                        <FormRow id="folder-name" label="Name" align="start">
+                            <FormControl
+                                width="full"
+                                hint="The folder's name if empty; a taken one gets a number."
+                                error={nameProblem}
+                            >
+                                <Input
+                                    id="folder-name"
+                                    value={name}
+                                    maxLength={120}
+                                    aria-invalid={nameProblem ? true : undefined}
+                                    onChange={(event) => setName(event.target.value)}
+                                />
+                            </FormControl>
+                        </FormRow>
+                        <FormRow id="folder-format" label="Files to read">
                             <Select
                                 value={format}
                                 onValueChange={(next) =>
@@ -176,8 +174,8 @@ export function AddFolderDialog({
                                     ))}
                                 </SelectContent>
                             </Select>
-                        </Field>
-                    </FieldGroup>
+                        </FormRow>
+                    </FormRows>
                     <ErrorLine error={add.error} />
                     <DialogFooter>
                         <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>

@@ -19,8 +19,6 @@ import {
     DropdownMenuItem,
     DropdownMenuSeparator,
     DropdownMenuTrigger,
-    Field,
-    FieldGroup,
     Input,
     SearchInput,
     Select,
@@ -55,6 +53,7 @@ import {
     useSession,
 } from "~/api/authQueries";
 import { api, unwrap } from "~/api/client";
+import { FormControl, FormRow, FormRows } from "~/components/FormRows";
 import { ErrorLine } from "~/components/Section";
 import { SettingsLayout } from "~/components/SettingsLayout";
 import { SettingsSection, SettingsSections } from "~/components/SettingsSection";
@@ -162,8 +161,8 @@ function AddPersonDialog({
                             They get a link to choose their own password. You see the link once.
                         </DialogDescription>
                     </DialogHeader>
-                    <FieldGroup>
-                        <Field id="person-email" label="Email">
+                    <FormRows labels="compact">
+                        <FormRow id="person-email" label="Email">
                             <Input
                                 id="person-email"
                                 type="email"
@@ -172,23 +171,25 @@ function AddPersonDialog({
                                 required
                                 autoFocus
                             />
-                        </Field>
-                        <Field id="person-name" label="Name">
+                        </FormRow>
+                        <FormRow id="person-name" label="Name">
                             <Input
                                 id="person-name"
                                 value={name}
                                 onChange={(event) => setName(event.target.value)}
                             />
-                        </Field>
-                        <Field id="person-role" label="Role" hint={roleHint(role)}>
-                            <RoleSelect
-                                id="person-role"
-                                value={role}
-                                onChange={setRole}
-                                allowNone={false}
-                            />
-                        </Field>
-                    </FieldGroup>
+                        </FormRow>
+                        <FormRow id="person-role" label="Role" align="start">
+                            <FormControl width="full" hint={roleHint(role)}>
+                                <RoleSelect
+                                    id="person-role"
+                                    value={role}
+                                    onChange={setRole}
+                                    allowNone={false}
+                                />
+                            </FormControl>
+                        </FormRow>
+                    </FormRows>
                     <ErrorLine error={add.error} />
                     <DialogFooter>
                         <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
@@ -248,42 +249,43 @@ function EditPersonDialog({
                             A new role applies to their next request.
                         </DialogDescription>
                     </DialogHeader>
-                    <FieldGroup>
-                        <Field id="edit-name" label="Name">
+                    <FormRows labels="compact">
+                        <FormRow id="edit-name" label="Name">
                             <Input
                                 id="edit-name"
                                 value={name}
                                 onChange={(event) => setName(event.target.value)}
                             />
-                        </Field>
-                        <Field
-                            id="edit-role"
-                            label="Role"
-                            hint={
-                                person?.admin_listed
-                                    ? "Listed in auth.admins in minibrain.yaml."
-                                    : person?.role_locked
-                                      ? "Set by their identity provider groups in minibrain.yaml."
-                                      : roleHint(role)
-                            }
-                        >
-                            {person?.role_locked ? (
-                                <Input
-                                    id="edit-role"
-                                    value={person.role ? ROLE_LABELS[person.role] : "No role"}
-                                    readOnly
-                                    disabled
-                                />
-                            ) : (
-                                <RoleSelect
-                                    id="edit-role"
-                                    value={role}
-                                    onChange={setRole}
-                                    allowNone
-                                />
-                            )}
-                        </Field>
-                    </FieldGroup>
+                        </FormRow>
+                        <FormRow id="edit-role" label="Role" align="start">
+                            <FormControl
+                                width="full"
+                                hint={
+                                    person?.admin_listed
+                                        ? "Listed in auth.admins in minibrain.yaml."
+                                        : person?.role_locked
+                                          ? "Set by their identity provider groups in minibrain.yaml."
+                                          : roleHint(role)
+                                }
+                            >
+                                {person?.role_locked ? (
+                                    <Input
+                                        id="edit-role"
+                                        value={person.role ? ROLE_LABELS[person.role] : "No role"}
+                                        readOnly
+                                        disabled
+                                    />
+                                ) : (
+                                    <RoleSelect
+                                        id="edit-role"
+                                        value={role}
+                                        onChange={setRole}
+                                        allowNone
+                                    />
+                                )}
+                            </FormControl>
+                        </FormRow>
+                    </FormRows>
                     <ErrorLine error={save.error} />
                     <DialogFooter>
                         <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>

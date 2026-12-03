@@ -18,6 +18,7 @@ import {
 } from "~/api/client";
 import { useConnections } from "~/api/connectionQueries";
 import { keys, useCatalog } from "~/api/queries";
+import { FormControl, FormRow } from "~/components/FormRows";
 import { ErrorLine } from "~/components/Section";
 import { SkeletonText } from "~/components/Skeletons";
 import { StatusText } from "~/components/models/StatusText";
@@ -286,49 +287,57 @@ export function ConnectionChoice({
     const options = (connections.data ?? []).filter((item) => item.kind === "s3");
     if (connections.data && options.length === 0) {
         return (
-            <p className="text-sm text-muted-foreground">
-                {
-                    "No S3 connections yet, so the server's environment credentials are used. Add one under "
-                }
-                <Link href="/settings/connections" className="text-primary hover:underline">
-                    Settings, Connections
-                </Link>
-                .
-            </p>
+            <FormRow>
+                <p className="text-sm text-muted-foreground">
+                    {
+                        "No S3 connections yet, so the server's environment credentials are used. Add one under "
+                    }
+                    <Link href="/settings/connections" className="text-primary hover:underline">
+                        Settings, Connections
+                    </Link>
+                    .
+                </p>
+            </FormRow>
         );
     }
     return (
-        <div className="flex flex-col gap-label">
-            <label htmlFor="base-connection" className="font-medium">
-                Connection
-            </label>
-            <Select
-                value={value === null ? "auto" : String(value)}
-                onValueChange={(next) => onChange(next === "auto" || !next ? null : Number(next))}
+        <FormRow id="base-connection" label="Connection" align="start">
+            <FormControl
+                width="full"
+                hint={
+                    found?.connection
+                        ? `Reads with ${found.connection}.`
+                        : "No connection is for this bucket: pick one, or the server's environment credentials are used."
+                }
             >
-                <SelectTrigger id="base-connection" className="w-full sm:max-w-sm">
-                    <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                    <SelectItem value="auto" description="The first S3 connection for this bucket">
-                        Matching connection
-                    </SelectItem>
-                    {options.map((item) => (
+                <Select
+                    value={value === null ? "auto" : String(value)}
+                    onValueChange={(next) =>
+                        onChange(next === "auto" || !next ? null : Number(next))
+                    }
+                >
+                    <SelectTrigger id="base-connection" className="w-full sm:max-w-sm">
+                        <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
                         <SelectItem
-                            key={item.id}
-                            value={String(item.id)}
-                            description={item.summary}
+                            value="auto"
+                            description="The first S3 connection for this bucket"
                         >
-                            {item.name}
+                            Matching connection
                         </SelectItem>
-                    ))}
-                </SelectContent>
-            </Select>
-            <span className="text-sm text-muted-foreground">
-                {found?.connection
-                    ? `Reads with ${found.connection}.`
-                    : "No connection is for this bucket: pick one, or the server's environment credentials are used."}
-            </span>
-        </div>
+                        {options.map((item) => (
+                            <SelectItem
+                                key={item.id}
+                                value={String(item.id)}
+                                description={item.summary}
+                            >
+                                {item.name}
+                            </SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
+            </FormControl>
+        </FormRow>
     );
 }

@@ -6,8 +6,6 @@ import {
     DialogFooter,
     DialogHeader,
     DialogTitle,
-    Field,
-    FieldGroup,
     PickSelect,
     Textarea,
     useToast,
@@ -15,6 +13,7 @@ import {
 import { type FormEvent, useRef, useState } from "react";
 import type { ModelDetail } from "~/api/client";
 import { useSaveTestExample } from "~/api/feedbackQueries";
+import { FormControl, FormRow, FormRows } from "~/components/FormRows";
 import { LabelChoicePicks, useLabelChoice } from "~/components/LabelPicks";
 import { ErrorLine } from "~/components/Section";
 
@@ -97,39 +96,43 @@ export function AddExampleDialog({
                                 : `A message and the answer ${detail.name} should give. The next version is scored on it.`}
                         </DialogDescription>
                     </DialogHeader>
-                    <FieldGroup>
-                        <Field id="example-input" label="Message">
+                    <FormRows labels="narrow">
+                        <FormRow id="example-input" label="Message" align="start">
                             <Textarea
                                 id="example-input"
                                 rows={4}
                                 value={input}
                                 onChange={(event) => setInput(event.target.value)}
                             />
-                        </Field>
-                        {suggesting ? (
-                            <Field id="example-expected" label="Expected answer">
-                                <LabelChoicePicks
-                                    id="example-expected"
-                                    groupRef={picks}
-                                    choice={choice}
-                                    labels={labels}
-                                    onPick={setExpected}
-                                    value={expected}
-                                />
-                                <ErrorLine error={choice.error} />
-                            </Field>
-                        ) : labels.length > 0 ? (
-                            <Field id="example-expected" label="Expected answer">
-                                <PickSelect
-                                    id="example-expected"
-                                    placeholder="Pick the right label"
-                                    value={expected || null}
-                                    options={labels.map((label) => ({ value: label, label }))}
-                                    onChange={setExpected}
-                                />
-                            </Field>
-                        ) : (
-                            <Field id="example-expected" label="Expected answer">
+                        </FormRow>
+                        <FormRow
+                            id="example-expected"
+                            label="Expected answer"
+                            align={labels.length > 0 && !suggesting ? "center" : "start"}
+                        >
+                            {suggesting ? (
+                                <FormControl width="full">
+                                    <LabelChoicePicks
+                                        id="example-expected"
+                                        groupRef={picks}
+                                        choice={choice}
+                                        labels={labels}
+                                        onPick={setExpected}
+                                        value={expected}
+                                    />
+                                    <ErrorLine error={choice.error} />
+                                </FormControl>
+                            ) : labels.length > 0 ? (
+                                <FormControl>
+                                    <PickSelect
+                                        id="example-expected"
+                                        placeholder="Pick the right label"
+                                        value={expected || null}
+                                        options={labels.map((label) => ({ value: label, label }))}
+                                        onChange={setExpected}
+                                    />
+                                </FormControl>
+                            ) : (
                                 <Textarea
                                     id="example-expected"
                                     rows={4}
@@ -139,9 +142,9 @@ export function AddExampleDialog({
                                         detail.contract.kind === "json" ? "font-mono" : undefined
                                     }
                                 />
-                            </Field>
-                        )}
-                    </FieldGroup>
+                            )}
+                        </FormRow>
+                    </FormRows>
                     <ErrorLine error={save.error} />
                     <DialogFooter>
                         <Button type="button" variant="outline" onClick={close}>

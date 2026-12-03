@@ -1,4 +1,5 @@
-import { InfoTip, ProviderLogo, Tabs, TabsList, TabsTrigger } from "obp-ui";
+import { ProviderLogo, Tabs, TabsList, TabsTrigger } from "obp-ui";
+import { FormControl, FormRow } from "~/components/FormRows";
 import { GroupIcon } from "../data/icons";
 
 export type SourceKind = "hub" | "s3" | "folder";
@@ -86,33 +87,24 @@ export function SourceChoice({
     onKind: (kind: SourceKind) => void;
 }) {
     return (
-        <div className="flex flex-col gap-label">
-            <span className="flex items-center gap-1.5">
-                <span id="import-source-label" className="font-medium">
-                    Source
-                </span>
-                <InfoTip label="What can be imported">
-                    <FormatHelp />
-                </InfoTip>
-            </span>
-            <Tabs value={kind} onValueChange={(next) => onKind(next as SourceKind)}>
-                <TabsList aria-labelledby="import-source-label" className="w-full sm:w-fit">
-                    {KINDS.map((item) => (
-                        <TabsTrigger
-                            key={item.kind}
-                            value={item.kind}
-                            disabled={item.kind === "hub" && hubOff !== null}
-                            className="px-2 sm:flex-none sm:px-3"
-                        >
-                            <KindIcon kind={item.kind} className="hidden size-4 sm:block" />
-                            {item.title}
-                        </TabsTrigger>
-                    ))}
-                </TabsList>
-            </Tabs>
-            {hubOff && (
-                <p className="text-sm text-muted-foreground">{`Hugging Face is off: ${hubOff}`}</p>
-            )}
-        </div>
+        <FormRow label="Source" tip={<FormatHelp />} align="start">
+            <FormControl width="full" hint={hubOff ? `Hugging Face is off: ${hubOff}` : undefined}>
+                <Tabs value={kind} onValueChange={(next) => onKind(next as SourceKind)}>
+                    <TabsList aria-label="Source" className="w-full sm:w-fit">
+                        {KINDS.map((item) => (
+                            <TabsTrigger
+                                key={item.kind}
+                                value={item.kind}
+                                disabled={item.kind === "hub" && hubOff !== null}
+                                className="px-2 sm:flex-none sm:px-3"
+                            >
+                                <KindIcon kind={item.kind} className="hidden size-4 sm:block" />
+                                {item.title}
+                            </TabsTrigger>
+                        ))}
+                    </TabsList>
+                </Tabs>
+            </FormControl>
+        </FormRow>
     );
 }

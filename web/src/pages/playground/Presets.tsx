@@ -8,6 +8,7 @@ import {
 } from "@tabler/icons-react";
 import {
     Button,
+    CheckboxField,
     ConfirmDialog,
     Dialog,
     DialogContent,
@@ -21,19 +22,17 @@ import {
     DropdownMenuItem,
     DropdownMenuSeparator,
     DropdownMenuTrigger,
-    Field,
     Input,
-    Label,
     Select,
     SelectContent,
     SelectItem,
     SelectTrigger,
     SelectValue,
-    Switch,
     useToast,
 } from "obp-ui";
 import { type FormEvent, useEffect, useState } from "react";
 import { useDeletePreset, usePresets, useSavePreset } from "~/api/playgroundQueries";
+import { FormRow, FormRows } from "~/components/FormRows";
 import { ErrorLine } from "~/components/Section";
 import { type SavedPreset, type Settings, sameSettings, settingsOf } from "~/lib/playground";
 
@@ -78,26 +77,26 @@ function NameDialog({
                             A preset keeps every setting below the model, for you alone.
                         </DialogDescription>
                     </DialogHeader>
-                    <Field id="preset-name" label="Name">
-                        <Input
-                            id="preset-name"
-                            value={name}
-                            onChange={(event) => setName(event.target.value)}
-                            autoFocus
-                        />
-                    </Field>
-                    {naming?.mode === "create" && (
-                        <div className="flex items-center justify-between gap-3">
-                            <Label htmlFor="preset-default">
-                                Load it when the Playground opens
-                            </Label>
-                            <Switch
-                                id="preset-default"
-                                checked={isDefault}
-                                onCheckedChange={setDefault}
+                    <FormRows labels="compact">
+                        <FormRow id="preset-name" label="Name">
+                            <Input
+                                id="preset-name"
+                                value={name}
+                                onChange={(event) => setName(event.target.value)}
+                                autoFocus
                             />
-                        </div>
-                    )}
+                        </FormRow>
+                        {naming?.mode === "create" && (
+                            <FormRow>
+                                <CheckboxField
+                                    id="preset-default"
+                                    label="Load it when the Playground opens"
+                                    checked={isDefault}
+                                    onCheckedChange={(checked) => setDefault(checked === true)}
+                                />
+                            </FormRow>
+                        )}
+                    </FormRows>
                     <ErrorLine error={error} />
                     <DialogFooter>
                         <Button type="button" variant="outline" onClick={onClose}>

@@ -15,6 +15,7 @@ import {
 } from "obp-ui";
 import { useState } from "react";
 import { type BaseChoice, type BaseOptions, type ModelRow, api, unwrap } from "~/api/client";
+import { FormControl, FormRow, FormRows } from "~/components/FormRows";
 import { ErrorLine } from "~/components/Section";
 import { SkeletonRows } from "~/components/Skeletons";
 import { StatusText } from "~/components/models/StatusText";
@@ -220,16 +221,19 @@ export function SwitchBaseDialog({
                         </RadioGroup>
                     )}
                     {downloading && (
-                        <div className="flex flex-col gap-label">
-                            <span className="font-medium">Licence</span>
-                            <Licence
-                                id="switch-licence"
-                                option={null}
-                                plan={plan}
-                                accepted={accepted}
-                                onAccepted={setAccepted}
-                            />
-                        </div>
+                        <FormRows labels="compact">
+                            <FormRow label="Licence" align="start">
+                                <FormControl width="full">
+                                    <Licence
+                                        id="switch-licence"
+                                        option={null}
+                                        plan={plan}
+                                        accepted={accepted}
+                                        onAccepted={setAccepted}
+                                    />
+                                </FormControl>
+                            </FormRow>
+                        </FormRows>
                     )}
                     {row && <p>{liveText(row, options.data)}</p>}
                     <ErrorLine error={options.error ?? switching.error} />

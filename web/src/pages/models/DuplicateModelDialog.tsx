@@ -8,13 +8,13 @@ import {
     DialogFooter,
     DialogHeader,
     DialogTitle,
-    Field,
     Input,
     useToast,
 } from "obp-ui";
 import { useState } from "react";
 import { type ModelRow, api, unwrap } from "~/api/client";
 import { useAllModels } from "~/api/queries";
+import { FormControl, FormRow, FormRows } from "~/components/FormRows";
 import { ErrorLine } from "~/components/Section";
 import { ModelAvatar } from "~/components/avatar/ModelAvatar";
 import { modelPageHref } from "~/lib/modelLinks";
@@ -100,21 +100,26 @@ export function DuplicateModelDialog({
                         <DialogTitle>{`Duplicate ${row?.name ?? ""}`}</DialogTitle>
                         <DialogDescription>{row ? whatCopies(row) : null}</DialogDescription>
                     </DialogHeader>
-                    <Field id="duplicate-name" label="Name" error={problem ?? undefined}>
-                        <div className="flex items-center gap-2">
-                            {row && <ModelAvatar name={row.name} avatar={row.avatar} />}
-                            <Input
-                                id="duplicate-name"
-                                autoFocus
-                                aria-invalid={Boolean(problem)}
-                                value={name}
-                                onChange={(event) =>
-                                    row && setTyped({ key: row.key, value: event.target.value })
-                                }
-                            />
-                        </div>
-                        {row && !problem && <ApiNameHint name={trimmed} />}
-                    </Field>
+                    <FormRows labels="compact">
+                        <FormRow id="duplicate-name" label="Name" align="start">
+                            <FormControl width="full" error={problem ?? undefined}>
+                                <div className="flex items-center gap-2">
+                                    {row && <ModelAvatar name={row.name} avatar={row.avatar} />}
+                                    <Input
+                                        id="duplicate-name"
+                                        autoFocus
+                                        aria-invalid={Boolean(problem)}
+                                        value={name}
+                                        onChange={(event) =>
+                                            row &&
+                                            setTyped({ key: row.key, value: event.target.value })
+                                        }
+                                    />
+                                </div>
+                                {row && !problem && <ApiNameHint name={trimmed} />}
+                            </FormControl>
+                        </FormRow>
+                    </FormRows>
                     <ErrorLine error={duplicate.error} />
                     <DialogFooter>
                         <Button type="button" variant="outline" onClick={close}>

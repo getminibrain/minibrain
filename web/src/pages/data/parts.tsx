@@ -11,8 +11,6 @@ import {
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuTrigger,
-    Field,
-    FieldGroup,
     InfoTip,
     Input,
     Textarea,
@@ -25,6 +23,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import type { LabelCount } from "~/api/client";
 import { dataKeys } from "~/api/dataQueries";
 import { keys, useAllModels, useSources } from "~/api/queries";
+import { FormControl, FormRow, FormRows } from "~/components/FormRows";
 import { ErrorLine } from "~/components/Section";
 import { TAGS_HINT, Tags, editableTags } from "~/components/Tags";
 import { modelPageHref } from "~/lib/modelLinks";
@@ -326,18 +325,20 @@ export function EditDialog({
                             Name, description and tags help people find it in search.
                         </DialogDescription>
                     </DialogHeader>
-                    <FieldGroup>
-                        <Field id="data-edit-name" label="Name" error={clash}>
-                            <Input
-                                ref={nameField}
-                                id="data-edit-name"
-                                value={name}
-                                maxLength={120}
-                                aria-invalid={clash ? true : undefined}
-                                onChange={(event) => setName(event.target.value)}
-                            />
-                        </Field>
-                        <Field id="data-edit-description" label="Description">
+                    <FormRows labels="narrow">
+                        <FormRow id="data-edit-name" label="Name" align="start">
+                            <FormControl width="full" error={clash}>
+                                <Input
+                                    ref={nameField}
+                                    id="data-edit-name"
+                                    value={name}
+                                    maxLength={120}
+                                    aria-invalid={clash ? true : undefined}
+                                    onChange={(event) => setName(event.target.value)}
+                                />
+                            </FormControl>
+                        </FormRow>
+                        <FormRow id="data-edit-description" label="Description" align="start">
                             <Textarea
                                 ref={descriptionField}
                                 id="data-edit-description"
@@ -346,15 +347,17 @@ export function EditDialog({
                                 rows={3}
                                 onChange={(event) => setDescription(event.target.value)}
                             />
-                        </Field>
-                        <Field id="data-edit-tags" label="Tags" hint={TAGS_HINT}>
-                            <Input
-                                id="data-edit-tags"
-                                value={tags}
-                                onChange={(event) => setTags(event.target.value)}
-                            />
-                        </Field>
-                    </FieldGroup>
+                        </FormRow>
+                        <FormRow id="data-edit-tags" label="Tags" align="start">
+                            <FormControl width="full" hint={TAGS_HINT}>
+                                <Input
+                                    id="data-edit-tags"
+                                    value={tags}
+                                    onChange={(event) => setTags(event.target.value)}
+                                />
+                            </FormControl>
+                        </FormRow>
+                    </FormRows>
                     <ErrorLine error={save.error} />
                     <DialogFooter>
                         <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>

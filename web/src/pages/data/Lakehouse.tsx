@@ -1,13 +1,4 @@
-import {
-    Field,
-    FileTypeIcon,
-    InfoTip,
-    Input,
-    Label,
-    Link,
-    RadioGroup,
-    RadioGroupItem,
-} from "obp-ui";
+import { FileTypeIcon, InfoTip, Input, Label, Link, RadioGroup, RadioGroupItem } from "obp-ui";
 import { type ReactNode, useState } from "react";
 import {
     type DatasetSummary,
@@ -17,6 +8,7 @@ import {
     unwrap,
 } from "~/api/client";
 import { EXTENSIONS_FOR, useConnections } from "~/api/connectionQueries";
+import { FormControl, FormRow } from "~/components/FormRows";
 import { Stat } from "~/components/Section";
 import { count } from "~/lib/format";
 import {
@@ -50,15 +42,12 @@ function FormatPicker({
     onChange: (value: TableFormat) => void;
 }) {
     return (
-        <div className="flex flex-col gap-label">
-            <Label asChild>
-                <span id="lakehouse-format">Table format</span>
-            </Label>
+        <FormRow label="Table format">
             <RadioGroup
                 value={value}
                 onValueChange={(next) => onChange(next === "delta" ? "delta" : "iceberg")}
                 className="flex flex-wrap gap-4"
-                aria-labelledby="lakehouse-format"
+                aria-label="Table format"
             >
                 {FORMAT_ORDER.map((format) => (
                     <Label key={format} className="flex items-center gap-2 font-normal">
@@ -68,18 +57,30 @@ function FormatPicker({
                     </Label>
                 ))}
             </RadioGroup>
-        </div>
+        </FormRow>
     );
 }
 
-function Missing({ children, href, action }: { children: string; href: string; action: string }) {
+function Missing({
+    label,
+    children,
+    href,
+    action,
+}: {
+    label: string;
+    children: string;
+    href: string;
+    action: string;
+}) {
     return (
-        <p className="text-muted-foreground">
-            {`${children} `}
-            <Link href={href} className="text-primary hover:underline">
-                {action}
-            </Link>
-        </p>
+        <FormRow label={label} align="start">
+            <p className="text-muted-foreground">
+                {`${children} `}
+                <Link href={href} className="text-primary hover:underline">
+                    {action}
+                </Link>
+            </p>
+        </FormRow>
     );
 }
 
@@ -144,11 +145,16 @@ export function AddLakehouseDialog({
             error={add.error}
             onOpenChange={onOpenChange}
             onSubmit={() => add.mutate()}
+            notice={<ExtensionWarning needed={EXTENSIONS_FOR[format] ?? []} />}
         >
             <FormatPicker value={format} onChange={pick} />
             {format === "iceberg" ? (
                 connections.data && options.length === 0 ? (
-                    <Missing href="/settings/connections" action="Open connections">
+                    <Missing
+                        label="Connection"
+                        href="/settings/connections"
+                        action="Open connections"
+                    >
                         Iceberg tables are read from S3 through a connection, and there is none yet.
                     </Missing>
                 ) : (
@@ -159,54 +165,59 @@ export function AddLakehouseDialog({
                             value={chosen}
                             onChange={setConnection}
                         />
-                        <Field
-                            id="lakehouse-path"
-                            label="Table folder"
-                            hint="The folder that holds the table's metadata and data folders."
-                        >
-                            <Input
-                                id="lakehouse-path"
-                                value={s3Path}
-                                className="font-mono"
-                                placeholder={`s3://${bucket || "lake"}/warehouse/sales/orders`}
-                                onChange={(event) => setS3Path(event.target.value)}
-                            />
-                        </Field>
+                        <FormRow id="lakehouse-path" label="Table folder" align="start">
+                            <FormControl
+                                width="full"
+                                hint="The folder that holds the table's metadata and data folders."
+                            >
+                                <Input
+                                    id="lakehouse-path"
+                                    value={s3Path}
+                                    className="font-mono"
+                                    placeholder={`s3://${bucket || "lake"}/warehouse/sales/orders`}
+                                    onChange={(event) => setS3Path(event.target.value)}
+                                />
+                            </FormControl>
+                        </FormRow>
                     </>
                 )
             ) : roots.length === 0 ? (
-                <Missing href="/settings/security" action="Open security settings">
+                <Missing
+                    label="Table folder on this server"
+                    href="/settings/security"
+                    action="Open security settings"
+                >
                     Delta tables are read from folders an admin allows under Settings, Security,
                     Folder sources, and there are none yet.
                 </Missing>
             ) : (
-                <Field
-                    id="lakehouse-folder"
-                    label="Table folder on this server"
-                    hint={
-                        <>
-                            {`The folder that holds _delta_log, inside ${roots.join(", ")}. Local or mounted folders only, not S3.`}
-                            <InfoTip
-                                label="Why Delta tables are not read from S3"
-                                side="bottom"
-                                className="ml-1 align-text-bottom"
-                            >
-                                {NOT_FIPS_READY}
-                            </InfoTip>
-                        </>
-                    }
-                >
-                    <Input
-                        id="lakehouse-folder"
-                        value={folder}
-                        className="font-mono"
-                        placeholder={`${roots[0] ?? "/srv/lake"}/sales/orders`}
-                        onChange={(event) => setFolder(event.target.value)}
-                    />
-                </Field>
+                <FormRow id="lakehouse-folder" label="Table folder on this server" align="start">
+                    <FormControl
+                        width="full"
+                        hint={
+                            <>
+                                {`The folder that holds _delta_log, inside ${roots.join(", ")}. Local or mounted folders only, not S3.`}
+                                <InfoTip
+                                    label="Why Delta tables are not read from S3"
+                                    side="bottom"
+                                    className="ml-1 align-text-bottom"
+                                >
+                                    {NOT_FIPS_READY}
+                                </InfoTip>
+                            </>
+                        }
+                    >
+                        <Input
+                            id="lakehouse-folder"
+                            value={folder}
+                            className="font-mono"
+                            placeholder={`${roots[0] ?? "/srv/lake"}/sales/orders`}
+                            onChange={(event) => setFolder(event.target.value)}
+                        />
+                    </FormControl>
+                </FormRow>
             )}
             <NameField value={name} problem={nameProblem} onChange={setName} />
-            <ExtensionWarning needed={EXTENSIONS_FOR[format] ?? []} />
         </AddDialog>
     );
 }

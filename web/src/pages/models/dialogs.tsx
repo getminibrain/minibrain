@@ -8,7 +8,6 @@ import {
     DialogFooter,
     DialogHeader,
     DialogTitle,
-    Field,
     Input,
     Label,
     Textarea,
@@ -16,6 +15,7 @@ import {
 import { type ReactNode, useEffect, useState } from "react";
 import { type ModelRow, api, succeed, unwrap } from "~/api/client";
 import { keys } from "~/api/queries";
+import { FormControl, FormRow, FormRows } from "~/components/FormRows";
 import { ErrorLine } from "~/components/Section";
 import { TAGS_HINT, editableTags } from "~/components/Tags";
 
@@ -90,28 +90,32 @@ export function EditModelDialog({
                             Name, description and tags only; files and versions stay as they are.
                         </DialogDescription>
                     </DialogHeader>
-                    <Field id="edit-name" label="Name">
-                        <Input
-                            id="edit-name"
-                            value={name}
-                            onChange={(event) => setName(event.target.value)}
-                        />
-                    </Field>
-                    <Field id="edit-description" label="Description">
-                        <Textarea
-                            id="edit-description"
-                            value={description}
-                            onChange={(event) => setDescription(event.target.value)}
-                            rows={2}
-                        />
-                    </Field>
-                    <Field id="edit-tags" label="Tags" hint={TAGS_HINT}>
-                        <Input
-                            id="edit-tags"
-                            value={tags}
-                            onChange={(event) => setTags(event.target.value)}
-                        />
-                    </Field>
+                    <FormRows labels="narrow">
+                        <FormRow id="edit-name" label="Name">
+                            <Input
+                                id="edit-name"
+                                value={name}
+                                onChange={(event) => setName(event.target.value)}
+                            />
+                        </FormRow>
+                        <FormRow id="edit-description" label="Description" align="start">
+                            <Textarea
+                                id="edit-description"
+                                value={description}
+                                onChange={(event) => setDescription(event.target.value)}
+                                rows={2}
+                            />
+                        </FormRow>
+                        <FormRow id="edit-tags" label="Tags" align="start">
+                            <FormControl width="full" hint={TAGS_HINT}>
+                                <Input
+                                    id="edit-tags"
+                                    value={tags}
+                                    onChange={(event) => setTags(event.target.value)}
+                                />
+                            </FormControl>
+                        </FormRow>
+                    </FormRows>
                     <ErrorLine error={save.error} />
                     <DialogFooter>
                         <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>

@@ -99,7 +99,7 @@ function TableFields({
     return (
         <>
             <FormRow id="index-table" label="Data source">
-                <div className="w-64">
+                <FormControl width="short">
                     <PickSelect
                         id="index-table"
                         value={sourceId ? String(sourceId) : null}
@@ -113,7 +113,7 @@ function TableFields({
                             label: source.name,
                         }))}
                     />
-                </div>
+                </FormControl>
             </FormRow>
             {sourceId !== null && (
                 <>

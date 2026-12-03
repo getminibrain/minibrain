@@ -21,13 +21,13 @@ import {
     DropdownMenuContent,
     DropdownMenuItem,
     DropdownMenuTrigger,
-    Field,
     PageContents,
     Textarea,
 } from "obp-ui";
 import { type ReactNode, useState } from "react";
 import { api, unwrap } from "~/api/client";
 import { NotFoundState, QueryError } from "~/components/ErrorState";
+import { FormControl, FormRow, FormRows } from "~/components/FormRows";
 import { type Crumb, PageCrumbs } from "~/components/PageCrumbs";
 import { PageHeader, PageHeaderSkeleton } from "~/components/PageHeader";
 import { PublisherLogo } from "~/components/PublisherLogo";
@@ -186,38 +186,42 @@ function EditDialog({
                             and changes the card's digest.
                         </DialogDescription>
                     </DialogHeader>
-                    <Field
-                        id="card-use"
-                        label="Intended use"
-                        hint="Who should use it, for what, and what it must not be used for."
-                    >
-                        <Textarea
-                            id="card-use"
-                            autoFocus={focus === "intended_use"}
-                            rows={3}
-                            maxLength={2000}
-                            value={draft.intended_use}
-                            onChange={(event) =>
-                                setDraft({ ...draft, intended_use: event.target.value })
-                            }
-                        />
-                    </Field>
-                    <Field
-                        id="card-limits"
-                        label="Known limits"
-                        hint="What reviewers found that the scores do not show."
-                    >
-                        <Textarea
-                            id="card-limits"
-                            autoFocus={focus === "known_limits"}
-                            rows={5}
-                            maxLength={10000}
-                            value={draft.known_limits}
-                            onChange={(event) =>
-                                setDraft({ ...draft, known_limits: event.target.value })
-                            }
-                        />
-                    </Field>
+                    <FormRows labels="narrow">
+                        <FormRow id="card-use" label="Intended use" align="start">
+                            <FormControl
+                                width="full"
+                                hint="Who should use it, for what, and what it must not be used for."
+                            >
+                                <Textarea
+                                    id="card-use"
+                                    autoFocus={focus === "intended_use"}
+                                    rows={3}
+                                    maxLength={2000}
+                                    value={draft.intended_use}
+                                    onChange={(event) =>
+                                        setDraft({ ...draft, intended_use: event.target.value })
+                                    }
+                                />
+                            </FormControl>
+                        </FormRow>
+                        <FormRow id="card-limits" label="Known limits" align="start">
+                            <FormControl
+                                width="full"
+                                hint="What reviewers found that the scores do not show."
+                            >
+                                <Textarea
+                                    id="card-limits"
+                                    autoFocus={focus === "known_limits"}
+                                    rows={5}
+                                    maxLength={10000}
+                                    value={draft.known_limits}
+                                    onChange={(event) =>
+                                        setDraft({ ...draft, known_limits: event.target.value })
+                                    }
+                                />
+                            </FormControl>
+                        </FormRow>
+                    </FormRows>
                     <ErrorLine error={save.error} />
                     <DialogFooter>
                         <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>

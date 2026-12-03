@@ -9,8 +9,6 @@ import {
     DialogFooter,
     DialogHeader,
     DialogTitle,
-    Field,
-    FieldGroup,
     Input,
     Label,
     RadioGroup,
@@ -24,6 +22,7 @@ import {
 import { useEffect, useState } from "react";
 import { type KeyCreated, type KeyInfo, type ModelRef, api, unwrap } from "~/api/client";
 import { keys, useKeyExpiry, useKeys } from "~/api/queries";
+import { FormControl, FormRow, FormRows } from "~/components/FormRows";
 import { ErrorLine } from "~/components/Section";
 import { useCan } from "~/lib/access";
 import { AllModelsLabel, type Choice, ModelPicker, idOf, refOf, useChoices } from "./scope";
@@ -319,77 +318,88 @@ export function KeyDialog({
                                 : "Apps using this key lose access to models you clear, within a second."}
                         </DialogDescription>
                     </DialogHeader>
-                    <FieldGroup>
+                    <FormRows labels="narrow">
                         {creating && (
-                            <Field
-                                id="key-name"
-                                label="Name"
-                                hint="Shown in the key list, the request log and Callers."
-                                error={touched || name ? (problem ?? undefined) : undefined}
-                            >
-                                <Input
-                                    id="key-name"
-                                    value={name}
-                                    onChange={(event) => setName(event.target.value)}
-                                    onBlur={() => setTouched(true)}
-                                    placeholder="helpdesk-app"
-                                    maxLength={60}
-                                    required
-                                    autoFocus
-                                    aria-invalid={Boolean((touched || name) && problem)}
-                                />
-                            </Field>
+                            <FormRow id="key-name" label="Name" align="start">
+                                <FormControl
+                                    width="full"
+                                    hint="Shown in the key list, the request log and Callers."
+                                    error={touched || name ? (problem ?? undefined) : undefined}
+                                >
+                                    <Input
+                                        id="key-name"
+                                        value={name}
+                                        onChange={(event) => setName(event.target.value)}
+                                        onBlur={() => setTouched(true)}
+                                        placeholder="helpdesk-app"
+                                        maxLength={60}
+                                        required
+                                        autoFocus
+                                        aria-invalid={Boolean((touched || name) && problem)}
+                                    />
+                                </FormControl>
+                            </FormRow>
                         )}
                         {showScope && (
-                            <div className="flex flex-col gap-label">
-                                <span className="font-medium">Scope</span>
+                            <FormRow label="Scope" align="start">
                                 <ScopeChoice value={scope} onChange={setScope} />
-                            </div>
+                            </FormRow>
                         )}
                         {scope === "models" && (
-                            <div className="flex flex-col gap-label">
-                                <span className="font-medium">Models</span>
-                                <ModelPicker choices={choices} picked={picked} onToggle={toggle} />
-                            </div>
+                            <FormRow label="Models" align="start">
+                                <FormControl width="full">
+                                    <ModelPicker
+                                        choices={choices}
+                                        picked={picked}
+                                        onToggle={toggle}
+                                    />
+                                </FormControl>
+                            </FormRow>
                         )}
-                        <Field id="key-documents" label="Documents" hint={DOCUMENTS_HINT}>
-                            <Input
-                                id="key-documents"
-                                value={labels}
-                                onChange={(event) => setLabels(event.target.value)}
-                                placeholder="hr, finance"
-                                disabled={everyDocument}
-                            />
-                            {can.admin && (
-                                <CheckboxField
-                                    id="key-every-document"
-                                    label="Every document, whatever its labels"
-                                    checked={everyDocument}
-                                    onCheckedChange={(checked) =>
-                                        setEveryDocument(checked === true)
-                                    }
+                        <FormRow id="key-documents" label="Documents" align="start">
+                            <FormControl width="full" hint={DOCUMENTS_HINT}>
+                                <Input
+                                    id="key-documents"
+                                    value={labels}
+                                    onChange={(event) => setLabels(event.target.value)}
+                                    placeholder="hr, finance"
+                                    disabled={everyDocument}
                                 />
-                            )}
-                        </Field>
+                                {can.admin && (
+                                    <CheckboxField
+                                        id="key-every-document"
+                                        label="Every document, whatever its labels"
+                                        checked={everyDocument}
+                                        onCheckedChange={(checked) =>
+                                            setEveryDocument(checked === true)
+                                        }
+                                    />
+                                )}
+                            </FormControl>
+                        </FormRow>
                         {creating && can.admin && (
-                            <Field id="key-access" label="MCP access" hint={ACCESS_HINT}>
-                                <AccessSelect value={access} onChange={setAccess} />
-                            </Field>
+                            <FormRow id="key-access" label="MCP access" align="start">
+                                <FormControl width="full" hint={ACCESS_HINT}>
+                                    <AccessSelect value={access} onChange={setAccess} />
+                                </FormControl>
+                            </FormRow>
                         )}
                         {creating && (
-                            <Field id="key-expiry" label="Expires" hint={expiryHint(maxDays)}>
-                                <ExpirySelect
-                                    value={
-                                        maxDays !== null && Number(expiry) >= maxDays
-                                            ? DEFAULT_EXPIRY
-                                            : expiry
-                                    }
-                                    maxDays={maxDays}
-                                    onChange={setExpiry}
-                                />
-                            </Field>
+                            <FormRow id="key-expiry" label="Expires" align="start">
+                                <FormControl width="full" hint={expiryHint(maxDays)}>
+                                    <ExpirySelect
+                                        value={
+                                            maxDays !== null && Number(expiry) >= maxDays
+                                                ? DEFAULT_EXPIRY
+                                                : expiry
+                                        }
+                                        maxDays={maxDays}
+                                        onChange={setExpiry}
+                                    />
+                                </FormControl>
+                            </FormRow>
                         )}
-                    </FieldGroup>
+                    </FormRows>
                     <ErrorLine error={save.error} />
                     <DialogFooter>
                         <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>

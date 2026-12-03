@@ -8,12 +8,12 @@ import {
     DialogFooter,
     DialogHeader,
     DialogTitle,
-    Field,
     Input,
 } from "obp-ui";
 import { type ReactNode, useEffect, useState } from "react";
 import { type ModelRow, api, unwrap } from "~/api/client";
 import { useCatalog } from "~/api/queries";
+import { FormRow, FormRows } from "~/components/FormRows";
 import { ErrorLine } from "~/components/Section";
 import { SkeletonText } from "~/components/Skeletons";
 import type { HealthAction } from "~/components/models/HealthStatus";
@@ -210,21 +210,26 @@ function LocationDialog({
                                 : "Give a folder on the server or an S3 path that holds an intact copy. Only missing or damaged files are copied, and each must match the SHA-256 saved at install."}
                         </DialogDescription>
                     </DialogHeader>
-                    <Field id="health-location" label={relocating ? "Folder" : "Folder or S3 path"}>
-                        <Input
+                    <FormRows labels="narrow">
+                        <FormRow
                             id="health-location"
-                            value={location}
-                            onChange={(event) => setLocation(event.target.value)}
-                            placeholder={
-                                relocating
-                                    ? "/data/models/qwen3-8b"
-                                    : "/data/models/qwen3-8b or s3://models/qwen3-8b"
-                            }
-                            className="font-mono"
-                            autoComplete="off"
-                            spellCheck={false}
-                        />
-                    </Field>
+                            label={relocating ? "Folder" : "Folder or S3 path"}
+                        >
+                            <Input
+                                id="health-location"
+                                value={location}
+                                onChange={(event) => setLocation(event.target.value)}
+                                placeholder={
+                                    relocating
+                                        ? "/data/models/qwen3-8b"
+                                        : "/data/models/qwen3-8b or s3://models/qwen3-8b"
+                                }
+                                className="font-mono"
+                                autoComplete="off"
+                                spellCheck={false}
+                            />
+                        </FormRow>
+                    </FormRows>
                     <ErrorLine error={submit.error} />
                     <DialogFooter>
                         <Button type="button" variant="outline" onClick={onClose}>

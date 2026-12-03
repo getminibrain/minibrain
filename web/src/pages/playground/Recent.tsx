@@ -14,7 +14,6 @@ import {
     DropdownMenuItem,
     DropdownMenuSeparator,
     DropdownMenuTrigger,
-    Field,
     Input,
     SearchInput,
     Skeleton,
@@ -23,6 +22,7 @@ import {
 } from "obp-ui";
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
 import { useChats, useDeleteChat, usePlaygroundModels, useSaveChat } from "~/api/playgroundQueries";
+import { FormRow, FormRows } from "~/components/FormRows";
 import { PublisherLogo } from "~/components/PublisherLogo";
 import { ErrorLine } from "~/components/Section";
 import { count } from "~/lib/format";
@@ -59,15 +59,17 @@ function RenameDialog({ chat, onClose }: { chat: ChatSummary | null; onClose: ()
                             The name shows in your Recent list; only you see it.
                         </DialogDescription>
                     </DialogHeader>
-                    <Field id="chat-title" label="Name">
-                        <Input
-                            id="chat-title"
-                            value={title}
-                            maxLength={120}
-                            onChange={(event) => setTitle(event.target.value)}
-                            autoFocus
-                        />
-                    </Field>
+                    <FormRows labels="compact">
+                        <FormRow id="chat-title" label="Name">
+                            <Input
+                                id="chat-title"
+                                value={title}
+                                maxLength={120}
+                                onChange={(event) => setTitle(event.target.value)}
+                                autoFocus
+                            />
+                        </FormRow>
+                    </FormRows>
                     <ErrorLine error={save.error} />
                     <DialogFooter>
                         <Button type="button" variant="outline" onClick={onClose}>

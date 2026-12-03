@@ -10,7 +10,6 @@ import {
     DialogHeader,
     DialogTitle,
     DropZone,
-    Field,
     SearchInput,
     Textarea,
     useToast,
@@ -27,6 +26,7 @@ import {
     usePickExamples,
     useScoreGoldenSet,
 } from "~/api/goldenQueries";
+import { FormControl, FormRow, FormRows } from "~/components/FormRows";
 import { ErrorLine, errorMessage } from "~/components/Section";
 import { SkeletonText } from "~/components/Skeletons";
 import { count } from "~/lib/format";
@@ -184,25 +184,29 @@ export function ImportExamplesDialog({
                             {`Paste or choose JSON Lines, JSON, CSV or TSV: an input (or messages) and the answer ${detail.name} should give, as expected, answer or label.`}
                         </DialogDescription>
                     </DialogHeader>
-                    <DropZone
-                        accept={ACCEPTED}
-                        onFiles={read}
-                        title={file ?? "Drop a file here"}
-                        description="JSON Lines, JSON, CSV or TSV"
-                    />
-                    <Field id="golden-import" label="Examples">
-                        <Textarea
-                            id="golden-import"
-                            rows={8}
-                            value={content}
-                            placeholder={SAMPLE}
-                            onChange={(event) => {
-                                setContent(event.target.value);
-                                setFile(null);
-                            }}
-                            className="font-mono"
-                        />
-                    </Field>
+                    <FormRows labels="compact">
+                        <FormRow id="golden-import" label="Examples" align="start">
+                            <FormControl width="full">
+                                <DropZone
+                                    accept={ACCEPTED}
+                                    onFiles={read}
+                                    title={file ?? "Drop a file here"}
+                                    description="JSON Lines, JSON, CSV or TSV"
+                                />
+                                <Textarea
+                                    id="golden-import"
+                                    rows={8}
+                                    value={content}
+                                    placeholder={SAMPLE}
+                                    onChange={(event) => {
+                                        setContent(event.target.value);
+                                        setFile(null);
+                                    }}
+                                    className="font-mono"
+                                />
+                            </FormControl>
+                        </FormRow>
+                    </FormRows>
                     {problems.length > 0 && (
                         <div className="flex flex-col gap-1 text-sm">
                             <span className="text-warning">{`${resultText(add.data as ImportResult)}:`}</span>
