@@ -32,7 +32,7 @@ import {
     versionName,
     versionState,
 } from "./model";
-import type { Handlers } from "./rows";
+import type { Handlers } from "./rowParts";
 
 type PickedVersion = { model: ListModel; version: ModelVersionRow };
 type PickedVariant = { model: ListModel; row: ModelRow };

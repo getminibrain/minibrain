@@ -51,8 +51,9 @@ import { EvaluationSection } from "./versionEvaluation";
 import { PromptLayoutSection } from "./versionLayout";
 import { TrainingSection } from "./versionRun";
 import { type Peers, type Phase, peersOf, phaseOf } from "./versionState";
+import { VersionStatus } from "./versionStatus";
 import { SummarySection } from "./versionSummary";
-import { ScoreValue, VersionStatus, runJob } from "./versions";
+import { ScoreValue, runJob } from "./versions";
 
 function shown(versions: VersionInfo[]): VersionInfo[] {
     return versions

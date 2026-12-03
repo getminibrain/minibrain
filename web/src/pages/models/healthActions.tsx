@@ -20,8 +20,8 @@ import type { HealthAction } from "~/components/models/HealthStatus";
 import { modelPageHref, trainHref } from "~/lib/modelLinks";
 import { discoverModelHref } from "~/lib/modelsSearch";
 import { bytes } from "~/lib/time";
-import { AccessSteps } from "./Discover";
 import type { Confirmation } from "./dialogs";
+import { AccessSteps } from "./discoverActions";
 
 type Dialogs = "reimport" | "relocate" | "get_access";
 type Opened = { kind: Dialogs; row: ModelRow };

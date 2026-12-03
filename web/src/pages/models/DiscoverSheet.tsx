@@ -42,19 +42,16 @@ import { modelPageHref } from "~/lib/modelLinks";
 import { type ModelsSearch, discoverModelHref, searchString } from "~/lib/modelsSearch";
 import { bytes } from "~/lib/time";
 import { engineLabel } from "~/pages/infrastructure/activity";
+import { addModelHref } from "./Discover";
+import { TIERS, licenceUseLabel } from "./DiscoverFilters";
+import { AccessSteps, type Actions, EntryAction, offlineReason } from "./discoverActions";
 import {
-    AccessSteps,
-    type Actions,
     AddedStatus,
     CONTEXT_INFO,
-    EntryAction,
-    addModelHref,
     memoryNeeded,
-    offlineReason,
     parameters,
     releasedText,
-} from "./Discover";
-import { TIERS, licenceUseLabel } from "./DiscoverFilters";
+} from "./discoverColumns";
 
 import { useModelsRefresh } from "./dialogs";
 import { FormatHelp, formatName } from "./formats";

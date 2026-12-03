@@ -9,7 +9,7 @@ import {
 import type { CatalogEntry } from "~/api/client";
 import { PublisherLogo } from "~/components/PublisherLogo";
 import { bytes } from "~/lib/time";
-import { memoryNeeded, parameters } from "./Discover";
+import { memoryNeeded, parameters } from "./discoverColumns";
 
 function smallestDownload(entry: CatalogEntry): number {
     return Math.min(...entry.variants.map((variant) => variant.size_bytes));

@@ -57,17 +57,15 @@ import {
     BaseSection,
     CARD_CONTENTS,
     CardState,
-    DataSection,
-    EvaluationSection,
     IntegritySection,
-    KIND_NAMES,
     LimitsSection,
-    type ModelCard,
     PurposeSection,
-    TrainingSection,
     UseSection,
-    scoreWord,
 } from "./ModelCardSections";
+import { DataSection } from "./card/data";
+import { EvaluationSection, KIND_NAMES } from "./card/evaluation";
+import { type ModelCard, scoreWord } from "./card/parts";
+import { TrainingSection } from "./card/training";
 
 const BUSY = new Set(["training", "evaluating"]);
 

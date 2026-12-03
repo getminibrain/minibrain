@@ -3,6 +3,8 @@ import { ConfirmDialog } from "obp-ui";
 import { type DatasetSummary, type SourceSummary, api, succeed, unwrap } from "~/api/client";
 import type { DatasetFolder } from "~/api/dataQueries";
 import { datasetDeleteNote } from "~/lib/datasetUse";
+import { removalText } from "./DatasetFolders";
+import { type FolderIndex, type ItemRef, groupOf, sourceNameProblem, sourceRef } from "./catalogue";
 import {
     MoveDialog,
     type MoveTarget,
@@ -10,9 +12,7 @@ import {
     NewFolderDialog,
     RenameFolderDialog,
     folderRef,
-    removalText,
-} from "./DatasetFolders";
-import { type FolderIndex, type ItemRef, groupOf, sourceNameProblem, sourceRef } from "./catalogue";
+} from "./folderDialogs";
 import { useDataRefresh } from "./parts";
 
 export type TreeAction =

@@ -17,7 +17,8 @@ import {
 import { isDeployed } from "./header";
 import { SAME, deltaOf, liveOf, readyToDeploy, versionLabel } from "./makeLive";
 import { phaseOf, unmeasured } from "./versionState";
-import { ScoreValue, VersionStatus, inFlight } from "./versions";
+import { VersionStatus, inFlight } from "./versionStatus";
+import { ScoreValue } from "./versions";
 
 const SHOWN = 5;
 

@@ -21,7 +21,8 @@ import { DeleteModelsDialog } from "../DeleteModelsDialog";
 import { ConfirmAction, type Confirmation, useModelsRefresh } from "../dialogs";
 import type { Entry } from "../entries";
 import { useHealthActions } from "../healthActions";
-import { About, BaseAbout, BaseDetails, Details } from "./about";
+import { About, BaseAbout } from "./about";
+import { BaseDetails, Details } from "./aboutDetails";
 import { ActivityPanel, ActivityTab } from "./activity";
 import { CompareView } from "./compare";
 import { ModelActions } from "./deploy";
@@ -39,7 +40,8 @@ import { SettingsTab } from "./settings";
 import { TAB_LABELS, tabsFor, useModelTab } from "./tabs";
 import { UsagePanel } from "./usage";
 import { VersionView, useVersionNumber } from "./version";
-import { VersionActivity, VersionsTab, inFlight } from "./versions";
+import { VersionActivity, inFlight } from "./versionStatus";
+import { VersionsTab } from "./versions";
 
 type Lookup = {
     row: ModelRow | undefined;

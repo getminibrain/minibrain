@@ -6,20 +6,15 @@ import {
     IconX,
 } from "@tabler/icons-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useBlocker, useRouter } from "@tanstack/react-router";
+import { useRouter } from "@tanstack/react-router";
 import {
     Button,
     ConfirmDialog,
-    Input,
     Kbd,
     Link,
     type SqlEditorHandle,
-    StatusDot,
     Tabs,
     TabsContent,
-    TabsList,
-    TabsTrigger,
-    Textarea,
     Tooltip,
     TooltipContent,
     TooltipTrigger,
@@ -29,21 +24,17 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { type DatasetSummary, type SourceSummary, api, unwrap } from "~/api/client";
 import { useDataSettings } from "~/api/dataQueries";
 import { fetchCompiled, proposalOf, useCompiled, useParsed } from "~/api/mappingQueries";
-import { FORM_ROW_GAP, FormControl, FormRow, FormRows } from "~/components/FormRows";
+import { FORM_ROW_GAP } from "~/components/FormRows";
 import { ErrorLine } from "~/components/Section";
-import { TAGS_HINT, editableTags } from "~/components/Tags";
 import { sqlProblem } from "~/lib/sqlError";
 import { useResizableWidth } from "~/lib/useResizableWidth";
-import { splitTags } from "../models/dialogs";
 import { useDatasetRefresh } from "./DatasetDetail";
-import { type Fix, type FixContext, type Limits, limitsOf } from "./QualityTab";
+import { type Fix, limitsOf } from "./QualityTab";
 import { QueryEditor } from "./QueryEditor";
 import {
     AUTO_RUN_ROWS,
-    type Focus,
     type PreviewView,
     QueryPreviewPanel,
-    type QueryShape,
     useLivePreview,
     useSettled,
 } from "./QueryPreview";
@@ -51,7 +42,6 @@ import { SampleOffer, useOverLimit } from "./SampleOffer";
 import {
     type ColumnSwap,
     SchemaChangeNote,
-    type SchemaCheck,
     useDebouncedJson,
     useSchemaCheck,
 } from "./SchemaChange";
@@ -68,7 +58,17 @@ import {
     itemHref,
     sourceRef,
 } from "./catalogue";
-import { affectedStep, wrappedSql } from "./cleanup";
+import { wrappedSql } from "./cleanup";
+import {
+    type Details,
+    DetailsForm,
+    TitleField,
+    described,
+    detailsOf,
+    patchDetails,
+    sameDetails,
+    tagsProblem,
+} from "./detailsForm";
 import {
     type Draft,
     EMPTY_DRAFT,
@@ -85,337 +85,30 @@ import {
     sqlDraft,
     withColumnRole,
 } from "./draft";
-import { EMPTY_MAPPING, compilable, complete, renamedMapping, shapeOf } from "./mapping";
+import { EMPTY_MAPPING, complete, renamedMapping, shapeOf } from "./mapping";
 import { type Described, ResizeHandle, useDataRefresh } from "./parts";
-import { defaultName, mentions, sharedColumns, unionSql } from "./sql";
+import { defaultName, sharedColumns, unionSql } from "./sql";
 import { NO_STEPS, type Steps, cleanSteps, sameSteps, stepsOf } from "./steps";
+import {
+    type Fixed,
+    type Focusing,
+    RUN_KEYS,
+    type Stage,
+    StageTabs,
+    fixContext,
+    focusedSql,
+    queriedSources,
+    rowsToRead,
+    schemaCheckOf,
+    useFocusWithin,
+    useLeaveGuard,
+    useRunKey,
+    waitingText,
+} from "./workbenchParts";
 
 const QUERY_WIDTH = { key: "minibrain.data.editorQueryWidth", initial: null, min: 416, max: 2400 };
 
-type Details = { name: string; description: string; tags: string };
-
 type Saving = { details: Described; body: MappingBody | null };
-
-function detailsOf(item: Described): Details {
-    return { name: item.name, description: item.description, tags: editableTags(item.tags) };
-}
-
-function described(details: Details): Described {
-    return {
-        name: details.name.trim(),
-        description: details.description.trim(),
-        tags: splitTags(details.tags),
-    };
-}
-
-const SYSTEM_TAG = "minibrain:";
-const TAG_CHARS = 64;
-const MAX_TAGS = 20;
-
-function normalTag(tag: string): string {
-    const text = tag.split(/\s+/).filter(Boolean).join(" ");
-    const colon = text.indexOf(":");
-    if (colon < 0) {
-        return text;
-    }
-    return `${text.slice(0, colon).trim().toLowerCase()}:${text.slice(colon + 1).trim()}`;
-}
-
-function tagsProblem(text: string): string | null {
-    const tags = splitTags(text).map(normalTag).filter(Boolean);
-    for (const tag of tags) {
-        if (tag.toLowerCase().startsWith(SYSTEM_TAG)) {
-            return `Tags starting with ${SYSTEM_TAG} are set by minibrain`;
-        }
-        if (tag.length > TAG_CHARS) {
-            return `A tag can be at most ${TAG_CHARS} characters`;
-        }
-        if (tag.startsWith(":") || tag.endsWith(":")) {
-            return `A key:value tag needs both a key and a value: ${tag}`;
-        }
-    }
-    const distinct = new Set(tags.map((tag) => tag.toLowerCase()));
-    return distinct.size > MAX_TAGS ? `At most ${MAX_TAGS} tags` : null;
-}
-
-function sameDetails(left: Details, right: Details): boolean {
-    const [a, b] = [described(left), described(right)];
-    return a.name === b.name && a.description === b.description && a.tags.join() === b.tags.join();
-}
-
-const RUN_KEYS =
-    typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.userAgent)
-        ? "⌘↵"
-        : "Ctrl+↵";
-
-function queriedSources(
-    draft: Draft,
-    sources: SourceSummary[],
-    alias: SourceSummary | null,
-): SourceSummary[] {
-    if (draft.mode === "columns") {
-        return chosenSources(draft, sources);
-    }
-    const named = sources.filter((source) => mentions(draft.sql, source.table));
-    return alias && !named.includes(alias) && mentions(draft.sql, "source")
-        ? [...named, alias]
-        : named;
-}
-
-function rowsToRead(found: SourceSummary[]): number | null {
-    let total = 0;
-    for (const source of found) {
-        if (source.rows === null || source.rows === undefined) {
-            return null;
-        }
-        total += source.rows;
-    }
-    return total;
-}
-
-function schemaCheckOf(draft: Draft, sources: SourceSummary[]): SchemaCheck | null {
-    if (draft.mode === "sql") {
-        const sql = draft.sql.trim();
-        return sql ? { sql } : null;
-    }
-    const ids = chosenSources(draft, sources).map((item) => item.id);
-    return ids.length > 0 ? { source_ids: ids, mapping: compilable(draft.mapping) } : null;
-}
-
-function waitingText(settled: string | null, stale: boolean): string | null {
-    if (!stale) {
-        return null;
-    }
-    return settled === null
-        ? "Large sources: press Run to preview"
-        : "Changed since the last run: press Run to update";
-}
-
-function useRunKey(run: () => void) {
-    const latest = useRef(run);
-    latest.current = run;
-    useEffect(() => {
-        const onKey = (event: KeyboardEvent) => {
-            if (
-                event.key !== "Enter" ||
-                !(event.metaKey || event.ctrlKey) ||
-                event.defaultPrevented
-            ) {
-                return;
-            }
-            event.preventDefault();
-            latest.current();
-        };
-        window.addEventListener("keydown", onKey);
-        return () => window.removeEventListener("keydown", onKey);
-    }, []);
-}
-
-type Fixed = { done: string; before: number; live: string | null };
-
-type Focusing = { focus: Focus; on: string };
-
-function fixContext(shape: QueryShape | undefined, limits: Limits | null): FixContext {
-    const quality = shape?.quality;
-    const usable = quality ? quality.rows - quality.empty : 0;
-    const average = quality && quality.labels > 0 ? Math.ceil(usable / quality.labels) : 0;
-    return {
-        limits,
-        perLabel: Math.max(limits?.minLabelRows ?? 1, average, 1),
-        rare: Boolean(quality && limits && quality.smallest_label < limits.minLabelRows),
-    };
-}
-
-function focusedSql(focus: Focus | null, settled: string | null, limits: Limits | null) {
-    if (!focus || !settled || !limits) {
-        return null;
-    }
-    const step = affectedStep(focus.check, limits, focus.majority);
-    return step ? wrappedSql(settled, step) : null;
-}
-
-function useLeaveGuard(dirty: boolean) {
-    const leaving = useRef(false);
-    const blocks = () => dirty && !leaving.current;
-    const blocker = useBlocker({
-        shouldBlockFn: blocks,
-        enableBeforeUnload: blocks,
-        withResolver: true,
-    });
-    const dialog = (
-        <ConfirmDialog
-            open={blocker.status === "blocked"}
-            onOpenChange={(open) => {
-                if (!open) {
-                    blocker.reset?.();
-                }
-            }}
-            title="Leave without saving?"
-            description="The changes you made here are not saved."
-            confirmLabel="Leave"
-            destructive
-            onConfirm={() => blocker.proceed?.()}
-        />
-    );
-    return {
-        dialog,
-        release: () => {
-            leaving.current = true;
-        },
-    };
-}
-
-function useFocusWithin(focus: boolean) {
-    const box = useRef<HTMLElement>(null);
-    useEffect(() => {
-        if (!focus) {
-            return;
-        }
-        let tries = 0;
-        const timer = window.setInterval(() => {
-            const target = box.current?.querySelector<HTMLElement>(
-                "[contenteditable='true'], #dataset-source",
-            );
-            tries += 1;
-            if (target || tries > 40) {
-                window.clearInterval(timer);
-                box.current?.scrollIntoView({ block: "start" });
-                target?.focus();
-            }
-        }, 50);
-        return () => window.clearInterval(timer);
-    }, [focus]);
-    return box;
-}
-
-function DetailsForm({
-    details,
-    note,
-    problem,
-    onChange,
-}: {
-    details: Details;
-    note: ReactNode;
-    problem: string | null;
-    onChange: (details: Details) => void;
-}) {
-    return (
-        <div className={`flex flex-col ${FORM_ROW_GAP}`}>
-            <p className="text-sm text-muted-foreground">{note}</p>
-            <FormRows labels="narrow">
-                <FormRow id="dataset-description" label="Description" align="start">
-                    <FormControl width="wide">
-                        <Textarea
-                            id="dataset-description"
-                            value={details.description}
-                            maxLength={1000}
-                            rows={4}
-                            onChange={(event) =>
-                                onChange({ ...details, description: event.target.value })
-                            }
-                        />
-                    </FormControl>
-                </FormRow>
-                <FormRow id="dataset-tags" label="Tags" tip={TAGS_HINT} align="start">
-                    <FormControl width="wide">
-                        <Input
-                            id="dataset-tags"
-                            aria-invalid={problem ? true : undefined}
-                            aria-describedby={problem ? "dataset-tags-problem" : undefined}
-                            value={details.tags}
-                            onChange={(event) => onChange({ ...details, tags: event.target.value })}
-                        />
-                        {problem && (
-                            <span id="dataset-tags-problem" className="text-sm text-destructive">
-                                {problem}
-                            </span>
-                        )}
-                    </FormControl>
-                </FormRow>
-            </FormRows>
-        </div>
-    );
-}
-
-function TitleField({
-    name,
-    placeholder,
-    problem,
-    onChange,
-}: {
-    name: string;
-    placeholder: string;
-    problem: string | null;
-    onChange: (name: string) => void;
-}) {
-    return (
-        <span className="flex min-w-32 max-w-[32rem] flex-1 items-center gap-2">
-            <Input
-                id="dataset-name"
-                aria-label="Dataset name"
-                value={name}
-                maxLength={80}
-                placeholder={placeholder}
-                aria-invalid={problem ? true : undefined}
-                aria-describedby={problem ? "dataset-name-problem" : undefined}
-                onChange={(event) => onChange(event.target.value)}
-                className="min-w-0 flex-1 border-transparent bg-transparent text-lg font-semibold hover:border-input focus-visible:border-ring"
-            />
-            {problem && (
-                <span
-                    id="dataset-name-problem"
-                    className="max-w-48 shrink-0 truncate text-sm text-destructive"
-                    title={problem}
-                >
-                    {problem}
-                </span>
-            )}
-        </span>
-    );
-}
-
-type Stage = "query" | "steps" | "details";
-
-function StageMark({ problem, count }: { problem: string | null; count: number }) {
-    if (problem) {
-        return <StatusDot tone="destructive" size="sm" label={problem} />;
-    }
-    return count > 0 ? (
-        <span className="text-sm text-muted-foreground tabular-nums">{count}</span>
-    ) : null;
-}
-
-function StageTabs({
-    steps,
-    stepsProblem,
-    details,
-    detailsProblem,
-}: {
-    steps: Steps;
-    stepsProblem: string | null;
-    details: Details;
-    detailsProblem: string | null;
-}) {
-    const picked = steps.steps.length + (steps.recognisers.length > 0 ? 1 : 0);
-    const filled = [details.description.trim() !== "", details.tags.trim() !== ""].filter(
-        Boolean,
-    ).length;
-    return (
-        <div className="flex h-10 shrink-0 items-end border-b px-3">
-            <TabsList variant="line" size="sm" aria-label="Dataset sections" className="h-9">
-                <TabsTrigger value="query">Query</TabsTrigger>
-                <TabsTrigger value="steps">
-                    Steps
-                    <StageMark problem={stepsProblem} count={picked} />
-                </TabsTrigger>
-                <TabsTrigger value="details">
-                    Details
-                    <StageMark problem={detailsProblem} count={filled} />
-                </TabsTrigger>
-            </TabsList>
-        </div>
-    );
-}
 
 function DatasetWorkbench({
     title,
@@ -972,10 +665,6 @@ function backFrom(picked: SourceSummary[], folder: number | null): ItemRef {
 }
 
 const NEW_DATASET_HELP = "Creating the dataset saves version 1 of its rows.";
-
-function patchDetails(slug: string, details: Described) {
-    return unwrap(api.PATCH("/api/datasets/{slug}", { params: { path: { slug } }, body: details }));
-}
 
 export function NewDatasetPage({
     sources,

@@ -1,8 +1,8 @@
 import type { CatalogEntry, CatalogVariantInfo, FitInfo, ModelRow } from "~/api/client";
 
 export type ImportOrigin = NonNullable<ModelRow["imported_from"]>;
-import { parameters } from "./Discover";
 import { FIT_ORDER, type LicenceUse } from "./DiscoverFilters";
+import { parameters } from "./discoverColumns";
 import { trainable } from "./formats";
 import { runnable } from "./runsHere";
 

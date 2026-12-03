@@ -1,29 +1,15 @@
 import {
     IconArrowRight,
-    IconChevronDown,
-    IconFileImport,
-    IconFolder,
     IconFolderDown,
     IconFolderPlus,
     IconLayoutGridAdd,
     IconPencil,
-    IconPlus,
-    IconStack2,
-    IconTable,
     IconTrash,
-    IconUpload,
 } from "@tabler/icons-react";
 import { useRouter, useRouterState } from "@tanstack/react-router";
 import {
-    Badge,
-    Button,
-    DropZone,
-    DropdownMenu,
-    DropdownMenuContent,
     DropdownMenuItem,
     DropdownMenuSeparator,
-    DropdownMenuTrigger,
-    FileName,
     SearchInput,
     Tree,
     type TreeNode,
@@ -40,344 +26,60 @@ import {
     useRef,
     useState,
 } from "react";
-import type { DatasetSummary, SourceAdded, SourceSummary } from "~/api/client";
-import { type DatasetFolder, useDatasetFolders, useFolderRoots } from "~/api/dataQueries";
+import type { SourceAdded, SourceSummary } from "~/api/client";
+import { useDatasetFolders, useFolderRoots } from "~/api/dataQueries";
 import { useDatasets, useSources } from "~/api/queries";
-import { BlockedButton } from "~/components/BlockedButton";
 import { DeleteMenuItem } from "~/components/DeleteMenuItem";
 import { NotFoundState, QueryError } from "~/components/ErrorState";
 import { PageHeader } from "~/components/PageHeader";
-import { ErrorLine, Stat, pageFrame } from "~/components/Section";
+import { ErrorLine, pageFrame } from "~/components/Section";
 import { SkeletonDetail, SkeletonTree } from "~/components/Skeletons";
 import { useCan } from "~/lib/access";
-import { DATA_FILE_TYPES } from "~/lib/dataFiles";
 import { count, plural } from "~/lib/format";
 import { useSearchParam } from "~/lib/listSearch";
-import { bytes } from "~/lib/time";
 import { useResizableWidth } from "~/lib/useResizableWidth";
 import { useStoredList } from "~/lib/useStoredList";
-import { AddMenu, type SourceBlocks, SourceChoices, useSourceBlocks } from "./AddMenu";
-import {
-    type AddKind,
-    AlreadyAddedDialog,
-    type SourceAdder,
-    addSourceKind,
-    useSourceAdder,
-} from "./AddSource";
+import { AddMenu, SourceChoices, useSourceBlocks } from "./AddMenu";
+import { type AddKind, AlreadyAddedDialog, addSourceKind, useSourceAdder } from "./AddSource";
 import { OldCompareLink, compareParamOf } from "./ComparePage";
-import { AddDatabaseDialog, AddS3Dialog, ConnectedGroup } from "./Connected";
+import { AddDatabaseDialog, AddS3Dialog } from "./Connected";
 import { DatasetDetail } from "./DatasetDetail";
 import { EditDatasetPage, NewDatasetPage } from "./DatasetEditPage";
-import { DatasetsRoot, FolderDetail, folderOf, useMoveItem } from "./DatasetFolders";
+import { DatasetsRoot, FolderDetail } from "./DatasetFolders";
 import { DatasetVersionDetail } from "./DatasetVersionDetail";
 import { FileDetail } from "./FileDetail";
-import { AddFolderDialog, FoldersGroup } from "./Folders";
-import { HttpsDialog, HttpsGroup } from "./HttpsJson";
-import { AddLakehouseDialog, LakehouseGroup } from "./Lakehouse";
-import { AddRouteCallsDialog, RouteCallsGroup } from "./RouteCalls";
-import { SourceTable } from "./SourceTable";
+import { AddFolderDialog } from "./Folders";
+import { AddSourceButton, GroupAddButton, GroupDetail } from "./GroupDetail";
+import { HttpsDialog } from "./HttpsJson";
+import { AddLakehouseDialog } from "./Lakehouse";
+import { AddRouteCallsDialog } from "./RouteCalls";
 import { SourcesOverview } from "./Sources";
 import { type TreeAction, TreeActionDialogs, useRemoveItem } from "./TreeActions";
 import {
     DATASETS_GROUP,
     DATA_PATH,
-    type FolderIndex,
     type ItemRef,
-    SOURCES_GROUP,
-    SOURCE_GROUPS,
     type SourceGroupId,
-    TABLE_FORMATS,
     datasetEditHref,
     datasetNamed,
-    datasetText,
     datasetVersionOf,
-    datasetsInside,
     editPageOf,
     folderIndex,
     groupOf,
-    inGroup,
     itemHref,
     newDatasetHref,
     newDatasetPrefill,
     parseItem,
     siblingNamed,
     sourceRef,
-    sourceText,
-    tableFormat,
     usesSource,
 } from "./catalogue";
-import { GroupIcon, SourceIcon } from "./icons";
-import { FILL, ResizeHandle } from "./parts";
+import { allBranches, buildTree, searchIndex } from "./explorerTree";
+import { folderOf, useMoveItem } from "./folderDialogs";
+import { ResizeHandle } from "./parts";
 
 const TREE_WIDTH = { key: "minibrain.data.treeWidth", initial: 288, min: 200, max: 520 };
 const DEFAULT_ITEM: ItemRef = DATASETS_GROUP;
-
-function linked(node: TreeNode): TreeNode {
-    return { ...node, href: node.id, children: node.children?.map(linked) };
-}
-
-function sourceNode(source: SourceSummary): TreeNode {
-    const id = itemHref(sourceRef(source));
-    const format = tableFormat(source.kind);
-    if (format) {
-        return {
-            id,
-            label: source.name,
-            icon: <SourceIcon source={source} />,
-            meta: <Badge variant="outline">{TABLE_FORMATS[format].short}</Badge>,
-        };
-    }
-    if (source.kind !== "upload") {
-        return { id, label: source.name, icon: <SourceIcon source={source} /> };
-    }
-    return {
-        id,
-        label: <FileName name={source.name} />,
-        textValue: source.name,
-        icon: <SourceIcon source={source} />,
-    };
-}
-
-function folderNodes(index: FolderIndex, parent: number | null): TreeNode[] {
-    const folders = (index.folders.get(parent) ?? []).map((folder) => ({
-        id: itemHref({ kind: "folder", id: folder.id }),
-        label: folder.name,
-        icon: <IconFolder />,
-        meta: datasetsInside(index, folder.id).length,
-        draggable: true,
-        droppable: true,
-        children: folderNodes(index, folder.id),
-    }));
-    const datasets = (index.datasets.get(parent) ?? []).map((dataset) => ({
-        id: itemHref({ kind: "dataset", id: dataset.slug }),
-        label: dataset.name,
-        icon: <IconTable />,
-        draggable: true,
-    }));
-    return [...folders, ...datasets];
-}
-
-function buildTree(
-    sources: SourceSummary[],
-    datasets: DatasetSummary[],
-    index: FolderIndex,
-): TreeNode[] {
-    const datasetGroup: TreeNode = {
-        id: itemHref(DATASETS_GROUP),
-        label: "Datasets",
-        icon: <IconStack2 />,
-        meta: datasets.length,
-        droppable: true,
-        children: folderNodes(index, null),
-    };
-    const sourceGroups = SOURCE_GROUPS.map((group) => {
-        const members = sources.filter((source) => inGroup(source, group));
-        return {
-            id: itemHref({ kind: "group", id: group.id }),
-            label: group.label,
-            icon: <GroupIcon group={group.id} />,
-            meta: members.length,
-            children: members.map(sourceNode),
-        };
-    });
-    const sourcesGroup: TreeNode = {
-        id: itemHref(SOURCES_GROUP),
-        label: "Sources",
-        icon: <IconFileImport />,
-        meta: sources.length,
-        children: sourceGroups,
-    };
-    return [datasetGroup, sourcesGroup].map(linked);
-}
-
-function searchIndex(
-    sources: SourceSummary[],
-    datasets: DatasetSummary[],
-    folders: DatasetFolder[],
-): Map<string, string> {
-    const index = new Map<string, string>();
-    index.set(itemHref(DATASETS_GROUP), "datasets");
-    index.set(itemHref(SOURCES_GROUP), "sources");
-    for (const { id, label } of SOURCE_GROUPS) {
-        index.set(itemHref({ kind: "group", id }), label.toLowerCase());
-    }
-    for (const folder of folders) {
-        index.set(itemHref({ kind: "folder", id: folder.id }), folder.name.toLowerCase());
-    }
-    for (const source of sources) {
-        index.set(itemHref(sourceRef(source)), sourceText(source));
-    }
-    for (const dataset of datasets) {
-        index.set(itemHref({ kind: "dataset", id: dataset.slug }), datasetText(dataset));
-    }
-    return index;
-}
-
-function allBranches(nodes: TreeNode[]): string[] {
-    return nodes.flatMap((node) =>
-        node.children?.length ? [node.id, ...allBranches(node.children)] : [],
-    );
-}
-
-const GROUP_ADD: Record<SourceGroupId, string> = {
-    upload: "Upload file",
-    folder: "Add folder",
-    s3: "Add bucket path",
-    database: "Add database table",
-    lakehouse: "Add lakehouse table",
-    https: "Add URL",
-    route: "Add route calls",
-};
-
-function GroupAddButton({
-    kind,
-    blocks,
-    busy,
-    onAdd,
-}: {
-    kind: SourceGroupId;
-    blocks: SourceBlocks;
-    busy: boolean;
-    onAdd: (kind: SourceGroupId) => void;
-}) {
-    const icon = kind === "upload" ? <IconUpload /> : <IconPlus />;
-    const block = blocks[kind];
-    if (block) {
-        return (
-            <BlockedButton reason={block.why}>
-                {icon}
-                {GROUP_ADD[kind]}
-            </BlockedButton>
-        );
-    }
-    return (
-        <Button className="shrink-0" loading={busy} onClick={() => onAdd(kind)}>
-            {icon}
-            {GROUP_ADD[kind]}
-        </Button>
-    );
-}
-
-function AddSourceButton({
-    blocks,
-    busy,
-    onAdd,
-}: {
-    blocks: SourceBlocks;
-    busy: boolean;
-    onAdd: (kind: SourceGroupId) => void;
-}) {
-    return (
-        <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-                <Button className="shrink-0" loading={busy}>
-                    <IconPlus />
-                    Add source
-                    <IconChevronDown />
-                </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-72">
-                <SourceChoices blocks={blocks} detailed onPick={onAdd} />
-            </DropdownMenuContent>
-        </DropdownMenu>
-    );
-}
-
-function GroupDetail({
-    kind,
-    sources,
-    datasets,
-    adder,
-    picked,
-    onPick,
-    onMake,
-    onSelect,
-    action,
-}: {
-    kind: SourceGroupId;
-    sources: SourceSummary[];
-    datasets: DatasetSummary[];
-    adder: SourceAdder;
-    picked: string[];
-    onPick: (ids: string[]) => void;
-    onMake: (sources: SourceSummary[]) => void;
-    onSelect: (item: ItemRef) => void;
-    action: ReactNode;
-}) {
-    const grouped = sources.filter((source) => groupOf(source.kind).id === kind);
-    const table = grouped.length > 0 && (
-        <SourceTable
-            sources={grouped}
-            selected={picked}
-            onSelectedChange={onPick}
-            onMake={onMake}
-            onSelect={onSelect}
-        />
-    );
-    if (kind !== "upload") {
-        return (
-            <div className={`${FILL} gap-6`}>
-                {kind === "folder" ? (
-                    <FoldersGroup sources={sources} datasets={datasets} action={action} />
-                ) : kind === "lakehouse" ? (
-                    <LakehouseGroup sources={sources} datasets={datasets} action={action} />
-                ) : kind === "route" ? (
-                    <RouteCallsGroup sources={sources} datasets={datasets} action={action} />
-                ) : kind === "https" ? (
-                    <HttpsGroup sources={sources} datasets={datasets} action={action} />
-                ) : (
-                    <ConnectedGroup
-                        kind={kind}
-                        sources={sources}
-                        datasets={datasets}
-                        action={action}
-                    />
-                )}
-                {table}
-            </div>
-        );
-    }
-    const members = grouped;
-    const ids = new Set(members.map((source) => source.id));
-    const built = datasets.filter((dataset) =>
-        dataset.sources.some((source) => ids.has(source.id)),
-    );
-    return (
-        <div className={`${FILL} gap-6`}>
-            <header className="flex items-start justify-between gap-6">
-                <div className="flex min-w-0 flex-col gap-0.5">
-                    <h2 className="text-2xl font-semibold">Uploads</h2>
-                    <p className="text-muted-foreground">
-                        Files copied into this install, stored once and shared by every model.
-                    </p>
-                </div>
-                {action}
-            </header>
-            <div className="flex flex-wrap gap-x-8 gap-y-3">
-                <Stat label="Files" value={count(members.length)} />
-                <Stat label="Datasets" value={count(built.length)} />
-                <Stat
-                    label="Stored"
-                    value={bytes(members.reduce((sum, source) => sum + source.size, 0))}
-                />
-            </div>
-            <DropZone
-                accept={DATA_FILE_TYPES}
-                disabled={adder.pending !== null}
-                title={adder.pending === "upload" ? "Uploading…" : "Drop a data file here"}
-                activeTitle="Drop to upload"
-                description={
-                    members.length === 0
-                        ? "CSV, TSV, JSON, JSON Lines or Parquet. Then make a dataset from it, or start from demo data under Add."
-                        : "CSV, TSV, JSON, JSON Lines or Parquet. A file already uploaded is not stored twice."
-                }
-                inputLabel="Data file to upload"
-                onFiles={adder.drop}
-            />
-            {table}
-        </div>
-    );
-}
 
 const MISSING_TITLE: Record<ItemRef["kind"], string> = {
     group: "Group not found",

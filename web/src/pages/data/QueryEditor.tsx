@@ -19,11 +19,12 @@ import { FORM_ROW_GAP } from "~/components/FormRows";
 import { count } from "~/lib/format";
 import type { SqlProblem } from "~/lib/sqlError";
 import type { CleanupDefaults } from "./CleanupGroup";
-import { ColumnsMode, type ProposalActions } from "./MappingEditor";
+import { ColumnsMode } from "./MappingEditor";
 import { columnFacts, statsSuggestion } from "./columnFacts";
 import { type Draft, MODES } from "./draft";
 import { DUCKDB_WORDS } from "./duckdbWords";
 import { SourceIcon } from "./icons";
+import type { ProposalActions } from "./mappingProposal";
 import { RECIPES, type RecipeSource, recipeSql } from "./recipes";
 import { guessPair, mentions, quoted, starterSql } from "./sql";
 

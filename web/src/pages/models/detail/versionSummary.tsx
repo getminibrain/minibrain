@@ -17,8 +17,9 @@ import { methodShort } from "~/lib/trainingMethods";
 import { datasetHref } from "~/pages/data/catalogue";
 import { GeneralFigure } from "./generalAbility";
 import { baseNameOf, isDeployed } from "./header";
+import { presetText, useAvailableRows } from "./runChanges";
 import { VersionNote } from "./versionNote";
-import { presetText, ranOn, useAvailableRows } from "./versionRun";
+import { ranOn } from "./versionRun";
 import {
     INVALID,
     type Measure,

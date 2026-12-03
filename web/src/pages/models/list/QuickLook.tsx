@@ -38,7 +38,7 @@ import {
     usageOf,
     variantLine,
 } from "./model";
-import type { Handlers } from "./rows";
+import type { Handlers } from "./rowParts";
 
 type NextAction = components["schemas"]["NextAction"];
 

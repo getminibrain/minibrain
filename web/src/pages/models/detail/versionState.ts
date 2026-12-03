@@ -5,7 +5,7 @@ import { durationText } from "~/lib/jobs";
 import { missedText } from "~/lib/judging";
 import { isDeployed } from "./header";
 import { liveOf } from "./makeLive";
-import { cancelling, finishedBeforeCancel, isCancelled, pausing } from "./versions";
+import { cancelling, finishedBeforeCancel, isCancelled, pausing } from "./versionStatus";
 
 export type Phase =
     | "queued"

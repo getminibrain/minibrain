@@ -38,7 +38,7 @@ import { count } from "~/lib/format";
 import { modelVersionHref } from "~/lib/modelLinks";
 import { relativeTime } from "~/lib/time";
 import { ChecksList, checksCaption } from "./Checks";
-import { MoveDialog, type MoveTarget, PathLinks, folderRef } from "./DatasetFolders";
+import { PathLinks } from "./DatasetFolders";
 import {
     ChangeNotice,
     FirstVersionNotice,
@@ -55,6 +55,7 @@ import { RowsPreview } from "./RowsPreview";
 import { DatasetSchemaNote } from "./SchemaChange";
 import { DEFAULT_VIEW, TranscriptsView, type Viewpoint, useQueryTranscripts } from "./Transcripts";
 import { type FolderIndex, type ItemRef, datasetEditHref, itemHref, sourceRef } from "./catalogue";
+import { MoveDialog, type MoveTarget, folderRef } from "./folderDialogs";
 import {
     AboutPart,
     Fact,

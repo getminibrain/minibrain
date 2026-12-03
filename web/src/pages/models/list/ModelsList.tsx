@@ -77,16 +77,8 @@ import {
     versionKey,
     versionMatches,
 } from "./model";
-import {
-    type Handlers,
-    ModelLine,
-    MoreLine,
-    ROW_GRID,
-    type RowProps,
-    SkeletonModelRows,
-    VariantLine,
-    VersionLine,
-} from "./rows";
+import { type Handlers, ROW_GRID, type RowProps } from "./rowParts";
+import { ModelLine, MoreLine, SkeletonModelRows, VariantLine, VersionLine } from "./rows";
 import { CompareDialog, SelectionBar, pickedVariants, pickedVersions } from "./selection";
 
 type Line =
