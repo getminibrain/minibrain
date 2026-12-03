@@ -367,6 +367,10 @@ What changed in each minibrain release, newest first. To move to a new version, 
 - Chart axes never repeat a label, such as "1 ms" twice on a model's Monitoring › Latency: ticks fall on round
   steps (1, 2, 2.5 or 5 times a power of ten, memory in whole GB or MB) and show the decimals the step needs. An
   error rate with no errors reads 0% to 100% instead of up to 200%.
+- Deploys close together on a model's Monitoring charts share one label, such as "v1, v2, v3 deployed", instead of
+  printing over each other, and a label near the edge stays inside the chart. A label with no room is left out and
+  the tooltip still names it. The loss chart labels its epoch lines the same way, every second or third one when
+  they are close, and now past 10 epochs too.
 
 ## 0.1.2 - 2026-11-20
 

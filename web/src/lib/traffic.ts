@@ -205,10 +205,20 @@ export function readoutTitle(report: TrafficReport): (value: number) => string {
     };
 }
 
+function deployedPart(marker: TrafficReport["markers"][number]): LineMarker["merge"] {
+    return marker.kind !== "undeploy" && marker.version !== null && marker.version !== undefined
+        ? { part: `v${marker.version}`, suffix: "deployed" }
+        : undefined;
+}
+
 export function markersOf(report: TrafficReport): LineMarker[] {
     const first = report.buckets.length > 0 ? bucketEnd(report, 0) : 0;
     return report.markers
-        .map((marker) => ({ at: Date.parse(marker.at), label: marker.label }))
+        .map((marker) => ({
+            at: Date.parse(marker.at),
+            label: marker.label,
+            merge: deployedPart(marker),
+        }))
         .filter((marker) => marker.at > first);
 }
 

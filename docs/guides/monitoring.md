@@ -59,7 +59,7 @@ Open a model and its **Monitoring** tab for that model alone, over 24 hours, 7 d
 | Section | Shows |
 |---|---|
 | **… is down: no engine is running it** | While its engines fail: the reason, what happened, the advice, the last lines the engine printed, **View engine log** and **Retry** ([When an engine fails](../reference/how-serving-works.md#when-an-engine-fails)) |
-| **Traffic** | Requests, latency p95 and p99, error rate and cost per 1M tokens, each with its change against the period before, then four charts: requests, p95 latency, errors and cost. A custom model's charts are drawn by version, with a mark where a version was deployed |
+| **Traffic** | Requests, latency p95 and p99, error rate and cost per 1M tokens, each with its change against the period before, then four charts: requests, p95 latency, errors and cost. A custom model's charts are drawn by version, with a mark where a version was deployed; deploys close together share one label, such as "v1, v2 deployed" |
 | **Live score** | For a custom model: live answers scored by day against the live version's held-out score ([Live scoring](#live-scoring)) |
 | **Failure modes** | Low-scoring live answers in groups, while live scoring is on ([Failure modes](#failure-modes)) |
 | **Recent requests** | The last 20 calls; **All requests** opens them under **Monitoring** › **Requests** |

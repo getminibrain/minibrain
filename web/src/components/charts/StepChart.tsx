@@ -8,6 +8,7 @@ import {
     XAxis,
     YAxis,
 } from "recharts";
+import { type ChartMarker, MarkerLabels } from "./MarkerLabels";
 import { type AxisFormat, type AxisUnit, axisTicks, tickStep } from "./axis";
 
 export type StepSeries = {
@@ -19,7 +20,7 @@ export type StepSeries = {
     width?: number;
 };
 export type StepRow = { step: number; [series: string]: number | null };
-export type StepMarker = { at: number; label: string; above?: boolean };
+export type StepMarker = ChartMarker & { above?: boolean };
 
 const AXIS_WIDTH = 56;
 const TICK = { fill: "var(--muted-foreground)", fontSize: "var(--type-sm)" };
@@ -225,14 +226,9 @@ export function StepChart({
                             stroke="var(--faint)"
                             strokeDasharray="3 3"
                             strokeWidth={1}
-                            label={{
-                                value: item.label,
-                                position: "top",
-                                fill: "var(--muted-foreground)",
-                                fontSize: "var(--type-sm)",
-                            }}
                         />
                     ))}
+                    <MarkerLabels markers={markers} merge />
                     {levels.map((item) => (
                         <ReferenceLine
                             key={`level-${item.at}-${item.label}`}

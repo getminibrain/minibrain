@@ -11,6 +11,7 @@ import {
     XAxis,
     YAxis,
 } from "recharts";
+import { MarkerLabels } from "~/components/charts/MarkerLabels";
 import { axisNumber, axisTicks, tickStep } from "~/components/charts/axis";
 import type { CurveRow, Held } from "./lossCurve";
 
@@ -40,7 +41,6 @@ const AXIS_WIDTH = 56;
 const MARGIN_RIGHT = 16;
 const LOSS_HEIGHT = 240;
 const RATE_HEIGHT = 96;
-const MAX_EPOCH_LABELS = 10;
 const LOSS_TICKS = 5;
 const TICK = { fill: "var(--muted-foreground)", fontSize: "var(--type-sm)" };
 const GRID = "var(--border)";
@@ -131,7 +131,7 @@ function Lines({ series }: { series: LaneSeries[] }) {
     ));
 }
 
-function phases(warmup: number, epochs: number[], labelled: boolean) {
+function phases(warmup: number, epochs: number[]) {
     const nodes: ReactNode[] = [];
     if (warmup > 0) {
         nodes.push(
@@ -147,8 +147,7 @@ function phases(warmup: number, epochs: number[], labelled: boolean) {
             />,
         );
     }
-    const label = labelled && epochs.length <= MAX_EPOCH_LABELS;
-    epochs.forEach((step, index) => {
+    for (const step of epochs) {
         nodes.push(
             <ReferenceLine
                 key={`epoch-${step}`}
@@ -157,13 +156,14 @@ function phases(warmup: number, epochs: number[], labelled: boolean) {
                 strokeDasharray="2 3"
                 strokeWidth={1}
                 zIndex={-50}
-                label={
-                    label ? { value: `Epoch ${index + 2}`, position: "top", ...SMALL } : undefined
-                }
             />,
         );
-    });
+    }
     return nodes;
+}
+
+function epochMarkers(epochs: number[]) {
+    return epochs.map((step, index) => ({ at: step, label: `Epoch ${index + 2}` }));
 }
 
 function lossTicks(rows: CurveRow[], series: LaneSeries[], best: Held | null): number[] {
@@ -211,7 +211,7 @@ export function LossFigure({
 }) {
     const rates = rows.map((row) => row.rate).filter((value) => typeof value === "number");
     const peak = rates.length > 0 ? Math.max(...rates) : 0;
-    const top = epochs.length > 0 && epochs.length <= MAX_EPOCH_LABELS ? 24 : 12;
+    const top = epochs.length > 0 ? 24 : 12;
     const ticks = lossTicks(rows, series, best);
     const step = tickStep(ticks);
     return (
@@ -234,7 +234,8 @@ export function LossFigure({
                             ticks={ticks}
                             domain={[ticks[0], ticks[ticks.length - 1]]}
                         />
-                        {phases(warmup, epochs, true)}
+                        {phases(warmup, epochs)}
+                        <MarkerLabels markers={epochMarkers(epochs)} />
                         <Tooltip
                             cursor={{ stroke: "var(--input)", strokeWidth: 1 }}
                             isAnimationActive={false}
@@ -308,7 +309,7 @@ export function LossFigure({
                                     domain={[0, peak]}
                                     ticks={[0, peak]}
                                 />
-                                {phases(warmup, epochs, false)}
+                                {phases(warmup, epochs)}
                                 <Tooltip
                                     cursor={{ stroke: "var(--input)", strokeWidth: 1 }}
                                     isAnimationActive={false}
