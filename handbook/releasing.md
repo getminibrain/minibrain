@@ -9,8 +9,8 @@ SLSA build provenance ([Signing and provenance](#signing-and-provenance)). After
 ## Cut a release
 
 1. Set the version. `uv version` writes `pyproject.toml` and `uv.lock` together; CI's `uv sync --locked` fails if
-   only one changes. Pre-releases use PEP 440 (`0.2.0rc1`, `0.2.0b1`); a new minor version starts as `rc1`, is tested by hand from
-   [`v1-checklist.md`](v1-checklist.md) on the published files, and the stable version follows once it passes. In [`CHANGELOG.md`](../CHANGELOG.md), rename
+   only one changes. Pre-releases use PEP 440 (`0.2.0rc1`, `0.2.0b1`); a new minor version starts as `rc1`, is tested by hand on
+   the published files, and the stable version follows once it passes. In [`CHANGELOG.md`](../CHANGELOG.md), rename
    `## Unreleased` to `## 0.1.0 - YYYY-MM-DD` with today's date and read it as a user would: a few plain sentences on
    what changed for them, not the commit list. Put the changes that matter most first: the first five bullets are the
    highlights **What's new** shows in the UI, read from the changelog the wheel carries. A stable version without an
