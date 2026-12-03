@@ -7,9 +7,9 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from minibrain.api.access import admin, builder
-from minibrain.api.data import ADDED_RESPONSES, added_source
 from minibrain.api.deps import SessionDep, SettingsDep, StoreDep
 from minibrain.api.schemas import INSIDE_NETWORK, Provider, SourceAdded
+from minibrain.api.sources import ADDED_RESPONSES, added_source
 from minibrain.auth.identity import current_actor
 from minibrain.policy import load as load_policy
 from minibrain.providers.chat import PROVIDER_LABELS

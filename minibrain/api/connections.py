@@ -5,7 +5,6 @@ from fastapi import APIRouter, Depends, Response
 from sqlalchemy.orm import Session
 
 from minibrain.api.access import admin, builder
-from minibrain.api.data import ADDED_RESPONSES, added_source
 from minibrain.api.deps import SessionDep, SettingsDep, StoreDep
 from minibrain.api.schemas import (
     ConnectionBody,
@@ -22,6 +21,7 @@ from minibrain.api.schemas import (
     S3SourceCreate,
     SourceAdded,
 )
+from minibrain.api.sources import ADDED_RESPONSES, added_source
 from minibrain.auth.identity import current_actor
 from minibrain.connections.spec import ConnectionConfig, ConnectionProblem, clean, clean_name, config_from
 from minibrain.connections.store import (

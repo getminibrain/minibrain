@@ -1,55 +1,31 @@
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
-from dataclasses import asdict, replace
+from dataclasses import replace
 from functools import lru_cache
-from typing import Annotated, Any, cast
+from typing import Any, cast
 
-from fastapi import APIRouter, Depends, HTTPException, Path, Query, Response, UploadFile
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import TypeAdapter
 from sqlalchemy import select
 from sqlalchemy.orm import Session, object_session
 
-from minibrain import provision
-from minibrain.api.access import admin, builder
+from minibrain.api.access import builder
 from minibrain.api.deps import SessionDep, SettingsDep, StoreDep
 from minibrain.api.mapping_schemas import column_map
 from minibrain.api.schemas import (
-    RUN_NAME,
     AppliedStepInfo,
     CatalogueUpdate,
-    ChangeCounts,
-    ChangedRowInfo,
     ChangeInfo,
     ChatMessage,
     CheckInfo,
-    CheckName,
     ColumnChangeInfo,
     ColumnInfo,
-    ColumnStats,
     ColumnSwapInfo,
     ColumnSwapRequest,
     DatasetCreate,
     DatasetStep,
     DatasetSummary,
-    DataSettings,
-    DataSettingsUpdate,
-    DatasetVersionDiff,
-    DatasetVersionDiffRows,
-    DatasetVersionInfo,
-    DatasetVersionRequest,
-    DatasetVersionRows,
-    DatasetVersionStats,
-    DeltaSourceCreate,
-    DemoDataInfo,
-    DemoDataItem,
-    DemoDataRemoval,
-    DismissRequest,
-    FolderCreate,
-    FolderRoots,
-    HttpsSourceCreate,
-    HttpsSourceUpdate,
     LabelCount,
-    LabelShiftInfo,
     MappingUpdate,
     NameTakenInfo,
     OutputSuggestion,
@@ -62,14 +38,10 @@ from minibrain.api.schemas import (
     QueryShapeInfo,
     QueryShapeRequest,
     RecogniserInfo,
-    RouteCallsOrigin,
     SchemaChangeInfo,
     SchemaCheckRequest,
-    SourceAdded,
     SourceKind,
     SourceRef,
-    SourceStats,
-    SourceSummary,
     TranscriptInfo,
     TranscriptsInfo,
     TranscriptsRequest,
@@ -96,25 +68,16 @@ from minibrain.data.dataset_versions import (
     step_context,
     take_version,
     version_if_mapped,
-    versions_of,
 )
 from minibrain.data.delta import DELTA
 from minibrain.data.demo_data import (
-    DemoItem,
-    add_demo,
-    available_demos,
-    drop_tables,
     is_demo,
-    removal_plan,
-    remove_demo_data,
 )
-from minibrain.data.diff import CHANGE_KINDS, ChangeKind, changed_rows, compare
 from minibrain.data.fakes import KEY_NAME as FAKE_KEY
 from minibrain.data.fakes import Faker
 from minibrain.data.feedback import example_counts
-from minibrain.data.folders import allowed_roots
 from minibrain.data.https_json import HTTPS_SOURCE
-from minibrain.data.limits import DataLimits, load_limits, save_limits
+from minibrain.data.limits import DataLimits, load_limits
 from minibrain.data.mapping import (
     ColumnMap,
     checked,
@@ -127,46 +90,29 @@ from minibrain.data.mapping import (
 )
 from minibrain.data.personal import checked_recognisers, installed_model, scanner, stored_recognisers
 from minibrain.data.remote import REMOTE_KINDS
-from minibrain.data.removal import remove_dataset, remove_source
-from minibrain.data.runs import PREVIEW_SLOTS, PREVIEW_WAIT_SECONDS, RUNS_PER_PAGE, PreviewsBusy, cancel, running
+from minibrain.data.removal import remove_dataset
+from minibrain.data.runs import PREVIEW_SLOTS, PREVIEW_WAIT_SECONDS, RUNS_PER_PAGE, PreviewsBusy, running
 from minibrain.data.schema_changes import (
     ColumnChange,
     SchemaChange,
     Shape,
-    column_changes,
     swapped_map,
     swapped_sql,
     usage_of,
 )
 from minibrain.data.shared import (
     FOLDER,
-    Added,
-    HttpsChoice,
-    NameTaken,
-    Outcome,
     add_dataset,
-    add_delta,
-    add_folder,
-    add_https,
-    add_source,
     aliases_for,
     dataset_sql,
     dataset_tables,
-    delta_of,
-    folder_scan,
     get_dataset,
     get_source,
-    https_of,
-    remote_state,
-    require_free_source_name,
     sources_in,
-    suggested_pair,
     table_of,
     tables_of,
-    update_https,
 )
 from minibrain.data.sources import (
-    ColumnSummary,
     ExampleRow,
     QueryShape,
     ShapeLimits,
@@ -181,21 +127,15 @@ from minibrain.data.sources import (
     query_shape,
     require_mapping,
     run_query,
-    safe_filename,
-    saved_quality,
-    saved_rows,
-    summarize,
     to_text,
     without_context,
 )
 from minibrain.data.splits import counted_labels
 from minibrain.data.steps import Context, Step, apply_steps, checked_steps, scrubbed_counts
-from minibrain.data.transcoded import drop_fallbacks
 from minibrain.data.transcripts import SHOWN, Viewpoint, model_view, preset_view, suggested_preset, transcripts
-from minibrain.policy import PolicyError, locked_sources
-from minibrain.registry.files import dataset_version_location
+from minibrain.policy import PolicyError
 from minibrain.registry.models import AuditEvent, Dataset, DatasetVersion, Source, now
-from minibrain.registry.service import ConflictError, NotFoundError, get_model, latest_version
+from minibrain.registry.service import ConflictError, get_model, latest_version
 from minibrain.settings import Settings
 from minibrain.sql.statements import SQL_BASIS, sql_answers
 from minibrain.tags import merged_tags, user_tags
@@ -209,11 +149,8 @@ router = APIRouter(prefix="/api")
 
 PREVIEW_ROWS = 20
 OUTPUT_ROWS = 200
-SOURCE_ROWS = "SELECT * FROM source"
 QUERY_ROWS = 50
 MORE_ROWS = 500
-DIFF_ROWS = 50
-STATS_SAMPLE = 10_000
 LABEL_COUNTS = 200
 QUICK_CHECK_ROWS = 50_000
 SHAPE_LIMITS = ShapeLimits(rows=QUICK_CHECK_ROWS, chars=QUICK_TEXT_CHARS // 2, labels=MAX_LABELS + 1)
@@ -232,12 +169,6 @@ def cached_shape(tables: tuple[Table, ...], aliases: Aliases, sql: str) -> tuple
     return tuple(ColumnInfo(name=column.name, type=column.type) for column in columns), rows
 
 
-@lru_cache(maxsize=128)
-def cached_summary(table: Table) -> tuple[tuple[ColumnSummary, ...], int]:
-    summaries, sampled = summarize(table, STATS_SAMPLE)
-    return tuple(summaries), sampled
-
-
 @lru_cache(maxsize=512)
 def cached_describe(table: Table) -> tuple[tuple[ColumnInfo, ...], int]:
     columns, rows = describe(table)
@@ -252,120 +183,6 @@ def source_kind(source: Source) -> SourceKind:
 
 def source_ref(source: Source) -> SourceRef:
     return SourceRef(id=source.id, name=source.name, table=source.table_name, kind=source_kind(source))
-
-
-def folder_fields(source: Source) -> dict[str, Any]:
-    if source.kind != FOLDER:
-        return {}
-    try:
-        found = folder_scan(source)
-    except SourceError as error:
-        return {"path": source.path, "format": source.format, "error": str(error)}
-    return {
-        "path": source.path,
-        "format": source.format,
-        "files": len(found.files),
-        "modified_at": found.modified_at,
-        "size": found.size,
-    }
-
-
-def delta_fields(source: Source) -> dict[str, Any]:
-    if source.kind != DELTA:
-        return {}
-    try:
-        state = delta_of(source)
-    except (SourceError, PolicyError) as error:
-        return {"path": source.path, "error": str(error)}
-    return {
-        "path": source.path,
-        "modified_at": state.modified_at,
-        "fingerprint": state.fingerprint,
-        "fingerprint_detail": state.detail,
-    }
-
-
-def remote_fields(settings: Settings, source: Source) -> dict[str, Any]:
-    if source.kind not in REMOTE_KINDS:
-        return {}
-    connection = source.connection
-    fields: dict[str, Any] = {
-        "path": source.path,
-        "format": source.format,
-        "query": source.query,
-        "change_column": source.change_column,
-        "connection_id": source.connection_id,
-        "connection": connection.name if connection is not None else None,
-    }
-    try:
-        state = remote_state(settings, source)
-    except (SourceError, ConnectionProblem, PolicyError) as error:
-        return fields | {"error": str(error)}
-    return fields | {
-        "files": state.files,
-        "size": state.size or source.size,
-        "modified_at": state.modified_at,
-        "fingerprint": state.fingerprint,
-        "fingerprint_detail": state.detail,
-    }
-
-
-def https_fields(settings: Settings, source: Source) -> dict[str, Any]:
-    if source.kind != HTTPS_SOURCE:
-        return {}
-    fields: dict[str, Any] = {
-        "path": source.path,
-        "format": source.format,
-        "json_path": source.json_path,
-        "header_name": source.header_name,
-        "header_set": bool(source.header_name and source.secret),
-    }
-    try:
-        state = https_of(settings, source)
-    except (SourceError, PolicyError) as error:
-        return fields | {"error": str(error)}
-    return fields | {
-        "size": state.size or source.size,
-        "modified_at": state.modified_at,
-        "fingerprint": state.fingerprint,
-        "fingerprint_detail": state.detail,
-    }
-
-
-def source_summary(settings: Settings, store: ArtifactStore, source: Source) -> SourceSummary:
-    fields: dict[str, Any] = (
-        {"size": source.size}
-        | folder_fields(source)
-        | delta_fields(source)
-        | remote_fields(settings, source)
-        | https_fields(settings, source)
-    )
-    columns: tuple[ColumnInfo, ...] = ()
-    rows: int | None = None
-    if not fields.get("error"):
-        try:
-            columns, rows = cached_describe(table_of(settings, store, source))
-        except (SourceError, ConnectionProblem, PolicyError) as error:
-            fields["error"] = str(error)
-    return SourceSummary(
-        id=source.id,
-        kind=source_kind(source),
-        name=source.name,
-        filename=source.filename,
-        table=source.table_name,
-        description=source.description or "",
-        tags=source.tags or [],
-        demo=is_demo(source),
-        rows=rows,
-        columns=list(columns),
-        datasets=[dataset.slug for dataset in source.datasets],
-        created_at=source.created_at,
-        encoding=source.encoding,
-        upstream=RouteCallsOrigin.model_validate(source.origin)
-        if source.kind == ROUTE_SOURCE and source.origin
-        else None,
-        **fields,
-    )
 
 
 def dataset_changes(settings: Settings, dataset: Dataset, latest: DatasetVersion | None) -> ChangeInfo | None:
@@ -687,253 +504,9 @@ def dataset_preview_of(
     return preview_of(tables, aliases, dataset_sql(dataset), limit, dataset.steps or [], context)
 
 
-@router.get("/sources", dependencies=[Depends(builder)], summary="List sources")
-def list_sources(session: SessionDep, settings: SettingsDep, store: StoreDep) -> list[SourceSummary]:
-    found = session.scalars(select(Source).order_by(Source.id.desc()))
-    return [source_summary(settings, store, source) for source in found]
-
-
 OVER_LIMIT: dict[int | str, dict[str, Any]] = {
     409: {"model": OverLimitInfo, "description": "The query returns more rows than the limit"}
 }
-ADDED_RESPONSES: dict[int | str, dict[str, Any]] = {
-    200: {"model": SourceAdded, "description": "Already added, so nothing new was stored; or replaced"},
-    409: {"model": NameTakenInfo, "description": "The name is taken"},
-}
-
-
-def added_source(
-    session: Session, settings: Settings, store: ArtifactStore, added: Added, response: Response
-) -> SourceAdded:
-    session.commit()
-    if added.outcome != Outcome.CREATED:
-        response.status_code = 200
-    summary = source_summary(settings, store, added.source)
-    return SourceAdded(**summary.model_dump(), outcome=added.outcome.value)
-
-
-@router.post(
-    "/sources",
-    status_code=201,
-    responses=ADDED_RESPONSES,
-    dependencies=[Depends(builder)],
-    summary="Upload a file as a source",
-)
-def upload_source(
-    file: UploadFile,
-    response: Response,
-    session: SessionDep,
-    settings: SettingsDep,
-    store: StoreDep,
-    name_taken: NameTaken = NameTaken.KEEP_BOTH,
-) -> SourceAdded:
-    added = add_source(session, store, safe_filename(file.filename or ""), file.file, name_taken)
-    return added_source(session, settings, store, added, response)
-
-
-@router.get("/data/folders", dependencies=[Depends(builder)], summary="List server folders for sources")
-def folder_roots(session: SessionDep) -> FolderRoots:
-    return FolderRoots(roots=[str(root) for root in allowed_roots(session)], locked="data_folders" in locked_sources())
-
-
-@router.post(
-    "/sources/folders",
-    status_code=201,
-    responses=ADDED_RESPONSES,
-    dependencies=[Depends(builder)],
-    summary="Add a server folder source",
-)
-def add_folder_source(
-    body: FolderCreate, response: Response, session: SessionDep, settings: SettingsDep, store: StoreDep
-) -> SourceAdded:
-    added = add_folder(session, body.path, body.name, body.format)
-    return added_source(session, settings, store, added, response)
-
-
-@router.post(
-    "/sources/delta",
-    status_code=201,
-    responses=ADDED_RESPONSES,
-    dependencies=[Depends(builder)],
-    summary="Add a Delta table source",
-)
-def add_delta_source(
-    body: DeltaSourceCreate, response: Response, session: SessionDep, settings: SettingsDep, store: StoreDep
-) -> SourceAdded:
-    added = add_delta(session, body.path, body.name)
-    return added_source(session, settings, store, added, response)
-
-
-HTTPS_DESCRIPTION = (
-    "Reads one https:// URL that answers with JSON: the list at the JSON path, or the whole response when it is a "
-    "list, one row an item. The optional header (such as Authorization) is stored encrypted and never returned. The "
-    "host must be allowed by the Network policy. One GET a read, no paging and no incremental sync; the response is "
-    "at most 64 MB and the row limit, within 30 seconds."
-)
-
-
-@router.post(
-    "/sources/https",
-    status_code=201,
-    responses=ADDED_RESPONSES,
-    dependencies=[Depends(builder)],
-    summary="Add an HTTPS JSON source",
-    description=HTTPS_DESCRIPTION,
-)
-def add_https_source(
-    body: HttpsSourceCreate, response: Response, session: SessionDep, settings: SettingsDep, store: StoreDep
-) -> SourceAdded:
-    choice = HttpsChoice(body.url, body.json_path, body.header_name, body.header_value)
-    added = add_https(session, settings, store, choice, body.name)
-    if added.outcome == Outcome.CREATED:
-        audit_https(session, "source.https_add", added.source)
-    return added_source(session, settings, store, added, response)
-
-
-def audit_https(session: Session, action: str, source: Source, **detail: Any) -> None:
-    session.add(
-        AuditEvent(
-            actor=current_actor(),
-            action=action,
-            target=f"source:{source.id}",
-            detail={"name": source.name, "url": source.path, "header": source.header_name} | detail,
-        )
-    )
-
-
-@router.put(
-    "/sources/{source_id}/https",
-    dependencies=[Depends(builder)],
-    summary="Change an HTTPS JSON source",
-    description="Changes the URL, JSON path or header. Leave the header value empty to keep the stored one; leave "
-    "the header name empty to send no header. " + HTTPS_DESCRIPTION,
-)
-def change_https_source(
-    source_id: int, body: HttpsSourceUpdate, session: SessionDep, settings: SettingsDep, store: StoreDep
-) -> SourceSummary:
-    source = get_source(session, source_id)
-    choice = HttpsChoice(body.url, body.json_path, body.header_name, body.header_value)
-    replaced = bool((body.header_value or "").strip())
-    update_https(session, settings, store, source, choice)
-    audit_https(session, "source.https_update", source, secret="replaced" if replaced else "kept")
-    session.commit()
-    return source_summary(settings, store, source)
-
-
-@router.get("/demo-data", dependencies=[Depends(builder)], summary="List demo data files")
-def list_demo_data() -> list[DemoDataInfo]:
-    return [DemoDataInfo(**asdict(demo)) for demo in available_demos()]
-
-
-@router.post(
-    "/demo-data/{file}",
-    status_code=201,
-    responses=ADDED_RESPONSES,
-    dependencies=[Depends(builder)],
-    summary="Add a demo data file as a source",
-)
-def add_demo_source(
-    file: str,
-    response: Response,
-    session: SessionDep,
-    settings: SettingsDep,
-    store: StoreDep,
-    name_taken: NameTaken = NameTaken.KEEP_BOTH,
-) -> SourceAdded:
-    added = add_demo(session, store, file, name_taken)
-    return added_source(session, settings, store, added, response)
-
-
-def demo_items(items: list[DemoItem]) -> list[DemoDataItem]:
-    return [DemoDataItem(**asdict(item)) for item in items]
-
-
-REMOVAL_HELP = (
-    "Demo sources and datasets that nothing uses are removed. A demo dataset a model uses stays, named with its "
-    "models, until those models are deleted, and so do the demo sources it reads."
-)
-
-
-@router.get(
-    "/demo-data/removal",
-    dependencies=[Depends(builder)],
-    summary="Preview Remove demo data",
-    description=REMOVAL_HELP,
-)
-def preview_demo_removal(session: SessionDep) -> DemoDataRemoval:
-    plan = removal_plan(session)
-    return DemoDataRemoval(removed=demo_items(plan.removed), kept=demo_items(plan.kept))
-
-
-@router.delete("/demo-data", dependencies=[Depends(builder)], summary="Remove demo data", description=REMOVAL_HELP)
-def remove_demo(session: SessionDep, settings: SettingsDep, store: StoreDep) -> DemoDataRemoval:
-    result = remove_demo_data(session, settings, store)
-    detail = {
-        "removed": [f"{item.kind} {item.name}" for item in result.removed],
-        "kept": [f"{item.kind} {item.name}: {item.reason}" for item in result.kept],
-    }
-    session.add(AuditEvent(actor=current_actor(), action="demo_data.remove", target="demo_data", detail=detail))
-    session.commit()
-    drop_tables(store, result.tables)
-    return DemoDataRemoval(removed=demo_items(result.removed), kept=demo_items(result.kept))
-
-
-@router.get("/sources/{source_id}", dependencies=[Depends(builder)], summary="Read a source")
-def read_source(source_id: int, session: SessionDep, settings: SettingsDep, store: StoreDep) -> SourceSummary:
-    return source_summary(settings, store, get_source(session, source_id))
-
-
-@router.patch(
-    "/sources/{source_id}",
-    responses={409: {"model": NameTakenInfo}},
-    dependencies=[Depends(builder)],
-    summary="Change a source",
-)
-def update_source(
-    source_id: int, body: CatalogueUpdate, session: SessionDep, settings: SettingsDep, store: StoreDep
-) -> SourceSummary:
-    source = get_source(session, source_id)
-    if body.name is not None:
-        require_free_source_name(session, body.name, keep=source)
-    describe_item(source, body)
-    session.commit()
-    return source_summary(settings, store, source)
-
-
-@router.get("/sources/{source_id}/rows", dependencies=[Depends(builder)], summary="Read a source's rows")
-def source_rows(
-    source_id: int,
-    session: SessionDep,
-    settings: SettingsDep,
-    store: StoreDep,
-    rows: int = Query(QUERY_ROWS, ge=1, le=MORE_ROWS),
-) -> QueryResponse:
-    source = get_source(session, source_id)
-    return query_rows([table_of(settings, store, source)], SOURCE_ROWS, aliases_for([source]), rows)
-
-
-@router.get("/sources/{source_id}/stats", dependencies=[Depends(builder)], summary="Read a source's column statistics")
-def source_stats(source_id: int, session: SessionDep, settings: SettingsDep, store: StoreDep) -> SourceStats:
-    table = table_of(settings, store, get_source(session, source_id))
-    summaries, sampled = cached_summary(table)
-    suggested_input, suggested_label = suggested_pair(summaries)
-    return SourceStats(
-        rows=cached_describe(table)[1],
-        sampled=sampled,
-        columns=[ColumnStats.model_validate(summary, from_attributes=True) for summary in summaries],
-        suggested_input=suggested_input,
-        suggested_label=suggested_label,
-    )
-
-
-@router.post("/sources/{source_id}/query", dependencies=[Depends(builder)], summary="Run SQL over a source")
-def source_query(
-    source_id: int, body: QueryRequest, session: SessionDep, settings: SettingsDep, store: StoreDep
-) -> QueryResponse:
-    source = get_source(session, source_id)
-    sources = sources_in(session, body.sql, [source])
-    with previewing(body.run):
-        return query_rows(tables_of(settings, store, sources), body.sql, aliases_for([source]), body.rows)
 
 
 RUN_DESCRIPTION = (
@@ -953,48 +526,6 @@ def previewing(run: str | None) -> Iterator[None]:
             yield
     except PreviewsBusy as error:
         raise HTTPException(status_code=503, detail=str(error)) from error
-
-
-@router.post("/query", dependencies=[Depends(builder)], summary="Run SQL over any sources", description=RUN_DESCRIPTION)
-def any_query(body: QueryRequest, session: SessionDep, settings: SettingsDep, store: StoreDep) -> QueryResponse:
-    sources = sources_in(session, body.sql)
-    with previewing(body.run):
-        return query_rows(tables_of(settings, store, sources), body.sql, limit=body.rows)
-
-
-@router.post(
-    "/query/shape",
-    dependencies=[Depends(builder)],
-    summary="Count a query's rows and run the quick checks",
-    description="The row count, labels, empty and repeated inputs and the quick data checks of what the query would "
-    f"save, without saving it. Checks read every row up to {QUICK_CHECK_ROWS:,} and a random sample of a larger "
-    f"result, fewer rows when inputs are long so the sample holds about {SHAPE_LIMITS.chars:,} characters; label "
-    f"balance and the single-label stop count every row. {RUN_DESCRIPTION}",
-)
-def any_query_shape(
-    body: QueryShapeRequest, session: SessionDep, settings: SettingsDep, store: StoreDep
-) -> QueryShapeInfo:
-    sources = sources_in(session, body.sql)
-    with previewing(body.run):
-        return shape_of_query(session, tables_of(settings, store, sources), body.sql, recognisers=body.recognisers)
-
-
-@router.delete(
-    "/query/runs/{run}",
-    status_code=204,
-    dependencies=[Depends(builder)],
-    summary="Stop a named query run",
-    description="Stops your run with this name if it is still going; nothing happens if it has finished.",
-)
-def cancel_query_run(run: str = Path(max_length=64, pattern=RUN_NAME)) -> None:
-    cancel(current_actor(), run)
-
-
-@router.delete("/sources/{source_id}", status_code=204, dependencies=[Depends(builder)], summary="Delete a source")
-def delete_source(source_id: int, session: SessionDep, store: StoreDep) -> None:
-    table_name = remove_source(session, store, get_source(session, source_id))
-    session.commit()
-    drop_fallbacks(store, table_name)
 
 
 @router.get("/datasets", dependencies=[Depends(builder)], summary="List datasets")
@@ -1343,215 +874,3 @@ def delete_dataset(slug: str, session: SessionDep, settings: SettingsDep) -> Non
     session.add(AuditEvent(actor=current_actor(), action="dataset.delete", target=target, detail=detail))
     cleanup(session, settings)
     session.commit()
-
-
-@router.get("/datasets/{slug}/versions", dependencies=[Depends(builder)], summary="List a dataset's versions")
-def list_dataset_versions(slug: str, session: SessionDep) -> list[DatasetVersionInfo]:
-    return [
-        dataset_version_info(dataset_version, samples=True)
-        for dataset_version in versions_of(get_dataset(session, slug))
-    ]
-
-
-@router.post(
-    "/datasets/{slug}/versions",
-    status_code=201,
-    responses=OVER_LIMIT,
-    dependencies=[Depends(builder)],
-    summary="Save a dataset version",
-    description="Refused with 409 and the row counts when the query returns more rows than the limit; send a sample "
-    "to save a random sample instead. A sample is audited as dataset.sample, and a full version that follows a "
-    "sample as dataset.full.",
-)
-def save_dataset_version(
-    slug: str, session: SessionDep, settings: SettingsDep, body: DatasetVersionRequest | None = None
-) -> DatasetVersionInfo:
-    request = body or DatasetVersionRequest()
-    dataset_version = take_version(session, settings, get_dataset(session, slug), sample_of(request.sample))
-    cleanup(session, settings)
-    session.commit()
-    return dataset_version_info(dataset_version, samples=True)
-
-
-def get_dataset_version(session: Session, dataset_version_id: int) -> DatasetVersion:
-    found = session.get(DatasetVersion, dataset_version_id)
-    if found is None:
-        raise NotFoundError(f"no dataset version {dataset_version_id}")
-    return found
-
-
-@router.get(
-    "/dataset-versions/{dataset_version_id}/stats",
-    dependencies=[Depends(builder)],
-    summary="Describe the rows a dataset version holds",
-    description="Row, empty and duplicate counts and rows per label of the saved rows, the ones a model trains on.",
-)
-def dataset_version_stats(dataset_version_id: int, session: SessionDep, store: StoreDep) -> DatasetVersionStats:
-    found = get_dataset_version(session, dataset_version_id)
-    quality, counts = saved_quality(dataset_version_location(session, store, found), LABEL_COUNTS)
-    return DatasetVersionStats(
-        quality=QualityInfo.model_validate(quality, from_attributes=True),
-        label_counts=[LabelCount(label=label, rows=size) for label, size in counts],
-    )
-
-
-@router.get(
-    "/dataset-versions/{dataset_version_id}/rows",
-    dependencies=[Depends(builder)],
-    summary="Read the rows a dataset version holds",
-    description="A page of the saved rows in stored order, with the column types and one training example.",
-)
-def dataset_version_rows(
-    dataset_version_id: int,
-    session: SessionDep,
-    store: StoreDep,
-    rows: int = Query(PREVIEW_ROWS, ge=1, le=MORE_ROWS),
-    offset: int = Query(0, ge=0),
-) -> DatasetVersionRows:
-    found = get_dataset_version(session, dataset_version_id)
-    saved = saved_rows(dataset_version_location(session, store, found), offset, rows)
-    return DatasetVersionRows(
-        columns=[ColumnInfo(name=name, type=kind) for name, kind in saved.columns],
-        rows=[PreviewRow(input=text, label=expected) for _, text, expected in saved.rows],
-        total=saved.total,
-        offset=offset,
-        example=chat_example(*saved.example),
-    )
-
-
-@router.get(
-    "/dataset-versions/{dataset_version_id}/transcripts",
-    dependencies=[Depends(builder)],
-    summary="Show a dataset version's examples as training chats",
-    description=f"The first {SHOWN} saved examples as the chat a model trains on, after the version's built-in "
-    "steps: the system prompt of the model (or preset) first, then the turns and the answer.",
-)
-def dataset_version_transcripts(
-    dataset_version_id: int,
-    session: SessionDep,
-    store: StoreDep,
-    preset: str | None = Query(None, max_length=64),
-    model: str | None = Query(None, max_length=200),
-) -> TranscriptsInfo:
-    found = get_dataset_version(session, dataset_version_id)
-    saved = saved_rows(dataset_version_location(session, store, found), 0, TRANSCRIPT_ROWS)
-    view = viewpoint(session, saved.rows, preset, model, found.dataset)
-    return TranscriptsInfo(
-        rows=len(saved.rows),
-        preset=view.preset,
-        model=view.model,
-        system=view.instructions,
-        transcripts=[
-            TranscriptInfo.model_validate({"messages": item.messages, "changed_by": []})
-            for item in transcripts(saved.rows, view)
-        ],
-    )
-
-
-@router.get(
-    "/dataset-versions/{dataset_version_id}/diff/{other_id}",
-    dependencies=[Depends(builder)],
-    summary="Compare two dataset versions",
-    description="Rows added, removed, relabelled and unchanged, and rows per label in each. Rows match by their "
-    "input after trimming spaces; rows with an empty input or label are left out.",
-)
-def diff_dataset_versions(
-    dataset_version_id: int, other_id: int, session: SessionDep, store: StoreDep
-) -> DatasetVersionDiff:
-    before, after = get_dataset_version(session, dataset_version_id), get_dataset_version(session, other_id)
-    found = compare(dataset_version_location(session, store, before), dataset_version_location(session, store, after))
-    return DatasetVersionDiff(
-        before=dataset_version_info(before),
-        after=dataset_version_info(after),
-        added=found.added,
-        removed=found.removed,
-        relabelled=found.relabelled,
-        unchanged=found.unchanged,
-        labels=[LabelShiftInfo(label=item.label, before=item.before, after=item.after) for item in found.labels],
-        columns=version_columns(before, after),
-    )
-
-
-def version_columns(before: DatasetVersion, after: DatasetVersion) -> list[ColumnChangeInfo] | None:
-    if not before.source_columns or not after.source_columns:
-        return None
-    usage = usage_of(after.sql, None)
-    return [column_change_info(change) for change in column_changes(before.source_columns, after.source_columns, usage)]
-
-
-@router.get(
-    "/dataset-versions/{dataset_version_id}/diff/{other_id}/rows",
-    dependencies=[Depends(builder)],
-    summary="Page the rows that changed between two dataset versions",
-    description="Added, removed and relabelled rows, in that order and then by input. `change` keeps some kinds, "
-    "`search` keeps rows whose input or labels contain it, ignoring case; the counts per kind follow the search.",
-)
-def diff_dataset_version_rows(
-    dataset_version_id: int,
-    other_id: int,
-    session: SessionDep,
-    store: StoreDep,
-    change: Annotated[list[ChangeKind] | None, Query()] = None,
-    search: str = Query("", max_length=200),
-    offset: int = Query(0, ge=0),
-    rows: int = Query(DIFF_ROWS, ge=1, le=MORE_ROWS),
-) -> DatasetVersionDiffRows:
-    before, after = get_dataset_version(session, dataset_version_id), get_dataset_version(session, other_id)
-    found = changed_rows(
-        dataset_version_location(session, store, before),
-        dataset_version_location(session, store, after),
-        kinds=change or CHANGE_KINDS,
-        search=search,
-        offset=offset,
-        limit=rows,
-    )
-    return DatasetVersionDiffRows(
-        rows=[ChangedRowInfo.model_validate(item, from_attributes=True) for item in found.rows],
-        total=found.total,
-        offset=offset,
-        counts=ChangeCounts.model_validate(found.counts),
-    )
-
-
-def data_settings(limits: DataLimits) -> DataSettings:
-    locked = provision.provided("data").sources
-    return DataSettings.model_validate(
-        asdict(limits) | {"checks_off": list(limits.checks_off), "locked": locked, "names_model": installed_model()}
-    )
-
-
-@router.put(
-    "/datasets/{slug}/checks/{check}/dismissal",
-    status_code=204,
-    dependencies=[Depends(builder)],
-    summary="Dismiss a data check",
-)
-def dismiss_check(slug: str, check: CheckName, body: DismissRequest, session: SessionDep) -> None:
-    dataset = get_dataset(session, slug)
-    dataset.dismissed = (dataset.dismissed or {}) | {check: body.signature}
-    session.commit()
-
-
-@router.delete(
-    "/datasets/{slug}/checks/{check}/dismissal",
-    status_code=204,
-    dependencies=[Depends(builder)],
-    summary="Restore a dismissed data check",
-)
-def restore_check(slug: str, check: CheckName, session: SessionDep) -> None:
-    dataset = get_dataset(session, slug)
-    dataset.dismissed = {name: value for name, value in (dataset.dismissed or {}).items() if name != check} or None
-    session.commit()
-
-
-@router.get("/settings/data", dependencies=[Depends(builder)], summary="Read data settings")
-def read_data_settings(session: SessionDep) -> DataSettings:
-    return data_settings(load_limits(session))
-
-
-@router.put("/settings/data", dependencies=[Depends(admin)], summary="Change data settings")
-def update_data_settings(body: DataSettingsUpdate, session: SessionDep, settings: SettingsDep) -> DataSettings:
-    limits = save_limits(session, body.model_dump(exclude_none=True))
-    cleanup(session, settings)
-    session.commit()
-    return data_settings(limits)
