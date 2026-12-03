@@ -12,7 +12,7 @@ from minibrain.auth.identity import Person
 from minibrain.auth.roles import RANK, Role, role_of
 from minibrain.gateway.config import Grant, grant_of
 from minibrain.registry.models import ApiKey, User, now
-from minibrain.registry.service import KEY_PREFIX, key_digest
+from minibrain.registry.service import KEY_PREFIX, token_digest
 
 KEY_SIGN_IN = "api_key"
 TOUCH_EVERY = timedelta(minutes=1)
@@ -66,7 +66,7 @@ def lower_role(key_role: Role, person_role: Role | None) -> Role | None:
 def find_key(session: Session, token: str) -> ApiKey | None:
     if not token.startswith(KEY_PREFIX):
         return None
-    return session.scalar(select(ApiKey).where(ApiKey.digest == key_digest(token)))
+    return session.scalar(select(ApiKey).where(ApiKey.digest == token_digest(token)))
 
 
 def touch(key: ApiKey) -> None:

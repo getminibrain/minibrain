@@ -8,8 +8,9 @@ from minibrain.maintenance import purge_request_logs
 from minibrain.policy import Policy, PolicyError
 from minibrain.registry.models import ApiKey, AuditEvent, RequestLog, now
 from tests.conftest import Harness
+from tests.fake_hub import REPO
 from tests.test_flow import SLUG, bearer, create_on_data, deploy, finish
-from tests.test_models import REPO, add_tiny, hub  # noqa: F401
+from tests.test_models import add_tiny
 
 CHAT = {"model": SLUG, "messages": [{"role": "user", "content": "hello"}]}
 
@@ -58,7 +59,7 @@ def test_config_file_and_environment_lock_values(
     assert set_policy(harness, "request_bodies", True) == 200
 
 
-def test_network_policy_gates_every_outbound_path(harness: Harness, hub: Path) -> None:  # noqa: F811
+def test_network_policy_gates_every_outbound_path(harness: Harness, hub: Path) -> None:
     add_tiny(harness)
     set_policy(harness, "network", "offline")
     body = {"variant": "tiny:bf16", "accept_license": True}
@@ -70,7 +71,7 @@ def test_network_policy_gates_every_outbound_path(harness: Harness, hub: Path) -
     assert harness.client.post("/api/catalog/tiny/download", json=body).status_code == 202
 
 
-def test_model_source_and_licence_policies(harness: Harness, hub: Path) -> None:  # noqa: F811
+def test_model_source_and_licence_policies(harness: Harness, hub: Path) -> None:
     add_tiny(harness)
     body = {"variant": "tiny:bf16", "accept_license": True}
     set_policy(harness, "model_sources", "imports")
@@ -130,7 +131,7 @@ def test_local_engines_lose_hub_access_with_the_network(harness: Harness) -> Non
     assert not hub_allowed(harness.sessions)
 
 
-def test_queued_downloads_are_refused_when_the_policy_changes(harness: Harness, hub: Path) -> None:  # noqa: F811
+def test_queued_downloads_are_refused_when_the_policy_changes(harness: Harness, hub: Path) -> None:
     add_tiny(harness)
     body = {"variant": "tiny:bf16", "accept_license": True}
     assert harness.client.post("/api/catalog/tiny/download", json=body).status_code == 202

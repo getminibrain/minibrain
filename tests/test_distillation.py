@@ -1,12 +1,10 @@
 from datetime import timedelta
-from typing import Any
 
-import pytest
 from sqlalchemy import select
 
 from minibrain.registry.models import RequestLog, UpstreamRoute, now
 from tests.conftest import LABELS, Harness
-from tests.fake_provider import FakeProvider, fake_provider
+from tests.fake_provider import FakeProvider
 from tests.test_flow import finish
 from tests.test_reference_models import run_job, runs, score
 from tests.test_upstream_routes import ROUTE, call, route_key, routed
@@ -14,12 +12,6 @@ from tests.test_upstream_routes import ROUTE, call, route_key, routed
 SOURCE = "/api/sources/upstream-route"
 NAME = "Ticket triage"
 SLUG = "ticket-triage"
-
-
-@pytest.fixture
-def provider() -> Any:
-    with fake_provider() as fake:
-        yield fake
 
 
 def logged(harness: Harness, rows: int, days_ago: int = 1, kept: bool = True, status: int = 200) -> None:

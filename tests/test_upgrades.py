@@ -35,17 +35,16 @@ from minibrain.backup.upgrade import (
     kept_backups,
     migrate_safely,
     pending,
-    running_version,
 )
 from minibrain.models.health import content_hash
 from minibrain.registry.db import MIGRATIONS, make_engine, migrate
-from minibrain.registry.service import key_digest
+from minibrain.registry.service import token_digest
 from minibrain.settings import DATABASE_SIDE_FILES, Settings
 from minibrain.tasks.contracts import label_set
 from minibrain.tasks.examples import USER, Turn, encode_turns
+from minibrain.versions import running
 from minibrain.worker import MainClient, Worker, WorkerConfig
-from tests.conftest import FakeBackend, fake_adapter, sign_in
-from tests.test_leader import POSTGRES, needs_postgres
+from tests.conftest import POSTGRES, FakeBackend, fake_adapter, needs_postgres, sign_in
 from tests.test_worker import FAKE
 
 
@@ -131,7 +130,7 @@ def metrics(accuracy: float) -> dict[str, Any]:
 def account_rows(rows: OldRows) -> None:
     admin = {"id": 1, "email": ADMIN, "name": "Admin", "source": "local", "subject": ADMIN, "role": "admin"}
     rows.add("users", admin | {"groups": [], "password_hash": hash_password(PASSWORD)})
-    rows.add("api_keys", {"id": 1, "name": "Support app", "prefix": KEY[:10], "digest": key_digest(KEY)})
+    rows.add("api_keys", {"id": 1, "name": "Support app", "prefix": KEY[:10], "digest": token_digest(KEY)})
     rows.add("api_key_scopes", {"key_id": 1, "model_id": 1})
 
 
@@ -320,7 +319,7 @@ def test_an_install_of_the_previous_release_upgrades_keeps_its_data_serves_and_t
     assert pending(previous.database_url) == PREVIOUS.revision
     with started(previous) as (app, client):
         archive = only_backup(previous)
-        said = f"minibrain: backed up the database before migrating it to v{running_version()}: {archive}"
+        said = f"minibrain: backed up the database before migrating it to v{running()}: {archive}"
         assert said in capsys.readouterr().err
         assert current_revision(previous.database_url) == head_revision()
         assert client.post("/api/auth/login", json={"email": ADMIN, "password": PASSWORD}).status_code == 200
@@ -387,7 +386,7 @@ def test_a_failed_backup_refuses_to_migrate_and_says_how_to_go_on(
     with pytest.raises(UpgradeBackupError) as refused:
         migrate_safely(previous)
     told = str(refused.value)
-    assert f"from revision {PREVIOUS.revision} to v{running_version()} failed, so nothing was migrated" in told
+    assert f"from revision {PREVIOUS.revision} to v{running()} failed, so nothing was migrated" in told
     assert told.endswith(f"start once with {SKIP_ENV}=0")
     assert current_revision(previous.database_url) == PREVIOUS.revision
     monkeypatch.setenv("MINIBRAIN_HOME", str(previous.home))
@@ -398,7 +397,7 @@ def test_a_failed_backup_refuses_to_migrate_and_says_how_to_go_on(
     monkeypatch.setenv(SKIP_ENV, "0")
     said: list[str] = []
     assert migrate_safely(previous, said.append) is None
-    assert said == [f"minibrain: migrating the database to v{running_version()} without a backup first ({SKIP_ENV}=0)"]
+    assert said == [f"minibrain: migrating the database to v{running()} without a backup first ({SKIP_ENV}=0)"]
     assert current_revision(previous.database_url) == head_revision()
 
 

@@ -50,6 +50,7 @@ from minibrain.serve.engines import DRAIN_TIMEOUT, drain_engine
 from minibrain.serve.tls import TrustedClient
 from minibrain.settings import Settings
 from minibrain.tasks.exports import export_artifacts
+from minibrain.wording import listed
 from minibrain.worker import HttpClient
 
 STOP_TIMEOUT = timedelta(minutes=10)
@@ -76,12 +77,6 @@ KIND_NAMES = {
 Cancel = Callable[[Job], None]
 
 log = logging.getLogger("minibrain.teardown")
-
-
-def names(items: list[str]) -> str:
-    if len(items) <= 1:
-        return "".join(items)
-    return f"{', '.join(items[:-1])} and {items[-1]}"
 
 
 def are(items: list[str]) -> str:
@@ -400,7 +395,7 @@ def live_bases(model: Model) -> tuple[str, ...]:
 
 class NewDependentsError(ConflictError):
     def __init__(self, added: list[str], base: str) -> None:
-        super().__init__(f"{names(added)} {are(added)} built on {base} now; delete them first")
+        super().__init__(f"{listed(added)} {are(added)} built on {base} now; delete them first")
         self.added = added
 
 
@@ -416,7 +411,7 @@ def stop_base_jobs(
     stop_jobs(own, cancel, a_job_running(base.name, uncancelled(own)))
     busy_ids = {job.model_id for job in uncancelled(theirs)}
     busy = [model.name for model in dependents if model.id in busy_ids]
-    stop_jobs(theirs, cancel, f"{names(busy)} {'has' if len(busy) == 1 else 'have'} a job running; cancel it first")
+    stop_jobs(theirs, cancel, f"{listed(busy)} {'has' if len(busy) == 1 else 'have'} a job running; cancel it first")
     return own + theirs
 
 
@@ -445,7 +440,7 @@ def delete_base(
     built = [model.name for model in dependents]
     if built and not cascade:
         raise ConflictError(
-            f"{names(built)} {are(built)} trained on {base.name}; delete them first, or delete them with it "
+            f"{listed(built)} {are(built)} trained on {base.name}; delete them first, or delete them with it "
             "(cascade=true)"
         )
     if cancel is None:
@@ -455,7 +450,7 @@ def delete_base(
         raise ConflictError(f"{base.name} is deployed; undeploy it first")
     if live and not undeploy:
         them = "it" if len(live) == 1 else "them"
-        raise ConflictError(f"{names(live)} {are(live)} live; pass undeploy=true to stop {them}")
+        raise ConflictError(f"{listed(live)} {are(live)} live; pass undeploy=true to stop {them}")
     stopping = existing is not None and running and existing.kind == TeardownKind.UNDEPLOY
     stopped = stop_base_jobs(session, base, dependents, cascade, cancel)
     if existing is not None:
@@ -691,8 +686,8 @@ class Teardowns:
             teardown.detail = {**teardown.detail, "jobs": ids}
         if not jobs:
             return []
-        listed = names([f"#{job.id} ({kind_name(job.kind)})" for job in jobs])
-        return [f"{'job' if len(jobs) == 1 else 'jobs'} {listed} to stop"]
+        stopping = listed([f"#{job.id} ({kind_name(job.kind)})" for job in jobs])
+        return [f"{'job' if len(jobs) == 1 else 'jobs'} {stopping} to stop"]
 
     def pending(self, session: Session, teardown: Teardown) -> list[str]:
         waiting = self.job_waits(session, teardown)
@@ -705,7 +700,7 @@ class Teardowns:
         for gateway in live_gateways(session):
             still = [route for route in routes if route in gateway.routes]
             if still:
-                waiting.append(f"the gateway on {gateway.host} to stop routing {names(still)}")
+                waiting.append(f"the gateway on {gateway.host} to stop routing {listed(still)}")
         released: set[str] = set()
         trust = engine_trust(session, load_policy(session))
         if self.http is self.drains.client:
@@ -727,7 +722,7 @@ class Teardowns:
             if report.get("in_flight"):
                 waiting.append(f"the engine in {host} to finish {report['in_flight']} requests in flight")
             elif report.get("loaded"):
-                waiting.append(f"the engine in {host} to unload {names(list(report['loaded']))}")
+                waiting.append(f"the engine in {host} to unload {listed(list(report['loaded']))}")
             elif replica.managed and not needed and report.get("total"):
                 waiting.append(f"the engine in {host} to finish {report['total']} requests in flight")
             elif replica.managed and not needed:

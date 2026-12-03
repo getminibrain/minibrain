@@ -15,8 +15,8 @@ from minibrain.data import extensions, remote
 from minibrain.data.sources import READERS, SourceError, statement_tables
 from minibrain.registry.models import Job
 from tests.conftest import Harness
+from tests.fake_hub import FILES
 from tests.fake_s3 import ACCESS_KEY, SECRET_KEY, FakeS3, fake_s3
-from tests.test_models import FILES
 
 PASSWORD = "db-password-never-shown-42"
 

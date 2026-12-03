@@ -8,12 +8,12 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from minibrain import policy
-from minibrain.auth.accounts import AccountError, admins_exist, create_local, new_token, token_digest
+from minibrain.auth.accounts import AccountError, admins_exist, create_local, new_token
 from minibrain.auth.config import AuthConfig
 from minibrain.auth.passwords import PasswordError
 from minibrain.auth.roles import Role
 from minibrain.registry.models import SYSTEM_ACTOR, AuditEvent, Setting
-from minibrain.registry.service import ConflictError
+from minibrain.registry.service import ConflictError, token_digest
 from minibrain.registry.settings_store import read, write
 
 SETUP_KEY = "auth.setup_token"

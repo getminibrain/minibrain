@@ -21,6 +21,7 @@ from minibrain.gateway.balance import Balancer, sticky_key
 from minibrain.ml.completion import Completion, Piece
 from minibrain.models.gpus import Grant, NoGpuError
 from minibrain.models.hardware import LOCAL_POOL
+from minibrain.releases import refusal
 from minibrain.serve.backend import CompletionRequest, EngineUnavailableError, Event, OutputFormatError
 from minibrain.serve.engine_output import LOG_FOLDER, FailureReport, Reporter, engine_runs, exits_of
 from minibrain.serve.sampling import UnsupportedParameterError
@@ -279,29 +280,22 @@ def fetching(response: Any) -> str | None:
     return None
 
 
-def engine_detail(response: Any) -> str:
-    try:
-        return str(response.json().get("detail") or response.text)
-    except ValueError:
-        return response.text
-
-
 def failed(response: Any) -> None:
     if response.status_code in (FAILED_STATUS, 409, 401):
-        raise EngineUnavailableError(engine_detail(response))
+        raise EngineUnavailableError(refusal(response))
     if response.status_code == 400:
-        raise refusal(response)
+        raise bad_request(response)
     response.raise_for_status()
 
 
-def refusal(response: Any) -> Exception:
+def bad_request(response: Any) -> Exception:
     try:
         detail = response.json().get("detail")
     except ValueError:
         detail = None
     if isinstance(detail, dict) and detail.get("code") == "unsupported_parameter":
         return UnsupportedParameterError(str(detail.get("param")), str(detail.get("message")))
-    return OutputFormatError(engine_detail(response))
+    return OutputFormatError(refusal(response))
 
 
 class EngineBackend:

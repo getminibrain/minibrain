@@ -18,6 +18,8 @@ from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 
+from minibrain.releases import refusal
+
 HTTPS = "https"
 MINIMUM_VERSION = ssl.TLSVersion.TLSv1_2
 RENEW_BEFORE = timedelta(days=30)
@@ -131,20 +133,13 @@ class ServingCertificate:
         return self.expires is None or self.expires - (moment or datetime.now(UTC)) < RENEW_BEFORE
 
 
-def refusal_text(response: httpx.Response) -> str:
-    try:
-        return str(response.json().get("detail") or response.text)
-    except ValueError:
-        return response.text
-
-
 def asker(client: Any, token: str, body: dict[str, Any]) -> Ask:
     headers = {"Authorization": f"Bearer {token}"}
 
     def ask(request: str) -> str | None:
         response = client.request("POST", CERTIFICATES_PATH, json=body | {"csr": request}, headers=headers)
         if 400 <= response.status_code < 500:
-            raise CertificateRefusedError(refusal_text(response))
+            raise CertificateRefusedError(refusal(response))
         response.raise_for_status()
         found = response.json().get("certificate")
         return str(found) if found else None

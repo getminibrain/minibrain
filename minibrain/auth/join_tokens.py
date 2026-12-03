@@ -1,4 +1,3 @@
-import hashlib
 import re
 import secrets
 from dataclasses import dataclass
@@ -11,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from minibrain.models.hardware import LOCAL_POOL
 from minibrain.registry.models import SYSTEM_ACTOR, AuditEvent, JoinRequest, JoinToken, now
+from minibrain.registry.service import token_digest
 
 PREFIX = "mbj_"
 SHOWN = 12
@@ -28,10 +28,6 @@ LOCAL_ONLY = (
     "the local worker token joins the local pool only; run minibrain worker without it to ask an admin to approve "
     "this machine for pool {pool}, or set the pool's join token in MINIBRAIN_JOIN_TOKEN"
 )
-
-
-def digest(raw: str) -> str:
-    return hashlib.sha256(raw.encode()).hexdigest()
 
 
 def is_join_token(raw: str) -> bool:
@@ -56,14 +52,14 @@ def issue(session: Session, pool: str, actor: str) -> tuple[JoinToken, str, Join
         old.revoked_at = now()
         session.flush()
     raw = PREFIX + secrets.token_urlsafe(32)
-    row = JoinToken(pool=pool, prefix=raw[:SHOWN], digest=digest(raw), created_by=actor)
+    row = JoinToken(pool=pool, prefix=raw[:SHOWN], digest=token_digest(raw), created_by=actor)
     session.add(row)
     session.flush()
     return row, raw, old
 
 
 def find(session: Session, raw: str) -> JoinToken | None:
-    return session.scalar(select(JoinToken).where(JoinToken.digest == digest(raw)))
+    return session.scalar(select(JoinToken).where(JoinToken.digest == token_digest(raw)))
 
 
 def lapse(token: JoinToken) -> str | None:

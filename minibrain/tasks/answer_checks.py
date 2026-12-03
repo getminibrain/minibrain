@@ -3,12 +3,13 @@ from collections.abc import Callable, Sequence
 from functools import lru_cache
 from typing import Any
 
-from minibrain.data.checks import EXAMPLES, TABLE_ROWS, Finding, agree, clip, normalized, plural
+from minibrain.data.checks import EXAMPLES, TABLE_ROWS, Finding, clip, normalized
 from minibrain.data.splits import read_split
 from minibrain.serve.structured import violation
 from minibrain.tasks.contracts import JSON, TEXT, Contract, parse_json
 from minibrain.tasks.examples import Example
 from minibrain.tasks.graders import json_object, schema_fields
+from minibrain.wording import agree, plural
 
 SPLITS = ("golden", "eval", "shots", "train")
 CHECKED_ROWS = 50_000

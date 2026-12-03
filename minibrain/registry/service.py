@@ -192,7 +192,7 @@ def latest_dataset_version(model: Model) -> DatasetVersion | None:
     return latest_version(model.dataset) if model.dataset is not None else None
 
 
-def find_version(model: Model, number: int) -> Version | None:
+def find_version(model: Model, number: int | None) -> Version | None:
     return next((version for version in model.versions if version.number == number), None)
 
 
@@ -207,7 +207,7 @@ def adapter_name(slug: str, number: int) -> str:
     return f"{slug}-v{number}"
 
 
-def key_digest(raw: str) -> str:
+def token_digest(raw: str) -> str:
     return hashlib.sha256(raw.encode()).hexdigest()
 
 
@@ -241,7 +241,7 @@ def create_key(
     key = ApiKey(
         name=name.strip(),
         prefix=raw[:10],
-        digest=key_digest(raw),
+        digest=token_digest(raw),
         expires_at=now() + timedelta(days=lasts) if lasts else None,
         all_models=all_models,
         scopes=[] if all_models else scopes_of(models, model_ids, routes),

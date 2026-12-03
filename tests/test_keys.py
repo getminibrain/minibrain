@@ -9,9 +9,9 @@ from minibrain.auth.key_access import MODELS_ONLY
 from minibrain.auth.roles import Role
 from minibrain.registry.models import ApiKey, AuditEvent, Feedback, User
 from tests.conftest import Harness
+from tests.fake_hub import FILES
 from tests.test_accounts import csrf
 from tests.test_flow import SLUG, add_key, create_model, create_on_data, create_with_dataset, deploy, finish
-from tests.test_models import FILES
 
 CUSTOM = ("custom", SLUG)
 BASE = ("base", "base-one")

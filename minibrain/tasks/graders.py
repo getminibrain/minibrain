@@ -7,7 +7,7 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
-from minibrain.serve.structured import violation
+from minibrain.serve.structured import same, violation
 from minibrain.sql.results import Comparison, Outcome, compare
 from minibrain.sql.statements import normalized_sql, ordered, query_key
 from minibrain.tasks.contracts import TEXT, Contract, answer_of, parse_json, parse_label
@@ -54,6 +54,17 @@ class Grader(Protocol):
 
 def mean_of(values: Sequence[float]) -> float:
     return statistics.mean(values) if values else 0.0
+
+
+def latency(seconds: Sequence[float]) -> dict[str, float]:
+    milliseconds = [value * 1000 for value in seconds]
+    if len(milliseconds) < 2:
+        value = milliseconds[0] if milliseconds else 0.0
+        return {"p50_ms": value, "p95_ms": value}
+    return {
+        "p50_ms": statistics.median(milliseconds),
+        "p95_ms": statistics.quantiles(milliseconds, n=20, method="inclusive")[-1],
+    }
 
 
 def mean_summary(metrics: Sequence[str], scored: Sequence[Scored]) -> Summary:
@@ -160,10 +171,6 @@ class FieldCheck:
     right: bool
 
 
-def same_value(left: Any, right: Any) -> bool:
-    return left == right and isinstance(left, bool) == isinstance(right, bool)
-
-
 def schema_fields(contract: Contract) -> tuple[str, ...]:
     if contract.labels is not None or not isinstance(contract.schema, dict):
         return ()
@@ -189,7 +196,7 @@ class JsonFieldMatch:
                 name,
                 expected.get(name),
                 None if found is None else found.get(name),
-                found is not None and same_value(found.get(name), expected.get(name)),
+                found is not None and same(found.get(name), expected.get(name)),
             )
             for name in self.compared(expected)
         ]

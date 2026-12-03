@@ -1,11 +1,9 @@
 import json
 import random
-from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
 import numpy as np
-import pytest
 
 from minibrain.auth.roles import Role
 from minibrain.registry.models import IndexChunk, IndexDocument, JobKind, ModelIndex
@@ -13,7 +11,7 @@ from minibrain.retrieval.chunks import CHUNK_CHARACTERS, chunk, readable
 from minibrain.retrieval.search import EVERYTHING, Access, Passage, Snapshot
 from minibrain.tasks.sources import Source, cited, fitted, rendered
 from tests.conftest import Harness
-from tests.fake_embedder import FakeEmbedder, fake_embedder, install_embedder
+from tests.fake_embedder import FakeEmbedder, install_embedder
 from tests.test_extract import dataset_of
 
 SLUG = "handbook"
@@ -33,12 +31,6 @@ QUESTIONS = [
     ("Can unused leave carry over?", "Five unused days carry over [1]."),
     ("Where do I claim expenses?", "In the finance portal [1]."),
 ]
-
-
-@pytest.fixture
-def embedder() -> Iterator[FakeEmbedder]:
-    with fake_embedder() as found:
-        yield found
 
 
 def passages(texts: dict[str, tuple[str, tuple[str, ...]]], embedder: FakeEmbedder) -> Snapshot:

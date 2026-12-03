@@ -1,12 +1,7 @@
 import hashlib
 import json
 import os
-import threading
-from collections.abc import Iterator
-from functools import partial
-from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import Any
 
 import pytest
 
@@ -18,68 +13,13 @@ from minibrain.models.hardware import GIB, Hardware, fit
 from minibrain.models.rules import publisher_of
 from minibrain.models.sources import StorageSource, location_url
 from minibrain.models.sync import validate
-from minibrain.policy import PREFIX
 from minibrain.registry.models import AuditEvent, CatalogModel, CatalogVariant
-from minibrain.registry.settings_store import write
 from minibrain.serve.engine import remote_base
 from minibrain.storage import Space
 from minibrain.worker import HttpClient
 from tests.conftest import Harness, blank_dataset
+from tests.fake_hub import FILES, REPO, REVISION, manifest
 from tests.test_flow import SLUG, add_version, bearer, create_on_data, create_with_dataset, deploy, finish
-
-REPO = "test/tiny"
-REVISION = "a" * 40
-FILES = {
-    "config.json": json.dumps({"architectures": ["Qwen3ForCausalLM"]}).encode(),
-    "tokenizer.json": b'{"version": "1.0"}',
-    "model.safetensors": b"weights" * 1000,
-}
-
-
-def manifest() -> list[dict[str, Any]]:
-    return [
-        {"path": name, "size": len(data), "sha256": hashlib.sha256(data).hexdigest()}
-        for name, data in sorted(FILES.items())
-    ]
-
-
-class Quiet(SimpleHTTPRequestHandler):
-    def log_message(self, format: str, *args: Any) -> None:
-        return
-
-
-@pytest.fixture
-def hub(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, harness: Harness) -> Iterator[Path]:
-    with harness.sessions() as session:
-        write(session, f"{PREFIX}model_sources", "any")
-        session.commit()
-    root = tmp_path / "hub"
-    for name, data in FILES.items():
-        target = root / REPO / "resolve" / REVISION / name
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(data)
-    latest = {
-        "sha": "b" * 40,
-        "downloads": 42,
-        "siblings": [
-            {
-                "rfilename": entry["path"],
-                "size": entry["size"],
-                "lfs": {"sha256": entry["sha256"], "size": entry["size"]},
-            }
-            for entry in manifest()
-        ],
-    }
-    api = root / "api" / "models" / REPO
-    api.parent.mkdir(parents=True, exist_ok=True)
-    api.write_text(json.dumps(latest))
-    server = ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=str(root)))
-    threading.Thread(target=server.serve_forever, daemon=True).start()
-    monkeypatch.setenv("MINIBRAIN_HF_ENDPOINT", f"http://127.0.0.1:{server.server_port}")
-    monkeypatch.delenv("MINIBRAIN_OFFLINE", raising=False)
-    monkeypatch.delenv("HF_TOKEN", raising=False)
-    yield root
-    server.shutdown()
 
 
 def add_tiny(harness: Harness, gated: bool = False) -> None:

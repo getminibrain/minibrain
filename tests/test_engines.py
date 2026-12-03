@@ -28,7 +28,8 @@ from minibrain.serve.sglang_backend import SglangBackend
 from minibrain.serve.structured import TokenTrie
 from minibrain.supervise import Supervisor
 from tests.conftest import ENGINE_CALL_TOKEN, ENGINE_CALLS, GATEWAY_TOKEN, FakeBackend, Harness
-from tests.test_models import FILES, add_tiny, download_tiny, hub, pull_base  # noqa: F401
+from tests.fake_hub import FILES
+from tests.test_models import add_tiny, download_tiny, pull_base
 
 LINUX_GPU = NodeReport(
     "gpu-01", "linux", "x86_64", 64, 512 * GIB, "cuda", "H100", 80 * GIB, [Gpu("H100", 80 * GIB)], []
@@ -139,7 +140,7 @@ def test_mlx_masks_every_token_outside_the_choices() -> None:
     assert mx.isfinite(process(mx.array([9, 1]), logits)).tolist() == [[False, False, True, False, False]]
 
 
-def test_remote_engines_pull_weights_from_main_not_the_hub(harness: Harness, hub: Path, tmp_path: Path) -> None:  # noqa: F811
+def test_remote_engines_pull_weights_from_main_not_the_hub(harness: Harness, hub: Path, tmp_path: Path) -> None:
     add_tiny(harness)
     download_tiny(harness)
     assert harness.worker(kinds=["download"]).run_once()
@@ -161,7 +162,7 @@ def test_remote_engines_pull_weights_from_main_not_the_hub(harness: Harness, hub
     assert not [path for path in (tmp_path / "weights").iterdir() if path.name.startswith(".")]
 
 
-def test_registered_engines_join_the_config_and_stop_local_spawns(harness: Harness, hub: Path) -> None:  # noqa: F811
+def test_registered_engines_join_the_config_and_stop_local_spawns(harness: Harness, hub: Path) -> None:
     add_tiny(harness)
     download_tiny(harness)
     assert harness.worker(kinds=["download"]).run_once()

@@ -1,5 +1,3 @@
-import statistics
-from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from typing import Any
 
@@ -15,6 +13,7 @@ from minibrain.registry.prices import DEVICE_TIME
 from minibrain.registry.service import adapter_name
 from minibrain.serve.dialects import answer_text
 from minibrain.tasks.examples import Example
+from minibrain.tasks.graders import latency, mean_of
 from minibrain.tasks.prompting import Prompting
 from minibrain.tasks.sources import sources_of
 
@@ -28,21 +27,6 @@ class Pass:
     completions: list[Completion]
     batch_size: int
     seconds: float
-
-
-def mean_of(values: list[int]) -> float:
-    return statistics.mean(values) if values else 0.0
-
-
-def latency(seconds: Sequence[float]) -> dict[str, float]:
-    milliseconds = [value * 1000 for value in seconds]
-    if len(milliseconds) < 2:
-        value = milliseconds[0] if milliseconds else 0.0
-        return {"p50_ms": value, "p95_ms": value}
-    return {
-        "p50_ms": statistics.median(milliseconds),
-        "p95_ms": statistics.quantiles(milliseconds, n=20, method="inclusive")[-1],
-    }
 
 
 def measured_cost(run: Pass, device: str, name: str, pool: str | None) -> dict[str, Any]:

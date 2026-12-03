@@ -1,6 +1,5 @@
 import json
 import secrets
-from collections.abc import Iterator
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
@@ -23,7 +22,7 @@ from minibrain.tasks.graders import Citations, Scored, supports
 from minibrain.tasks.prompting import Prompting
 from minibrain.tasks.sources import Source
 from tests.conftest import FakeBackend, Harness
-from tests.fake_embedder import FakeEmbedder, fake_embedder
+from tests.fake_embedder import FakeEmbedder
 from tests.test_extract import answer_all, dataset_of
 from tests.test_gateway import Down
 from tests.test_general import judge, versions
@@ -33,12 +32,6 @@ MODEL = f"{SLUG}@0"
 LEAVE = "How many days of annual leave do staff get?"
 BANDS = "What does engineer band 3 pay in pounds?"
 JUDGE = "qwen3-0.6b"
-
-
-@pytest.fixture
-def embedder() -> Iterator[FakeEmbedder]:
-    with fake_embedder() as found:
-        yield found
 
 
 def indexed(harness: Harness) -> None:

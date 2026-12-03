@@ -12,7 +12,7 @@ from minibrain.api.deps import SessionDep, SettingsDep, StoreDep
 from minibrain.auth.identity import current_actor
 from minibrain.data import feedback as store
 from minibrain.data.dataset_versions import chosen_dataset_version, feedback_additions
-from minibrain.data.feedback import CONFLICT, ORIGIN_PLAYGROUND, UNSURE, SavedExample, Submission, suggestion
+from minibrain.data.feedback import CONFLICT, ORIGIN_PLAYGROUND, UNSURE, SavedExample, Submission, count, suggestion
 from minibrain.data.splits import HELD_OUT
 from minibrain.data.suggested_labels import Row, Suggested, feedback_row, reference_answer, suggested_labels
 from minibrain.registry.models import ApiKey, Feedback, FeedbackStatus, Model
@@ -238,10 +238,6 @@ def feedback_filter(
 
 
 FilterDep = Annotated[FeedbackFilter, Depends(feedback_filter)]
-
-
-def count(session: Session, where: list[ColumnElement[bool]]) -> int:
-    return session.scalar(select(func.count()).select_from(Feedback).where(*where)) or 0
 
 
 def after_cursor(cursor: str) -> ColumnElement[bool]:

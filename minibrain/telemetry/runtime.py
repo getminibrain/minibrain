@@ -21,7 +21,7 @@ from minibrain.telemetry.call import Call
 from minibrain.telemetry.instruments import Gauges, Instruments, Outcome
 from minibrain.telemetry.prometheus import render
 from minibrain.telemetry.target import OtlpTarget
-from minibrain.versions import library_version
+from minibrain.versions import running
 
 REFRESH_SECONDS = 5.0
 SCOPE = "minibrain"
@@ -30,10 +30,6 @@ INSTANCE = f"{socket.gethostname()}-{uuid.uuid4().hex[:8]}"
 log = logging.getLogger("minibrain.telemetry")
 
 Resolve = Callable[[], OtlpTarget | None]
-
-
-def software() -> str:
-    return library_version("minibrain") or "unknown"
 
 
 def direct_session() -> requests.Session:
@@ -53,7 +49,7 @@ class Exporting:
     @staticmethod
     def create(target: OtlpTarget, gauges: Gauges | None) -> "Exporting":
         resource = Resource.create(
-            {"service.name": target.service_name, "service.version": software(), "service.instance.id": INSTANCE}
+            {"service.name": target.service_name, "service.version": running(), "service.instance.id": INSTANCE}
         )
         options: dict[str, Any] = {"headers": dict(target.headers), "certificate_file": target.ca_bundle or None}
         tracer_provider = tracer = meter_provider = instruments = None
@@ -61,11 +57,11 @@ class Exporting:
             spans = OTLPSpanExporter(endpoint=target.traces_url, session=direct_session(), **options)
             tracer_provider = TracerProvider(resource=resource)
             tracer_provider.add_span_processor(BatchSpanProcessor(spans))
-            tracer = tracer_provider.get_tracer(SCOPE, software())
+            tracer = tracer_provider.get_tracer(SCOPE, running())
         if target.metrics_url:
             metrics = OTLPMetricExporter(endpoint=target.metrics_url, session=direct_session(), **options)
             meter_provider = MeterProvider(resource=resource, metric_readers=[PeriodicExportingMetricReader(metrics)])
-            meter = meter_provider.get_meter(SCOPE, software())
+            meter = meter_provider.get_meter(SCOPE, running())
             instruments = Instruments(meter)
             if gauges is not None:
                 gauges.register(meter)
@@ -94,7 +90,7 @@ class Scraped:
     def create(gauges: Gauges | None) -> "Scraped":
         reader = InMemoryMetricReader()
         provider = MeterProvider(metric_readers=[reader])
-        meter = provider.get_meter(SCOPE, software())
+        meter = provider.get_meter(SCOPE, running())
         if gauges is not None:
             gauges.register(meter)
         return Scraped(reader, provider, Instruments(meter))

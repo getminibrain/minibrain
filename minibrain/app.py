@@ -151,7 +151,7 @@ from minibrain.telemetry.prometheus import load_metrics_access
 from minibrain.telemetry.setup import main_telemetry
 from minibrain.telemetry.usage import UsageReporter
 from minibrain.upstream.forward import LocalForwarder
-from minibrain.versions import library_version
+from minibrain.versions import running
 
 EXPIRY_SECONDS = 5.0
 API_PREFIXES = ("api/", "v1/", "internal/", "healthz", "readyz", "metrics")
@@ -317,7 +317,7 @@ def create_app(
         report_problems(session, lambda model: missing_files(settings, model))
     app = FastAPI(
         title="minibrain",
-        version=library_version("minibrain") or "unknown",
+        version=running(),
         docs_url=None,
         redoc_url=None,
         openapi_url=None,

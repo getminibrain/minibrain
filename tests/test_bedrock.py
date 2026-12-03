@@ -15,7 +15,7 @@ from minibrain.providers.clients import client_for
 from minibrain.providers.translate import messages_body
 from minibrain.registry.models import AuditEvent, JobKind, ReferenceModel
 from tests.conftest import Harness
-from tests.fake_provider import Failure, FakeProvider, Seen, fake_provider
+from tests.fake_provider import Failure, FakeProvider, Seen
 from tests.test_flow import create_on_data
 from tests.test_labelling import model_on_tickets
 from tests.test_reference_models import KEY, QUESTION, REFERENCES, SCHEMA, SHOT, SYSTEM, allow, runs, score
@@ -35,12 +35,6 @@ TOOL = {
     },
 }
 CALL = {"name": "lookup_order", "input": {"order": "A-1001"}}
-
-
-@pytest.fixture
-def provider() -> Any:
-    with fake_provider() as fake:
-        yield fake
 
 
 def endpoint(fake: FakeProvider, key: str = KEY, model: str = MODEL, region: str = REGION) -> Endpoint:

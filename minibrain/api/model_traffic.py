@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from minibrain.api.access import viewer
 from minibrain.api.deps import SessionDep
+from minibrain.api.model_activity import number_of
 from minibrain.api.overview import Partition, aligned, bucket_of, failed, integer, partitions, ranked, shared_columns
 from minibrain.api.request_logs import CLIENT_ERROR, aware
 from minibrain.models.deployments import is_deployed, pools_of, serving_base
@@ -239,11 +240,6 @@ def marker_label(event: AuditEvent, version: int | None) -> tuple[Literal["deplo
     return "deploy", f"Deployed with v{version}" if version is not None else "Deployed"
 
 
-def number_after_at(target: str) -> int | None:
-    _, _, number = target.rpartition("@")
-    return int(number) if number.isdigit() else None
-
-
 def markers_of(session: Session, subject: Subject, start: datetime, until: datetime) -> list[TrafficMarker]:
     own = and_(AuditEvent.target == subject.target, AuditEvent.action.in_(("model.deploy", "model.undeploy")))
     matching: ColumnElement[bool] = own
@@ -258,7 +254,7 @@ def markers_of(session: Session, subject: Subject, start: datetime, until: datet
     found: list[TrafficMarker] = []
     for event in session.scalars(query):
         if event.action == "version.promote":
-            version = number_after_at(event.target)
+            version = number_of(event.target)
         else:
             raw = (event.detail or {}).get("version")
             version = raw if isinstance(raw, int) else None

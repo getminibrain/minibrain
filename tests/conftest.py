@@ -5,6 +5,7 @@ import shutil
 import socket
 import tarfile
 import tempfile
+import uuid
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta, tzinfo
@@ -18,6 +19,7 @@ os.environ["MINIBRAIN_DEMO_DATA"] = "0"
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from sqlalchemy import create_engine, text
 from sqlalchemy.orm import Session, sessionmaker
 
 from minibrain.app import create_app
@@ -33,18 +35,26 @@ from minibrain.jobs.queue import SqlJobQueue
 from minibrain.ml.completion import Completion
 from minibrain.models.hardware import GIB, LOCAL_POOL
 from minibrain.notifications.pressure import MainPressure
+from minibrain.policy import PREFIX as POLICY_PREFIX
 from minibrain.registry import models as registry_models
 from minibrain.registry.db import migrate
 from minibrain.registry.files import dataset_version_location
 from minibrain.registry.models import GoldenSet, Job
+from minibrain.registry.settings_store import write
 from minibrain.serve.backend import CompletionRequest, Event
 from minibrain.settings import DATABASE_FILE, Settings
 from minibrain.tasks.examples import Example
 from minibrain.tasks.rescore import GOLDEN_SET
 from minibrain.tasks.service import version_contract
 from minibrain.worker import MainClient, Worker, WorkerConfig
+from tests.fake_embedder import FakeEmbedder, fake_embedder
+from tests.fake_hub import serve_hub
+from tests.fake_provider import FakeProvider, fake_provider
 from tests.fake_s3 import ACCESS_KEY, SECRET_KEY, FakeS3, fake_s3
 
+POSTGRES = os.environ.get("MINIBRAIN_TEST_POSTGRES_URL")
+NO_POSTGRES = "set MINIBRAIN_TEST_POSTGRES_URL to run against Postgres"
+needs_postgres = pytest.mark.skipif(not POSTGRES, reason=NO_POSTGRES)
 LABELS = ("billing", "bug", "account", "feature")
 ADMIN_EMAIL = "admin@example.com"
 FOLDER = "folder"
@@ -291,6 +301,45 @@ def presidio(monkeypatch: pytest.MonkeyPatch) -> Iterator[str]:
 @pytest.fixture
 def settings(tmp_path: Path) -> Settings:
     return Settings(home=tmp_path / "home", web_dist=tmp_path / "web")
+
+
+@pytest.fixture
+def provider() -> Iterator[FakeProvider]:
+    with fake_provider() as fake:
+        yield fake
+
+
+@pytest.fixture
+def embedder() -> Iterator[FakeEmbedder]:
+    with fake_embedder() as found:
+        yield found
+
+
+@pytest.fixture
+def postgres() -> Iterator[str]:
+    url = POSTGRES
+    if url is None:
+        pytest.skip(NO_POSTGRES)
+    name = f"minibrain_{uuid.uuid4().hex[:8]}"
+    admin = create_engine(url, isolation_level="AUTOCOMMIT")
+    with admin.connect() as connection:
+        connection.execute(text(f'create database "{name}"'))
+    yield url.rsplit("/", 1)[0] + f"/{name}"
+    with admin.connect() as connection:
+        connection.execute(text(f'drop database "{name}" with (force)'))
+    admin.dispose()
+
+
+@pytest.fixture
+def hub(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, harness: "Harness") -> Iterator[Path]:
+    with harness.sessions() as session:
+        write(session, f"{POLICY_PREFIX}model_sources", "any")
+        session.commit()
+    with serve_hub(tmp_path / "hub") as (root, port):
+        monkeypatch.setenv("MINIBRAIN_HF_ENDPOINT", f"http://127.0.0.1:{port}")
+        monkeypatch.delenv("MINIBRAIN_OFFLINE", raising=False)
+        monkeypatch.delenv("HF_TOKEN", raising=False)
+        yield root
 
 
 @pytest.fixture

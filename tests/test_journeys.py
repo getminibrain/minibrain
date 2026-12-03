@@ -1,7 +1,6 @@
 import json
 import threading
 import time
-from collections.abc import Iterator
 from datetime import timedelta
 from typing import Any
 
@@ -15,7 +14,7 @@ from minibrain.registry.models import JobKind
 from minibrain.tasks.sources import Source, with_sources
 from tests.conftest import LABELS, Harness, tickets_csv
 from tests.fake_documents import pdf_bytes
-from tests.fake_embedder import FakeEmbedder, fake_embedder
+from tests.fake_embedder import FakeEmbedder
 from tests.test_extract import answer_all
 from tests.test_feedback import played, review
 from tests.test_flow import SLUG, add_key, create_with_dataset, finish
@@ -35,12 +34,6 @@ GOLDEN_EXAMPLES = 20
 HELD_OUT_ROWS = 30
 CHARGED_TWICE = "I was charged twice for one order"
 EXPENSES = "# Expenses\n\nClaim travel expenses within 30 days in the finance portal. Keep every receipt."
-
-
-@pytest.fixture
-def embedder() -> Iterator[FakeEmbedder]:
-    with fake_embedder() as found:
-        yield found
 
 
 def model_page(client: TestClient, slug: str = SLUG) -> dict[str, Any]:

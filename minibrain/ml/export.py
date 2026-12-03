@@ -1,4 +1,3 @@
-import hashlib
 import shutil
 from pathlib import Path
 from typing import Any
@@ -6,30 +5,22 @@ from typing import Any
 from peft import PeftModel
 from transformers import GenerationConfig, PreTrainedModel
 
-from minibrain.artifacts import CHUNK
 from minibrain.base_models import BaseModelSpec
 from minibrain.ml.context import FinalError, JobSpec, emit, run_child, write_result
 from minibrain.ml.devices import cap_to_grant, device_name, training_device, weights_dtype
 from minibrain.ml.metal import take_metal_turn
 from minibrain.ml.methods import FULL
 from minibrain.ml.runtime import load_base_model, load_tokenizer
+from minibrain.models.files import sha256_of
 
 CHECKSUMS = "SHA256SUMS"
 SHARD_SIZE = "5GB"
 
 
-def file_hash(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        while chunk := stream.read(CHUNK):
-            digest.update(chunk)
-    return digest.hexdigest()
-
-
 def listed(folder: Path) -> list[dict[str, Any]]:
     files = sorted(path for path in folder.rglob("*") if path.is_file() and path.name != CHECKSUMS)
     return [
-        {"path": str(path.relative_to(folder)), "size": path.stat().st_size, "sha256": file_hash(path)}
+        {"path": str(path.relative_to(folder)), "size": path.stat().st_size, "sha256": sha256_of(path)}
         for path in files
     ]
 

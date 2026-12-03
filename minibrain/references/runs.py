@@ -15,7 +15,6 @@ from minibrain.jobs.specs import golden_set_ref, scored_data_ref
 from minibrain.models.registry import resolve_spec
 from minibrain.models.usage import touch
 from minibrain.presets import preset
-from minibrain.providers.chat import PROVIDER_LABELS
 from minibrain.references.job import SPLITS
 from minibrain.references.store import ReferenceProblem, get_reference, key_problem, require_allowed
 from minibrain.registry.files import dataset_version_location, store_for
@@ -441,10 +440,6 @@ def cost_of(run: ReferenceRun) -> Cost | None:
         prompt_tokens=int(usage.get("prompt_tokens") or 0),
         completion_tokens=int(usage.get("completion_tokens") or 0),
     )
-
-
-def provider_label(provider: str) -> str:
-    return PROVIDER_LABELS.get(provider, provider)
 
 
 def delete_run(session: Session, model: Model, run: ReferenceRun, actor: str) -> None:

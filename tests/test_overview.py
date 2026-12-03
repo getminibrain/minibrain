@@ -1,18 +1,12 @@
-import uuid
-from collections.abc import Iterator
 from datetime import datetime, timedelta
 from typing import Any
-
-import pytest
-from sqlalchemy import create_engine, text
 
 from minibrain.api.overview import aligned, request_overview, step_for
 from minibrain.registry.db import make_sessions, migrate
 from minibrain.registry.models import RequestLog, now
-from tests.conftest import Harness
+from tests.conftest import Harness, needs_postgres
 from tests.test_flow import SLUG
 from tests.test_gateway import servable
-from tests.test_leader import POSTGRES, needs_postgres
 from tests.test_request_logs import seed
 
 
@@ -94,22 +88,9 @@ def test_overview_follows_the_model_filter_and_the_whole_log(harness: Harness) -
     assert harness.client.get("/api/requests/overview", params={"top": 0}).status_code == 422
 
 
-@pytest.fixture
-def overview_postgres() -> Iterator[str]:
-    assert POSTGRES is not None
-    name = f"minibrain_{uuid.uuid4().hex[:8]}"
-    admin = create_engine(POSTGRES, isolation_level="AUTOCOMMIT")
-    with admin.connect() as connection:
-        connection.execute(text(f'create database "{name}"'))
-    yield POSTGRES.rsplit("/", 1)[0] + f"/{name}"
-    with admin.connect() as connection:
-        connection.execute(text(f'drop database "{name}" with (force)'))
-    admin.dispose()
-
-
 @needs_postgres
-def test_the_same_queries_run_on_postgres(overview_postgres: str) -> None:
-    migrate(overview_postgres)
+def test_the_same_queries_run_on_postgres(postgres: str) -> None:
+    migrate(postgres)
     moment = now()
     rows = [
         RequestLog(
@@ -122,7 +103,7 @@ def test_the_same_queries_run_on_postgres(overview_postgres: str) -> None:
         )
         for minute in range(1, 31)
     ]
-    with make_sessions(overview_postgres)() as session:
+    with make_sessions(postgres)() as session:
         session.add_all(rows)
         session.commit()
         found = request_overview(session, model=None, since=moment - timedelta(hours=1), until=moment, top=1)

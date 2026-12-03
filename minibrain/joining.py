@@ -10,6 +10,7 @@ from typing import Any, Protocol
 import httpx
 
 from minibrain.auth.join_requests import APPROVED, PENDING, REQUEST_PREFIX
+from minibrain.releases import refusal
 
 APPROVAL_FILE = "approval.json"
 POLL_SECONDS = 3.0
@@ -73,13 +74,6 @@ def forget(home: Path) -> None:
 
 def hardware_summary(report: dict[str, Any]) -> dict[str, Any]:
     return {key: report[key] for key in HARDWARE_KEYS if key in report}
-
-
-def refusal(response: httpx.Response) -> str:
-    try:
-        return str(response.json().get("detail") or response.text)
-    except ValueError:
-        return response.text
 
 
 def headers(key: str) -> dict[str, str]:

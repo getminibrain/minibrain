@@ -28,9 +28,9 @@ from minibrain.serve.dialects import (
 )
 from minibrain.serve.sampling import GREEDY_SAMPLING
 from tests.conftest import FakeBackend, Harness
+from tests.fake_hub import FILES
 from tests.test_flow import SLUG, add_key, create_on_data, deploy, finish
 from tests.test_keys import headers
-from tests.test_models import FILES
 
 GUARD = "llama-guard-3-1b"
 QWEN_GUARD_TEMPLATE = "<|im_start|>user {{ messages }}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"

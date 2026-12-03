@@ -1,6 +1,8 @@
+from typing import Any
+
 import httpx
 
-from minibrain.versions import library_version
+from minibrain.versions import running
 
 VERSION_HEADER = "X-Minibrain-Version"
 VERSION_REFUSED = 426
@@ -9,10 +11,6 @@ UPGRADE_DOCS = "https://getminibrain.com/docs/install/upgrades#upgrade-machines-
 
 def release(value: str) -> str:
     return value.split("+")[0]
-
-
-def running() -> str:
-    return library_version("minibrain") or "unknown"
 
 
 def version_headers() -> dict[str, str]:
@@ -29,11 +27,14 @@ def mismatch(role: str, theirs: str, ours: str | None = None) -> str | None:
     )
 
 
+def refusal(response: Any) -> str:
+    try:
+        return str(response.json().get("detail") or response.text)
+    except ValueError:
+        return str(response.text)
+
+
 def refusal_of(error: Exception) -> str | None:
     if not isinstance(error, httpx.HTTPStatusError) or error.response.status_code != VERSION_REFUSED:
         return None
-    try:
-        found = error.response.json().get("detail")
-    except ValueError:
-        found = None
-    return str(found or error.response.text)
+    return refusal(error.response)

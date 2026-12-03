@@ -51,7 +51,7 @@ from minibrain.registry.models import (
 from minibrain.serve.select import ENGINES
 from minibrain.settings import Settings
 from minibrain.telemetry.prometheus import load_metrics_access
-from minibrain.versions import library_version
+from minibrain.versions import running
 
 log = logging.getLogger("minibrain.usage")
 
@@ -214,7 +214,7 @@ def payload(session: Session, settings: Settings, node: NodeReport, install_id: 
     return {
         "schema": SCHEMA,
         "install_id": install_id,
-        "version": library_version("minibrain") or "unknown",
+        "version": running(),
         "os": operating_system(),
         "engines": sorted({known(replica.engine, ENGINES) for replica in live_engines(session)}),
         "accelerators": sorted({known(kind, ACCELERATORS) for kind in online}),
@@ -283,7 +283,7 @@ def post(url: str, body: dict[str, Any]) -> bool:
     if not secure(url):
         log.warning("usage counts go only over HTTPS; %s is not, so they are not sent", url)
         return False
-    agent = f"minibrain/{library_version('minibrain') or 'unknown'}"
+    agent = f"minibrain/{running()}"
     try:
         response = httpx.post(
             url, json=body, timeout=TIMEOUT_SECONDS, follow_redirects=False, headers={"User-Agent": agent}

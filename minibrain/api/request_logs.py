@@ -7,13 +7,13 @@ from typing import Annotated, Any, Literal
 
 import pydantic
 from fastapi import APIRouter, Depends, Query
-from sqlalchemy import ColumnElement, Select, SQLColumnExpression, String, and_, case, false, func, or_, select
+from sqlalchemy import ColumnElement, Select, SQLColumnExpression, and_, case, false, func, or_, select
 from sqlalchemy.orm import Session
 
 from minibrain.api.access import sees_rows, viewer
 from minibrain.api.deps import SessionDep
 from minibrain.api.owners import base_token, custom_owned, log_custom_token, log_owned, split_token
-from minibrain.api.sorting import CURSOR_PATTERN, Keyset, Order, cursor_anchors, keyset_rows
+from minibrain.api.sorting import CURSOR_PATTERN, Keyset, Order, cursor_anchors, keyset_rows, lowered
 from minibrain.data.feedback import UP
 from minibrain.models.registry import base_publisher
 from minibrain.policy import bodies_choice
@@ -273,10 +273,6 @@ def rows_query(where: Sequence[ColumnElement[bool]]) -> Select[*tuple[Any, ...]]
 
 def rows_for(session: Session, where: Sequence[ColumnElement[bool]], size: int) -> list[Any]:
     return list(session.execute(rows_query(where).order_by(RequestLog.id.desc()).limit(size)))
-
-
-def lowered(value: SQLColumnExpression[Any]) -> SQLColumnExpression[str]:
-    return func.lower(func.coalesce(value, ""), type_=String)
 
 
 def model_parts() -> tuple[SQLColumnExpression[Any], ...]:

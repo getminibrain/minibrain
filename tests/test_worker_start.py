@@ -171,7 +171,7 @@ def cli_worker(harness: Harness, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
     home = tmp_path / "worker-home"
     monkeypatch.setenv("MINIBRAIN_HOME", str(home))
     monkeypatch.setattr(cli.signal, "signal", lambda *_args: None)
-    monkeypatch.setattr(cli_output, "library_version", lambda name: "0.1.2")
+    monkeypatch.setattr(cli_output, "running", lambda: "0.1.2")
     monkeypatch.setattr(worker_module, "configure_logging", lambda: None)
     monkeypatch.setattr(worker_module, "MainClient", lambda config: MainClient(config, http=RealHttpx(harness.client)))
     monkeypatch.setattr(hardware, "report", lambda: CUDA)

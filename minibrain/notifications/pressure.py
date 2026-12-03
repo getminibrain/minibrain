@@ -2,7 +2,7 @@ import math
 import threading
 import time
 from collections import deque
-from collections.abc import Callable, Iterable
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any
@@ -13,6 +13,7 @@ from minibrain.ml.planner import gigabytes
 from minibrain.models.hardware import GIB
 from minibrain.models.machine_metrics import FRESH, MetricsHistory, Point
 from minibrain.registry.models import now
+from minibrain.wording import listed
 
 MAX_TIMES = 50_000
 KEEP = timedelta(hours=1)
@@ -130,11 +131,6 @@ def minutes_text(span: timedelta) -> str:
     if not hours:
         return f"{minutes} min"
     return f"{hours} h {rest} min" if rest else f"{hours} h"
-
-
-def listed(parts: Iterable[str]) -> str:
-    items = list(parts)
-    return items[0] if len(items) == 1 else f"{', '.join(items[:-1])} and {items[-1]}"
 
 
 def shortage_text(shortage: Shortage, work: str | None) -> str:

@@ -1,4 +1,3 @@
-import base64
 import json
 import secrets
 import ssl
@@ -17,6 +16,7 @@ from joserfc.jwk import KeySet
 
 from minibrain.auth.accounts import TURNED_OFF, csrf_for, csrf_matches, unique_groups
 from minibrain.auth.config import OidcConfig
+from minibrain.auth.passwords import decoded, encoded
 
 PENDING_COOKIE = "minibrain_oidc"
 PENDING_PATH = "/api/auth/oidc"
@@ -72,14 +72,6 @@ class OidcClaims:
     name: str | None
     groups: list[str]
     unverified_email: bool = False
-
-
-def encoded(raw: bytes) -> str:
-    return base64.urlsafe_b64encode(raw).decode().rstrip("=")
-
-
-def decoded(text: str) -> bytes:
-    return base64.urlsafe_b64decode(text + "=" * (-len(text) % 4))
 
 
 def seal(key: bytes, pending: Pending) -> str:

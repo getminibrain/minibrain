@@ -20,6 +20,7 @@ from minibrain.data.personal import (
 )
 from minibrain.data.sources import ExampleRow, SourceError
 from minibrain.tasks.examples import USER, Turn, encode_turns, turns_of
+from minibrain.wording import plural
 
 STRIP_HTML = "strip_html"
 CHUNK = "chunk"
@@ -206,10 +207,6 @@ def is_json(text: str) -> bool:
 
 def answer_without_html(text: str) -> str:
     return text if is_json(text) else without_html(text)
-
-
-def plural(count: int, noun: str) -> str:
-    return f"{count:,} {noun if count == 1 else noun + 's'}"
 
 
 def strip_html(rows: list[Row], _config: Step, _context: "Context") -> tuple[list[Row], str]:

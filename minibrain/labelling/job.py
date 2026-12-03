@@ -5,8 +5,9 @@ from collections.abc import Callable
 from minibrain.ml.context import JobSpec, emit, run_child, write_result
 from minibrain.providers.chat import ChatClient
 from minibrain.providers.clients import client_for
-from minibrain.references.job import LEAST_TOKENS, Answering, endpoint_of, latency
+from minibrain.references.job import LEAST_TOKENS, Answering, endpoint_of
 from minibrain.tasks.examples import single
+from minibrain.tasks.graders import latency
 from minibrain.tasks.prompting import Prompting
 
 SAMPLED_TEMPERATURE = 1.0

@@ -12,7 +12,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from minibrain.auth.identity import current_actor, current_person
-from minibrain.data.checks import Finding, blocking, plural, run_checks
+from minibrain.data.checks import Finding, blocking, run_checks
 from minibrain.data.fakes import KEY_NAME as FAKE_KEY
 from minibrain.data.fakes import Faker
 from minibrain.data.feedback import FeedbackRow, training_rows
@@ -73,6 +73,7 @@ from minibrain.registry.models import Artifact, AuditEvent, Dataset, DatasetVers
 from minibrain.registry.service import ConflictError, latest_dataset_version, latest_version
 from minibrain.settings import Settings
 from minibrain.tasks.examples import Example, encode_turns
+from minibrain.wording import plural
 
 DATASET_VERSION_FILE = "dataset_version.parquet"
 

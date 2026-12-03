@@ -2,12 +2,12 @@ from collections.abc import Callable
 from datetime import datetime
 from typing import Any, Literal
 
-from sqlalchemy import ColumnElement, Float, SQLColumnExpression, String, and_, case, func, literal, select
+from sqlalchemy import Float, SQLColumnExpression, and_, case, func, literal, select
 from sqlalchemy.orm import aliased
 
 from minibrain.api.job_facts import SCORED_KINDS
 from minibrain.api.sort_labels import JOB_KIND_LABELS, label_rank
-from minibrain.api.sorting import Keyset, Order, cursor_anchors, pool_of_node, seconds_between
+from minibrain.api.sorting import Keyset, Order, cursor_anchors, lowered, pool_of_node, seconds_between
 from minibrain.registry.models import (
     BaseModel,
     Dataset,
@@ -34,10 +34,6 @@ STATUS_RANK = {
     JobStatus.CANCELLED: 5,
 }
 MISSING = -1
-
-
-def lowered(value: SQLColumnExpression[Any]) -> ColumnElement[str]:
-    return func.lower(func.coalesce(value, ""), type_=String)
 
 
 def version_value(column: SQLColumnExpression[Any]) -> SQLColumnExpression[Any]:

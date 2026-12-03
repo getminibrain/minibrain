@@ -5,10 +5,10 @@ from typing import Any
 from minibrain.registry.models import now
 from minibrain.registry.service import address_taken
 from tests.conftest import Harness, blank_dataset
+from tests.fake_hub import FILES
 from tests.test_feedback import played, review
 from tests.test_flow import SLUG, add_version, create_model, create_with_dataset, deploy, finish
 from tests.test_gateway import servable
-from tests.test_models import FILES
 from tests.test_request_logs import seed
 from tests.test_teardown import add_base
 

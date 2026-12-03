@@ -8,7 +8,8 @@ from typing import Any
 import duckdb
 
 from minibrain.data.mapping import PLACEHOLDER, ColumnMap, Condition, columns_in
-from minibrain.data.sources import Table, columns_of, listed, quote_identifier, reserved_words
+from minibrain.data.sources import Table, columns_of, quote_identifier, reserved_words
+from minibrain.wording import listed
 
 Shape = dict[str, list[list[str]]]
 Usage = dict[str, str | None]

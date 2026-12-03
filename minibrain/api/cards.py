@@ -13,7 +13,7 @@ from minibrain.auth.identity import current_actor
 from minibrain.registry.models import AuditEvent, Model, Version
 from minibrain.registry.service import get_model, get_version
 from minibrain.settings import Settings
-from minibrain.versions import library_version
+from minibrain.versions import running
 
 router = APIRouter(prefix="/api/models")
 
@@ -88,7 +88,7 @@ def aibom_json(name: str, number: int, session: SessionDep, settings: SettingsDe
     version = get_version(model, number)
     card = card_of(session, settings, model, version)
     edited = edited_at(session, card.version.id)
-    tool = library_version("minibrain") or "unknown"
+    tool = running()
     bom = build_aibom(card, adapter_of(session, version), edited, tool, exports_of(session, version))
     return download(export_aibom(bom), MEDIA_TYPE, f"{name}-v{number}-aibom.cdx.json")
 

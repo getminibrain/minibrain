@@ -8,6 +8,7 @@ from minibrain.data.near import DEFAULT_THRESHOLD, normalized, repeats
 from minibrain.data.personal import Part, Scanner, counted, highlighted, label_of, masked_text, within
 from minibrain.data.splits import MIN_ROWS, STEADY_ROWS
 from minibrain.tasks.examples import Example
+from minibrain.wording import agree, listed, plural
 
 CHECKS = ("duplicates", "conflicts", "balance", "leakage", "length", "personal_data", "near_duplicates")
 QUICK_CHECKS = ("duplicates", "conflicts", "balance", "length", "personal_data")
@@ -77,14 +78,6 @@ def usable(rows: Rows) -> list[tuple[str, str]]:
 
 def sentence(text: str) -> str:
     return text[:1].upper() + text[1:]
-
-
-def plural(count: int, noun: str) -> str:
-    return f"{count:,} {noun}{'' if count == 1 else 's'}"
-
-
-def agree(count: int, one: str, many: str) -> str:
-    return one if count == 1 else many
 
 
 def rows_to_train_on(rows: list[tuple[str, str]], examples: int) -> Finding:
@@ -303,8 +296,7 @@ def fakes_note(found: Sequence[str], faked: Sequence[str]) -> str:
     if not kinds:
         return ""
     names = [counted(2, kind).split(" ", 1)[1] for kind in kinds]
-    listed = names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}"
-    return f" The {listed} are fakes the scrub step put in; the check cannot tell them from real ones."
+    return f" The {listed(names)} are fakes the scrub step put in; the check cannot tell them from real ones."
 
 
 def personal_data(

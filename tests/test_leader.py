@@ -1,8 +1,5 @@
-import os
 import threading
 import time
-import uuid
-from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
@@ -14,10 +11,7 @@ from minibrain import app as app_module
 from minibrain.app import create_app, expire_forever
 from minibrain.leader import AdvisoryLeader, SingleLeader, leader_for
 from minibrain.settings import Settings
-from tests.conftest import FakeBackend, Harness, sign_in
-
-POSTGRES = os.environ.get("MINIBRAIN_TEST_POSTGRES_URL")
-needs_postgres = pytest.mark.skipif(not POSTGRES, reason="set MINIBRAIN_TEST_POSTGRES_URL to run against Postgres")
+from tests.conftest import FakeBackend, Harness, needs_postgres, sign_in
 
 
 class Toggle:
@@ -61,19 +55,6 @@ def test_sqlite_install_is_its_own_leader(harness: Harness) -> None:
 def test_background_loops_run_only_on_the_leader(monkeypatch: pytest.MonkeyPatch) -> None:
     assert run_briefly(Toggle(True), monkeypatch) > 0
     assert run_briefly(Toggle(False), monkeypatch) == 0
-
-
-@pytest.fixture
-def postgres() -> Iterator[str]:
-    assert POSTGRES is not None
-    name = f"minibrain_{uuid.uuid4().hex[:8]}"
-    admin = create_engine(POSTGRES, isolation_level="AUTOCOMMIT")
-    with admin.connect() as connection:
-        connection.execute(text(f'create database "{name}"'))
-    yield POSTGRES.rsplit("/", 1)[0] + f"/{name}"
-    with admin.connect() as connection:
-        connection.execute(text(f'drop database "{name}" with (force)'))
-    admin.dispose()
 
 
 @needs_postgres

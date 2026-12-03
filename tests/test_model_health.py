@@ -18,9 +18,10 @@ from minibrain.registry.models import AuditEvent, BaseModel, BaseModelStatus, Ca
 from minibrain.serve.engine import create_engine_app, load_failure
 from minibrain.serve.select import NoEngineError
 from minibrain.settings import Settings
-from tests.conftest import ENGINE_CALL_TOKEN, ENGINE_CALLS, FakeBackend, Harness, blank_dataset, give_data, tickets_csv
+from tests.conftest import ENGINE_CALL_TOKEN, ENGINE_CALLS, FakeBackend, Harness, blank_dataset, give_data
+from tests.fake_hub import FILES, REPO, REVISION, Quiet, manifest
 from tests.test_flow import SLUG, add_version, bearer, build_dataset, deploy, finish
-from tests.test_models import FILES, REPO, REVISION, Quiet, add_tiny, download_tiny, hub, manifest
+from tests.test_models import add_tiny, download_tiny
 
 WEIGHTS = "model.safetensors"
 

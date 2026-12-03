@@ -21,7 +21,7 @@ from typing import TYPE_CHECKING
 import uvicorn
 
 from minibrain.cli_output import SUMMARIES, HelpScreen, about, print_help, quiet_lifecycle, say, start_line
-from minibrain.releases import VERSION_REFUSED, version_headers
+from minibrain.releases import VERSION_REFUSED, refusal, version_headers
 from minibrain.supervise import Supervisor
 
 COMMAND_LINE = "command line"
@@ -329,13 +329,6 @@ def gateway(main_url: str, host: str, port: int) -> None:
     if not server.started:
         raise SystemExit(STARTUP_FAILURE)
     say("minibrain: stopped")
-
-
-def refusal(response: "httpx.Response") -> str:
-    try:
-        return str(response.json().get("detail") or response.text)
-    except ValueError:
-        return response.text
 
 
 def credentials(args: argparse.Namespace, settings: "Settings", stop: threading.Event) -> tuple[str, str, bool]:

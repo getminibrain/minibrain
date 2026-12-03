@@ -11,7 +11,7 @@ from minibrain.providers.clients import client_for
 from minibrain.registry.models import AuditEvent, Job, JobKind, JobStatus, ReferenceModel, ReferenceRun
 from minibrain.tasks.contracts import label_set
 from tests.conftest import LABELS, Harness
-from tests.fake_provider import Failure, FakeProvider, fake_provider
+from tests.fake_provider import Failure, FakeProvider
 from tests.test_flow import SLUG, TIMING, create_model, create_on_data, deploy, finish
 from tests.test_general import JUDGE, attach, chat_jsonl, create_assistant, judge
 from tests.test_general import SLUG as ASSISTANT
@@ -31,12 +31,6 @@ SCHEMA = {
     },
     "required": ["summary"],
 }
-
-
-@pytest.fixture
-def provider() -> Any:
-    with fake_provider() as fake:
-        yield fake
 
 
 def allow(harness: Harness, value: bool = True) -> None:

@@ -7,9 +7,9 @@ from fastapi import HTTPException
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from minibrain.auth.join_tokens import Caller, checked, digest, pool_problem, refuse
+from minibrain.auth.join_tokens import Caller, checked, pool_problem, refuse
 from minibrain.registry.models import SYSTEM_ACTOR, AuditEvent, JoinRequest, now
-from minibrain.registry.service import ConflictError, NotFoundError
+from minibrain.registry.service import ConflictError, NotFoundError, token_digest
 
 REQUEST_PREFIX = "mbr_"
 MACHINE_PREFIX = "mbm_"
@@ -53,7 +53,7 @@ def state_of(row: JoinRequest) -> str:
 def by_key(session: Session, raw: str) -> JoinRequest | None:
     if not raw.startswith(REQUEST_PREFIX):
         return None
-    return session.scalar(select(JoinRequest).where(JoinRequest.digest == digest(raw)))
+    return session.scalar(select(JoinRequest).where(JoinRequest.digest == token_digest(raw)))
 
 
 def new_code(session: Session) -> str:
@@ -104,7 +104,7 @@ def open_request(
         raise HTTPException(status_code=429, detail=f"{busy}; try again later")
     row = JoinRequest(
         code=new_code(session),
-        digest=digest(raw),
+        digest=token_digest(raw),
         host=host,
         hardware=hardware,
         asked_pool=pool,
@@ -128,7 +128,7 @@ def collect(session: Session, raw: str) -> Answer:
     if row.collected_at is not None:
         raise HTTPException(status_code=410, detail="this machine already holds its approval")
     credential = MACHINE_PREFIX + secrets.token_urlsafe(32)
-    row.credential_digest = digest(credential)
+    row.credential_digest = token_digest(credential)
     row.collected_at = now()
     return Answer(APPROVED, row.code, row.pool, credential)
 
@@ -195,7 +195,7 @@ def lapse(row: JoinRequest) -> str | None:
 def approved_machine(session: Session, raw: str, address: str | None) -> JoinRequest | None:
     if not raw.startswith(MACHINE_PREFIX):
         return None
-    row = session.scalar(select(JoinRequest).where(JoinRequest.credential_digest == digest(raw)))
+    row = session.scalar(select(JoinRequest).where(JoinRequest.credential_digest == token_digest(raw)))
     if row is None:
         return None
     if lapse(row) is not None:

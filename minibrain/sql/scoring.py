@@ -5,7 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from minibrain.artifacts import ArtifactStore
-from minibrain.data.checks import EXAMPLES, TABLE_ROWS, Finding, agree, clip
+from minibrain.data.checks import EXAMPLES, TABLE_ROWS, Finding, clip
 from minibrain.data.splits import read_split
 from minibrain.jobs.queue import enqueue
 from minibrain.registry.files import dataset_version_location
@@ -17,6 +17,7 @@ from minibrain.tasks.examples import Example
 from minibrain.tasks.graders import EXECUTION
 from minibrain.tasks.rescore import RESCORE
 from minibrain.tasks.service import split_examples
+from minibrain.wording import agree
 
 CHECK = "queries_run"
 CHECKED = "checked_dataset_version"

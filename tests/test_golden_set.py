@@ -15,12 +15,11 @@ from minibrain.tasks.headline import compared
 from tests.conftest import LABELS, Harness
 from tests.fake_provider import FakeProvider
 from tests.test_flow import SLUG, add_version, create_on_data, create_with_dataset, deploy, finish
-from tests.test_reference_models import add_reference, allow, provider, run_job, score
+from tests.test_reference_models import add_reference, allow, run_job, score
 
 EXAMPLES = f"/api/models/{SLUG}/test-examples"
 GOLDEN = f"/api/models/{SLUG}/golden-set"
 EVAL_FIRST = "returns"
-USED_FIXTURES = (provider,)
 
 
 def golden_rows(count: int) -> list[dict[str, str]]:

@@ -1,14 +1,13 @@
 import argparse
 import json
 import threading
-import uuid
 from collections.abc import Callable, Iterator
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
 import pytest
-from sqlalchemy import ColumnElement, create_engine, select, text, update
+from sqlalchemy import ColumnElement, select, text, update
 from sqlalchemy.orm import Session, sessionmaker
 
 from minibrain import cli, maintenance
@@ -28,9 +27,9 @@ from minibrain.registry.audit_chain import (
 from minibrain.registry.audit_checks import check_chain
 from minibrain.registry.db import close_sessions, make_sessions, migrate
 from minibrain.registry.models import AuditChain, AuditEvent, now
-from tests.conftest import Harness
+from tests.conftest import Harness, needs_postgres
 from tests.test_audit import add_events
-from tests.test_leader import POSTGRES, Toggle, needs_postgres
+from tests.test_leader import Toggle
 
 
 def sealed(harness: Harness) -> list[AuditEvent]:
@@ -315,28 +314,15 @@ def test_concurrent_writers_and_sealers_keep_one_chain_on_sqlite(tmp_path: Path)
     check_concurrent_chain(f"sqlite:///{tmp_path / 'chain.db'}")
 
 
-@pytest.fixture
-def chain_postgres() -> Iterator[str]:
-    assert POSTGRES is not None
-    name = f"minibrain_{uuid.uuid4().hex[:8]}"
-    admin = create_engine(POSTGRES, isolation_level="AUTOCOMMIT")
-    with admin.connect() as connection:
-        connection.execute(text(f'create database "{name}"'))
-    yield POSTGRES.rsplit("/", 1)[0] + f"/{name}"
-    with admin.connect() as connection:
-        connection.execute(text(f'drop database "{name}" with (force)'))
-    admin.dispose()
+@needs_postgres
+def test_concurrent_writers_and_sealers_keep_one_chain_on_postgres(postgres: str) -> None:
+    check_concurrent_chain(postgres)
 
 
 @needs_postgres
-def test_concurrent_writers_and_sealers_keep_one_chain_on_postgres(chain_postgres: str) -> None:
-    check_concurrent_chain(chain_postgres)
-
-
-@needs_postgres
-def test_an_event_that_commits_late_is_sealed_after_the_ones_that_beat_it(chain_postgres: str) -> None:
-    migrate(chain_postgres)
-    sessions = make_sessions(chain_postgres)
+def test_an_event_that_commits_late_is_sealed_after_the_ones_that_beat_it(postgres: str) -> None:
+    migrate(postgres)
+    sessions = make_sessions(postgres)
     with sessions() as slow, sessions() as fast:
         slow.add(AuditEvent(actor="slow", action="key.create", target="slow", detail={}))
         slow.flush()

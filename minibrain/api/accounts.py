@@ -2,14 +2,14 @@ from collections.abc import Collection
 from datetime import UTC, datetime
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field
 from sqlalchemy import ColumnElement, SQLColumnExpression, String, func, literal, or_, select
 from sqlalchemy.orm import Session
 
 from minibrain import policy
 from minibrain.api.access import admin
-from minibrain.api.deps import SessionDep
+from minibrain.api.deps import AuthDep, SessionDep
 from minibrain.api.keys import revoke_keys_of
 from minibrain.api.sorting import CURSOR_PATTERN, Keyset, Order, keyset_rows
 from minibrain.auth.accounts import (
@@ -96,13 +96,6 @@ class PasswordLink(BaseModel):
     account: AccountInfo
     path: str
     expires_at: datetime
-
-
-def auth_config(request: Request) -> AuthConfig:
-    return request.app.state.auth
-
-
-AuthDep = Annotated[AuthConfig, Depends(auth_config)]
 
 
 def key_counts(session: Session, user_id: int | None = None, user_ids: Collection[int] | None = None) -> dict[int, int]:

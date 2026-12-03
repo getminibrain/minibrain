@@ -15,6 +15,7 @@ from minibrain.sql.statements import reads_as_sql
 from minibrain.tasks.contracts import MAX_LABELS
 from minibrain.tasks.graders import token_f1
 from minibrain.tasks.rewrites import OVERLAP
+from minibrain.wording import listed
 
 SAMPLE_ROWS = 200
 SCANNED_ROWS = 2_000
@@ -217,12 +218,6 @@ class Proposal:
 
 
 Profiles = Sequence[Profile]
-
-
-def listed(items: Sequence[str]) -> str:
-    if len(items) <= 1:
-        return "".join(items)
-    return f"{', '.join(items[:-1])} and {items[-1]}"
 
 
 def clipped(value: str, limit: int = 24) -> str:

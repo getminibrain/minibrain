@@ -17,6 +17,7 @@ from minibrain.data.patterns import has_personal_data, personal_data_masked
 from minibrain.data.runs import QueryCancelled, cancelled, cap, previewing, spill_space, watched
 from minibrain.data.splits import HELD_OUT, SPLIT_COLUMN
 from minibrain.encryption.duck import register
+from minibrain.wording import listed
 
 MAX_ROW_BYTES = 64 * 1024 * 1024
 CSV_LIMIT = f"max_line_size = {MAX_ROW_BYTES}"
@@ -90,12 +91,6 @@ PREVIEW_OUT_OF_MEMORY = (
 
 class SourceError(Exception):
     pass
-
-
-def listed(names: Sequence[str], joiner: str = "and") -> str:
-    if len(names) <= 1:
-        return "".join(names)
-    return f"{', '.join(names[:-1])} {joiner} {names[-1]}"
 
 
 def closest(candidates: str | None) -> str:

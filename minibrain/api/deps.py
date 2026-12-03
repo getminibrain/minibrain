@@ -6,6 +6,7 @@ from fastapi import Depends, FastAPI, Request
 from sqlalchemy.orm import Session
 
 from minibrain.artifacts import ArtifactStore
+from minibrain.auth.config import AuthConfig
 from minibrain.jobs.queue import SqlJobQueue
 from minibrain.models.gpu_book import GpuBook
 from minibrain.models.hardware import NodeReport, report
@@ -56,6 +57,10 @@ def get_pressure(request: Request) -> MainPressure:
     return request.app.state.pressure
 
 
+def get_auth(request: Request) -> AuthConfig:
+    return request.app.state.auth
+
+
 SessionDep = Annotated[Session, Depends(get_session)]
 SettingsDep = Annotated[Settings, Depends(get_settings)]
 QueueDep = Annotated[SqlJobQueue, Depends(get_queue)]
@@ -64,3 +69,4 @@ LocalNodeDep = Annotated[NodeReport, Depends(get_local_node)]
 MetricsDep = Annotated[MetricsHistory, Depends(get_metrics)]
 GpusDep = Annotated[GpuBook, Depends(get_gpus)]
 PressureDep = Annotated[MainPressure, Depends(get_pressure)]
+AuthDep = Annotated[AuthConfig, Depends(get_auth)]

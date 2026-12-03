@@ -12,7 +12,7 @@ from minibrain.labelling import runs
 from minibrain.labelling.job import Pace
 from minibrain.registry.models import AuditEvent, Feedback, JobKind, LabellingRun, Model
 from tests.conftest import LABELS, Harness
-from tests.fake_provider import Failure, FakeProvider, fake_provider, guessed
+from tests.fake_provider import Failure, FakeProvider, guessed
 from tests.test_reference_models import KEY, add_reference, allow
 
 NAME = "Ticket triage"
@@ -26,12 +26,6 @@ UNSURE = 3
 @pytest.fixture(autouse=True)
 def quick(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(runs, "PER_MINUTE", 60_000)
-
-
-@pytest.fixture
-def provider() -> Any:
-    with fake_provider() as fake:
-        yield fake
 
 
 def tickets() -> bytes:

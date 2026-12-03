@@ -22,7 +22,7 @@ from minibrain.encryption.keys import key_file
 from minibrain.recent_logs import RECENT
 from minibrain.registry.models import Job, JobStatus
 from tests.conftest import ADMIN_EMAIL, Harness, sign_in
-from tests.fake_provider import Failure, FakeProvider, fake_provider
+from tests.fake_provider import Failure, FakeProvider
 from tests.test_accounts import csrf
 from tests.test_flow import SLUG, create_on_data
 from tests.test_reference_models import allow, reference_body, run_job, score
@@ -67,12 +67,6 @@ class Flow:
 
     def call(self, method: str, path: str, client: TestClient | None = None, **extra: Any) -> Response:
         return self.kept(f"{method} {path}", (client or self.harness.client).request(method, path, **extra))
-
-
-@pytest.fixture
-def provider() -> Iterator[FakeProvider]:
-    with fake_provider() as fake:
-        yield fake
 
 
 def connections(flow: Flow) -> None:

@@ -13,7 +13,7 @@ from minibrain.backup.databases import head_revision, known_revision, revision_o
 from minibrain.cli_output import say
 from minibrain.registry.db import is_sqlite, migrate
 from minibrain.settings import PRIVATE_FILE, Settings, private_folder
-from minibrain.versions import library_version
+from minibrain.versions import running
 
 SKIP_ENV = "MINIBRAIN_UPGRADE_BACKUP"
 SKIPPED = ("0", "off", "false", "no")
@@ -29,10 +29,6 @@ Say = Callable[[str], None]
 
 class UpgradeBackupError(Exception):
     pass
-
-
-def running_version() -> str:
-    return library_version("minibrain") or "unknown"
 
 
 def empty_sqlite(url: str) -> bool:
@@ -105,7 +101,7 @@ def skipped() -> bool:
 
 def refusal(settings: Settings, revision: str, error: Exception) -> str:
     return (
-        f"minibrain: the backup before migrating the database from revision {revision} to v{running_version()} "
+        f"minibrain: the backup before migrating the database from revision {revision} to v{running()} "
         f"failed, so nothing was migrated: {error}. Fix that and start again; or copy "
         f"{sqlite_path(settings.database_url)} somewhere safe with main stopped and start once with {SKIP_ENV}=0"
     )
@@ -116,13 +112,13 @@ def backed_up(settings: Settings, revision: str, tell: Say) -> Path | None:
         tell(POSTGRES_NOTE)
         return None
     if skipped():
-        tell(f"minibrain: migrating the database to v{running_version()} without a backup first ({SKIP_ENV}=0)")
+        tell(f"minibrain: migrating the database to v{running()} without a backup first ({SKIP_ENV}=0)")
         return None
     try:
         taken = backup_before_upgrade(settings)
     except (BackupError, OSError, sqlite3.Error, SQLAlchemyError) as error:
         raise UpgradeBackupError(refusal(settings, revision, error)) from error
-    tell(f"minibrain: backed up the database before migrating it to v{running_version()}: {taken}")
+    tell(f"minibrain: backed up the database before migrating it to v{running()}: {taken}")
     return taken
 
 

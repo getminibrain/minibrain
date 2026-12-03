@@ -6,7 +6,7 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any, TextIO
 
-from minibrain.versions import library_version
+from minibrain.versions import running
 
 SLOGAN = "Own your intelligence."
 DOCS_URL = "https://getminibrain.com/docs"
@@ -77,10 +77,6 @@ EXAMPLES: dict[str, tuple[str, ...]] = {
 }
 
 
-def version() -> str:
-    return library_version("minibrain") or "unknown"
-
-
 def coloured(stream: TextIO) -> bool:
     if os.environ.get("NO_COLOR") or os.environ.get("TERM") == "dumb":
         return False
@@ -93,7 +89,7 @@ def paint(text: str, style: str, on: bool) -> str:
 
 def help_text(styled: bool) -> str:
     width = max(len(name) for name in SUMMARIES) + 2
-    lines = [f"{paint('minibrain', BOLD, styled)} v{version()}", paint(SLOGAN, DIM, styled)]
+    lines = [f"{paint('minibrain', BOLD, styled)} v{running()}", paint(SLOGAN, DIM, styled)]
     for group, commands in GROUPS.items():
         lines += ["", paint(group, BOLD, styled)]
         lines += [f"  {name.ljust(width)}{paint(summary, DIM, styled)}" for name, summary in commands.items()]
@@ -128,7 +124,7 @@ def about(name: str) -> dict[str, Any]:
 
 
 def start_line(role: str, home: Path) -> str:
-    return f"minibrain v{version()} · {role} · home {home}"
+    return f"minibrain v{running()} · {role} · home {home}"
 
 
 def say(line: str) -> None:

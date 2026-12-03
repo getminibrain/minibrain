@@ -8,6 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from minibrain.registry.models import BaseModel, BaseModelStatus, now
+from minibrain.wording import agree
 
 CORRUPT = "corrupt"
 MISSING = "missing"
@@ -46,13 +47,9 @@ def listed(paths: list[str], limit: int = 3) -> str:
     return f"{shown} and {len(paths) - limit} more" if len(paths) > limit else shown
 
 
-def verb(paths: list[str], one: str, many: str) -> str:
-    return one if len(paths) == 1 else many
-
-
 def missing_message(problems: dict[str, str]) -> str:
     paths = sorted(problems)
-    return f"{listed(paths)} {verb(paths, 'is', 'are')} missing or the wrong size"
+    return f"{listed(paths)} {agree(len(paths), 'is', 'are')} missing or the wrong size"
 
 
 def set_health(model: BaseModel, state: str | None, message: str | None = None, **detail: Any) -> None:
@@ -75,7 +72,7 @@ def apply_check(model: BaseModel, checked: list[dict[str, Any]]) -> None:
         if model.health == CORRUPT:
             set_health(model, None)
         return
-    message = f"{listed(corrupt)} {verb(corrupt, 'does', 'do')} not match the SHA-256 saved at install"
+    message = f"{listed(corrupt)} {agree(len(corrupt), 'does', 'do')} not match the SHA-256 saved at install"
     others = {path: state for path, state in states.items() if state != CORRUPT}
     if others:
         message += f"; {missing_message(others)}"

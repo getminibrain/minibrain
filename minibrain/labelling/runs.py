@@ -29,7 +29,6 @@ from minibrain.jobs.queue import enqueue
 from minibrain.labelling.job import PER_MINUTE
 from minibrain.labelling.queries import answer_length_sql, unanswered_sql
 from minibrain.presets import preset
-from minibrain.providers.chat import PROVIDER_LABELS
 from minibrain.references.store import ReferenceProblem, get_reference, key_problem, require_allowed
 from minibrain.registry.models import (
     AuditEvent,
@@ -505,7 +504,3 @@ def cost_of(run: LabellingRun) -> Cost | None:
     prompt, completion = int(usage.get("prompt_tokens") or 0), int(usage.get("completion_tokens") or 0)
     total = (prompt * run.input_price + completion * run.output_price) / PER_TOKENS
     return Cost(currency=run.currency, prompt_tokens=prompt, completion_tokens=completion, total=total)
-
-
-def provider_label(provider: str) -> str:
-    return PROVIDER_LABELS.get(provider, provider)

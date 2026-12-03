@@ -33,7 +33,7 @@ from minibrain.tasks.graders import ExecutionMatch, GraderError, SqlMatch, build
 from minibrain.tasks.service import graders_of
 from minibrain.tasks.training_methods import reward_graders
 from tests.conftest import Harness, blank_dataset
-from tests.fake_provider import FakeProvider, fake_provider
+from tests.fake_provider import FakeProvider
 from tests.test_extract import answer_all, dataset_of
 from tests.test_general import versions
 from tests.test_reference_models import add_reference, allow
@@ -485,12 +485,6 @@ def test_reinforcement_rewards_leave_out_execution_match(harness: Harness) -> No
         model = session.scalars(select(Model).where(Model.slug == SLUG)).one()
         assert [config["name"] for config in reward_graders(session, model)] == ["sql_match"]
     assert Outcome.from_dict(Outcome(rows=2, error="x").as_dict()) == Outcome(rows=2, error="x")
-
-
-@pytest.fixture
-def provider() -> Iterator[FakeProvider]:
-    with fake_provider() as fake:
-        yield fake
 
 
 def test_the_worker_runs_the_sql_job_child_on_the_demo_database(harness: Harness) -> None:

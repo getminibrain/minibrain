@@ -34,7 +34,7 @@ from minibrain.models.hardware import LOCAL_POOL, VISIBLE_DEVICES, NodeReport
 from minibrain.models.health import size_problems
 from minibrain.models.machine_metrics import Sampler
 from minibrain.registry.models import JobKind
-from minibrain.releases import version_headers
+from minibrain.releases import refusal, version_headers
 from minibrain.serve.engine_output import FailureReport
 from minibrain.serve.select import ENGINE_LABELS
 from minibrain.telemetry.call import CURRENT, Call, current_call
@@ -107,13 +107,6 @@ class WorkerStoppedError(Exception):
 
 class MachineRemovedError(WorkerStoppedError):
     pass
-
-
-def refusal_of(response: Any) -> str:
-    try:
-        return str(response.json().get("detail") or response.text)
-    except ValueError:
-        return str(response.text)
 
 
 class Response(Protocol):
@@ -193,7 +186,7 @@ class MainClient:
                 if response.status_code == 409:
                     raise LeaseLostError(response.text)
                 if response.status_code == 410:
-                    raise MachineRemovedError(refusal_of(response))
+                    raise MachineRemovedError(refusal(response))
                 if response.status_code < 500 or last:
                     response.raise_for_status()
                     return response

@@ -269,3 +269,7 @@ def with_retries(
             if not error.retry or attempt >= attempts:
                 raise
             sleep(delay_for(error, attempt, jitter))
+
+
+def provider_label(provider: str) -> str:
+    return PROVIDER_LABELS.get(provider, provider)

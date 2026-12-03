@@ -24,6 +24,7 @@ from minibrain.registry.pool_settings import (
     used_for,
     workload_of_job,
 )
+from minibrain.wording import plural
 
 NEXT, WAITS, SHORT, CLOSED, OFFLINE = range(5)
 STATES: tuple[PoolState, ...] = ("next", "waits", "short", "closed", "offline")
@@ -54,10 +55,6 @@ class Asked:
     moment: datetime
     served: Served
     busy: frozenset[str]
-
-
-def plural(count: int, noun: str) -> str:
-    return f"{count} {noun}" if count == 1 else f"{count} {noun}s"
 
 
 def ahead_text(ahead: int) -> str:

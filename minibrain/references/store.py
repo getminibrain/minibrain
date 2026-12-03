@@ -7,10 +7,11 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from minibrain.connections.vault import VaultError, seal, unseal
-from minibrain.policy import PolicyError, locked_sources, offline_install
+from minibrain.models.hub import offline
+from minibrain.policy import PolicyError, locked_sources
 from minibrain.policy import load as load_policy
 from minibrain.providers.bedrock import ACCESS_KEY, API_KEY, REGION, AwsKeys
-from minibrain.providers.chat import PROVIDER_LABELS, PROVIDERS, Endpoint
+from minibrain.providers.chat import PROVIDER_LABELS, PROVIDERS, Endpoint, provider_label
 from minibrain.providers.clients import auths_of, default_url, public_url, regional
 from minibrain.registry.models import AuditEvent, ReferenceModel, ReferenceRun, UpstreamRoute, now
 from minibrain.registry.service import ConflictError, NotFoundError
@@ -52,7 +53,7 @@ def context(reference: ReferenceModel) -> str:
 
 
 def refusal(session: Session) -> str | None:
-    if offline_install():
+    if offline():
         return OFFLINE
     if load_policy(session)[POLICY]:
         return None
@@ -342,7 +343,7 @@ def draft_endpoint(
 
 
 def reference_label(reference: ReferenceModel) -> str:
-    return f"Reference model {reference.name} ({PROVIDER_LABELS.get(reference.provider, reference.provider)})"
+    return f"Reference model {reference.name} ({provider_label(reference.provider)})"
 
 
 def reference_destinations(session: Session) -> list[tuple[ReferenceModel, bool]]:

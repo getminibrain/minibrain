@@ -11,6 +11,7 @@ from urllib.parse import unquote, urlparse
 import yaml
 from sqlalchemy.orm import Session
 
+from minibrain.models.hub import offline
 from minibrain.models.rules import LICENCES, PUBLISHERS, licence_use
 from minibrain.registry.models import AuditEvent
 from minibrain.registry.settings_store import read, write
@@ -676,10 +677,6 @@ def from_config(field: Field, value: Any) -> Any:
     return coerce(field, referenced_secret(field, value) if field.kind == "headers" else value)
 
 
-def offline_install() -> bool:
-    return os.environ.get("MINIBRAIN_OFFLINE", "").strip().lower() in {"1", "true", "yes"}
-
-
 def telemetry_environment() -> bool | None:
     raw = os.environ.get(TELEMETRY_ENV, "").strip().lower()
     return None if not raw else raw not in TELEMETRY_OFF
@@ -703,7 +700,7 @@ def locked_sources() -> dict[str, tuple[str, Any]]:
     telemetry_env = telemetry_environment()
     if telemetry_env is not None:
         found["usage_statistics"] = ("environment", telemetry_env)
-    if offline_install():
+    if offline():
         found["network"] = ("environment", "offline")
         found["reference_models"] = ("environment", False)
         found["usage_statistics"] = ("environment", False)

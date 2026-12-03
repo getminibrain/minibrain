@@ -50,7 +50,7 @@ from minibrain.gateway.text import kept_prompt, text_body, text_id, text_plan, t
 from minibrain.gateway.upstream import forwarded, refuse_text
 from minibrain.ml.completion import Completion
 from minibrain.registry.models import now
-from minibrain.registry.service import KEY_PREFIX, key_digest
+from minibrain.registry.service import KEY_PREFIX, token_digest
 from minibrain.telemetry.call import current_call
 from minibrain.telemetry.trace import current_trace_id
 
@@ -81,7 +81,7 @@ def authorize(
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(API_KEY)], config: ConfigDep
 ) -> Grant:
     token = credentials.credentials.strip() if credentials else ""
-    grant = config.keys.get(key_digest(token)) if token.startswith(KEY_PREFIX) else None
+    grant = config.keys.get(token_digest(token)) if token.startswith(KEY_PREFIX) else None
     if grant is None:
         raise HTTPException(status_code=401, detail="invalid API key")
     if grant.expired(now()):

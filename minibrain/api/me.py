@@ -1,13 +1,13 @@
 from datetime import datetime
-from typing import Annotated, Any
+from typing import Any
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from minibrain.api.access import IdentityDep, signed_in
-from minibrain.api.deps import SessionDep
+from minibrain.api.deps import AuthDep, SessionDep
 from minibrain.auth.accounts import (
     LOCAL,
     OIDC,
@@ -72,13 +72,6 @@ class SignInSession(BaseModel):
 
 class SessionsEnded(BaseModel):
     ended: int
-
-
-def auth_config(request: Request) -> AuthConfig:
-    return request.app.state.auth
-
-
-AuthDep = Annotated[AuthConfig, Depends(auth_config)]
 
 
 def own_account(session: Session, found: Identity) -> User:

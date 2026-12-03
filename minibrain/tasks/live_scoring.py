@@ -25,6 +25,7 @@ from minibrain.registry.models import (
     Version,
     now,
 )
+from minibrain.registry.service import find_version
 from minibrain.serve.structured import violation
 from minibrain.settings import Settings
 from minibrain.tasks.contracts import Contract, parse_json, parse_label
@@ -150,10 +151,6 @@ def checked(graders: LiveGraders, answer: str) -> Checked:
     return Checked(scores, "; ".join(reasons)[:REASON_CHARACTERS] or None)
 
 
-def version_of(model: Model, number: int | None) -> Version | None:
-    return next((version for version in model.versions if version.number == number), None)
-
-
 def recent_samples(session: Session, model: Model, moment: datetime) -> int:
     since = moment - timedelta(hours=1)
     query = select(func.count()).where(LiveScore.model_id == model.id, LiveScore.sampled_at >= since)
@@ -213,7 +210,7 @@ def grade_pending(session: Session, model: Model, moment: datetime) -> int:
     scored = 0
     for live in session.scalars(query.order_by(LiveScore.request_log_id)):
         log = session.get(RequestLog, live.request_log_id)
-        version = version_of(model, live.version)
+        version = find_version(model, live.version)
         graders = live_graders(version) if version is not None else None
         if log is None or log.output is None or graders is None or graders.main is None:
             live.state = SKIPPED
@@ -255,7 +252,7 @@ def queue_judge(session: Session, settings: Settings, model: Model) -> Job | Non
     waiting = awaiting_judge(session, model)
     if not waiting:
         return None
-    version = version_of(model, waiting[0].version)
+    version = find_version(model, waiting[0].version)
     judge = live_graders(version).judge if version is not None else None
     batch = [live for live in waiting if live.version == waiting[0].version]
     if version is None or judge is None:

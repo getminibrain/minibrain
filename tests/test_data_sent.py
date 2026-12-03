@@ -1,21 +1,13 @@
 from datetime import datetime
 from typing import Any
 
-import pytest
-
 from minibrain.registry.models import JobKind
 from tests.conftest import Harness
-from tests.fake_provider import FakeProvider, fake_provider
+from tests.fake_provider import FakeProvider
 from tests.test_flow import SLUG, create_on_data
 from tests.test_labelling import LABELLING, model_on_tickets
 from tests.test_labelling import SLUG as TICKETS
 from tests.test_reference_models import add_reference, allow, runs, score
-
-
-@pytest.fixture
-def provider() -> Any:
-    with fake_provider() as fake:
-        yield fake
 
 
 def sent_of(harness: Harness, key: str) -> list[dict[str, Any]]:

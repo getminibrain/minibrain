@@ -67,7 +67,7 @@ from minibrain.registry.models import (
     VersionStatus,
     Worker,
 )
-from minibrain.registry.prices import DevicePrices, eval_cost, load_prices
+from minibrain.registry.prices import DevicePrices, eval_cost, load_prices, optional_float
 from minibrain.settings import Settings
 from minibrain.tasks.examples import Example
 from minibrain.tasks.graders import metric_values
@@ -90,10 +90,6 @@ def stamp(moment: datetime | None) -> str | None:
 
 def rounded(value: Any, digits: int = DIGITS) -> float | None:
     return None if value is None else float(half_up(float(value), digits))
-
-
-def exact(value: Any) -> float | None:
-    return None if value is None else float(value)
 
 
 def whole(value: Any) -> int | None:
@@ -381,9 +377,9 @@ def score_card(split: dict[str, Any] | None, metric: str | None) -> CardScore | 
     values = metric_values(split)
     return CardScore(
         examples=int(split.get("examples", 0)),
-        accuracy=exact(main_of(split, metric)) or 0.0,
-        macro_f1=exact(values.get("macro_f1")),
-        invalid_rate=exact(split.get("invalid_rate", 0.0)) or 0.0,
+        accuracy=optional_float(main_of(split, metric)) or 0.0,
+        macro_f1=optional_float(values.get("macro_f1")),
+        invalid_rate=optional_float(split.get("invalid_rate", 0.0)) or 0.0,
     )
 
 
@@ -397,9 +393,9 @@ def label_score(item: dict[str, Any]) -> CardLabelScore:
         support=int(item.get("support", 0)),
         predicted=int(item.get("predicted", 0)),
         correct=int(item.get("correct", 0)),
-        precision=exact(item.get("precision")),
-        recall=exact(item.get("recall")),
-        f1=exact(item.get("f1")),
+        precision=optional_float(item.get("precision")),
+        recall=optional_float(item.get("recall")),
+        f1=optional_float(item.get("f1")),
     )
 
 
@@ -447,14 +443,14 @@ def cost_card(metrics: dict[str, Any] | None, prices: DevicePrices) -> CardCost 
 def comparison(version: Version, other: Version, prices: DevicePrices) -> CardComparison:
     metrics = other.metrics or {}
     mine, theirs = accuracy_of(version), accuracy_of(other)
-    change = None if mine is None or theirs is None else exact(mine - theirs)
+    change = None if mine is None or theirs is None else optional_float(mine - theirs)
     return CardComparison(
         number=other.number,
         kind=other.kind,
         same_data=other.dataset_version_id == version.dataset_version_id,
-        held_out_accuracy=exact(theirs),
-        held_out_macro_f1=exact(metric_values(held_out(other)).get("macro_f1")),
-        test_accuracy=exact(main_of(metrics.get("golden"), version_metric(other))),
+        held_out_accuracy=optional_float(theirs),
+        held_out_macro_f1=optional_float(metric_values(held_out(other)).get("macro_f1")),
+        test_accuracy=optional_float(main_of(metrics.get("golden"), version_metric(other))),
         latency_p50_ms=rounded((metrics.get("latency") or {}).get("p50_ms"), 1),
         accuracy_change=change,
         latency_p95_ms=rounded((metrics.get("latency") or {}).get("p95_ms"), 1),

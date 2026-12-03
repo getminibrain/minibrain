@@ -1,6 +1,5 @@
 import json
 import os
-import statistics
 import threading
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
@@ -13,6 +12,7 @@ from minibrain.providers.clients import client_for
 from minibrain.serve.structured import unfenced
 from minibrain.tasks.contracts import LABEL_FIELD, Contract
 from minibrain.tasks.examples import Example
+from minibrain.tasks.graders import latency
 from minibrain.tasks.prompting import Prompting
 
 KEY_ENV = "MINIBRAIN_REFERENCE_KEY"
@@ -22,17 +22,6 @@ REPORT_EVERY = 10
 FAILED_SHARE = 0.1
 FAILED_FLOOR = 3
 SPLITS = ("golden", "eval")
-
-
-def latency(seconds: list[float]) -> dict[str, float]:
-    milliseconds = [value * 1000 for value in seconds]
-    if len(milliseconds) < 2:
-        value = milliseconds[0] if milliseconds else 0.0
-        return {"p50_ms": value, "p95_ms": value}
-    return {
-        "p50_ms": statistics.median(milliseconds),
-        "p95_ms": statistics.quantiles(milliseconds, n=20, method="inclusive")[-1],
-    }
 
 
 def answer_text(contract: Contract, text: str) -> str:

@@ -18,6 +18,7 @@ from minibrain.api.card_schemas import (
 )
 from minibrain.api.numbers import percent_number, percent_text, points_text
 from minibrain.console import elapsed
+from minibrain.tasks.promotion import points
 
 KINDS = {"lora": "Trained (LoRA)", "full": "Trained (full weights)", "prompt": "Prompt-only"}
 USE_GROUPS = {
@@ -395,10 +396,6 @@ def confusion_lines(card: ModelCard) -> list[str]:
     if not found:
         return ["Every held-out row was answered correctly."]
     return table(["Expected", "Answered", "Rows"], ([c.expected, c.predicted or "Not a label", c.count] for c in found))
-
-
-def points(value: float) -> str:
-    return f"{value * 100:.1f}".removesuffix(".0")
 
 
 def general_lines(card: ModelCard) -> list[str]:

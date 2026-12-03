@@ -1,4 +1,3 @@
-from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
@@ -11,7 +10,7 @@ from minibrain.retrieval.extract import ENCRYPTED_PDF, ENCRYPTED_WORD, NO_PDF_TE
 from minibrain.tasks.sources import Source, fitted
 from tests.conftest import Harness
 from tests.fake_documents import OLE_HEADER, docx_bytes, encrypted_pdf, pdf_bytes
-from tests.fake_embedder import FakeEmbedder, fake_embedder
+from tests.fake_embedder import FakeEmbedder
 from tests.test_answer import ask, key
 from tests.test_extract import answer_all
 from tests.test_retrieval import DOCUMENTS, SLUG, create_answerer, sync
@@ -28,12 +27,6 @@ WORD_BLOCKS = [
     ("p", "Keep every receipt for six years."),
     ("table", "Item | Limit\nHotel | 150 pounds"),
 ]
-
-
-@pytest.fixture
-def embedder() -> Iterator[FakeEmbedder]:
-    with fake_embedder() as found:
-        yield found
 
 
 def send(harness: Harness, files: dict[str, bytes]) -> Any:

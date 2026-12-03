@@ -1,14 +1,11 @@
 import base64
 import logging
 import os
-import uuid
-from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, text
 
 from minibrain import object_store, shared_secrets
 from minibrain.app import create_app
@@ -17,8 +14,7 @@ from minibrain.encryption import keys, rekey
 from minibrain.registry.models import Setting
 from minibrain.registry.settings_store import write
 from minibrain.settings import Settings
-from tests.conftest import FakeBackend, Harness, sign_in
-from tests.test_leader import POSTGRES, needs_postgres
+from tests.conftest import FakeBackend, Harness, needs_postgres, sign_in
 
 CLAIM = {"worker": {"id": "w", "host": "h", "kinds": ["eval"], "gpus": 1}, "wait": 0}
 
@@ -172,26 +168,11 @@ def test_diagnostics_and_export_never_show_the_stored_bucket_key(harness: Harnes
     assert response.status_code == 200 and b"bucket-secret-value" not in response.content
 
 
-@pytest.fixture
-def two_postgres() -> Iterator[str]:
-    assert POSTGRES is not None
-    name = f"minibrain_{uuid.uuid4().hex[:8]}"
-    admin = create_engine(POSTGRES, isolation_level="AUTOCOMMIT")
-    with admin.connect() as connection:
-        connection.execute(text(f'create database "{name}"'))
-    yield POSTGRES.rsplit("/", 1)[0] + f"/{name}"
-    with admin.connect() as connection:
-        connection.execute(text(f'drop database "{name}" with (force)'))
-    admin.dispose()
-
-
 @needs_postgres
-def test_mains_on_postgres_share_their_tokens(
-    two_postgres: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_mains_on_postgres_share_their_tokens(postgres: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     shared_key(tmp_path, monkeypatch)
-    first = Settings(home=tmp_path / "a", web_dist=tmp_path / "web", database=two_postgres)
-    second = Settings(home=tmp_path / "b", web_dist=tmp_path / "web", database=two_postgres)
+    first = Settings(home=tmp_path / "a", web_dist=tmp_path / "web", database=postgres)
+    second = Settings(home=tmp_path / "b", web_dist=tmp_path / "web", database=postgres)
     one, two = main(first), main(second)
     assert {name: second.secret(name) for name in shared_secrets.TOKENS} == {
         name: first.secret(name) for name in shared_secrets.TOKENS

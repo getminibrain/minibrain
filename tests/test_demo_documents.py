@@ -1,23 +1,14 @@
 import json
-from collections.abc import Iterator
 from typing import Any
-
-import pytest
 
 from minibrain.data.demo_data import document_rows, find_demo
 from tests.conftest import Harness
-from tests.fake_embedder import FakeEmbedder, fake_embedder, install_embedder
+from tests.fake_embedder import FakeEmbedder, install_embedder
 
 SLUG = "handbook"
 FILE = "demo_hr_policies.jsonl"
 INDEX = f"/api/models/{SLUG}/index"
 TITLES = ["Annual leave", "Expenses", "Hybrid working", "Parental leave", "Sickness absence"]
-
-
-@pytest.fixture
-def embedder() -> Iterator[FakeEmbedder]:
-    with fake_embedder() as found:
-        yield found
 
 
 def answerer(harness: Harness) -> None:

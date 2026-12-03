@@ -32,11 +32,11 @@ from minibrain.serve.engines import EngineBackend
 from minibrain.serve.sglang_backend import SglangBackend, launch_command
 from minibrain.serve.vllm_backend import launch_command as vllm_command
 from tests.conftest import ENGINE_CALL_TOKEN, ENGINE_CALLS, GATEWAY_TOKEN, FakeBackend, Harness
+from tests.fake_hub import FILES
 from tests.test_flow import add_key
 from tests.test_gateway import servable
 from tests.test_general import create_assistant
 from tests.test_keys import headers
-from tests.test_models import FILES
 
 WEATHER = {
     "type": "function",

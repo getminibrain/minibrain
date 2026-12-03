@@ -16,10 +16,10 @@ from minibrain.registry.models import Artifact, AuditEvent, BaseModel
 from minibrain.serve.engine import local_copy, prune_engines
 from minibrain.storage import GIB, Space
 from tests.conftest import BUCKET, FOLDER, Harness, blank_dataset, use_bucket
+from tests.fake_hub import FILES, manifest
 from tests.fake_s3 import FakeS3
-from tests.test_models import FILES, add_tiny, download_tiny, hub, manifest, pull_base
+from tests.test_models import add_tiny, download_tiny, pull_base
 
-FIXTURES = (hub,)
 SHA = {entry["path"]: entry["sha256"] for entry in manifest()}
 WEIGHTS_FILE = "model.safetensors"
 

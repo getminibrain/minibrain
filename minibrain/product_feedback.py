@@ -7,7 +7,7 @@ import httpx
 
 from minibrain.policy import Policy, PolicyError
 from minibrain.telemetry.usage import secure
-from minibrain.versions import library_version
+from minibrain.versions import running
 
 DESTINATION = "https://getminibrain.com/feedback"
 URL_ENV = "MINIBRAIN_FEEDBACK_URL"
@@ -43,7 +43,7 @@ def reach(policy: Policy) -> Reach:
 
 
 def payload(kind: str, text: str, role: str | None, email: str | None) -> dict[str, Any]:
-    body: dict[str, Any] = {"kind": kind, "text": text, "version": library_version("minibrain") or "unknown"}
+    body: dict[str, Any] = {"kind": kind, "text": text, "version": running()}
     if role:
         body["role"] = role
     if email:
@@ -54,7 +54,7 @@ def payload(kind: str, text: str, role: str | None, email: str | None) -> dict[s
 def post(url: str, body: dict[str, Any]) -> bool:
     if not secure(url):
         return False
-    agent = f"minibrain/{library_version('minibrain') or 'unknown'}"
+    agent = f"minibrain/{running()}"
     try:
         response = httpx.post(
             url, json=body, timeout=TIMEOUT_SECONDS, follow_redirects=False, headers={"User-Agent": agent}

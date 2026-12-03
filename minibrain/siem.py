@@ -4,7 +4,6 @@ import socket
 import ssl
 import threading
 from dataclasses import dataclass
-from importlib.metadata import PackageNotFoundError, version
 from typing import Any
 
 from sqlalchemy import func, select, update
@@ -14,6 +13,7 @@ from minibrain.leader import Leader
 from minibrain.policy import Policy, load
 from minibrain.registry.audit_chain import HEAD, fields_of, head_of
 from minibrain.registry.models import AuditChain, AuditEvent, now
+from minibrain.versions import running
 
 FACILITY_LOG_AUDIT = 13
 SEVERITY_NOTICE = 5
@@ -51,13 +51,6 @@ def target_of(policy: Policy) -> Target | None:
         return None
     port = int(policy["siem_port"]) or PORTS[protocol]
     return Target(protocol, host, port, str(policy["siem_ca_bundle"]))
-
-
-def software_version() -> str:
-    try:
-        return version("minibrain")
-    except PackageNotFoundError:
-        return "unknown"
 
 
 def header_value(text: str, limit: int) -> str:
@@ -142,7 +135,7 @@ class Forwarder:
     def __init__(self, sessions: sessionmaker[Session], hostname: str | None = None) -> None:
         self.sessions = sessions
         self.hostname = header_value(hostname or socket.gethostname(), HOSTNAME_MAX)
-        self.software = software_version()
+        self.software = running()
 
     def forward(self) -> int:
         with self.sessions() as session:

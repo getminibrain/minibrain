@@ -18,11 +18,11 @@ from minibrain.labelling.runs import (
     cost_of,
     estimate_for,
     plan_for,
-    provider_label,
     recent_runs,
     runs_for,
     start_run,
 )
+from minibrain.providers.chat import provider_label
 from minibrain.references.store import get_reference, refusal, require_allowed
 from minibrain.registry.models import LabellingRun, ReferenceModel
 from minibrain.registry.prices import load_prices

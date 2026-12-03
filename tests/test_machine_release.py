@@ -10,7 +10,8 @@ from minibrain import worker as worker_module
 from minibrain.cli import stopped_text
 from minibrain.gateway.config import EMPTY, GatewayConfig, RemoteConfig
 from minibrain.gateway.standalone import create_gateway_app
-from minibrain.releases import UPGRADE_DOCS, VERSION_HEADER, VERSION_REFUSED, mismatch, release, running
+from minibrain.releases import UPGRADE_DOCS, VERSION_HEADER, VERSION_REFUSED, mismatch, release
+from minibrain.versions import running
 from minibrain.worker import MainClient
 from tests.conftest import Harness
 from tests.test_compute import RACK

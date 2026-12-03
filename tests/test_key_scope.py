@@ -1,25 +1,17 @@
 import re
-from collections.abc import Iterator
 from typing import Any
 
-import pytest
 from fastapi.testclient import TestClient
 
 from minibrain.api.key_reach import ALL_MODELS_NEEDED, KEY_ROUTES, NOT_FOR_KEYS, Reach
 from minibrain.api.sections import routes_of
 from tests.conftest import Harness
-from tests.fake_embedder import FakeEmbedder, fake_embedder
+from tests.fake_embedder import FakeEmbedder
 from tests.test_answer import BANDS, MODEL, indexed
 from tests.test_mcp import answer, bearer, call, dataset_slug, text_of
 from tests.test_retrieval import SLUG
 
 PARAMETER = re.compile(r"\{([^}:]+)(:[^}]+)?\}")
-
-
-@pytest.fixture
-def embedder() -> Iterator[FakeEmbedder]:
-    with fake_embedder() as found:
-        yield found
 
 
 def scoped_key(harness: Harness, *slugs: str, labels: list[str] | None = None, role: str = "builder") -> str:

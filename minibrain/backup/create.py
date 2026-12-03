@@ -36,7 +36,7 @@ from minibrain.policy import config_path
 from minibrain.policy import load as load_policy
 from minibrain.registry.models import BaseModel
 from minibrain.settings import PRIVATE_FILE, Settings, private_folder
-from minibrain.versions import library_version
+from minibrain.versions import running
 
 MEMBER_MODE = 0o600
 COMPRESSED = (".gz", ".tgz")
@@ -263,7 +263,7 @@ def collect(settings: Settings, stage: Path, keys: bool, base_models: bool) -> t
     take_small(found, stage, settings, taken, keys)
     record, key_note = master_key_record(settings, taken, found)
     manifest = Manifest(
-        minibrain=library_version("minibrain") or "unknown",
+        minibrain=running(),
         created_at=datetime.now(UTC).isoformat(timespec="seconds"),
         schema_revision=taken.revision,
         database=kind,

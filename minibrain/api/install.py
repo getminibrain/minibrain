@@ -50,7 +50,7 @@ from minibrain.telemetry.usage import NOTICE as USAGE_NOTICE
 from minibrain.telemetry.usage import read_sent
 from minibrain.telemetry.usage import status_of as usage_status_of
 from minibrain.upstream.store import route_destinations, route_label
-from minibrain.versions import library_version
+from minibrain.versions import library_version, running
 
 router = APIRouter(prefix="/api/system")
 
@@ -206,7 +206,7 @@ def system_name() -> str:
 
 def software() -> InstallSoftware:
     return InstallSoftware(
-        minibrain=library_version("minibrain") or "unknown",
+        minibrain=running(),
         commit=build_commit(),
         python=platform.python_version(),
         duckdb=library_version("duckdb"),

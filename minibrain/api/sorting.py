@@ -16,6 +16,7 @@ from sqlalchemy import (
     String,
     TypeDecorator,
     and_,
+    func,
     literal,
     or_,
 )
@@ -71,6 +72,10 @@ def pool_of_node(node: SQLColumnExpression[Any]) -> PoolOfNode:
 
 def seconds_between(start: SQLColumnExpression[Any], end: SQLColumnExpression[Any]) -> SecondsBetween:
     return SecondsBetween(start, end)
+
+
+def lowered(value: SQLColumnExpression[Any]) -> ColumnElement[str]:
+    return func.lower(func.coalesce(value, ""), type_=String)
 
 
 def bad_cursor() -> HTTPException:

@@ -23,7 +23,7 @@ from minibrain.models.hardware import GIB, LOCAL_POOL, NodeReport
 from minibrain.models.machine_metrics import UNIFIED as UNIFIED_MEMORY
 from minibrain.models.machine_metrics import DiskSample, MetricsHistory, measured_memory
 from minibrain.models.placement import weights_of
-from minibrain.notifications.pressure import Shortage, listed
+from minibrain.notifications.pressure import Shortage
 from minibrain.policy import load as load_policy
 from minibrain.registry.audit_chain import head_of
 from minibrain.registry.compute import DRAINING, Pool, PoolNode, live_engines, pools, replica_host
@@ -41,8 +41,10 @@ from minibrain.registry.models import (
 )
 from minibrain.registry.models import BaseModel as BaseRow
 from minibrain.registry.shared_machines import Sharing, shared_machines
+from minibrain.releases import release
 from minibrain.siem import target_of, waiting
 from minibrain.tasks.live_scoring import keeps_content, scoring_models
+from minibrain.wording import listed, plural
 
 router = APIRouter(prefix="/api")
 
@@ -140,10 +142,6 @@ def machine_href(machine: str) -> str:
 
 def model_href(key: str) -> str:
     return f"/models/{quote(key, safe='')}"
-
-
-def release(value: str) -> str:
-    return value.split("+")[0]
 
 
 def differences(versions: dict[str, str], main: dict[str, str]) -> list[str]:
@@ -591,10 +589,6 @@ def open_problems(app: FastAPI) -> Callable[[], dict[str, int]]:
     return counts
 
 
-def counted(count: int, one: str, many: str) -> str:
-    return f"{count:,} {one if count == 1 else many}"
-
-
 def serving_text(session: Session) -> str:
     live = deployed(session)
     if not live:
@@ -607,8 +601,8 @@ def serving_text(session: Session) -> str:
     ]
     running = states.count(READY)
     starting = len(states) - running
-    models = counted(len(live), "live model", "live models")
-    replicas = counted(len(states), "replica", "replicas")
+    models = plural(len(live), "live model")
+    replicas = plural(len(states), "replica")
     if running and starting:
         return f"{models}, {replicas}: {running:,} running, {starting:,} starting"
     return f"{models}, {replicas} {'starting' if starting else 'running'}"
@@ -617,7 +611,7 @@ def serving_text(session: Session) -> str:
 def machines_text(found: list[Pool], main: dict[str, str]) -> str:
     online = sum(1 for pool in found for item in pool.nodes if item.online or is_main(item))
     release_part = f", minibrain {release(main['minibrain'])}" if main.get("minibrain") else ""
-    return f"{counted(online, 'machine', 'machines')} online{release_part}"
+    return f"{plural(online, 'machine')} online{release_part}"
 
 
 Usage = tuple[str, int, int]
@@ -631,7 +625,7 @@ def fullest_other(found: list[Usage]) -> str | None:
     if not found:
         return None
     host, _, _ = fullest = max(found, key=share_used)
-    others = counted(len(found), "other machine", "other machines")
+    others = plural(len(found), "other machine")
     return f"{others}, fullest {host} at {round(100 * share_used(fullest))}%"
 
 

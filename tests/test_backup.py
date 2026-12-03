@@ -28,9 +28,8 @@ from minibrain.encryption import commands as key_commands
 from minibrain.registry.audit_chain import seal_all, verify
 from minibrain.registry.models import AuditEvent
 from minibrain.settings import Settings
-from tests.conftest import BUCKET, FakeBackend, Harness, sign_in
+from tests.conftest import BUCKET, POSTGRES, FakeBackend, Harness, needs_postgres, sign_in
 from tests.test_flow import SLUG, add_key, add_version, create_with_dataset, deploy, finish
-from tests.test_leader import POSTGRES, needs_postgres
 
 WAREHOUSE = {
     "name": "Warehouse",

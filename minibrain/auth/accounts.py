@@ -18,7 +18,7 @@ from minibrain.auth.identity import Person, handle_of
 from minibrain.auth.passwords import PasswordError, check_strength, hash_password, verify_password
 from minibrain.auth.roles import Role, role_of
 from minibrain.registry.models import AuditEvent, LoginSession, Setting, User, now
-from minibrain.registry.service import ConflictError, NotFoundError
+from minibrain.registry.service import ConflictError, NotFoundError, token_digest
 from minibrain.registry.settings_store import read, write
 
 SESSION_COOKIE = "minibrain_session"
@@ -62,10 +62,6 @@ class WrongPassword(Exception):
 class Lifetimes:
     idle: timedelta | None
     absolute: timedelta
-
-
-def token_digest(token: str) -> str:
-    return hashlib.sha256(token.encode()).hexdigest()
 
 
 def new_token() -> str:

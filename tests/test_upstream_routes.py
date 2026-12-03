@@ -10,7 +10,7 @@ from minibrain.auth.roles import Role
 from minibrain.gateway.standalone import create_gateway_app
 from minibrain.registry.models import AuditEvent, RequestLog
 from tests.conftest import FakeBackend, Harness
-from tests.fake_provider import Failure, FakeProvider, fake_provider
+from tests.fake_provider import Failure, FakeProvider
 from tests.test_flow import SLUG, add_key, add_version, create_with_dataset, deploy, finish
 from tests.test_reference_models import KEY, add_reference, allow
 
@@ -20,12 +20,6 @@ CHAT = "/v1/chat/completions"
 QUESTION = {"role": "user", "content": "ticket about bug"}
 TRACE = "4bf92f3577b34da6a3ce929d0e0e4736"
 TRACEPARENT = f"00-{TRACE}-00f067aa0ba902b7-01"
-
-
-@pytest.fixture
-def provider() -> Any:
-    with fake_provider() as fake:
-        yield fake
 
 
 def add_route(harness: Harness, reference: dict[str, Any], name: str = ROUTE, **body: Any) -> dict[str, Any]:

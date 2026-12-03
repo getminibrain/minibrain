@@ -11,14 +11,13 @@ from minibrain.api.schemas import INSIDE_NETWORK, Provider, SplitScore
 from minibrain.api.views import split_score
 from minibrain.auth.identity import current_actor
 from minibrain.policy import PolicyError
-from minibrain.providers.chat import ChatRequest, ProviderError, with_retries
+from minibrain.providers.chat import ChatRequest, ProviderError, provider_label, with_retries
 from minibrain.providers.clients import client_for
 from minibrain.references.runs import (
     Plan,
     cost_of,
     delete_run,
     plan_for,
-    provider_label,
     runs_for,
     start_runs,
 )
