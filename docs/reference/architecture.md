@@ -23,12 +23,27 @@ a token and a pool name.
 |---|---|---|---|---|
 | main | Control | `minibrain serve`, the parent process | Its own service; two or more with Postgres | Copies behind a load balancer |
 | Gateway | Serving | Inside main | `minibrain gateway` | Copies behind a load balancer |
-| Engine | Serving | A child process per model | A child of a worker in the deployment's pool, or `minibrain engine` | Replicas per deployment, across machines |
+| Engine | Serving | A child of the worker, one per model | A child of the worker on each machine of the deployment's pool | Replicas per deployment, across machines |
 | Worker | Batch | A child process | `minibrain worker --pool …` on each GPU machine | More machines per pool |
 | Training and evaluation | Batch | A child of the worker | The same, on the worker's machine | One per job |
 
 Only main reads and writes the database. Gateways serve from a configuration snapshot they keep on disk; engines and
 workers reach main over HTTP and hold no database credentials.
+
+## Why separate processes
+
+Each role runs as its own process so that a crash or a restart in one leaves the others running.
+
+- **Gateway apart from main.** main restarts for upgrades. A standalone gateway keeps answering `/v1` from its last
+  configuration meanwhile. On one machine the gateway runs inside main, so a restart pauses inference for a few
+  seconds.
+- **A worker on each GPU machine.** main cannot start processes on another machine. The worker connects out to main,
+  asks what to run there, and starts it: one engine per deployed model, one child per job.
+- **An engine per model.** An engine holds one model in GPU memory with SGLang, vLLM, MLX, transformers or llama.cpp.
+  In its own process, a crash or an out-of-memory error stops that model only; undeploying ends the process, which
+  hands back all of its GPU memory; and each engine starts on the GPUs it was given.
+- **A child per job.** Training and evaluation run as children of the worker for the same reasons. A failed job
+  leaves the worker and the engines running.
 
 ## Deployment shapes
 
@@ -67,7 +82,8 @@ in several pools and S3-compatible storage. Zones and ports: [Network and ports]
 | Database | SQLite | SQLite | Postgres, highly available |
 | Files | A folder | A folder | S3-compatible storage |
 
-You start workers and engines on each machine yourself, with systemd, Compose, Slurm or your own tooling.
+You start one worker on each GPU machine, with systemd, Compose, Slurm or your own tooling; the worker starts and stops
+the engines.
 
 ## When a part fails
 

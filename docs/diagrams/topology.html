@@ -387,7 +387,7 @@ const NODES = [
     { id: "main", plane: "control", x: 450, y: 420, title: "main", sub: { one: "minibrain serve · :8000", hybrid: "minibrain serve · :8000", production: "×2 · :8000" } },
     { id: "db", plane: "control", x: 385, y: 545, w: 130, title: "database", sub: { one: "SQLite", hybrid: "SQLite", production: "Postgres HA · :5432" }, store: true },
     { id: "store", plane: "control", x: 530, y: 545, w: 130, title: "artifacts", sub: { one: "folder", hybrid: "folder", production: "S3 · :443" }, store: true },
-    { id: "engineA", plane: "serving", x: 800, y: 112, title: "engine", sub: { one: "one per model", hybrid: "minibrain engine", production: "×N · SGLang" } },
+    { id: "engineA", plane: "serving", x: 800, y: 112, title: "engine", sub: { one: "one per model", hybrid: "one per model", production: "×N · SGLang" } },
     { id: "workerA", plane: "batch", x: 800, y: 200, title: "worker", sub: { one: "+ job children", hybrid: "minibrain worker", production: "×N + job children" } },
     { id: "engineB", plane: "serving", x: 800, y: 372, title: "engine", sub: { all: "×N · MLX or SGLang" }, shapes: ["production"] },
     { id: "workerB", plane: "batch", x: 800, y: 460, title: "worker", sub: { all: "×N + job children" }, shapes: ["production"] },
@@ -402,10 +402,12 @@ const EDGES = [
     { id: "lbMain", from: "lbUi", to: "main", kind: "ui", path: [[350, 420], [365, 420]], shapes: ["production"] },
     { id: "config", from: "main", to: "gateway", kind: "config", path: [[425, 395], [425, 145]], label: "config · every ~1 s", at: [418, 270], anchor: "end" },
     { id: "logs", from: "gateway", to: "main", kind: "config", path: [[475, 145], [475, 395]], label: "logs · batched 2 s", at: [482, 270], anchor: "start" },
-    { id: "gwEngA", from: "gateway", to: "engineA", kind: "inference", path: [[535, 112], [715, 112]], label: "/generate · sticky by adapter", at: [625, 102] },
+    { id: "gwEngA", from: "gateway", to: "engineA", kind: "inference", path: [[535, 112], [715, 112]], label: { one: "/generate · sticky by adapter", all: "HTTPS · sticky by adapter" }, at: [625, 102] },
     { id: "gwEngB", from: "gateway", to: "engineB", kind: "inference", path: [[535, 132], [690, 132], [690, 372], [715, 372]], shapes: ["production"] },
     { id: "annA", from: "engineA", to: "main", kind: "config", path: [[715, 124], [620, 124], [620, 402], [535, 402]], label: "announce every 10 s · weights", at: [614, 300], anchor: "end" },
     { id: "annB", from: "engineB", to: "main", kind: "config", path: [[715, 384], [620, 384], [620, 402], [535, 402]], shapes: ["production"] },
+    { id: "startsA", from: "workerA", to: "engineA", kind: "starts", path: [[800, 175], [800, 139]], label: "starts and stops", at: [808, 161], anchor: "start" },
+    { id: "startsB", from: "workerB", to: "engineB", kind: "starts", path: [[800, 435], [800, 399]], label: "starts and stops", at: [808, 421], anchor: "start", shapes: ["production"] },
     { id: "jobsA", from: "workerA", to: "main", kind: "jobs", path: [[715, 200], [660, 200], [660, 440], [535, 440]], label: "jobs · long-poll 25 s", at: [666, 300], anchor: "start" },
     { id: "jobsB", from: "workerB", to: "main", kind: "jobs", path: [[715, 460], [660, 460], [660, 440], [535, 440]], shapes: ["production"] },
     { id: "mainDb", from: "main", to: "db", kind: "data", path: [[430, 445], [400, 520]], label: "SQL", at: [400, 482], anchor: "end" },
@@ -435,9 +437,9 @@ const ROLES = {
     main: { name: "main", runs: "UI and /api, jobs, policies, deployments, the config snapshot, supervision.", local: "The parent process of minibrain serve", deployed: "Its own service; two or more with Postgres", scales: "Copies for availability, not load", db: "Yes, the only role that does" },
     db: { name: "database", runs: "Minibrains, versions, jobs, keys, policies, audit log.", local: "A SQLite file", deployed: "Postgres, highly available", scales: "Managed", db: "It is the database" },
     store: { name: "artifacts", runs: "Sources, dataset versions, adapters, logs and model files, by SHA-256 ID.", local: "A folder", deployed: "S3-compatible storage", scales: "Managed", db: "No" },
-    engineA: { name: "engine", runs: "Serves one base model with many adapters. SGLang, MLX, transformers or llama.cpp, chosen from the box's hardware.", local: "A supervised child per model", deployed: "minibrain engine --pool … on each GPU box", scales: "Copies per model, across boxes", db: "No: HTTP to main" },
-    engineB: { name: "engine", runs: "Same role in a second pool. The gateway routes a model to whichever pool serves it.", local: "Not used", deployed: "minibrain engine --pool … on each GPU box", scales: "Copies per model, across boxes", db: "No: HTTP to main" },
-    workerA: { name: "worker", runs: "Claims jobs from main and runs each training or eval job as its own child process.", local: "A supervised child", deployed: "minibrain worker --pool … on each GPU box", scales: "More boxes per pool", db: "No: HTTP to main" },
+    engineA: { name: "engine", runs: "Serves one base model with many adapters. SGLang, MLX, transformers or llama.cpp, chosen from the box's hardware.", local: "A child of the worker, one per model", deployed: "Started by the worker on each GPU box, one per deployed model", scales: "Copies per model, across boxes", db: "No: HTTP to main" },
+    engineB: { name: "engine", runs: "Same role in a second pool. The gateway routes a model to whichever pool serves it.", local: "Not used", deployed: "Started by the worker on each GPU box, one per deployed model", scales: "Copies per model, across boxes", db: "No: HTTP to main" },
+    workerA: { name: "worker", runs: "Starts and stops one engine per deployed model on its box, claims jobs from main and runs each training or eval job as its own child process.", local: "A supervised child", deployed: "minibrain worker --pool … on each GPU box", scales: "More boxes per pool", db: "No: HTTP to main" },
     workerB: { name: "worker", runs: "Same role in a second pool. Any worker can take any job its pool can run.", local: "Not used", deployed: "minibrain worker --pool … on each GPU box", scales: "More boxes per pool", db: "No: HTTP to main" },
 };
 
@@ -500,6 +502,7 @@ const EDGE_STYLE = {
     ui: { width: 1.8, dash: "", plane: "control" },
     config: { width: 1.5, dash: "6 4", plane: "control" },
     jobs: { width: 1.6, dash: "2 4", plane: "batch" },
+    starts: { width: 1.6, dash: "", plane: "batch" },
     data: { width: 1.4, dash: "", plane: "control" },
 };
 
@@ -528,7 +531,7 @@ function render(shape, failure, focus, colors, interactive) {
     if (colors.background) {
         parts.push(`<rect width="1130" height="620" fill="${colors.background}"/>`);
     }
-    parts.push(`<defs>${["inference", "ui", "config", "jobs", "data", "down"].map((kind) => {
+    parts.push(`<defs>${["inference", "ui", "config", "jobs", "starts", "data", "down"].map((kind) => {
         const color = kind === "down" ? colors.down : planeColors(EDGE_STYLE[kind].plane, colors)[0];
         return `<marker id="arrow-${kind}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="${color}"/></marker>`;
     }).join("")}</defs>`);
@@ -551,9 +554,10 @@ function render(shape, failure, focus, colors, interactive) {
         const points = edge.path.map(([x, y]) => `${x},${y}`).join(" ");
         const marker = cut ? "down" : edge.kind;
         parts.push(`<polyline class="fade" points="${points}" fill="none" stroke="${color}" stroke-width="${style.width}" stroke-dasharray="${cut ? "3 5" : style.dash}" stroke-linejoin="round" marker-end="url(#arrow-${marker})" opacity="${dim ? 0.15 : cut ? 0.7 : 1}"/>`);
-        if (edge.label) {
+        const label = typeof edge.label === "object" ? edge.label[shape] || edge.label.all : edge.label;
+        if (label) {
             const [lx, ly] = edge.at;
-            parts.push(`<text class="fade" x="${lx}" y="${ly}" font-size="11.5" font-family="${escapeText(colors.mono)}" text-anchor="${edge.anchor || "middle"}" fill="${cut ? colors.down : colors.muted}" opacity="${dim ? 0.2 : 1}">${escapeText(edge.label)}</text>`);
+            parts.push(`<text class="fade" x="${lx}" y="${ly}" font-size="11.5" font-family="${escapeText(colors.mono)}" text-anchor="${edge.anchor || "middle"}" fill="${cut ? colors.down : colors.muted}" opacity="${dim ? 0.2 : 1}">${escapeText(label)}</text>`);
         }
     }
     for (const node of nodes) {
@@ -594,6 +598,7 @@ function legendHtml() {
         ["UI and API", "control", 1.8, ""],
         ["Config, logs, announce", "control", 1.5, "6 4"],
         ["Jobs", "batch", 1.6, "2 4"],
+        ["Starts and stops", "batch", 1.6, ""],
     ];
     const swatches = items.map(([plane, text]) => `<span><span class="swatch" style="border-color: var(--${plane}); background: var(--${plane}-fill)"></span>${text}</span>`);
     const strokes = lines.map(([text, plane, width, dash]) => `<span><svg width="34" height="10" aria-hidden="true"><line x1="1" y1="5" x2="33" y2="5" stroke="var(--${plane})" stroke-width="${width}" stroke-dasharray="${dash}"/></svg>${text}</span>`);
@@ -632,7 +637,7 @@ function panelHtml() {
     }
     const summaries = {
         one: "Everything runs under one command on one machine: main with its gateway, a worker and the engines, SQLite and an artifacts folder. For trying minibrain and for small teams.",
-        hybrid: "main and its gateway stay on a laptop or small VM. Workers and engines run on a GPU box and join over HTTPS with a URL, a token and a pool name.",
+        hybrid: "main and its gateway stay on a laptop or small VM. A worker on the GPU box joins over HTTPS with a URL, a token and a pool name, and starts the engines there.",
         production: "Each role is its own service. Gateways and mains sit behind load balancers, GPU pools hold workers and engines, and Postgres and S3 hold the state.",
     };
     return `<span class="kicker">${escapeText(shapeName)}</span>
