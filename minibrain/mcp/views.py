@@ -108,6 +108,16 @@ def run_view(job: Json) -> Json:
     )
 
 
+NOT_SCORED = "Not scored"
+
+
+def score_of(version: Json) -> Any:
+    score = version.get("score")
+    if score is None and version.get("status") == "ready":
+        return NOT_SCORED
+    return score
+
+
 def version_brief(version: Json) -> Json:
     promotion = version.get("promotion")
     return present(
@@ -117,7 +127,7 @@ def version_brief(version: Json) -> Json:
             "status": version["status"],
             "current": version.get("current"),
             "was_live": version.get("live_at") is not None,
-            "score": version.get("score"),
+            "score": score_of(version),
             "metric": version.get("main_metric"),
             "passes_rule": promotion["passed"] if promotion else None,
             "dataset_version": version.get("dataset_version_number"),

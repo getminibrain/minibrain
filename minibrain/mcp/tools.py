@@ -83,7 +83,12 @@ class CallArguments(Arguments):
 
 class AddModelArguments(Arguments):
     name: str = Field(min_length=1, max_length=80, description="Display name; the API name is made from it.")
-    dataset: str = Field(pattern=NAME, description="The dataset's slug, from list_datasets.")
+    dataset: str | None = Field(
+        default=None,
+        pattern=NAME,
+        description="The dataset's slug, from list_datasets. Left out, the model starts with no data, and version 0 "
+        "is Not scored until a dataset or test examples are added.",
+    )
     base_model: str | None = Field(
         default=None, pattern=NAME, description="A base model's key from list_models; the install default if left out."
     )
@@ -406,8 +411,10 @@ TOOLS: tuple[ToolSpec, ...] = (
     ToolSpec(
         "add_model",
         "Add a model",
-        f"{COSTLY}adds a custom model on a base and a dataset, and starts scoring version 0 (the base with the "
-        "model's instructions) on the dataset's held-out rows; on a base still downloading, once it is here.",
+        f"{COSTLY}adds a custom model on a base, with a dataset or none yet. With a dataset, it starts scoring "
+        "version 0 (the base with the model's instructions) on the dataset's held-out rows; on a base still "
+        "downloading, once it is here. With no data, version 0 is Not scored until a dataset or test examples are "
+        "added, and still deploys under the default deploy rule. A classify model with no data needs its labels.",
         AddModelArguments,
         add_model,
         role=Role.BUILDER,

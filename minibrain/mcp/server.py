@@ -17,8 +17,9 @@ from minibrain.versions import library_version
 SERVER_NAME = "minibrain"
 INSTRUCTIONS = (
     "minibrain trains, evaluates and serves your own AI models on your infrastructure. The usual journey: "
-    "list_datasets, then add_model on a base and a dataset (version 0 is scored at once), train_model for a trained "
-    "version, get_job until it finishes, compare_versions against the deployed version or v0, deploy_version when it "
+    "list_datasets, then add_model on a base and a dataset (version 0 is scored at once) or with no data yet "
+    "(version 0 is Not scored until a dataset or test examples are added), train_model for a trained version, "
+    "get_job until it finishes, compare_versions against the deployed version or v0, deploy_version when it "
     "passes the deploy rule, then call_model. rollback_model goes back to the version deployed before. Tools that "
     "start jobs say Costly; deploy, roll back and undeploy change what apps get."
 )

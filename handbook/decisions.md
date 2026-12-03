@@ -186,6 +186,7 @@ what exists is in `product.md`; what is not built yet is in `ROADMAP.md`.
 - 2026-11-24 · `/v1` calls run on their own bounded threads (64 per gateway) and get a 503 at once past that; keys are not rate-limited · because model traffic stalled the UI, worker check-ins and lease renewals.
 - 2026-12-02 · The Playground and the model Test buttons run on main's third pool of 8 threads, apart from `/v1` and the UI: a Playground chat past 8 gets a 503 at once, a Test waits for a thread, and both wait for a starting engine · because a person trying models must slow neither the apps nor the UI, and a person would rather wait for an engine than retry by hand.
 - 2026-11-26 · The MCP server calls the same `/api` routes with the key's role · because a key must not do through MCP what it cannot do through the API.
+- 2026-12-03 · MCP's `add_model` takes no dataset, as Add model does, and a ready version with no score reads `"score": "Not scored"` in the MCP tools rather than leaving the field out · because an agent follows the same journey as a person, and a missing field does not say that nothing measures the version yet.
 - 2026-12-02 · Why a queued job waits is worked out when asked, never stored · because nothing has to keep it current.
 
 ## Improve

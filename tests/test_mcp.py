@@ -357,6 +357,24 @@ def test_resources_hold_model_cards_and_evaluations(harness: Harness) -> None:
     assert json.loads(scores)["score"] == 0.5
 
 
+def test_add_model_needs_no_dataset_and_version_0_is_not_scored(harness: Harness) -> None:
+    secret = management_key(harness)["secret"]
+    body = {"name": "Router", "instructions": "Name the team that handles the ticket."}
+    created, events = audited(harness, secret, "add_model", body)
+    assert "model.create" in [event.action for event in events]
+    assert created["model"] == "router" and "dataset" not in created
+    [v0] = created["versions"]
+    assert (v0["version"], v0["status"], v0["score"], v0["passes_rule"]) == (0, "ready", "Not scored", True)
+    assert harness.claim(["eval"]) is None
+    assert answer(harness, secret, "get_version", {"model": "router", "version": 0})["score"] == "Not scored"
+    deployed = answer(harness, secret, "deploy_version", {"model": "router", "version": 0})
+    assert deployed["deployed"] is True and deployed["current_version"] == 0
+    refused = call(harness, secret, "add_model", {"name": "Sorter", "preset": "classify"})
+    assert refused.is_error and text_of(refused) == (
+        "409: Classify answers with labels: type at least two, or pick a dataset whose answers hold them"
+    )
+
+
 def test_an_unknown_resource_is_an_error(harness: Harness) -> None:
     secret = management_key(harness)["secret"]
 

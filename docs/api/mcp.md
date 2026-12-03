@@ -100,7 +100,7 @@ MINIBRAIN_URL=https://minibrain.example.com MINIBRAIN_API_KEY=mb_… minibrain m
 | `get_job` | Reads a job: status, progress, time left, why it waits, its error and result | Viewer |
 | `call_model` | Sends a prompt to a deployed model, or to `name@N`, as the Playground does | Viewer |
 | `list_datasets` | Lists datasets with rows, held-out splits and the models on them | Builder |
-| `add_model` | Adds a custom model on a base and a dataset and scores version 0 | Builder |
+| `add_model` | Adds a custom model on a base and a dataset, or with no data yet; version 0 is scored on the dataset, or shows `"score": "Not scored"` until a dataset or test examples are added ([start with no data](../guides/evaluation.md#start-with-no-data)) | Builder |
 | `train_model` | Starts a training run; the new version is scored when it ends | Builder |
 | `try_instructions` | Adds a prompt-only version with new instructions and scores it | Builder |
 | `rescore_model` | Scores every version again with the current graders | Builder |
