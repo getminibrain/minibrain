@@ -24,6 +24,7 @@ import { useConnections } from "~/api/connectionQueries";
 import { type IndexSourceCreate, indexKeys } from "~/api/indexQueries";
 import { useSourceStats, useSources } from "~/api/queries";
 import { FormControl, FormRow, FormRows } from "~/components/FormRows";
+import { PickSelect } from "~/components/PickSelect";
 import { ErrorLine } from "~/components/Section";
 import { labelList } from "~/components/keys/KeyDialog";
 
@@ -96,24 +97,21 @@ function TableFields({
     return (
         <>
             <FormRow id="index-table" label="Data source">
-                <Select
-                    value={sourceId ? String(sourceId) : ""}
-                    onValueChange={(next) => {
-                        onSource(Number(next));
-                        onColumn("text", "");
-                    }}
-                >
-                    <SelectTrigger id="index-table" className="w-64">
-                        <SelectValue placeholder="Pick a source" />
-                    </SelectTrigger>
-                    <SelectContent>
-                        {(sources.data ?? []).map((source) => (
-                            <SelectItem key={source.id} value={String(source.id)}>
-                                {source.name}
-                            </SelectItem>
-                        ))}
-                    </SelectContent>
-                </Select>
+                <div className="w-64">
+                    <PickSelect
+                        id="index-table"
+                        value={sourceId ? String(sourceId) : null}
+                        placeholder="Pick a source"
+                        onChange={(next) => {
+                            onSource(Number(next));
+                            onColumn("text", "");
+                        }}
+                        options={(sources.data ?? []).map((source) => ({
+                            value: String(source.id),
+                            label: source.name,
+                        }))}
+                    />
+                </div>
             </FormRow>
             {sourceId !== null && (
                 <>

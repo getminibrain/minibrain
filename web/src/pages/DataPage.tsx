@@ -27,6 +27,7 @@ import { keys, useDatasets, useGolden, useModel, useModels, usePreview } from "~
 import { DemoBadge } from "~/components/DemoBadge";
 import { NotFoundState, QueryError } from "~/components/ErrorState";
 import { PageHeader } from "~/components/PageHeader";
+import { PickSelect } from "~/components/PickSelect";
 import { ErrorLine, Page, Section, Stat } from "~/components/Section";
 import { SkeletonCards } from "~/components/Skeletons";
 import { asCode, count, dateTime } from "~/lib/format";
@@ -441,27 +442,29 @@ function DatasetPicker({ detail }: { detail: ModelDetail }) {
             }
         >
             <div className="flex flex-wrap items-center gap-3">
-                <Select
-                    value={detail.dataset ?? ""}
-                    onValueChange={(next) => next && choose.mutate(String(next))}
-                    disabled={
-                        options.length === 0 || choose.isPending || Boolean(detail.dataset_lock)
-                    }
-                >
-                    <SelectTrigger aria-label="Dataset" className="w-72">
-                        <SelectValue
-                            placeholder={options.length ? "Pick a dataset" : "No datasets yet"}
-                        />
-                    </SelectTrigger>
-                    <SelectContent>
-                        {options.map((dataset) => (
-                            <SelectItem key={dataset.slug} value={dataset.slug}>
-                                {`${dataset.name} · ${count(dataset.rows)} rows`}
-                                <DemoBadge demo={dataset.demo} />
-                            </SelectItem>
-                        ))}
-                    </SelectContent>
-                </Select>
+                <div className="w-72">
+                    <PickSelect
+                        id="model-dataset"
+                        ariaLabel="Dataset"
+                        value={detail.dataset ?? null}
+                        onChange={(next) => choose.mutate(next)}
+                        disabled={
+                            options.length === 0 || choose.isPending || Boolean(detail.dataset_lock)
+                        }
+                        placeholder={options.length ? "Pick a dataset" : "No datasets yet"}
+                        options={options.map((dataset) => ({
+                            value: dataset.slug,
+                            label: (
+                                <span className="flex items-center gap-2">
+                                    {dataset.name}
+                                    <DemoBadge demo={dataset.demo} />
+                                </span>
+                            ),
+                            text: dataset.name,
+                            meta: `${count(dataset.rows)} rows`,
+                        }))}
+                    />
+                </div>
                 {detail.dataset && (
                     <Link
                         href={itemHref({ kind: "dataset", id: detail.dataset })}
