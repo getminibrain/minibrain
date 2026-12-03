@@ -822,6 +822,9 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 - **Trusted provider emails** · shipped · admin
   Take a provider's email even when it is not marked verified.
   UI: Settings › Accounts › Sign-in and roles, Settings › Audit log · Config: auth.oidc · Docs: security/accounts.md#single-sign-on-with-oidc · Tests: tests/test_oidc.py::test_trust_email_takes_the_providers_email_without_email_verified, tests/test_oidc.py::test_changing_trust_email_is_audited_at_the_start_that_reads_it, tests/test_oidc.py::test_an_unverified_email_does_not_match_auth_admins
+- **Entra app roles** · shipped · admin
+  Map roles from Microsoft Entra app roles instead of group IDs.
+  UI: Settings › Accounts › Sign-in and roles · Config: auth.oidc, auth.roles · Docs: security/accounts.md#microsoft-entra-id · Tests: tests/test_oidc.py::test_entra_app_roles_map_from_the_roles_claim
 - **First admin** · shipped · admin
   Create the first admin by one-time link, environment or SSO.
   API: POST /api/auth/setup · CLI: minibrain admin setup-link, minibrain admin create · Config: auth.admins, MINIBRAIN_ADMIN_EMAIL, MINIBRAIN_ADMIN_PASSWORD_FILE · Docs: install/first-admin.md · Tests: tests/test_accounts.py::test_first_run_creates_the_admin_and_signs_them_in, tests/test_accounts.py::test_first_start_creates_the_admin_from_a_secret_file, tests/test_oidc.py::test_an_sso_group_mapped_to_admin_needs_no_setup_link

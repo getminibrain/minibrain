@@ -315,3 +315,27 @@ def test_changing_trust_email_is_audited_at_the_start_that_reads_it(
         ("system", "auth.oidc.trust_email", {"from": False, "to": True, "source": "config file"}),
         ("system", "auth.oidc.trust_email", {"from": True, "to": False, "source": "config file"}),
     ]
+
+
+def test_entra_app_roles_map_from_the_roles_claim(settings: Settings, monkeypatch: pytest.MonkeyPatch) -> None:
+    oidc = OIDC | {"groups_claim": "roles", "trust_email": True}
+    auth = {"oidc": oidc, "roles": {"Minibrain.Admin": "admin", "Minibrain.Builder": "builder"}}
+    for sso in sso_install(settings, monkeypatch, auth):
+        sso.provider.claims = {
+            "sub": "pairwise-1",
+            "email": "grace@corp.example",
+            "name": "Grace Hopper",
+            "groups": ["5f0c3a52-1d2e-4c1b-9a51-0d7f6c1b2e3a"],
+            "roles": ["Minibrain.Builder"],
+        }
+        browser = sso.browser()
+        sign_in(sso, browser)
+        assert browser.get("/api/auth/session").json()["person"]["role"] == "builder"
+        sso.provider.claims["roles"] = ["minibrain.admin", "Minibrain.Builder"]
+        again = sso.browser()
+        sign_in(sso, again)
+        assert again.get("/api/auth/session").json()["person"]["role"] == "admin"
+        [user] = sso.users()
+        assert user.groups == ["minibrain.admin", "Minibrain.Builder"]
+        accounts = again.get("/api/accounts").json()
+        assert (accounts["oidc_groups_claim"], accounts["oidc_trust_email"]) == ("roles", True)

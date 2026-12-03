@@ -4933,6 +4933,8 @@ export interface components {
             proxy_addresses: string[];
             /** Oidc Issuer */
             oidc_issuer: string | null;
+            /** Oidc Groups Claim */
+            oidc_groups_claim: string | null;
             /** Oidc Trust Email */
             oidc_trust_email: boolean;
         };

@@ -110,7 +110,8 @@ auth:
 - The client secret comes from `MINIBRAIN_OIDC_CLIENT_SECRET` or the file `client_secret_file` names; minibrain
   refuses a secret written into `minibrain.yaml`. Leave both out for a public client.
 - `label` names the button (Sign in with Keycloak). `scopes` defaults to `openid`, `email` and `profile`.
-  `groups_claim` names the ID token claim that lists the person's groups. `ca_bundle` trusts an internal CA.
+  `groups_claim` names the ID token claim that lists the person's groups, such as `roles` for [Entra app
+  roles](#microsoft-entra-id). `ca_bundle` trusts an internal CA.
 - The email is taken only when the provider marks it verified (`email_verified`). Without that, the person signs in
   with no email, and `auth.admins` emails do not match them.
 - `trust_email: true` takes the provider's `email` claim without `email_verified`, for providers that may not send it,
@@ -142,6 +143,45 @@ document. main calls the provider directly; the network policy does not apply to
    so the issuer is the same whichever address minibrain uses to reach it.
 
 A group change in Keycloak takes effect the next time the person signs in to minibrain.
+
+### Microsoft Entra ID
+
+Map roles from Entra **app roles** rather than groups. Entra's groups claim lists group object IDs, not names, and
+leaves the claim out for someone in more than 200 groups, so they would sign in with no role. App roles come by name,
+in the `roles` claim, and only the ones given for minibrain.
+
+1. Under **App registrations › New registration**, choose **Accounts in this organizational directory only**, and add
+   the callback above as a **Web** redirect URI.
+2. Under **Certificates & secrets**, add a client secret and put it in `MINIBRAIN_OIDC_CLIENT_SECRET`.
+3. Under **App roles**, create one role per minibrain role you use, with **Allowed member types** set to Users/Groups
+   and a **Value** such as `minibrain.admin`, `minibrain.builder` and `minibrain.viewer`.
+4. Under **Token configuration › Add optional claim**, add `email` to the ID token.
+5. In **Enterprise applications**, open the app and, under **Users and groups**, give people or groups one of the app
+   roles. Giving roles to groups needs Entra ID P1 or P2.
+
+```yaml title="minibrain.yaml"
+auth:
+  oidc:
+    issuer: https://login.microsoftonline.com/<tenant ID>/v2.0
+    client_id: <application (client) ID>
+    client_secret_file: /run/secrets/oidc
+    label: Microsoft
+    groups_claim: roles
+    trust_email: true
+  roles:
+    minibrain.admin: admin
+    minibrain.builder: builder
+    minibrain.viewer: viewer
+```
+
+- `groups_claim: roles` maps the app roles, through `auth.roles`, as it would map groups. They show as the person's
+  groups in Settings › Accounts.
+- Use your tenant's issuer, never `common` or `organizations`, so only your tenant's people sign in.
+- Entra may not send `email_verified`, so emails are left out unless `trust_email` is on. In a single tenant the email
+  comes from your directory; turn it on only if people there cannot set their own.
+- Entra's `sub` differs per app, so list admins in `auth.admins` by email, not user name.
+
+An app role given or taken away in Entra takes effect the next time the person signs in to minibrain.
 
 ### SAML providers
 
@@ -196,8 +236,8 @@ refused there. A person's role comes from the first of these that applies:
 
 1. `auth.admins`: emails or user names that are always Admin. A user name is the proxy's user header, or the
    `sub` claim for single sign-on.
-2. `auth.roles`: identity provider groups mapped to roles. Someone in several groups gets the highest; group names
-   match regardless of case.
+2. `auth.roles`: identity provider groups mapped to roles, or app roles with `groups_claim: roles`. Someone in
+   several groups gets the highest; group names match regardless of case.
 3. The role an admin gives in Settings › Accounts (**Edit name and role**).
 4. For single sign-on and proxy people: **Role for new people** under Settings › Security › Sign-in, or
    `auth.default_role` in `minibrain.yaml`. No role by default.

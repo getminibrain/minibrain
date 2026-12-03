@@ -5,6 +5,8 @@ What changed in each minibrain release, newest first. To move to a new version, 
 
 ## Unreleased
 
+- Docs: Microsoft Entra ID single sign-on, with minibrain roles mapped from Entra app roles (`groups_claim: roles`)
+  instead of group object IDs. **Settings › Accounts › Sign-in and roles** names the claim roles come from.
 - Single sign-on can take the provider's email without `email_verified`: `trust_email: true` under `auth.oidc`, for
   providers such as Microsoft Entra ID that may not mark emails verified. It is off by default, so unverified emails are
   still left out. **Settings › Accounts › Sign-in and roles** says which applies, and the first start after the value

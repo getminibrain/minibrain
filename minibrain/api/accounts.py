@@ -76,6 +76,7 @@ class AccountsInfo(BaseModel):
     default_role_locked: bool
     proxy_addresses: list[str]
     oidc_issuer: str | None
+    oidc_groups_claim: str | None
     oidc_trust_email: bool
 
 
@@ -216,6 +217,7 @@ def accounts(
         default_role_locked="default_role" in policy.locked_sources(),
         proxy_addresses=[str(network) for network in proxy.networks] if proxy else [],
         oidc_issuer=config.oidc.issuer if config.oidc else None,
+        oidc_groups_claim=config.oidc.groups_claim if config.oidc else None,
         oidc_trust_email=email_trusted(config),
     )
 

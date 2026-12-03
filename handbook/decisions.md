@@ -251,6 +251,7 @@ what exists is in `product.md`; what is not built yet is in `ROADMAP.md`.
 - 2026-12-02 · A generated test calls every `/api` route as each role below its minimum, with no session and with keys that have no access to it, and a key for one model on every route of another · because the route list already names each route's role, and a hand-written list would miss new routes.
 - 2026-12-03 · `auth.oidc.trust_email` takes the provider's `email` claim without `email_verified`; off by default, so an unverified email is still left out · because Microsoft Entra ID may not send `email_verified`, and only an admin who knows the provider sets emails itself should trust them.
 - 2026-12-03 · A change to `auth.oidc.trust_email` is audited as `auth.trust_email` by the system at the first start that reads it, with the value before and after; main keeps the last value it saw · because minibrain.yaml changes outside minibrain, and who may become an admin by email must leave a trace.
+- 2026-12-03 · With Microsoft Entra ID, roles map from app roles in the `roles` claim (`groups_claim: roles`), not from groups · because Entra's groups claim holds object IDs and is left out for someone in more than 200 groups, while app roles come by name and only for this app.
 
 ## Operations and observability
 
