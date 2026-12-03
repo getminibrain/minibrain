@@ -10,6 +10,16 @@ What changed in each minibrain release, newest first. To move to a new version, 
   only way in; `minibrain admin setup-link` refuses only once an admin exists.
 - Light mode: a selected row's highlight is paler, so status colours and links on it read at 4.5:1 or more; the
   selected sidebar item and tabs are a little paler with it.
+- Tool calls from Qwen3.5, Qwen3.6, Qwen3.8, Qwen3 Coder, Granite 4.2 and Nemotron 3.5, which write them as XML
+  (`<function=...>` with `<parameter=...>`), and from GLM-4.5 to GLM-5.2 (`<arg_key>` and `<arg_value>`) come back as
+  OpenAI `tool_calls` on `/v1/chat/completions`, streamed too. Each argument takes the type your tool's `parameters`
+  give it. Before, these calls came back as text in `content`, or the request was refused.
+- `reasoning_effort` turns thinking on and off for Qwen3.5 and later, Granite 4.2 and GLM-4.7 to GLM-5.2, whose
+  templates open the thinking in the prompt; the thought comes back in `reasoning_content`, never in the answer. `low`
+  and `medium` shorten it where the template takes an effort (Qwen3.8, Granite 4.2). Before, Qwen3.8, Granite 4.2
+  and GLM-5.2 refused `none`, and an effort could leave the thought in the answer. With `tool_choice` `required` or a
+  named function, these models call at once without thinking first.
+- With SGLang, Hermes-format calls use SGLang's `qwen` parser, as SGLang 1.0 no longer accepts `qwen25`.
 - **Add model** no longer asks for test examples: it takes the base, the dataset or **No data yet**, the output the
   task needs, the instructions and the name. Test examples are added on the model's **Evaluation** tab, under **What
   it's tested on › Add test examples**, as before. `POST /api/test-examples/read` is gone; `POST /api/models` still

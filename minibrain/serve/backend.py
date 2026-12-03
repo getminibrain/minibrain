@@ -77,8 +77,11 @@ class CompletionRequest:
     def template_tools(self) -> TemplateTools:
         return [*self.tools.tools] if self.tools.active else None
 
+    def think(self) -> str | None:
+        return think_mode(self.base.reasoning, self.template_kwargs())
+
     def prefill(self) -> str:
-        return prefill(self.base.tools, self.tools)
+        return prefill(self.base.tools, self.tools, self.think())
 
     def template_kwargs(self) -> dict[str, Any]:
         found = self.base.template_kwargs | reasoning_kwargs(self.base.reasoning, self.reasoning)
@@ -87,7 +90,7 @@ class CompletionRequest:
     def reader(self) -> Reader:
         if self.raw:
             return reader_for(None, ToolUse())
-        return reader_for(self.base.tools, self.tools, think_mode(self.base.reasoning, self.template_kwargs()))
+        return reader_for(self.base.tools, self.tools, self.think())
 
 
 Event = Piece | Completion

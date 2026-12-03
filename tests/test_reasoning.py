@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from transformers.utils.chat_template_utils import render_jinja_template
 
 from minibrain.base_models import QWEN3_0_6B
 from minibrain.serve.backend import CompletionRequest
@@ -15,6 +16,7 @@ from minibrain.serve.dialects import (
     OPEN,
     TAGS,
     TOGGLE,
+    TOGGLE_OPEN,
     ToolUse,
     answer_text,
     detect_reasoning,
@@ -30,7 +32,13 @@ from tests.conftest import Harness
 from tests.test_gateway import servable
 from tests.test_tools import ASK, QWEN_TEMPLATE, tool_base
 
-THINKING_TEMPLATE = QWEN_TEMPLATE + "{% if enable_thinking is defined and enable_thinking is false %}{% endif %}"
+TEMPLATES = Path(__file__).parent / "fixtures" / "templates"
+
+THINKING_TEMPLATE = (
+    QWEN_TEMPLATE + "{%- if add_generation_prompt %}{{- '<|im_start|>assistant\\n' }}"
+    "{%- if enable_thinking is defined and enable_thinking is false %}{{- '<think>\\n\\n</think>\\n\\n' }}"
+    "{%- endif %}{%- endif %}"
+)
 GPT_OSS_TEMPLATE = "<|start|>assistant<|channel|>final {{ reasoning_effort }}"
 R1_TEMPLATE = "{% if add_generation_prompt %}{{'<\uff5cAssistant\uff5c><think>\\n'}}{% endif %}"
 THOUGHT = "<think>\nThe user greets me.\n</think>\n\nHello there."
@@ -48,12 +56,47 @@ def test_templates_say_how_a_model_reasons() -> None:
     assert detect_reasoning(QWEN_TEMPLATE) is None and detect_reasoning(None) is None
     assert reasoning_choices(TOGGLE) == ("none", "low", "medium", "high")
     assert reasoning_choices(EFFORT) == ("low", "medium", "high") and reasoning_choices(ALWAYS) == ()
+    assert reasoning_choices(TOGGLE_OPEN) == ("none", "low", "medium", "high")
     assert reasoning_kwargs(TOGGLE, "none") == {"enable_thinking": False}
-    assert reasoning_kwargs(TOGGLE, "low") == {"enable_thinking": True}
+    assert reasoning_kwargs(TOGGLE, "low") == {"enable_thinking": True, "reasoning_effort": "low"}
+    assert reasoning_kwargs(TOGGLE_OPEN, "medium") == {"enable_thinking": True, "reasoning_effort": "medium"}
+    assert reasoning_kwargs(TOGGLE_OPEN, "high") == {"enable_thinking": True}
     assert reasoning_kwargs(EFFORT, "high") == {"reasoning_effort": "high"}
     assert reasoning_kwargs(TOGGLE, None) == {} and reasoning_kwargs(None, "high") == {}
     assert think_mode(TOGGLE, {}) == TAGS and think_mode(TOGGLE, {"enable_thinking": False}) is None
+    assert think_mode(TOGGLE_OPEN, {}) == OPEN and think_mode(TOGGLE_OPEN, {"enable_thinking": False}) is None
     assert think_mode(ALWAYS, {}) == OPEN and think_mode(EFFORT, {}) is None
+
+
+def prompt_for(name: str, effort: str | None) -> str:
+    text = (TEMPLATES / f"{name}.jinja").read_text()
+    kwargs: dict[str, Any] = reasoning_kwargs(detect_reasoning(text), effort) if effort else {"enable_thinking": False}
+    rendered, _ = render_jinja_template(conversations=[ASK], chat_template=text, add_generation_prompt=True, **kwargs)
+    return rendered[0]
+
+
+@pytest.mark.parametrize(
+    ("name", "off", "on", "low"),
+    [
+        ("qwen3.5-4b", "<think>\n\n</think>\n\n", "", "<think>\n"),
+        (
+            "qwen3.8-27b",
+            "<think>\n\n</think>\n\n",
+            "Reasoning effort is set to xhigh",
+            "Reasoning effort is set to low",
+        ),
+        ("granite-4.2-8b", "<think></think>", "", "{reasoning effort: low}"),
+        ("glm-5.2", "<|assistant|><think></think>", "Reasoning Effort: Max", "Reasoning Effort: Max"),
+    ],
+)
+def test_new_templates_switch_thinking_with_the_kwargs_sent(name: str, off: str, on: str, low: str) -> None:
+    assert detect_reasoning((TEMPLATES / f"{name}.jinja").read_text()) == TOGGLE_OPEN
+    quiet, full, brief = prompt_for(name, None), prompt_for(name, "high"), prompt_for(name, "low")
+    assert prompt_for(name, "none") == quiet and quiet.endswith(off) and not quiet.rstrip().endswith("<think>")
+    assert full.rstrip().endswith("<think>") and brief.rstrip().endswith("<think>") and low in brief
+    assert on in full and (not on or on not in quiet)
+    assert prompt_for(name, "medium").rstrip().endswith("<think>")
+    assert detect_reasoning((TEMPLATES / "gemma-4-31b-it.jinja").read_text()) is None
 
 
 def think(text: str, mode: str = TAGS, size: int = 0) -> Any:

@@ -141,7 +141,6 @@ def test_templates_say_which_format_a_model_uses() -> None:
     assert detect_tools(LLAMA_TEMPLATE) == LLAMA3
     assert detect_tools("[AVAILABLE_TOOLS] [TOOL_CALLS]") == MISTRAL
     assert detect_tools("<|start|>assistant<|channel|>final") == HARMONY
-    assert detect_tools("<tool_call><arg_key>") is None
     assert detect_tools("{{ messages }}") is None and detect_tools(None) is None
     config = json.dumps({"chat_template": [{"name": "default", "template": QWEN_TEMPLATE}]}).encode()
     assert template_in_files({"tokenizer_config.json": config}.get) == QWEN_TEMPLATE
@@ -375,7 +374,7 @@ def test_engines_carry_tools_and_return_calls(harness: Harness, tmp_path: Path) 
 def test_sglang_and_vllm_parse_tool_calls_natively(tmp_path: Path) -> None:
     spec = replace(QWEN3_0_6B, path=str(tmp_path))
     (tmp_path / "config.json").write_text("{}")
-    assert launch_command(spec, 1)[-4:-2] == ["--tool-call-parser", "qwen25"]
+    assert launch_command(spec, 1)[-4:-2] == ["--tool-call-parser", "qwen"]
     flags = vllm_command(replace(spec, tools=LLAMA3, reasoning=None), 1)[-3:]
     assert flags == ["--enable-auto-tool-choice", "--tool-call-parser", "llama3_json"]
     assert "--tool-call-parser" not in launch_command(replace(spec, tools=None), 1)

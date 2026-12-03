@@ -32,8 +32,9 @@ changes to this API keep working for the apps that call it.
 models or all models; a call to a model it does not cover gets 403, and an unknown or deleted name 404.
 - Sampling fields left out keep the model's default; `top_k`, `min_p` and `repetition_penalty` are the engine \
 extensions vLLM and SGLang share.
-- `tools` work with models whose chat template has a tool-call format (Qwen, Hermes, Llama 3.1 and later, Mistral, \
-gpt-oss); answers carry `tool_calls`, and results go back as `tool` messages.
+- `tools` work with models whose chat template has a tool-call format (Qwen, Qwen3 Coder, Hermes, Granite 4.2, \
+GLM-4.5 and later, Llama 3.1 and later, Mistral, gpt-oss); answers carry `tool_calls`, and results go back as `tool` \
+messages.
 - `reasoning_effort` turns reasoning off (`none`) or sets its effort where the model supports it; the reasoning \
 comes back as `reasoning_content`, apart from the answer.
 - A safety model set for the install or the model checks each call; a blocked one answers with `message.refusal` \

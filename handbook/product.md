@@ -583,11 +583,17 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   Set temperature, top_p, top_k, min_p, penalties, seed and stops.
   API: POST /v1/chat/completions, POST /v1/completions · Docs: api/chat-completions.md#sampling · Tests: tests/test_sampling.py::test_every_sampling_parameter_reaches_the_backend, tests/test_sampling.py::test_out_of_range_parameters_are_openai_400s, tests/test_completions.py::test_stop_sequences_and_length_reach_the_engine
 - **Tool calling** · shipped · engineer
-  Call functions from Qwen, Llama, Mistral and gpt-oss models, streamed too.
+  Call functions from Qwen, Granite, GLM, Llama, Mistral and gpt-oss, streamed too.
   API: POST /v1/chat/completions · Docs: api/tool-calling.md · Tests: tests/test_tools.py::test_the_openai_sdk_calls_tools_and_sends_results_back, tests/test_tools.py::test_mistral_and_harmony_calls_are_read_from_the_answer, tests/test_streaming.py::test_raw_chunks_become_reasoning_content_and_calls_as_they_arrive
+- **XML tool calls** · shipped · engineer
+  Read Qwen3.5+, Qwen3 Coder, Granite 4.2 and GLM XML calls as tool_calls.
+  API: POST /v1/chat/completions · Docs: api/tool-calling.md#models-that-call-tools · Tests: tests/test_xml_tools.py::test_calls_rendered_by_real_templates_are_read_back, tests/test_xml_tools.py::test_xml_values_follow_the_tool_schema_and_bad_calls_stay_text, tests/test_xml_tools.py::test_qwen35_bases_call_tools_and_reason_through_the_gateway, tests/test_xml_tools.py::test_sglang_and_vllm_parse_xml_calls_natively
 - **Reasoning** · shipped · engineer
   Turn reasoning off or set its effort, returned apart.
   API: POST /v1/chat/completions · Docs: api/reasoning.md · Tests: tests/test_reasoning.py::test_reasoning_comes_back_apart_from_the_answer, tests/test_reasoning.py::test_reasoning_a_model_cannot_do_is_a_400, tests/test_reasoning.py::test_think_tags_split_reasoning_from_the_answer
+- **Thinking in the prompt** · shipped · engineer
+  Switch Qwen3.5+, Granite 4.2 and GLM-5.2 thinking, and pass their efforts.
+  API: POST /v1/chat/completions · Docs: api/reasoning.md#what-each-model-does · Tests: tests/test_reasoning.py::test_new_templates_switch_thinking_with_the_kwargs_sent, tests/test_xml_tools.py::test_reasoning_before_a_call_is_kept_apart_when_the_template_opens_it, tests/test_xml_tools.py::test_a_forced_call_is_prefilled_and_closes_an_opened_thought
 - **Safety model** · partial · engineer, admin
   Block unsafe requests and answers with a guard model, audited.
   API: GET /api/settings/safety, PUT /api/settings/safety, PUT /api/models/{name}/safety, POST /v1/chat/completions, POST /v1/completions · Docs: api/safety.md · Tests: tests/test_safety.py::test_a_blocked_request_is_a_refusal_logged_and_audited, tests/test_safety.py::test_settings_and_models_choose_the_safety_model, tests/test_safety.py::test_answers_are_checked_when_asked_and_streams_refuse_too · Roadmap: API and access

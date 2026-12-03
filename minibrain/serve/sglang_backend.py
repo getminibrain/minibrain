@@ -6,7 +6,18 @@ from typing import Any
 from minibrain.base_models import BaseModelSpec
 from minibrain.models.gpus import CEILING_ENV, memory_flags
 from minibrain.serve.backend import CompletionRequest
-from minibrain.serve.dialects import ALWAYS, EFFORT, HARMONY, HERMES, LLAMA3, MISTRAL, TOGGLE
+from minibrain.serve.dialects import (
+    ALWAYS,
+    EFFORT,
+    GLM,
+    HARMONY,
+    HERMES,
+    LLAMA3,
+    MISTRAL,
+    QWEN_XML,
+    TOGGLE,
+    TOGGLE_OPEN,
+)
 from minibrain.serve.openai_server import (
     MAX_LORA_RANK,
     MAX_LORAS_PER_BATCH,
@@ -18,8 +29,15 @@ from minibrain.serve.select import sglang_python
 from minibrain.serve.structured import choice_grammar
 from minibrain.serve.weights import local_dir
 
-TOOL_PARSERS = {HERMES: "qwen25", LLAMA3: "llama3", MISTRAL: "mistral", HARMONY: "gpt-oss"}
-REASONING_PARSERS = {TOGGLE: "qwen3", ALWAYS: "deepseek-r1", EFFORT: "gpt-oss"}
+TOOL_PARSERS = {
+    HERMES: "qwen",
+    QWEN_XML: "qwen3_coder",
+    GLM: "glm47",
+    LLAMA3: "llama3",
+    MISTRAL: "mistral",
+    HARMONY: "gpt-oss",
+}
+REASONING_PARSERS = {TOGGLE: "qwen3", TOGGLE_OPEN: "qwen3", ALWAYS: "deepseek-r1", EFFORT: "gpt-oss"}
 
 
 def parser_flags(spec: BaseModelSpec) -> list[str]:

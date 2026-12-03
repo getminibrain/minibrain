@@ -261,7 +261,7 @@ def refuse_tools(route: Route, spec: BaseModelSpec, use: ToolUse) -> None:
     if spec.tools is None:
         message = (
             f"{spec.key} has no tool-call format minibrain reads in its chat template; tools work with Qwen, "
-            "Hermes, Llama 3.1 and later, Mistral and gpt-oss models."
+            "Qwen3 Coder, Hermes, Granite 4.2, GLM-4.5 and later, Llama 3.1 and later, Mistral and gpt-oss models."
         )
         raise invalid("tools", message, "unsupported_value")
 

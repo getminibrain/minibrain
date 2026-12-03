@@ -538,10 +538,10 @@ export function reasoningOptions(target: Target | undefined): { value: string; l
     if (!target || target.contract !== "text") {
         return [];
     }
-    if (target.reasoning === "toggle") {
+    if (target.reasoning === "toggle" || target.reasoning === "toggle-open") {
         return [
             { value: "none", label: "Off" },
-            { value: "medium", label: "On" },
+            { value: target.reasoning === "toggle" ? "medium" : "high", label: "On" },
         ];
     }
     return target.reasoning_choices.map((value) => ({

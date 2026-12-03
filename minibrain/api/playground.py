@@ -76,7 +76,7 @@ class PlaygroundTarget(BaseModel):
     contract: ContractKind
     labels: list[str]
     tools: str | None = Field(description="The tool-call format, when the base has one.")
-    reasoning: str | None = Field(description="toggle, effort or always, when the base reasons.")
+    reasoning: str | None = Field(description="toggle, toggle-open, effort or always, when the base reasons.")
     reasoning_choices: list[str]
     context_tokens: int | None
     safety: str | None = Field(description="The safety model that always checks this target.")

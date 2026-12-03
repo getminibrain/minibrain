@@ -10,14 +10,19 @@ from minibrain.base_models import BaseModelSpec
 from minibrain.ml.completion import Piece, ToolCall, call_id
 
 HERMES = "hermes"
+QWEN_XML = "qwen3-coder"
+GLM = "glm"
 LLAMA3 = "llama3"
 MISTRAL = "mistral"
 HARMONY = "harmony"
 
 TOGGLE = "toggle"
+TOGGLE_OPEN = "toggle-open"
+TOGGLES = (TOGGLE, TOGGLE_OPEN)
 EFFORT = "effort"
 ALWAYS = "always"
 EFFORTS = ("low", "medium", "high")
+TEMPLATE_EFFORTS = ("low", "medium")
 TAGS = "tags"
 OPEN = "open"
 
@@ -33,9 +38,19 @@ REQUIRED = "required"
 THINK_OPEN = "<think>"
 THINK_CLOSE = "</think>"
 OPENED_THINKING = re.compile("(?:assistant|Assistant\\uff5c>)(?:\\\\n|\\n)*<think>(?!(?:\\\\n|\\n)*</think>)")
+OPENS_THINKING = re.compile(r"<think>(?!(?:\\n|\s)*</think>)")
+GENERATION_PROMPT = "add_generation_prompt"
 
 HERMES_OPEN = "<tool_call>"
 HERMES_CLOSE = "</tool_call>"
+FUNCTION_OPEN = "<function="
+FUNCTION_CLOSE = "</function>"
+XML_CALLS = re.compile(r"<tool_call>(?:\\n|\s)*<function=")
+XML_PARAMETER = re.compile(r"<parameter=([^>\s]+)>(.*?)(?:</parameter>|(?=<parameter=)|\Z)", re.DOTALL)
+ARG_KEY = "<arg_key>"
+GLM_ARGUMENT = re.compile(r"<arg_key>(.*?)</arg_key>(?:\\n|\s)*<arg_value>(.*?)</arg_value>", re.DOTALL)
+FUNCTION_NAME = re.compile(r"[^\s<>]+")
+PYTHON_LITERALS: dict[str, Any] = {"True": True, "False": False, "None": None}
 PYTHON_TAG = "<|python_tag|>"
 MISTRAL_CALLS = "[TOOL_CALLS]"
 HARMONY_CHANNEL = "<|channel|>"
@@ -52,8 +67,10 @@ def detect_tools(template: str | None) -> str | None:
         return None
     if HARMONY_CHANNEL in template:
         return HARMONY
-    if "<arg_key>" in template:
-        return None
+    if ARG_KEY in template:
+        return GLM
+    if XML_CALLS.search(template):
+        return QWEN_XML
     if HERMES_OPEN in template:
         return HERMES
     if MISTRAL_CALLS in template:
@@ -76,20 +93,25 @@ def detect_guard(repo: str | None, name: str | None = None) -> str | None:
     return None
 
 
+def opens_thinking(template: str) -> bool:
+    start = template.rfind(GENERATION_PROMPT)
+    return start >= 0 and OPENS_THINKING.search(template, start) is not None
+
+
 def detect_reasoning(template: str | None) -> str | None:
     if not template:
         return None
+    if "enable_thinking" in template and THINK_OPEN in template:
+        return TOGGLE_OPEN if opens_thinking(template) else TOGGLE
     if "reasoning_effort" in template:
         return EFFORT
-    if "enable_thinking" in template:
-        return TOGGLE
     if OPENED_THINKING.search(template):
         return ALWAYS
     return None
 
 
 def reasoning_choices(style: str | None) -> tuple[str, ...]:
-    if style == TOGGLE:
+    if style in TOGGLES:
         return (NONE, *EFFORTS)
     if style == EFFORT:
         return EFFORTS
@@ -99,8 +121,9 @@ def reasoning_choices(style: str | None) -> tuple[str, ...]:
 def reasoning_kwargs(style: str | None, effort: str | None) -> dict[str, Any]:
     if effort is None:
         return {}
-    if style == TOGGLE:
-        return {"enable_thinking": effort != NONE}
+    if style in TOGGLES:
+        effort_kwargs = {"reasoning_effort": effort} if effort in TEMPLATE_EFFORTS else {}
+        return {"enable_thinking": effort != NONE} | effort_kwargs
     if style == EFFORT:
         return {"reasoning_effort": effort}
     return {}
@@ -109,8 +132,8 @@ def reasoning_kwargs(style: str | None, effort: str | None) -> dict[str, Any]:
 def think_mode(style: str | None, kwargs: dict[str, Any]) -> str | None:
     if style == ALWAYS:
         return OPEN
-    if style == TOGGLE and kwargs.get("enable_thinking", True):
-        return TAGS
+    if style in TOGGLES and kwargs.get("enable_thinking", True):
+        return OPEN if style == TOGGLE_OPEN else TAGS
     return None
 
 
@@ -222,8 +245,85 @@ class ThinkReader:
         return Piece(content=rest.lstrip() if self.state in ("start", "after") else rest)
 
 
+Schemas = dict[str, dict[str, Any]]
+CallParser = Callable[[str], ToolCall | None]
+
+
+def parameter_schemas(tools: tuple[dict[str, Any], ...]) -> Schemas:
+    found: Schemas = {}
+    for tool in tools:
+        function = tool.get("function") or {}
+        properties = (function.get("parameters") or {}).get("properties")
+        if isinstance(function.get("name"), str) and isinstance(properties, dict):
+            found[function["name"]] = properties
+    return found
+
+
+def schema_kinds(schema: Any) -> set[str]:
+    kind = schema.get("type") if isinstance(schema, dict) else None
+    if isinstance(kind, str):
+        return {kind}
+    if isinstance(kind, list):
+        return {item for item in kind if isinstance(item, str)}
+    return set()
+
+
+def argument_value(raw: str, schema: Any) -> Any:
+    if schema_kinds(schema) == {"string"}:
+        return raw
+    try:
+        return json.loads(raw)
+    except json.JSONDecodeError:
+        return PYTHON_LITERALS.get(raw.strip(), raw)
+
+
+def named_call(name: str, pairs: list[tuple[str, str]], schemas: Schemas) -> ToolCall | None:
+    if not FUNCTION_NAME.fullmatch(name):
+        return None
+    properties = schemas.get(name, {})
+    arguments = {key: argument_value(raw, properties.get(key)) for key, raw in pairs}
+    return ToolCall(name=name, arguments=json.dumps(arguments, ensure_ascii=False))
+
+
+def matched_pairs(pattern: re.Pattern[str], text: str) -> list[tuple[str, str]] | None:
+    pairs: list[tuple[str, str]] = []
+    position = 0
+    for found in pattern.finditer(text):
+        if text[position : found.start()].replace("\\n", "").strip():
+            return None
+        pairs.append((found.group(1).strip(), found.group(2)))
+        position = found.end()
+    return pairs if not text[position:].replace("\\n", "").strip() else None
+
+
+def hermes_call(text: str) -> ToolCall | None:
+    return call_from(json_one(text))
+
+
+def xml_call(text: str, schemas: Schemas) -> ToolCall | None:
+    body = text.strip()
+    end = body.find(">")
+    if not body.startswith(FUNCTION_OPEN) or end < 0:
+        return None
+    rest = body[end + 1 :].strip().removesuffix(FUNCTION_CLOSE)
+    pairs = matched_pairs(XML_PARAMETER, rest)
+    if pairs is None:
+        return None
+    values = [(key, value.removeprefix("\n").removesuffix("\n")) for key, value in pairs]
+    return named_call(body[len(FUNCTION_OPEN) : end].strip(), values, schemas)
+
+
+def glm_call(text: str, schemas: Schemas) -> ToolCall | None:
+    body = text.strip()
+    start = body.find(ARG_KEY)
+    name = (body if start < 0 else body[:start]).replace("\\n", "").strip()
+    pairs = matched_pairs(GLM_ARGUMENT, "" if start < 0 else body[start:])
+    return None if pairs is None else named_call(name, pairs, schemas)
+
+
 @dataclass
-class HermesReader:
+class TaggedReader:
+    parse: CallParser = hermes_call
     buffer: str = ""
     inside: bool = False
     trim: bool = True
@@ -259,14 +359,14 @@ class HermesReader:
         return Piece(content=text)
 
     def parsed(self, text: str) -> Piece:
-        call = call_from(json_one(text))
+        call = self.parse(text)
         return Piece(tool_calls=(call,)) if call else Piece(content=f"{HERMES_OPEN}{text}{HERMES_CLOSE}")
 
     def finish(self) -> Piece:
         rest, self.buffer = self.buffer, ""
         if self.inside:
             self.inside = False
-            call = call_from(json_one(rest))
+            call = self.parse(rest)
             return Piece(tool_calls=(call,)) if call else Piece(content=f"{HERMES_OPEN}{rest}")
         return self.content(rest)
 
@@ -433,9 +533,15 @@ class OneCall:
         return self.kept(self.inner.finish())
 
 
-def tool_reader(fmt: str | None) -> Reader:
+def tool_reader(fmt: str | None, tools: tuple[dict[str, Any], ...] = ()) -> Reader:
     if fmt == HERMES:
-        return HermesReader()
+        return TaggedReader()
+    if fmt == QWEN_XML:
+        schemas = parameter_schemas(tools)
+        return TaggedReader(lambda text: xml_call(text, schemas))
+    if fmt == GLM:
+        schemas = parameter_schemas(tools)
+        return TaggedReader(lambda text: glm_call(text, schemas))
     if fmt == LLAMA3:
         return JsonCallsReader(PYTHON_TAG, leading_json=True)
     if fmt == MISTRAL:
@@ -471,7 +577,7 @@ def reader_for(fmt: str | None, use: ToolUse, think: str | None = None) -> Reade
     if fmt == HARMONY:
         inner: Reader = HarmonyReader()
     else:
-        inner = tool_reader(fmt) if use.active else PlainReader()
+        inner = tool_reader(fmt, use.tools) if use.active else PlainReader()
         if think is not None:
             inner = Chain(ThinkReader(opened=think == OPEN), inner)
     return OneCall(inner, limit=None if use.parallel else 1)
@@ -482,12 +588,21 @@ def answer_text(spec: BaseModelSpec, text: str) -> str:
     return read_all(reader_for(spec.tools, ToolUse(), think), text).content
 
 
-def prefill(fmt: str | None, use: ToolUse) -> str:
+def prefill(fmt: str | None, use: ToolUse, think: str | None = None) -> str:
+    forced = call_prefill(fmt, use)
+    return f"{THINK_CLOSE}\n\n{forced}" if forced and think == OPEN else forced
+
+
+def call_prefill(fmt: str | None, use: ToolUse) -> str:
     if not use.active or use.mode != REQUIRED:
         return ""
     name = use.function
     if fmt == HERMES:
         return f'{HERMES_OPEN}\n{{"name": "{name}", "arguments": ' if name else f"{HERMES_OPEN}\n"
+    if fmt == QWEN_XML:
+        return f"{HERMES_OPEN}\n{FUNCTION_OPEN}{name}>\n" if name else f"{HERMES_OPEN}\n{FUNCTION_OPEN}"
+    if fmt == GLM:
+        return f"{HERMES_OPEN}{name}" if name else HERMES_OPEN
     if fmt == LLAMA3:
         return f'{{"name": "{name}", "parameters": ' if name else '{"name": "'
     if fmt == MISTRAL:

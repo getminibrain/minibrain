@@ -55,10 +55,24 @@ Models reason in one of four ways, read from their chat template:
 
 | Models | `none` | `low`, `medium`, `high` | Left out |
 |---|---|---|---|
-| Qwen3 (not the 2507 Instruct models), GLM-4.5, SmolLM3 | Reasoning off | Reasoning on, at any effort | Off for custom models and the catalogue's Qwen3 bases; otherwise the template's default |
+| Qwen3 (not the 2507 Instruct models), Qwen3.5, Qwen3.6, Qwen3.8, Granite 4.2, GLM-4.5 and later, SmolLM3 | Reasoning off | Reasoning on | Off for custom models and the catalogue's bases; otherwise the template's default |
 | gpt-oss | 400 | Reasons at that effort | Reasons at its default effort |
 | DeepSeek-R1 and its distills, Qwen3 Thinking 2507 | 400 | 400 | Always reasons |
 | Every other model | Accepted, changes nothing | 400 | Does not reason |
+
+The models in the first row switch thinking with the `enable_thinking` setting of their chat template, which
+`reasoning_effort` sets. Where the template also takes an effort, `low` and `medium` are passed on and `high` keeps
+the template's own top level:
+
+| Models | `low` | `medium` | `high` |
+|---|---|---|---|
+| Qwen3.8 | Thinks briefly (`low`) | `medium` | `xhigh`, its default |
+| Granite 4.2 | Thinks briefly | Its default | Its default |
+| Qwen3, Qwen3.5, Qwen3.6, GLM-4.5 to GLM-5.2, SmolLM3 | Same as `high` | Same as `high` | Thinks |
+
+GLM-5.2's template has two levels, High and Max; minibrain leaves it at Max, its default. Gemma 4 can think too, but
+its thinking uses its own channel tags, which minibrain does not read yet: it serves Gemma 4 without reasoning, and
+an effort is a 400.
 
 A custom model that answers with labels or a JSON schema does not reason: `none` is accepted, and an effort is a 400.
 Every refusal is a 400 with `param: reasoning_effort`, and its message says what the model takes.

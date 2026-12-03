@@ -193,6 +193,10 @@ what exists is in `product.md`; what is not built yet is in `ROADMAP.md`.
 - 2026-11-26 · The MCP server calls the same `/api` routes with the key's role · because a key must not do through MCP what it cannot do through the API.
 - 2026-12-03 · MCP's `add_model` takes no dataset, as Add model does, and a ready version with no score reads `"score": "Not scored"` in the MCP tools rather than leaving the field out · because an agent follows the same journey as a person, and a missing field does not say that nothing measures the version yet.
 - 2026-12-02 · Why a queued job waits is worked out when asked, never stored · because nothing has to keep it current.
+- 2026-12-03 · Tool calls are read in the format the chat template teaches, the XML of Qwen3.5 and later, Qwen3 Coder, Granite 4.2 and Nemotron 3.5 (`<function=…>` with `<parameter=…>`) and GLM's `<arg_key>` included, each argument typed by the request's tool schema; the catalogue claims Tools only for families whose format minibrain reads, and a test holds it to the rules · because the newer templates write calls as XML text, apps must get the same `tool_calls` whatever the base, and Qwen3 Coder claimed Tools that came back as text.
+- 2026-12-03 · Reasoning stays one switch, `reasoning_effort` onto the template's `enable_thinking`: a template that opens the thinking block in its prompt (Qwen3.5 and later, Granite 4.2, GLM-4.7 and later) reads the answer as reasoning until `</think>`, `low` and `medium` pass on as the template's own `reasoning_effort` and `high` keeps its top level, and a forced tool call closes the opened block first · because those templates start thinking before the model writes, their effort words differ (Qwen3.8 refuses `high`), and a forced call written inside a thought would be read as reasoning.
+- 2026-12-03 · Gemma 4 serves without reasoning until its `<|channel>` thought tags are read · because an effort would turn thinking on and the thought would reach the answer.
+- 2026-12-03 · SGLang reads Hermes calls with its `qwen` parser · because SGLang 1.0 refuses `qwen25`, and 0.5.23 takes both.
 
 ## Improve
 

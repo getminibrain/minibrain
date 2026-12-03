@@ -33,14 +33,16 @@ MESSAGES_HELP = (
 )
 TOOLS_HELP = (
     f"Up to {MAX_TOOLS} functions the model may call. Each model family's chat template renders them, and its "
-    "answer is read back as tool_calls: Qwen and Hermes <tool_call> JSON, Llama 3.1 and later JSON, Mistral "
-    "[TOOL_CALLS] and gpt-oss harmony. A model answering with labels or a JSON schema takes no tools."
+    "answer is read back as tool_calls: Qwen and Hermes <tool_call> JSON, the <function=...> XML of Qwen3.5 and "
+    "later, Qwen3 Coder and Granite 4.2, GLM's <arg_key> XML, Llama 3.1 and later JSON, Mistral [TOOL_CALLS] and "
+    "gpt-oss harmony. A model answering with labels or a JSON schema takes no tools."
 )
 REASONING_HELP = (
     "none turns reasoning off; low, medium or high turn it on at that effort; unset keeps the model's default (off "
-    "for custom models and the catalogue's Qwen3 bases). Qwen3 and GLM think or not, so any effort turns thinking "
-    "on; gpt-oss always reasons at an effort; DeepSeek-R1 always reasons. The reasoning comes back apart from the "
-    "answer, as message.reasoning_content."
+    "for custom models and the catalogue's bases). Qwen3, Qwen3.5 and later, Granite 4.2 and GLM think or not, so "
+    "any effort turns thinking on, and low or medium also shorten it where the template takes an effort; gpt-oss "
+    "always reasons at an effort; DeepSeek-R1 always reasons. The reasoning comes back apart from the answer, as "
+    "message.reasoning_content."
 )
 SAFETY_HELP = (
     "A minibrain extension: check the request with a safety model on this install (Llama Guard, ShieldGemma, "
