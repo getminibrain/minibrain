@@ -5,6 +5,9 @@ What changed in each minibrain release, newest first. To move to a new version, 
 
 ## Unreleased
 
+- A machine's **Actions** in **Infrastructure** say its state with a coloured dot (taking work, draining, drained or
+  offline) and list **Drain** or **Undrain** and **Remove from pool** as rows, each with an icon, what it does and its
+  button; Remove is red, and while it is blocked the row says why.
 - The model's **Index** tab is redesigned. It opens on the index's state and one line from its sources to its answers:
   sources, documents, chunks and what each request gets. Sources are cards with their share of the documents, their
   files, who may read them and how many of their files could not be read. **How it answers** picks retrieval from
@@ -134,8 +137,8 @@ What changed in each minibrain release, newest first. To move to a new version, 
 - After an upgrade, admins get one notification the first time main starts on the new release: "minibrain is updated
   to v0.1.3: see what's new", which opens **What's new**. It comes once per release and never on a fresh install,
   clears like any finished notification and mutes under **Updates**.
-- **Star on GitHub** in the same menu opens the repository in a new tab, and **What's new** ends with one quiet line
-  about it. Nothing pops up to ask.
+- **What's new** ends with one quiet line asking for a GitHub star, with a link to the repository. Nothing pops up to
+  ask, and the menu has no star item.
 - The installer and the first `minibrain serve` of an install, under the setup link, end with one line: "Thanks for
   trying minibrain. Ideas or problems: https://github.com/getminibrain/minibrain/discussions".
 - New GitHub issues start from a short **Bug report** or **Feature request** form that asks for the version;

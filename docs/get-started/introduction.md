@@ -54,7 +54,8 @@ highlights of the new release; **What's new** in the menu under your name opens 
 ([See what's new](../install/upgrades.md#see-whats-new)). Tell the people who build minibrain what you need with
 **Send feedback** in the same menu, or on GitHub through an issue or a discussion
 ([Request a feature or report a problem](../reference/troubleshooting.md#request-a-feature-or-report-a-problem)).
-minibrain is open source: **Star on GitHub** in the menu opens the repository, and a star helps others find it.
+minibrain is open source: the line at the foot of **What's new** links to the repository, and a star helps others
+find it.
 
 ## Where to go next
 

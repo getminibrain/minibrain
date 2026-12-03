@@ -7,7 +7,6 @@ import {
     IconMessageDots,
     IconSettings,
     IconSparkles,
-    IconStar,
     IconSunMoon,
 } from "@tabler/icons-react";
 import { Navigate, Outlet, useRouter, useRouterState } from "@tanstack/react-router";
@@ -32,7 +31,6 @@ import { TeardownToasts } from "~/components/models/TeardownToasts";
 import {
     ACCOUNT_PATH,
     DOCS_URL,
-    GITHUB_URL,
     SETTINGS_PAGES,
     WHATS_NEW_HASH,
     isSettingsPath,
@@ -191,11 +189,6 @@ function Account() {
                   },
               ]
             : []),
-        {
-            icon: <IconStar />,
-            label: "Star on GitHub",
-            onSelect: () => openInNewTab(GITHUB_URL),
-        },
         signsOut
             ? {
                   icon: <IconLogout />,

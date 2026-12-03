@@ -975,8 +975,8 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   Report bugs and request features on GitHub through short forms.
   Docs: reference/troubleshooting.md#on-github · Tests: tests/test_issue_forms.py::test_bug_and_feature_forms_are_short_and_ask_for_the_version_first, tests/test_issue_forms.py::test_blank_issues_are_off_and_questions_go_to_discussions
 - **Star on GitHub** · shipped · product, ml, engineer, admin
-  Star the open-source repository from the user menu, never a pop-up.
-  UI: User menu › Star on GitHub, User menu › What's new · Docs: get-started/introduction.md#updates-and-feedback · Tests: none (a static link in the user menu)
+  One quiet star line in What's new, never a pop-up.
+  UI: User menu › What's new · Docs: get-started/introduction.md#updates-and-feedback · Tests: none (a static line in the What's new dialog)
 - **Usage statistics** · shipped · admin
   Anonymous counts daily, on by default; one switch turns them off.
   UI: Settings › This install › Usage statistics, Settings › This install › Network, Setup page · API: GET /api/system/install · CLI: minibrain serve · Config: telemetry, MINIBRAIN_TELEMETRY, MINIBRAIN_USAGE_URL · Policy: usage_statistics · Docs: observability/usage-statistics.md · Tests: tests/test_usage_statistics.py::test_the_payload_holds_only_the_allowed_fields_and_no_names, tests/test_usage_statistics.py::test_it_sends_once_a_day_to_getminibrain_com_and_keeps_what_it_sent, tests/test_usage_statistics.py::test_each_switch_turns_them_off
