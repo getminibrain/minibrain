@@ -93,7 +93,6 @@ from minibrain.registry.models import (
 )
 from minibrain.registry.prices import DevicePrices, eval_cost
 from minibrain.registry.service import find_version, latest_dataset_version
-from minibrain.serve.resolve import model_names
 from minibrain.settings import Settings
 from minibrain.tasks.contracts import Contract
 from minibrain.tasks.headline import Headline, Side, headline
@@ -258,6 +257,12 @@ def model_changes(settings: Settings, model: Model) -> ChangeInfo | None:
         return change_info(changes_since(settings, model.dataset, latest_dataset_version(model)))
     except SourceError:
         return None
+
+
+def model_names(model: Model) -> list[str]:
+    ready = sorted(version.number for version in model.versions if version.status == VersionStatus.READY)
+    names = [model.slug] if is_deployed(model) else []
+    return names + [f"{model.slug}@{number}" for number in ready]
 
 
 def checkpoint_place(job: Job) -> dict[str, Any]:

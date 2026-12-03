@@ -37,7 +37,7 @@ from minibrain.registry import models as registry_models
 from minibrain.registry.db import migrate
 from minibrain.registry.files import dataset_version_location
 from minibrain.registry.models import GoldenSet, Job
-from minibrain.serve.backend import CompletionRequest
+from minibrain.serve.backend import CompletionRequest, Event
 from minibrain.settings import DATABASE_FILE, Settings
 from minibrain.tasks.examples import Example
 from minibrain.tasks.rescore import GOLDEN_SET
@@ -77,6 +77,11 @@ class FakeBackend:
 
     def status(self) -> list[dict[str, Any]]:
         return []
+
+
+def drained(events: Iterator[Event]) -> Completion:
+    found = [event for event in events if isinstance(event, Completion)]
+    return found[-1]
 
 
 def sign_in(app: FastAPI, client: TestClient, email: str = ADMIN_EMAIL, role: Role | None = Role.ADMIN) -> TestClient:

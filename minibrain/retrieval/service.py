@@ -1,4 +1,3 @@
-import logging
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Any, Protocol
@@ -11,8 +10,6 @@ from minibrain.retrieval.index import SNAPSHOTS, Snapshots, embedder_spec, index
 from minibrain.retrieval.search import Access, Hit, Passage
 from minibrain.settings import Settings
 from minibrain.tasks.sources import Source, fitted
-
-log = logging.getLogger("minibrain.retrieval")
 
 WIDER = 3
 

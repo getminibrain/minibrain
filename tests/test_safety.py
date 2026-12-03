@@ -26,6 +26,7 @@ from minibrain.serve.dialects import (
     detect_guard,
     detect_reasoning,
 )
+from minibrain.serve.sampling import GREEDY_SAMPLING
 from tests.conftest import FakeBackend, Harness
 from tests.test_flow import SLUG, add_key, create_on_data, deploy, finish
 from tests.test_keys import headers
@@ -212,4 +213,4 @@ def test_judged_reads_the_guard_through_the_backend(kind: str, text: str, safe: 
     spec = replace(QWEN3_0_6B, key=GUARD, guard=kind)
     backend = FakeBackend(output=text)
     verdict = judged(backend, SafetyPlan(spec), ASK)
-    assert verdict.safe is safe and backend.requests[0].sampling.greedy
+    assert verdict.safe is safe and backend.requests[0].sampling == GREEDY_SAMPLING

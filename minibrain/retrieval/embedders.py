@@ -1,6 +1,5 @@
 import threading
-from collections.abc import Callable, Iterator, Sequence
-from contextlib import contextmanager
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Any, Protocol
 
@@ -122,15 +121,3 @@ SHARED = Embedders()
 
 def shared() -> Embedders:
     return SHARED
-
-
-@contextmanager
-def using(factory: Factory) -> Iterator[Embedders]:
-    before = SHARED.factory
-    SHARED.factory = factory
-    SHARED.loaded.clear()
-    try:
-        yield SHARED
-    finally:
-        SHARED.factory = before
-        SHARED.loaded.clear()

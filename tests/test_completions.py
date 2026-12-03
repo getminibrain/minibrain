@@ -10,12 +10,12 @@ from fastapi.testclient import TestClient
 from minibrain.base_models import QWEN3_0_6B, base_model
 from minibrain.ml.completion import Completion, Piece
 from minibrain.registry.models import RequestLog
-from minibrain.serve.backend import CompletionRequest, drained, parsed, with_bos
+from minibrain.serve.backend import CompletionRequest, parsed, with_bos
 from minibrain.serve.engine import create_engine_app
 from minibrain.serve.engines import EngineBackend
 from minibrain.serve.llamacpp_backend import LlamaCppBackend
 from minibrain.serve.sglang_backend import SglangBackend
-from tests.conftest import ENGINE_CALL_TOKEN, ENGINE_CALLS, GATEWAY_TOKEN, FakeBackend, Harness
+from tests.conftest import ENGINE_CALL_TOKEN, ENGINE_CALLS, GATEWAY_TOKEN, FakeBackend, Harness, drained
 from tests.test_flow import SLUG, add_key, add_version, create_with_dataset, deploy, finish
 from tests.test_keys import headers
 from tests.test_policies import set_policy

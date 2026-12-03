@@ -1,7 +1,7 @@
 import pytest
 
 from minibrain.tasks.contracts import FREE_TEXT, json_contract, label_set
-from minibrain.tasks.examples import from_pair, single
+from minibrain.tasks.examples import single
 from minibrain.tasks.graders import (
     ExactMatch,
     GraderError,
@@ -125,8 +125,6 @@ def test_the_judge_reads_cached_scores_and_lists_what_is_missing() -> None:
     assert grade_value("5") == 1.0
     assert grade_value(" 3.") == 0.5
     assert grade_value("none") is None
-    pair = from_pair("q", "a")
-    assert pair is not None and pair.expected == "a"
 
 
 def test_the_judge_reads_the_system_prompt_and_gives_a_short_reason() -> None:

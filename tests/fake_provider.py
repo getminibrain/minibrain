@@ -17,7 +17,6 @@ MESSAGE_ID = "msg_fake"
 ABOUT = re.compile(r"about (\w+)")
 RESPONSE_ID = "chatcmpl-fake"
 CHAT_PATH = "/chat/completions"
-GOOGLE_MODEL = re.compile(r"/models/([^/:]+):generateContent$")
 ERROR_TYPES = {
     400: ("invalid_request_error", "INVALID_ARGUMENT"),
     401: ("authentication_error", "UNAUTHENTICATED"),

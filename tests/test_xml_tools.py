@@ -7,7 +7,7 @@ import pytest
 from transformers.utils.chat_template_utils import render_jinja_template
 
 from minibrain.base_models import QWEN3_0_6B
-from minibrain.serve.backend import CompletionRequest, drained, streamed
+from minibrain.serve.backend import CompletionRequest, streamed
 from minibrain.serve.dialects import (
     GLM,
     OPEN,
@@ -23,7 +23,7 @@ from minibrain.serve.dialects import (
 )
 from minibrain.serve.sglang_backend import launch_command
 from minibrain.serve.vllm_backend import launch_command as vllm_command
-from tests.conftest import Harness
+from tests.conftest import Harness, drained
 from tests.test_streaming import raw_chunks
 from tests.test_tools import ASK, loose, sdk, tool_base
 

@@ -6,7 +6,7 @@ import numpy as np
 from sqlalchemy.orm import Session, sessionmaker
 
 from minibrain.registry.models import BaseModel, BaseModelStatus
-from minibrain.retrieval.embedders import DEFAULT_EMBEDDER, EmbedderSpec, normalized, using
+from minibrain.retrieval.embedders import DEFAULT_EMBEDDER, SHARED, EmbedderSpec, normalized
 from minibrain.retrieval.search import STOP_WORDS, terms
 
 DIMENSIONS = 256
@@ -45,8 +45,14 @@ def fake_embedder() -> Iterator[FakeEmbedder]:
     def factory(_spec: EmbedderSpec) -> FakeEmbedder:
         return found
 
-    with using(factory):
+    before = SHARED.factory
+    SHARED.factory = factory
+    SHARED.loaded.clear()
+    try:
         yield found
+    finally:
+        SHARED.factory = before
+        SHARED.loaded.clear()
 
 
 def install_embedder(sessions: sessionmaker[Session], key: str = DEFAULT_EMBEDDER) -> None:

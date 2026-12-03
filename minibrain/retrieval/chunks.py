@@ -5,7 +5,6 @@ from html.parser import HTMLParser
 
 CHUNK_CHARACTERS = 1200
 OVERLAP_CHARACTERS = 200
-CHARACTERS_PER_TOKEN = 4
 BREAK = re.compile(r"(?<=[.!?。])\s+|\n\s*\n+")
 HEADING = re.compile(r"^\s{0,3}#{1,6}\s+(.+?)\s*#*\s*$", re.MULTILINE)
 BLOCK_TAGS = frozenset(
@@ -38,10 +37,6 @@ class Section:
 class Break:
     start: int
     page: int | None = None
-
-
-def tokens(text: str) -> int:
-    return -(-len(text) // CHARACTERS_PER_TOKEN)
 
 
 def units(text: str, size: int) -> list[tuple[int, int]]:

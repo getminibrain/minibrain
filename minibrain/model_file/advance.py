@@ -36,7 +36,6 @@ from minibrain.teardown import require_idle
 
 Phase = Literal["waiting", "scoring", "training", "met", "missed", "no_target", "failed"]
 TERMINAL: tuple[Phase, ...] = ("met", "missed", "no_target", "failed")
-BUSY = (VersionStatus.TRAINING, VersionStatus.EVALUATING)
 GONE = (VersionStatus.FAILED, VersionStatus.DELETING)
 
 

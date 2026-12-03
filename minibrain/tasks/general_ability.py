@@ -42,7 +42,6 @@ SUITES: tuple[Suite, ...] = (
     Suite("maths", "Maths word problems", "GSM8K", "MIT", 384),
     Suite("knowledge", "General knowledge", "MMLU", "MIT", 2, LETTERS),
 )
-BY_KEY = {suite.key: suite for suite in SUITES}
 
 
 class GeneralSuiteError(ValueError):

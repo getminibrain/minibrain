@@ -426,12 +426,6 @@ def remote_base(client: HttpClient, token: str, key: str, folder: Path) -> tuple
     return spec, lambda progress: copy_base(client, token, found, key, folder, progress)
 
 
-def pull_base(client: HttpClient, token: str, key: str, folder: Path) -> BaseModelSpec:
-    spec, fetch = remote_base(client, token, key, folder)
-    fetch(Progress())
-    return spec
-
-
 def local_copy(client: HttpClient, token: str, spec: BaseModelSpec, progress: Progress | None = None) -> BaseModelSpec:
     if not spec.path or not spec.content_hash:
         return spec

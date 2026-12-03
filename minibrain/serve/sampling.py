@@ -43,10 +43,6 @@ class Sampling:
     def names(self) -> list[str]:
         return list(self.given())
 
-    @property
-    def greedy(self) -> bool:
-        return self.temperature is not None and self.temperature <= GREEDY
-
     def or_greedy(self) -> "Sampling":
         return self if self.temperature is not None else replace(self, temperature=GREEDY)
 

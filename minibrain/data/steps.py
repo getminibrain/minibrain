@@ -26,12 +26,6 @@ CHUNK = "chunk"
 PII_SCRUB = "pii_scrub"
 DEDUPE_NEAR = "dedupe_near"
 ORDER = (STRIP_HTML, CHUNK, PII_SCRUB, DEDUPE_NEAR)
-TITLES = {
-    STRIP_HTML: "Strip HTML",
-    CHUNK: "Chunk long inputs",
-    PII_SCRUB: "Scrub personal data",
-    DEDUPE_NEAR: "Remove near duplicates",
-}
 KEEP = "keep"
 MASK = "mask"
 FAKE = "fake"

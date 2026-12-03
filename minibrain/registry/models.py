@@ -76,10 +76,6 @@ class JobKind(StrEnum):
     INDEX_SYNC = "index_sync"
 
 
-class ExportFormat(StrEnum):
-    SAFETENSORS = "safetensors"
-
-
 class BaseModelStatus(StrEnum):
     DOWNLOADING = "downloading"
     IMPORTING = "importing"

@@ -83,10 +83,6 @@ def pair_map(input_column: str, label_column: str, skip_empty: bool = False) -> 
     return ColumnMap(inputs=(input_column,), answers=(label_column,), skip_empty=skip_empty)
 
 
-def chat_map(column: str = MESSAGES) -> ColumnMap:
-    return ColumnMap(messages=column)
-
-
 def columns_in(text: str) -> list[str]:
     return [match.group(1) for match in PLACEHOLDER.finditer(text)]
 

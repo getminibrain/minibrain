@@ -52,10 +52,6 @@ def slugify(name: str) -> str:
     return slug[:48].strip("-") or "model"
 
 
-def list_models(session: Session) -> list[Model]:
-    return list(session.scalars(select(Model).order_by(Model.created_at)))
-
-
 def reserved_name(session: Session, name: str) -> ReservedName | None:
     return session.get(ReservedName, name.partition("@")[0])
 
@@ -268,11 +264,3 @@ def set_scopes(
     key.all_models = all_models
     key.scopes.extend([] if all_models else scopes_of(models, model_ids, routes))
     session.commit()
-
-
-def covers(key: ApiKey, model: Model | None = None, base_model_id: str | None = None) -> bool:
-    if key.all_models:
-        return True
-    if model is not None:
-        return any(scope.model_id == model.id for scope in key.scopes)
-    return any(scope.base_model_id == base_model_id for scope in key.scopes)

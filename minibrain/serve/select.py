@@ -12,7 +12,6 @@ ENGINE_LABELS = {
     "transformers": "Transformers",
     "llamacpp": "llama.cpp",
 }
-ADAPTER_ENGINES = frozenset({"sglang", "vllm", "mlx", "transformers"})
 PREFERRED = ("sglang", "vllm", "mlx")
 GPU_KINDS = frozenset({"cuda", "rocm"})
 

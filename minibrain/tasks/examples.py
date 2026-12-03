@@ -105,12 +105,6 @@ def from_chat(value: Any) -> Example | None:
     return Example(turns=turns[:-1], expected=turns[-1].content)
 
 
-def from_pair(text: str | None, expected: str | None) -> Example | None:
-    if not text or not expected or not text.strip() or not expected.strip():
-        return None
-    return single(text.strip(), expected.strip())
-
-
 def encode_turns(turns: Sequence[Turn]) -> str:
     return json.dumps([turn.as_message() for turn in turns], ensure_ascii=False, separators=(",", ":"))
 

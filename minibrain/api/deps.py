@@ -11,7 +11,6 @@ from minibrain.models.gpu_book import GpuBook
 from minibrain.models.hardware import NodeReport, report
 from minibrain.models.machine_metrics import MetricsHistory
 from minibrain.notifications.pressure import MainPressure
-from minibrain.serve.backend import ServingBackend
 from minibrain.settings import Settings
 
 DETECT_LOCK = threading.Lock()
@@ -37,10 +36,6 @@ def get_settings(request: Request) -> Settings:
     return request.app.state.settings
 
 
-def get_backend(request: Request) -> ServingBackend:
-    return request.app.state.backend
-
-
 def get_queue(request: Request) -> SqlJobQueue:
     return request.app.state.queue
 
@@ -63,7 +58,6 @@ def get_pressure(request: Request) -> MainPressure:
 
 SessionDep = Annotated[Session, Depends(get_session)]
 SettingsDep = Annotated[Settings, Depends(get_settings)]
-BackendDep = Annotated[ServingBackend, Depends(get_backend)]
 QueueDep = Annotated[SqlJobQueue, Depends(get_queue)]
 StoreDep = Annotated[ArtifactStore, Depends(get_store)]
 LocalNodeDep = Annotated[NodeReport, Depends(get_local_node)]

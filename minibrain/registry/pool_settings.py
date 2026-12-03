@@ -63,10 +63,6 @@ def allows(session: Session, pool: str, workload: str) -> bool:
     return workload in workloads_of(session, pool)
 
 
-def closed_pools(session: Session, workload: str) -> set[str]:
-    return {pool for pool, workloads in all_workloads(session).items() if workload not in workloads}
-
-
 def used_for(workloads: Iterable[str]) -> str:
     found = known(workloads)
     if found == ANY:

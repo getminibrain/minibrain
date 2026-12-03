@@ -57,7 +57,6 @@ from minibrain.storage import disk_space
 
 router = APIRouter(prefix="/api")
 
-MEGABYTE = 1024 * 1024
 TESTED = "storage.test"
 ONLY_SAVED_ENDPOINT = "the saved secret goes only to {saved}; give the secret again to test {draft}"
 NO_SAVED_BUCKET = "no S3 storage is saved yet, so give the secret to test {draft}"

@@ -26,7 +26,6 @@ LEEWAY_SECONDS = 60
 ALGORITHMS = ("RS256", "RS384", "RS512", "PS256", "PS384", "PS512", "ES256", "ES384", "ES512")
 DISCOVERY = "/.well-known/openid-configuration"
 CLIENT_ERRORS = frozenset({"invalid_client", "unauthorized_client"})
-NOT_SET_UP = "not_set_up"
 TURNED_OFF_CODE = "turned_off"
 REASONS = {
     "unreachable": "Could not reach the identity provider",

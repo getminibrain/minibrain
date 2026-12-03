@@ -18,7 +18,6 @@ from tests.test_training_plan import register, worker_hardware
 FULL = "qwen3-0.6b"
 TRIAGE = "support-triage"
 BILLING = "billing-router"
-INTENTS = "intent-sorter"
 CHAT_TEMPLATE = (
     "{% for message in messages %}<|im_start|>{{ message['role'] }}\n{{ message['content'] }}<|im_end|>\n"
     "{% endfor %}{% if add_generation_prompt %}<|im_start|>assistant\n{% endif %}"

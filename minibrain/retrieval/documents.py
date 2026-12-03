@@ -26,7 +26,6 @@ FOLDER = "folder"
 BUCKET = "bucket"
 TABLE = "table"
 FILES = "files"
-KINDS = (FOLDER, BUCKET, TABLE, FILES)
 MAX_DOCUMENT_BYTES = 5_000_000
 LABEL_SPLIT = re.compile(r"[,;]")
 

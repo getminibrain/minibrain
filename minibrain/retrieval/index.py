@@ -50,11 +50,6 @@ def index_of(session: Session, model: Model) -> ModelIndex | None:
     return session.get(ModelIndex, model.id)
 
 
-def retrieves(session: Session, model: Model) -> bool:
-    found = index_of(session, model)
-    return found is not None and found.retrieval != Retrieval.OFF
-
-
 def waits_for_index(session: Session, model: Model) -> bool:
     found = index_of(session, model)
     return found is not None and found.retrieval != Retrieval.OFF and found.synced_at is None

@@ -97,7 +97,6 @@ class Access:
 
 
 EVERYTHING = Access(everything=True)
-PUBLIC = Access()
 
 
 @dataclass(frozen=True)

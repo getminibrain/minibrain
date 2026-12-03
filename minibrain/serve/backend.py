@@ -140,19 +140,10 @@ def streamed(request: CompletionRequest, raw: Raw) -> Iterator[Event]:
     yield answered(final, total)
 
 
-def drained(events: Iterator[Event]) -> Completion:
-    found = [event for event in events if isinstance(event, Completion)]
-    return found[-1]
-
-
 class ServingBackend(Protocol):
     def complete(self, request: CompletionRequest) -> Completion: ...
 
     def status(self) -> list[dict[str, Any]]: ...
-
-
-class StreamingBackend(ServingBackend, Protocol):
-    def stream(self, request: CompletionRequest) -> Iterator[Event]: ...
 
 
 class EngineRuntime(ServingBackend, Protocol):

@@ -14,7 +14,7 @@ from minibrain.tasks.contracts import (
     suggested_contract,
     with_labels,
 )
-from minibrain.tasks.examples import Turn, assistant_turns, from_chat, from_pair
+from minibrain.tasks.examples import Turn, assistant_turns, from_chat, single
 from minibrain.tasks.prompting import PromptError, Prompting
 
 INVOICE = {
@@ -113,16 +113,11 @@ def test_chat_rows_become_examples_with_the_last_answer_expected() -> None:
     assert from_chat(chat[:-1]) is None
     assert from_chat([{"role": "assistant", "content": "x"}]) is None
     assert from_chat("not json") is None
-    assert from_pair(" text ", " label ") == from_chat(
-        '[{"role":"user","content":"text"},{"role":"assistant","content":"label"}]'
-    )
-    assert from_pair("", "label") is None
 
 
 def test_prompt_only_adds_instructions_and_shots_trained_only_instructions() -> None:
     contract = label_set(["billing", "bug"])
-    shot = from_pair("charged twice", "billing")
-    assert shot is not None
+    shot = single("charged twice", "billing")
     prompt = Prompting("Pick one:\nbilling\nbug", contract, (shot,))
     conversation = [{"role": "system", "content": "ignored"}, {"role": "user", "content": "it crashes"}]
     assert [message["role"] for message in prompt.messages(conversation)] == ["system", "user", "assistant", "user"]

@@ -23,7 +23,6 @@ QUOTA_TYPES = ("ServiceQuotaExceededException",)
 ERROR_TYPE = "x-amzn-errortype"
 API_KEY = "api_key"
 ACCESS_KEY = "access_key"
-AUTHS = (API_KEY, ACCESS_KEY)
 
 
 @dataclass(frozen=True)

@@ -21,14 +21,14 @@ from minibrain.serve import engine as engine_module
 from minibrain.serve import engines as engines_module
 from minibrain.serve import select
 from minibrain.serve.backend import AdapterRef, CompletionRequest, EngineUnavailableError, TransformersBackend
-from minibrain.serve.engine import create_engine_app, load_backend, pull_base
+from minibrain.serve.engine import create_engine_app, load_backend
 from minibrain.serve.engines import FETCHING, EngineBackend, EngineManager
 from minibrain.serve.select import NoEngineError, choose_engine, installed_engines
 from minibrain.serve.sglang_backend import SglangBackend
 from minibrain.serve.structured import TokenTrie
 from minibrain.supervise import Supervisor
 from tests.conftest import ENGINE_CALL_TOKEN, ENGINE_CALLS, GATEWAY_TOKEN, FakeBackend, Harness
-from tests.test_models import FILES, add_tiny, download_tiny, hub  # noqa: F401
+from tests.test_models import FILES, add_tiny, download_tiny, hub, pull_base  # noqa: F401
 
 LINUX_GPU = NodeReport(
     "gpu-01", "linux", "x86_64", 64, 512 * GIB, "cuda", "H100", 80 * GIB, [Gpu("H100", 80 * GIB)], []

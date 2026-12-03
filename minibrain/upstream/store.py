@@ -36,11 +36,6 @@ def route_named(session: Session, name: str) -> UpstreamRoute | None:
     return session.scalar(select(UpstreamRoute).where(UpstreamRoute.name == name))
 
 
-def routes_to(session: Session, reference: ReferenceModel) -> list[UpstreamRoute]:
-    query = select(UpstreamRoute).where(UpstreamRoute.reference_model_id == reference.id)
-    return list(session.scalars(query.order_by(UpstreamRoute.name)))
-
-
 def chosen_reference(session: Session, reference_id: int) -> ReferenceModel:
     try:
         reference = get_reference(session, reference_id)

@@ -918,14 +918,6 @@ class DataSettingsUpdate(BaseModel):
     min_label_rows: int | None = Field(default=None, ge=1, le=100_000)
 
 
-class DatasetVersionUsage(BaseModel):
-    count: int
-    size: int
-    for_versions: int
-    saved: int
-    keep: int
-
-
 class DeviceTime(BaseModel):
     kind: Literal["gpu", "cpu"] = Field(description="gpu for any accelerator; cpu when training ran on the CPU.")
     devices: int = Field(description="Accelerators the training process used.")

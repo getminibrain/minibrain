@@ -9,8 +9,8 @@ import pytest
 
 from minibrain.auth.roles import Role
 from minibrain.registry.models import IndexChunk, IndexDocument, JobKind, ModelIndex
-from minibrain.retrieval.chunks import CHUNK_CHARACTERS, chunk, readable, tokens
-from minibrain.retrieval.search import EVERYTHING, PUBLIC, Access, Passage, Snapshot
+from minibrain.retrieval.chunks import CHUNK_CHARACTERS, chunk, readable
+from minibrain.retrieval.search import EVERYTHING, Access, Passage, Snapshot
 from minibrain.tasks.sources import Source, cited, fitted, rendered
 from tests.conftest import Harness
 from tests.fake_embedder import FakeEmbedder, fake_embedder, install_embedder
@@ -93,7 +93,6 @@ def test_chunks_stay_under_the_size_and_overlap() -> None:
     long_word = "x" * 3000
     assert [len(piece.text) for piece in chunk(long_word)] == [1200, 1200, 600]
     assert chunk("   \n\n  ") == []
-    assert tokens("abcdefgh") == 2
 
 
 def test_documents_read_as_text_with_a_title() -> None:
@@ -128,7 +127,7 @@ def test_access_labels_hide_chunks_from_callers_without_them(embedder: FakeEmbed
     snapshot = passages({"Salaries": (SALARIES, ("hr",)), "Leave": (DOCUMENTS["leave.md"], ())}, embedder)
     query = "engineer band salary pounds"
     vector = embedder.queries([query])[0]
-    assert {hit.passage.title for hit in snapshot.search(vector, query, PUBLIC, 5)} == {"Leave"}
+    assert {hit.passage.title for hit in snapshot.search(vector, query, Access(), 5)} == {"Leave"}
     assert snapshot.search(vector, query, Access(labels=frozenset({"hr"})), 5)[0].passage.title == "Salaries"
     assert snapshot.search(vector, query, EVERYTHING, 5)[0].passage.title == "Salaries"
     narrowed = EVERYTHING.narrowed(["sales"])
@@ -136,7 +135,7 @@ def test_access_labels_hide_chunks_from_callers_without_them(embedder: FakeEmbed
     assert Access(labels=frozenset({"hr"})).narrowed(["hr", "it"]) == Access(labels=frozenset({"hr"}))
     assert Access(labels=frozenset({"hr"})).narrowed(None).labels == {"hr"}
     hidden = passages({"Salaries": (SALARIES, ("hr",))}, embedder)
-    assert hidden.search(vector, query, PUBLIC, 5) == []
+    assert hidden.search(vector, query, Access(), 5) == []
 
 
 def test_sources_fit_the_token_budget_and_citations_are_read() -> None:

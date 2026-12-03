@@ -159,7 +159,12 @@ def test_splits_are_derived_from_the_parquet_file(harness: Harness) -> None:
     path = store_for(harness.settings).materialize(taken["hash"], "file", "dataset_version.parquet")
     assert [len(splits.read_split(path, name)) for name in splits.SPLITS] == [20, 30, 4, 146]
     found = splits.parquet_splits(str(path))
-    assert splits.labels_of(found) == ["account", "billing", "bug", "feature"]
+    assert splits.answer_labels([example for examples in found.values() for example in examples]) == [
+        "account",
+        "billing",
+        "bug",
+        "feature",
+    ]
     assert {shot.expected for shot in found["shots"]} == {"account", "billing", "bug", "feature"}
 
 

@@ -16,13 +16,13 @@ from minibrain.gateway.routes import CHAT, Outcome, log_call
 from minibrain.gateway.schema import ChatCompletionRequest
 from minibrain.ml.completion import Completion, Piece
 from minibrain.registry.models import RequestLog
-from minibrain.serve.backend import CompletionRequest, EngineUnavailableError, Event, drained, streamed
+from minibrain.serve.backend import CompletionRequest, EngineUnavailableError, Event, streamed
 from minibrain.serve.dialects import HERMES, TOGGLE, ToolUse
 from minibrain.serve.engine import create_engine_app
 from minibrain.serve.engines import EngineBackend
 from minibrain.serve.sampling import StopCutter
 from minibrain.serve.sglang_backend import SglangBackend
-from tests.conftest import ENGINE_CALL_TOKEN, ENGINE_CALLS, GATEWAY_TOKEN, FakeBackend, Harness
+from tests.conftest import ENGINE_CALL_TOKEN, ENGINE_CALLS, GATEWAY_TOKEN, FakeBackend, Harness, drained
 from tests.test_reasoning import THINKING_TEMPLATE
 from tests.test_tools import ASK, QWEN_CALLS, WEATHER, loose, sdk, tool_base
 

@@ -10,8 +10,10 @@ from typing import Any
 
 import pytest
 
+from minibrain.base_models import BaseModelSpec
 from minibrain.ml.context import FinalError
 from minibrain.models.catalog import bundled, seed
+from minibrain.models.copies import Progress
 from minibrain.models.hardware import GIB, Hardware, fit
 from minibrain.models.rules import publisher_of
 from minibrain.models.sources import StorageSource, location_url
@@ -19,7 +21,9 @@ from minibrain.models.sync import validate
 from minibrain.policy import PREFIX
 from minibrain.registry.models import AuditEvent, CatalogModel, CatalogVariant
 from minibrain.registry.settings_store import write
+from minibrain.serve.engine import remote_base
 from minibrain.storage import Space
+from minibrain.worker import HttpClient
 from tests.conftest import Harness, blank_dataset
 from tests.test_flow import SLUG, add_version, bearer, create_on_data, create_with_dataset, deploy, finish
 
@@ -125,6 +129,12 @@ def download_tiny(harness: Harness) -> dict:
     response = harness.client.post("/api/catalog/tiny/download", json=body)
     assert response.status_code == 202, response.text
     return response.json()
+
+
+def pull_base(client: HttpClient, token: str, key: str, folder: Path) -> BaseModelSpec:
+    spec, fetch = remote_base(client, token, key, folder)
+    fetch(Progress())
+    return spec
 
 
 def test_bundled_catalogue_is_seeded_once_and_real(harness: Harness) -> None:

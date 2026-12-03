@@ -10,7 +10,6 @@ DIRECTORY_ENV = "MINIBRAIN_DUCKDB_EXTENSIONS"
 REPOSITORY_ENV = "MINIBRAIN_DUCKDB_EXTENSION_REPOSITORY"
 OFFICIAL = "https://extensions.duckdb.org"
 CORE = "core"
-PLATFORMS = ("linux_amd64", "linux_arm64", "osx_arm64", "osx_amd64", "windows_amd64")
 PURPOSES = {
     "httpfs": "S3 and Iceberg sources",
     "postgres_scanner": "PostgreSQL sources",
@@ -153,11 +152,6 @@ def status() -> list[ExtensionState]:
         )
         for name, purpose in PURPOSES.items()
     ]
-
-
-def missing(names: Iterable[str]) -> list[str]:
-    installed = {state.name for state in status() if state.installed}
-    return [name for name in with_dependencies(names) if name not in installed]
 
 
 def bundled(source: str) -> list[str]:

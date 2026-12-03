@@ -1,6 +1,5 @@
 import hashlib
 import os
-import shutil
 import time
 from collections.abc import Iterator
 from pathlib import Path
@@ -73,7 +72,3 @@ def file_chunks(path: Path) -> Iterator[bytes]:
     with path.open("rb") as stream:
         while chunk := stream.read(CHUNK):
             yield chunk
-
-
-def clear(path: Path) -> None:
-    shutil.rmtree(path, ignore_errors=True)

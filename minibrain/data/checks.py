@@ -11,7 +11,6 @@ from minibrain.tasks.examples import Example
 
 CHECKS = ("duplicates", "conflicts", "balance", "leakage", "length", "personal_data", "near_duplicates")
 QUICK_CHECKS = ("duplicates", "conflicts", "balance", "length", "personal_data")
-HARD_STOPS = ("empty", "single_label")
 LONG_TOKENS = 2048
 CHARS_PER_TOKEN = 4
 EXAMPLES = 5

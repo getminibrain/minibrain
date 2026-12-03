@@ -35,14 +35,6 @@ def versions(harness: Harness, slug: str) -> list[dict[str, Any]]:
     return harness.client.get(f"/api/models/{slug}/versions").json()
 
 
-def complete_job(harness: Harness, kind: str, result: dict[str, Any]) -> dict[str, Any]:
-    claim = harness.claim([kind])
-    assert claim is not None, f"no {kind} job queued"
-    body = {"token": claim["token"], "result": result, "outputs": {}}
-    assert harness.internal(f"/jobs/{claim['job_id']}/complete", body).status_code == 204
-    return claim
-
-
 def test_a_new_model_starts_with_a_prompt_only_v0_ready_to_test(harness: Harness) -> None:
     created = create_model(harness)
     assert (created["preset"], created["versions"], created["contract_number"]) == ("classify", 1, 1)

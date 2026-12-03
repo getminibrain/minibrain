@@ -74,7 +74,7 @@ def test_secrets_round_trip_under_the_master_key(settings: Settings) -> None:
     assert PASSWORD not in sealed and sealed.startswith(f"{secrets.FORMAT}:")
     assert vault.unseal(settings, sealed, "minibrain.connection.1") == PASSWORD
     assert vault.seal(settings, PASSWORD, "minibrain.connection.1") != sealed
-    key = vault.key_path(settings)
+    key = keys.key_file(settings).path
     assert stat.S_IMODE(key.stat().st_mode) == 0o600
     with pytest.raises(vault.VaultError):
         vault.unseal(settings, sealed, "minibrain.connection.2")

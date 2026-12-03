@@ -146,9 +146,5 @@ def parquet_splits(path: str) -> dict[str, list[Example]]:
     return split(clean(read_rows(path)), held_out=held_out_inputs(path))
 
 
-def labels_of(splits: dict[str, list[Example]]) -> list[str]:
-    return answer_labels([example for examples in splits.values() for example in examples])
-
-
 def read_split(path: Path | str, name: str) -> list[Example]:
     return list(parquet_splits(str(path))[name])

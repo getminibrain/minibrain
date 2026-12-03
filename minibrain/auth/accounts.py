@@ -87,10 +87,6 @@ def clean_name(name: str, fallback: str) -> str:
     return " ".join(printable(name).split())[:NAME_LENGTH] or fallback
 
 
-def users_exist(session: Session) -> bool:
-    return session.scalar(select(User.id).limit(1)) is not None
-
-
 def admins_exist(session: Session) -> bool:
     return session.scalar(select(User.id).where(User.role == Role.ADMIN.value).limit(1)) is not None
 
