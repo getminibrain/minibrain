@@ -819,6 +819,9 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 - **Sign-in** · partial · admin
   Local accounts, OIDC or proxy headers; password guesses throttled per address.
   UI: Sign-in page, Sign-in page › Forgot password?, Sign-in page › Docs · API: GET /api/auth/session, POST /api/auth/login, POST /api/auth/logout, GET /api/auth/oidc/start, GET /api/auth/oidc/callback · Config: auth.oidc, auth.proxy, MINIBRAIN_OIDC_CLIENT_SECRET · Docs: security/accounts.md#ways-to-sign-in · Tests: tests/test_accounts.py::test_sign_in_and_out, tests/test_accounts.py::test_one_address_gets_a_limited_number_of_attempts, tests/test_oidc.py::test_single_sign_on_signs_people_in_with_pkce · Roadmap: Accounts and roles
+- **Trusted provider emails** · shipped · admin
+  Take a provider's email even when it is not marked verified.
+  UI: Settings › Accounts › Sign-in and roles, Settings › Audit log · Config: auth.oidc · Docs: security/accounts.md#single-sign-on-with-oidc · Tests: tests/test_oidc.py::test_trust_email_takes_the_providers_email_without_email_verified, tests/test_oidc.py::test_changing_trust_email_is_audited_at_the_start_that_reads_it, tests/test_oidc.py::test_an_unverified_email_does_not_match_auth_admins
 - **First admin** · shipped · admin
   Create the first admin by one-time link, environment or SSO.
   API: POST /api/auth/setup · CLI: minibrain admin setup-link, minibrain admin create · Config: auth.admins, MINIBRAIN_ADMIN_EMAIL, MINIBRAIN_ADMIN_PASSWORD_FILE · Docs: install/first-admin.md · Tests: tests/test_accounts.py::test_first_run_creates_the_admin_and_signs_them_in, tests/test_accounts.py::test_first_start_creates_the_admin_from_a_secret_file, tests/test_oidc.py::test_an_sso_group_mapped_to_admin_needs_no_setup_link

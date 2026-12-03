@@ -26,6 +26,7 @@ from minibrain.auth.accounts import (
     person_of,
 )
 from minibrain.auth.config import AuthConfig
+from minibrain.auth.email_trust import email_trusted
 from minibrain.auth.identity import current_actor, current_person
 from minibrain.auth.roles import Role, role_of
 from minibrain.registry.models import ApiKey, AuditEvent, User, now
@@ -75,6 +76,7 @@ class AccountsInfo(BaseModel):
     default_role_locked: bool
     proxy_addresses: list[str]
     oidc_issuer: str | None
+    oidc_trust_email: bool
 
 
 class AccountCreate(BaseModel):
@@ -214,6 +216,7 @@ def accounts(
         default_role_locked="default_role" in policy.locked_sources(),
         proxy_addresses=[str(network) for network in proxy.networks] if proxy else [],
         oidc_issuer=config.oidc.issuer if config.oidc else None,
+        oidc_trust_email=email_trusted(config),
     )
 
 

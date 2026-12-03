@@ -31,6 +31,7 @@ class OidcConfig:
     groups_claim: str = "groups"
     redirect_url: str | None = None
     ca_bundle: str | None = None
+    trust_email: bool = False
 
 
 @dataclass(frozen=True)
@@ -137,6 +138,13 @@ def text_of(section: dict[str, Any], key: str) -> str | None:
     return str(value).strip() or None if value is not None else None
 
 
+def flag_of(section: dict[str, Any], key: str) -> bool:
+    value = section.get(key, False)
+    if not isinstance(value, bool):
+        raise AuthConfigError(f"auth.oidc.{key} is true or false")
+    return value
+
+
 def oidc_of(section: Any) -> OidcConfig | None:
     if not section:
         return None
@@ -163,6 +171,7 @@ def oidc_of(section: Any) -> OidcConfig | None:
         groups_claim=text_of(section, "groups_claim") or "groups",
         redirect_url=text_of(section, "redirect_url"),
         ca_bundle=text_of(section, "ca_bundle"),
+        trust_email=flag_of(section, "trust_email"),
     )
 
 

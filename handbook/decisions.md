@@ -249,6 +249,8 @@ what exists is in `product.md`; what is not built yet is in `ROADMAP.md`.
 - 2026-12-02 · The image's base stages run `apt-get upgrade` at build · because the CUDA base image is rebuilt rarely, and its fixed OpenSSL and apt failed the scan.
 - 2026-12-02 · `THIRD_PARTY_NOTICES.md` is generated from the lockfiles by `scripts/third_party_notices.py`, with each licence text as the package ships it, read from the locked wheel on PyPI by range requests; it covers every extra, ships in the wheel next to the changelog, and CI fails when it is stale · because an Apache-2.0 product redistributes MIT and BSD code whose notices must travel with it, and hand-kept notices go stale with every lockfile change.
 - 2026-12-02 · A generated test calls every `/api` route as each role below its minimum, with no session and with keys that have no access to it, and a key for one model on every route of another · because the route list already names each route's role, and a hand-written list would miss new routes.
+- 2026-12-03 · `auth.oidc.trust_email` takes the provider's `email` claim without `email_verified`; off by default, so an unverified email is still left out · because Microsoft Entra ID may not send `email_verified`, and only an admin who knows the provider sets emails itself should trust them.
+- 2026-12-03 · A change to `auth.oidc.trust_email` is audited as `auth.trust_email` by the system at the first start that reads it, with the value before and after; main keeps the last value it saw · because minibrain.yaml changes outside minibrain, and who may become an admin by email must leave a trace.
 
 ## Operations and observability
 

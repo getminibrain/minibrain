@@ -65,6 +65,7 @@ auth:                                 # Settings > Accounts
     issuer: https://keycloak.corp/realms/corp
     client_id: minibrain
     client_secret_file: /run/secrets/oidc
+    trust_email: false                # true takes the email without email_verified, as Entra needs
 
 logging:
   format: json                        # text or json

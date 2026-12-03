@@ -37,6 +37,7 @@ ACTION_LABELS = {
     "auth.sign_in": "Signed in",
     "auth.sign_in_failed": "Sign-in refused",
     "auth.sign_out": "Signed out",
+    "auth.trust_email": "Single sign-on email trust changed",
     "connection.create": "Connection created",
     "connection.delete": "Connection deleted",
     "connection.test": "Connection tested",

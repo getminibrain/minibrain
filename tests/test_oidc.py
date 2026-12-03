@@ -235,6 +235,7 @@ def test_oidc_config_is_checked(tmp_path: Path, monkeypatch: pytest.MonkeyPatch)
         ({"issuer": "idp.example.test", "client_id": "x"}, "issuer URL"),
         ({"issuer": ISSUER}, "client_id"),
         ({"issuer": ISSUER, "client_id": "x", "scopes": ["email"]}, "openid"),
+        ({"issuer": ISSUER, "client_id": "x", "trust_email": "yes"}, "trust_email is true or false"),
     ):
         write_config(tmp_path, monkeypatch, {"oidc": oidc})
         with pytest.raises(AuthConfigError, match=message):
@@ -285,3 +286,32 @@ def test_an_unverified_email_does_not_match_auth_admins(
         boss = sso.browser()
         sign_in(sso, boss)
         assert boss.get("/api/auth/session").json()["person"]["role"] == "admin"
+
+
+def test_trust_email_takes_the_providers_email_without_email_verified(
+    settings: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    auth = {"oidc": OIDC | {"trust_email": True}, "admins": ["boss@example.com"]}
+    for sso in sso_install(settings, monkeypatch, auth):
+        sso.provider.claims = {"sub": "boss-1", "email": "Boss@Example.com", "email_verified": False}
+        browser = sso.browser()
+        sign_in(sso, browser)
+        person = browser.get("/api/auth/session").json()["person"]
+        assert (person["email"], person["role"]) == ("boss@example.com", "admin")
+
+
+def test_changing_trust_email_is_audited_at_the_start_that_reads_it(
+    settings: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    settings.home.mkdir(parents=True, exist_ok=True)
+    seen: list[tuple[str, str, dict]] = []
+    for trusted in (False, True, True, False):
+        write_config(settings.home, monkeypatch, {"oidc": OIDC | {"trust_email": trusted}})
+        app = create_app(settings=settings, backend=FakeBackend(), background=False)
+        with TestClient(app), app.state.sessions() as session:
+            query = select(AuditEvent).where(AuditEvent.action == "auth.trust_email").order_by(AuditEvent.id)
+            seen = [(event.actor, event.target, event.detail) for event in session.scalars(query)]
+    assert seen == [
+        ("system", "auth.oidc.trust_email", {"from": False, "to": True, "source": "config file"}),
+        ("system", "auth.oidc.trust_email", {"from": True, "to": False, "source": "config file"}),
+    ]

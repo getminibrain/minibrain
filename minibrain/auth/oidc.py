@@ -231,7 +231,8 @@ class OidcClient:
         except (JoseError, ValueError) as error:
             raise OidcError(f"The ID token did not verify: {error}", "unverified") from error
         verified = claims.get("email_verified")
-        email = claims.get("email") if verified is True or verified == "true" else None
+        trusted = self.config.trust_email or verified is True or verified == "true"
+        email = claims.get("email") if trusted else None
         name = claims.get("name") or claims.get("preferred_username") or email
         return OidcClaims(
             subject=str(claims["sub"]),

@@ -85,6 +85,7 @@ const ACTIONS: Record<string, string> = {
     "auth.sign_in": "Signed in",
     "auth.sign_in_failed": "Sign-in refused",
     "auth.sign_out": "Signed out",
+    "auth.trust_email": "Single sign-on email trust changed",
     "feedback.accept": "Feedback accepted",
     "feedback.assign": "Feedback assigned",
     "feedback.fix": "Feedback fixed and accepted",
@@ -542,6 +543,10 @@ const SUMMARIES: Record<string, (detail: Detail) => string> = {
     "auth.sign_in": (detail) => `With ${plainValue(detail.sign_in, undefined, "sign_in")}`,
     "auth.sign_in_failed": (detail) => plainValue(detail.reason),
     "auth.sign_out": () => "Session ended",
+    "auth.trust_email": (detail) =>
+        detail.to === true
+            ? "Emails taken without email_verified, from minibrain.yaml"
+            : "Emails taken only when marked verified, from minibrain.yaml",
     "audit.chain_broken": (detail) =>
         `At seq ${plainValue(detail.seq)}: ${plainValue(detail.reason)}`,
     "audit.chain_break_acknowledged": (detail) =>

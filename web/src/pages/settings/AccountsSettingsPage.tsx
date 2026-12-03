@@ -609,6 +609,13 @@ function People() {
     );
 }
 
+function ssoDescription(issuer: string, trustEmail: boolean): string {
+    const flow = `OpenID Connect with ${issuer}, authorization code with PKCE.`;
+    return trustEmail
+        ? `${flow} Emails are taken without email_verified (auth.oidc.trust_email).`
+        : `${flow} Emails are taken only when marked verified.`;
+}
+
 function SignInSources() {
     const session = useSession();
     const list = useAccounts(true);
@@ -635,7 +642,7 @@ function SignInSources() {
                     label={SIGN_IN.sso.label}
                     description={
                         info?.oidc_issuer
-                            ? `OpenID Connect with ${info.oidc_issuer}, authorization code with PKCE.`
+                            ? ssoDescription(info.oidc_issuer, info.oidc_trust_email)
                             : "Add auth.oidc with an issuer and client_id to sign people in with Entra, Okta, ADFS or Keycloak."
                     }
                     control={

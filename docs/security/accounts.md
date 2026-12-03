@@ -113,6 +113,11 @@ auth:
   `groups_claim` names the ID token claim that lists the person's groups. `ca_bundle` trusts an internal CA.
 - The email is taken only when the provider marks it verified (`email_verified`). Without that, the person signs in
   with no email, and `auth.admins` emails do not match them.
+- `trust_email: true` takes the provider's `email` claim without `email_verified`, for providers that may not send it,
+  such as Microsoft Entra ID. It is off by default. Turn it on only when the provider sets emails itself and people
+  cannot change their own: anyone who can make their email an `auth.admins` address would become an admin. **Settings
+  › Accounts › Sign-in and roles** says which applies, and the first start after the value changes records
+  `auth.trust_email` in the [audit log](audit.md), with the value before and after.
 - `issuer` must equal the `issuer` in the provider's `/.well-known/openid-configuration`, character for character
   apart from a trailing slash. If not, sign-in says the settings do not match and the server log shows both values.
 - A wrong client secret shows the same message, and the log says the provider refused the client. A wrong client ID
