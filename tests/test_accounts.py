@@ -575,7 +575,7 @@ def test_setup_link_on_the_command_line(
         assert install.client.post("/api/auth/setup", json=body | {"token": old}).status_code == 403
         assert install.client.post("/api/auth/setup", json=body | {"token": token}).status_code == 200
         assert [event.actor for event in install.events("auth.setup_link")] == ["command line"] * 2
-    with pytest.raises(SystemExit, match="already has accounts"):
+    with pytest.raises(SystemExit, match="already has an admin"):
         run_cli(monkeypatch, "admin", "setup-link")
 
 

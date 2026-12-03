@@ -5,6 +5,9 @@ What changed in each minibrain release, newest first. To move to a new version, 
 
 ## Unreleased
 
+- The setup link keeps working until an admin exists. Someone who signs in through single sign-on with no role, or a
+  lower one, before the first admin is created no longer uses it up, so `minibrain admin create` is no longer the
+  only way in; `minibrain admin setup-link` refuses only once an admin exists.
 - Light mode: a selected row's highlight is paler, so status colours and links on it read at 4.5:1 or more; the
   selected sidebar item and tabs are a little paler with it.
 - **Add model** no longer asks for test examples: it takes the base, the dataset or **No data yet**, the output the

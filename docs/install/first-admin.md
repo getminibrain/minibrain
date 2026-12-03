@@ -17,7 +17,7 @@ is the default; automated deploys and single sign-on have their own ways.
 
 ## Use the setup link
 
-On the first start with no accounts, `minibrain serve` prints a one-time setup link once it listens:
+On the first start with no admin, `minibrain serve` prints a one-time setup link once it listens:
 
 ```text
   minibrain has no admin account yet. Create it with this one-time setup link:
@@ -96,10 +96,11 @@ With `auth.oidc` or `auth.proxy` set in `minibrain.yaml`, no local admin is need
 `auth.roles` maps a group to admin, `auth.admins` lists people by email or user name, or `auth.default_role` is
 `admin`. minibrain then issues no setup link: the first page is sign-in, and whoever signs in from the admin group,
 or is listed, is an admin.
-With single sign-on but no admin named, the setup link is issued as usual. Setting it up: [Accounts and
+With single sign-on but no admin named, the setup link is issued as usual, and it keeps working until an admin
+exists: someone signing in through single sign-on with no role or a lower one does not use it up. Setting it up: [Accounts and
 sign-in](../security/accounts.md) and [Configuration](configuration.md).
 
-Each start with no accounts yet says how the first admin gets in, built from `minibrain.yaml`:
+Each start with no admin yet says how the first admin gets in, built from `minibrain.yaml`:
 
 ```text
   minibrain has no admin account yet, and needs no setup link: sign in with

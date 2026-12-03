@@ -8,7 +8,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from minibrain import policy
-from minibrain.auth.accounts import AccountError, create_local, new_token, token_digest, users_exist
+from minibrain.auth.accounts import AccountError, admins_exist, create_local, new_token, token_digest
 from minibrain.auth.config import AuthConfig
 from minibrain.auth.passwords import PasswordError
 from minibrain.auth.roles import Role
@@ -71,7 +71,7 @@ def sso_way_in(config: AuthConfig) -> str:
 
 
 def setup_open(session: Session, config: AuthConfig) -> bool:
-    return not users_exist(session) and not sso_admin(session, config)
+    return not admins_exist(session) and not sso_admin(session, config)
 
 
 def setup_link(base: str, token: str) -> str:
@@ -136,7 +136,7 @@ def admin_from_environment(session: Session, email: str, environ: Mapping[str, s
 
 
 def first_run(session: Session, config: AuthConfig, environ: Mapping[str, str]) -> FirstRun:
-    if users_exist(session):
+    if admins_exist(session):
         clear_setup_token(session)
         return FirstRun()
     email = environ.get(ADMIN_EMAIL_ENV, "").strip()
@@ -156,5 +156,5 @@ def prepare(session: Session, config: AuthConfig, environ: Mapping[str, str]) ->
         session.commit()
     except IntegrityError:
         session.rollback()
-        return FirstRun() if users_exist(session) else FirstRun(waiting=True)
+        return FirstRun() if admins_exist(session) else FirstRun(waiting=True)
     return found

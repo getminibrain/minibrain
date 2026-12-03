@@ -280,7 +280,7 @@ def test_an_sso_only_first_start_says_how_the_first_admin_gets_in(
         run_cli(monkeypatch, "admin", "setup-link")
     sign_in(sso, sso.browser())
     with sso.app.state.sessions() as session:
-        assert prepare(session, load_auth(), {}) == FirstRun()
+        assert prepare(session, load_auth(), {}) == FirstRun(single_sign_on=sso_way_in(load_auth()))
     okta = OidcConfig(issuer=ISSUER, client_id=CLIENT_ID, label="Okta")
     both = AuthConfig(oidc=okta, proxy=ProxyConfig(networks=()), admins=frozenset({"ada@example.com"}))
     assert sso_way_in(both) == (
@@ -294,6 +294,24 @@ def test_sso_without_an_admin_group_gets_a_setup_link(settings: Settings, monkey
             found = prepare(session, load_auth(), {})
         assert found.token is not None
         assert sso.browser().get("/api/auth/session").json()["setup"] is True
+
+
+def test_a_no_role_sign_in_before_setup_keeps_the_setup_link_working(
+    settings: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    for sso in sso_install(settings, monkeypatch, {"oidc": OIDC, "roles": {"ml-team": "builder"}}):
+        with sso.app.state.sessions() as session:
+            token = prepare(session, load_auth(), {}).token
+        assert token is not None
+        sign_in(sso, sso.browser())
+        assert sso.browser().get("/api/auth/session").json()["setup"] is True
+        with sso.app.state.sessions() as session:
+            assert prepare(session, load_auth(), {}).waiting
+        body = {"email": "first-admin@example.com", "password": "a-long-admin-password-1", "token": token}
+        assert sso.browser().post("/api/auth/setup", json=body).status_code == 200
+        assert sso.browser().get("/api/auth/session").json()["setup"] is False
+        with sso.app.state.sessions() as session:
+            assert prepare(session, load_auth(), {}).token is None
 
 
 def test_sso_with_admin_as_the_default_role_needs_no_setup_link(

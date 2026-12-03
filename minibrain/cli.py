@@ -749,7 +749,7 @@ def admin_reset_password(args: argparse.Namespace) -> None:
 
 
 def admin_setup_link(args: argparse.Namespace) -> None:
-    from minibrain.auth.accounts import users_exist
+    from minibrain.auth.accounts import admins_exist
     from minibrain.auth.config import load_auth
     from minibrain.auth.first_run import issue_setup_token, setup_link, sso_admin, sso_way_in
     from minibrain.registry.db import make_sessions, migrate
@@ -758,8 +758,8 @@ def admin_setup_link(args: argparse.Namespace) -> None:
     settings = load_settings()
     migrate(settings.database_url)
     with make_sessions(settings.database_url)() as session:
-        if users_exist(session):
-            raise SystemExit("This install already has accounts. Sign in, or run minibrain admin reset-password.")
+        if admins_exist(session):
+            raise SystemExit("This install already has an admin. Sign in, or run minibrain admin reset-password.")
         config = load_auth()
         if sso_admin(session, config):
             way_in = sso_way_in(config)

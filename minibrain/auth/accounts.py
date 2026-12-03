@@ -91,6 +91,10 @@ def users_exist(session: Session) -> bool:
     return session.scalar(select(User.id).limit(1)) is not None
 
 
+def admins_exist(session: Session) -> bool:
+    return session.scalar(select(User.id).where(User.role == Role.ADMIN.value).limit(1)) is not None
+
+
 def password_accounts_exist(session: Session) -> bool:
     query = select(User.id).where(User.source == LOCAL, User.password_hash.is_not(None)).limit(1)
     return session.scalar(query) is not None
@@ -129,7 +133,7 @@ def create_local(session: Session, email: str, name: str, role: Role, password: 
 
 
 def claim_first_admin(session: Session) -> None:
-    if users_exist(session) or session.get(Setting, FIRST_ADMIN) is not None:
+    if admins_exist(session) or session.get(Setting, FIRST_ADMIN) is not None:
         raise ConflictError(TAKEN)
     session.add(Setting(key=FIRST_ADMIN, value=True, updated_at=now()))
 
