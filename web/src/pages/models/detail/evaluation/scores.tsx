@@ -4,6 +4,7 @@ import type { ModelDetail, ModelRow, VersionInfo } from "~/api/client";
 import { type ReferenceRunInfo, useReferenceRuns } from "~/api/referenceQueries";
 import { PanelSection } from "~/components/Section";
 import { LineChart, type LineMarker, SERIES_COLORS } from "~/components/charts/LineChart";
+import { axisNumber } from "~/components/charts/axis";
 import { count, percent, pointsSize } from "~/lib/format";
 import { targetPercent } from "~/lib/judging";
 import { metricName } from "~/lib/metrics";
@@ -22,8 +23,8 @@ export function scoredVersions(versions: VersionInfo[]): VersionInfo[] {
         .sort((left, right) => left.number - right.number);
 }
 
-function axisPercent(value: number): string {
-    return `${Math.round(value)}%`;
+function axisPercent(value: number, step: number): string {
+    return `${axisNumber(value, step)}%`;
 }
 
 function readPercent(value: number): string {

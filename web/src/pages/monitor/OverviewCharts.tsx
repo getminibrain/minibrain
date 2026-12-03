@@ -8,6 +8,7 @@ import {
     type ChartSeries,
     TimeChart,
 } from "~/components/charts/TimeChart";
+import { axisCount, axisDuration, axisShare } from "~/components/charts/axis";
 import { count, milliseconds, percent } from "~/lib/format";
 
 const COMPACT = new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 1 });
@@ -46,10 +47,6 @@ function perMinute(value: number): string {
     return `${value < 10 ? value.toFixed(1) : COMPACT.format(value)}/min`;
 }
 
-function latencyAxis(value: number): string {
-    return value >= 1000 ? `${(value / 1000).toFixed(1)} s` : `${Math.round(value)} ms`;
-}
-
 function bucketLabel(seconds: number): string {
     if (seconds < 60) {
         return `${seconds}-second`;
@@ -58,10 +55,6 @@ function bucketLabel(seconds: number): string {
         return `${seconds / 60}-minute`;
     }
     return seconds < 86400 ? `${seconds / 3600}-hour` : `${seconds / 86400}-day`;
-}
-
-function share(value: number): string {
-    return `${Math.round(value * 100)}%`;
 }
 
 function Toggle<T extends string>({
@@ -121,7 +114,7 @@ export default function OverviewCharts({
                         rows={rates}
                         series={series}
                         format={perMinute}
-                        axisFormat={(value) => COMPACT.format(value)}
+                        axisFormat={axisCount}
                         bucketMs={bucketMs}
                         label="Requests per minute by model"
                         dimmed={dimmed}
@@ -133,7 +126,7 @@ export default function OverviewCharts({
                         rows={errors}
                         series={series}
                         format={percent}
-                        axisFormat={share}
+                        axisFormat={axisShare}
                         bucketMs={bucketMs}
                         label="Error rate by model"
                         fractions
@@ -159,7 +152,7 @@ export default function OverviewCharts({
                         rows={latencies}
                         series={series}
                         format={milliseconds}
-                        axisFormat={latencyAxis}
+                        axisFormat={axisDuration}
                         bucketMs={bucketMs}
                         label={`Latency ${latency} by model`}
                         dimmed={dimmed}
@@ -184,7 +177,7 @@ export default function OverviewCharts({
                         rows={tokens}
                         series={series}
                         format={count}
-                        axisFormat={(value) => COMPACT.format(value)}
+                        axisFormat={axisCount}
                         bucketMs={bucketMs}
                         label={`Tokens ${side} by model`}
                         dimmed={dimmed}

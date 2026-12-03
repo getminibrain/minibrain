@@ -28,7 +28,7 @@ import {
     type TrafficMetric,
     type TrafficRange,
     type TrafficReport,
-    axisFormatOf,
+    axisOf,
     bucketEnd,
     formatOf,
     markersOf,
@@ -121,6 +121,7 @@ function MetricChart({
     const custom = row.kind === "custom";
     const label = METRICS.find((item) => item.key === metric)?.label ?? "";
     const empty = !report || report.totals.requests === 0;
+    const axis = axisOf(metric, report);
     const usage =
         report && !empty
             ? usageOf(report, metric, colors, custom, row.name)
@@ -137,7 +138,8 @@ function MetricChart({
                 rows={usage.rows}
                 series={usage.series}
                 format={formatOf(metric)}
-                axisFormat={axisFormatOf(metric, report)}
+                axisFormat={axis.format}
+                axisUnit={axis.unit}
                 integer={metric === "requests"}
                 label={`${label} for ${row.name} ${SPAN[range]}${custom ? ", by version" : ""}`}
                 height={height}

@@ -28,6 +28,7 @@ import { SectionError } from "~/components/ErrorState";
 import { ErrorLine, PanelSection, PanelSections } from "~/components/Section";
 import { When } from "~/components/When";
 import { LineChart } from "~/components/charts/LineChart";
+import { axisDuration, axisShare } from "~/components/charts/axis";
 import { StatusText } from "~/components/models/StatusText";
 import { count } from "~/lib/format";
 import {
@@ -183,6 +184,7 @@ function LatencySection({
                 series={lines.series}
                 legendSeries={lines.legend}
                 format={ms}
+                axisFormat={axisDuration}
                 label={`Latency percentiles for ${row.name} ${SPAN[range]}`}
                 height={220}
                 xFormat={xFormat(range)}
@@ -221,6 +223,7 @@ function ErrorsSection({
                     rows={line.rows}
                     series={line.series}
                     format={fineRate}
+                    axisFormat={axisShare}
                     label={`Error rate for ${row.name} ${SPAN[range]}`}
                     levels={
                         usual === null || usual === undefined

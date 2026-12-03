@@ -8,6 +8,7 @@ import {
     XAxis,
     YAxis,
 } from "recharts";
+import { type AxisFormat, type AxisUnit, axisTicks, tickStep } from "./axis";
 
 export type StepSeries = {
     key: string;
@@ -115,6 +116,7 @@ export function StepChart({
     series,
     format,
     axisFormat,
+    axisUnit,
     label,
     height = 220,
     marker,
@@ -131,7 +133,8 @@ export function StepChart({
     rows: StepRow[];
     series: StepSeries[];
     format: (value: number) => string;
-    axisFormat?: (value: number) => string;
+    axisFormat?: AxisFormat;
+    axisUnit?: AxisUnit;
     label: string;
     height?: number;
     marker?: number | null;
@@ -147,6 +150,18 @@ export function StepChart({
 }) {
     const first = rows[0]?.step ?? 0;
     const last = rows.at(-1)?.step ?? first;
+    const values = [
+        ...rows.flatMap((row) => series.map((item) => row[item.key] ?? Number.NaN)),
+        ...levels.map((item) => item.at),
+    ];
+    const ticks = axisTicks(values, {
+        count: height < 180 ? 3 : 5,
+        integer,
+        fixed: yDomain,
+        unit: axisUnit,
+    });
+    const step = tickStep(ticks);
+    const tickText = axisFormat ?? format;
     return (
         <div
             role="img"
@@ -176,10 +191,9 @@ export function StepChart({
                         tick={TICK}
                         tickLine={false}
                         axisLine={false}
-                        tickFormatter={axisFormat ?? format}
-                        domain={yDomain ?? ["auto", "auto"]}
-                        allowDecimals={!integer}
-                        tickCount={height < 180 ? 3 : 5}
+                        tickFormatter={(value: number) => tickText(value, step)}
+                        ticks={ticks}
+                        domain={yDomain ?? [ticks[0], ticks[ticks.length - 1]]}
                     />
                     <Tooltip
                         cursor={{ stroke: "var(--input)", strokeWidth: 1 }}

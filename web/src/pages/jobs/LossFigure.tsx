@@ -11,6 +11,7 @@ import {
     XAxis,
     YAxis,
 } from "recharts";
+import { axisNumber, axisTicks, tickStep } from "~/components/charts/axis";
 import type { CurveRow, Held } from "./lossCurve";
 
 export type LaneSeries = {
@@ -40,6 +41,7 @@ const MARGIN_RIGHT = 16;
 const LOSS_HEIGHT = 240;
 const RATE_HEIGHT = 96;
 const MAX_EPOCH_LABELS = 10;
+const LOSS_TICKS = 5;
 const TICK = { fill: "var(--muted-foreground)", fontSize: "var(--type-sm)" };
 const GRID = "var(--border)";
 const SURFACE = "var(--card)";
@@ -164,6 +166,16 @@ function phases(warmup: number, epochs: number[], labelled: boolean) {
     return nodes;
 }
 
+function lossTicks(rows: CurveRow[], series: LaneSeries[], best: Held | null): number[] {
+    const values = rows.flatMap((row) =>
+        series.map((item) => {
+            const value = row[item.key];
+            return typeof value === "number" ? value : Number.NaN;
+        }),
+    );
+    return axisTicks(best ? [...values, best.eval_loss] : values, { count: LOSS_TICKS });
+}
+
 export function LossFigure({
     sync,
     rows,
@@ -200,6 +212,8 @@ export function LossFigure({
     const rates = rows.map((row) => row.rate).filter((value) => typeof value === "number");
     const peak = rates.length > 0 ? Math.max(...rates) : 0;
     const top = epochs.length > 0 && epochs.length <= MAX_EPOCH_LABELS ? 24 : 12;
+    const ticks = lossTicks(rows, series, best);
+    const step = tickStep(ticks);
     return (
         <figure aria-label={label} className="m-0 flex w-full flex-col text-sm tabular-nums">
             <div style={{ height: lossHeight }}>
@@ -216,9 +230,9 @@ export function LossFigure({
                             tick={TICK}
                             tickLine={false}
                             axisLine={false}
-                            tickFormatter={(value: number) => value.toFixed(2)}
-                            domain={["auto", "auto"]}
-                            tickCount={5}
+                            tickFormatter={(value: number) => axisNumber(value, step)}
+                            ticks={ticks}
+                            domain={[ticks[0], ticks[ticks.length - 1]]}
                         />
                         {phases(warmup, epochs, true)}
                         <Tooltip

@@ -7,6 +7,7 @@ import { Facts } from "~/components/Facts";
 import { PoolLink } from "~/components/PoolLink";
 import { PanelColumns, PanelSection } from "~/components/Section";
 import { ChartLegend, type ChartSeries, TimeChart } from "~/components/charts/TimeChart";
+import { axisBytes, byteUnit } from "~/components/charts/axis";
 import { useCan } from "~/lib/access";
 import { money } from "~/lib/cost";
 import { deviceHoursText, durationText } from "~/lib/jobs";
@@ -248,7 +249,8 @@ export function LiveMemory({ usage, height }: { usage: JobUsage; height?: number
                         rows={rows}
                         series={series}
                         format={gigabytes}
-                        axisFormat={(value) => (value === 0 ? "0" : bytes(value))}
+                        axisFormat={axisBytes}
+                        axisUnit={byteUnit}
                         bucketMs={SAMPLE_MS}
                         label="GPU memory of the run against the planned peak, last hour"
                         height={height}

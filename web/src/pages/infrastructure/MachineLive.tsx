@@ -9,6 +9,7 @@ import {
     type ChartSeries,
     TimeChart,
 } from "~/components/charts/TimeChart";
+import { axisBytes, axisShare, byteUnit } from "~/components/charts/axis";
 import { bytes, relativeTime } from "~/lib/time";
 import type { MachineRow } from "./machines";
 
@@ -162,7 +163,7 @@ function LoadChart({ history, current }: { history: MetricsPoint[]; current: Nod
                 rows={rows}
                 series={series}
                 format={shareText}
-                axisFormat={shareText}
+                axisFormat={axisShare}
                 bucketMs={MINUTE}
                 label="CPU and GPU busy over the last hour"
                 fractions
@@ -198,7 +199,8 @@ function MemoryChart({
                 rows={rows}
                 series={series}
                 format={(value) => bytes(value)}
-                axisFormat={(value) => (value === 0 ? "0" : bytes(value))}
+                axisFormat={axisBytes}
+                axisUnit={byteUnit}
                 bucketMs={MINUTE}
                 label="Memory in use over the last hour"
             />

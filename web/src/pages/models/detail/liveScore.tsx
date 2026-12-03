@@ -40,6 +40,7 @@ import { SectionError } from "~/components/ErrorState";
 import { PanelSection, errorMessage } from "~/components/Section";
 import { Sparkline } from "~/components/Sparkline";
 import { LineChart, SERIES_COLORS } from "~/components/charts/LineChart";
+import { axisShare } from "~/components/charts/axis";
 import { useCan } from "~/lib/access";
 import { count, percent, points } from "~/lib/format";
 import { metricName } from "~/lib/metrics";
@@ -177,6 +178,7 @@ function LiveChart({ row, report }: { row: ModelRow; report: LiveScoresReport })
             rows={rows}
             series={[{ key: "live", label: "Live score", color: SERIES_COLORS[0], dots: true }]}
             format={percent}
+            axisFormat={axisShare}
             label={`Live score of ${row.name} by day`}
             height={200}
             yDomain={[0, 1]}

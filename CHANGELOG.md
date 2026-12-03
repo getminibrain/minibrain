@@ -364,6 +364,9 @@ What changed in each minibrain release, newest first. To move to a new version, 
   audited under the key ([MCP server](https://getminibrain.com/docs/api/mcp)).
 - Home's Health rows grow with their text: a problem that wraps onto a second line no longer runs into the row
   below.
+- Chart axes never repeat a label, such as "1 ms" twice on a model's Monitoring › Latency: ticks fall on round
+  steps (1, 2, 2.5 or 5 times a power of ten, memory in whole GB or MB) and show the decimals the step needs. An
+  error rate with no errors reads 0% to 100% instead of up to 200%.
 
 ## 0.1.2 - 2026-11-20
 

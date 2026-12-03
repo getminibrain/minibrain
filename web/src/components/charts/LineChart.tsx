@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { StepChart, type StepMarker, type StepRow, type StepSeries } from "./StepChart";
 import { ChartLegend } from "./TimeChart";
+import type { AxisFormat, AxisUnit } from "./axis";
 
 export type { StepMarker as LineMarker, StepRow as LineRow, StepSeries as LineSeries };
 
@@ -33,6 +34,7 @@ export function LineChart({
     series,
     format,
     axisFormat,
+    axisUnit,
     label,
     height = 200,
     markers,
@@ -51,7 +53,8 @@ export function LineChart({
     rows: StepRow[];
     series: StepSeries[];
     format: (value: number) => string;
-    axisFormat?: (value: number) => string;
+    axisFormat?: AxisFormat;
+    axisUnit?: AxisUnit;
     label: string;
     height?: number;
     markers?: StepMarker[];
@@ -82,6 +85,7 @@ export function LineChart({
                     series={empty ? [] : series}
                     format={format}
                     axisFormat={axisFormat}
+                    axisUnit={axisUnit}
                     label={label}
                     height={height}
                     markers={empty ? [] : markers}

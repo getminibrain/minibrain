@@ -13,6 +13,7 @@ import {
     XAxis,
     YAxis,
 } from "recharts";
+import { type AxisFormat, type AxisUnit, axisTicks, tickStep } from "./axis";
 import { CHART_HEIGHT } from "./size";
 
 export type ChartSeries = { key: string; label: string; color: string };
@@ -25,6 +26,7 @@ const TICK = { fill: "var(--muted-foreground)", fontSize: "var(--type-sm)" };
 const GRID = "var(--border)";
 const SURFACE = "var(--card)";
 const BAR_MAX = 24;
+const TICK_COUNT = 5;
 const DAY_MS = 24 * 3600 * 1000;
 
 const CLOCK = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" });
@@ -44,6 +46,13 @@ function shareTicks(rows: ChartRow[], series: ChartSeries[]): number[] {
     const step = SHARE_STEPS.find((candidate) => top / candidate <= 4) ?? 0.25;
     const count = Math.ceil(top / step - 1e-9);
     return Array.from({ length: count + 1 }, (_, index) => Math.min(1, index * step));
+}
+
+function peaks(kind: ChartKind, rows: ChartRow[], series: ChartSeries[]): number[] {
+    if (kind === "lines") {
+        return rows.flatMap((row) => series.map((item) => row[item.key] ?? Number.NaN));
+    }
+    return rows.map((row) => series.reduce((sum, item) => sum + (row[item.key] ?? 0), 0));
 }
 
 function tickTime(span: number) {
@@ -156,6 +165,7 @@ export function TimeChart({
     series,
     format,
     axisFormat,
+    axisUnit,
     bucketMs,
     label,
     fractions = false,
@@ -166,7 +176,8 @@ export function TimeChart({
     rows: ChartRow[];
     series: ChartSeries[];
     format: (value: number) => string;
-    axisFormat?: (value: number) => string;
+    axisFormat?: AxisFormat;
+    axisUnit?: AxisUnit;
     bucketMs: number;
     label: string;
     fractions?: boolean;
@@ -178,7 +189,11 @@ export function TimeChart({
     const span = last - first + bucketMs;
     const Chart =
         kind === "stacked-bars" ? BarChart : kind === "stacked-area" ? AreaChart : LineChart;
-    const ticks = fractions ? shareTicks(rows, series) : undefined;
+    const ticks = fractions
+        ? shareTicks(rows, series)
+        : axisTicks(peaks(kind, rows, series), { count: TICK_COUNT, zero: true, unit: axisUnit });
+    const step = tickStep(ticks);
+    const tickText = axisFormat ?? format;
     return (
         <div
             role="img"
@@ -206,10 +221,9 @@ export function TimeChart({
                         tick={TICK}
                         tickLine={false}
                         axisLine={false}
-                        tickFormatter={axisFormat ?? format}
-                        allowDecimals={fractions}
+                        tickFormatter={(value: number) => tickText(value, step)}
                         ticks={ticks}
-                        domain={ticks ? [0, ticks.at(-1) ?? 1] : [0, "auto"]}
+                        domain={[0, ticks[ticks.length - 1] ?? 1]}
                     />
                     <Tooltip
                         cursor={

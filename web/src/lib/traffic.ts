@@ -7,6 +7,14 @@ import {
     OTHER_COLOR,
     SERIES_COLORS,
 } from "~/components/charts/LineChart";
+import {
+    type AxisFormat,
+    type AxisUnit,
+    axisCount,
+    axisDuration,
+    axisNumber,
+    axisShare,
+} from "~/components/charts/axis";
 import { count, percent } from "~/lib/format";
 
 type Schemas = components["schemas"];
@@ -126,32 +134,33 @@ export function priced(totals: TrafficStats): boolean {
     return totals.tokens > 0 && totals.device_seconds > 0;
 }
 
-const AXIS_NUMBER = new Intl.NumberFormat(undefined, {
-    notation: "compact",
-    maximumFractionDigits: 1,
-});
+const HOUR_SECONDS = 3600;
 
 function costPeak(report: TrafficReport | undefined): number {
     const values = (report?.points ?? []).map((point) => gpuPerMillionTokens(point) ?? 0);
     return Math.max(0, ...values);
 }
 
-export function axisFormatOf(
+export function axisOf(
     metric: TrafficMetric,
     report?: TrafficReport,
-): (value: number) => string {
+): { format: AxisFormat; unit?: AxisUnit } {
     if (metric === "p95") {
-        return (value) => `${AXIS_NUMBER.format(value)} ms`;
+        return { format: axisDuration };
     }
     if (metric === "errors") {
-        return (value) => `${Math.round(value * 100)}%`;
+        return { format: axisShare };
     }
     if (metric === "cost") {
-        return costPeak(report) >= 3600
-            ? (value) => `${AXIS_NUMBER.format(value / 3600)} h`
-            : (value) => `${AXIS_NUMBER.format(value)} s`;
+        return costPeak(report) >= HOUR_SECONDS
+            ? {
+                  format: (value, step) =>
+                      `${axisNumber(value / HOUR_SECONDS, step / HOUR_SECONDS)} h`,
+                  unit: () => HOUR_SECONDS,
+              }
+            : { format: (value, step) => `${axisNumber(value, step)} s` };
     }
-    return (value) => AXIS_NUMBER.format(value);
+    return { format: axisCount };
 }
 
 export const EMPTY_DOMAIN: Record<TrafficMetric, [number, number]> = {
