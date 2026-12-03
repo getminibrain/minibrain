@@ -68,7 +68,6 @@ packages = ["minibrain"]
 
 [tool.hatch.build.targets.wheel.force-include]
 "CHANGELOG.md" = "minibrain/CHANGELOG.md"
-"THIRD_PARTY_NOTICES.md" = "minibrain/THIRD_PARTY_NOTICES.md"
 "demo_data/demo_travel_intents.jsonl" = "minibrain/demo_data/demo_travel_intents.jsonl"
 "demo_data/demo_banking77.csv" = "minibrain/demo_data/demo_banking77.csv"
 "demo_data/demo_clinc150.parquet" = "minibrain/demo_data/demo_clinc150.parquet"

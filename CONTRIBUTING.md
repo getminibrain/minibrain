@@ -22,11 +22,13 @@ mise run check    # tests, ruff, pyright, biome, tsc
 
 - Commit messages follow [Conventional Commits](https://www.conventionalcommits.org): `type(scope): summary`, with
   `feat`, `fix`, `refactor`, `style`, `docs`, `test`, `chore`, `build` or `ci`.
-- `mise run check` passes. CI also checks dependency licences, known vulnerabilities and the third-party notices.
+- `mise run check` passes. CI also checks dependency licences and known vulnerabilities, and builds the wheel with
+  the third-party notices.
 - A change people will notice updates the pages under `docs/` that describe it and adds a line to `CHANGELOG.md`, in
   the same pull request.
-- A new dependency needs a licence the policy allows ([Supply chain](docs/security/supply-chain.md#dependency-licences)),
-  and `THIRD_PARTY_NOTICES.md` regenerated: `uv run --no-project python -m scripts.third_party_notices`.
+- A new dependency needs a licence the policy allows ([Supply chain](docs/security/supply-chain.md#dependency-licences)).
+  `THIRD_PARTY_NOTICES.md` is written at build time and not committed; to build a wheel or image locally, write it
+  first with `uv run --no-project python -m scripts.third_party_notices`.
 
 ## Contributor licence agreement
 

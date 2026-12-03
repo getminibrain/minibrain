@@ -928,8 +928,8 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   Fail builds on fixable high or critical vulnerabilities.
   Docs: security/supply-chain.md#known-vulnerabilities · Tests: tests/test_audit_dependencies.py::test_fixable_high_and_critical_findings_fail_and_the_rest_are_listed, tests/test_audit_dependencies.py::test_an_exception_covers_its_finding_by_any_alias_until_it_expires, tests/test_audit_dependencies.py::test_each_report_becomes_findings_with_severity_and_fix
 - **Third-party notices** · shipped · admin
-  Every dependency's licence and copyright, in the wheel and image.
-  Docs: security/supply-chain.md#third-party-notices · Tests: tests/test_third_party_notices.py::test_the_notices_list_every_locked_python_package, tests/test_third_party_notices.py::test_the_wheel_and_the_image_carry_the_notices_beside_the_changelog, tests/test_third_party_notices.py::test_texts_shared_by_packages_are_printed_once_after_the_tables
+  Every dependency's licence and copyright, in the wheel, image and release.
+  Docs: security/supply-chain.md#third-party-notices · Tests: tests/test_third_party_notices.py::test_the_notices_come_from_the_lockfiles_without_the_network, tests/test_third_party_notices.py::test_texts_shared_by_packages_are_printed_once_after_the_tables, tests/test_third_party_notices.py::test_the_wheel_and_the_sdist_carry_the_notices, tests/test_third_party_notices.py::test_a_build_without_the_notices_fails_and_names_the_command, tests/test_third_party_notices.py::test_the_image_build_reaches_the_check_when_the_notices_are_missing
 - **Signed releases** · partial · admin
   Verify every release file and image offline with Sigstore.
   Docs: security/supply-chain.md#signed-releases · Tests: none (cosign signing in the release workflow, shell only) · Roadmap: Before release

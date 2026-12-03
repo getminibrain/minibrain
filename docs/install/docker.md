@@ -110,16 +110,23 @@ docker exec minibrain minibrain extensions
 - `mysql_scanner` is left out: it links the MySQL client library (GPLv2 with the Universal FOSS Exception), whose
   licence review is not done. Build your own image with `--build-arg INCLUDE_MYSQL=true` if your own review allows it.
 
-Licences of the extensions: [THIRD_PARTY_NOTICES.md](https://github.com/getminibrain/minibrain/blob/main/THIRD_PARTY_NOTICES.md).
+Licences of the extensions: `THIRD_PARTY_NOTICES.md`, attached to each
+[GitHub release](https://github.com/getminibrain/minibrain/releases) and inside the image
+([Third-party notices](../security/supply-chain.md#third-party-notices)).
 
 ## Build your own image
 
-To change a build argument or build from a checkout:
+To change a build argument or build from a checkout, write the third-party notices first (they are not kept in the
+repository; this needs PyPI and takes about three minutes), then build:
 
 ```sh
+pnpm --dir web install --frozen-lockfile
+uv run --no-project python -m scripts.third_party_notices
 docker build -t minibrain:cuda --build-arg COMMIT=$(git rev-parse HEAD) .
 docker build -t minibrain:cpu --build-arg VARIANT=cpu .
 ```
+
+Without `THIRD_PARTY_NOTICES.md` the build stops and names the command that writes it.
 
 | Build argument | Default | Meaning |
 |---|---|---|

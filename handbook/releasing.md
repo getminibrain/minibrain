@@ -60,7 +60,8 @@ GitHub Release `v0.1.0`, with notes and these files:
 | File | Holds |
 |---|---|
 | `minibrain-0.1.0-py3-none-any.whl` | The wheel, with the built web UI in `minibrain/web`, the commit in `minibrain/build.json`, the changelog **What's new** reads in `minibrain/CHANGELOG.md` and the [third-party notices](#third-party-notices) in `minibrain/THIRD_PARTY_NOTICES.md` |
-| `minibrain-0.1.0.tar.gz` | The sdist, with the built UI in `web/dist`, so a wheel built from it needs no Node |
+| `minibrain-0.1.0.tar.gz` | The sdist, with the built UI in `web/dist` and `THIRD_PARTY_NOTICES.md`, so a wheel built from it needs no Node and no network |
+| `THIRD_PARTY_NOTICES.md` | The [third-party notices](#third-party-notices), the same file the wheel carries |
 | `minibrain-python.cdx.json` | CycloneDX 1.5 SBOM of the Python dependencies, from `uv.lock` ([Supply chain](../docs/security/supply-chain.md#software-bills-of-materials)) |
 | `minibrain-web.cdx.json` | CycloneDX 1.6 SBOM of the web dependencies, from `web/pnpm-lock.yaml` |
 | `minibrain-image-{cpu,cuda}-{amd64,arm64}.cdx.json` | CycloneDX 1.6 SBOM of each of the four images, from syft against the built image, operating system packages included |
@@ -96,11 +97,11 @@ under Other changes; a compare link closes them. Preview them with
 | Job | Does | Token permissions |
 |---|---|---|
 | Version | Reads `version` from `pyproject.toml`; on a tag push, fails unless the tag is `v<version>`. A version with `a`, `b`, `rc` or `.dev` is a pre-release. Looks for a successful CI run of this commit (`push` event) | `contents: read`, `actions: read` |
-| Package | [`ci.yml`](../.github/workflows/ci.yml) with `part: package`: the wheel, the sdist and the SBOMs | `contents: read` |
+| Package | [`ci.yml`](../.github/workflows/ci.yml) with `part: package`: the third-party notices, then the wheel, the sdist and the SBOMs. Fails when the notices cannot be written | `contents: read` |
 | CI | [`ci.yml`](../.github/workflows/ci.yml) with `part: checks`: Python checks on 3.12 and 3.13 and the web checks. `skip-tests` when the commit already passed CI; the lint, types and web build still run | `contents: read` |
 | Image (4) | `cpu` and `cuda`, each on an amd64 (`ubuntu-24.04`) and an arm64 (`ubuntu-24.04-arm`) runner, started by Package so they build while CI runs. Installs that wheel; on a tag push, pushes the image by digest, untagged. Then loads the same build (all cached) into Docker, writes its SBOM with syft and scans it with grype, and fails on a fixable high or critical finding ([Vulnerability checks](#vulnerability-checks)). A failed scan leaves the pushed digest untagged | `contents: read`, `packages: write` |
 | Image tags | Waits for CI, then joins each variant's two digests into one multi-arch index and tags it. Tag push only. A run whose CI fails leaves its digests untagged | `packages: write` |
-| Release assets | Checks the wheel, sdist, SBOMs and `install.sh` are there for this version, writes `SHA256SUMS` and the notes | `contents: read` |
+| Release assets | Checks the wheel, sdist, SBOMs, `THIRD_PARTY_NOTICES.md` and `install.sh` are there for this version, writes `SHA256SUMS` and the notes | `contents: read` |
 | Sign and attest | Signs every release file and image, attests the SBOMs and the provenance, and checks every signature ([below](#signing-and-provenance)). In a dry run, signs the files with a throwaway key only | `contents: read`, `packages: write`, `id-token: write`, `attestations: write` |
 | GitHub Release | `gh release create` with the assets, their bundles and the notes. Tag push only | `contents: write` |
 | PyPI | Uploads the wheel and sdist ([below](#pypi)) | `id-token: write` |
@@ -168,9 +169,11 @@ check of a saved image need the pushed images and the tag's OIDC identity, so th
 
 ## Third-party notices
 
-[`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md) starts with hand-written sections (the DuckDB extensions and
-the general ability set); [`scripts/third_party_notices.py`](../scripts/third_party_notices.py) replaces everything
-from `## Python packages` on:
+`THIRD_PARTY_NOTICES.md` is written at build time and never committed (`.gitignore` lists it), so it always matches
+the lockfiles of the commit being built and no dependency bump has to touch it.
+[`scripts/third_party_notices.py`](../scripts/third_party_notices.py) writes it: the hand-written sections in
+[`scripts/third_party_notices_head.md`](../scripts/third_party_notices_head.md) (the DuckDB extensions and the general
+ability set), then:
 
 - Python: every package `uv export --no-dev --all-extras` pins, with the licence `scripts/check_licences.py` reads
   from PyPI, and the licence files in its wheel's `.dist-info` folder, read from PyPI with HTTP range requests (the
@@ -178,20 +181,36 @@ from `## Python packages` on:
   to a multi-line `License` field in `METADATA`.
 - Web: every package `pnpm licenses list --prod` lists, with the `LICENSE`, `COPYING` and `NOTICE` files in its
   folder under `web/node_modules`.
+- CUDA image: each package `deploy/image/cuda-kernels.txt` pins that `uv.lock` does not, with the licence and the
+  files PyPI's JSON API gives for that version, under its own table. The licence policy check does not read that file.
 - Identical texts are printed once, headed by every package and file that ships them; packages that ship no
   licence file are listed at the end.
 
-Regenerate it after changing `uv.lock` or `web/pnpm-lock.yaml`, with the web dependencies installed:
+Write it before building a wheel or image from a checkout:
 
 ```sh
 pnpm --dir web install --frozen-lockfile
 uv run --no-project python -m scripts.third_party_notices
 ```
 
-It needs PyPI and takes about three minutes. CI's Wheel and sdist job, which the release runs as Package, regenerates
-the file before building and fails when the committed copy differs, so the wheel always carries notices that match
-its lockfiles. `tests/test_third_party_notices.py` fails, offline, when the Python table misses a locked package. The
-Dockerfile's wheel stage copies the file in, so the image has it inside the installed wheel.
+It needs PyPI and takes about three minutes. CI's Wheel and sdist job, which the release runs as Package, writes it
+before `uv build`, so a failed lookup fails the release before anything is built. The job checks that the wheel's copy
+is the same file and that the sdist carries it, then uploads it as the `minibrain-notices` artifact: Release assets
+lists it in `SHA256SUMS`, Sign and attest signs it, and GitHub Release attaches it. Inside, `hatch_build.py` force-includes it as
+`minibrain/THIRD_PARTY_NOTICES.md` in the wheel and at the root of the sdist; a wheel built from that sdist reads it
+from there.
+
+- A missing file stops the build: `hatch_build.py` raises before the UI build, naming the command above. Generating it
+  inside the build instead would make every `uv build` and `docker build` need PyPI, `web/node_modules` and three more
+  minutes, and the Dockerfile's wheel stage has no `uv.lock`, no `scripts/` and no `web/node_modules`.
+- The Dockerfile copies it as `THIRD_PARTY_NOTICES.m[d]`: a wildcard that matches nothing is not an error, so a build
+  without the file reaches `uv build` and its message instead of failing on the `COPY`. The release never runs that
+  stage; its images install CI's wheel, which carries the file.
+- A file written earlier from older lockfiles is not detected locally: write it again after changing `uv.lock` or
+  `web/pnpm-lock.yaml` before a local build you hand to anyone.
+- `tests/test_third_party_notices.py` checks the generator against the small project in
+  `tests/fixtures/third_party_notices` (a `uv.lock`, a kernels file and the expected output) with PyPI and the web
+  listing faked, so it runs offline; it also checks the build hook's paths and its failure message.
 
 ## Vulnerability checks
 

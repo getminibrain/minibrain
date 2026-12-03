@@ -10,6 +10,7 @@ web/test-results/
 web/playwright-report/
 dist/
 sbom/
+/THIRD_PARTY_NOTICES.md
 
 CLAUDE.md
 CLAUDE.local.md

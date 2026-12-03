@@ -31,7 +31,8 @@ SBOMs are attested on both image indexes too. The image's Python packages are th
 `minibrain-python.cdx.json`, except torch, which comes from the PyTorch index as the CUDA or CPU build. The CUDA image
 adds the linear-attention kernels pinned by hash in `deploy/image/cuda-kernels.txt`: flash-linear-attention,
 fla-core and einops (MIT) and causal-conv1d (BSD-3-Clause, compiled during the build). They are in the image's SBOM,
-not in the Python one, and their licence texts ship inside the installed packages.
+not in the Python one, and the [third-party notices](#third-party-notices) list them with their licence texts under
+CUDA image packages.
 
 To list everything in an image you built yourself, operating system packages included:
 
@@ -96,10 +97,20 @@ no download starts until an admin accepts the model's licence ([Licences and pol
 ## Third-party notices
 
 `THIRD_PARTY_NOTICES.md` lists every Python and web dependency with its version and licence, followed by each
-licence text with its copyright lines, as the package ships it. It also covers the DuckDB extensions the image carries
-and the benchmark rows the general ability set is built from. The wheel carries it as `minibrain/THIRD_PARTY_NOTICES.md`
-next to the changelog, and the Docker image has it inside the installed wheel. `scripts/third_party_notices.py`
-writes it from the lockfiles, and every build fails when it is out of date.
+licence text with its copyright lines, as the package ships it. It also covers the kernels the CUDA image adds, the
+DuckDB extensions the image carries and the benchmark rows the general ability set is built from.
+`scripts/third_party_notices.py` writes it from the lockfiles when a release is built, so it always lists what that
+release ships; it is not kept in the repository.
+
+| Where | Path |
+|---|---|
+| Each [GitHub release](https://github.com/getminibrain/minibrain/releases) | `THIRD_PARTY_NOTICES.md`, signed and listed in `SHA256SUMS` like the other files |
+| The wheel | `minibrain/THIRD_PARTY_NOTICES.md`, next to the changelog |
+| The Docker image | Inside the installed wheel: `/opt/minibrain/lib/python3.12/site-packages/minibrain/THIRD_PARTY_NOTICES.md` |
+
+A wheel or image built from a checkout needs the file first, which takes PyPI access and about three minutes:
+`pnpm --dir web install --frozen-lockfile`, then `uv run --no-project python -m scripts.third_party_notices`. Without
+it, `uv build` and `docker build` stop and name that command.
 
 ## Signed releases
 

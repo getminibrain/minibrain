@@ -73,7 +73,7 @@ def test_the_general_set_ships_three_suites_of_two_hundred_rows_with_their_sourc
         assert (suite.source, suite.licence) == LICENCES[suite.key]
         assert len({row["id"] for row in suite_rows(suite.key)}) == 200
     assert len(suite_digest()) == 64
-    notices = (Path(__file__).resolve().parent.parent / "THIRD_PARTY_NOTICES.md").read_text()
+    notices = (Path(__file__).resolve().parent.parent / "scripts" / "third_party_notices_head.md").read_text()
     assert all(name in notices for name in ("IFEval", "GSM8K", "MMLU"))
 
 

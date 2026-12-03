@@ -310,7 +310,7 @@ jobs:
           cp "${GITHUB_WORKSPACE}/install.sh" install.sh
           for file in "minibrain-${VERSION}-py3-none-any.whl" "minibrain-${VERSION}.tar.gz" minibrain-python.cdx.json \
             minibrain-web.cdx.json minibrain-image-{cpu,cuda}-{amd64,arm64}.cdx.json \
-            minibrain-image-{cpu,cuda}-{amd64,arm64}.vulns.json install.sh; do
+            minibrain-image-{cpu,cuda}-{amd64,arm64}.vulns.json THIRD_PARTY_NOTICES.md install.sh; do
             if [ ! -f "${file}" ]; then
               echo "::error::${file} is missing from the CI artifacts"
               exit 1

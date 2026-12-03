@@ -1,25 +1,25 @@
 import io
+import shutil
+import tarfile
 import tomllib
+import urllib.request
 import zipfile
 from pathlib import Path
+from typing import Any, cast
 
 import pytest
 
+import hatch_build
 from scripts import third_party_notices
-from scripts.check_licences import python_pins
-from scripts.third_party_notices import (
-    GENERATED,
-    NOTICES,
-    Notice,
-    RemoteFile,
-    hand_written,
-    licence_paths,
-    render,
-    wheel_texts,
-)
+from scripts.check_licences import PYPI
+from scripts.third_party_notices import HEAD, Notice, RemoteFile, generate, licence_paths, render, wheel_texts
 
 ROOT = Path(__file__).resolve().parent.parent
+FIXTURE = ROOT / "tests" / "fixtures" / "third_party_notices"
+EXPECTED = FIXTURE / "expected.md"
 MIT = "MIT License\n\nCopyright (c) 2024 Someone\n\nPermission is hereby granted"
+BSD = "BSD 3-Clause License\n\nCopyright (c) 2013-2024, Kim Davies and contributors."
+KERNEL_URL = "https://files.example/causal_conv1d-1.7.0.tar.gz"
 
 
 def wheel(files: dict[str, str]) -> bytes:
@@ -27,6 +27,17 @@ def wheel(files: dict[str, str]) -> bytes:
     with zipfile.ZipFile(buffer, "w") as archive:
         for name, text in files.items():
             archive.writestr(name, text)
+    return buffer.getvalue()
+
+
+def sdist(files: dict[str, str]) -> bytes:
+    buffer = io.BytesIO()
+    with tarfile.open(fileobj=buffer, mode="w:gz") as archive:
+        for name, text in files.items():
+            data = text.encode()
+            member = tarfile.TarInfo(name)
+            member.size = len(data)
+            archive.addfile(member, io.BytesIO(data))
     return buffer.getvalue()
 
 
@@ -87,30 +98,99 @@ def test_texts_shared_by_packages_are_printed_once_after_the_tables() -> None:
     assert text.startswith("# Third-party notices\n\nHand-written.\n\n## Python packages\n")
     assert "| alpha | 1.0 | Apache-2.0 |\n| zeta | 2.0 | Apache-2.0 |" in text
     assert "## Web packages\n\n| Package | Version | Licence |\n|---|---|---|\n| left-pad | 1.3.0 | WTFPL |" in text
+    assert "CUDA image" not in text
     assert text.count("Apache text") == 1
     assert "### alpha 1.0 (LICENSE), zeta 2.0 (LICENSE)\n\n~~~text\nApache text\n~~~" in text
     assert "~~~~text\nAlpha notice ~~~\n~~~~" in text
     assert "- left-pad 1.3.0 (no licence file)" in text
-    assert hand_written(text) == "# Third-party notices\n\nHand-written.\n"
 
 
-def table_names(text: str, heading: str) -> set[tuple[str, str]]:
-    section = text.split(f"\n{heading}\n", 1)[1].split("\n## ", 1)[0]
-    rows = [
-        line.split(" | ") for line in section.splitlines() if line.startswith("| ") and not line.startswith("| Package")
-    ]
-    return {(row[0].removeprefix("| ").lower(), row[1]) for row in rows}
+def padded_wheel(files: dict[str, str], size: int) -> bytes:
+    data = wheel(files)
+    return b"\0" * (size - len(data)) + data
 
 
-def test_the_notices_list_every_locked_python_package() -> None:
-    text = NOTICES.read_text()
-    assert set(python_pins()) == table_names(text, GENERATED)
-    assert "## Web packages" in text and "## Licence texts" in text
-    assert all(name in text for name in ("DuckDB extensions", "IFEval", "GSM8K", "MMLU"))
+def fixture_project(tmp_path: Path) -> tuple[Path, dict[str, bytes]]:
+    root = tmp_path / "project"
+    shutil.copytree(FIXTURE, root)
+    lock = tomllib.loads((root / "uv.lock").read_text())["package"]
+    locked = {item["name"]: item["wheels"][0] for item in lock if "wheels" in item}
+    files = {
+        locked["six"]["url"]: padded_wheel({"six.py": "", "six-1.17.0.dist-info/LICENSE": MIT}, locked["six"]["size"]),
+        locked["idna"]["url"]: padded_wheel({"idna-3.10.dist-info/LICENSE.md": BSD + "\n"}, locked["idna"]["size"]),
+        KERNEL_URL: sdist({"causal_conv1d-1.7.0/setup.py": "", "causal_conv1d-1.7.0/AUTHORS": "Tri Dao"}),
+    }
+    return root, files
 
 
-def test_the_wheel_and_the_image_carry_the_notices_beside_the_changelog() -> None:
-    included = tomllib.loads((ROOT / "pyproject.toml").read_text())["tool"]["hatch"]["build"]["targets"]["wheel"]
-    assert included["force-include"]["THIRD_PARTY_NOTICES.md"] == "minibrain/THIRD_PARTY_NOTICES.md"
-    assert included["force-include"]["CHANGELOG.md"] == "minibrain/CHANGELOG.md"
-    assert "COPY CHANGELOG.md LICENSE THIRD_PARTY_NOTICES.md " in (ROOT / "Dockerfile").read_text()
+def web_listing(tmp_path: Path) -> dict[str, list[dict[str, Any]]]:
+    left_pad, once = tmp_path / "node_modules" / "left-pad", tmp_path / "node_modules" / "once"
+    left_pad.mkdir(parents=True)
+    once.mkdir(parents=True)
+    (left_pad / "LICENSE").write_text(MIT)
+    (once / "README.md").write_text("Run a function exactly one time")
+    return {
+        "MIT": [{"name": "left-pad", "versions": ["1.3.0"], "paths": [str(left_pad)]}],
+        "ISC": [{"name": "once", "versions": ["1.4.0"], "paths": [str(once)]}],
+    }
+
+
+def test_the_notices_come_from_the_lockfiles_without_the_network(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root, files = fixture_project(tmp_path)
+    pypi = {
+        PYPI.format(name="six", version="1.17.0"): {"info": {"license_expression": "MIT"}},
+        PYPI.format(name="idna", version="3.10"): {"info": {"license_expression": "BSD-3-Clause"}},
+        PYPI.format(name="causal-conv1d", version="1.7.0"): {
+            "info": {"license": "BSD"},
+            "urls": [{"packagetype": "sdist", "url": KERNEL_URL, "size": len(files[KERNEL_URL])}],
+        },
+    }
+
+    def fetch(url: str, byte_range: str | None = None) -> bytes:
+        start, end = (int(part) for part in (byte_range or "").removeprefix("bytes=").split("-"))
+        return files[url][start : end + 1]
+
+    def urlopen(url: str, timeout: float = 0) -> io.BytesIO:
+        assert url == KERNEL_URL, f"the generator reached the network for {url}"
+        return io.BytesIO(files[url])
+
+    monkeypatch.setenv("UV_OFFLINE", "1")
+    monkeypatch.setattr(third_party_notices, "fetch_bytes", fetch)
+    monkeypatch.setattr(urllib.request, "urlopen", urlopen)
+
+    text = generate(root, pypi.__getitem__, lambda: web_listing(tmp_path))
+
+    head = HEAD.read_text().rstrip("\n") + "\n"
+    assert text.startswith(head)
+    assert text.removeprefix(head) == EXPECTED.read_text()
+
+
+def build_hook(root: Path, target: str) -> hatch_build.CustomBuildHook:
+    return hatch_build.CustomBuildHook(str(root), {}, cast(Any, None), cast(Any, None), str(root / "dist"), target)
+
+
+def test_a_build_without_the_notices_fails_and_names_the_command(tmp_path: Path) -> None:
+    with pytest.raises(RuntimeError, match=r"uv run --no-project python -m scripts\.third_party_notices"):
+        build_hook(tmp_path, "wheel").initialize("standard", {"force_include": {}})
+
+
+@pytest.mark.parametrize(
+    ("target", "packaged"), [("wheel", "minibrain/THIRD_PARTY_NOTICES.md"), ("sdist", "THIRD_PARTY_NOTICES.md")]
+)
+def test_the_wheel_and_the_sdist_carry_the_notices(tmp_path: Path, target: str, packaged: str) -> None:
+    (tmp_path / "PKG-INFO").write_text("Name: minibrain\n")
+    (tmp_path / "web" / "dist").mkdir(parents=True)
+    (tmp_path / "web" / "dist" / "index.html").write_text("<html></html>")
+    (tmp_path / "THIRD_PARTY_NOTICES.md").write_text("# Third-party notices\n")
+    build_data: dict[str, Any] = {"force_include": {}}
+    build_hook(tmp_path, target).initialize("standard", build_data)
+    assert build_data["force_include"][str(tmp_path / "THIRD_PARTY_NOTICES.md")] == packaged
+
+
+def test_the_image_build_reaches_the_check_when_the_notices_are_missing() -> None:
+    dockerfile = (ROOT / "Dockerfile").read_text()
+    assert "COPY CHANGELOG.md LICENSE THIRD_PARTY_NOTICES.m[d] " in dockerfile
+    assert "uv build --wheel" in dockerfile
+    assert "/THIRD_PARTY_NOTICES.md" in (ROOT / ".gitignore").read_text().splitlines()

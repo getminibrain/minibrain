@@ -8,26 +8,33 @@ import tomllib
 import urllib.error
 import urllib.request
 import zipfile
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from email.parser import HeaderParser
 from pathlib import Path, PurePosixPath
 from typing import Any
 
-from scripts.check_licences import ROOT, fetch_json, pnpm_listing, python_package, python_pins
+from scripts.check_licences import PYPI, ROOT, fetch_json, pnpm_listing, python_package, python_pins
 
 NOTICES = ROOT / "THIRD_PARTY_NOTICES.md"
-LOCK = ROOT / "uv.lock"
+HEAD = ROOT / "scripts" / "third_party_notices_head.md"
+KERNELS = Path("deploy/image/cuda-kernels.txt")
 GENERATED = "## Python packages"
 LICENCE_NAMES = re.compile(r"^(licen[cs]e|copying|notice|copyright|authors)", re.IGNORECASE)
 PREFERRED_WHEELS = ("-none-any.whl", "manylinux_2_28_x86_64.whl", "manylinux2014_x86_64.whl", "x86_64.whl")
 BLOCK = 1 << 16
 SDIST_LIMIT = 50 << 20
-INTRO = """`scripts/third_party_notices.py` writes this section and the two after it from `uv.lock` and
-`web/pnpm-lock.yaml`: every Python package the wheel can install, with every extra and no dev tools, and every
+INTRO = """`scripts/third_party_notices.py` writes the rest of this file from `uv.lock` and `web/pnpm-lock.yaml` when
+minibrain is built: every Python package the wheel can install, with every extra and no dev tools, and every
 production dependency of the web UI. The tables give each package's version and licence; the licence texts follow, as
 each package ships them, with the copyright lines they carry. A text shipped by several packages is printed once."""
+KERNELS_INTRO = f"The CUDA image also installs these, pinned in `{KERNELS.as_posix()}`."
+MISSING_MODULES = "web/node_modules is missing: run pnpm --dir web install --frozen-lockfile first"
+
+
+Lookup = Callable[[str], dict[str, Any]]
+Listing = Callable[[], dict[str, list[dict[str, Any]]]]
 
 
 @dataclass(frozen=True)
@@ -146,8 +153,8 @@ def chosen_file(package: dict[str, Any]) -> tuple[str, int, bool]:
     return sdist["url"], sdist.get("size", 0), False
 
 
-def locked_packages() -> dict[tuple[str, str], dict[str, Any]]:
-    lock = tomllib.loads(LOCK.read_text())
+def locked_packages(root: Path) -> dict[tuple[str, str], dict[str, Any]]:
+    lock = tomllib.loads((root / "uv.lock").read_text())
     return {(canonical(item["name"]), item["version"]): item for item in lock["package"]}
 
 
@@ -163,16 +170,37 @@ def python_texts(package: dict[str, Any]) -> list[tuple[str, str]]:
     return found
 
 
-def python_notice(pin: tuple[str, str], locked: dict[tuple[str, str], dict[str, Any]]) -> Notice:
-    found = python_package(pin, fetch_json)
-    texts = python_texts(locked[(canonical(pin[0]), pin[1])])
-    return Notice("python", found.name, found.version, found.licence, tuple(texts))
+def python_notice(pin: tuple[str, str], package: dict[str, Any], lookup: Lookup) -> Notice:
+    found = python_package(pin, lookup)
+    return Notice("python", found.name, found.version, found.licence, tuple(python_texts(package)))
 
 
-def python_notices() -> list[Notice]:
-    locked = locked_packages()
+def python_notices(root: Path, lookup: Lookup) -> list[Notice]:
+    locked = locked_packages(root)
+
+    def notice(pin: tuple[str, str]) -> Notice:
+        return python_notice(pin, locked[(canonical(pin[0]), pin[1])], lookup)
+
     with ThreadPoolExecutor(max_workers=16) as pool:
-        return list(pool.map(lambda pin: python_notice(pin, locked), python_pins()))
+        return list(pool.map(notice, python_pins(root)))
+
+
+def kernel_pins(root: Path) -> list[tuple[str, str]]:
+    path = root / KERNELS
+    text = path.read_text() if path.is_file() else ""
+    return sorted({(canonical(name), version) for name, version in re.findall(r"^([\w.-]+)==([^\s;]+)", text, re.M)})
+
+
+def released_files(pin: tuple[str, str], lookup: Lookup) -> dict[str, Any]:
+    files = lookup(PYPI.format(name=pin[0], version=pin[1]))["urls"]
+    found = {kind: [item for item in files if item["packagetype"] == kind] for kind in ("bdist_wheel", "sdist")}
+    return {"wheels": found["bdist_wheel"], "sdist": next(iter(found["sdist"]), {})}
+
+
+def kernel_notices(root: Path, lookup: Lookup, shipped: list[Notice]) -> list[Notice]:
+    known = {(canonical(notice.name), notice.version) for notice in shipped}
+    pins = [pin for pin in kernel_pins(root) if pin not in known]
+    return [python_notice(pin, released_files(pin, lookup), lookup) for pin in pins]
 
 
 def folder_texts(folder: Path) -> list[tuple[str, str]]:
@@ -230,36 +258,27 @@ def sort_key(notice: Notice) -> tuple[str, str]:
     return notice.name.lower(), notice.version
 
 
-def render(head: str, python: list[Notice], web: list[Notice]) -> str:
-    order = sorted(python, key=sort_key), sorted(web, key=sort_key)
+def render(head: str, python: list[Notice], web: list[Notice], kernels: Sequence[Notice] = ()) -> str:
+    order = sorted(python, key=sort_key), sorted(web, key=sort_key), sorted(kernels, key=sort_key)
     lines = [head.rstrip("\n"), "", GENERATED, "", INTRO, "", *table(order[0])]
     lines += ["", "## Web packages", "", *table(order[1]), ""]
-    lines += texts_section([*order[0], *order[1]])
+    if order[2]:
+        lines += ["## CUDA image packages", "", KERNELS_INTRO, "", *table(order[2]), ""]
+    lines += texts_section([*order[0], *order[1], *order[2]])
     return "\n".join(lines).rstrip("\n") + "\n"
 
 
-def hand_written(text: str) -> str:
-    return text.split(f"\n{GENERATED}\n", 1)[0]
-
-
-def generate(listing: Callable[[], dict[str, list[dict[str, Any]]]] = pnpm_listing) -> str:
-    return render(hand_written(NOTICES.read_text()), python_notices(), web_notices(listing()))
+def generate(root: Path = ROOT, lookup: Lookup = fetch_json, listing: Listing = pnpm_listing) -> str:
+    python = python_notices(root, lookup)
+    return render(HEAD.read_text(), python, web_notices(listing()), kernel_notices(root, lookup, python))
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Write THIRD_PARTY_NOTICES.md from uv.lock and the web lockfile")
-    parser.add_argument("--check", action="store_true", help="fail when the file is out of date instead of writing")
-    args = parser.parse_args(argv)
+    argparse.ArgumentParser(description=f"Write {NOTICES.name} from uv.lock and the web lockfile").parse_args(argv)
+    if not (ROOT / "web" / "node_modules").is_dir():
+        print(MISSING_MODULES, file=sys.stderr)
+        return 1
     generated = generate()
-    if args.check:
-        if generated != NOTICES.read_text():
-            print(
-                "THIRD_PARTY_NOTICES.md is out of date: run uv run --no-project python -m scripts.third_party_notices",
-                file=sys.stderr,
-            )
-            return 1
-        print("THIRD_PARTY_NOTICES.md matches the lockfiles")
-        return 0
     NOTICES.write_text(generated)
     print(f"Wrote {NOTICES.name}: {generated.count(chr(10))} lines, {len(generated.encode()) // 1024} KiB")
     return 0

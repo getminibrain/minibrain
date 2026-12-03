@@ -14,6 +14,16 @@ DIST_DIR = "web/dist"
 PACKAGED_DIR = "minibrain/web"
 BUILD_INFO = "minibrain/build.json"
 SDIST_METADATA = "PKG-INFO"
+NOTICES = "THIRD_PARTY_NOTICES.md"
+PACKAGED_NOTICES = "minibrain/THIRD_PARTY_NOTICES.md"
+NOTICES_COMMAND = "uv run --no-project python -m scripts.third_party_notices"
+
+
+def notices_file(root: Path) -> str:
+    found = root / NOTICES
+    if not found.is_file():
+        raise RuntimeError(f"{NOTICES} is missing; write it from the lockfiles first: {NOTICES_COMMAND}")
+    return str(found)
 
 
 class CustomBuildHook(BuildHookInterface):
@@ -22,11 +32,14 @@ class CustomBuildHook(BuildHookInterface):
             return
         root = Path(self.root)
         from_sdist = (root / SDIST_METADATA).is_file()
+        notices = notices_file(root)
         if not from_sdist:
             self.build_web(root / WEB_DIR)
         if not (root / DIST_DIR / "index.html").is_file():
             raise RuntimeError("web/dist is missing; install pnpm so the build can produce it")
-        build_data["force_include"][str(root / DIST_DIR)] = DIST_DIR if self.target_name == "sdist" else PACKAGED_DIR
+        sdist = self.target_name == "sdist"
+        build_data["force_include"][str(root / DIST_DIR)] = DIST_DIR if sdist else PACKAGED_DIR
+        build_data["force_include"][notices] = NOTICES if sdist else PACKAGED_NOTICES
         if not from_sdist:
             build_data["force_include"][self.build_info(root)] = BUILD_INFO
 

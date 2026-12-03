@@ -492,6 +492,7 @@ What changed in each minibrain release, newest first. To move to a new version, 
 - **Train vN** opens the new version as soon as it exists. Before, the button kept spinning for seconds while every
   panel on the page reloaded, and meanwhile read the next number, such as a disabled **Train v4** just after v3 was
   created.
+- `THIRD_PARTY_NOTICES.md` moved from the repository to each GitHub release; the wheel and image still carry it.
 
 ## 0.1.2 - 2026-11-20
 

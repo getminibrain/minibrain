@@ -84,6 +84,8 @@ NVIDIA_REASON = "CUDA libraries torch pulls in on Linux; NVIDIA's licence lets a
 
 KNOWN = {
     "cuda-toolkit": NVIDIA,
+    "fla-core": "MIT",
+    "flash-linear-attention": "MIT",
     "fsspec": "BSD-3-Clause",
     "nvidia-": NVIDIA,
 }
@@ -209,7 +211,7 @@ def fetch_json(url: str, attempts: int = 3) -> dict[str, Any]:
     raise RuntimeError(url)
 
 
-def python_pins() -> list[tuple[str, str]]:
+def python_pins(root: Path = ROOT) -> list[tuple[str, str]]:
     command = [
         "uv",
         "export",
@@ -223,7 +225,7 @@ def python_pins() -> list[tuple[str, str]]:
         "--format",
         "requirements-txt",
     ]
-    output = subprocess.run(command, cwd=ROOT, check=True, capture_output=True, text=True).stdout
+    output = subprocess.run(command, cwd=root, check=True, capture_output=True, text=True).stdout
     pins = []
     for line in output.splitlines():
         requirement = line.split(";")[0].strip()
