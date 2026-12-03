@@ -5,6 +5,12 @@ What changed in each minibrain release, newest first. To move to a new version, 
 
 ## Unreleased
 
+- The model's **Index** tab is redesigned. It opens on the index's state and one line from its sources to its answers:
+  sources, documents, chunks and what each request gets. Sources are cards with their share of the documents, their
+  files, who may read them and how many of their files could not be read. **How it answers** picks retrieval from
+  three cards and says in a sentence what a request gets. **Try a search** marks the question's words in each chunk
+  and shows how well it matched, and **Documents** shows each file's type and source. `POST
+  /api/models/{name}/index/search` returns the `terms` it looked for.
 - With single sign-on set up and no account that has a password, the sign-in page shows only **Sign in with** the
   provider, without the email and password form, and **Settings › Accounts** shows Passwords as Hidden. The form
   comes back once an account has a password; `minibrain admin create` on the server adds a local admin to get in

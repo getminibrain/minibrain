@@ -29466,11 +29466,20 @@
             },
             "type": "array",
             "title": "Hits"
+          },
+          "terms": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Terms",
+            "description": "The question's words that the word ranking (BM25) looks for: lower case, without common words such as how and what."
           }
         },
         "type": "object",
         "required": [
-          "hits"
+          "hits",
+          "terms"
         ],
         "title": "IndexSearchResult"
       },

@@ -9540,6 +9540,11 @@ export interface components {
         IndexSearchResult: {
             /** Hits */
             hits: components["schemas"]["IndexHit"][];
+            /**
+             * Terms
+             * @description The question's words that the word ranking (BM25) looks for: lower case, without common words such as how and what.
+             */
+            terms: string[];
         };
         /** IndexSourceCreate */
         IndexSourceCreate: {

@@ -38,7 +38,11 @@ with their passages ([Your own RAG](your-own-rag.md)). Through the API, `POST /a
 
 ## The index
 
-The model's **Index** tab (`/models/<name>/index`) holds its sources, its status and its settings.
+The model's **Index** tab (`/models/<name>/index`) holds its sources, its status and its settings. It opens on the
+index's state (**Up to date**, **Out of date** after a source or setting changed, **Syncing** with its progress, or
+**Last sync failed** with the reason) and one line from its sources to its answers: how many sources, documents and
+chunks it holds, and what each request gets. **Sources** shows each source with its share of the documents, the
+files it holds, who may read it and how many of its files could not be read.
 
 **Add source** reads documents from:
 
@@ -61,7 +65,8 @@ limit (Settings › Data).
    file.
 3. Only documents whose text changed are embedded again. Documents that left their source leave the index; a source
    that cannot be read keeps its documents and shows its problem.
-4. The tab shows the documents, the chunks, the last sync and each file that could not be read, with the reason.
+4. The tab shows the documents, the chunks, the last sync and each file that could not be read, with the reason,
+   above **Documents**.
    **Documents** lists the most recently synced first, 50 at a time with more as you scroll, and its search finds any
    document by title, location or source.
 
@@ -120,7 +125,9 @@ with them in `citations` ([Chat completions](../api/chat-completions.md#citation
   skipped for a smaller one further down.
 - **Embedding model**: changing it embeds every document again on the next sync.
 
-**Try a search** shows the chunks a question gets, ranked, as anyone or as someone in given groups.
+**Try a search** shows the chunks a question gets, best first, as anyone or as someone in given groups: each with its
+document and page, the question's words marked in its text, and how well it matched (hover it for the meaning and
+word scores; 1.00 is first on both).
 
 A gateway on another machine asks main for the chunks. While main is unreachable, a model with retrieval **On** answers
 without them and one with retrieval **Required** answers 503.

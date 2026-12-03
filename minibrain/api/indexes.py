@@ -48,7 +48,7 @@ from minibrain.retrieval.manage import (
     remove_source,
     require_index,
 )
-from minibrain.retrieval.search import EVERYTHING
+from minibrain.retrieval.search import EVERYTHING, query_terms
 from minibrain.retrieval.service import hit_dict, model_plan, search_with
 from minibrain.settings import Settings
 
@@ -189,6 +189,10 @@ class IndexHit(BaseModel):
 
 class IndexSearchResult(BaseModel):
     hits: list[IndexHit]
+    terms: list[str] = Field(
+        description="The question's words that the word ranking (BM25) looks for: lower case, without common words "
+        "such as how and what.",
+    )
 
 
 def embedder_name(session: Session, key: str) -> str:
@@ -541,4 +545,4 @@ def search_index(name: str, body: IndexSearch, session: SessionDep, settings: Se
         raise IndexProblem("sync the index and turn retrieval on to search it")
     access = EVERYTHING.narrowed(body.groups)
     hits = search_with(session, settings, plan, [body.query], access)[0]
-    return IndexSearchResult(hits=[IndexHit(**hit_dict(hit)) for hit in hits])
+    return IndexSearchResult(hits=[IndexHit(**hit_dict(hit)) for hit in hits], terms=query_terms(body.query))

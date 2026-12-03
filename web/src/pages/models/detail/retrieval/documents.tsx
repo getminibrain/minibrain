@@ -1,0 +1,157 @@
+import { IconAlertTriangle, IconFiles } from "@tabler/icons-react";
+import type { ColumnDef } from "@tanstack/react-table";
+import { DataGrid, FileTypeIcon, SearchInput } from "obp-ui";
+import { useState } from "react";
+import type { ModelRow } from "~/api/client";
+import { type IndexDocumentInfo, type IndexInfo, useIndexDocuments } from "~/api/indexQueries";
+import { SectionError } from "~/components/ErrorState";
+import { PanelSection } from "~/components/Section";
+import { When } from "~/components/When";
+import { count } from "~/lib/format";
+import { Readers } from "./shared";
+
+function documentColumns(sources: Map<string, string>): ColumnDef<IndexDocumentInfo, unknown>[] {
+    return [
+        {
+            id: "title",
+            header: "Document",
+            enableHiding: false,
+            accessorFn: (document) => document.title.toLowerCase(),
+            cell: ({ row }) => (
+                <span className="flex min-w-0 items-center gap-3">
+                    <FileTypeIcon name={row.original.location} className="size-5 shrink-0" />
+                    <span className="flex min-w-0 flex-col">
+                        <span className="truncate font-medium">{row.original.title}</span>
+                        <span className="truncate font-mono text-sm text-muted-foreground">
+                            {row.original.location}
+                        </span>
+                    </span>
+                </span>
+            ),
+        },
+        {
+            id: "source",
+            header: "Source",
+            accessorFn: (document) => sources.get(document.source) ?? document.source,
+            cell: ({ getValue }) => <span className="truncate">{String(getValue())}</span>,
+        },
+        {
+            id: "labels",
+            header: "Who may read it",
+            accessorFn: (document) => document.labels.join(", "),
+            cell: ({ row }) => <Readers labels={row.original.labels} />,
+        },
+        {
+            id: "pages",
+            header: "Pages",
+            accessorFn: (document) => document.pages ?? -1,
+            cell: ({ row }) => (
+                <span className="tabular-nums">
+                    {row.original.pages == null ? "–" : count(row.original.pages)}
+                </span>
+            ),
+        },
+        {
+            id: "chunks",
+            header: "Chunks",
+            accessorFn: (document) => document.chunks,
+            cell: ({ row }) => <span className="tabular-nums">{count(row.original.chunks)}</span>,
+        },
+        {
+            id: "synced",
+            header: "Synced",
+            accessorFn: (document) => document.synced_at,
+            cell: ({ row }) => <When value={row.original.synced_at} />,
+        },
+    ];
+}
+
+function Problems({ index }: { index: IndexInfo }) {
+    if (index.problems.length === 0) {
+        return null;
+    }
+    const heading =
+        index.problems.length === 1
+            ? "1 document could not be read"
+            : `${count(index.problems.length)} documents could not be read`;
+    return (
+        <div className="flex flex-col rounded-xl border bg-card">
+            <h3 className="flex items-center gap-2 border-b px-4 py-2.5 font-medium">
+                <IconAlertTriangle aria-hidden="true" className="size-4 text-warning" />
+                {heading}
+                <span className="text-sm font-normal text-muted-foreground">
+                    The rest of the sync went on without them.
+                </span>
+            </h3>
+            <ul className="flex flex-col divide-y">
+                {index.problems.map((problem) => (
+                    <li
+                        key={`${problem.source}:${problem.document}:${problem.problem}`}
+                        className="grid grid-cols-[minmax(0,20rem)_minmax(0,1fr)] items-center gap-x-4 px-4 py-2"
+                    >
+                        <span className="flex min-w-0 items-center gap-2">
+                            <FileTypeIcon name={problem.document} className="size-4 shrink-0" />
+                            <span className="truncate font-mono text-sm">
+                                {problem.document || "Source"}
+                            </span>
+                        </span>
+                        <span className="text-sm text-muted-foreground">{problem.problem}</span>
+                    </li>
+                ))}
+            </ul>
+        </div>
+    );
+}
+
+export function DocumentsSection({ row, index }: { row: ModelRow; index: IndexInfo }) {
+    const [search, setSearch] = useState("");
+    const documents = useIndexDocuments(row.key, search, index.documents > 0);
+    const sources = new Map(index.sources.map((source) => [source.id, source.label]));
+    return (
+        <PanelSection
+            icon={IconFiles}
+            title="Documents"
+            description={
+                index.documents > 0
+                    ? `${count(index.documents)} in the index, most recently synced first.`
+                    : "What the last sync read, most recently synced first."
+            }
+            actions={
+                index.documents > 0 && (
+                    <SearchInput
+                        aria-label="Search documents"
+                        placeholder="Search by title, location or source"
+                        value={search}
+                        onValueChange={setSearch}
+                        className="w-72"
+                    />
+                )
+            }
+            bare
+        >
+            <Problems index={index} />
+            <DataGrid
+                columns={documentColumns(sources)}
+                rows={documents.rows}
+                loading={documents.isLoading}
+                loadingLabel="Loading documents"
+                sortable={false}
+                hasMore={documents.hasMore}
+                loadingMore={documents.loadingMore}
+                onLoadMore={documents.loadMore}
+                total={documents.total}
+                getRowId={(document) => String(document.id)}
+                rowLabel={(document) => `Document ${document.title}`}
+                empty={
+                    documents.error ? (
+                        <SectionError error={documents.error} retry={documents.retry} />
+                    ) : documents.searched ? (
+                        `No document matches “${documents.searched}”.`
+                    ) : (
+                        "No documents yet. Sync the index to read its sources."
+                    )
+                }
+            />
+        </PanelSection>
+    );
+}

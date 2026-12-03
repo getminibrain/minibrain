@@ -131,6 +131,7 @@ def test_pdf_pages_reach_chunks_search_and_citations(harness: Harness, embedder:
     hits = harness.client.post(f"/api/models/{SLUG}/index/search", json={"query": "annual leave days carry over"})
     top = hits.json()["hits"][0]
     assert (top["location"], top["page"]) == ("Leave policy.pdf", 3)
+    assert hits.json()["terms"] == ["annual", "leave", "days", "carry", "over"]
     answer_all(harness)
     citations = ask(harness, key(harness), "How many days of paid annual leave do staff get?")["citations"]
     assert (citations[0]["document"], citations[0]["page"], citations[0]["title"]) == (
