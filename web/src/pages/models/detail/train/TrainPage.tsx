@@ -1,6 +1,6 @@
 import { IconSchool, IconScript } from "@tabler/icons-react";
 import { useParams, useRouter, useRouterState } from "@tanstack/react-router";
-import { ConfirmDialog, PickSelect } from "obp-ui";
+import { Breadcrumbs, ConfirmDialog, PickSelect } from "obp-ui";
 import { type KeyboardEvent, useState } from "react";
 import type { ModelDetail, ModelRow, VersionInfo } from "~/api/client";
 import { useFeedbackTrainingRows } from "~/api/feedbackQueries";
@@ -8,7 +8,6 @@ import { useAllModels, useModel, useVersions } from "~/api/queries";
 import { CreateLayout, CreateLayoutSkeleton, FormCard } from "~/components/CreateLayout";
 import { NotFoundState, QueryError } from "~/components/ErrorState";
 import { FormControl, FormGroup, FormRow } from "~/components/FormRows";
-import { PageCrumbs } from "~/components/PageCrumbs";
 import { PageHeader, PageHeaderSkeleton } from "~/components/PageHeader";
 import { Page } from "~/components/Section";
 import { ModelNotFound } from "~/components/models/ModelNotFound";
@@ -550,7 +549,7 @@ export function TrainPage() {
     if (!row || row.kind !== "custom") {
         return (
             <Page>
-                <PageCrumbs
+                <Breadcrumbs
                     items={[
                         { label: "Models", href: modelsHref() },
                         { label: name, href: row ? modelPageHref(row.key) : undefined },

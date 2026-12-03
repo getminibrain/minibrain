@@ -13,6 +13,7 @@ import {
     TableHeader,
     TableRow,
     cn,
+    useDebounced,
 } from "obp-ui";
 import { type ReactNode, useState } from "react";
 import {
@@ -26,7 +27,7 @@ import { SectionError } from "~/components/ErrorState";
 import { PanelSection } from "~/components/Section";
 import { StatusText, type Tone } from "~/components/models/StatusText";
 import { count } from "~/lib/format";
-import { SEARCH_DELAY_MS, useDebounced } from "~/lib/useDebounced";
+import { SEARCH_DELAY_MS } from "~/lib/useDebounced";
 import type { ColumnChange } from "./SchemaChange";
 import { typeWord } from "./columnTypes";
 import { type AppliedStep, STEP_TITLES } from "./steps";

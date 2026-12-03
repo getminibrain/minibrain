@@ -1,11 +1,19 @@
 import { IconGitCompare, IconHistory, IconTrash, IconX } from "@tabler/icons-react";
 import { useRouter } from "@tanstack/react-router";
 import type { ColumnDef } from "@tanstack/react-table";
-import { Badge, Button, DataGrid, Link, Tooltip, TooltipContent, TooltipTrigger } from "obp-ui";
+import {
+    Badge,
+    Button,
+    DataGrid,
+    Link,
+    Tip,
+    Tooltip,
+    TooltipContent,
+    TooltipTrigger,
+} from "obp-ui";
 import { useMemo, useState } from "react";
 import type { JobInfo, ModelRow, VersionInfo } from "~/api/client";
 import { PanelSection, PanelSections } from "~/components/Section";
-import { Tip } from "~/components/Tip";
 import { When } from "~/components/When";
 import { useCan } from "~/lib/access";
 import { percent, points } from "~/lib/format";

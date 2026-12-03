@@ -1,6 +1,7 @@
 import { IconAdjustmentsHorizontal, IconRotate } from "@tabler/icons-react";
 import {
     Button,
+    ClearFilters,
     type ColumnSizing,
     DropdownMenu,
     DropdownMenuContent,
@@ -15,7 +16,6 @@ import {
 import { Fragment, type ReactNode, useState } from "react";
 import { useJoinTokens } from "~/api/joinTokenQueries";
 import { problemsOfMachine, useProblems } from "~/api/problemQueries";
-import { ClearFilters } from "~/components/ListFilters";
 import { useCan } from "~/lib/access";
 import { count, plural } from "~/lib/format";
 import { splitList, useListSearch } from "~/lib/listSearch";

@@ -6,9 +6,10 @@ import {
     useQuery,
     useQueryClient,
 } from "@tanstack/react-query";
+import { useDebounced } from "obp-ui";
 import { useEffect } from "react";
 import type { ListSort } from "~/lib/listSort";
-import { TYPING_MS, useDebounced } from "~/lib/useDebounced";
+import { TYPING_MS } from "~/lib/useDebounced";
 import { api, clearSignOutReason, onSignedOut, setCsrfToken, succeed, unwrap } from "./client";
 import { CURSOR_PAGES, morePages } from "./paging";
 import type { components, operations } from "./schema";

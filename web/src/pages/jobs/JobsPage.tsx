@@ -1,12 +1,11 @@
 import { useRouter } from "@tanstack/react-router";
 import type { ColumnDef } from "@tanstack/react-table";
-import { CheckboxSelect, DataGrid, SearchInput } from "obp-ui";
+import { CheckboxSelect, ClearFilters, DataGrid, NoMatches, SearchInput } from "obp-ui";
 import type { JobInfo } from "~/api/client";
 import { type JobSortKey, NEWEST_JOBS, useJobFacets, useJobList } from "~/api/jobQueries";
 import { isActiveJob } from "~/api/queries";
 import { SectionError } from "~/components/ErrorState";
 import { JobToolbar, useJobSelection } from "~/components/JobSelection";
-import { ClearFilters, NoMatches } from "~/components/ListFilters";
 import { PageHeader } from "~/components/PageHeader";
 import { ErrorLine, Page } from "~/components/Section";
 import { JOB_STATUSES, jobStatusLabel } from "~/components/StatusBadge";

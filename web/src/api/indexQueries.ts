@@ -1,5 +1,6 @@
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { TYPING_MS, useDebounced } from "~/lib/useDebounced";
+import { useDebounced } from "obp-ui";
+import { TYPING_MS } from "~/lib/useDebounced";
 import { api, unwrap } from "./client";
 import { CURSOR_PAGES, morePages } from "./paging";
 import type { components } from "./schema";

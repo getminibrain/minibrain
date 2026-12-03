@@ -8,6 +8,7 @@ import {
     SelectItem,
     SelectTrigger,
     SelectValue,
+    useDebounced,
 } from "obp-ui";
 import {
     type CatalogEntry,
@@ -23,7 +24,6 @@ import { ErrorLine } from "~/components/Section";
 import { SkeletonText } from "~/components/Skeletons";
 import { StatusText } from "~/components/models/StatusText";
 import { bytes } from "~/lib/time";
-import { useDebounced } from "~/lib/useDebounced";
 import { bestFit } from "./DiscoverFilters";
 
 type Target =

@@ -16,6 +16,7 @@ import {
     Badge,
     Button,
     CheckboxSelect,
+    ClearFilters,
     Collapsible,
     CollapsibleContent,
     CollapsibleTrigger,
@@ -28,6 +29,7 @@ import {
     Input,
     Label,
     Link,
+    NoMatches,
     SearchInput,
     Select,
     SelectContent,
@@ -51,7 +53,6 @@ import { api, unwrap } from "~/api/client";
 import type { components, operations } from "~/api/schema";
 import { SectionError } from "~/components/ErrorState";
 import { type Fact, Facts } from "~/components/Facts";
-import { ClearFilters, NoMatches } from "~/components/ListFilters";
 import { ErrorLine } from "~/components/Section";
 import { SettingsLayout } from "~/components/SettingsLayout";
 import { SkeletonBar, SkeletonFacts } from "~/components/Skeletons";

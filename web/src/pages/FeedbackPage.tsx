@@ -1,6 +1,15 @@
 import { IconPlayerPlay } from "@tabler/icons-react";
 import type { ColumnDef } from "@tanstack/react-table";
-import { Badge, Button, CheckboxSelect, DataGrid, Link, SearchInput, cn } from "obp-ui";
+import {
+    Badge,
+    Button,
+    CheckboxSelect,
+    ClearFilters,
+    DataGrid,
+    Link,
+    SearchInput,
+    cn,
+} from "obp-ui";
 import { type ReactNode, useEffect, useMemo } from "react";
 import {
     type FeedbackInfo,
@@ -11,7 +20,6 @@ import {
 } from "~/api/feedbackQueries";
 import { useModels } from "~/api/queries";
 import { SectionError } from "~/components/ErrorState";
-import { ClearFilters } from "~/components/ListFilters";
 import { Muted } from "~/components/Muted";
 import { PageHeader } from "~/components/PageHeader";
 import { modelOption } from "~/components/PublisherLogo";

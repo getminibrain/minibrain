@@ -8,7 +8,7 @@ import {
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useParams } from "@tanstack/react-router";
 import type { ColumnDef } from "@tanstack/react-table";
-import { Button, DataGrid, Link, useToast } from "obp-ui";
+import { Button, DataGrid, Link, Tip, useToast } from "obp-ui";
 import { useState } from "react";
 import { type ModelRow, api, unwrap } from "~/api/client";
 import { useAllModels } from "~/api/queries";
@@ -25,7 +25,6 @@ import { type Fact, Facts } from "~/components/Facts";
 import { PageHeader } from "~/components/PageHeader";
 import { ErrorLine, Page, PanelColumns, PanelSection, PanelSections } from "~/components/Section";
 import { SkeletonFacts } from "~/components/Skeletons";
-import { Tip } from "~/components/Tip";
 import { When } from "~/components/When";
 import { useCan } from "~/lib/access";
 import { modelPageHref } from "~/lib/modelLinks";

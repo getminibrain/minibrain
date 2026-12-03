@@ -17,12 +17,12 @@ import {
     TooltipTrigger,
     cn,
     markdownOutline,
+    useDebounced,
 } from "obp-ui";
 import { useMemo, useRef, useState } from "react";
 import { type ModelDetail, api, unwrap } from "~/api/client";
 import { FormControl, FormRow } from "~/components/FormRows";
 import { count } from "~/lib/format";
-import { useDebounced } from "~/lib/useDebounced";
 
 const INSTRUCTIONS_ANCHOR = "instructions";
 

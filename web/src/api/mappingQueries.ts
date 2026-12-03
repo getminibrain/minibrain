@@ -1,5 +1,5 @@
 import { type QueryClient, keepPreviousData, useQuery } from "@tanstack/react-query";
-import { useDebounced } from "~/lib/useDebounced";
+import { useDebounced } from "obp-ui";
 import type { Cleanup } from "~/pages/data/cleanup";
 import { type ColumnMapping, compilable, complete } from "~/pages/data/mapping";
 import { api, unwrap } from "./client";

@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { ColumnDef, SortingState } from "@tanstack/react-table";
 import {
     Button,
+    ClearFilters,
     DataGrid,
     Dialog,
     DialogContent,
@@ -14,6 +15,7 @@ import {
     type FilterMenuSection,
     InfoTip,
     Link,
+    NoMatches,
     SearchInput,
     Switch,
     Tooltip,
@@ -25,7 +27,6 @@ import { type ModelRow, type ModelVersionRow, type VersionInfo, api, unwrap } fr
 import { useAllModels, useVersions } from "~/api/queries";
 import { SectionError } from "~/components/ErrorState";
 import { HeadlineTable } from "~/components/HeadlineTable";
-import { ClearFilters, NoMatches } from "~/components/ListFilters";
 import { MeasuredOn } from "~/components/MeasuredOn";
 import { PageHeader } from "~/components/PageHeader";
 import { modelOption } from "~/components/PublisherLogo";

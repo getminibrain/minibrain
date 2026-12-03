@@ -1,6 +1,5 @@
-import { Link } from "obp-ui";
+import { Link, Tip } from "obp-ui";
 import type { ModelRow, VersionInfo } from "~/api/client";
-import { Tip } from "~/components/Tip";
 import { StatusText, type Tone, percentOf } from "~/components/models/StatusText";
 import { durationText } from "~/lib/jobs";
 import { jobHref, modelVersionHref } from "~/lib/modelLinks";

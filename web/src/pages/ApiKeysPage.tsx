@@ -1,9 +1,8 @@
 import { IconFilter, IconKey } from "@tabler/icons-react";
-import { Button, CheckboxSelect, SearchInput } from "obp-ui";
+import { Button, CheckboxSelect, NoMatches, SearchInput } from "obp-ui";
 import type { KeyInfo } from "~/api/client";
 import { useKeys } from "~/api/queries";
 import { SectionError } from "~/components/ErrorState";
-import { NoMatches } from "~/components/ListFilters";
 import { PageHeader } from "~/components/PageHeader";
 import { Page } from "~/components/Section";
 import { KeysTable, useKeyManager } from "~/components/keys/KeysTable";

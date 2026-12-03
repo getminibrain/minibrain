@@ -8,7 +8,7 @@ import {
 } from "@tabler/icons-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
-import { Button, Input, Textarea, useToast } from "obp-ui";
+import { Button, Input, Textarea, Tip, useToast } from "obp-ui";
 import { useState } from "react";
 import { type ModelDetail, type ModelRow, api, unwrap } from "~/api/client";
 import { useAllModels, usePlacement } from "~/api/queries";
@@ -17,7 +17,6 @@ import { RequestBodies } from "~/components/RequestBodies";
 import { ErrorLine } from "~/components/Section";
 import { SettingsSection, SettingsSections } from "~/components/SettingsSection";
 import { TAGS_HINT, editableTags } from "~/components/Tags";
-import { Tip } from "~/components/Tip";
 import { ModelAvatar as AvatarImage } from "~/components/avatar/ModelAvatar";
 import { useCan } from "~/lib/access";
 import { modelFileHref } from "~/lib/modelLinks";

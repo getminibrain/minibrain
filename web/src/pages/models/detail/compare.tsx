@@ -1,6 +1,7 @@
 import { IconPlayerPlay, IconRocket } from "@tabler/icons-react";
 import { useRouter } from "@tanstack/react-router";
 import {
+    Breadcrumbs,
     Button,
     type CompareRow,
     CompareTable,
@@ -15,7 +16,6 @@ import { useState } from "react";
 import type { ModelRow, VersionInfo } from "~/api/client";
 import { useAllModels, useVersions } from "~/api/queries";
 import { SectionError } from "~/components/ErrorState";
-import { PageCrumbs } from "~/components/PageCrumbs";
 import { PageHeader } from "~/components/PageHeader";
 import { ErrorLine, Page, Section } from "~/components/Section";
 import { SkeletonRows } from "~/components/Skeletons";
@@ -324,7 +324,7 @@ export function CompareView({ row }: { row: ModelRow }) {
     if (!a || !b) {
         return (
             <Page wide>
-                <PageCrumbs items={crumbs} />
+                <Breadcrumbs items={crumbs} />
                 <ErrorLine error={versions.error} onRetry={versions.refetch} />
                 {versions.data && (
                     <p className="text-muted-foreground">Pick two versions of this model.</p>

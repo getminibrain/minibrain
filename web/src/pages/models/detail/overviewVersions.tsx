@@ -1,10 +1,9 @@
 import { IconHistory } from "@tabler/icons-react";
-import { Link, cn } from "obp-ui";
+import { Link, Tip, cn } from "obp-ui";
 import type { ModelRow, VersionInfo } from "~/api/client";
 import { useVersions } from "~/api/queries";
 import { PanelSection } from "~/components/Section";
 import { SkeletonRows } from "~/components/Skeletons";
-import { Tip } from "~/components/Tip";
 import { useCan } from "~/lib/access";
 import { points } from "~/lib/format";
 import {

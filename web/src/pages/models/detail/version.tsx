@@ -10,7 +10,9 @@ import {
 } from "@tabler/icons-react";
 import { useParams, useRouter } from "@tanstack/react-router";
 import {
+    Breadcrumbs,
     Button,
+    type Crumb,
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuItem,
@@ -18,6 +20,7 @@ import {
     DropdownMenuRadioItem,
     DropdownMenuTrigger,
     Link,
+    Tip,
 } from "obp-ui";
 import { useState } from "react";
 import type { ModelRow, VersionInfo } from "~/api/client";
@@ -25,11 +28,9 @@ import { useJobMetrics, useJobUsage } from "~/api/jobPageQueries";
 import { isActiveJob, useJob, useVersions } from "~/api/queries";
 import { DeleteMenuItem } from "~/components/DeleteMenuItem";
 import { NotFoundState, QueryError } from "~/components/ErrorState";
-import { type Crumb, PageCrumbs } from "~/components/PageCrumbs";
 import { PageHeader, PageHeaderSkeleton } from "~/components/PageHeader";
 import { Page, PanelColumns, PanelSections, SkeletonPanel } from "~/components/Section";
 import { SkeletonFacts, SkeletonRows } from "~/components/Skeletons";
-import { Tip } from "~/components/Tip";
 import { useCan } from "~/lib/access";
 import {
     modelCardHref,
@@ -317,12 +318,12 @@ export function VersionView({ row, number }: { row: ModelRow; number: number | n
                     <VersionLoading crumbs={crumbs} />
                 ) : versions.error ? (
                     <>
-                        <PageCrumbs items={crumbs} />
+                        <Breadcrumbs items={crumbs} />
                         <QueryError error={versions.error} retry={versions.refetch} />
                     </>
                 ) : (
                     <>
-                        <PageCrumbs items={crumbs} />
+                        <Breadcrumbs items={crumbs} />
                         <NotFoundState
                             title="Version not found"
                             primary={{

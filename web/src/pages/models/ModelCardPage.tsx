@@ -8,9 +8,11 @@ import {
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useParams } from "@tanstack/react-router";
 import {
+    Breadcrumbs,
     Button,
     Card,
     CardContent,
+    type Crumb,
     Dialog,
     DialogContent,
     DialogDescription,
@@ -28,7 +30,6 @@ import { type ReactNode, useState } from "react";
 import { api, unwrap } from "~/api/client";
 import { NotFoundState, QueryError } from "~/components/ErrorState";
 import { FormControl, FormRow, FormRows } from "~/components/FormRows";
-import { type Crumb, PageCrumbs } from "~/components/PageCrumbs";
 import { PageHeader, PageHeaderSkeleton } from "~/components/PageHeader";
 import { PublisherLogo } from "~/components/PublisherLogo";
 import {
@@ -419,7 +420,7 @@ function CardPage({ target }: { target: Target }) {
     }
     return (
         <>
-            <PageCrumbs items={cardCrumbs(target.slug, target.number)} />
+            <Breadcrumbs items={cardCrumbs(target.slug, target.number)} />
             {card.error ? (
                 <QueryError
                     error={card.error}
@@ -445,7 +446,7 @@ export function ModelCardPage() {
         <Page wide>
             {number === null ? (
                 <>
-                    <PageCrumbs items={cardCrumbs(slug, null)} />
+                    <Breadcrumbs items={cardCrumbs(slug, null)} />
                     <CardMissing slug={slug} number={null} />
                 </>
             ) : (

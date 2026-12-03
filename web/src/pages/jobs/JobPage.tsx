@@ -10,7 +10,9 @@ import {
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useParams, useRouter, useRouterState } from "@tanstack/react-router";
 import {
+    Breadcrumbs,
     Button,
+    type Crumb,
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuItem,
@@ -31,7 +33,6 @@ import { JobLogsSection } from "~/components/JobLogs";
 import { canCancel, canPause, canResume, canRetry } from "~/components/JobSelection";
 import { WaitSection } from "~/components/JobWait";
 import { ModelName } from "~/components/ModelName";
-import { type Crumb, PageCrumbs } from "~/components/PageCrumbs";
 import { PageHeader, PageHeaderSkeleton } from "~/components/PageHeader";
 import { PoolLink } from "~/components/PoolLink";
 import {
@@ -732,7 +733,7 @@ export function JobPage() {
     }
     return (
         <Page wide>
-            <PageCrumbs items={crumbs} />
+            <Breadcrumbs items={crumbs} />
             {jobId === null ? (
                 <JobNotFound id={id ?? ""} section={section} />
             ) : job.error ? (

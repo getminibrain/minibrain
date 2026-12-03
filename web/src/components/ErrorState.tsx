@@ -6,10 +6,17 @@ import {
     type TablerIcon,
 } from "@tabler/icons-react";
 import { useRouterState } from "@tanstack/react-router";
-import { Button, type ErrorDetail, ErrorPanel, type ErrorPanelVariant, Link } from "obp-ui";
+import {
+    Breadcrumbs,
+    Button,
+    type Crumb,
+    type ErrorDetail,
+    ErrorPanel,
+    type ErrorPanelVariant,
+    Link,
+} from "obp-ui";
 import type { ReactNode } from "react";
 import { errorStatus, isUnreachable } from "~/api/client";
-import { type Crumb, PageCrumbs } from "~/components/PageCrumbs";
 import { PageHeader } from "~/components/PageHeader";
 import { RetryButton } from "~/components/RetryButton";
 import { Page, errorMessage } from "~/components/Section";
@@ -274,7 +281,7 @@ export function NotFoundPage() {
     const pathname = usePathname();
     return (
         <Page>
-            <PageCrumbs items={sectionCrumbs(pathname)} />
+            <Breadcrumbs items={sectionCrumbs(pathname)} />
             <NotFoundState title="Page not found" primary={GO_HOME}>
                 Nothing lives at this address.
             </NotFoundState>

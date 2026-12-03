@@ -1,6 +1,14 @@
 import { useRouter } from "@tanstack/react-router";
 import type { ColumnDef } from "@tanstack/react-table";
-import { Busy, Card, CardContent, CardHeader, CheckboxSelect, DataGrid } from "obp-ui";
+import {
+    Busy,
+    Card,
+    CardContent,
+    CardHeader,
+    CheckboxSelect,
+    ClearFilters,
+    DataGrid,
+} from "obp-ui";
 import { Suspense, lazy, useEffect, useMemo, useRef } from "react";
 import {
     type OverviewFilter,
@@ -11,7 +19,6 @@ import {
     useRequestOverview,
     useRequestSummary,
 } from "~/api/requestQueries";
-import { ClearFilters } from "~/components/ListFilters";
 import { ModelName, withDeleted } from "~/components/ModelName";
 import { modelOption } from "~/components/PublisherLogo";
 import { ErrorLine, Section } from "~/components/Section";

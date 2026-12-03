@@ -18,6 +18,7 @@ import {
     TableHead,
     TableHeader,
     TableRow,
+    Tip,
     cn,
 } from "obp-ui";
 import {
@@ -35,7 +36,6 @@ import { ErrorState, SectionError } from "~/components/ErrorState";
 import { PoolLink } from "~/components/PoolLink";
 import { PublisherLogo } from "~/components/PublisherLogo";
 import { SkeletonBar } from "~/components/Skeletons";
-import { Tip } from "~/components/Tip";
 import { StatusText } from "~/components/models/StatusText";
 import { useCan } from "~/lib/access";
 import { modelPageHref } from "~/lib/modelLinks";

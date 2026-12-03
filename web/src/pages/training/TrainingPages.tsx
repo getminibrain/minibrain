@@ -4,6 +4,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 import {
     Button,
     CheckboxSelect,
+    ClearFilters,
     DataGrid,
     Dialog,
     DialogContent,
@@ -11,6 +12,7 @@ import {
     DialogHeader,
     DialogTitle,
     Link,
+    NoMatches,
     SearchInput,
     SearchList,
 } from "obp-ui";
@@ -20,7 +22,6 @@ import { type JobSortKey, NEWEST_JOBS, useJobFacets, useJobList } from "~/api/jo
 import { isActiveJob, useModels } from "~/api/queries";
 import { SectionError } from "~/components/ErrorState";
 import { JobToolbar, useJobSelection } from "~/components/JobSelection";
-import { ClearFilters, NoMatches } from "~/components/ListFilters";
 import { ModelName } from "~/components/ModelName";
 import { PageHeader } from "~/components/PageHeader";
 import { PublisherLogo, modelOption } from "~/components/PublisherLogo";

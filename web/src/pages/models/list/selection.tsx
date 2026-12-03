@@ -12,9 +12,9 @@ import {
     DialogTitle,
     InfoTip,
     Separator,
+    Tip,
 } from "obp-ui";
 import type { ModelRow, ModelVersionRow } from "~/api/client";
-import { Tip } from "~/components/Tip";
 import type { Abilities } from "~/lib/access";
 import { costSortValue, costText } from "~/lib/cost";
 import { deltaPoints, plural } from "~/lib/format";

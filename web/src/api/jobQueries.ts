@@ -1,7 +1,8 @@
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { useDebounced } from "obp-ui";
 import { useEffect, useRef } from "react";
 import { type ListSort, isDefaultSort } from "~/lib/listSort";
-import { TYPING_MS, useDebounced } from "~/lib/useDebounced";
+import { TYPING_MS } from "~/lib/useDebounced";
 import { type JobInfo, api, unwrap } from "./client";
 import { CURSOR_PAGES, listOrUndefined, morePages, uniqueById } from "./paging";
 import { isActiveJob } from "./queries";

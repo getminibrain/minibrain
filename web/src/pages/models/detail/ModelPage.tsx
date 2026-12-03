@@ -1,12 +1,11 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useParams, useRouter } from "@tanstack/react-router";
-import { Skeleton, TabNav } from "obp-ui";
+import { Breadcrumbs, Skeleton, TabNav } from "obp-ui";
 import { type ReactNode, useEffect, useState } from "react";
 import type { BaseModelDetail, ModelDetail, ModelRow, VersionInfo } from "~/api/client";
 import { keys, useAllModels, useBaseModel, useModel, useVersions } from "~/api/queries";
 import { NotFoundState, QueryError } from "~/components/ErrorState";
 import { ModelHealth } from "~/components/HealthPanel";
-import { PageCrumbs } from "~/components/PageCrumbs";
 import { PageHeaderSkeleton } from "~/components/PageHeader";
 import { Page, PanelSections, SkeletonPanel } from "~/components/Section";
 import { SkeletonBar, SkeletonRows, SkeletonTabs } from "~/components/Skeletons";
@@ -146,7 +145,7 @@ function Missing({ lookup }: { lookup: Lookup }) {
     }
     return (
         <Page wide>
-            <PageCrumbs
+            <Breadcrumbs
                 items={[
                     { label: "Models", href: modelsHref() },
                     { label: row?.name ?? name, href: row ? modelPageHref(row.key) : undefined },
