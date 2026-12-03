@@ -47,10 +47,15 @@ Each role runs as its own process so that a crash or a restart in one leaves the
 
 ## Deployment shapes
 
-In each picture a dashed outline is a machine, a box is a process and a chip is a GPU. Arrows point from the side that
-opens the connection, which is the direction a firewall sees. Colour is the plane: blue control, green serving, amber
-batch. Each engine and each job holds one GPU of its machine; on a Mac they share its one GPU
-([Engines and jobs on one machine](../install/gpus.md#engines-and-jobs-on-one-machine)).
+The three pictures share one layout, so what changes between them is where the machines begin and end. In each one:
+
+- A dashed outline is a machine, a coloured box is a minibrain process, a cylinder is storage and a chip is a GPU.
+- Grey boxes are yours, not minibrain's: your apps, browsers and load balancers. A shaded area is a network or a pool.
+- An arrow points from the side that opens the connection, which is the direction a firewall sees.
+- Colour is the plane: blue control, green serving, amber batch.
+- An engine serves one model until it is undeployed; a job is one training or evaluation run and exits when it ends.
+  Each holds one GPU of its machine; on a Mac they share its one GPU
+  ([Engines and jobs on one machine](../install/gpus.md#engines-and-jobs-on-one-machine)).
 
 ### One machine
 

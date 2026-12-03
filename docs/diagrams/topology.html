@@ -380,128 +380,140 @@ const FAILURES = [
 const W = 150;
 const H = 52;
 
-const SIZES = { one: [760, 640], hybrid: [760, 720], production: [760, 1040] };
+const SIZES = { one: [760, 628], hybrid: [760, 698], production: [760, 1052] };
+const KEY_HEIGHT = 36;
 
 const MAIN_LINES = ["UI and /api", "jobs and deployments", "supervises the rest"];
 
 const proc = (id, role, plane, x, y, w, title, sub) => ({ id, role, plane, x, y, w, title, sub });
+const store = (id, x, y, w, title, sub) => ({ ...proc(id, id, "control", x, y, w, title, sub), store: true });
 const chips = (prefix, subs, xs, y, w, h) => subs.map((sub, index) => ({ id: `${prefix}gpu${index}`, role: "gpu", plane: "gpu", x: xs[index], y, w, h, title: `GPU ${index}`, sub }));
 const attach = (from, to, x, top, bottom) => ({ id: `${from}-${to}`, from, to, kind: "attach", path: [[x, top], [x, bottom]] });
 
+const control = (mainSub) => [
+    proc("apps", "apps", "client", 150, 50, W, "Apps", "OpenAI SDK"),
+    proc("browsers", "browsers", "client", 370, 50, W, "Browsers", "UI users"),
+    { id: "main", role: "main", plane: "control", x: 260, y: 218, w: 440, h: 156, container: true, linesX: 380, title: "main", sub: mainSub, lines: MAIN_LINES },
+    proc("gateway", "gateway", "serving", 150, 240, W, "gateway", "/v1 · inside main"),
+    store("db", 610, 185, 130, "database", "SQLite"),
+    store("store", 610, 265, 130, "files", "a folder"),
+];
+
+const controlEdges = [
+    { id: "appsGw", from: "apps", to: "gateway", kind: "inference", path: [[150, 76], [150, 214]], label: "/v1", at: [158, 93], anchor: "start" },
+    { id: "uiMain", from: "browsers", to: "main", kind: "ui", path: [[370, 76], [370, 140]], label: "UI and /api", at: [378, 93], anchor: "start" },
+    { id: "mainDb", from: "main", to: "db", kind: "data", path: [[480, 185], [545, 185]] },
+    { id: "mainStore", from: "main", to: "store", kind: "data", path: [[480, 265], [545, 265]] },
+];
+
+const started = (y, width) => [
+    proc("engineA", "engine", "serving", 240, y, width, "engine", "serves model A"),
+    proc("engineB", "engine", "serving", 380, y, width, "engine", "serves model B"),
+    proc("job", "job", "batch", 520, y, width, "job", "training run"),
+];
+
+const pool = (letter, y, engines, job, gpus) => ({
+    nodes: [
+        proc(`worker${letter}`, "worker", "batch", 296, y + 40, W, "worker", "minibrain worker"),
+        ...engines.map((model, index) => proc(`engine${letter}${index + 1}`, "engine", "serving", 128 + index * 168, y + 132, 132, "engine", `serves model ${model}`)),
+        ...(job ? [proc(`job${letter}`, "job", "batch", 128 + engines.length * 168, y + 132, 132, "job", job)] : []),
+        ...chips(letter, gpus, [128, 296, 464, 632], y + 216, 132, 40),
+    ],
+    edges: [
+        { id: `starts${letter}`, from: `worker${letter}`, to: `engine${letter}2`, kind: "starts", path: [[296, y + 66], [296, y + 98]], label: "starts engines and jobs", at: [304, y + 87], anchor: "start" },
+        ...[...engines, ...(job ? [job] : [])].map((_, index) => attach(index < engines.length ? `engine${letter}${index + 1}` : `job${letter}`, `${letter}gpu${index}`, 128 + index * 168, y + 158, y + 196)),
+    ],
+    boundaries: [
+        { x: 14, y: y - 28, w: 732, h: 292, label: `GPU pool ${letter}`, kind: "zone", inset: 26 },
+        { x: 40, y, w: 680, h: 252, label: "GPU machine ×N", kind: "machine" },
+        { x: 52, y: y + 98, w: 152 + (engines.length + (job ? 1 : 0) - 1) * 168, h: 68, kind: "group" },
+    ],
+});
+
+const POOL_A = pool("A", 462, ["A", "B"], "training run", ["model A", "model B", "training", "free"]);
+const POOL_B = pool("B", 774, ["A", "C"], null, ["model A", "model C", "free", "free"]);
+
 const NODES = {
     one: [
-        proc("apps", "apps", "client", 200, 50, W, "Apps", "OpenAI SDK"),
-        proc("browsers", "browsers", "client", 560, 50, W, "Browsers", "UI users"),
-        { id: "main", role: "main", plane: "control", x: 380, y: 220, w: 660, h: 160, container: true, linesX: 530, title: "main", sub: "minibrain serve · :8000", lines: MAIN_LINES },
-        proc("gateway", "gateway", "serving", 200, 240, W, "gateway", "/v1 · inside main"),
-        { ...proc("db", "db", "control", 100, 370, 120, "database", "SQLite"), store: true },
-        { ...proc("store", "store", "control", 230, 370, 120, "files", "a folder"), store: true },
-        proc("worker", "worker", "batch", 540, 370, 170, "worker", "inside serve"),
-        proc("engineA", "engine", "serving", 412, 470, 116, "engine", "model A"),
-        proc("engineB", "engine", "serving", 540, 470, 116, "engine", "model B"),
-        proc("job", "job", "batch", 668, 470, 116, "job", "training"),
-        { id: "gpu", role: "gpu", plane: "gpu", x: 540, y: 580, w: 372, h: 46, title: "GPU", sub: "one, shared" },
+        ...control("minibrain serve · :8000"),
+        proc("worker", "worker", "batch", 380, 372, 170, "worker", "inside serve"),
+        ...started(471, 120),
+        { id: "gpu", role: "gpu", plane: "gpu", x: 380, y: 566, w: 400, h: 46, title: "GPU", sub: "one, shared" },
     ],
     hybrid: [
-        proc("apps", "apps", "client", 150, 50, W, "Apps", "OpenAI SDK"),
-        proc("browsers", "browsers", "client", 370, 50, W, "Browsers", "UI users"),
-        { id: "main", role: "main", plane: "control", x: 260, y: 218, w: 440, h: 156, container: true, linesX: 380, title: "main", sub: "minibrain serve · :8000", lines: MAIN_LINES },
-        proc("gateway", "gateway", "serving", 150, 240, W, "gateway", "/v1 · inside main"),
-        { ...proc("db", "db", "control", 610, 185, 130, "database", "SQLite"), store: true },
-        { ...proc("store", "store", "control", 610, 265, 130, "files", "a folder"), store: true },
+        ...control("minibrain serve · :8000"),
         proc("worker", "worker", "batch", 380, 430, 170, "worker", "minibrain worker"),
-        proc("engineA", "engine", "serving", 160, 525, 120, "engine", "model A"),
-        proc("engineB", "engine", "serving", 300, 525, 120, "engine", "model B"),
-        proc("job", "job", "batch", 440, 525, 120, "job", "training"),
-        ...chips("", ["model A", "model B", "training", "free"], [160, 300, 440, 580], 640, 120, 46),
+        ...started(525, 120),
+        ...chips("", ["model A", "model B", "training", "free"], [240, 380, 520, 660], 624, 120, 46),
     ],
     production: [
-        proc("apps", "apps", "client", 190, 56, W, "Apps", "OpenAI SDK"),
-        proc("browsers", "browsers", "client", 570, 56, W, "Browsers", "UI users"),
-        proc("lbApps", "lbApps", "serving", 190, 140, W, "Load balancer", ":443"),
-        proc("lbUi", "lbUi", "control", 570, 140, W, "Load balancer", ":443"),
-        { ...proc("gateway", "gateway", "serving", 190, 256, 170, "gateway", "×N machines · :8100"), stack: true },
-        { ...proc("main", "main", "control", 570, 256, 170, "main", "×2 machines · :8000"), stack: true },
-        { ...proc("db", "db", "control", 330, 375, 120, "database", "Postgres"), store: true },
-        { ...proc("store", "store", "control", 460, 375, 120, "files", "S3 bucket"), store: true },
-        proc("workerA", "worker", "batch", 630, 530, W, "worker", "one per machine"),
-        proc("engineA1", "engine", "serving", 130, 610, 110, "engine", "model A"),
-        proc("engineA2", "engine", "serving", 260, 610, 110, "engine", "model B"),
-        proc("jobA", "job", "batch", 390, 610, 110, "job", "training"),
-        ...chips("A", ["model A", "model B", "training", "free"], [130, 260, 390, 520], 685, 110, 40),
-        proc("workerB", "worker", "batch", 630, 830, W, "worker", "one per machine"),
-        proc("engineB1", "engine", "serving", 130, 900, 110, "engine", "model A"),
-        proc("engineB2", "engine", "serving", 260, 900, 110, "engine", "model C"),
-        ...chips("B", ["model A", "model C", "free", "free"], [130, 260, 390, 520], 975, 110, 40),
+        proc("apps", "apps", "client", 190, 52, W, "Apps", "OpenAI SDK"),
+        proc("browsers", "browsers", "client", 570, 52, W, "Browsers", "UI users"),
+        proc("lbApps", "lbApps", "client", 190, 136, W, "Load balancer", ":443"),
+        proc("lbUi", "lbUi", "client", 570, 136, W, "Load balancer", ":443"),
+        proc("gateway", "gateway", "serving", 190, 276, 170, "gateway", "minibrain gateway · :8100"),
+        proc("main", "main", "control", 570, 276, 170, "main", "minibrain serve · :8000"),
+        store("db", 520, 372, 110, "database", "Postgres"),
+        store("store", 640, 372, 110, "files", "S3 bucket"),
+        ...POOL_A.nodes,
+        ...POOL_B.nodes,
     ],
 };
 
 const EDGES = {
     one: [
-        { id: "appsGw", from: "apps", to: "gateway", kind: "inference", path: [[200, 76], [200, 214]], label: "/v1", at: [208, 93], anchor: "start" },
-        { id: "uiMain", from: "browsers", to: "main", kind: "ui", path: [[560, 76], [560, 140]], label: "UI and /api", at: [568, 93], anchor: "start" },
-        { id: "gwA", from: "gateway", to: "engineA", kind: "inference", path: [[275, 240], [310, 240], [310, 470], [354, 470]], label: "to the model's engine", at: [318, 428], anchor: "start" },
-        { id: "work", from: "worker", to: "main", kind: "jobs", path: [[540, 344], [540, 300]], label: "asks main for work", at: [548, 326], anchor: "start" },
-        { id: "starts", from: "worker", to: "engineB", kind: "starts", path: [[540, 396], [540, 438]], label: "starts engines and jobs", at: [548, 422], anchor: "start" },
-        attach("engineA", "gpu", 412, 496, 557),
-        attach("engineB", "gpu", 540, 496, 557),
-        attach("job", "gpu", 668, 496, 557),
-        { id: "mainDb", from: "main", to: "db", kind: "data", path: [[100, 300], [100, 344]] },
-        { id: "mainStore", from: "main", to: "store", kind: "data", path: [[230, 300], [230, 344]] },
+        ...controlEdges,
+        { id: "gwA", from: "gateway", to: "engineA", kind: "inference", path: [[150, 266], [150, 471], [180, 471]], label: "to the model's engine", at: [158, 326], anchor: "start" },
+        { id: "work", from: "worker", to: "main", kind: "jobs", path: [[380, 346], [380, 296]], label: "asks for work", at: [388, 326], anchor: "start" },
+        { id: "starts", from: "worker", to: "engineB", kind: "starts", path: [[380, 398], [380, 437]], label: "starts engines and jobs", at: [388, 422], anchor: "start" },
+        attach("engineA", "gpu", 240, 497, 543),
+        attach("engineB", "gpu", 380, 497, 543),
+        attach("job", "gpu", 520, 497, 543),
     ],
     hybrid: [
-        { id: "appsGw", from: "apps", to: "gateway", kind: "inference", path: [[150, 76], [150, 214]], label: "/v1", at: [158, 93], anchor: "start" },
-        { id: "uiMain", from: "browsers", to: "main", kind: "ui", path: [[370, 76], [370, 140]], label: "UI and /api", at: [378, 93], anchor: "start" },
-        { id: "gwA", from: "gateway", to: "engineA", kind: "inference", path: [[150, 266], [150, 499]], label: "HTTPS to the model's engine", at: [158, 369], anchor: "start" },
+        ...controlEdges,
+        { id: "gwA", from: "gateway", to: "engineA", kind: "inference", path: [[150, 266], [150, 525], [180, 525]], label: "HTTPS to the model's engine", at: [158, 369], anchor: "start" },
         { id: "work", from: "worker", to: "main", kind: "jobs", path: [[380, 404], [380, 296]], label: "asks for work", at: [388, 326], anchor: "start" },
         { id: "starts", from: "worker", to: "engineB", kind: "starts", path: [[380, 456], [380, 489]], label: "starts engines and jobs", at: [388, 478], anchor: "start" },
-        attach("engineA", "gpu0", 160, 551, 617),
-        attach("engineB", "gpu1", 300, 551, 617),
-        attach("job", "gpu2", 440, 551, 617),
-        { id: "mainDb", from: "main", to: "db", kind: "data", path: [[480, 185], [545, 185]] },
-        { id: "mainStore", from: "main", to: "store", kind: "data", path: [[480, 265], [545, 265]] },
+        attach("engineA", "gpu0", 240, 551, 601),
+        attach("engineB", "gpu1", 380, 551, 601),
+        attach("job", "gpu2", 520, 551, 601),
     ],
     production: [
-        { id: "appsLb", from: "apps", to: "lbApps", kind: "inference", path: [[190, 82], [190, 114]] },
-        { id: "uiLb", from: "browsers", to: "lbUi", kind: "ui", path: [[570, 82], [570, 114]] },
-        { id: "lbGw", from: "lbApps", to: "gateway", kind: "inference", path: [[190, 166], [190, 224]], label: "/v1", at: [198, 202], anchor: "start" },
-        { id: "lbMain", from: "lbUi", to: "main", kind: "ui", path: [[570, 166], [570, 224]], label: "UI", at: [578, 202], anchor: "start" },
-        { id: "config", from: "gateway", to: "main", kind: "config", path: [[275, 256], [479, 256]], label: "config and logs", at: [377, 246] },
-        { id: "gwA", from: "gateway", to: "engineA1", kind: "inference", path: [[190, 282], [190, 436], [20, 436], [20, 610], [75, 610]], label: "HTTPS", at: [198, 330], anchor: "start" },
-        { id: "gwB", from: "gateway", to: "engineB1", kind: "inference", path: [[20, 610], [20, 900], [75, 900]] },
-        { id: "workA", from: "workerA", to: "main", kind: "jobs", path: [[630, 504], [630, 288]], label: "asks for work", at: [622, 440], anchor: "end" },
-        { id: "workB", from: "workerB", to: "main", kind: "jobs", path: [[705, 830], [722, 830], [722, 262], [661, 262]] },
-        { id: "startsA", from: "workerA", to: "jobA", kind: "starts", path: [[630, 556], [630, 610], [458, 610]], label: "starts", at: [544, 602] },
-        { id: "startsB", from: "workerB", to: "engineB2", kind: "starts", path: [[630, 856], [630, 900], [328, 900]], label: "starts", at: [479, 892] },
-        attach("engineA1", "Agpu0", 130, 636, 665),
-        attach("engineA2", "Agpu1", 260, 636, 665),
-        attach("jobA", "Agpu2", 390, 636, 665),
-        attach("engineB1", "Bgpu0", 130, 926, 955),
-        attach("engineB2", "Bgpu1", 260, 926, 955),
-        { id: "mainDb", from: "main", to: "db", kind: "data", path: [[530, 282], [352, 349]] },
-        { id: "mainStore", from: "main", to: "store", kind: "data", path: [[565, 282], [480, 349]] },
+        { id: "appsLb", from: "apps", to: "lbApps", kind: "inference", path: [[190, 78], [190, 110]] },
+        { id: "uiLb", from: "browsers", to: "lbUi", kind: "ui", path: [[570, 78], [570, 110]] },
+        { id: "lbGw", from: "lbApps", to: "gateway", kind: "inference", path: [[190, 162], [190, 250]], label: "/v1", at: [198, 204], anchor: "start" },
+        { id: "lbMain", from: "lbUi", to: "main", kind: "ui", path: [[570, 162], [570, 250]], label: "UI and /api", at: [578, 204], anchor: "start" },
+        { id: "config", from: "gateway", to: "main", kind: "config", path: [[275, 276], [485, 276]], label: "config and logs", at: [380, 266] },
+        { id: "gwA", from: "gateway", to: "engineA1", kind: "inference", path: [[190, 302], [190, 424], [27, 424], [27, 594], [62, 594]], label: "HTTPS to the model's engine", at: [198, 345], anchor: "start" },
+        { id: "gwB", from: "gateway", to: "engineB1", kind: "inference", path: [[27, 594], [27, 906], [62, 906]] },
+        { id: "workA", from: "workerA", to: "main", kind: "jobs", join: true, path: [[371, 502], [733, 502]], label: "asks for work", at: [552, 494] },
+        { id: "workB", from: "workerB", to: "main", kind: "jobs", path: [[371, 814], [733, 814], [733, 290], [655, 290]], label: "asks for work", at: [552, 806] },
+        { id: "mainDb", from: "main", to: "db", kind: "data", path: [[520, 302], [520, 346]] },
+        { id: "mainStore", from: "main", to: "store", kind: "data", path: [[640, 302], [640, 346]] },
+        ...POOL_A.edges,
+        ...POOL_B.edges,
     ],
 };
 
 const BOUNDARIES = {
     one: [
-        { x: 14, y: 100, w: 732, h: 520, label: "One machine · minibrain serve", labelAt: "middle", kind: "machine" },
-        { x: 344, y: 438, w: 392, h: 64, kind: "group" },
+        { x: 14, y: 100, w: 732, h: 514, label: "One machine · minibrain serve", labelAt: "end", kind: "machine" },
+        { x: 170, y: 437, w: 420, h: 68, kind: "group" },
     ],
     hybrid: [
         { x: 14, y: 100, w: 732, h: 250, label: "Control machine · laptop or small VM · no GPU", labelAt: "end", kind: "machine" },
-        { x: 14, y: 380, w: 732, h: 320, label: "GPU machine · pool gpu", labelAt: "end", kind: "machine" },
-        { x: 90, y: 489, w: 420, h: 68, kind: "group" },
+        { x: 14, y: 380, w: 732, h: 304, label: "GPU machine · pool gpu", labelAt: "end", kind: "machine" },
+        { x: 170, y: 489, w: 420, h: 68, kind: "group" },
     ],
     production: [
-        { x: 14, y: 100, w: 732, h: 76, label: "Edge", kind: "zone" },
-        { x: 14, y: 196, w: 732, h: 230, label: "Internal network", kind: "zone" },
-        { x: 14, y: 446, w: 732, h: 280, label: "GPU pool A", kind: "zone", inset: 18 },
-        { x: 40, y: 474, w: 692, h: 242, label: "GPU machine, ×N", kind: "machine" },
-        { x: 64, y: 576, w: 394, h: 68, kind: "group" },
-        { x: 14, y: 746, w: 732, h: 280, label: "GPU pool B", kind: "zone", inset: 18 },
-        { x: 40, y: 774, w: 692, h: 242, label: "GPU machine, ×N", kind: "machine" },
-        { x: 64, y: 866, w: 264, h: 68, kind: "group" },
+        { x: 14, y: 14, w: 732, h: 76, label: "Corporate network", labelAt: "middle", kind: "zone" },
+        { x: 14, y: 98, w: 732, h: 76, label: "Edge", kind: "zone" },
+        { x: 14, y: 182, w: 732, h: 232, label: "Internal network", kind: "zone" },
+        { x: 80, y: 214, w: 220, h: 100, label: "Machine ×N", kind: "machine" },
+        { x: 460, y: 214, w: 220, h: 100, label: "Machine ×2", kind: "machine" },
+        ...POOL_A.boundaries,
+        ...POOL_B.boundaries,
     ],
 };
 
@@ -593,7 +605,50 @@ function chipPins(x, y, width, height, color) {
     return `<path d="${pins.join(" ")}" stroke="${color}" stroke-width="1.4" fill="none"/>`;
 }
 
-function render(shape, failure, focus, colors, interactive) {
+function keyParts(top, colors) {
+    const parts = [];
+    const middle = top + 14;
+    const context = document.createElement("canvas").getContext("2d");
+    context.font = `12.5px ${colors.mono}`;
+    let x = 14;
+    const swatch = (plane, width) => {
+        const [stroke, fill] = planeColors(plane, colors);
+        parts.push(`<rect x="${x}" y="${middle - 7}" width="${width}" height="14" rx="3" fill="${fill}" stroke="${stroke}" stroke-width="1.2"/>`);
+        x += width + 3;
+    };
+    const label = (text) => {
+        x += 4;
+        parts.push(`<text x="${x}" y="${middle + 4.5}" font-size="12.5" font-family="${escapeText(colors.mono)}" fill="${colors.muted}">${escapeText(text)}</text>`);
+        x += context.measureText(text).width + 22;
+    };
+    parts.push(`<rect x="${x}" y="${middle - 7}" width="22" height="14" rx="4" fill="none" stroke="${colors.muted}" stroke-width="1.2" stroke-dasharray="4 3"/>`);
+    x += 25;
+    label("machine");
+    swatch("serving", 16);
+    swatch("control", 16);
+    swatch("batch", 16);
+    label("minibrain process");
+    swatch("client", 16);
+    label("yours");
+    parts.push(`<path d="M${x} ${middle - 3} Q${x} ${middle - 7} ${x + 4} ${middle - 7} L${x + 16} ${middle - 7} Q${x + 20} ${middle - 7} ${x + 20} ${middle - 3} L${x + 20} ${middle + 7} L${x} ${middle + 7} Z" fill="${colors.controlFill}" stroke="${colors.control}" stroke-width="1.2"/>`);
+    parts.push(`<path d="M${x} ${middle - 3} Q${x + 10} ${middle + 1} ${x + 20} ${middle - 3}" fill="none" stroke="${colors.control}" stroke-width="1"/>`);
+    x += 23;
+    label("storage");
+    const pins = [];
+    for (let pin = x + 5; pin <= x + 17; pin += 6) {
+        pins.push(`M${pin} ${middle - 9} V${middle - 6}`, `M${pin} ${middle + 6} V${middle + 9}`);
+    }
+    parts.push(`<path d="${pins.join(" ")}" stroke="${colors.ink}" stroke-width="1.2" fill="none"/>`);
+    parts.push(`<rect x="${x}" y="${middle - 6}" width="22" height="12" rx="2" fill="${colors.surface}" stroke="${colors.ink}" stroke-width="1.2"/>`);
+    x += 25;
+    label("GPU");
+    parts.push(`<line x1="${x}" y1="${middle}" x2="${x + 24}" y2="${middle}" stroke="${colors.muted}" stroke-width="1.6" marker-end="url(#arrow-key)"/>`);
+    x += 29;
+    label("connects to");
+    return parts;
+}
+
+function render(shape, failure, focus, colors, interactive, withKey = false) {
     const scenario = failure === "none" ? null : SCENARIOS[shape][failure];
     const downSet = new Set(scenario ? scenario.down : []);
     const partialSet = new Set(scenario && scenario.partial ? scenario.partial : []);
@@ -610,13 +665,14 @@ function render(shape, failure, focus, colors, interactive) {
         }
     }
     const parts = [];
-    const [canvasWidth, canvasHeight] = SIZES[shape];
+    const [canvasWidth, drawingHeight] = SIZES[shape];
+    const canvasHeight = drawingHeight + (withKey ? KEY_HEIGHT : 0);
     parts.push(`<svg width="${canvasWidth}" height="${canvasHeight}" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${canvasWidth} ${canvasHeight}" role="img" aria-label="minibrain machines, processes and GPUs in the ${escapeText(SHAPES.find((s) => s.id === shape).label)} shape" font-family="${escapeText(colors.body)}">`);
     if (colors.background) {
         parts.push(`<rect width="${canvasWidth}" height="${canvasHeight}" fill="${colors.background}"/>`);
     }
-    parts.push(`<defs>${["inference", "ui", "config", "jobs", "starts", "data", "down"].map((kind) => {
-        const color = kind === "down" ? colors.down : planeColors(EDGE_STYLE[kind].plane, colors)[0];
+    parts.push(`<defs>${["inference", "ui", "config", "jobs", "starts", "data", "down", "key"].map((kind) => {
+        const color = kind === "down" ? colors.down : kind === "key" ? colors.muted : planeColors(EDGE_STYLE[kind].plane, colors)[0];
         return `<marker id="arrow-${kind}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="${color}"/></marker>`;
     }).join("")}</defs>`);
     for (const box of BOUNDARIES[shape]) {
@@ -636,9 +692,6 @@ function render(shape, failure, focus, colors, interactive) {
             parts.push(`<text x="${box.x + box.w - 12}" y="${box.y + 20}" font-size="13" text-anchor="end" fill="${colors.muted}">${escapeText(box.note)}</text>`);
         }
     }
-    if (shape === "production") {
-        parts.push(`<text x="14" y="18" font-size="13" font-weight="600" fill="${colors.muted}">Corporate network</text>`);
-    }
     const ordered = [...nodes].sort((a, b) => Number(Boolean(b.container)) - Number(Boolean(a.container)));
     const drawEdges = () => {
         for (const edge of edges) {
@@ -647,7 +700,7 @@ function render(shape, failure, focus, colors, interactive) {
             const style = EDGE_STYLE[edge.kind];
             const color = cut ? colors.down : planeColors(style.plane, colors)[0];
             const points = edge.path.map(([x, y]) => `${x},${y}`).join(" ");
-            const marker = style.plain ? "" : ` marker-end="url(#arrow-${cut ? "down" : edge.kind})"`;
+            const marker = style.plain || edge.join ? "" : ` marker-end="url(#arrow-${cut ? "down" : edge.kind})"`;
             parts.push(`<polyline class="fade" points="${points}" fill="none" stroke="${color}" stroke-width="${style.width}" stroke-dasharray="${cut ? "3 5" : style.dash}" stroke-linejoin="round"${marker} opacity="${dim ? 0.15 : cut ? 0.7 : style.plain ? 0.55 : 1}"/>`);
             if (edge.label) {
                 const [lx, ly] = edge.at;
@@ -674,9 +727,6 @@ function render(shape, failure, focus, colors, interactive) {
         const label = `${node.title}${isDown ? " · down" : isPartial ? " · one copy down" : ""}`;
         const attrs = interactive ? ` class="node fade" tabindex="0" role="button" data-id="${node.id}" aria-label="${escapeText(node.title)}: ${escapeText(node.sub)}"` : "";
         parts.push(`<g${attrs} opacity="${dim ? 0.25 : 1}">`);
-        if (node.stack) {
-            parts.push(`<rect x="${x + 6}" y="${y - 6}" width="${width}" height="${height}" rx="8" fill="${fillColor}" stroke="${strokeColor}" stroke-width="1.2"/>`);
-        }
         if (node.store) {
             parts.push(`<path d="M${x} ${y + 8} Q${x} ${y} ${x + 10} ${y} L${x + width - 10} ${y} Q${x + width} ${y} ${x + width} ${y + 8} L${x + width} ${y + height} L${x} ${y + height} Z" fill="${fillColor}" stroke="${strokeColor}" stroke-width="1.5"/>`);
             parts.push(`<path d="M${x} ${y + 8} Q${x + width / 2} ${y + 16} ${x + width} ${y + 8}" fill="none" stroke="${strokeColor}" stroke-width="1.2"/>`);
@@ -696,6 +746,7 @@ function render(shape, failure, focus, colors, interactive) {
         parts.push("</g>");
     }
     if (!edgesDrawn) drawEdges();
+    if (withKey) parts.push(...keyParts(drawingHeight, colors));
     parts.push("</svg>");
     return parts.join("");
 }
@@ -705,7 +756,7 @@ function legendHtml() {
         ["control", "Control: main, database, files"],
         ["serving", "Serving: gateways, engines"],
         ["batch", "Batch: workers and jobs"],
-        ["client", "GPUs"],
+        ["client", "Yours: apps, browsers, load balancers"],
     ];
     const lines = [
         ["Inference /v1", "serving", 2.4, ""],
@@ -777,6 +828,7 @@ function failureDisabled(item) {
 function draw() {
     segmentButtons(document.getElementById("shape-buttons"), SHAPES, state.shape, (id) => {
         state.shape = id;
+        state.focus = null;
         if (state.failure !== "none" && SCENARIOS[id][state.failure] === null) {
             state.failure = "none";
         }
