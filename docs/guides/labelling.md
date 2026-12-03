@@ -89,7 +89,9 @@ On the Feedback page the suggestions wait in **To review**, from the reference m
 disagreed come first, marked **Answers disagree**, the least agreement first, with a comment such as "Asked 3 times;
 2 of the answers matched this one. Other answers: bug". Asked once, no row is marked uncertain. The review screen
 shows the reference model's answer as the suggested answer; the model's own answer is empty, because your model was
-not asked.
+not asked. For a model that answers with labels, the reference model's answer is also on key 1, next to the label it
+is most often confused with ([Suggested labels](feedback.md#suggested-labels)). Its answer for an input also shows
+on feedback people send about the same input.
 
 Accepting a suggestion, fixing it or rejecting it works as for any feedback. Accepted answers become the model's
 feedback rows and join the data of its next version ([Train the next version](feedback.md#train-the-next-version)).

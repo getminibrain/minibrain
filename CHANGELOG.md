@@ -5,6 +5,7 @@ What changed in each minibrain release, newest first. To move to a new version, 
 
 ## Unreleased
 
+- Suggested labels: for a model that answers with labels, **Review feedback** shows **Accept as** with up to three labels on keys 1, 2 and 3: the model's answer, a reference model's answer for the same input, and the label the latest evaluation most often confuses with the model's answer, each with a short note on where it comes from. A number accepts that label and opens the next item; **Other…** (O) searches every label of the model. The Playground's **Correct it** and **Save as test example**, and **Save as test example** on a failure mode, offer the same choice instead of a long list. `GET /api/feedback/{feedback_id}` returns them as `suggested_labels`, and `POST /api/models/{name}/suggested-labels` returns them for an input and an answer. **Pick a known answer** under **Edit answer**, and the expected label in **Add test examples**, search once a model has more than 50 labels.
 - The setup link keeps working until an admin exists. Someone who signs in through single sign-on with no role, or a
   lower one, before the first admin is created no longer uses it up, so `minibrain admin create` is no longer the
   only way in; `minibrain admin setup-link` refuses only once an admin exists.

@@ -704,6 +704,9 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 - **Review queue** · partial · product
   Status filter and word diffs; accept, edit, reject or skip each.
   UI: Feedback · API: GET /api/feedback, GET /api/feedback/facets, GET /api/feedback/{feedback_id}, POST /api/feedback/{feedback_id}/assign, POST /api/feedback/{feedback_id}/review · Docs: guides/feedback.md#review-feedback · Tests: tests/test_feedback.py::test_the_queue_puts_disagreement_then_unsure_items_first_and_pages, tests/test_feedback.py::test_review_actions_change_status_and_are_audited, tests/test_journeys.py::test_core_journey_from_a_csv_to_a_live_model_that_learns_from_feedback · Roadmap: v2
+- **Suggested labels** · shipped · product
+  Confirm one of three suggested labels by key, or search them all.
+  UI: Feedback › Review feedback › Accept as, Playground › Correct it, Playground › Save as test example, Models › model › Monitoring › Failure modes › Save as test example · API: GET /api/feedback/{feedback_id}, POST /api/models/{name}/suggested-labels · Docs: guides/feedback.md#suggested-labels · Tests: tests/test_suggested_labels.py::test_a_reference_answer_for_the_same_input_is_suggested_after_the_models, tests/test_suggested_labels.py::test_the_latest_evaluation_adds_the_label_most_often_confused_with_the_answer, tests/test_suggested_labels.py::test_with_neither_the_models_answer_alone_and_never_nothing, tests/test_suggested_labels.py::test_a_model_without_labels_gets_no_suggestions
 - **Train nudge** · shipped · product
   Feedback shows each model's accepted answers since its newest version.
   UI: Feedback · API: GET /api/feedback/untrained · Docs: guides/feedback.md#train-the-next-version · Tests: tests/test_feedback.py::test_accepted_feedback_since_the_newest_version_nudges_training

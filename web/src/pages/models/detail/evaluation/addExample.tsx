@@ -8,17 +8,14 @@ import {
     DialogTitle,
     Field,
     FieldGroup,
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
+    PickSelect,
     Textarea,
     useToast,
 } from "obp-ui";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useRef, useState } from "react";
 import type { ModelDetail } from "~/api/client";
 import { useSaveTestExample } from "~/api/feedbackQueries";
+import { LabelChoicePicks, useLabelChoice } from "~/components/LabelPicks";
 import { ErrorLine } from "~/components/Section";
 
 export type FoundExample = {
@@ -44,6 +41,15 @@ export function AddExampleDialog({
     const [input, setInput] = useState(found?.input ?? "");
     const [expected, setExpected] = useState("");
     const labels = detail.contract.labels ?? [];
+    const suggesting = labels.length > 0 && found !== undefined;
+    const picks = useRef<HTMLFieldSetElement>(null);
+    const choice = useLabelChoice(
+        detail.slug,
+        found?.input ?? "",
+        found?.output ?? null,
+        setExpected,
+        suggesting,
+    );
     const close = () => {
         onOpenChange(false);
         setInput("");
@@ -77,7 +83,11 @@ export function AddExampleDialog({
     };
     return (
         <Dialog open={open} onOpenChange={(next) => !next && close()}>
-            <DialogContent className="sm:max-w-xl">
+            <DialogContent
+                className="sm:max-w-xl"
+                initialFocus={suggesting ? picks : undefined}
+                onKeyDown={suggesting ? choice.onKeyDown : undefined}
+            >
                 <form onSubmit={submit} className="flex flex-col gap-6">
                     <DialogHeader>
                         <DialogTitle>Add a test example</DialogTitle>
@@ -96,23 +106,27 @@ export function AddExampleDialog({
                                 onChange={(event) => setInput(event.target.value)}
                             />
                         </Field>
-                        {labels.length > 0 ? (
+                        {suggesting ? (
                             <Field id="example-expected" label="Expected answer">
-                                <Select
+                                <LabelChoicePicks
+                                    id="example-expected"
+                                    groupRef={picks}
+                                    choice={choice}
+                                    labels={labels}
+                                    onPick={setExpected}
                                     value={expected}
-                                    onValueChange={(next) => setExpected(String(next ?? ""))}
-                                >
-                                    <SelectTrigger id="example-expected" className="w-full">
-                                        <SelectValue placeholder="Pick the right label" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {labels.map((label) => (
-                                            <SelectItem key={label} value={label}>
-                                                {label}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
+                                />
+                                <ErrorLine error={choice.error} />
+                            </Field>
+                        ) : labels.length > 0 ? (
+                            <Field id="example-expected" label="Expected answer">
+                                <PickSelect
+                                    id="example-expected"
+                                    placeholder="Pick the right label"
+                                    value={expected || null}
+                                    options={labels.map((label) => ({ value: label, label }))}
+                                    onChange={setExpected}
+                                />
                             </Field>
                         ) : (
                             <Field id="example-expected" label="Expected answer">

@@ -123,7 +123,8 @@ judge's reason, the schema field that broke, or "not one of the labels". Each gr
   its newest answers, each with its input, answer, score and reason.
 - **Send to review** puts the group's answers in the review queue as thumbs-down from **Live scoring**, skipping
   those already there; an accepted answer becomes a training row ([Feedback](feedback.md)). **Save as test example**
-  turns one answer into a test example with the answer it should give.
+  turns one answer into a test example with the answer it should give; for a model that answers with labels, pick
+  it from the [suggested labels](feedback.md#suggested-labels) or search them all.
 - Names and answers come from kept content, so Viewers see the groups' sizes only.
 
 ## Home

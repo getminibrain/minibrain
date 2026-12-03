@@ -51,13 +51,6 @@ v1 names a scope, not a version: releases stay 0.x until all of it is built and 
 this list on 2026-12-03. Each partial or planned feature in `handbook/product.md` names the section of this file that
 finishes it.
 
-### Labelling
-
-- Labels at scale, the v1 part: reviewers confirm rather than choose. In the review queue and "Correct it", each row
-  shows two or three suggested labels on keys 1, 2 and 3 (the model's answer, a reference model's answer, and the
-  label the latest eval most often confuses with it), and a search over every label is the "Other…" choice. Group
-  review and the label guide come after v1 (v2).
-
 ### Models and training
 
 - Chat template parity: a test per base model that the prompt rendered at training equals the one rendered at

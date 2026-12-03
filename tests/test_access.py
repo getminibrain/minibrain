@@ -277,6 +277,7 @@ ROUTE_ROLES = {
     ("POST", "/api/feedback/{feedback_id}/review"): "builder",
     ("POST", "/api/feedback/{feedback_id}/assign"): "builder",
     ("POST", "/api/models/{name}/feedback"): "viewer",
+    ("POST", "/api/models/{name}/suggested-labels"): "viewer",
     ("GET", "/api/models/{name}/feedback/summary"): "viewer",
     ("GET", "/api/models/{name}/feedback/training-rows"): "viewer",
     ("GET", "/api/models/{name}/feedback/pairs"): "viewer",

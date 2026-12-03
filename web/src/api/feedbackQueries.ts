@@ -40,6 +40,8 @@ export const feedbackKeys = {
     trainingRows: (slug: string, datasetVersion: number) =>
         [...ROOT, "training-rows", slug, datasetVersion] as const,
     examples: (slug: string) => [...ROOT, "examples", slug] as const,
+    suggested: (slug: string, input: string, output: string | null) =>
+        [...ROOT, "suggested-labels", slug, input, output] as const,
 };
 
 function listOrUndefined(values: string[] | undefined): string[] | undefined {
@@ -196,6 +198,26 @@ export function useSendFeedback(slug: string) {
                 api.POST("/api/models/{name}/feedback", { params: { path: { name: slug } }, body }),
             ),
         onSuccess: refresh,
+    });
+}
+
+export function useSuggestedLabels(
+    slug: string,
+    input: string,
+    output: string | null,
+    enabled = true,
+) {
+    return useQuery({
+        queryKey: feedbackKeys.suggested(slug, input, output),
+        queryFn: () =>
+            unwrap(
+                api.POST("/api/models/{name}/suggested-labels", {
+                    params: { path: { name: slug } },
+                    body: { input, output },
+                }),
+            ),
+        enabled: enabled && Boolean(slug) && Boolean(input.trim()),
+        staleTime: 60_000,
     });
 }
 

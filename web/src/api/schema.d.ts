@@ -3664,6 +3664,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/models/{name}/suggested-labels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Suggest labels for an answer
+         * @description For a model that answers with labels: up to three labels a person correcting this answer can pick, the model's answer, a reference model's answer for the same input and the label the latest evaluation most often confuses with it. The reference model's answer is left out for callers who cannot read data rows. Records nothing.
+         */
+        post: operations["suggest_labels_api_models__name__suggested_labels_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/models/{name}/feedback/summary": {
         parameters: {
             query?: never;
@@ -8563,6 +8583,11 @@ export interface components {
             related: components["schemas"]["FeedbackInfo"][];
             /** Labels */
             labels: string[];
+            /**
+             * Suggested Labels
+             * @description For a model that answers with labels: up to three labels to pick from, on keys 1 to 3.
+             */
+            suggested_labels: components["schemas"]["SuggestedLabel"][];
             request: components["schemas"]["LoggedRequest"] | null;
             /**
              * Key Name
@@ -10749,6 +10774,16 @@ export interface components {
             dataset_version_number: number | null;
             /** Labels */
             labels: string[];
+        };
+        /** LabelRow */
+        LabelRow: {
+            /** Input */
+            input: string;
+            /**
+             * Output
+             * @description The model's answer.
+             */
+            output?: string | null;
         };
         /** LabelScoreInfo */
         LabelScoreInfo: {
@@ -15538,6 +15573,16 @@ export interface components {
              * @enum {string}
              */
             step: "strip_html";
+        };
+        /** SuggestedLabel */
+        SuggestedLabel: {
+            /** Label */
+            label: string;
+            /**
+             * Sources
+             * @description Where the label comes from: the model's answer, a reference model's answer for the same input, the label the latest evaluation most often confuses with the model's answer; only when none of those is a label, the answer sent with the feedback, the label most common in the latest evaluation, or the first label.
+             */
+            sources: ("model" | "reference" | "confused" | "sent" | "common" | "first")[];
         };
         /** SystemInfo */
         SystemInfo: {
@@ -24722,6 +24767,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FeedbackInfo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    suggest_labels_api_models__name__suggested_labels_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LabelRow"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuggestedLabel"][];
                 };
             };
             /** @description Validation Error */

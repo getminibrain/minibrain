@@ -11909,6 +11909,63 @@
         }
       }
     },
+    "/api/models/{name}/suggested-labels": {
+      "post": {
+        "tags": [
+          "Models"
+        ],
+        "summary": "Suggest labels for an answer",
+        "description": "For a model that answers with labels: up to three labels a person correcting this answer can pick, the model's answer, a reference model's answer for the same input and the label the latest evaluation most often confuses with it. The reference model's answer is left out for callers who cannot read data rows. Records nothing.",
+        "operationId": "suggest_labels_api_models__name__suggested_labels_post",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LabelRow"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SuggestedLabel"
+                  },
+                  "title": "Response Suggest Labels Api Models  Name  Suggested Labels Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/models/{name}/feedback/summary": {
       "get": {
         "tags": [
@@ -26712,6 +26769,14 @@
             "type": "array",
             "title": "Labels"
           },
+          "suggested_labels": {
+            "items": {
+              "$ref": "#/components/schemas/SuggestedLabel"
+            },
+            "type": "array",
+            "title": "Suggested Labels",
+            "description": "For a model that answers with labels: up to three labels to pick from, on keys 1 to 3."
+          },
           "request": {
             "anyOf": [
               {
@@ -26760,6 +26825,7 @@
           "held_out",
           "related",
           "labels",
+          "suggested_labels",
           "request",
           "key_name"
         ],
@@ -32852,6 +32918,34 @@
           "labels"
         ],
         "title": "LabelProposal"
+      },
+      "LabelRow": {
+        "properties": {
+          "input": {
+            "type": "string",
+            "maxLength": 50000,
+            "minLength": 1,
+            "title": "Input"
+          },
+          "output": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 50000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Output",
+            "description": "The model's answer."
+          }
+        },
+        "type": "object",
+        "required": [
+          "input"
+        ],
+        "title": "LabelRow"
       },
       "LabelScoreInfo": {
         "properties": {
@@ -46113,6 +46207,36 @@
           "step"
         ],
         "title": "StripHtmlStep"
+      },
+      "SuggestedLabel": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "sources": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "model",
+                "reference",
+                "confused",
+                "sent",
+                "common",
+                "first"
+              ]
+            },
+            "type": "array",
+            "title": "Sources",
+            "description": "Where the label comes from: the model's answer, a reference model's answer for the same input, the label the latest evaluation most often confuses with the model's answer; only when none of those is a label, the answer sent with the feedback, the label most common in the latest evaluation, or the first label."
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "sources"
+        ],
+        "title": "SuggestedLabel"
       },
       "SystemInfo": {
         "properties": {

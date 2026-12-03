@@ -1,19 +1,8 @@
 import { IconThumbDown, IconThumbUp } from "@tabler/icons-react";
-import {
-    Button,
-    Input,
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-    Tooltip,
-    TooltipContent,
-    TooltipTrigger,
-    useToast,
-} from "obp-ui";
-import { type FormEvent, type ReactNode, useState } from "react";
+import { Button, Input, Tooltip, TooltipContent, TooltipTrigger, useToast } from "obp-ui";
+import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { useSendFeedback } from "~/api/feedbackQueries";
+import { LabelChoicePicks, useLabelChoice } from "~/components/LabelPicks";
 import { ErrorLine } from "~/components/Section";
 
 type Rating = "up" | "down";
@@ -60,17 +49,14 @@ function RateButton({
     );
 }
 
-function Correction({
-    labels,
-    onSend,
-    onCancel,
-    busy,
-}: {
-    labels: string[];
+type CorrectionProps = {
     onSend: (value: string) => void;
     onCancel: () => void;
     busy: boolean;
-}) {
+    sending: string | null;
+};
+
+function TextCorrection({ onSend, onCancel, busy }: CorrectionProps) {
     const [value, setValue] = useState("");
     const submit = (event: FormEvent) => {
         event.preventDefault();
@@ -80,29 +66,14 @@ function Correction({
     };
     return (
         <form onSubmit={submit} className="flex flex-wrap items-center gap-2">
-            {labels.length > 0 ? (
-                <Select value={value} onValueChange={(next) => setValue(String(next ?? ""))}>
-                    <SelectTrigger aria-label="Right answer" className="w-48">
-                        <SelectValue placeholder="Right answer" />
-                    </SelectTrigger>
-                    <SelectContent>
-                        {labels.map((label) => (
-                            <SelectItem key={label} value={label}>
-                                {label}
-                            </SelectItem>
-                        ))}
-                    </SelectContent>
-                </Select>
-            ) : (
-                <Input
-                    value={value}
-                    onChange={(event) => setValue(event.target.value)}
-                    placeholder="Right answer"
-                    aria-label="Right answer"
-                    className="w-64"
-                    autoFocus
-                />
-            )}
+            <Input
+                value={value}
+                onChange={(event) => setValue(event.target.value)}
+                placeholder="Right answer"
+                aria-label="Right answer"
+                className="w-64"
+                autoFocus
+            />
             <Button type="submit" disabled={!value.trim()} loading={busy}>
                 Send correction
             </Button>
@@ -110,6 +81,51 @@ function Correction({
                 Cancel
             </Button>
         </form>
+    );
+}
+
+function LabelCorrection({
+    slug,
+    input,
+    output,
+    labels,
+    onSend,
+    onCancel,
+    busy,
+    sending,
+}: CorrectionProps & { slug: string; input: string; output: string; labels: string[] }) {
+    const choice = useLabelChoice(slug, input, output, onSend);
+    const panel = useRef<HTMLFieldSetElement>(null);
+    useEffect(() => {
+        panel.current?.focus();
+    }, []);
+    return (
+        <fieldset
+            ref={panel}
+            tabIndex={-1}
+            aria-label="Right answer"
+            className="flex flex-col gap-label outline-none"
+            onKeyDown={(event) => {
+                if (!busy) {
+                    choice.onKeyDown(event);
+                }
+            }}
+        >
+            <span className="text-sm text-muted-foreground">Right answer</span>
+            <div className="flex flex-wrap items-center gap-2">
+                <LabelChoicePicks
+                    choice={choice}
+                    labels={labels}
+                    onPick={onSend}
+                    picking={sending}
+                    disabled={busy}
+                />
+                <Button variant="ghost" onClick={onCancel}>
+                    Cancel
+                </Button>
+            </div>
+            <ErrorLine error={choice.error} />
+        </fieldset>
     );
 }
 
@@ -131,6 +147,7 @@ export function AnswerFeedback({
     const [rating, setRating] = useState<Rating | null>(null);
     const [correcting, setCorrecting] = useState(false);
     const sending = send.isPending && !send.variables?.correction ? send.variables?.rating : null;
+    const sentCorrection = send.isPending ? (send.variables?.correction ?? null) : null;
     const rate = (next: Rating, correction?: string) =>
         send.mutate(
             {
@@ -179,14 +196,26 @@ export function AnswerFeedback({
                 </Button>
                 {actions}
             </div>
-            {correcting && (
-                <Correction
-                    labels={labels}
-                    onSend={(value) => rate("down", value)}
-                    onCancel={() => setCorrecting(false)}
-                    busy={send.isPending}
-                />
-            )}
+            {correcting &&
+                (labels.length > 0 ? (
+                    <LabelCorrection
+                        slug={slug}
+                        input={input}
+                        output={reply.output}
+                        labels={labels}
+                        onSend={(value) => rate("down", value)}
+                        onCancel={() => setCorrecting(false)}
+                        busy={send.isPending}
+                        sending={sentCorrection}
+                    />
+                ) : (
+                    <TextCorrection
+                        onSend={(value) => rate("down", value)}
+                        onCancel={() => setCorrecting(false)}
+                        busy={send.isPending}
+                        sending={sentCorrection}
+                    />
+                ))}
             <ErrorLine error={send.error} />
         </div>
     );

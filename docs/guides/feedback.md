@@ -23,8 +23,10 @@ Open **Playground** in the sidebar and pick a custom model, or click **Use** ›
 Under each answer:
 
 - The thumbs-up (**Right answer**) and thumbs-down (**Wrong answer**) rate it.
-- **Correct it** opens a **Right answer** field: a list of the model's labels for a classifier, a text field
-  otherwise. Type or pick the answer and click **Send correction**. A correction counts as a thumbs-down.
+- **Correct it** opens a **Right answer** field. For a model that answers with labels it shows two or three
+  [suggested labels](#suggested-labels) and **Other…**: click one, or press 1, 2 or 3, and the correction is sent;
+  **Other…** (or O) searches every label of the model. For any other model, type the answer and click **Send
+  correction**. A correction counts as a thumbs-down.
 
 A notice confirms it, such as "Correction sent for review", and the feedback waits on the Feedback page. Rating the
 same answer again replaces your own feedback that still waits for review; feedback an app sent with its API key, or
@@ -64,15 +66,41 @@ answered, and other feedback on the same input.
 
 | Action | Key | Does |
 |---|---|---|
+| **Accept as** a suggested label | 1, 2, 3 | For a model that answers with labels: accepts that label as the right one ([Suggested labels](#suggested-labels)) |
+| **Other…** | O | For a model that answers with labels: searches every label; the one you pick is accepted |
 | **Accept** | A | Takes the suggested answer as the right one. With no suggested answer, use **Edit answer** |
-| **Edit answer** | E | Opens **Right answer**, with **Pick a known answer** for a model that answers with labels. **Accept edited answer** saves it |
+| **Edit answer** | E | Opens **Right answer**, with **Pick a known answer** for a model that answers with labels (a search past 50 labels). **Accept edited answer** saves it |
 | **Reject** | R | Keeps the feedback out of the training data |
 | **Skip** | S | Leaves it to review and opens the next one |
 | **Previous** | K | Goes back one |
 
 The suggested answer is the correction when there is one, or the model's own answer when it was marked right. After
 a decision the next item opens, and a counter says how many are left. Esc returns to the list. An accepted or
-rejected item can be opened and decided again.
+rejected item can be opened and decided again. The keys work while the cursor is not in a text field.
+
+### Suggested labels
+
+For a model that answers with labels, a reviewer confirms a label rather than looking for one among dozens or
+hundreds. **Accept as** shows up to three labels, on keys 1, 2 and 3, each with a short note on where it comes from:
+
+| Note | The label |
+|---|---|
+| model | The model's own answer |
+| reference | A reference model's answer for the same input, when one [labelled](labelling.md) it |
+| often confused | The label the model's latest evaluation most often mixes up with the model's answer, from its confusion counts on the held-out rows and the golden set. Without a model's answer, the reference model's answer is used |
+
+A label that comes from two places is shown once, as "model, reference". Without a scored evaluation there is no
+"often confused" label. When none of these is one of the labels, one label is still shown: the answer sent with the
+feedback ("suggested"), else the label most common in the latest evaluation ("most common"), else the first label.
+
+**Other…** (or O) searches every label of the model, so a model with 77 or 150 labels takes a few letters to find the
+one you want. Pressing a number or picking a label accepts it, and the next item opens.
+
+The same suggestions and **Other…** appear in the Playground under **Correct it** and **Save as test example**, and in
+**Save as test example** on a failure mode ([Failure modes](monitoring.md#failure-modes)). The reference model's
+answer is shown only to people who can read data rows (the Builder role). `POST /api/models/{name}/suggested-labels`
+returns the same list for an input and an answer; each item of `GET /api/feedback/{feedback_id}` carries it as
+`suggested_labels`.
 
 ### Share the work
 
@@ -91,7 +119,8 @@ answer the model must keep getting right.
 1. In the Playground, click **Save as test example** under an answer. The **…** menu in the page header saves the
    whole chat the same way.
 2. Check the **Expected answer**. It starts as the model's answer: fix it if the model got it wrong. For a model
-   that answers with labels, pick the right label.
+   that answers with labels, pick one of the [suggested labels](#suggested-labels) (or press 1, 2 or 3), or search
+   them all with **Other…** (O).
 3. Click **Save test example**.
 
 It joins the model's golden set: every version is scored on it, and no version trained from now on trains on it.

@@ -15,11 +15,7 @@ import {
     CardContent,
     Kbd,
     KbdHint,
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
+    PickSelect,
     Textarea,
     useToast,
 } from "obp-ui";
@@ -33,6 +29,7 @@ import {
     useReview,
 } from "~/api/feedbackQueries";
 import { NotFoundState, QueryError } from "~/components/ErrorState";
+import { LabelPicks, labelKey } from "~/components/LabelPicks";
 import { ErrorLine } from "~/components/Section";
 import { SkeletonBar, SkeletonFields, SkeletonText } from "~/components/Skeletons";
 import { When } from "~/components/When";
@@ -45,6 +42,7 @@ import {
     signalLabel,
 } from "~/lib/feedback";
 import { count } from "~/lib/format";
+import { plainKey, typing } from "~/lib/keys";
 import { relativeTime } from "~/lib/time";
 import { DiffText, answerDiff } from "./AnswerDiff";
 
@@ -59,20 +57,8 @@ type Props = {
 
 type Decision = "accept" | "reject";
 
-const KNOWN = "known";
 const PANE =
     "max-h-[40vh] min-h-24 overflow-y-auto whitespace-pre-wrap break-words rounded-md border p-3";
-
-function typing(target: EventTarget | null): boolean {
-    if (!(target instanceof HTMLElement)) {
-        return false;
-    }
-    return (
-        target.isContentEditable ||
-        ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName) ||
-        target.closest("[role=listbox],[role=menu],[role=dialog]") !== null
-    );
-}
 
 function Column({
     label,
@@ -85,7 +71,7 @@ function Column({
 }) {
     return (
         <section className="flex min-w-0 flex-col gap-label">
-            <div className="flex h-7 items-center justify-between gap-2">
+            <div className="flex min-h-8 items-center justify-between gap-2">
                 <h3 className="text-sm text-muted-foreground">{label}</h3>
                 {aside}
             </div>
@@ -231,24 +217,16 @@ function AnswerEditor({
             label="Right answer"
             aside={
                 item.labels.length > 0 && (
-                    <Select
-                        value={item.labels.includes(value) ? value : KNOWN}
-                        onValueChange={(next) => next && next !== KNOWN && onChange(String(next))}
-                    >
-                        <SelectTrigger aria-label="Pick a known answer" size="sm" className="w-44">
-                            <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value={KNOWN} disabled>
-                                Pick a known answer
-                            </SelectItem>
-                            {item.labels.map((label) => (
-                                <SelectItem key={label} value={label}>
-                                    {label}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
+                    <div className="w-56">
+                        <PickSelect
+                            id="feedback-known-answer"
+                            ariaLabel="Pick a known answer"
+                            placeholder="Pick a known answer"
+                            value={item.labels.includes(value) ? value : null}
+                            options={item.labels.map((label) => ({ value: label, label }))}
+                            onChange={onChange}
+                        />
+                    </div>
                 )
             }
         >
@@ -295,6 +273,7 @@ function Review({ item, ids, total, hasMore, loadMore, onOpen }: Props & { item:
     const prefetch = usePrefetchFeedback();
     const field = useRef<HTMLTextAreaElement>(null);
     const [editing, setEditing] = useState(false);
+    const [other, setOther] = useState(false);
     const [answer, setAnswer] = useState(item.label ?? item.suggestion ?? item.output ?? "");
     const index = ids.indexOf(item.id);
     const previous = index > 0 ? ids[index - 1] : null;
@@ -302,7 +281,9 @@ function Review({ item, ids, total, hasMore, loadMore, onOpen }: Props & { item:
     const fixed = answer.trim();
     const busy = review.isPending;
     const deciding = review.isPending ? review.variables.decision : null;
+    const picking = review.isPending && !editing ? (review.variables.label ?? null) : null;
     const choosing = item.labels.length > 0;
+    const suggestions = item.suggested_labels;
     useEffect(() => {
         if (index >= 0 && index + 2 >= ids.length && hasMore) {
             loadMore();
@@ -326,14 +307,19 @@ function Review({ item, ids, total, hasMore, loadMore, onOpen }: Props & { item:
         }
     }, [editing, choosing]);
     const skip = () => onOpen(next);
-    const decide = (decision: Decision, label?: string) => {
+    const decide = (decision: Decision, label?: string, picked = false) => {
         review.mutate(
             { id: item.id, decision, label },
             {
                 onSuccess: (done) => {
                     const accepted = done.status === "accepted";
+                    const title = picked
+                        ? `Accepted as ${done.label}`
+                        : label
+                          ? "Edited and accepted"
+                          : "Accepted";
                     toast({
-                        title: accepted ? (label ? "Edited and accepted" : "Accepted") : "Rejected",
+                        title: accepted ? title : "Rejected",
                         tone: accepted ? "success" : "neutral",
                     });
                     onOpen(next);
@@ -341,6 +327,7 @@ function Review({ item, ids, total, hasMore, loadMore, onOpen }: Props & { item:
             },
         );
     };
+    const pick = (label: string) => decide("accept", label, true);
     const accept = () => (item.suggestion ? decide("accept") : setEditing(true));
     const saveEdit = () => {
         if (!fixed) {
@@ -353,14 +340,29 @@ function Review({ item, ids, total, hasMore, loadMore, onOpen }: Props & { item:
         setEditing(false);
         setAnswer(item.label ?? item.suggestion ?? item.output ?? "");
     };
-    const keys = useRef({ accept, decide, skip, previous, onOpen, busy, editing, setEditing });
-    keys.current = { accept, decide, skip, previous, onOpen, busy, editing, setEditing };
+    const handlers = {
+        accept,
+        decide,
+        skip,
+        previous,
+        onOpen,
+        busy,
+        editing,
+        setEditing,
+        suggestions,
+        pick,
+        setOther,
+    };
+    const keys = useRef(handlers);
+    keys.current = handlers;
     useEffect(() => {
         const onKey = (event: KeyboardEvent) => {
-            if (event.metaKey || event.ctrlKey || event.altKey || typing(event.target)) {
+            if (!plainKey(event) || typing(event.target)) {
                 return;
             }
             const current = keys.current;
+            const label =
+                current.suggestions.length > 0 ? labelKey(event, current.suggestions) : null;
             const actions: Record<string, () => void> = {
                 a: current.accept,
                 e: () => current.setEditing(true),
@@ -370,7 +372,12 @@ function Review({ item, ids, total, hasMore, loadMore, onOpen }: Props & { item:
                 k: () => current.previous !== null && current.onOpen(current.previous),
                 escape: () => current.onOpen(null),
             };
-            const action = actions[event.key.toLowerCase()];
+            const action =
+                label === null
+                    ? actions[event.key.toLowerCase()]
+                    : label === "other"
+                      ? () => current.setOther(true)
+                      : () => current.pick(label.label);
             if (action && !current.busy && !current.editing) {
                 event.preventDefault();
                 action();
@@ -444,6 +451,20 @@ function Review({ item, ids, total, hasMore, loadMore, onOpen }: Props & { item:
                 )}
                 <Related items={item.related} onOpen={onOpen} />
                 <div className="flex flex-col gap-3 border-t pt-4">
+                    {suggestions.length > 0 && !editing && (
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                            <span className="text-sm text-muted-foreground">Accept as</span>
+                            <LabelPicks
+                                suggestions={suggestions}
+                                labels={item.labels}
+                                onPick={pick}
+                                other={other}
+                                onOtherChange={setOther}
+                                picking={picking}
+                                disabled={busy}
+                            />
+                        </div>
+                    )}
                     <div className="flex flex-wrap items-center gap-2">
                         {editing ? (
                             <>
@@ -460,7 +481,7 @@ function Review({ item, ids, total, hasMore, loadMore, onOpen }: Props & { item:
                                 <Button
                                     onClick={accept}
                                     disabled={busy || !item.suggestion}
-                                    loading={deciding === "accept"}
+                                    loading={deciding === "accept" && picking === null}
                                 >
                                     <IconCheck aria-hidden="true" />
                                     Accept <Kbd>A</Kbd>

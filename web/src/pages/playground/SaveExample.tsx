@@ -7,16 +7,12 @@ import {
     DialogHeader,
     DialogTitle,
     Field,
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
     Textarea,
     useToast,
 } from "obp-ui";
 import { type FormEvent, useState } from "react";
 import { useSaveTestExample } from "~/api/feedbackQueries";
+import { LabelChoicePicks, useLabelChoice } from "~/components/LabelPicks";
 import { ErrorLine } from "~/components/Section";
 import { type Target, type Turn, exampleTurns } from "~/lib/playground";
 
@@ -63,6 +59,14 @@ export function SaveExample({
     const [expected, setExpected] = useState(() =>
         labels.length > 0 && !labels.includes(output) ? "" : output,
     );
+    const asked = messages?.at(-1)?.content ?? "";
+    const choice = useLabelChoice(
+        target.key,
+        asked,
+        output || null,
+        setExpected,
+        labels.length > 0,
+    );
     const submit = (event: FormEvent) => {
         event.preventDefault();
         if (!messages || !expected.trim()) {
@@ -91,7 +95,10 @@ export function SaveExample({
     };
     return (
         <Dialog open={answerId !== null} onOpenChange={(open) => !open && onClose()}>
-            <DialogContent className="sm:max-w-xl">
+            <DialogContent
+                className="sm:max-w-xl"
+                onKeyDown={labels.length > 0 ? choice.onKeyDown : undefined}
+            >
                 <form onSubmit={submit} className="flex flex-col gap-6">
                     <DialogHeader>
                         <DialogTitle>Save as a test example</DialogTitle>
@@ -109,21 +116,14 @@ export function SaveExample({
                     )}
                     {labels.length > 0 ? (
                         <Field id="example-expected" label="Expected answer">
-                            <Select
+                            <LabelChoicePicks
+                                id="example-expected"
+                                choice={choice}
+                                labels={labels}
+                                onPick={setExpected}
                                 value={expected}
-                                onValueChange={(next) => setExpected(String(next ?? ""))}
-                            >
-                                <SelectTrigger id="example-expected" className="w-full">
-                                    <SelectValue placeholder="Pick the right label" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {labels.map((label) => (
-                                        <SelectItem key={label} value={label}>
-                                            {label}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
+                            />
+                            <ErrorLine error={choice.error} />
                         </Field>
                     ) : (
                         <Field

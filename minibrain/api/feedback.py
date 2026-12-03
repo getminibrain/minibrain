@@ -7,13 +7,14 @@ from pydantic import BaseModel, Field
 from sqlalchemy import ColumnElement, and_, func, or_, select
 from sqlalchemy.orm import Session, joinedload, selectinload
 
-from minibrain.api.access import builder, viewer
+from minibrain.api.access import builder, sees_rows, viewer
 from minibrain.api.deps import SessionDep, SettingsDep, StoreDep
 from minibrain.auth.identity import current_actor
 from minibrain.data import feedback as store
 from minibrain.data.dataset_versions import chosen_dataset_version, feedback_additions
 from minibrain.data.feedback import CONFLICT, ORIGIN_PLAYGROUND, UNSURE, SavedExample, Submission, suggestion
 from minibrain.data.splits import HELD_OUT
+from minibrain.data.suggested_labels import Row, Suggested, feedback_row, reference_answer, suggested_labels
 from minibrain.registry.models import ApiKey, Feedback, FeedbackStatus, Model
 from minibrain.registry.service import NotFoundError, get_model, latest_dataset_version
 from minibrain.tasks.examples import Turn
@@ -31,6 +32,7 @@ NOBODY = "none"
 
 Signal = Literal["conflict", "unsure", "none"]
 Facet = Literal["status", "model"]
+LabelSource = Literal["model", "reference", "confused", "sent", "common", "first"]
 
 
 class ExampleTurn(BaseModel):
@@ -90,9 +92,28 @@ class LoggedRequest(BaseModel):
     key_name: str | None
 
 
+class SuggestedLabel(BaseModel):
+    label: str
+    sources: list[LabelSource] = Field(
+        description=(
+            "Where the label comes from: the model's answer, a reference model's answer for the same input, the label "
+            "the latest evaluation most often confuses with the model's answer; only when none of those is a label, "
+            "the answer sent with the feedback, the label most common in the latest evaluation, or the first label."
+        )
+    )
+
+
+class LabelRow(BaseModel):
+    input: str = Field(min_length=1, max_length=TEXT_MAX)
+    output: str | None = Field(default=None, max_length=TEXT_MAX, description="The model's answer.")
+
+
 class FeedbackDetail(FeedbackInfo):
     related: list[FeedbackInfo]
     labels: list[str]
+    suggested_labels: list[SuggestedLabel] = Field(
+        description="For a model that answers with labels: up to three labels to pick from, on keys 1 to 3."
+    )
     request: LoggedRequest | None
     key_name: str | None = Field(description="The API key the feedback was sent with.")
 
@@ -327,10 +348,16 @@ def key_name(session: Session, item: Feedback) -> str | None:
     return key.name if key is not None else None
 
 
+def suggestion_infos(found: list[Suggested]) -> list[SuggestedLabel]:
+    return [SuggestedLabel.model_validate({"label": item.label, "sources": list(item.sources)}) for item in found]
+
+
 def feedback_detail(session: Session, item: Feedback) -> FeedbackDetail:
+    labels = labels_for(session, item.model)
     extra = {
         "related": [feedback_info(other) for other in store.related(session, item)],
-        "labels": labels_for(session, item.model),
+        "labels": labels,
+        "suggested_labels": suggestion_infos(suggested_labels(item.model, labels, feedback_row(session, item))),
         "request": logged_info(session, item),
         "key_name": key_name(session, item),
     }
@@ -381,6 +408,24 @@ def playground_feedback(name: str, body: PlaygroundFeedback, session: SessionDep
     item = store.record(session, submission)
     session.commit()
     return feedback_info(item)
+
+
+@router.post(
+    "/models/{name}/suggested-labels",
+    dependencies=[Depends(viewer)],
+    summary="Suggest labels for an answer",
+    description=(
+        "For a model that answers with labels: up to three labels a person correcting this answer can pick, the "
+        "model's answer, a reference model's answer for the same input and the label the latest evaluation most "
+        "often confuses with it. The reference model's answer is left out for callers who cannot read data rows. "
+        "Records nothing."
+    ),
+)
+def suggest_labels(name: str, body: LabelRow, session: SessionDep) -> list[SuggestedLabel]:
+    model = get_model(session, name)
+    reference = reference_answer(session, model.id, body.input) if sees_rows() else None
+    row = Row(answer=body.output, reference=reference)
+    return suggestion_infos(suggested_labels(model, labels_for(session, model), row))
 
 
 @router.get(
