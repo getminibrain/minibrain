@@ -1422,7 +1422,6 @@ class NotificationMute(Base):
         ForeignKey("users.id", ondelete="CASCADE", name="fk_notification_mutes_user_id"), primary_key=True
     )
     category: Mapped[str] = mapped_column(primary_key=True)
-    muted_at: Mapped[datetime] = mapped_column(UtcDateTime, default=now)
 
 
 @event.listens_for(Version, "before_insert")
