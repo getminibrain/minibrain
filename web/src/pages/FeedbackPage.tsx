@@ -16,6 +16,7 @@ import { Muted } from "~/components/Muted";
 import { PageHeader } from "~/components/PageHeader";
 import { modelOption } from "~/components/PublisherLogo";
 import { ErrorLine, Page } from "~/components/Section";
+import { When } from "~/components/When";
 import { StatusText } from "~/components/models/StatusText";
 import {
     FEEDBACK_PATH,
@@ -32,7 +33,6 @@ import { DiffText, answerDiff } from "./feedback/AnswerDiff";
 import { FeedbackReview } from "./feedback/FeedbackReview";
 import { LabelRowsButton, LabellingRuns } from "./feedback/LabelRows";
 import { TrainingNudges } from "./feedback/TrainingNudges";
-import { Updated } from "./models/MyModels";
 
 const KEYS = ["model", "status", "assignee", "q", "item"] as const;
 const ASSIGNEES = [
@@ -199,7 +199,9 @@ function feedbackColumns(href: (item: FeedbackInfo) => string): ColumnDef<Feedba
         {
             id: "received",
             header: "Received",
-            cell: ({ row }) => <Updated value={row.original.created_at} />,
+            cell: ({ row }) => (
+                <When value={row.original.created_at} className="text-muted-foreground" />
+            ),
         },
     ];
 }

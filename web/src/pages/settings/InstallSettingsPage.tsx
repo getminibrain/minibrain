@@ -306,7 +306,7 @@ function Catalogue({ info }: { info: InstallInfo }) {
                 </Row>
                 <Row text={CATALOGUE.checked}>
                     {catalogue.synced_at ? (
-                        <TimeText value={catalogue.synced_at} />
+                        <When value={catalogue.synced_at} />
                     ) : (
                         <Muted>Never</Muted>
                     )}
@@ -316,7 +316,7 @@ function Catalogue({ info }: { info: InstallInfo }) {
                     description={`Last hash check across ${count(catalogue.models)} models on this install.`}
                 >
                     {catalogue.models_verified_at ? (
-                        <TimeText value={catalogue.models_verified_at} />
+                        <When value={catalogue.models_verified_at} />
                     ) : (
                         <Muted>Never</Muted>
                     )}
@@ -324,10 +324,6 @@ function Catalogue({ info }: { info: InstallInfo }) {
             </SettingsGroup>
         </SettingsSection>
     );
-}
-
-function TimeText({ value }: { value: string }) {
-    return <When value={value} />;
 }
 
 function Compute({ info }: { info: InstallInfo }) {
@@ -609,11 +605,7 @@ function UsageStatistics({ info }: { info: InstallInfo }) {
                 />
                 {(usage.on || usage.sent_at) && (
                     <Row text={USAGE.lastSent} description={lastSentText(usage)}>
-                        {usage.sent_at ? (
-                            <TimeText value={usage.sent_at} />
-                        ) : (
-                            <Muted>Not yet</Muted>
-                        )}
+                        {usage.sent_at ? <When value={usage.sent_at} /> : <Muted>Not yet</Muted>}
                     </Row>
                 )}
                 {usage.payload && (

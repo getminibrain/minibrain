@@ -147,10 +147,6 @@ function policyNames(section: IndexedSection): string[] {
     );
 }
 
-function LockedBadge({ policy }: { policy: PolicyInfo }) {
-    return <SourceBadge source={policy.source} />;
-}
-
 const FORMATS: Record<string, Intl.NumberFormatOptions> = {
     siem_port: { maximumFractionDigits: 0, useGrouping: false },
 };
@@ -335,10 +331,6 @@ function HeadersRow({ policy }: { policy: PolicyInfo }) {
     );
 }
 
-function NumberRow({ policy }: { policy: PolicyInfo }) {
-    return <PolicyNumberRow policy={policy} format={FORMATS[policy.name]} />;
-}
-
 const OFF_WARNINGS: Record<string, string> = {
     engine_tls:
         "Prompts, answers and engine call tokens now cross the network in the clear to engines on other machines.",
@@ -444,7 +436,7 @@ function LockedRow({ policy }: { policy: PolicyInfo }) {
             control={
                 <>
                     <span>{display(policy, policy.value)}</span>
-                    <LockedBadge policy={policy} />
+                    <SourceBadge source={policy.source} />
                 </>
             }
         />
@@ -459,7 +451,7 @@ function PolicyRow({ policy, inactive }: { policy: PolicyInfo; inactive?: string
         return <SwitchRow policy={policy} />;
     }
     if (policy.kind === "int") {
-        return <NumberRow policy={policy} />;
+        return <PolicyNumberRow policy={policy} format={FORMATS[policy.name]} />;
     }
     if (policy.kind === "choice") {
         return <ChoiceRow policy={policy} />;
@@ -485,7 +477,7 @@ function LicenceList({ policy }: { policy: PolicyInfo }) {
     return (
         <fieldset className="flex flex-col gap-2">
             <legend className="sr-only">{policy.label}</legend>
-            {policy.locked && <LockedBadge policy={policy} />}
+            {policy.locked && <SourceBadge source={policy.source} />}
             <div className="grid grid-cols-1 gap-x-6 gap-y-1.5 sm:grid-cols-2">
                 {policy.choices.map((choice) => (
                     <Label key={choice.value} className="flex items-center gap-2 font-normal">
@@ -548,7 +540,7 @@ function LicencesRow({ mode, list }: { mode: PolicyInfo; list: PolicyInfo | unde
                         readOnly={change.isPending}
                         onCheckedChange={(checked) => switchTo(checked === true)}
                     />
-                    {mode.locked && <LockedBadge policy={mode} />}
+                    {mode.locked && <SourceBadge source={mode.source} />}
                 </>
             }
         >

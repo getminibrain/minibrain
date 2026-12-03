@@ -145,10 +145,6 @@ function ColumnSelect({
     );
 }
 
-function QueryResult({ result }: { result: QueryResponse }) {
-    return <DataGrid columns={resultColumns(result)} rows={result.rows} />;
-}
-
 type MappingBody = { input_column?: string; label_column?: string; sql?: string };
 
 function MappingSection({
@@ -228,7 +224,9 @@ function MappingSection({
                         </Button>
                     </div>
                     <ErrorLine error={problem?.message} />
-                    {run.data && <QueryResult result={run.data} />}
+                    {run.data && (
+                        <DataGrid columns={resultColumns(run.data)} rows={run.data.rows} />
+                    )}
                 </div>
             ) : (
                 <div className="flex flex-col gap-2">

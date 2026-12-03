@@ -22,17 +22,21 @@ import {
     TooltipTrigger,
 } from "obp-ui";
 import { type Dispatch, type SetStateAction, useEffect, useState } from "react";
+import type { DemoDataInfo } from "~/api/client";
 import { useConnections } from "~/api/connectionQueries";
 import { useFolderRoots } from "~/api/dataQueries";
 import { useDemoData } from "~/api/queries";
 import { useUpstreamRoutes } from "~/api/upstreamQueries";
 import { useCan } from "~/lib/access";
-import { demoTask } from "~/lib/demoData";
 import { count, plural } from "~/lib/format";
 import { type AddKind, SOURCE_CHOICES, type SourceAdder, addSourceKind } from "./AddSource";
 import { usable } from "./Connected";
 import type { SourceGroupId } from "./catalogue";
 import { GroupIcon } from "./icons";
+
+function demoTask(demo: DemoDataInfo): string {
+    return demo.labels > 0 ? `${count(demo.labels)} labels` : demo.task;
+}
 
 type Fix = "connections" | "security" | "routes";
 

@@ -41,6 +41,7 @@ import {
     errorMessage,
 } from "~/components/Section";
 import { SkeletonFacts, SkeletonText } from "~/components/Skeletons";
+import { When } from "~/components/When";
 import { useCan } from "~/lib/access";
 import { percent, pointsSize } from "~/lib/format";
 import {
@@ -67,7 +68,6 @@ import {
     UseSection,
     scoreWord,
 } from "./ModelCardSections";
-import { Updated } from "./MyModels";
 
 const BUSY = new Set(["training", "evaluating"]);
 
@@ -122,7 +122,10 @@ function Summary({ card }: { card: ModelCard }) {
                     label={baseline ? `vs baseline v${baseline.number}` : "vs baseline"}
                     value={<Change value={baseline?.accuracy_change} />}
                 />
-                <Stat label="Created" value={<Updated value={version.created_at} />} />
+                <Stat
+                    label="Created"
+                    value={<When value={version.created_at} className="text-muted-foreground" />}
+                />
                 <Stat label="Owner" value={card.use.owner} />
                 {version.note && (
                     <p className="basis-full truncate" title={version.note}>

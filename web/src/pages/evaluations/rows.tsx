@@ -10,12 +10,12 @@ import {
     versionStateLabel,
     versionStateRank,
 } from "~/components/StatusBadge";
+import { When } from "~/components/When";
 import { ModelAvatar } from "~/components/avatar/ModelAvatar";
 import { costSortValue, costText } from "~/lib/cost";
 import { milliseconds, percent, pointsSize } from "~/lib/format";
 import { metricName } from "~/lib/metrics";
 import { methodShort } from "~/lib/trainingMethods";
-import { Updated } from "../models/MyModels";
 import {
     type Group,
     type Line,
@@ -353,13 +353,19 @@ export function gridColumns({
             ...sorted("scored"),
             header: "Scored",
             cell: lineCell((line) =>
-                line.version.scored_at ? <Updated value={line.version.scored_at} /> : <Muted />,
+                line.version.scored_at ? (
+                    <When value={line.version.scored_at} className="text-muted-foreground" />
+                ) : (
+                    <Muted />
+                ),
             ),
         },
         {
             ...sorted("created"),
             header: "Created",
-            cell: lineCell((line) => <Updated value={line.version.created_at} />),
+            cell: lineCell((line) => (
+                <When value={line.version.created_at} className="text-muted-foreground" />
+            )),
         },
         {
             ...sorted("status"),
