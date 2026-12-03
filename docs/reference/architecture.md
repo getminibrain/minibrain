@@ -47,32 +47,34 @@ Each role runs as its own process so that a crash or a restart in one leaves the
 
 ## Deployment shapes
 
-The three pictures share one layout: callers on the left, the inference path across the top, main and its state in the
-middle, GPU pools on the right. Colour is the plane: blue control, green serving, amber batch.
+In each picture a dashed outline is a machine, a box is a process and a chip is a GPU. Arrows point from the side that
+opens the connection, which is the direction a firewall sees. Colour is the plane: blue control, green serving, amber
+batch. Each engine and each job holds one GPU of its machine; on a Mac they share its one GPU
+([Engines and jobs on one machine](../install/gpus.md#engines-and-jobs-on-one-machine)).
 
 ### One machine
 
 For trying minibrain and for evaluation. `minibrain serve` runs main, the gateway, a worker and engines, with SQLite and
 a folder for files.
 
-<img class="dark:sl-hidden" src="../diagrams/one-machine.svg" alt="One machine: minibrain serve runs main, the gateway, a worker and engines with SQLite and a folder">
-<img class="light:sl-hidden" src="../diagrams/one-machine-dark.svg" alt="One machine: minibrain serve runs main, the gateway, a worker and engines with SQLite and a folder">
+<img class="dark:sl-hidden" src="../diagrams/one-machine.svg" alt="One machine: minibrain serve runs main with the gateway inside it, a worker, an engine per model and a training job, all on the machine's one GPU, with SQLite and a folder">
+<img class="light:sl-hidden" src="../diagrams/one-machine-dark.svg" alt="One machine: minibrain serve runs main with the gateway inside it, a worker, an engine per model and a training job, all on the machine's one GPU, with SQLite and a folder">
 
 ### Local main, remote GPUs
 
 main and its gateway run on a laptop or a small VM; workers and engines run on GPU machines that
 [join a pool](../install/machines.md). **Infrastructure › Setup** shows this shape once a machine joins.
 
-<img class="dark:sl-hidden" src="../diagrams/local-main-remote-gpus.svg" alt="Local main, remote GPUs: main and its gateway on a laptop or small VM, workers and engines on a GPU machine">
-<img class="light:sl-hidden" src="../diagrams/local-main-remote-gpus-dark.svg" alt="Local main, remote GPUs: main and its gateway on a laptop or small VM, workers and engines on a GPU machine">
+<img class="dark:sl-hidden" src="../diagrams/local-main-remote-gpus.svg" alt="Local main, remote GPUs: main and its gateway on a laptop or small VM with no GPU; on the GPU machine a worker starts an engine per model and a training job, each on its own GPU">
+<img class="light:sl-hidden" src="../diagrams/local-main-remote-gpus-dark.svg" alt="Local main, remote GPUs: main and its gateway on a laptop or small VM with no GPU; on the GPU machine a worker starts an engine per model and a training job, each on its own GPU">
 
 ### Production
 
 Separate services in trust zones: two or more mains on Postgres, standalone gateways behind a load balancer, GPU racks
 in several pools and S3-compatible storage. Zones and ports: [Network and ports](../security/network.md).
 
-<img class="dark:sl-hidden" src="../diagrams/production.svg" alt="Production: load balancers, gateways, two mains, GPU pools, Postgres and S3, in trust zones">
-<img class="light:sl-hidden" src="../diagrams/production-dark.svg" alt="Production: load balancers, gateways, two mains, GPU pools, Postgres and S3, in trust zones">
+<img class="dark:sl-hidden" src="../diagrams/production.svg" alt="Production: load balancers, gateway and main machines, Postgres and S3 in the internal network; two GPU pools whose machines each run a worker, engines and jobs on their own GPUs">
+<img class="light:sl-hidden" src="../diagrams/production-dark.svg" alt="Production: load balancers, gateway and main machines, Postgres and S3 in the internal network; two GPU pools whose machines each run a worker, engines and jobs on their own GPUs">
 
 | | One machine | Local main, remote GPUs | Production |
 |---|---|---|---|
@@ -84,6 +86,21 @@ in several pools and S3-compatible storage. Zones and ports: [Network and ports]
 
 You start one worker on each GPU machine, with systemd, Compose, Slurm or your own tooling; the worker starts and stops
 the engines.
+
+## How the processes talk
+
+| From | To | For | How often |
+|---|---|---|---|
+| Apps | Gateway | `/v1` requests | Each call. Requests for one adapter stay on one replica |
+| Gateway | Engine | Each request, to an engine of that model | HTTP on the same machine, HTTPS across machines ([Engine TLS](../security/network.md#engine-tls)) |
+| Gateway | main | The configuration snapshot, request logs | A new snapshot within about a second of a change; logs in batches every 2 seconds |
+| Worker | main | Work to do, progress, files | A long poll of up to 25 seconds |
+| Engine | main | Its address and health, model weights | Every 10 seconds |
+| Browsers | main | The UI and `/api` | Each page and action |
+| main | Database and files | Everything it stores | SQL; a folder or an S3 bucket |
+
+Nothing connects to a worker, and engines accept connections from gateways only, the one inside main included. Ports
+and zones: [Network and ports](../security/network.md).
 
 ## When a part fails
 
