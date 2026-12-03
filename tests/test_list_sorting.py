@@ -254,9 +254,9 @@ def test_unknown_sort_keys_and_foreign_cursors_are_rejected(harness: Harness, pa
     assert harness.client.get(path, params={cursor: "!!"}).status_code == 422
 
 
-def seed_requests(harness: Harness) -> list[int]:
+def seed_requests(harness: Harness, moment: datetime | None = None) -> list[int]:
     model = new_model(harness, "Requests model")
-    moment = now()
+    moment = moment or now()
     with harness.sessions() as session:
         keys = [ApiKey(name=name, prefix=f"mb_{name}", digest=f"{name}-digest") for name in ("zeta", "Alpha")]
         session.add_all(keys)
@@ -396,8 +396,9 @@ def test_kind_and_action_sort_by_label_with_unknown_codes_last(harness: Harness)
 
 @pytest.mark.parametrize("sort", ["at", "latency"])
 def test_request_pages_keep_the_time_window_of_the_first_page(harness: Harness, sort: str) -> None:
-    ids = seed_requests(harness)
-    since = now() - timedelta(minutes=1)
+    moment = now()
+    ids = seed_requests(harness, moment)
+    since = moment - timedelta(minutes=1)
     params = {"sort": sort, "order": "desc", "limit": 4}
     first = harness.client.get("/api/requests", params=params | {"since": since.isoformat()}).json()
     items, page = list(first["items"]), first

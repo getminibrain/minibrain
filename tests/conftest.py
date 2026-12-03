@@ -7,6 +7,7 @@ import tarfile
 import tempfile
 from collections.abc import Iterator
 from dataclasses import dataclass, field
+from datetime import UTC, datetime, timedelta, tzinfo
 from pathlib import Path
 from typing import Any
 
@@ -31,6 +32,7 @@ from minibrain.jobs.queue import SqlJobQueue
 from minibrain.ml.completion import Completion
 from minibrain.models.hardware import GIB, LOCAL_POOL
 from minibrain.notifications.pressure import MainPressure
+from minibrain.registry import models as registry_models
 from minibrain.registry.db import migrate
 from minibrain.registry.files import dataset_version_location
 from minibrain.registry.models import GoldenSet, Job
@@ -86,6 +88,23 @@ def sign_in(app: FastAPI, client: TestClient, email: str = ADMIN_EMAIL, role: Ro
     client.cookies.set(SESSION_COOKIE, token)
     client.headers[CSRF_HEADER] = csrf_for(app.state.csrf_key, subject)
     return client
+
+
+@dataclass
+class FrozenClock:
+    moment: datetime
+    ticks: float = 0.0
+
+    def __call__(self) -> datetime:
+        return self.moment
+
+    def monotonic(self) -> float:
+        return self.ticks
+
+    def advance(self, **delta: float) -> None:
+        step = timedelta(**delta)
+        self.moment += step
+        self.ticks += step.total_seconds()
 
 
 @dataclass
@@ -335,6 +354,20 @@ def harness(
         if store_kind == BUCKET:
             use_bucket(found, request.getfixturevalue("moto"))
         yield found
+
+
+@pytest.fixture
+def clock(harness: Harness, monkeypatch: pytest.MonkeyPatch) -> FrozenClock:
+    found = FrozenClock(datetime.now(UTC))
+
+    class Frozen:
+        @staticmethod
+        def now(_tz: tzinfo | None = None) -> datetime:
+            return found.moment
+
+    monkeypatch.setattr(registry_models, "datetime", Frozen)
+    monkeypatch.setattr(harness.app.state.gpus, "clock", found.monotonic)
+    return found
 
 
 @pytest.fixture

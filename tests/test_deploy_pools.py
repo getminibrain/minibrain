@@ -158,6 +158,7 @@ def test_promote_keeps_the_pool_or_takes_a_new_one(harness: Harness) -> None:
     assert harness.client.post(promote, json={"pool": "nowhere"}).status_code == 422
 
 
+@pytest.mark.usefixtures("clock")
 def test_workers_in_the_pool_start_and_stop_its_engines(harness: Harness) -> None:
     on_main(harness, BIG_LAPTOP)
     first = join(harness, "rack")
@@ -302,6 +303,7 @@ def announce(harness: Harness, state: str, pool: str = "rack") -> None:
     assert response.status_code == 200
 
 
+@pytest.mark.usefixtures("clock")
 def test_status_says_where_it_runs_and_waits_for_a_machine(harness: Harness) -> None:
     on_main(harness, BIG_LAPTOP)
     join(harness, "rack")

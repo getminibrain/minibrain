@@ -213,6 +213,7 @@ def versions_of(harness: Harness) -> list[int]:
     return [item["number"] for item in harness.client.get(f"/api/models/{SLUG}/versions").json()]
 
 
+@pytest.mark.usefixtures("clock")
 def test_a_live_version_is_deleted_with_undeploy_once_its_engines_stop_serving_it(harness: Harness) -> None:
     trained_and_live(harness)
     register_engine(harness, "qwen3-0.6b")

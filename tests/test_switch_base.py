@@ -236,6 +236,7 @@ def announce(harness: Harness, base: str, pool: str) -> None:
     assert response.status_code == 200
 
 
+@pytest.mark.usefixtures("clock")
 def test_monitoring_lists_the_replicas_of_the_live_base_in_its_pool(harness: Harness) -> None:
     trained_and_live(harness)
     add_base(harness)
@@ -272,6 +273,7 @@ def waits_for_the_old_engine_then_goes(harness: Harness, engines: FakeEngines) -
     assert [event.detail["outcome"] for event in events(harness, "model.delete_finished")] == ["done"]
 
 
+@pytest.mark.usefixtures("clock")
 def test_undeploy_then_delete_across_a_base_switch_waits_for_the_engine_on_the_old_base(harness: Harness) -> None:
     engines = live_on_the_old_base(harness)
     assert harness.client.post(f"/api/models/{SLUG}/deploy", json={"deployed": False}).status_code == 202
@@ -281,6 +283,7 @@ def test_undeploy_then_delete_across_a_base_switch_waits_for_the_engine_on_the_o
     waits_for_the_old_engine_then_goes(harness, engines)
 
 
+@pytest.mark.usefixtures("clock")
 def test_a_model_live_on_its_old_base_is_undeployed_and_deleted_in_one_step(harness: Harness) -> None:
     engines = live_on_the_old_base(harness)
     assert switch(harness, BASE).status_code == 200

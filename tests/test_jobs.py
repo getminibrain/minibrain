@@ -17,7 +17,7 @@ from minibrain.jobs import queue as queue_module
 from minibrain.jobs.policy import LEASE
 from minibrain.jobs.queue import WorkerInfo, enqueue, expirable, insert_once
 from minibrain.registry.models import Job, JobKind, now
-from tests.conftest import Harness
+from tests.conftest import FrozenClock, Harness
 from tests.test_flow import SLUG, add_version, create_with_dataset, finish
 
 
@@ -32,9 +32,13 @@ class Clock:
         self.moment += timedelta(**delta)
 
 
-def lora_job(harness: Harness) -> Clock:
+def lora_version(harness: Harness) -> None:
     create_with_dataset(harness)
     add_version(harness, "lora")
+
+
+def lora_job(harness: Harness) -> Clock:
+    lora_version(harness)
     clock = Clock()
     harness.queue.clock = clock
     return clock
@@ -177,8 +181,9 @@ def test_concurrent_claims_take_each_job_once(harness: Harness) -> None:
     assert len(claimed) == 20
 
 
+@pytest.mark.usefixtures("clock")
 def test_gpu_slots_limit_heavy_jobs_only(harness: Harness) -> None:
-    lora_job(harness)
+    lora_version(harness)
     with harness.sessions() as session:
         enqueue(session, JobKind.VERIFY, {})
         session.commit()
@@ -317,8 +322,9 @@ def test_jobs_filter_by_several_kinds(harness: Harness) -> None:
     assert [item["kind"] for item in harness.client.get("/api/jobs?kind=train").json()["items"]] == ["train"]
 
 
+@pytest.mark.usefixtures("clock")
 def test_a_job_is_retried_once_so_two_runs_never_build_one_version(harness: Harness) -> None:
-    clock = lora_job(harness)
+    lora_version(harness)
     claim = harness.claim(["train"])
     assert claim is not None
     fail(harness, claim, "bad", retryable=False)
@@ -330,15 +336,16 @@ def test_a_job_is_retried_once_so_two_runs_never_build_one_version(harness: Harn
     queued = harness.client.get("/api/jobs?status=queued&kind=train").json()["items"]
     assert [item["id"] for item in queued] == [again["id"]]
     finish(harness, "train")
-    clock.advance(minutes=1)
     finish(harness, "eval", accuracy=0.9)
     assert version_status(harness) == "ready"
     assert harness.client.post(f"/api/jobs/{claim['job_id']}/retry").status_code == 409
     assert version_status(harness) == "ready"
 
 
-def test_expiry_fails_a_running_job_without_its_attempt_and_keeps_expiring_the_rest(harness: Harness) -> None:
-    clock = lora_job(harness)
+def test_expiry_fails_a_running_job_without_its_attempt_and_keeps_expiring_the_rest(
+    harness: Harness, clock: FrozenClock
+) -> None:
+    lora_version(harness)
     broken = harness.claim(["train"], worker_id="a")
     assert broken is not None
     with harness.sessions() as session:

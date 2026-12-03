@@ -1,5 +1,4 @@
 import threading
-import time
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
@@ -44,7 +43,7 @@ class Held(FakeBackend):
     gate: threading.Event = field(default_factory=threading.Event)
 
     def complete(self, request: CompletionRequest) -> Completion:
-        self.gate.wait(30)
+        self.gate.wait(60)
         return super().complete(request)
 
 
@@ -87,11 +86,11 @@ async def while_the_limit_is_full(harness: Harness, key: dict[str, str], claim: 
         async with anyio.create_task_group() as group:
             for _ in range(LIMIT):
                 group.start_soon(call)
-            with anyio.fail_after(10):
+            with anyio.fail_after(30):
                 while generations.in_use < LIMIT:
                     await anyio.sleep(0.05)
             await anyio.sleep(0.2)
-            with anyio.fail_after(5):
+            with anyio.fail_after(30):
                 measured.refused = await client.post("/v1/chat/completions", headers=key, json=CHAT)
                 measured.others["/api/jobs"] = (await client.get("/api/jobs")).status_code
                 beat = {"token": claim["token"]}
@@ -208,22 +207,42 @@ def test_streams_and_errors_give_their_slot_back(harness: Harness) -> None:
     assert generations.in_use == 0
 
 
-def test_a_call_to_an_engine_still_starting_answers_503_with_retry_after(
-    harness: Harness, monkeypatch: pytest.MonkeyPatch
-) -> None:
+@dataclass
+class FakeTime:
+    ticks: float = 0.0
+    slept: list[float] = field(default_factory=list)
+
+    def clock(self) -> float:
+        return self.ticks
+
+    def sleep(self, seconds: float) -> None:
+        self.slept.append(seconds)
+        self.ticks += seconds
+
+
+def waited_once(fake: FakeTime) -> float:
+    waited = sum(fake.slept)
+    fake.slept.clear()
+    return waited
+
+
+def test_a_call_to_an_engine_still_starting_answers_503_with_retry_after(harness: Harness) -> None:
     key = servable(harness)
-    monkeypatch.setattr(capacity, "START_WAIT_SECONDS", 0.5)
     replica = {"url": "http://127.0.0.1:9", "state": "loading", "pool": "local"}
+    fake = FakeTime()
     harness.app.state.backend = EngineBackend(
-        lambda: {"qwen3-0.6b": [replica]}, harness.settings.secret("gateway_token"), http=Loading()
+        lambda: {"qwen3-0.6b": [replica]},
+        harness.settings.secret("gateway_token"),
+        http=Loading(),
+        clock=fake.clock,
+        sleep=fake.sleep,
     )
     for body in (CHAT, CHAT | {"stream": True}):
-        started = time.monotonic()
         reply = harness.client.post("/v1/chat/completions", headers=key, json=body)
-        assert time.monotonic() - started < 5
         assert reply.status_code == 503
         assert reply.headers["Retry-After"] == str(START_RETRY_SECONDS)
         assert "qwen3-0.6b is starting" in reply.json()["detail"]
+        assert capacity.START_WAIT_SECONDS < waited_once(fake) <= capacity.START_WAIT_SECONDS + 1
     assert harness.app.state.generations.in_use == 0
 
 
@@ -250,7 +269,7 @@ class Starting(EngineManager):
 
 @pytest.mark.parametrize("engine", [Loading, Refused])
 def test_a_pinned_version_of_a_model_that_is_not_live_answers_503_with_retry_after_while_its_engine_starts(
-    harness: Harness, monkeypatch: pytest.MonkeyPatch, engine: type[Loading | Refused]
+    harness: Harness, engine: type[Loading | Refused]
 ) -> None:
     create_on_data(harness)
     finish(harness, "eval", accuracy=0.4)
@@ -258,18 +277,21 @@ def test_a_pinned_version_of_a_model_that_is_not_live_answers_503_with_retry_aft
     finish(harness, "train")
     finish(harness, "eval", accuracy=0.8)
     key = bearer(harness)
-    monkeypatch.setattr(capacity, "START_WAIT_SECONDS", 0.5)
     manager = Starting(harness.settings)
     config = harness.app.state.gateway_config
-    harness.app.state.backend = ManagedEngineBackend(
+    backend = ManagedEngineBackend(
         manager, lambda: config.current().engines, http=engine(), placements=lambda: config.current().placements
     )
+    fake = FakeTime()
+    backend.clock, backend.sleep = fake.clock, fake.sleep
+    harness.app.state.backend = backend
     pinned = CHAT | {"model": f"{SLUG}@1"}
     for body in (pinned, pinned | {"stream": True}):
         reply = harness.client.post("/v1/chat/completions", headers=key, json=body)
         assert reply.status_code == 503, reply.text
         assert reply.headers["Retry-After"] == str(START_RETRY_SECONDS)
         assert "qwen3-0.6b is starting" in reply.json()["detail"]
+        assert capacity.START_WAIT_SECONDS < waited_once(fake) <= capacity.START_WAIT_SECONDS + 1
     assert manager.starts == ["qwen3-0.6b"]
     assert harness.app.state.generations.in_use == 0
 

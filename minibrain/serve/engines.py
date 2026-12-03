@@ -312,8 +312,12 @@ class EngineBackend:
         http: HttpClient | None = None,
         balancer: Balancer | None = None,
         trust: Trust = dict,
+        clock: Callable[[], float] = time.monotonic,
+        sleep: Callable[[float], None] = time.sleep,
     ) -> None:
         self.engines = engines
+        self.clock = clock
+        self.sleep = sleep
         self.gateway_token = gateway_token
         self.trust_source = trust
         self.trust = EngineTrust()
@@ -393,7 +397,7 @@ class EngineBackend:
         body = self.body_of(request)
         history = request.messages or [{"role": "user", "content": request.prompt or ""}]
         key = sticky_key(base, request.adapter.name if request.adapter else None, history)
-        started = time.monotonic()
+        started = self.clock()
         deadline = started + STARTUP_SECONDS
         patience = START_WAIT.get()
         tried: set[str] = set()
@@ -407,16 +411,16 @@ class EngineBackend:
                 untrusted = distrusted(base, replicas, refused)
                 if untrusted is not None:
                     raise EngineUnavailableError(untrusted)
-                if waiting is not None and time.monotonic() - started > FETCH_WAIT_SECONDS:
+                if waiting is not None and self.clock() - started > FETCH_WAIT_SECONDS:
                     raise EngineUnavailableError(waiting)
                 stranded = unreachable(base, replicas, unreached)
-                if stranded is not None and time.monotonic() - started > UNREACHABLE_SECONDS:
+                if stranded is not None and self.clock() - started > UNREACHABLE_SECONDS:
                     raise EngineUnavailableError(stranded)
-                if time.monotonic() > deadline:
+                if self.clock() > deadline:
                     raise EngineUnavailableError(f"no engine for {base} is reachable")
-                if patience is not None and stranded is None and time.monotonic() - started > patience:
+                if patience is not None and stranded is None and self.clock() - started > patience:
                     raise starting(base, waiting)
-                time.sleep(1.0)
+                self.sleep(1.0)
                 tried.clear()
                 waiting = None
                 continue
@@ -441,7 +445,7 @@ class EngineBackend:
                 tried.add(url)
                 waiting = fetching(response)
                 if waiting is not None:
-                    deadline = time.monotonic() + STARTUP_SECONDS
+                    deadline = self.clock() + STARTUP_SECONDS
                 continue
             if response.status_code != 200:
                 stack.close()
