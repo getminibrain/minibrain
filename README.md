@@ -1,6 +1,9 @@
 <div align="center">
 
-# minibrain
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/getminibrain/minibrain/main/docs/assets/logo-dark.svg">
+  <img src="https://raw.githubusercontent.com/getminibrain/minibrain/main/docs/assets/logo-light.svg" alt="minibrain" width="300">
+</picture>
 
 **Train, evaluate and serve models of any size on your own data.**<br>
 On your own hardware or cloud, under your control.
