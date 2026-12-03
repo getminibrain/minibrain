@@ -45,6 +45,7 @@ def fresh_install(state: Path, base: str, web_dist: Path) -> Path:
         "MINIBRAIN_HOME": str(home),
         "MINIBRAIN_WEB_DIST": str(web_dist.resolve()),
         "MINIBRAIN_HF_ENDPOINT": f"{base}/e2e-hub",
+        "MINIBRAIN_TELEMETRY": "0",
         "PYTHONPATH": os.pathsep.join(filter(None, [str(REPO_ROOT), os.environ.get("PYTHONPATH")])),
     }
     return home
