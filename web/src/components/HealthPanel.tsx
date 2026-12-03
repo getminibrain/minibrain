@@ -253,7 +253,7 @@ function AreaLine({ check, problems }: { check: AreaCheck; problems: Problem[] }
     const [first] = grouped(problems);
     if (first) {
         return (
-            <li className={cn(LINE, "h-auto min-h-10 flex-1 py-2")}>
+            <li className={cn(LINE, "h-auto min-h-10 grow py-2")}>
                 <Severity severity={worst(first.problems)} />
                 <span className="w-20 shrink-0 text-muted-foreground">{check.label}</span>
                 <ProblemParts line={first} more={problems.length - first.problems.length} />
@@ -262,7 +262,7 @@ function AreaLine({ check, problems }: { check: AreaCheck; problems: Problem[] }
     }
     const tone: Tone = check.tone ?? "success";
     return (
-        <li className="flex min-h-10 min-w-0 flex-1 items-center gap-3 px-4 py-2.5">
+        <li className="flex min-h-10 min-w-0 grow items-center gap-3 px-4 py-2.5">
             <StatusDot tone={tone} className="shrink-0" />
             <span className="w-20 shrink-0 text-muted-foreground">{check.label}</span>
             <span className="flex min-w-0 flex-1 flex-col">
