@@ -3,8 +3,9 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { type CompareColumn, type CompareRow, CompareTable, DataGrid } from "obp-ui";
 import { Facts } from "~/components/Facts";
 import { HeadlineTable } from "~/components/HeadlineTable";
+import { MeasuredOn } from "~/components/MeasuredOn";
 import { PanelSection, Stat } from "~/components/Section";
-import { costText, deviceTime, duration, headline, measuredOn, money, priced } from "~/lib/cost";
+import { costText, deviceTime, duration, headline, money, priced } from "~/lib/cost";
 import { count, milliseconds, percent } from "~/lib/format";
 import { EndsGrid, FOLDED_LABELS, type ListColumn, useFolded } from "../cardLists";
 import {
@@ -347,7 +348,7 @@ function Evaluation({ card }: { card: ModelCard }) {
                 </div>
                 {evaluation.cost?.device_name && (
                     <p className="pt-3 text-sm text-muted-foreground">
-                        {measuredOn(evaluation.cost)}
+                        <MeasuredOn cost={evaluation.cost} />
                     </p>
                 )}
                 {headline && (headline.live || headline.baseline || headline.reference) && (

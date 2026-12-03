@@ -1,5 +1,14 @@
-import { Badge, Link, Tooltip, TooltipContent, TooltipTrigger } from "obp-ui";
-import type { ReactNode } from "react";
+import {
+    Badge,
+    Link,
+    Popover,
+    PopoverContent,
+    PopoverTrigger,
+    Tooltip,
+    TooltipContent,
+    TooltipTrigger,
+} from "obp-ui";
+import { type ReactNode, useState } from "react";
 import type { ModelRow, ModelVersionRow } from "~/api/client";
 import { DemoBadge } from "~/components/DemoBadge";
 import { PoolLink } from "~/components/PoolLink";
@@ -94,6 +103,7 @@ export function LiveStatus({
 }
 
 function ReplicaStatus({ replicas, text }: { replicas: Replica[]; text: string }) {
+    const [open, setOpen] = useState(false);
     const label = (
         <StatusText tone="success">
             {text}
@@ -106,26 +116,28 @@ function ReplicaStatus({ replicas, text }: { replicas: Replica[]; text: string }
         return label;
     }
     return (
-        <Tooltip>
-            <TooltipTrigger asChild>
-                <button type="button" className="relative z-10 rounded-sm text-left">
-                    {label}
-                </button>
-            </TooltipTrigger>
-            <TooltipContent>
+        <Popover open={open} onOpenChange={setOpen}>
+            <PopoverTrigger
+                openOnHover
+                delay={150}
+                render={<button type="button" className="relative z-10 rounded-sm text-left" />}
+            >
+                {label}
+            </PopoverTrigger>
+            <PopoverContent align="start" className="w-72" initialFocus={false} finalFocus={false}>
                 <span className="flex flex-col gap-0.5">
                     <span className="font-semibold">
                         {replicas.length === 1 ? "Served on" : `${replicas.length} replicas on`}
                     </span>
                     {replicas.map((replica) => (
                         <span key={`${replica.pool}/${replica.host}`}>
-                            {`Pool ${replica.pool} · `}
-                            <span className="font-mono">{replica.host}</span>
+                            {"Pool "}
+                            <PoolLink name={replica.pool} machine={replica.host} />
                         </span>
                     ))}
                 </span>
-            </TooltipContent>
-        </Tooltip>
+            </PopoverContent>
+        </Popover>
     );
 }
 

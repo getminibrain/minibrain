@@ -70,14 +70,6 @@ export function priced(cost: EvalCost | null | undefined): boolean {
     return Boolean(cost && cost.per_1m !== null && cost.currency);
 }
 
-export function measuredOn(
-    cost: Pick<FullCost, "device_name" | "pool" | "requests" | "batch_size">,
-): string {
-    const where = `pool ${cost.pool}`;
-    const rows = cost.requests.toLocaleString();
-    return `Measured on ${cost.device_name} (${where}): ${rows} held-out requests in batches of ${cost.batch_size ?? 1}.`;
-}
-
 export function costSortValue(cost: EvalCost | null | undefined): number {
     if (!cost) {
         return Number.POSITIVE_INFINITY;

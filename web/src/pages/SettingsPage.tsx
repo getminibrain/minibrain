@@ -18,6 +18,7 @@ import type { components } from "~/api/schema";
 import { JudgeItems, judgeBases, useJudgePick } from "~/components/JudgeOptions";
 import { NumberSettingRow } from "~/components/NumberSettingRow";
 import { PolicyNumberRow, usePolicies } from "~/components/PolicyNumberRow";
+import { PoolLink } from "~/components/PoolLink";
 import { ErrorLine, errorMessage } from "~/components/Section";
 import { SettingsLayout } from "~/components/SettingsLayout";
 import { SettingsSection, SettingsSections } from "~/components/SettingsSection";
@@ -192,7 +193,12 @@ function PoolPriceRow({ pool, currency }: { pool: PoolPrice; currency: string })
     return (
         <NumberSettingRow
             id={`price-${pool.pool}`}
-            label={`Pool ${pool.pool}`}
+            label={
+                <>
+                    {"Pool "}
+                    <PoolLink name={pool.pool} />
+                </>
+            }
             description={poolDescription(pool)}
             value={pool.hourly_price ?? 0}
             min={0}

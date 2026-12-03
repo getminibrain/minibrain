@@ -12,6 +12,7 @@ import {
 } from "obp-ui";
 import type { ReactNode } from "react";
 import type { CatalogEntry } from "~/api/client";
+import { PoolLink } from "~/components/PoolLink";
 import { PublisherLogo } from "~/components/PublisherLogo";
 import { SkeletonBar } from "~/components/Skeletons";
 import { StatusText, percentOf } from "~/components/models/StatusText";
@@ -101,10 +102,20 @@ const muted = (text: string) => <span className="text-muted-foreground">{text}</
 function trainHint(entry: CatalogEntry, pool: string): ReactNode {
     const levels = new Set(entry.variants.map((variant) => variant.train_fit.level));
     if (levels.has("fits")) {
-        return <StatusText tone="success">{`Trains on ${pool}`}</StatusText>;
+        return (
+            <StatusText tone="success">
+                {"Trains on "}
+                <PoolLink name={pool} />
+            </StatusText>
+        );
     }
     if (levels.has("insufficient")) {
-        return <StatusText tone="neutral">{`Too large to train on ${pool}`}</StatusText>;
+        return (
+            <StatusText tone="neutral">
+                {"Too large to train on "}
+                <PoolLink name={pool} />
+            </StatusText>
+        );
     }
     return null;
 }

@@ -26,6 +26,7 @@ import { useAllModels, useVersions } from "~/api/queries";
 import { SectionError } from "~/components/ErrorState";
 import { HeadlineTable } from "~/components/HeadlineTable";
 import { ClearFilters, NoMatches } from "~/components/ListFilters";
+import { MeasuredOn } from "~/components/MeasuredOn";
 import { PageHeader } from "~/components/PageHeader";
 import { modelOption } from "~/components/PublisherLogo";
 import { ErrorLine, Page, Stat } from "~/components/Section";
@@ -44,7 +45,7 @@ import {
     ScoredBy,
 } from "~/components/models/VersionResults";
 import { useCan } from "~/lib/access";
-import { costText, deviceTime, headline, measuredOn, priced } from "~/lib/cost";
+import { costText, deviceTime, headline, priced } from "~/lib/cost";
 import { count, milliseconds, percent, plural } from "~/lib/format";
 import { checkSentence } from "~/lib/judging";
 import { listHref, splitList, useListSearch } from "~/lib/listSearch";
@@ -122,7 +123,7 @@ function FactGroup({
     title,
     note,
     children,
-}: { title: string; note?: string; children: ReactNode }) {
+}: { title: string; note?: ReactNode; children: ReactNode }) {
     return (
         <section className="flex flex-col gap-3 rounded-lg border p-4">
             <h3 className="text-base font-semibold">{title}</h3>
@@ -270,7 +271,7 @@ function VersionDetail({ line, onDone }: { line: Line; onDone: () => void }) {
                 </FactGroup>
                 <FactGroup
                     title="Speed and cost"
-                    note={cost?.device_name ? measuredOn(cost) : undefined}
+                    note={cost?.device_name ? <MeasuredOn cost={cost} /> : undefined}
                 >
                     <Stat label="p50" value={milliseconds(info?.latency_p50_ms)} />
                     <Stat label="p95" value={milliseconds(info?.latency_p95_ms)} />

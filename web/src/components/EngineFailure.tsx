@@ -18,6 +18,7 @@ import {
     useEngineLog,
     useRestartEngine,
 } from "~/api/engineQueries";
+import { PoolLink } from "~/components/PoolLink";
 import { ErrorLine, errorMessage } from "~/components/Section";
 import { SkeletonText } from "~/components/Skeletons";
 import { StatusText } from "~/components/models/StatusText";
@@ -60,7 +61,8 @@ function EngineLogDialog({
                     <DialogTitle>Engine log</DialogTitle>
                     <DialogDescription>
                         <span className="font-mono">{failure.base_model}</span>
-                        {` on ${failure.host} in pool ${failure.pool}`}
+                        {" on "}
+                        <PoolLink name={failure.pool} machine={failure.host} />
                         {partial &&
                             `. Only its last lines reached main; the whole log stays on ${failure.host}.`}
                     </DialogDescription>

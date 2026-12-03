@@ -109,7 +109,13 @@ function PoolFit({
     const found = catalog.data?.entries.find((item) => item.id === entry.id);
     const fit = found?.variants.find((item) => item.id === variant)?.fit.level;
     if (!fit) {
-        return <li className="text-muted-foreground">{`Checking pool ${pool.name}…`}</li>;
+        return (
+            <li className="text-muted-foreground">
+                {"Checking pool "}
+                <PoolLink name={pool.name} />
+                {"…"}
+            </li>
+        );
     }
     const fits = runnable(fit);
     return (

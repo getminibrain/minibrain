@@ -2,6 +2,7 @@ import { IconExternalLink } from "@tabler/icons-react";
 import { Badge, InfoTip, Link } from "obp-ui";
 import type { ReactNode } from "react";
 import type { CatalogEntry, CatalogResponse } from "~/api/client";
+import { PoolLink } from "~/components/PoolLink";
 import { StatusText, type Tone } from "~/components/models/StatusText";
 import { bytes } from "~/lib/time";
 import { discoverHref } from "./Discover";
@@ -115,7 +116,12 @@ function TrainFigure({ entry, pool }: { entry: CatalogEntry; pool: string }) {
     return (
         <div className="flex flex-col">
             <span className="tabular-nums">{bytes(least)}</span>
-            {here && <span className="text-muted-foreground">{`Trains on ${pool}`}</span>}
+            {here && (
+                <span className="text-muted-foreground">
+                    {"Trains on "}
+                    <PoolLink name={pool} />
+                </span>
+            )}
         </div>
     );
 }

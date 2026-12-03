@@ -101,7 +101,9 @@ function NoPrice({ usage }: { usage: JobUsage }) {
     const can = useCan();
     return (
         <span className="text-muted-foreground">
-            {`No price for pool ${usage.pool ?? "–"}. `}
+            {"No price for pool "}
+            {usage.pool ? <PoolLink name={usage.pool} /> : "–"}
+            {". "}
             {can.admin && (
                 <Link href={PRICES_HREF} className="text-primary hover:underline">
                     Set one
