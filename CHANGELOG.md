@@ -113,6 +113,8 @@ What changed in each minibrain release, newest first. To move to a new version, 
   the docs.
 - The name in the logo sits level with the icon; it sat a little low.
 - The sidebar header holds the logo, the bell and the collapse button; the version moved to **What's new** in your menu.
+- The notifications panel is quieter: no **All** and **Needs action** tabs (what needs action is already first), plain
+  icons, and each action link reaches the right edge of its row.
 - When a source's columns change, the dataset says how, instead of failing with DuckDB's error. Each version records
   its sources' columns and types; the dataset page and the editor compare them with the latest version's and show
   one note: "The source changed since v1: text is gone and body is new. Use body as the input?" **Use body** reads the

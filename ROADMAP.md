@@ -2368,7 +2368,7 @@ Teams that already run their own retrieval only want minibrain to train and serv
       passages gets citations back and skips the index.
 - [x] Notifications (moved from v2, the owner's decisions of 2026-12-02; UI, Observability): a bell next to the logo,
       on the collapsed rail too, with an unread count, opens an inbox (newest first, tone icon, text, relative time,
-      one action link; All or Needs action; Mark all read; "Nothing needs you." when empty), polled every 15 s. Two
+      one action link; Mark all read; "Nothing needs you." when empty), polled every 15 s. Two
       kinds: needs action, raised from the Health problems and resolved with them (main short of resources, a disk
       nearly full, a machine offline, the audit chain broken, a live model not serving or a failed engine, a newer
       version that beats live but its deploy rule blocks, an API key within 7 days of expiry, answers waiting for

@@ -5,7 +5,6 @@ import {
     IconCircleCheck,
     IconCircleX,
     IconClearAll,
-    IconInbox,
     IconInfoCircle,
     IconSettings,
     IconX,
@@ -17,7 +16,6 @@ import {
     Popover,
     PopoverContent,
     PopoverTrigger,
-    SegmentedTabs,
     Tooltip,
     TooltipContent,
     TooltipTrigger,
@@ -27,7 +25,6 @@ import { useRailCollapsed } from "obp-ui/shell";
 import { useState } from "react";
 import { usePerson } from "~/api/authQueries";
 import {
-    type InboxShow,
     type NotificationInfo,
     type NotificationTone,
     useClearNotifications,
@@ -50,11 +47,11 @@ const TONE_ICONS: Record<NotificationTone, TablerIcon> = {
     destructive: IconCircleX,
 };
 
-const TONE_BOX: Record<NotificationTone, string> = {
-    success: "border-success/30 text-success",
-    info: "border-info/30 text-info",
-    warning: "border-warning/40 text-warning",
-    destructive: "border-destructive/40 text-destructive",
+const TONE_TEXT: Record<NotificationTone, string> = {
+    success: "text-success",
+    info: "text-info",
+    warning: "text-warning",
+    destructive: "text-destructive",
 };
 
 const TONE_WORDS: Record<NotificationTone, string> = {
@@ -96,9 +93,9 @@ function ageGroup(raised: string, now: number): string {
     return at >= today - 6 * DAY_MS ? "This week" : "Earlier";
 }
 
-function groupsOf(items: NotificationInfo[], show: InboxShow, now: number): Group[] {
+function groupsOf(items: NotificationInfo[], now: number): Group[] {
     const action = items.filter((item) => item.needs_action);
-    const rest = show === "action" ? [] : items.filter((item) => !item.needs_action);
+    const rest = items.filter((item) => !item.needs_action);
     const groups: Group[] =
         action.length > 0 ? [{ key: "action", title: "Needs action", items: action }] : [];
     for (const item of rest) {
@@ -113,17 +110,14 @@ function groupsOf(items: NotificationInfo[], show: InboxShow, now: number): Grou
     return groups;
 }
 
-function ToneBox({ tone }: { tone: NotificationTone }) {
+function ToneIcon({ tone }: { tone: NotificationTone }) {
     const Icon = TONE_ICONS[tone];
     return (
-        <span
-            className={cn(
-                "flex size-8 shrink-0 items-center justify-center rounded-md border bg-card",
-                TONE_BOX[tone],
-            )}
-        >
-            <Icon role="img" aria-label={TONE_WORDS[tone]} className="size-4" />
-        </span>
+        <Icon
+            role="img"
+            aria-label={TONE_WORDS[tone]}
+            className={cn("mt-0.5 size-4 shrink-0", TONE_TEXT[tone])}
+        />
     );
 }
 
@@ -146,6 +140,44 @@ function ClearButton({ onClear }: { onClear: () => void }) {
     );
 }
 
+function RowMark({
+    item,
+    fresh,
+    onClear,
+}: {
+    item: NotificationInfo;
+    fresh: boolean;
+    onClear: (item: NotificationInfo) => void;
+}) {
+    if (!fresh && item.needs_action) {
+        return null;
+    }
+    return (
+        <span className="relative z-10 -my-1 -mr-1.5 flex h-7 w-7 shrink-0 items-center justify-center">
+            {fresh && (
+                <span
+                    role="img"
+                    aria-label="New"
+                    className={cn(
+                        "size-2 rounded-full bg-primary",
+                        !item.needs_action &&
+                            "group-focus-within/note:hidden group-hover/note:hidden",
+                    )}
+                />
+            )}
+            {!item.needs_action && (
+                <span
+                    className={cn(
+                        fresh && "hidden group-hover/note:block group-focus-within/note:block",
+                    )}
+                >
+                    <ClearButton onClear={() => onClear(item)} />
+                </span>
+            )}
+        </span>
+    );
+}
+
 function NotificationRow({
     item,
     fresh,
@@ -164,18 +196,21 @@ function NotificationRow({
                 fresh && "bg-accent/15",
             )}
         >
-            <ToneBox tone={item.tone} />
-            <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-                <Link
-                    href={item.href}
-                    onClick={onOpen}
-                    className={cn(
-                        "break-words text-foreground outline-none after:absolute after:inset-0 after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-ring",
-                        fresh && "font-medium",
-                    )}
-                >
-                    {item.text}
-                </Link>
+            <ToneIcon tone={item.tone} />
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
+                <div className="flex min-w-0 items-start gap-2">
+                    <Link
+                        href={item.href}
+                        onClick={onOpen}
+                        className={cn(
+                            "min-w-0 flex-1 break-words text-foreground outline-none after:absolute after:inset-0 after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-ring",
+                            fresh && "font-medium",
+                        )}
+                    >
+                        {item.text}
+                    </Link>
+                    <RowMark item={item} fresh={fresh} onClear={onClear} />
+                </div>
                 <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
                     <span>{CATEGORY_LABELS[item.category]}</span>
                     <span aria-hidden="true">·</span>
@@ -192,27 +227,6 @@ function NotificationRow({
                     </span>
                 </span>
             </div>
-            <span className="relative z-10 flex w-7 shrink-0 flex-col items-center gap-1">
-                {fresh && (
-                    <span
-                        role="img"
-                        aria-label="New"
-                        className={cn(
-                            "mt-1.5 size-2 rounded-full bg-primary",
-                            !item.needs_action && "group-hover/note:hidden",
-                        )}
-                    />
-                )}
-                {!item.needs_action && (
-                    <span
-                        className={cn(
-                            fresh && "hidden group-hover/note:block group-focus-within/note:block",
-                        )}
-                    >
-                        <ClearButton onClear={() => onClear(item)} />
-                    </span>
-                )}
-            </span>
         </li>
     );
 }
@@ -230,15 +244,13 @@ function LoadingRows() {
     );
 }
 
-function Empty({ show }: { show: InboxShow }) {
+function Empty() {
     return (
         <div className="flex flex-col items-center gap-2 px-6 py-10 text-center">
             <span className="flex size-10 items-center justify-center rounded-lg border bg-card text-success">
                 <IconCircleCheck className="size-5" />
             </span>
-            <p className="font-medium">
-                {show === "action" ? "Nothing needs you." : "You're all caught up."}
-            </p>
+            <p className="font-medium">You're all caught up.</p>
             <p className="max-w-64 text-sm text-muted-foreground">
                 Finished trainings, deploys and anything that needs your attention show up here.
             </p>
@@ -258,16 +270,8 @@ function GroupTitle({ group }: { group: Group }) {
     );
 }
 
-function InboxBody({
-    show,
-    fresh,
-    onClose,
-}: {
-    show: InboxShow;
-    fresh: Set<number>;
-    onClose: () => void;
-}) {
-    const inbox = useInbox(show);
+function InboxBody({ fresh, onClose }: { fresh: Set<number>; onClose: () => void }) {
+    const inbox = useInbox("all");
     const clear = useClearNotifications();
     if (inbox.error) {
         return (
@@ -279,9 +283,9 @@ function InboxBody({
     if (inbox.isPending) {
         return <LoadingRows />;
     }
-    const groups = groupsOf(inbox.data.items, show, Date.now());
+    const groups = groupsOf(inbox.data.items, Date.now());
     if (groups.length === 0) {
-        return <Empty show={show} />;
+        return <Empty />;
     }
     return (
         <div className="max-h-[min(32rem,65vh)] overflow-y-auto overscroll-contain p-2">
@@ -306,24 +310,21 @@ function InboxBody({
 }
 
 function InboxPanel({ fresh, onClose }: { fresh: Set<number>; onClose: () => void }) {
-    const [show, setShow] = useState<InboxShow>("all");
     const all = useInbox("all");
     const clear = useClearNotifications();
     const items = all.data?.items ?? [];
     const finished = items.filter((item) => !item.needs_action).length;
-    const action = all.data?.needs_action ?? 0;
     return (
         <div className="flex flex-col">
-            <div className="flex items-center gap-3 border-b px-4 py-3">
-                <span className="flex size-8 items-center justify-center rounded-md border bg-card text-muted-foreground">
-                    <IconInbox className="size-4" />
-                </span>
-                <div className="flex min-w-0 flex-1 flex-col">
-                    <h2 className="font-semibold">Notifications</h2>
-                    <span className="text-sm text-muted-foreground tabular-nums">
-                        {fresh.size > 0 ? `${fresh.size} new` : "Nothing new"}
-                    </span>
-                </div>
+            <div className="flex items-center gap-2 border-b py-2 pr-2 pl-4">
+                <h2 className="flex min-w-0 flex-1 items-baseline gap-2 font-semibold">
+                    Notifications
+                    {fresh.size > 0 && (
+                        <span className="text-sm font-normal text-muted-foreground tabular-nums">
+                            {`${fresh.size} new`}
+                        </span>
+                    )}
+                </h2>
                 <Button
                     variant="ghost"
                     size="sm"
@@ -350,22 +351,7 @@ function InboxPanel({ fresh, onClose }: { fresh: Set<number>; onClose: () => voi
                     <TooltipContent>Choose what you're told about</TooltipContent>
                 </Tooltip>
             </div>
-            <div className="border-b px-4 py-2">
-                <SegmentedTabs
-                    size="sm"
-                    active={show}
-                    onSelect={(next) => setShow(next as InboxShow)}
-                    tabs={[
-                        { key: "all", label: "All" },
-                        {
-                            key: "action",
-                            label: "Needs action",
-                            badge: action > 0 ? action : undefined,
-                        },
-                    ]}
-                />
-            </div>
-            <InboxBody show={show} fresh={fresh} onClose={onClose} />
+            <InboxBody fresh={fresh} onClose={onClose} />
         </div>
     );
 }

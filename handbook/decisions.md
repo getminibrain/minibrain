@@ -258,6 +258,7 @@ what exists is in `product.md`; what is not built yet is in `ROADMAP.md`.
 - 2026-12-02 · Resource alerts come only from main's own machine · because main serves the UI and the API, while busy training and serving pools are normal.
 - 2026-12-02 · Notifications in v1: needs-action ones are raised from Health problems and resolve with them; outcomes go only to the person who started the run; nothing new is audited · because the bell should carry only what someone acts on.
 - 2026-12-02 · Opening the bell marks notifications seen; only finished ones can be cleared · because a notification that needs action stays until its problem is resolved.
+- 2026-12-03 · The notifications panel has no All and Needs action tabs and no icon boxes · because the Needs action group already comes first, and the owner found the panel too busy.
 - 2026-12-02 · Feature requests and problem reports go from the user menu to getminibrain.com, which emails them and stores nothing; offline, the dialog gives an email address instead · because we want to hear from users while looking for product-market fit.
 - 2026-12-02 · What's new reads the changelog the wheel carries, offline; the star ask is one muted line and never a pop-up · because it must work air-gapped and not nag.
 
