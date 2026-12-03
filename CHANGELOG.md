@@ -19,6 +19,8 @@ What changed in each minibrain release, newest first. To move to a new version, 
   and `medium` shorten it where the template takes an effort (Qwen3.8, Granite 4.2). Before, Qwen3.8, Granite 4.2
   and GLM-5.2 refused `none`, and an effort could leave the thought in the answer. With `tool_choice` `required` or a
   named function, these models call at once without thinking first.
+- A custom model that answers with labels on a base that reasons, such as a DeepSeek-R1 distill, gets its label back
+  and scored. Before, the label was read as reasoning, and the answer came back empty.
 - With SGLang, Hermes-format calls use SGLang's `qwen` parser, as SGLang 1.0 no longer accepts `qwen25`.
 - The catalogue adds Gemma 4 E2B, E4B, 26B A4B and 31B (Apache 2.0) as text models: they train and serve on text, and
   their image and audio encoders load but stay as they are. Gemma 4 replaces Gemma 2 9B and 27B as the newer version.

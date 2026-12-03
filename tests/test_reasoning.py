@@ -8,7 +8,8 @@ import pytest
 from transformers.utils.chat_template_utils import render_jinja_template
 
 from minibrain.base_models import QWEN3_0_6B
-from minibrain.serve.backend import CompletionRequest
+from minibrain.ml.completion import Completion
+from minibrain.serve.backend import CompletionRequest, parsed
 from minibrain.serve.dialects import (
     ALWAYS,
     EFFORT,
@@ -27,6 +28,7 @@ from minibrain.serve.dialects import (
     think_mode,
 )
 from minibrain.serve.sglang_backend import SglangBackend, launch_command
+from minibrain.serve.structured import Constraint
 from minibrain.serve.vllm_backend import launch_command as vllm_command
 from tests.conftest import Harness
 from tests.test_gateway import servable
@@ -139,6 +141,16 @@ def test_graders_see_the_answer_without_reasoning() -> None:
     assert answer_text(QWEN3_0_6B, "billing") == "billing"
     harmony = replace(QWEN3_0_6B, tools=HARMONY, reasoning=EFFORT)
     assert answer_text(harmony, "<|channel|>analysis<|message|>x<|end|><|channel|>final<|message|>bug") == "bug"
+
+
+def test_a_label_held_by_the_decoder_is_never_read_as_reasoning() -> None:
+    opened = replace(QWEN3_0_6B, reasoning=TOGGLE_OPEN, template_kwargs={})
+    assert answer_text(opened, "Plan.</think>billing") == "billing"
+    assert answer_text(opened, "billing", constrained=True) == "billing"
+    labels = CompletionRequest(opened, ASK, None, 8, constraint=Constraint(choices=("billing", "bug")))
+    assert labels.think() is None and parsed(labels, Completion("billing", 3, 1, True, 0.1)).text == "billing"
+    free = CompletionRequest(opened, ASK, None, 8)
+    assert free.think() == OPEN and parsed(free, Completion("Plan.</think>bug", 3, 4, True, 0.1)).text == "bug"
 
 
 def test_reasoning_comes_back_apart_from_the_answer(harness: Harness, tmp_path: Path) -> None:

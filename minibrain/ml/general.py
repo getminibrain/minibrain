@@ -29,7 +29,7 @@ class Answering:
         for start in range(0, len(prompts), BATCH_SIZE):
             batch = prompts[start : start + BATCH_SIZE]
             found = self.runtime.generate(batch, self.adapter, suite.answer_tokens, suite.choices)
-            answers += [answer_text(self.runtime.spec, completion.text) for completion in found]
+            answers += [answer_text(self.runtime.spec, completion.text, bool(suite.choices)) for completion in found]
             self.done += len(batch)
             emit(
                 "general.progress",

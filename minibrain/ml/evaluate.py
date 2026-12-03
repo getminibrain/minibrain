@@ -95,7 +95,8 @@ class Evaluation:
 
     def generate(self, prompts: list[str]) -> list[Completion]:
         found = self.runtime.generate(prompts, self.adapter, self.max_tokens, self.choices)
-        return [replace(completion, text=answer_text(self.runtime.spec, completion.text)) for completion in found]
+        spec, constrained = self.runtime.spec, bool(self.choices)
+        return [replace(completion, text=answer_text(spec, completion.text, constrained)) for completion in found]
 
     def run(self, examples: list[Example], batch_size: int, sources: list[list[dict[str, Any]]] | None = None) -> Pass:
         prompts = self.prompts(examples, sources)

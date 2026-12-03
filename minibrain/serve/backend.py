@@ -78,6 +78,8 @@ class CompletionRequest:
         return [*self.tools.tools] if self.tools.active else None
 
     def think(self) -> str | None:
+        if self.decoding_choices():
+            return None
         return think_mode(self.base.reasoning, self.template_kwargs())
 
     def prefill(self) -> str:

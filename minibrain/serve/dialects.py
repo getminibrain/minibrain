@@ -583,8 +583,8 @@ def reader_for(fmt: str | None, use: ToolUse, think: str | None = None) -> Reade
     return OneCall(inner, limit=None if use.parallel else 1)
 
 
-def answer_text(spec: BaseModelSpec, text: str) -> str:
-    think = think_mode(spec.reasoning, spec.template_kwargs)
+def answer_text(spec: BaseModelSpec, text: str, constrained: bool = False) -> str:
+    think = None if constrained else think_mode(spec.reasoning, spec.template_kwargs)
     return read_all(reader_for(spec.tools, ToolUse(), think), text).content
 
 

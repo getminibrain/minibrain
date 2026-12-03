@@ -307,7 +307,7 @@ def run_job(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, suite: str) -> dict
 
     monkeypatch.setattr(general_job, "Runtime", runtime)
     monkeypatch.setattr(general_job, "scored_spec", lambda spec: "base")
-    monkeypatch.setattr(general_job, "answer_text", lambda spec, text: text)
+    monkeypatch.setattr(general_job, "answer_text", lambda spec, text, constrained=False: text)
     result = tmp_path / "result.json"
     raw = {"suite": suite, "version_kind": "prompt", "slug": SLUG, "number": 0, "result": str(result)}
     general_job.main(JobSpec(raw=raw, result_path=result))
