@@ -2287,7 +2287,8 @@ it finds:
       60% and trained versions at 90%), so it needs no model download and no GPU
 - [ ] A real GPU run: gpt-oss-20b serving and LoRA training on an NVIDIA box
 - [x] Backup and restore, tested and documented (base models left out unless `--with-base-models`, 2026-12-01)
-- [ ] Licences: third-party notices, model licences shown before download, LICENSE and the CLA
+- [x] Licences (2026-12-02): generated third-party notices in the wheel and image, every download behind its model's
+      licence, LICENSE checked against README and `pyproject.toml` (Apache-2.0), and the CLA with its check
 - [ ] Release process: versioning, changelog, signed artefacts
 - [x] Deployment manifests: docker-compose for one VM and a Helm chart for Kubernetes
 - [x] Prometheus alert rules shipped with minibrain (main or gateway down, live model without replica, error rate or

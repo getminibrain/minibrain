@@ -277,6 +277,8 @@ What changed in each minibrain release, newest first. To move to a new version, 
   at release, in each Docker image, operating system packages included. Each release carries the image reports,
   `minibrain-image-{cpu,cuda}-{amd64,arm64}.vulns.json`, signed; the images take the operating system's security
   updates when they are built ([Supply chain](https://getminibrain.com/docs/security/supply-chain#known-vulnerabilities)).
+- Outside contributions: [CONTRIBUTING.md](https://github.com/getminibrain/minibrain/blob/main/CONTRIBUTING.md) says
+  how, and a first pull request asks its author to sign the contributor licence agreement by a comment.
 - `THIRD_PARTY_NOTICES.md` now lists every Python and web dependency with its version and licence, followed by each
   licence text with its copyright lines. The wheel carries it as `minibrain/THIRD_PARTY_NOTICES.md` next to the
   changelog, and so does the Docker image.

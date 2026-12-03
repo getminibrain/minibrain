@@ -160,6 +160,9 @@ install in `.minibrain/` (for example `minibrain backup` or `minibrain admin res
 `mise run setup-link` prints a fresh link to create the first admin; `mise run api-types` regenerates the TypeScript
 client after API changes.
 
+Pull requests are welcome: [CONTRIBUTING.md](CONTRIBUTING.md) says how, and outside contributors sign the
+[contributor licence agreement](CLA.md) once, by a comment on their first pull request.
+
 ## License
 
 [Apache-2.0](https://github.com/getminibrain/minibrain/blob/main/LICENSE)
