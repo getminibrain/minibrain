@@ -21,6 +21,7 @@ from typing import TYPE_CHECKING
 import uvicorn
 
 from minibrain.cli_output import SUMMARIES, HelpScreen, about, print_help, quiet_lifecycle, say, start_line
+from minibrain.releases import VERSION_REFUSED, version_headers
 from minibrain.supervise import Supervisor
 
 COMMAND_LINE = "command line"
@@ -32,7 +33,7 @@ RULE = "-" * 78
 RULE_TEXT = len(RULE) - 4
 LOCAL_ADMIN = "No way in through single sign-on? minibrain admin create adds a local admin."
 JOIN_KEY_ENV = "MINIBRAIN_JOIN_TOKEN"
-REFUSED_STATUSES = (401, 403)
+REFUSED_STATUSES = (401, 403, VERSION_REFUSED)
 LISTEN_HELP = "interface to listen on (default %(default)s)"
 PORT_HELP = "port to listen on (default %(default)s)"
 MAIN_HELP = "main's address (default %(default)s)"
@@ -88,10 +89,11 @@ def desktop_session() -> bool:
 def first_start(settings: "Settings") -> "FirstRun":
     from minibrain.auth.config import load_auth
     from minibrain.auth.first_run import FirstRunError, prepare
-    from minibrain.registry.db import close_sessions, make_sessions, migrate
+    from minibrain.backup.upgrade import migrate_safely
+    from minibrain.registry.db import close_sessions, make_sessions
     from minibrain.shared_secrets import adopt
 
-    migrate(settings.database_url)
+    migrate_safely(settings)
     sessions = make_sessions(settings.database_url)
     try:
         adopt(settings, sessions)
@@ -272,7 +274,7 @@ def engine(args: argparse.Namespace) -> None:
     given = os.environ.get("MINIBRAIN_ENGINE_TOKEN") or os.environ.get(JOIN_KEY_ENV)
     given = given or (held.credential if held is not None else None) or os.environ.get("MINIBRAIN_GATEWAY_TOKEN")
     token = given or settings.secret("gateway_token")
-    client = httpx.Client(base_url=args.main_url, timeout=httpx.Timeout(120.0, connect=10.0))
+    client = httpx.Client(base_url=args.main_url, timeout=httpx.Timeout(120.0, connect=10.0), headers=version_headers())
     threading.Thread(target=watch_parent, args=(args.parent, threading.Event(), terminate_self), daemon=True).start()
     if args.spec:
         spec = BaseModelSpec.from_dict(json.loads(args.spec))
@@ -500,12 +502,13 @@ def worker(args: argparse.Namespace) -> None:
 
 
 def check_outbound(url: str) -> None:
+    from minibrain.backup.upgrade import migrate_safely
     from minibrain.policy import load as load_policy
-    from minibrain.registry.db import make_sessions, migrate
+    from minibrain.registry.db import make_sessions
     from minibrain.settings import load_settings
 
     settings = load_settings()
-    migrate(settings.database_url)
+    migrate_safely(settings)
     with make_sessions(settings.database_url)() as session:
         load_policy(session).outbound(url)
 
@@ -568,11 +571,12 @@ def audit(args: argparse.Namespace) -> None:
         lines = args.file.read_text().splitlines()
         report = verify_records(json.loads(line) for line in lines if line.strip())
     else:
-        from minibrain.registry.db import make_sessions, migrate
+        from minibrain.backup.upgrade import migrate_safely
+        from minibrain.registry.db import make_sessions
         from minibrain.settings import load_settings
 
         settings = load_settings()
-        migrate(settings.database_url)
+        migrate_safely(settings)
         with make_sessions(settings.database_url)() as session:
             report = verify(session)
     if args.json:
@@ -702,14 +706,15 @@ def admin_create(args: argparse.Namespace) -> None:
     from minibrain.auth.accounts import AccountError, create_local
     from minibrain.auth.first_run import clear_setup_token
     from minibrain.auth.roles import Role
-    from minibrain.registry.db import make_sessions, migrate
+    from minibrain.backup.upgrade import migrate_safely
+    from minibrain.registry.db import make_sessions
     from minibrain.registry.models import AuditEvent
     from minibrain.registry.service import ConflictError
     from minibrain.settings import load_settings
 
     password = checked_password(args.password_stdin)
     settings = load_settings()
-    migrate(settings.database_url)
+    migrate_safely(settings)
     with make_sessions(settings.database_url)() as session:
         try:
             user = create_local(session, args.email, args.name, Role.ADMIN, password)
@@ -724,7 +729,8 @@ def admin_create(args: argparse.Namespace) -> None:
 
 def admin_reset_password(args: argparse.Namespace) -> None:
     from minibrain.auth.accounts import AccountError, find_local, normal_email, set_password
-    from minibrain.registry.db import make_sessions, migrate
+    from minibrain.backup.upgrade import migrate_safely
+    from minibrain.registry.db import make_sessions
     from minibrain.registry.models import AuditEvent
     from minibrain.settings import load_settings
 
@@ -733,7 +739,7 @@ def admin_reset_password(args: argparse.Namespace) -> None:
     except AccountError as error:
         raise SystemExit(str(error)) from error
     settings = load_settings()
-    migrate(settings.database_url)
+    migrate_safely(settings)
     with make_sessions(settings.database_url)() as session:
         user = find_local(session, email)
         if user is None:
@@ -752,11 +758,12 @@ def admin_setup_link(args: argparse.Namespace) -> None:
     from minibrain.auth.accounts import admins_exist
     from minibrain.auth.config import load_auth
     from minibrain.auth.first_run import issue_setup_token, setup_link, sso_admin, sso_way_in
-    from minibrain.registry.db import make_sessions, migrate
+    from minibrain.backup.upgrade import migrate_safely
+    from minibrain.registry.db import make_sessions
     from minibrain.settings import load_settings
 
     settings = load_settings()
-    migrate(settings.database_url)
+    migrate_safely(settings)
     with make_sessions(settings.database_url)() as session:
         if admins_exist(session):
             raise SystemExit("This install already has an admin. Sign in, or run minibrain admin reset-password.")
@@ -821,13 +828,14 @@ def run_file(args: argparse.Namespace) -> None:
 
 
 def config_command(args: argparse.Namespace) -> None:
+    from minibrain.backup.upgrade import migrate_safely
     from minibrain.config_export import export, render
-    from minibrain.registry.db import make_sessions, migrate
+    from minibrain.registry.db import make_sessions
     from minibrain.settings import load_settings
 
     checked_config()
     settings = load_settings()
-    migrate(settings.database_url)
+    migrate_safely(settings)
     with make_sessions(settings.database_url)() as session:
         text = render(*export(session, settings))
     if args.output is None:
@@ -997,9 +1005,18 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main() -> None:
+    from minibrain.backup.upgrade import UpgradeBackupError
+
     os.environ.setdefault(MPS_FALLBACK_ENV, "1")
     parser = build_parser()
     args = parser.parse_args()
+    try:
+        dispatch(parser, args)
+    except UpgradeBackupError as error:
+        raise SystemExit(str(error)) from error
+
+
+def dispatch(parser: argparse.ArgumentParser, args: argparse.Namespace) -> None:
     if args.command is None or (args.command == "help" and args.topic is None):
         print_help()
     elif args.command == "help":

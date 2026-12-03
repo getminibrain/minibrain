@@ -72,8 +72,10 @@ Each machine reports its minibrain, torch, transformers and peft versions, the e
 the NVIDIA driver, or ROCm. Its sheet lists them under **Versions** beside main's. minibrain, torch, transformers and
 peft are compared with main, ignoring a build tag such as `+cu132`.
 
-A difference does not stop the machine, but its Status reads **Version drift**, its row under **Versions** is
-highlighted, and Health warns "gpu-01 runs other library versions than main: torch 2.8.0 (main has 2.9.0)".
+Another minibrain release is refused, not flagged: main turns the worker away when it joins and on every call after
+([Machines on another release](upgrades.md#machines-on-another-release)). A difference in torch, transformers or peft
+does not stop the machine, but its Status reads **Version drift**, its row under **Versions** is highlighted, and
+Health warns "gpu-01 runs other library versions than main: torch 2.8.0 (main has 2.9.0)".
 
 To fix it, install main's versions on the machine, then restart the worker with the command under **How to fix**. In
 Docker, run main's image tag. A native install resolves torch, transformers and peft when it installs, so pin them:

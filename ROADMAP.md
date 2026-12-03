@@ -81,9 +81,6 @@ Rent one 80 GB NVIDIA box and run for real what has only run against fakes or on
 
 ### Operations
 
-- Safe upgrades: an automatic backup before migrating; a tested upgrade from the previous release (install it, add data
-  and a model, upgrade to the new wheel, check it migrates, serves and trains); workers and gateways on another version
-  refused with a clear message; rollback by restoring the backup. Rolling zero-downtime upgrades come after v1 (v2).
 - `THIRD_PARTY_NOTICES.md` generated at build time instead of committed.
 
 ### Before release

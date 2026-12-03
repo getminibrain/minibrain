@@ -20,6 +20,7 @@ from minibrain.gateway.capacity import Generations
 from minibrain.gateway.config import REPORT_SECONDS, GatewayConfig, RemoteConfig, gateway_id, served_bases
 from minibrain.gateway.errors import OpenAIError, invalid_body, openai_error
 from minibrain.gateway.logs import LogBuffer, LogEntry
+from minibrain.releases import version_headers
 from minibrain.retrieval.service import RemoteRetriever
 from minibrain.serve.backend import ServingBackend
 from minibrain.serve.engines import EngineBackend
@@ -45,7 +46,7 @@ def create_gateway_app(
     concurrency: int = GATEWAY_CONCURRENCY,
 ) -> FastAPI:
     client: HttpClient = http or httpx.Client(base_url=main_url, timeout=httpx.Timeout(60.0, connect=10.0))
-    headers = {"Authorization": f"Bearer {token}"}
+    headers = {"Authorization": f"Bearer {token}"} | version_headers()
 
     def fetch(version: str, wait: float) -> GatewayConfig | None:
         response = client.request("GET", f"/internal/gateway/config?version={version}&wait={wait}", headers=headers)

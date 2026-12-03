@@ -42,6 +42,11 @@ SLSA build provenance ([Signing and provenance](#signing-and-provenance)). After
 
 4. Watch the run as in step 2. On the first release only, make the image public (below).
 
+5. After a stable release, move the upgrade test to it: in `tests/test_upgrades.py`, set `PREVIOUS` to the release
+   and its newest migration (`git ls-tree --name-only v0.1.0 minibrain/registry/migrations/versions/ | tail -1`). The
+   test builds that schema from the migration history, fills it with rows the release wrote and upgrades to head. A
+   row whose column is gone fails with the table and column named: write it the way that release did.
+
 A tag that does not match the version fails the first job, before anything is built. Delete it, fix the version and tag
 again: `git push origin :refs/tags/v0.1.0 && git tag -d v0.1.0`. A version can be released once: GitHub refuses a
 second release for the same tag, and PyPI never takes the same version twice.

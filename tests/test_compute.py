@@ -127,11 +127,11 @@ def test_machines_report_versions(harness: Harness) -> None:
         "host": "gpu-09",
         "kinds": ["train"],
         "pool": "rack",
-        "hardware": RACK.as_dict() | {"versions": {"minibrain": "0.0.1"}},
+        "hardware": RACK.as_dict() | {"versions": {"torch": "2.0.0"}},
     }
     assert harness.internal("/register", current).status_code == 200
     rack = by_name(harness)["rack"]["nodes"]
-    assert [node["versions"] for node in rack] == [{"minibrain": "0.0.1"}]
+    assert [node["versions"] for node in rack] == [{"torch": "2.0.0"}]
 
 
 def serve_on_rack(harness: Harness) -> None:

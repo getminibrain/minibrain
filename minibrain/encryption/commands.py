@@ -35,13 +35,14 @@ def lines(kind: str, current: str, where: str, tally: Tally, records: list[dict[
 
 
 def run(args: argparse.Namespace) -> None:
+    from minibrain.backup.upgrade import migrate_safely
     from minibrain.object_store import apply as apply_storage
-    from minibrain.registry.db import make_sessions, migrate
+    from minibrain.registry.db import make_sessions
     from minibrain.registry.files import store_for
     from minibrain.settings import load_settings
 
     settings = load_settings()
-    migrate(settings.database_url)
+    migrate_safely(settings)
     sessions = make_sessions(settings.database_url)
     keys = keys_for(settings)
     keys.attach(sessions)

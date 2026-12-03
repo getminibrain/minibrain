@@ -85,6 +85,7 @@ from minibrain.auth.first_run import SetupTokenError
 from minibrain.auth.oidc import OidcClient
 from minibrain.auth.passwords import PasswordError
 from minibrain.auth.throttle import TooManyAttempts
+from minibrain.backup.upgrade import migrate_safely
 from minibrain.base_models import BaseModelSpec
 from minibrain.body_limit import limit_bodies
 from minibrain.connections.spec import ConnectionProblem
@@ -127,7 +128,7 @@ from minibrain.provision import check_config
 from minibrain.recent_logs import capture
 from minibrain.references.store import ReferenceProblem
 from minibrain.registry.compute import MachineRemovedError, forget_gateway, main_node_id
-from minibrain.registry.db import close_sessions, make_sessions, migrate
+from minibrain.registry.db import close_sessions, make_sessions
 from minibrain.registry.engine_failures import saver
 from minibrain.registry.files import MissingArtifactError, store_for
 from minibrain.registry.models import SYSTEM_ACTOR
@@ -301,7 +302,7 @@ def create_app(
     configure_logging()
     check_config()
     capture()
-    migrate(settings.database_url)
+    migrate_safely(settings)
     sessions = make_sessions(settings.database_url)
     keys_for(settings).attach(sessions)
     with sessions() as session:

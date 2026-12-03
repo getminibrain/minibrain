@@ -19,6 +19,7 @@ from minibrain.api.bases import BaseWeights, LiveBases, live
 from minibrain.api.bases import base_file as file_of
 from minibrain.api.bases import base_weights as weights_of
 from minibrain.api.deps import LocalNodeDep, MetricsDep, QueueDep, SessionDep, SettingsDep, StoreDep
+from minibrain.api.machine_release import refuse_other_release, reported_release, same_release
 from minibrain.api.problems import shared_warning
 from minibrain.api.uploads import store_body
 from minibrain.artifacts import ArtifactError, Packing, is_artifact_id
@@ -45,6 +46,7 @@ from minibrain.registry.engine_failures import reason_of, record_failure
 from minibrain.registry.files import register
 from minibrain.registry.models import ACTIVE_JOB_STATUSES, Artifact, BaseModel, Job, JobKind, JobStatus, Worker
 from minibrain.registry.service import ConflictError, NotFoundError
+from minibrain.releases import VERSION_HEADER
 from minibrain.serve.engine_output import LOG_LIMIT, TAIL_LINES, UNKNOWN_ENGINE, FailureReport
 from minibrain.settings import Settings
 from minibrain.worker import LEASE_HEADER
@@ -105,7 +107,11 @@ def needed_model(request: Request, session: SessionDep, caller: WorkerCaller, ba
 
 
 ForKey = [Depends(needed_key)]
-router = APIRouter(prefix="/internal/worker", include_in_schema=False, dependencies=[Depends(worker_caller)])
+router = APIRouter(
+    prefix="/internal/worker",
+    include_in_schema=False,
+    dependencies=[Depends(worker_caller), Depends(same_release)],
+)
 
 
 class EngineGpu(pydantic.BaseModel):
@@ -284,6 +290,8 @@ def report_worker(session: SessionDep, metrics: MetricsDep, body: WorkerBody, re
 
 def admitted(session: SessionDep, request: Request, caller: Caller, body: WorkerBody) -> None:
     admit(session, caller, body.pool, body.host, WORKER, address_of(request))
+    if VERSION_HEADER not in request.headers:
+        refuse_other_release("worker", reported_release(body.hardware))
 
 
 def report_engine_gpus(request: Request, body: WorkerBody) -> None:

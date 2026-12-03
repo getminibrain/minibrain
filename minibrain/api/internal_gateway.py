@@ -13,6 +13,7 @@ from minibrain.api.bases import BaseWeights, LiveBases, live
 from minibrain.api.bases import base_file as file_of
 from minibrain.api.bases import base_weights as weights_of
 from minibrain.api.deps import MetricsDep, SessionDep, SettingsDep, StoreDep
+from minibrain.api.machine_release import same_release
 from minibrain.artifacts import is_artifact_id
 from minibrain.auth.engine_calls import call_token
 from minibrain.auth.engine_certificates import GATEWAY_SOURCE, CertificateAsk, CertificateProblem, issue
@@ -74,7 +75,11 @@ def gateway_token(caller: EngineCaller) -> None:
         raise HTTPException(status_code=403, detail=ENGINE_ONLY)
 
 
-router = APIRouter(prefix="/internal/gateway", include_in_schema=False, dependencies=[Depends(engine_caller)])
+router = APIRouter(
+    prefix="/internal/gateway",
+    include_in_schema=False,
+    dependencies=[Depends(engine_caller), Depends(same_release)],
+)
 GatewayOnly = [Depends(gateway_token)]
 
 

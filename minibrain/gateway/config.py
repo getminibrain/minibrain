@@ -55,6 +55,7 @@ from minibrain.registry.models import (
     VersionStatus,
 )
 from minibrain.registry.service import NotFoundError, adapter_name, deleted_on
+from minibrain.releases import refusal_of
 from minibrain.retrieval.service import model_plan
 from minibrain.settings import Settings
 from minibrain.tasks.service import prompting_of
@@ -553,7 +554,13 @@ class RemoteConfig:
                 self.poll(wait)
                 self.report(self.config)
                 delay = 1.0
-            except Exception:
-                log.warning("main unreachable; serving config %s from cache", self.config.version)
+            except Exception as error:
+                refused = refusal_of(error)
+                if refused is not None:
+                    log.error(
+                        "main refused this gateway: %s; serving config %s from cache", refused, self.config.version
+                    )
+                else:
+                    log.warning("main unreachable; serving config %s from cache", self.config.version)
                 stop.wait(delay)
                 delay = min(delay * 2, 30.0)

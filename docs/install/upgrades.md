@@ -6,14 +6,14 @@ sidebar:
 ---
 
 An upgrade installs a new minibrain release on main and on every machine that joined it, keeps the data, and migrates
-the database when main starts.
+the database when main starts. main backs the database up first, on its own, and a machine on another release than
+main is turned away until it is upgraded too. Going back means restoring that backup with the release you had.
 
-Today an upgrade stops main for as long as the restart takes. On one machine (`minibrain serve`) that stops inference
-too, because the gateway and the local engines run inside main. With standalone gateways and engines on other
-machines, inference keeps going from the gateways' cached configuration
-([How serving works](../reference/how-serving-works.md)). Not built yet: rolling upgrades of main without downtime, a
-policy for running main and machines on different releases, and a downgrade command. Going back to an older release
-means restoring a backup.
+An upgrade stops main for as long as the restart takes. On one machine (`minibrain serve`) that stops inference too,
+because the gateway and the local engines run inside main. With standalone gateways and engines on other machines,
+inference keeps going from the gateways' saved configuration
+([How serving works](../reference/how-serving-works.md)). Not built: rolling upgrades of main without downtime, and a
+downgrade command.
 
 :::caution
 Upgrades start from 0.1.1. A database made by 0.1.0 predates the current migrations and cannot be upgraded: start
@@ -46,37 +46,54 @@ as a warning ([Configuration](configuration.md)).
 ([See what's new](#see-whats-new)); **Read all release notes** there opens the changelog on getminibrain.com: a few
 plain sentences per release on what changed for people using it.
 
-## Back up first
+## The backup before migrating
 
-Back up before main starts on the new release. `minibrain backup` never migrates the database, it copies it at the
-revision it finds, so it works with the release you have or straight after installing the new one:
+When main starts on a release whose database migrations the database has not had yet, it backs the database up before
+it changes anything, and says where in one line:
 
-```sh
-minibrain backup --output minibrain-before-upgrade.tar
-docker exec minibrain minibrain backup --output - > minibrain-before-upgrade.tar
-docker compose exec -T minibrain minibrain backup --output - > minibrain-before-upgrade.tar
+```text
+minibrain: backed up the database before migrating it to v0.2.1: /home/me/.minibrain/backups/minibrain-before-upgrade-20261203-171500.tar (without the master key)
 ```
 
-main can keep running while it does. The archive holds the database (`pg_dump` with Postgres), the artifacts in the home
-folder and `minibrain.yaml`; the master key only with `--with-master-key`, and base models only with
-`--with-base-models`. Objects in a bucket stay there: keep versioning on, so objects deleted after the backup can be found.
-What the archive holds, Postgres and restore: [Where data lives](data-folder.md#back-up).
+- It is a `minibrain backup` archive ([What the archive holds](data-folder.md#what-the-archive-holds)): the database
+  (`pg_dump` with Postgres), the artifacts in the home folder and `minibrain.yaml`. The master key stays out, as
+  `minibrain backup` leaves it out by default; base models stay out too.
+- It goes to `backups/` in the home folder. main keeps the last three and deletes older ones; other files there are
+  left alone. The archive is about as large as the database and the artifacts in the folder, so leave that much free
+  space. It sits on the same disk as the data: for a disk failure, copy it elsewhere.
+- Nothing is backed up when there is nothing to migrate: a new install, a restart on the same release, or a release
+  without new migrations.
+- Every command that opens the database does the same before migrating it: `minibrain serve` and the `admin`,
+  `audit`, `config`, `keys` and `extensions` commands. `minibrain restore` migrates what it restored without another
+  backup, as the archive it read is one. Workers, gateways and engines never open the database.
 
-Every other command that opens the database migrates it: `minibrain serve` and the `admin`, `audit`, `keys`,
-`config` and `restore` commands.
+If the backup fails, main migrates nothing and stops with the reason and what to do:
+
+```text
+minibrain: the backup before migrating the database from revision 0037 to v0.2.1 failed, so nothing was migrated: pg_dump is not on the PATH. …
+```
+
+Fix the cause, such as a full disk, and start again. With Postgres the backup needs `pg_dump`, which the Docker image
+does not include ([Postgres](data-folder.md#postgres)): install the client tools, or back up yourself with the release
+you had, then start main once with `MINIBRAIN_UPGRADE_BACKUP=0`. It migrates without a backup and says so in its first
+line. Leave the variable out again afterwards, so the next upgrade is backed up.
 
 ## Upgrade main
 
 1. Read the release notes. To shorten the stop, pull the new image or download the release first.
 2. Stop main. With several mains on Postgres, stop all of them: migrations are not yet written for two releases to
    share one database.
-3. Back up (above).
+3. Keep a copy of the master key if you have not ([Keep the master key apart](data-folder.md#keep-the-master-key-apart)):
+   neither backup holds it unless you ask. To keep a backup off the machine as well, run `minibrain backup` with
+   either release ([Back up](data-folder.md#back-up)); it never migrates the database.
 4. Install the new release the way you installed the old one (below). The installer checks the signature when cosign
    is installed; otherwise [verify the release](verify-release.md) first.
-5. Start main. It migrates the database before it listens ([What happens on start](#what-happens-on-start)). With
-   several mains, start one, wait until `/readyz` answers, then start the others.
-6. Check `curl -s http://127.0.0.1:8000/healthz`, the version beside **What's new** in the menu under your name and the log. A release with a new
-   DuckDB needs that version's extensions: the image carries them; a native install runs `minibrain extensions install`.
+5. Start main. It backs the database up, then migrates it before it listens
+   ([What happens on start](#what-happens-on-start)). With several mains, start one, wait until `/readyz` answers,
+   then start the others: they find nothing to migrate.
+6. Check `curl -s http://127.0.0.1:8000/healthz`, the version beside **What's new** in the menu under your name and the
+   log. A release with a new DuckDB needs that version's extensions: the image carries them; a native install runs
+   `minibrain extensions install`.
 7. Upgrade the machines that joined main ([below](#upgrade-machines-that-joined-main)).
 
 ### Installer
@@ -102,7 +119,7 @@ Run `pip` inside the virtual environment, and name extras again: `pip install --
 
 ### Docker and Compose
 
-After stopping and backing up; the last line is the Compose equivalent:
+After stopping main; the last line is the Compose equivalent:
 
 ```sh
 docker pull ghcr.io/getminibrain/minibrain:<version>-cuda
@@ -114,13 +131,15 @@ docker compose pull && docker compose up -d
 
 Keep every flag of your own `docker run` and change only the tag; the CPU image's tag is `<version>`
 ([Docker](docker.md#image-tags)). With Compose and a release pinned in `.env`, set `MINIBRAIN_IMAGE` to the new tag
-first; a local build is `docker compose up -d --build` ([Docker Compose](compose.md)).
+first; a local build is `docker compose up -d --build` ([Docker Compose](compose.md)). The backup lands in the volume,
+under `/data/backups`.
 
 ## What happens on start
 
-- main runs every migration between the database's revision and the new release's before it listens, on SQLite and
-  Postgres alike, then checks `minibrain.yaml`. `/healthz` answers once both are done. A failure stops main with the
-  error in its log: restore the backup.
+- main backs the database up when it has migrations to apply ([The backup before migrating](#the-backup-before-migrating)),
+  then runs every migration between the database's revision and the new release's before it listens, on SQLite and
+  Postgres alike, then checks `minibrain.yaml`. `/healthz` answers once all are done. A migration that fails stops main
+  with the error in its log: [roll back](#roll-back).
 - An older release refuses a database a newer one migrated, with `Can't locate revision identified by '…'`.
 - Workers, standalone gateways and engines never open the database, so they run no migrations.
 - main extends the leases of running jobs when it starts, so jobs on other machines carry on.
@@ -147,47 +166,83 @@ Its action, and **What's new** in the menu under your name, open a dialog with u
 you run. They come from the changelog that ships inside that release, so the dialog works offline and never fetches
 anything. **Read all release notes** opens the full changelog on getminibrain.com in a new tab.
 
+## Machines on another release
+
+Every worker, standalone gateway and engine runs main's minibrain release. The release must match exactly, `0.2.1`
+with `0.2.1`, ignoring a build tag such as `+cu132`; a patch release or a release candidate counts as another
+release. Releases stay 0.x, and any of them may change what main and the machines say to each other.
+
+Each machine sends its release with every call to main. main turns away one on another release, after checking its
+token, when it joins and on every call after: each check-in, job heartbeat and engine announcement, and each
+gateway's configuration poll. The answer names both releases and what to do:
+
+```text
+minibrain worker: main refused this machine: this worker runs minibrain 0.2.0 and main runs 0.2.1: install minibrain 0.2.1 on this machine and start the worker again (…)
+```
+
+| Part | When main refuses it |
+|---|---|
+| Worker | Stops with that line. A job it was running stops and is retried once its lease runs out ([Pause, cancel and retry](../guides/training.md#pause-cancel-and-retry)) |
+| Standalone gateway | Keeps serving the last configuration it saved and logs `main refused this gateway: …` at each poll. It gets no new models or keys, and its request logs wait, until it is upgraded |
+| Engine | Keeps serving the models it has loaded and logs `main refused this engine: …` |
+
+A machine on 0.1.2 or older does not send its release. main still refuses such a worker from the versions it reports;
+it cannot tell such a gateway or engine apart, so upgrade them right after main.
+
+Library versions other than minibrain's are compared and flagged, not refused ([Version drift](machine-health.md#version-drift)).
+
 ## Upgrade machines that joined main
 
-Run every worker, engine and standalone gateway on main's release ([Add machines](machines.md)). There is no
-version-skew policy yet: mixed releases are not tested, and main does not turn a machine away for its version. Until it
-matches, **Infrastructure** › **Machines** marks the machine **Version drift**, and **Health** says, for
-example, `gpu-01 runs other library versions than main: minibrain 0.1.1 (main has 0.1.2)`. The check compares
-minibrain, torch, transformers and peft, ignoring local build tags such as `+cu132`. For each worker machine, after
-main:
+Upgrade main first, then each machine. Between the two, main refuses the machines still on the old release
+([above](#machines-on-another-release)), so drain a machine before you upgrade main when it runs work you want to
+finish. For each worker machine:
 
 1. In **Infrastructure** › **Machines**, open the machine and click **Drain**. Its jobs finish and no new one starts
    there; each engine keeps serving until another machine in the pool has its model ready. A model no other machine
    can take keeps serving here and stops with the worker ([Machine health](machine-health.md)).
 2. Wait for "Drained: nothing runs here and it takes no new work. Safe to remove."
-3. Stop `minibrain worker`, upgrade it the same way as main, and start it with the same command. It keeps its approval
-   in `<home>/worker/approval.json`, or joins again with its token ([Add machines](machines.md)). A drained machine
-   stays drained across the restart.
-4. Click **Undrain**. Its **Versions** table shows no drift.
+3. Upgrade main if you have not, then stop `minibrain worker`, upgrade it the same way as main, and start it with the
+   same command. It keeps its approval in `<home>/worker/approval.json`, or joins again with its token
+   ([Add machines](machines.md)). A drained machine stays drained across the restart.
+4. Click **Undrain**. Its **Versions** table shows main's release.
 
 Restart standalone gateways one at a time behind the load balancer; each reads its saved config at start and answers
 `/readyz` with it. Restart standalone engines (`minibrain engine`) one at a time; gateways fail over to other replicas.
 
 ## Roll back
 
-There is no downgrade command: migrations only run forward. To go back, restore the backup and install the older
-release.
+There is no downgrade command: migrations only run forward. To go back, restore the backup main took before it
+migrated, with the release you had. The backup's `manifest.json` names that release and the schema revision.
 
 1. Stop main (every main) and the machines you upgraded.
 2. Install the older release: the installer with `MINIBRAIN_VERSION=<version>`,
    `uv tool install --python 3.12 'minibrain==<version>'`, `pip install 'minibrain==<version>'`, or the older image
    tag.
-3. Restore the backup with the older release, keeping the upgraded copy aside until it runs. With Postgres, restore
-   into a new empty database, or pass `--force`, which drops every table in the database first:
+3. Move the upgraded home folder aside, restore the backup with the older release into a new one, and put the master
+   key back, since the backup does not hold it. With Postgres, restore into a new empty database, or pass `--force`,
+   which drops every table in the database first:
 
    ```sh
-   mv ~/.minibrain ~/.minibrain.upgraded && minibrain restore minibrain-before-upgrade.tar
-   docker run --rm -i -v minibrain-restored:/data ghcr.io/getminibrain/minibrain:<version>-cuda \
-     restore - < minibrain-before-upgrade.tar
+   mv ~/.minibrain ~/.minibrain.upgraded
+   minibrain restore ~/.minibrain.upgraded/backups/minibrain-before-upgrade-20261203-171500.tar
+   cp -R ~/.minibrain.upgraded/keys ~/.minibrain/keys
    ```
 
-   Run the restored container with `-v minibrain-restored:/data`.
-4. Start main, then the machines on the same release.
+   With Docker, restore into a new volume with the older image, then copy `keys/` across:
 
-Everything after the backup is lost: jobs, trained versions, deploys, request logs and audit events (a SIEM keeps the
-events it received). Objects written to a bucket since then stay there, unused.
+   ```sh
+   docker run --rm -v minibrain-data:/data alpine cat /data/backups/minibrain-before-upgrade-20261203-171500.tar \
+     | docker run --rm -i -v minibrain-restored:/data ghcr.io/getminibrain/minibrain:<version>-cuda restore -
+   docker run --rm -v minibrain-data:/from -v minibrain-restored:/to alpine cp -a /from/keys /to/keys
+   ```
+
+   Run the restored container with `-v minibrain-restored:/data`. With Vault, an HSM or KMS the key stayed there.
+4. Start main, then the machines on the same release. Copy `models/` from the upgraded home folder, or download the
+   base models again: the backup leaves them out.
+
+What a rollback covers: the database as it was the moment before the migration, the artifacts in the home folder and
+`minibrain.yaml`. Everything after it is lost: jobs, trained versions, deploys, request logs and audit events since
+the upgrade (a SIEM keeps the events it received). Objects written to a bucket since then stay there, unused. The
+release you restore with must be the one that wrote the backup or newer: `minibrain restore` refuses a backup whose
+schema it does not know. minibrain's tests restore the backup taken before upgrading the previous release's database
+and check that it comes back at that release's schema with its rows; they do not run the older release itself.

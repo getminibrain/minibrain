@@ -24,6 +24,7 @@ from minibrain.models.gpus import ran_granted
 from minibrain.models.hardware import LOCAL_POOL, NodeReport, report
 from minibrain.models.health import CANT_RUN, NO_MEMORY, base_changed
 from minibrain.models.machine_metrics import Sampler
+from minibrain.releases import refusal_of
 from minibrain.serve.backend import (
     AdapterNotSupportedError,
     AdapterRef,
@@ -325,8 +326,12 @@ class Announcer:
         while True:
             try:
                 self.announce("failed" if failed and failed.is_set() else "ready" if ready.is_set() else self.phase())
-            except Exception:
-                log.warning("could not reach main to announce this engine")
+            except Exception as error:
+                refused = refusal_of(error)
+                if refused is not None:
+                    log.error("main refused this engine: %s", refused)
+                else:
+                    log.warning("could not reach main to announce this engine")
             self.count += 1
             if self.tick is not None and self.count % PRUNE_EVERY == 0:
                 try:

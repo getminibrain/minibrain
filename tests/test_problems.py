@@ -116,13 +116,13 @@ def test_viewers_see_problems_but_never_admin_actions(harness: Harness) -> None:
 
 
 def test_library_versions_that_differ_from_main_are_flagged(harness: Harness) -> None:
-    main = by_name(harness)["local"]["nodes"][0]["versions"]["minibrain"]
-    join(harness, versions={"minibrain": f"{main}+local"})
+    main = by_name(harness)["local"]["nodes"][0]["versions"]["torch"]
+    join(harness, versions={"torch": f"{main}+cu132"})
     assert problems(harness.client) == []
-    join(harness, versions={"minibrain": "0.0.1"})
+    join(harness, versions={"torch": "2.0.0"})
     [found] = problems(harness.client)
     assert found["kind"] == "version_mismatch" and found["machine"] == "rack/gpu-01"
-    assert f"minibrain 0.0.1 (main has {main})" in found["text"]
+    assert f"torch 2.0.0 (main has {main})" in found["text"]
 
 
 OUT_OF_MEMORY = "Ran out of memory loading qwen3-0.6b in pool rack (gpu-01): CUDA out of memory."
@@ -210,7 +210,7 @@ def test_live_models_come_first_then_disk_versions_and_offline_machines(
 ) -> None:
     join(harness, host="gpu-02")
     last_seen(harness, "gpu-02", timedelta(minutes=10))
-    join(harness, versions={"minibrain": "0.0.1"})
+    join(harness, versions={"torch": "2.0.0"})
     deploy(harness)
     failed_training(harness, timedelta(hours=1))
     monkeypatch.setattr(system, "disk_space", roomy(GIB))

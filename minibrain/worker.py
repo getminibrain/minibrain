@@ -34,6 +34,7 @@ from minibrain.models.hardware import LOCAL_POOL, VISIBLE_DEVICES, NodeReport
 from minibrain.models.health import size_problems
 from minibrain.models.machine_metrics import Sampler
 from minibrain.registry.models import JobKind
+from minibrain.releases import version_headers
 from minibrain.serve.engine_output import FailureReport
 from minibrain.serve.select import ENGINE_LABELS
 from minibrain.telemetry.call import CURRENT, Call, current_call
@@ -157,7 +158,7 @@ class MainClient:
     def __init__(self, config: WorkerConfig, http: HttpClient | None = None) -> None:
         self.config = config
         self.http: HttpClient = http or httpx.Client(base_url=config.api_url, timeout=httpx.Timeout(60.0, connect=10.0))
-        self.headers = {"Authorization": f"Bearer {config.token}"}
+        self.headers = {"Authorization": f"Bearer {config.token}"} | version_headers()
         self.stop = threading.Event()
 
     def hold(self, lease: str | None) -> None:
