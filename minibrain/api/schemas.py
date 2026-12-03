@@ -421,6 +421,21 @@ class DemoDataInfo(BaseModel):
     large: bool
 
 
+class DemoDataItem(BaseModel):
+    kind: Literal["dataset", "source"]
+    key: str = Field(description="The dataset's slug, or the source's id.")
+    name: str
+    reason: str | None = Field(default=None, description="Why it stays: what still uses it.")
+    models: list[str] = Field(default_factory=list, description="The names of the models that use it.")
+
+
+class DemoDataRemoval(BaseModel):
+    removed: list[DemoDataItem] = Field(
+        description="Demo sources and datasets nothing uses: removed, or removed by Remove demo data when previewed."
+    )
+    kept: list[DemoDataItem] = Field(description="Demo sources and datasets that stay because something uses them.")
+
+
 class SourceRef(BaseModel):
     id: int
     name: str
@@ -445,6 +460,7 @@ class SourceSummary(BaseModel):
     table: str
     description: str
     tags: list[str]
+    demo: bool = Field(default=False, description="Bundled demo data, with a Demo badge in the UI.")
     size: int
     rows: int | None
     columns: list[ColumnInfo]
@@ -726,6 +742,7 @@ class DatasetSummary(BaseModel):
     name: str
     description: str
     tags: list[str]
+    demo: bool = Field(default=False, description="Bundled demo data, with a Demo badge in the UI.")
     mode: Literal["columns", "sql"]
     source_id: int | None
     sources: list[SourceRef]
@@ -792,6 +809,7 @@ class DatasetFolderInfo(BaseModel):
     name: str
     parent_id: int | None
     created_at: datetime
+    demo: bool = Field(default=False, description="The folder demo datasets are added to.")
 
 
 class DatasetFolderCreate(BaseModel):
@@ -1509,6 +1527,7 @@ class ModelDetail(ModelSummary):
     mapping: MappingInfo
     dataset: str | None = None
     dataset_name: str | None = None
+    dataset_demo: bool = Field(default=False, description="The dataset is bundled demo data.")
     dataset_version: DatasetVersionInfo | None
     dataset_lock: str | None = Field(
         default=None, description="Why the dataset cannot change now: a training or scoring job is queued or running."
@@ -2416,6 +2435,7 @@ class VersionRow(BaseModel):
 class ModelDatasetRef(BaseModel):
     key: str
     name: str
+    demo: bool = Field(default=False, description="Bundled demo data, with a Demo badge in the UI.")
     version: int | None = Field(description="The dataset version the current version trained on.")
     latest: int | None = Field(description="The newest saved version of the dataset.")
 

@@ -3,17 +3,11 @@ import { useMutation } from "@tanstack/react-query";
 import { useRouter, useRouterState } from "@tanstack/react-router";
 import { useToast } from "obp-ui";
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
-import {
-    type CatalogEntry,
-    type DatasetSummary,
-    type DemoDataInfo,
-    type ModelRow,
-    api,
-    unwrap,
-} from "~/api/client";
+import { type CatalogEntry, type DatasetSummary, type ModelRow, api, unwrap } from "~/api/client";
 import { useDatasetVersions } from "~/api/dataQueries";
-import { useAllModels, useCatalog, useDatasets, useDemoData } from "~/api/queries";
+import { useAllModels, useCatalog, useDatasets } from "~/api/queries";
 import { CreateLayout, FormCard } from "~/components/CreateLayout";
+import { DemoBadge } from "~/components/DemoBadge";
 import { FormControl, FormGroup, FormRow } from "~/components/FormRows";
 import { PageHeader } from "~/components/PageHeader";
 import { PickSelect } from "~/components/PickSelect";
@@ -22,12 +16,10 @@ import { SkeletonText } from "~/components/Skeletons";
 import { type Identity, NameAvatarField, newIdentity } from "~/components/avatar/NameAvatarField";
 import { avatarBody } from "~/components/avatar/avatarSvg";
 import { generateName } from "~/lib/avatarNames";
-import { demoTask } from "~/lib/demoData";
 import { count } from "~/lib/format";
 import { modelPageHref, trainHref } from "~/lib/modelLinks";
 import { modelsHref } from "~/lib/modelsSearch";
 import { bytes } from "~/lib/time";
-import { useSourceAdder } from "../data/AddSource";
 import { SampleOffer, type SampleRequest, overLimitOf, useOverLimit } from "../data/SampleOffer";
 import {
     AddModelNotices,
@@ -59,7 +51,7 @@ import {
     suggestedDraft,
     useOutputSuggestion,
 } from "./OutputField";
-import { UploadDatasetDialog, useDatasetMaker } from "./UploadDatasetDialog";
+import { UploadDatasetDialog } from "./UploadDatasetDialog";
 import {
     type BaseOption,
     baseOptionFor,
@@ -103,8 +95,6 @@ function FieldError({ text }: { text: string | undefined }) {
 }
 
 const UPLOAD_NEW = "upload-new";
-
-const DEMO_PREFIX = "demo:";
 
 type Picked =
     | { kind: "base"; key: string }
@@ -194,36 +184,22 @@ function outcomeOf(dataset: DatasetSummary | null, examples: boolean): string {
     return `v0 · untrained baseline, scored on ${examples ? "the test examples and " : ""}${count(heldOut)} held-out rows`;
 }
 
-function unusedDemos(demos: DemoDataInfo[], datasets: DatasetSummary[]): DemoDataInfo[] {
-    const names = new Set(datasets.map((dataset) => dataset.name.toLowerCase()));
-    return demos.filter((demo) => !names.has(demo.name.toLowerCase()));
-}
-
 function DatasetPicker({
     value,
     datasets,
-    demos,
     invalid,
     onChange,
     onUpload,
-    onDemo,
 }: {
     value: string | null;
     datasets: DatasetSummary[];
-    demos: DemoDataInfo[];
     invalid: boolean;
     onChange: (slug: string) => void;
     onUpload: () => void;
-    onDemo: (demo: DemoDataInfo) => void;
 }) {
     const pick = (next: string) => {
         if (next === UPLOAD_NEW) {
             onUpload();
-            return;
-        }
-        const demo = demos.find((item) => `${DEMO_PREFIX}${item.file}` === next);
-        if (demo) {
-            onDemo(demo);
             return;
         }
         onChange(next);
@@ -243,7 +219,12 @@ function DatasetPicker({
                 },
                 ...datasets.map((dataset) => ({
                     value: dataset.slug,
-                    label: dataset.name,
+                    label: (
+                        <span className="flex min-w-0 items-center gap-2">
+                            <span className="truncate">{dataset.name}</span>
+                            <DemoBadge demo={dataset.demo} />
+                        </span>
+                    ),
                     meta: datasetMeta(dataset),
                     disabled: Boolean(dataset.dataset_version?.too_few_rows),
                     description: dataset.dataset_version?.too_few_rows ?? undefined,
@@ -253,12 +234,6 @@ function DatasetPicker({
                     label: "Upload new…",
                     separated: datasets.length > 0,
                 },
-                ...demos.map((demo) => ({
-                    value: `${DEMO_PREFIX}${demo.file}`,
-                    label: demo.name,
-                    meta: `${count(demo.rows)} rows · ${demoTask(demo)}`,
-                    group: "Demo data",
-                })),
             ]}
         />
     );
@@ -286,23 +261,7 @@ export function AddModelPage() {
     const [start, setStart] = useState(BLANK_START);
     const chosenDataset = datasetList.find((item) => item.slug === dataset) ?? null;
     const chosenSlug = chosenDataset?.slug ?? null;
-    const demoData = useDemoData();
-    const demos = unusedDemos(demoData.data ?? [], datasetList);
     const [uploading, setUploading] = useState(false);
-    const [addingDemo, setAddingDemo] = useState<DemoDataInfo | null>(null);
-    const maker = useDatasetMaker(datasetList, (slug) => {
-        setAddingDemo(null);
-        setDataset(slug);
-    });
-    const demoAdder = useSourceAdder((source) =>
-        maker.mutate({ source, name: addingDemo?.name ?? source.name }),
-    );
-    const addDemo = (demo: DemoDataInfo) => {
-        setAddingDemo(demo);
-        demoAdder.addDemo(demo.file);
-    };
-    const demoBusy = demoAdder.pending !== null || maker.isPending;
-    const demoOver = useOverLimit(maker.error, maker.isPending && Boolean(maker.variables?.sample));
     const suggestion = useOutputSuggestion(chosenSlug);
     const [output, setOutput] = useState(BLANK_OUTPUT);
     useEffect(() => {
@@ -562,32 +521,12 @@ export function AddModelPage() {
                         <DatasetPicker
                             value={dataset}
                             datasets={datasetList}
-                            demos={demoBusy ? [] : demos}
                             invalid={Boolean(shownFor("dataset"))}
                             onChange={setDataset}
                             onUpload={() => setUploading(true)}
-                            onDemo={addDemo}
                         />
                         <TrainsOnNote slug={dataset} data={trainsOn(params, dataset)} />
-                        {demoBusy && addingDemo && (
-                            <span className="text-sm text-muted-foreground">
-                                {`Adding ${addingDemo.name}…`}
-                            </span>
-                        )}
                         <ErrorLine error={datasets.error} onRetry={datasets.refetch} />
-                        {demoOver && maker.variables ? (
-                            <SampleOffer
-                                subject="file"
-                                total={demoOver.total_rows}
-                                limit={demoOver.row_limit}
-                                pending={maker.isPending}
-                                onTake={(sample) =>
-                                    maker.variables && maker.mutate({ ...maker.variables, sample })
-                                }
-                            />
-                        ) : (
-                            <ErrorLine error={demoAdder.error ?? maker.error} />
-                        )}
                         {over && chosenSlug && (
                             <SampleOffer
                                 subject="dataset"

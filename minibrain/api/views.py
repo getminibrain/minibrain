@@ -58,6 +58,7 @@ from minibrain.api.schemas import (
 )
 from minibrain.auth.roles import role_of
 from minibrain.data.dataset_versions import Changes, Sample, changes_since, too_few_rows, version_number
+from minibrain.data.demo_data import is_demo
 from minibrain.data.mapping import legacy_template, plain_columns, read_map, shown_as_columns
 from minibrain.data.shared import table_of
 from minibrain.data.sources import SourceError, describe
@@ -630,6 +631,7 @@ def detail(settings: Settings, model: Model) -> ModelDetail:
         mapping=mapping_info(model.dataset),
         dataset=model.dataset.slug if model.dataset else None,
         dataset_name=model.dataset.name if model.dataset else None,
+        dataset_demo=model.dataset is not None and is_demo(model.dataset),
         dataset_version=dataset_version_info(current) if current is not None else None,
         dataset_lock=dataset_lock(model),
         changed=model_changes(settings, model),

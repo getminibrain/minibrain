@@ -2194,13 +2194,14 @@ Order: 1 and 2 together, then 5 and 6, then 3 and 4.
       Save as test example in the Playground → held-out rows of the next version's data
 - [ ] Review queue for domain experts: plain language, assignment, reviewer agreement (plain language,
       Assign to me, keyboard review and disagreement first done; agreement between reviewers not yet)
-- [ ] Demo data (added 2026-12-01): demo data is just data. A fresh install (an empty database) adds the small demo
-      files as sources and datasets in a Demo folder on the Data page: travel intents, Banking77, invoice fields, reply
-      drafts, shop questions and a few documents for the Answer preset, one for each preset. They carry a Demo badge
-      wherever a dataset or source is named (the Add model dropdown, the Data tree, model pages), and Add model's
-      separate Demo data group goes. Production installs get them too: ship end to end, then improve. "Remove demo
-      data" deletes the demo sources and datasets no model uses. The large ones (DBpedia, Amazon polarity) stay in
-      Data › Add › Demo data, added on demand
+- [x] Demo data (added 2026-12-01, built 2026-12-03): demo data is just data. A fresh install (an empty database)
+      adds the small demo files as sources and datasets in a Demo folder on the Data page: travel intents, Banking77,
+      CLINC150, invoice fields, reply drafts and shop questions. They carry a Demo badge wherever a dataset or source
+      is named (the Add model dropdown, the Data tree, model pages), and Add model's separate Demo data group is gone.
+      Production installs get them too: ship end to end, then improve. "Remove demo data" deletes the demo sources and
+      datasets no model uses. The large ones (DBpedia, Amazon polarity) stay in Data › Add › Demo data, added on demand
+- [ ] Demo documents for the Answer preset: a few bundled documents added with the other demo data, so every preset
+      has a demo set
 - [ ] Labels at scale (added 2026-12-01): reviewers confirm rather than choose. In the review queue and "Correct it",
       each row shows two or three suggested labels on keys 1, 2 and 3 (the model's answer, the teacher's or a reference
       model's answer, and the label the latest eval most often confuses with it), and a search over every label is

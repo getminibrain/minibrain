@@ -1,4 +1,5 @@
 import { Badge } from "obp-ui";
+import { DEMO_TAG, DemoBadge } from "./DemoBadge";
 
 export const SYSTEM_TAG_PREFIX = "minibrain:";
 
@@ -41,6 +42,9 @@ export function TagsHelp() {
 }
 
 function TagBadge({ tag }: { tag: string }) {
+    if (tag === DEMO_TAG) {
+        return <DemoBadge />;
+    }
     if (isSystemTag(tag)) {
         return <Badge variant="neutral">{tag.slice(SYSTEM_TAG_PREFIX.length)}</Badge>;
     }

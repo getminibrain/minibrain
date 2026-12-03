@@ -1,6 +1,7 @@
 import { Badge, Link, Tooltip, TooltipContent, TooltipTrigger } from "obp-ui";
 import type { ReactNode } from "react";
 import type { ModelRow, ModelVersionRow } from "~/api/client";
+import { DemoBadge } from "~/components/DemoBadge";
 import { PoolLink } from "~/components/PoolLink";
 import { PublisherLogo } from "~/components/PublisherLogo";
 import { HealthStatus } from "~/components/models/HealthStatus";
@@ -370,12 +371,15 @@ export function DataCell({ dataset }: { dataset: ModelRow["dataset"] }) {
     const newer = dataset.latest !== null && dataset.latest !== (dataset.version ?? 0);
     return (
         <div className="flex min-w-0 flex-col">
-            <Link
-                href={datasetHref(dataset.key)}
-                className="relative z-10 truncate text-foreground hover:underline"
-            >
-                {dataset.name}
-            </Link>
+            <span className="flex min-w-0 items-center gap-2">
+                <Link
+                    href={datasetHref(dataset.key)}
+                    className="relative z-10 truncate text-foreground hover:underline"
+                >
+                    {dataset.name}
+                </Link>
+                <DemoBadge demo={dataset.demo} />
+            </span>
             <span className="truncate text-sm text-muted-foreground tabular-nums">
                 {dataset.version !== null ? `v${dataset.version}` : "not trained yet"}
                 {newer && <span className="text-warning">{` · v${dataset.latest} available`}</span>}

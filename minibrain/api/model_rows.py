@@ -30,6 +30,7 @@ from minibrain.api.schemas import (
 )
 from minibrain.api.views import avatar_of, cost_info, refusal_of, serve_only_info, teardown_info
 from minibrain.artifacts import ArtifactStore
+from minibrain.data.demo_data import is_demo
 from minibrain.jobs.side import is_side
 from minibrain.models.deployments import is_deployed, moving_to, serving_base, serving_pool
 from minibrain.models.hardware import LOCAL_POOL, needed_bytes
@@ -305,6 +306,7 @@ def dataset_ref(model: Model) -> ModelDatasetRef | None:
     return ModelDatasetRef(
         key=model.dataset.slug,
         name=model.dataset.name,
+        demo=is_demo(model.dataset),
         version=used.number if used is not None else None,
         latest=latest.number if latest is not None else None,
     )

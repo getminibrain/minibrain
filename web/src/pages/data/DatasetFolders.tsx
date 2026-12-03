@@ -33,10 +33,12 @@ import { type DatasetSummary, api, succeed, unwrap } from "~/api/client";
 import { type DatasetFolder, dataKeys } from "~/api/dataQueries";
 import { keys } from "~/api/queries";
 import { DeleteMenuItem } from "~/components/DeleteMenuItem";
+import { DemoBadge } from "~/components/DemoBadge";
 import { ErrorLine, Stat } from "~/components/Section";
 import { When } from "~/components/When";
 import { count } from "~/lib/format";
 import { timeValue } from "~/lib/time";
+import { type DemoDataRemoval, RemoveDemoDataButton } from "./RemoveDemoData";
 import {
     DATASETS_GROUP,
     type FolderIndex,
@@ -62,6 +64,7 @@ type ContentRow = {
     item: ItemRef;
     name: string;
     folder: boolean;
+    demo: boolean;
     detail: string;
     amount: number | null;
     models: number;
@@ -464,6 +467,7 @@ const CONTENT_COLUMNS: ColumnDef<ContentRow, unknown>[] = [
                 <Link href={itemHref(row.original.item)} className="truncate">
                     {row.original.name}
                 </Link>
+                <DemoBadge demo={row.original.demo} />
             </span>
         ),
     },
@@ -497,6 +501,7 @@ function contentRows(index: FolderIndex, folderId: number | null): ContentRow[] 
             item: { kind: "folder", id: folder.id } as ItemRef,
             name: folder.name,
             folder: true,
+            demo: false,
             detail: plural(inside.length, "dataset"),
             amount: inside.length,
             models: new Set(inside.flatMap((dataset) => dataset.models)).size,
@@ -508,6 +513,7 @@ function contentRows(index: FolderIndex, folderId: number | null): ContentRow[] 
         item: { kind: "dataset", id: dataset.slug } as ItemRef,
         name: dataset.name,
         folder: false,
+        demo: dataset.demo ?? false,
         detail: dataset.rows === null ? "–" : plural(dataset.rows, "row"),
         amount: dataset.rows,
         models: dataset.models.length,
@@ -745,6 +751,13 @@ export function FolderDetail({
             await refresh();
         },
     });
+    const afterDemoRemoval = (done: DemoDataRemoval) => {
+        const kept = new Set(done.kept.map((item) => item.key));
+        const stays = direct.some((dataset) => !dataset.demo || kept.has(dataset.slug));
+        if (!stays && subfolders.length === 0) {
+            onSelect(folderRef(folder.parent_id));
+        }
+    };
     return (
         <div className={`${FILL} gap-6`}>
             <ItemHeader
@@ -757,6 +770,7 @@ export function FolderDetail({
                 }
                 actions={
                     <>
+                        {folder.demo && <RemoveDemoDataButton onRemoved={afterDemoRemoval} />}
                         <Button onClick={onNewDataset}>
                             <IconPlus />
                             New dataset

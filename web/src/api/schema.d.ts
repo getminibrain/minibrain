@@ -1247,7 +1247,11 @@ export interface paths {
         get: operations["list_demo_data_api_demo_data_get"];
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Remove demo data
+         * @description Demo sources and datasets that nothing uses are removed. A demo dataset a model uses stays, named with its models, until those models are deleted, and so do the demo sources it reads.
+         */
+        delete: operations["remove_demo_api_demo_data_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1264,6 +1268,26 @@ export interface paths {
         put?: never;
         /** Add a demo data file as a source */
         post: operations["add_demo_source_api_demo_data__file__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/demo-data/removal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Preview Remove demo data
+         * @description Demo sources and datasets that nothing uses are removed. A demo dataset a model uses stays, named with its models, until those models are deleted, and so do the demo sources it reads.
+         */
+        get: operations["preview_demo_removal_api_demo_data_removal_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -7295,6 +7319,12 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /**
+             * Demo
+             * @description The folder demo datasets are added to.
+             * @default false
+             */
+            demo?: boolean;
         };
         /** DatasetFolderParent */
         DatasetFolderParent: {
@@ -7316,6 +7346,12 @@ export interface components {
             description: string;
             /** Tags */
             tags: string[];
+            /**
+             * Demo
+             * @description Bundled demo data, with a Demo badge in the UI.
+             * @default false
+             */
+            demo?: boolean;
             /**
              * Mode
              * @enum {string}
@@ -7564,6 +7600,44 @@ export interface components {
             /** Large */
             large: boolean;
         };
+        /** DemoDataItem */
+        DemoDataItem: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "dataset" | "source";
+            /**
+             * Key
+             * @description The dataset's slug, or the source's id.
+             */
+            key: string;
+            /** Name */
+            name: string;
+            /**
+             * Reason
+             * @description Why it stays: what still uses it.
+             */
+            reason?: string | null;
+            /**
+             * Models
+             * @description The names of the models that use it.
+             */
+            models?: string[];
+        };
+        /** DemoDataRemoval */
+        DemoDataRemoval: {
+            /**
+             * Removed
+             * @description Demo sources and datasets nothing uses: removed, or removed by Remove demo data when previewed.
+             */
+            removed: components["schemas"]["DemoDataItem"][];
+            /**
+             * Kept
+             * @description Demo sources and datasets that stay because something uses them.
+             */
+            kept: components["schemas"]["DemoDataItem"][];
+        };
         /** DemoModelDetail */
         DemoModelDetail: {
             /** Slug */
@@ -7601,6 +7675,12 @@ export interface components {
             dataset?: string | null;
             /** Dataset Name */
             dataset_name?: string | null;
+            /**
+             * Dataset Demo
+             * @description The dataset is bundled demo data.
+             * @default false
+             */
+            dataset_demo?: boolean;
             dataset_version: components["schemas"]["DatasetVersionInfo"] | null;
             /**
              * Dataset Lock
@@ -11474,6 +11554,12 @@ export interface components {
             /** Name */
             name: string;
             /**
+             * Demo
+             * @description Bundled demo data, with a Demo badge in the UI.
+             * @default false
+             */
+            demo?: boolean;
+            /**
              * Version
              * @description The dataset version the current version trained on.
              */
@@ -11521,6 +11607,12 @@ export interface components {
             dataset?: string | null;
             /** Dataset Name */
             dataset_name?: string | null;
+            /**
+             * Dataset Demo
+             * @description The dataset is bundled demo data.
+             * @default false
+             */
+            dataset_demo?: boolean;
             dataset_version: components["schemas"]["DatasetVersionInfo"] | null;
             /**
              * Dataset Lock
@@ -14885,6 +14977,12 @@ export interface components {
             description: string;
             /** Tags */
             tags: string[];
+            /**
+             * Demo
+             * @description Bundled demo data, with a Demo badge in the UI.
+             * @default false
+             */
+            demo?: boolean;
             /** Size */
             size: number;
             /** Rows */
@@ -15034,6 +15132,12 @@ export interface components {
             description: string;
             /** Tags */
             tags: string[];
+            /**
+             * Demo
+             * @description Bundled demo data, with a Demo badge in the UI.
+             * @default false
+             */
+            demo?: boolean;
             /** Size */
             size: number;
             /** Rows */
@@ -19349,6 +19453,26 @@ export interface operations {
             };
         };
     };
+    remove_demo_api_demo_data_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemoDataRemoval"];
+                };
+            };
+        };
+    };
     add_demo_source_api_demo_data__file__post: {
         parameters: {
             query?: {
@@ -19396,6 +19520,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_demo_removal_api_demo_data_removal_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemoDataRemoval"];
                 };
             };
         };

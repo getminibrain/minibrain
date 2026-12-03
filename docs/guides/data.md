@@ -53,12 +53,35 @@ Open **Data** and click **Add** (the + button, or press N). Each source becomes 
 - Delta Lake tables are read from folders on the server only, not from S3: mount the bucket on the server instead.
 - A choice an admin has not set up yet is greyed out and says what is missing.
 
-**Demo data** in the same menu adds a ready-made labelled file the same way: Demo travel intents (750 rows, 5 labels),
-Demo Banking77 (13,083 rows, 77 labels) or Demo CLINC150 (23,850 rows, 151 labels). Two larger sets for realistic
-runs are too big to ship: Demo DBpedia-14 (630,000 rows, 14 labels) and Demo Amazon reviews (4,000,000 rows, 2
-labels). In a checkout of the minibrain repository, `uv run python demo_data/build.py --large` downloads them from
-Hugging Face into `demo_data/large/`, and the menu lists them from then on. Both are over the row limit of one
-version, so their datasets save a [sampled version](#dataset-versions) unless an admin raises the limit.
+**Demo data** in the same menu adds a ready-made file the same way. Two larger sets for realistic runs are too big
+to ship: Demo DBpedia-14 (630,000 rows, 14 labels) and Demo Amazon reviews (4,000,000 rows, 2 labels). In a checkout
+of the minibrain repository, `uv run python demo_data/build.py --large` downloads them from Hugging Face into
+`demo_data/large/`, and the menu lists them from then on. Both are over the row limit of one version, so their
+datasets save a [sampled version](#dataset-versions) unless an admin raises the limit.
+
+### Demo data
+
+A new install starts with the small demo datasets already in a **Demo** folder, each saved as version 1. They are
+ordinary sources and datasets with a **Demo** badge wherever they are listed: the Data tree, the dataset pickers,
+**Add model** and a model's data line.
+
+| Dataset | Rows | For |
+|---|---|---|
+| Demo travel intents | 750 | Labels: 5 travel support intents. The quick demo |
+| Demo Banking77 | 13,083 | Labels: 77 similar banking intents, where training pays |
+| Demo CLINC150 | 23,850 | Labels: 150 intents plus out of scope |
+| Demo invoice fields | 300 | [Extract](extract.md): vendor, number, total, currency, due date and order number from invoice emails |
+| Demo reply drafts | 240 | [Rewrite](rewrite.md): support drafts into a bookshop's house style |
+| Demo shop questions | 233 | [Text-to-SQL](text-to-sql.md): questions about a garden shop, on the Demo shop database |
+
+- They are added once, on the first start of a new install, from files that ship with minibrain, so an air-gapped
+  install gets them too. A set larger than the [row limit](#dataset-versions) set in `minibrain.yaml` is left out.
+- **Remove demo data**, on the Demo folder and under **Settings › Data**, deletes the demo sources and datasets that
+  nothing uses. The dialog lists what goes and what stays: a demo dataset a model uses stays, with the model's name,
+  until that model is deleted, and so does a demo source one of your own datasets reads. The removal is audited.
+- Removed demo data never comes back on its own; **Add › Demo data** adds a set again on request.
+- `MINIBRAIN_DEMO_DATA=0` on the first start leaves them out, for installs that must start empty
+  ([Configuration](../install/configuration.md#environment-variables)).
 
 ### Connections
 

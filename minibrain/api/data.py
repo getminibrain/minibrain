@@ -41,6 +41,8 @@ from minibrain.api.schemas import (
     DatasetVersionStats,
     DeltaSourceCreate,
     DemoDataInfo,
+    DemoDataItem,
+    DemoDataRemoval,
     DismissRequest,
     FolderCreate,
     FolderRoots,
@@ -98,7 +100,15 @@ from minibrain.data.dataset_versions import (
     versions_of,
 )
 from minibrain.data.delta import DELTA
-from minibrain.data.demo_data import add_demo, available_demos
+from minibrain.data.demo_data import (
+    DemoItem,
+    add_demo,
+    available_demos,
+    drop_tables,
+    is_demo,
+    removal_plan,
+    remove_demo_data,
+)
 from minibrain.data.diff import CHANGE_KINDS, ChangeKind, changed_rows, compare
 from minibrain.data.fakes import KEY_NAME as FAKE_KEY
 from minibrain.data.fakes import Faker
@@ -118,6 +128,7 @@ from minibrain.data.mapping import (
 )
 from minibrain.data.personal import checked_recognisers, installed_model, scanner, stored_recognisers
 from minibrain.data.remote import REMOTE_KINDS
+from minibrain.data.removal import remove_dataset, remove_source
 from minibrain.data.runs import PREVIEW_SLOTS, PREVIEW_WAIT_SECONDS, RUNS_PER_PAGE, PreviewsBusy, cancel, running
 from minibrain.data.schema_changes import (
     ColumnChange,
@@ -147,7 +158,6 @@ from minibrain.data.shared import (
     get_dataset,
     get_source,
     https_of,
-    release_upload,
     remote_state,
     require_free_source_name,
     sources_in,
@@ -346,6 +356,7 @@ def source_summary(settings: Settings, store: ArtifactStore, source: Source) -> 
         table=source.table_name,
         description=source.description or "",
         tags=source.tags or [],
+        demo=is_demo(source),
         rows=rows,
         columns=list(columns),
         datasets=[dataset.slug for dataset in source.datasets],
@@ -448,6 +459,7 @@ def dataset_summary(settings: Settings, store: ArtifactStore, dataset: Dataset) 
         name=dataset.name,
         description=dataset.description or "",
         tags=dataset.tags or [],
+        demo=is_demo(dataset),
         mode="columns" if columns_mode else "sql",
         source_id=dataset.source_id,
         sources=[source_ref(source) for source in dataset.sources],
@@ -833,6 +845,40 @@ def add_demo_source(
     return added_source(session, settings, store, added, response)
 
 
+def demo_items(items: list[DemoItem]) -> list[DemoDataItem]:
+    return [DemoDataItem(**asdict(item)) for item in items]
+
+
+REMOVAL_HELP = (
+    "Demo sources and datasets that nothing uses are removed. A demo dataset a model uses stays, named with its "
+    "models, until those models are deleted, and so do the demo sources it reads."
+)
+
+
+@router.get(
+    "/demo-data/removal",
+    dependencies=[Depends(builder)],
+    summary="Preview Remove demo data",
+    description=REMOVAL_HELP,
+)
+def preview_demo_removal(session: SessionDep) -> DemoDataRemoval:
+    plan = removal_plan(session)
+    return DemoDataRemoval(removed=demo_items(plan.removed), kept=demo_items(plan.kept))
+
+
+@router.delete("/demo-data", dependencies=[Depends(builder)], summary="Remove demo data", description=REMOVAL_HELP)
+def remove_demo(session: SessionDep, settings: SettingsDep, store: StoreDep) -> DemoDataRemoval:
+    result = remove_demo_data(session, settings, store)
+    detail = {
+        "removed": [f"{item.kind} {item.name}" for item in result.removed],
+        "kept": [f"{item.kind} {item.name}: {item.reason}" for item in result.kept],
+    }
+    session.add(AuditEvent(actor=current_actor(), action="demo_data.remove", target="demo_data", detail=detail))
+    session.commit()
+    drop_tables(store, result.tables)
+    return DemoDataRemoval(removed=demo_items(result.removed), kept=demo_items(result.kept))
+
+
 @router.get("/sources/{source_id}", dependencies=[Depends(builder)], summary="Read a source")
 def read_source(source_id: int, session: SessionDep, settings: SettingsDep, store: StoreDep) -> SourceSummary:
     return source_summary(settings, store, get_source(session, source_id))
@@ -947,13 +993,7 @@ def cancel_query_run(run: str = Path(max_length=64, pattern=RUN_NAME)) -> None:
 
 @router.delete("/sources/{source_id}", status_code=204, dependencies=[Depends(builder)], summary="Delete a source")
 def delete_source(source_id: int, session: SessionDep, store: StoreDep) -> None:
-    source = get_source(session, source_id)
-    if source.datasets:
-        names = ", ".join(dataset.name for dataset in source.datasets)
-        raise ConflictError(f"{source.name} is used by {names}; delete those datasets first")
-    artifact_id, filename, table_name = source.artifact_id, source.filename, source.table_name
-    session.delete(source)
-    release_upload(session, store, artifact_id, filename)
+    table_name = remove_source(session, store, get_source(session, source_id))
     session.commit()
     drop_fallbacks(store, table_name)
 
@@ -1298,21 +1338,10 @@ def delete_dataset(slug: str, session: SessionDep, settings: SettingsDep) -> Non
     lock = dataset_delete_lock(dataset)
     if lock is not None:
         raise ConflictError(lock)
-    released = sorted(model.slug for model in dataset.models)
-    for model in list(dataset.models):
-        model.dataset_id = None
-    for dataset_version in dataset.versions:
-        dataset_version.dataset = None
-    session.add(
-        AuditEvent(
-            actor=current_actor(),
-            action="dataset.delete",
-            target=f"dataset:{dataset.slug}",
-            detail={"name": dataset.name, "models": released},
-        )
-    )
-    session.delete(dataset)
-    session.flush()
+    target, name = f"dataset:{dataset.slug}", dataset.name
+    released = remove_dataset(session, dataset)
+    detail = {"name": name, "models": released}
+    session.add(AuditEvent(actor=current_actor(), action="dataset.delete", target=target, detail=detail))
     cleanup(session, settings)
     session.commit()
 

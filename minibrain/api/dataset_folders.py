@@ -26,14 +26,18 @@ from minibrain.data.dataset_folders import (
     path_of,
     rename_folder,
 )
+from minibrain.data.demo_data import demo_folder_id
 from minibrain.data.shared import get_dataset
 from minibrain.registry.models import AuditEvent, DatasetFolder
 
 router = APIRouter(prefix="/api")
 
 
-def folder_info(folder: DatasetFolder) -> DatasetFolderInfo:
-    return DatasetFolderInfo(id=folder.id, name=folder.name, parent_id=folder.parent_id, created_at=folder.created_at)
+def folder_info(folder: DatasetFolder, demo_id: int | None = None) -> DatasetFolderInfo:
+    demo = folder.id == demo_id
+    return DatasetFolderInfo(
+        id=folder.id, name=folder.name, parent_id=folder.parent_id, created_at=folder.created_at, demo=demo
+    )
 
 
 def audit(session: Session, action: str, target: str, detail: dict[str, Any]) -> None:
@@ -46,7 +50,8 @@ def folder_target(folder: DatasetFolder) -> str:
 
 @router.get("/dataset-folders", dependencies=[Depends(builder)], summary="List dataset folders")
 def read_folders(session: SessionDep) -> list[DatasetFolderInfo]:
-    return [folder_info(folder) for folder in list_folders(session)]
+    demo_id = demo_folder_id(session)
+    return [folder_info(folder, demo_id) for folder in list_folders(session)]
 
 
 @router.post("/dataset-folders", status_code=201, dependencies=[Depends(builder)], summary="Add a dataset folder")
@@ -55,7 +60,7 @@ def add_folder(body: DatasetFolderCreate, session: SessionDep) -> DatasetFolderI
     detail = {"name": folder.name, "path": path_of(session, folder)}
     audit(session, "dataset_folder.create", folder_target(folder), detail)
     session.commit()
-    return folder_info(folder)
+    return folder_info(folder, demo_folder_id(session))
 
 
 @router.patch("/dataset-folders/{folder_id}", dependencies=[Depends(builder)], summary="Rename a dataset folder")
@@ -67,7 +72,7 @@ def rename(folder_id: int, body: DatasetFolderRename, session: SessionDep) -> Da
         detail = {"name": folder.name, "from": before, "to": folder.name}
         audit(session, "dataset_folder.rename", folder_target(folder), detail)
     session.commit()
-    return folder_info(folder)
+    return folder_info(folder, demo_folder_id(session))
 
 
 @router.put("/dataset-folders/{folder_id}/parent", dependencies=[Depends(builder)], summary="Move a dataset folder")
@@ -79,7 +84,7 @@ def move(folder_id: int, body: DatasetFolderParent, session: SessionDep) -> Data
         detail = {"name": folder.name, "from": before, "to": path_of(session, folder)}
         audit(session, "dataset_folder.move", folder_target(folder), detail)
     session.commit()
-    return folder_info(folder)
+    return folder_info(folder, demo_folder_id(session))
 
 
 @router.delete(

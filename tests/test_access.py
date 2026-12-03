@@ -104,6 +104,8 @@ ROUTE_ROLES = {
     ("POST", "/api/sources/folders"): "builder",
     ("GET", "/api/demo-data"): "builder",
     ("POST", "/api/demo-data/{file}"): "builder",
+    ("GET", "/api/demo-data/removal"): "builder",
+    ("DELETE", "/api/demo-data"): "builder",
     ("GET", "/api/sources/{source_id}"): "builder",
     ("PATCH", "/api/sources/{source_id}"): "builder",
     ("GET", "/api/sources/{source_id}/rows"): "builder",

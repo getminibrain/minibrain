@@ -89,6 +89,7 @@ from minibrain.body_limit import limit_bodies
 from minibrain.connections.spec import ConnectionProblem
 from minibrain.connections.store import sync_declared
 from minibrain.data.dataset_versions import OverLimitError
+from minibrain.data.demo_data import seed_on_first_start
 from minibrain.data.extensions import configure as configure_extensions
 from minibrain.data.feedback import FeedbackError, database_feedback
 from minibrain.data.runs import QueryCancelled, clear_spills
@@ -250,6 +251,7 @@ def expire_forever(queue: SqlJobQueue, stop: threading.Event, leader: Leader) ->
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     configure_logging()
     quiet_reads()
+    seed_on_first_start(app.state.sessions, app.state.settings, app.state.store)
     stop = threading.Event()
     if app.state.background:
         leader = app.state.leader

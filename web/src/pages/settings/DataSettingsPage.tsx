@@ -1,4 +1,4 @@
-import { IconArchive, IconLayoutRows, IconListCheck } from "@tabler/icons-react";
+import { IconArchive, IconFlask, IconLayoutRows, IconListCheck } from "@tabler/icons-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { SettingsGroup, SettingsRow, Switch } from "obp-ui";
 import { type ComponentProps, useState } from "react";
@@ -10,6 +10,7 @@ import { SettingsLayout } from "~/components/SettingsLayout";
 import { SettingsSection, SettingsSections } from "~/components/SettingsSection";
 import { SourceBadge } from "~/components/SourceBadge";
 import { count } from "~/lib/format";
+import { RemoveDemoDataButton, demoDataLine, useDemoRemoval } from "~/pages/data/RemoveDemoData";
 import { DATA, type Setting } from "~/pages/settings/settingsIndex";
 
 type NumberKey = "row_limit" | "keep_versions" | "min_label_rows";
@@ -170,6 +171,37 @@ function ChecksSettings({ data }: { data: DataSettings | undefined }) {
     );
 }
 
+function DemoDataSettings() {
+    const found = useDemoRemoval();
+    const text = DATA.demoData.settings.removeDemoData;
+    const line = demoDataLine(found.data);
+    return (
+        <SettingsSection
+            icon={IconFlask}
+            anchor={DATA.demoData.anchor}
+            title={DATA.demoData.title}
+            description="A new install adds small demo datasets to a Demo folder, each with a Demo badge. MINIBRAIN_DEMO_DATA=0 on the first start leaves them out."
+        >
+            <SettingsGroup>
+                <SettingsRow
+                    anchor={text.anchor}
+                    label={text.label}
+                    description={line ? `${text.description} ${line}` : text.description}
+                    error={errorMessage(found.error)}
+                    control={
+                        <RemoveDemoDataButton
+                            disabled={
+                                !found.data ||
+                                (found.data.removed.length === 0 && found.data.kept.length === 0)
+                            }
+                        />
+                    }
+                />
+            </SettingsGroup>
+        </SettingsSection>
+    );
+}
+
 export function DataSettingsPage() {
     const settings = useDataSettings();
     const data = settings.data;
@@ -224,6 +256,7 @@ export function DataSettingsPage() {
                     </SettingsGroup>
                 </SettingsSection>
                 <ChecksSettings data={data} />
+                <DemoDataSettings />
             </SettingsSections>
         </SettingsLayout>
     );

@@ -9,6 +9,16 @@ What changed in each minibrain release, newest first. To move to a new version, 
   no `added_tokens`, and is not asked again three times. GGUF bases are counted when llama-cpp-python is on main.
   When a count cannot be made the page shows "–" with the reason on hover, and
   `POST /api/models/{name}/instructions/tokens` answers `tokens: null` with a `reason`.
+- **Demo data on a new install.** The first start adds the small demo datasets to a **Demo** folder under **Data**,
+  each saved as version 1: travel intents, Banking77, CLINC150, invoice fields, reply drafts and shop questions. They
+  are ordinary sources and datasets with a **Demo** badge in the Data tree, the dataset pickers, **Add model**, the
+  Models list and a model's data line. They ship with minibrain, so offline installs get them too; a set over the row
+  limit in `minibrain.yaml` is left out. `MINIBRAIN_DEMO_DATA=0` on the first start leaves them all out. **Add model**
+  no longer has a separate Demo data group; **Data › Add › Demo data** still adds a set on request.
+- **Remove demo data**, on the Demo folder and under **Settings › Data**, deletes the demo sources and datasets that
+  nothing uses and lists what stays: a demo dataset a model uses keeps going, named with the model, until that model
+  is deleted. Removed demo data never comes back on its own, and the removal is audited. `GET
+  /api/demo-data/removal`, `DELETE /api/demo-data`.
 - Light mode reads better: the sidebar's section titles, the sign-in page's footer, links in a selected row and grey
   details on a hovered row pass WCAG AA, and the lines for a third or fourth version, the p50 latency line and the
   storage legend's colours stand out at 3:1 or more on white.

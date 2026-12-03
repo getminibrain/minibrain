@@ -32,9 +32,9 @@ Each row is a question and the query that answers it.
   on the dataset ([Data](data.md#proposed-columns)).
 - **Chat JSON Lines** (`messages`): the last assistant message is the expected query.
 
-Write the expected queries in your database's dialect. To try it, **Demo shop questions** (Data › Add › Demo data,
-or Dataset › Demo data in Add model) holds 233 invented questions about the Demo shop with the SQLite query that
-answers each.
+Write the expected queries in your database's dialect. To try it, **Demo shop questions**, in the Demo folder of a
+new install ([Demo data](data.md#demo-data)), holds 233 invented questions about the Demo shop with the SQLite query
+that answers each.
 
 ## Add a query writer
 

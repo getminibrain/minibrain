@@ -31,6 +31,7 @@ import {
     useVersionFiles,
     useVersions,
 } from "~/api/queries";
+import { DemoBadge } from "~/components/DemoBadge";
 import { type Place, PoolLink, PoolPlaces } from "~/components/PoolLink";
 import { ErrorLine, PanelSection } from "~/components/Section";
 import { TAGS_HINT, editableTags, isSystemTag } from "~/components/Tags";
@@ -380,10 +381,13 @@ export function About({
             </Fact>
             <Fact label="Data" loading={pending}>
                 {data && detail?.dataset ? (
-                    <Clipped
-                        text={`${detail.dataset_name ?? detail.dataset} v${data.number ?? "–"} · ${count(data.rows)} rows`}
-                        href={datasetHref(detail.dataset)}
-                    />
+                    <span className="flex min-w-0 items-center gap-2">
+                        <Clipped
+                            text={`${detail.dataset_name ?? detail.dataset} v${data.number ?? "–"} · ${count(data.rows)} rows`}
+                            href={datasetHref(detail.dataset)}
+                        />
+                        <DemoBadge demo={detail.dataset_demo} />
+                    </span>
                 ) : (
                     <Clipped text="Add data" href={trainHref(row.key)} />
                 )}

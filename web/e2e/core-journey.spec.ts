@@ -3,7 +3,7 @@ import { setupLink } from "./install";
 
 const ADMIN = { email: "admin@example.com", password: "correct horse battery staple" };
 const MODEL = { name: "Travel desk", api: "travel-desk" };
-const DATASET = "demo travel intents";
+const DATASET = "Demo travel intents";
 const BASE = "Qwen3 0.6B";
 const STEPS = ["Data", "Models", "Trained", "Evaluated", "Live", "Connected", "Requests"];
 
@@ -24,15 +24,19 @@ test("core journey on a fresh install: data, model, train, deploy, key, call", a
         await page.getByLabel("Password again").fill(ADMIN.password);
         await page.getByRole("button", { name: "Create admin account" }).click();
         await expect(page.getByRole("heading", { name: "Home", level: 1 })).toBeVisible();
-        await expect(journeyStrip(page)).toContainText("0 of 7 steps have run on this install.");
+        await expect(journeyStrip(page)).toContainText("1 of 7 steps have run on this install.");
     });
 
-    await test.step("add the demo data as a dataset", async () => {
+    await test.step("the demo data is already there, in the Demo folder", async () => {
         await page.getByRole("link", { name: "Data", exact: true }).click();
-        await page.getByRole("button", { name: "Add", exact: true }).click();
-        await page.getByRole("menuitem", { name: /Demo travel intents/ }).click();
-        await page.getByRole("button", { name: "Create dataset" }).click();
+        await page
+            .getByRole("treeitem", { name: /^Demo\b/ })
+            .first()
+            .click();
         const details = page.getByRole("region", { name: "Details" });
+        await expect(details.getByRole("heading", { name: "Demo" })).toBeVisible();
+        await expect(details.getByRole("button", { name: "Remove demo data" })).toBeVisible();
+        await details.getByRole("link", { name: DATASET, exact: true }).click();
         await expect(details.getByRole("heading", { name: DATASET })).toBeVisible();
         await expect(details.getByRole("button", { name: /^Version 1/ })).toBeVisible();
     });

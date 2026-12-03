@@ -3643,6 +3643,26 @@
             }
           }
         }
+      },
+      "delete": {
+        "tags": [
+          "Data"
+        ],
+        "summary": "Remove demo data",
+        "description": "Demo sources and datasets that nothing uses are removed. A demo dataset a model uses stays, named with its models, until those models are deleted, and so do the demo sources it reads.",
+        "operationId": "remove_demo_api_demo_data_delete",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DemoDataRemoval"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/demo-data/{file}": {
@@ -3709,6 +3729,28 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/demo-data/removal": {
+      "get": {
+        "tags": [
+          "Data"
+        ],
+        "summary": "Preview Remove demo data",
+        "description": "Demo sources and datasets that nothing uses are removed. A demo dataset a model uses stays, named with its models, until those models are deleted, and so do the demo sources it reads.",
+        "operationId": "preview_demo_removal_api_demo_data_removal_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DemoDataRemoval"
                 }
               }
             }
@@ -23176,6 +23218,12 @@
             "type": "string",
             "format": "date-time",
             "title": "Created At"
+          },
+          "demo": {
+            "type": "boolean",
+            "title": "Demo",
+            "description": "The folder demo datasets are added to.",
+            "default": false
           }
         },
         "type": "object",
@@ -23242,6 +23290,12 @@
             },
             "type": "array",
             "title": "Tags"
+          },
+          "demo": {
+            "type": "boolean",
+            "title": "Demo",
+            "description": "Bundled demo data, with a Demo badge in the UI.",
+            "default": false
           },
           "mode": {
             "type": "string",
@@ -23943,6 +23997,80 @@
         ],
         "title": "DemoDataInfo"
       },
+      "DemoDataItem": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "dataset",
+              "source"
+            ],
+            "title": "Kind"
+          },
+          "key": {
+            "type": "string",
+            "title": "Key",
+            "description": "The dataset's slug, or the source's id."
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason",
+            "description": "Why it stays: what still uses it."
+          },
+          "models": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Models",
+            "description": "The names of the models that use it."
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "key",
+          "name"
+        ],
+        "title": "DemoDataItem"
+      },
+      "DemoDataRemoval": {
+        "properties": {
+          "removed": {
+            "items": {
+              "$ref": "#/components/schemas/DemoDataItem"
+            },
+            "type": "array",
+            "title": "Removed",
+            "description": "Demo sources and datasets nothing uses: removed, or removed by Remove demo data when previewed."
+          },
+          "kept": {
+            "items": {
+              "$ref": "#/components/schemas/DemoDataItem"
+            },
+            "type": "array",
+            "title": "Kept",
+            "description": "Demo sources and datasets that stay because something uses them."
+          }
+        },
+        "type": "object",
+        "required": [
+          "removed",
+          "kept"
+        ],
+        "title": "DemoDataRemoval"
+      },
       "DemoModelDetail": {
         "properties": {
           "slug": {
@@ -24056,6 +24184,12 @@
               }
             ],
             "title": "Dataset Name"
+          },
+          "dataset_demo": {
+            "type": "boolean",
+            "title": "Dataset Demo",
+            "description": "The dataset is bundled demo data.",
+            "default": false
           },
           "dataset_version": {
             "anyOf": [
@@ -34801,6 +34935,12 @@
             "type": "string",
             "title": "Name"
           },
+          "demo": {
+            "type": "boolean",
+            "title": "Demo",
+            "description": "Bundled demo data, with a Demo badge in the UI.",
+            "default": false
+          },
           "version": {
             "anyOf": [
               {
@@ -34948,6 +35088,12 @@
               }
             ],
             "title": "Dataset Name"
+          },
+          "dataset_demo": {
+            "type": "boolean",
+            "title": "Dataset Demo",
+            "description": "The dataset is bundled demo data.",
+            "default": false
           },
           "dataset_version": {
             "anyOf": [
@@ -44201,6 +44347,12 @@
             "type": "array",
             "title": "Tags"
           },
+          "demo": {
+            "type": "boolean",
+            "title": "Demo",
+            "description": "Bundled demo data, with a Demo badge in the UI.",
+            "default": false
+          },
           "size": {
             "type": "integer",
             "title": "Size"
@@ -44707,6 +44859,12 @@
             },
             "type": "array",
             "title": "Tags"
+          },
+          "demo": {
+            "type": "boolean",
+            "title": "Demo",
+            "description": "Bundled demo data, with a Demo badge in the UI.",
+            "default": false
           },
           "size": {
             "type": "integer",

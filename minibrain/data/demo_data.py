@@ -1,19 +1,39 @@
-from dataclasses import dataclass
+import logging
+import os
+from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any, Literal
 
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session, sessionmaker
 
 from minibrain.artifacts import ArtifactStore
-from minibrain.data.dataset_folders import free_dataset_name
-from minibrain.data.dataset_versions import take_version
+from minibrain.data.dataset_folders import children_of, create_folder, datasets_in, free_dataset_name
+from minibrain.data.dataset_versions import cleanup, take_version
+from minibrain.data.limits import load_limits
 from minibrain.data.mapping import read_map
+from minibrain.data.names import free_name
+from minibrain.data.removal import remove_dataset, remove_source
 from minibrain.data.shared import Added, NameTaken, Outcome, add_dataset, add_source, proposed_map, table_of
-from minibrain.registry.models import Dataset
+from minibrain.data.transcoded import drop_fallbacks
+from minibrain.registry import settings_store
+from minibrain.registry.models import SYSTEM_ACTOR, AuditEvent, Dataset, DatasetFolder, Model, Source, now
 from minibrain.registry.service import NotFoundError, latest_version
 from minibrain.settings import Settings, demo_file
 
+log = logging.getLogger("minibrain.data")
+
 DEMO_TAG = "minibrain:demo"
+DEMO_FOLDER = "Demo"
+DEMO_DATA_ENV = "MINIBRAIN_DEMO_DATA"
+OFF_VALUES = frozenset({"0", "false", "no", "off"})
+SEEDING_KEY = "demo_data.seeding"
+FOLDER_KEY = "demo_data.folder"
+SEEDED = "seeded"
+SEEDING_OFF = "off"
+NOT_FRESH = "existing data"
+SEEDING_FAILED = "failed"
 
 
 @dataclass(frozen=True)
@@ -135,6 +155,29 @@ def demo_path(demo: DemoData) -> Path:
     return path
 
 
+def is_demo(item: Source | Dataset) -> bool:
+    return DEMO_TAG in (item.tags or [])
+
+
+def seeding_on() -> bool:
+    return os.environ.get(DEMO_DATA_ENV, "").strip().lower() not in OFF_VALUES
+
+
+def demo_folder_id(session: Session) -> int | None:
+    found = settings_store.read(session, FOLDER_KEY)
+    return found if isinstance(found, int) and session.get(DatasetFolder, found) is not None else None
+
+
+def demo_folder(session: Session) -> DatasetFolder:
+    found = demo_folder_id(session)
+    if found is not None:
+        return session.get_one(DatasetFolder, found)
+    name = free_name(DEMO_FOLDER, [folder.name for folder in children_of(session, None)])
+    folder = create_folder(session, name, None)
+    settings_store.write(session, FOLDER_KEY, folder.id)
+    return folder
+
+
 def add_demo(session: Session, store: ArtifactStore, file: str, name_taken: NameTaken = NameTaken.KEEP_BOTH) -> Added:
     demo = find_demo(file)
     with demo_path(demo).open("rb") as stream:
@@ -152,8 +195,152 @@ def demo_dataset(session: Session, settings: Settings, store: ArtifactStore, fil
     found = session.scalars(select(Dataset).where(Dataset.source_id == source.id))
     dataset = next((item for item in found if mapping is not None and read_map(item.template) == mapping), None)
     if dataset is None:
-        dataset = add_dataset(session, settings, store, free_dataset_name(session, demo.name, None), source)
+        folder = demo_folder(session)
+        name = free_dataset_name(session, demo.name, folder.id)
+        dataset = add_dataset(session, settings, store, name, source, folder)
         dataset.description = demo.description
+        dataset.tags = [DEMO_TAG]
     if latest_version(dataset) is None:
         take_version(session, settings, dataset)
     return dataset
+
+
+def seeded_demos(row_limit: int) -> list[DemoData]:
+    return [demo for demo in DEMO_DATA if not demo.large and demo.rows <= row_limit]
+
+
+def fresh_install(session: Session) -> bool:
+    return all(session.scalar(select(table.id).limit(1)) is None for table in (Source, Dataset, Model))
+
+
+def seed_demo_data(session: Session, settings: Settings, store: ArtifactStore) -> list[Dataset]:
+    demos = seeded_demos(load_limits(session).row_limit)
+    datasets = [demo_dataset(session, settings, store, demo.file) for demo in demos]
+    session.add(
+        AuditEvent(
+            actor=SYSTEM_ACTOR,
+            action="demo_data.seed",
+            target="demo_data",
+            detail={"datasets": [dataset.name for dataset in datasets]},
+        )
+    )
+    return datasets
+
+
+def seeding_record(state: str, **detail: Any) -> dict[str, Any]:
+    return {"state": state, "at": now().isoformat(), **detail}
+
+
+def first_start_seeding(session: Session, settings: Settings, store: ArtifactStore) -> dict[str, Any]:
+    if not seeding_on():
+        return seeding_record(SEEDING_OFF)
+    if not fresh_install(session):
+        return seeding_record(NOT_FRESH)
+    datasets = seed_demo_data(session, settings, store)
+    return seeding_record(SEEDED, datasets=[dataset.slug for dataset in datasets])
+
+
+def seed_on_first_start(sessions: sessionmaker[Session], settings: Settings, store: ArtifactStore) -> str | None:
+    with sessions() as session:
+        if settings_store.read(session, SEEDING_KEY) is not None:
+            return None
+        try:
+            record = first_start_seeding(session, settings, store)
+        except Exception as error:
+            log.exception("the demo data was not added")
+            session.rollback()
+            record = seeding_record(SEEDING_FAILED, error=str(error))
+        settings_store.write(session, SEEDING_KEY, record)
+        try:
+            session.commit()
+        except IntegrityError:
+            session.rollback()
+            return None
+        return record["state"]
+
+
+ItemKind = Literal["dataset", "source"]
+
+
+@dataclass(frozen=True)
+class DemoItem:
+    kind: ItemKind
+    key: str
+    name: str
+    reason: str | None = None
+    models: list[str] = field(default_factory=list)
+
+
+@dataclass
+class DemoRemoval:
+    datasets: list[Dataset]
+    sources: list[Source]
+    kept: list[DemoItem]
+
+    @property
+    def removed(self) -> list[DemoItem]:
+        return [DemoItem("dataset", dataset.slug, dataset.name) for dataset in self.datasets] + [
+            DemoItem("source", str(source.id), source.name) for source in self.sources
+        ]
+
+
+def model_phrase(names: list[str]) -> str:
+    return f"{names[0]} uses it" if len(names) == 1 else f"{', '.join(names)} use it"
+
+
+def kept_dataset(dataset: Dataset) -> DemoItem:
+    names = sorted(model.name for model in dataset.models)
+    reason = f"{model_phrase(names)}; it stays until {'that model is' if len(names) == 1 else 'they are'} deleted"
+    return DemoItem("dataset", dataset.slug, dataset.name, reason, names)
+
+
+def removal_plan(session: Session) -> DemoRemoval:
+    demo_datasets = [dataset for dataset in session.scalars(select(Dataset).order_by(Dataset.name)) if is_demo(dataset)]
+    removable = [dataset for dataset in demo_datasets if not dataset.models]
+    kept = [kept_dataset(dataset) for dataset in demo_datasets if dataset.models]
+    leaving = {dataset.id for dataset in removable}
+    sources: list[Source] = []
+    for source in session.scalars(select(Source).order_by(Source.name)):
+        if not is_demo(source):
+            continue
+        staying = [dataset for dataset in source.datasets if dataset.id not in leaving]
+        if not staying:
+            sources.append(source)
+            continue
+        models = sorted({model.name for dataset in staying for model in dataset.models})
+        names = ", ".join(dataset.name for dataset in staying)
+        kept.append(DemoItem("source", str(source.id), source.name, f"{source.name} is used by {names}", models))
+    return DemoRemoval(removable, sources, kept)
+
+
+@dataclass(frozen=True)
+class DemoRemoved:
+    removed: list[DemoItem]
+    kept: list[DemoItem]
+    tables: list[str]
+
+
+def drop_demo_folder(session: Session) -> None:
+    folder_id = demo_folder_id(session)
+    if folder_id is not None and not datasets_in(session, folder_id) and not children_of(session, folder_id):
+        session.delete(session.get_one(DatasetFolder, folder_id))
+        session.flush()
+
+
+def remove_demo_data(session: Session, settings: Settings, store: ArtifactStore) -> DemoRemoved:
+    plan = removal_plan(session)
+    removed = plan.removed
+    for dataset in plan.datasets:
+        remove_dataset(session, dataset)
+    tables = []
+    for source in plan.sources:
+        session.expire(source, ["datasets"])
+        tables.append(remove_source(session, store, source))
+    cleanup(session, settings)
+    drop_demo_folder(session)
+    return DemoRemoved(removed, plan.kept, tables)
+
+
+def drop_tables(store: ArtifactStore, tables: list[str]) -> None:
+    for table in tables:
+        drop_fallbacks(store, table)

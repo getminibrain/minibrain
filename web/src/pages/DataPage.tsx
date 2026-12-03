@@ -24,6 +24,7 @@ import {
     unwrap,
 } from "~/api/client";
 import { keys, useDatasets, useGolden, useModel, useModels, usePreview } from "~/api/queries";
+import { DemoBadge } from "~/components/DemoBadge";
 import { NotFoundState, QueryError } from "~/components/ErrorState";
 import { PageHeader } from "~/components/PageHeader";
 import { ErrorLine, Page, Section, Stat } from "~/components/Section";
@@ -456,6 +457,7 @@ function DatasetPicker({ detail }: { detail: ModelDetail }) {
                         {options.map((dataset) => (
                             <SelectItem key={dataset.slug} value={dataset.slug}>
                                 {`${dataset.name} · ${count(dataset.rows)} rows`}
+                                <DemoBadge demo={dataset.demo} />
                             </SelectItem>
                         ))}
                     </SelectContent>

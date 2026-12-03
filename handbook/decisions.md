@@ -85,6 +85,10 @@ what exists is in `product.md`; what is not built yet is in `ROADMAP.md`.
 - 2026-12-02 · The HTTPS JSON source reads one response, with no paging or incremental sync; SaaS APIs wait for dlt and scripts push files instead · because dlt brings paging and incremental state when the first API connector lands.
 - 2026-12-02 · An HTTPS JSON source never reads loopback or link-local addresses (main's own machine, cloud metadata services); private networks are allowed · because those addresses expose main and cloud credentials, while customer APIs often sit on private networks.
 - 2026-12-02 · An API key with the Builder role covering all models may upload files; there is no separate upload permission · because a script then pushes data with the key it already has, and there is one permission less to manage.
+- 2026-12-03 · Demo data is added once, on the first start of an install with no sources, datasets or models; the record of that start stays, so a restart, a removal or an emptied install never brings it back, and `MINIBRAIN_DEMO_DATA=0` on that start leaves it out · because a locked-down install must be able to start empty, and data someone removed must stay removed.
+- 2026-12-03 · Demo sources and datasets carry the system tag `minibrain:demo`, which people cannot set or remove, and seeding skips a set over the row limit · because the badge and Remove demo data must find exactly what minibrain added, and a limit from `minibrain.yaml` must not stop the first start.
+- 2026-12-03 · Remove demo data deletes only what nothing uses: a demo dataset a model uses stays, named with its models, until they are deleted, unlike Delete on a dataset, which releases its models · because clearing sample data must never change a model.
+- 2026-12-03 · Add model lists demo datasets with the rest, with a Demo badge, and its separate Demo data group is gone; Data › Add › Demo data still adds a set on request · because demo data is plain data once the install has it.
 
 ## Models and task types
 

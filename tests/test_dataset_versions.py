@@ -342,7 +342,7 @@ def test_the_models_list_shows_the_dataset_and_a_newer_version(harness: Harness)
     assert first.status_code == 201, first.text
     remap(harness, "category <> 'feature'")
     row = next(item for item in harness.client.get("/api/models").json() if item["key"] == SLUG)
-    assert row["dataset"] == {"key": "tickets", "name": "Tickets", "version": 1, "latest": 2}
+    assert row["dataset"] == {"key": "tickets", "name": "Tickets", "demo": False, "version": 1, "latest": 2}
     assert row["versions"][0]["dataset_version"] == 1
 
 

@@ -1,7 +1,8 @@
 # Demo data
 
-Bundled files for the presets. Add one under Data › Add › Demo data; the input and label columns are detected
-automatically.
+Bundled files for the presets. A new install adds the small ones as datasets in a Demo folder on its first start
+(`MINIBRAIN_DEMO_DATA=0` leaves them out); Data › Add › Demo data adds one on request. The input and label columns are
+detected automatically.
 
 | File | Rows | Labels | Format | What it shows |
 |---|---|---|---|---|
