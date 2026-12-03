@@ -11,6 +11,8 @@ import {
 } from "~/api/feedbackQueries";
 import { useModels } from "~/api/queries";
 import { SectionError } from "~/components/ErrorState";
+import { ClearFilters } from "~/components/ListFilters";
+import { Muted } from "~/components/Muted";
 import { PageHeader } from "~/components/PageHeader";
 import { modelOption } from "~/components/PublisherLogo";
 import { ErrorLine, Page } from "~/components/Section";
@@ -47,10 +49,6 @@ const EMPTY: Record<FeedbackStatus, string> = {
     accepted: "No accepted feedback yet.",
     rejected: "No rejected feedback.",
 };
-
-function Muted({ children }: { children: string }) {
-    return <span className="text-muted-foreground">{children}</span>;
-}
 
 function TextCell({
     text,
@@ -350,11 +348,7 @@ export function FeedbackPage() {
                     value={assignees}
                     onValueChange={(next) => update({ assignee: next.join(",") })}
                 />
-                {filtering && (
-                    <Button variant="ghost" onClick={clear}>
-                        Clear filters
-                    </Button>
-                )}
+                <ClearFilters shown={filtering} onClear={clear} />
             </div>
             {list.rows.length > 0 && <ErrorLine error={list.error} onRetry={list.retry} />}
             <DataGrid

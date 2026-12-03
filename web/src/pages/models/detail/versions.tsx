@@ -33,6 +33,7 @@ import { useMemo, useState } from "react";
 import { type JobInfo, type ModelRow, type VersionInfo, api, unwrap } from "~/api/client";
 import { DeleteMenuItem } from "~/components/DeleteMenuItem";
 import { PanelSection, PanelSections } from "~/components/Section";
+import { Tip } from "~/components/Tip";
 import { When } from "~/components/When";
 import { StatusText, type Tone, percentOf } from "~/components/models/StatusText";
 import { useCan } from "~/lib/access";
@@ -50,7 +51,7 @@ import {
 import { methodShort } from "~/lib/trainingMethods";
 import { deleteReason } from "../list/model";
 import { DeleteVersionsDialog } from "./deleteVersions";
-import { Tip, isDeployed } from "./header";
+import { isDeployed } from "./header";
 import {
     DeployVersionDialog,
     canGoLive,

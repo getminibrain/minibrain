@@ -51,7 +51,7 @@ import { ErrorLine, Stat, pageFrame } from "~/components/Section";
 import { SkeletonDetail, SkeletonTree } from "~/components/Skeletons";
 import { useCan } from "~/lib/access";
 import { DATA_FILE_TYPES } from "~/lib/dataFiles";
-import { count } from "~/lib/format";
+import { count, plural } from "~/lib/format";
 import { useSearchParam } from "~/lib/listSearch";
 import { bytes } from "~/lib/time";
 import { useResizableWidth } from "~/lib/useResizableWidth";
@@ -100,7 +100,6 @@ import {
     newDatasetHref,
     newDatasetPrefill,
     parseItem,
-    plural,
     siblingNamed,
     sourceRef,
     sourceText,

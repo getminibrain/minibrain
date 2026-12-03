@@ -28,10 +28,10 @@ import { useDemoData } from "~/api/queries";
 import { useUpstreamRoutes } from "~/api/upstreamQueries";
 import { useCan } from "~/lib/access";
 import { demoTask } from "~/lib/demoData";
-import { count } from "~/lib/format";
+import { count, plural } from "~/lib/format";
 import { type AddKind, SOURCE_CHOICES, type SourceAdder, addSourceKind } from "./AddSource";
 import { usable } from "./Connected";
-import { type SourceGroupId, plural } from "./catalogue";
+import type { SourceGroupId } from "./catalogue";
 import { GroupIcon } from "./icons";
 
 type Fix = "connections" | "security" | "routes";

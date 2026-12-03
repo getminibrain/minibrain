@@ -22,6 +22,7 @@ import { useAllModels } from "~/api/queries";
 import { SectionError } from "~/components/ErrorState";
 import type { HealthAction } from "~/components/models/HealthStatus";
 import { useCan } from "~/lib/access";
+import { plural } from "~/lib/format";
 import { modelVersionHref } from "~/lib/modelLinks";
 import { type ModelsSearch, useModelsSearch } from "~/lib/modelsSearch";
 import { retryTeardown } from "~/lib/teardown";
@@ -70,7 +71,6 @@ import {
     childHits,
     listModels,
     matchesText,
-    plural,
     shownVersions,
     variantKey,
     variantMatches,

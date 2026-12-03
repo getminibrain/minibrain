@@ -3,7 +3,7 @@ import { DataGrid, EmptyState, Link } from "obp-ui";
 import type { ReactNode } from "react";
 import type { DatasetSummary, SourceSummary } from "~/api/client";
 import { Stat } from "~/components/Section";
-import { count } from "~/lib/format";
+import { count, plural } from "~/lib/format";
 import { bytes } from "~/lib/time";
 import {
     type ItemRef,
@@ -11,7 +11,6 @@ import {
     type SourceGroupId,
     inGroup,
     itemHref,
-    plural,
     usesSource,
 } from "./catalogue";
 import { FILL, FILL_GRID } from "./parts";

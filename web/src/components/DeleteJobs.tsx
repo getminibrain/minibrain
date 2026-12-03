@@ -15,7 +15,8 @@ import { useEffect, useState } from "react";
 import { type JobInfo, api, unwrap } from "~/api/client";
 import { isUnfinishedJob } from "~/api/queries";
 import type { components } from "~/api/schema";
-import { plural } from "~/pages/data/catalogue";
+import { plural } from "~/lib/format";
+
 import { JobList, jobName } from "~/pages/models/DeleteModelsDialog";
 import { ErrorLine } from "./Section";
 

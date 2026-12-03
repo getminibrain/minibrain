@@ -52,7 +52,7 @@ import {
     type ColumnSwap,
     SchemaChangeNote,
     type SchemaCheck,
-    useDebounced,
+    useDebouncedJson,
     useSchemaCheck,
 } from "./SchemaChange";
 import { StepsForm, patternsProblem } from "./StepsForm";
@@ -489,7 +489,7 @@ function DatasetWorkbench({
     );
     const waiting = pausing ? "Waiting for you to finish typing" : waitingText(settled, stale);
     const check = schemaCheckOf(draft, sources);
-    const checked = useDebounced(check);
+    const checked = useDebouncedJson(check);
     const schema = useSchemaCheck(dataset, checked);
     const schemaChange = dataset ? (schema.data ?? null) : null;
     const schemaFresh =

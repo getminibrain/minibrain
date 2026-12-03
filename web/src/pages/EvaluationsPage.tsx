@@ -25,6 +25,7 @@ import { type ModelRow, type ModelVersionRow, type VersionInfo, api, unwrap } fr
 import { useAllModels, useVersions } from "~/api/queries";
 import { SectionError } from "~/components/ErrorState";
 import { HeadlineTable } from "~/components/HeadlineTable";
+import { ClearFilters, NoMatches } from "~/components/ListFilters";
 import { PageHeader } from "~/components/PageHeader";
 import { modelOption } from "~/components/PublisherLogo";
 import { ErrorLine, Page, Stat } from "~/components/Section";
@@ -44,7 +45,7 @@ import {
 } from "~/components/models/VersionResults";
 import { useCan } from "~/lib/access";
 import { costText, deviceTime, headline, measuredOn, priced } from "~/lib/cost";
-import { count, milliseconds, percent } from "~/lib/format";
+import { count, milliseconds, percent, plural } from "~/lib/format";
 import { checkSentence } from "~/lib/judging";
 import { listHref, splitList, useListSearch } from "~/lib/listSearch";
 import { metricName, metricOf } from "~/lib/metrics";
@@ -382,16 +383,9 @@ function Empty({
 }) {
     if (filtering) {
         return (
-            <div className="flex flex-wrap items-center gap-2">
-                <p className="text-muted-foreground">
-                    {grouped
-                        ? "No models match these filters."
-                        : "No versions match these filters."}
-                </p>
-                <Button variant="outline" onClick={onClear}>
-                    Clear filters
-                </Button>
-            </div>
+            <NoMatches onClear={onClear}>
+                {grouped ? "No models match these filters." : "No versions match these filters."}
+            </NoMatches>
         );
     }
     return (
@@ -403,10 +397,6 @@ function Empty({
             .
         </p>
     );
-}
-
-function plural(total: number, word: string): string {
-    return `${count(total)} ${word}${total === 1 ? "" : "s"}`;
 }
 
 function filterSections({
@@ -551,11 +541,7 @@ export function EvaluationsPage() {
                     onClear={clearFilters}
                     summary={summary}
                 />
-                {filtering && (
-                    <Button variant="ghost" onClick={clear}>
-                        Clear filters
-                    </Button>
-                )}
+                <ClearFilters shown={filtering} onClear={clear} />
                 <label htmlFor="all-versions" className="ml-auto flex items-center gap-2">
                     <Switch
                         id="all-versions"

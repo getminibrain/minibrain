@@ -2,6 +2,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { Link, Tooltip, TooltipContent, TooltipTrigger, cn } from "obp-ui";
 import type { JobInfo } from "~/api/client";
 import { ModelName, withDeleted } from "~/components/ModelName";
+import { Muted } from "~/components/Muted";
 import { PoolLink } from "~/components/PoolLink";
 import { PublisherLogo } from "~/components/PublisherLogo";
 import { jobStatusRank } from "~/components/StatusBadge";
@@ -223,10 +224,6 @@ export const SCORE_COLUMN: JobColumn = {
     accessorFn: (job) => job.score ?? -1,
     cell: ({ row }) => <JobScore job={row.original} />,
 };
-
-function Muted() {
-    return <span className="text-muted-foreground">–</span>;
-}
 
 function TrainedOn({ job }: { job: JobInfo }) {
     const on = job.trained_on;

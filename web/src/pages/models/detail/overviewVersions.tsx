@@ -4,6 +4,7 @@ import type { ModelRow, VersionInfo } from "~/api/client";
 import { useVersions } from "~/api/queries";
 import { PanelSection } from "~/components/Section";
 import { SkeletonRows } from "~/components/Skeletons";
+import { Tip } from "~/components/Tip";
 import { useCan } from "~/lib/access";
 import { points } from "~/lib/format";
 import {
@@ -13,7 +14,7 @@ import {
     modelPageHref,
     modelVersionHref,
 } from "~/lib/modelLinks";
-import { Tip, isDeployed } from "./header";
+import { isDeployed } from "./header";
 import { SAME, deltaOf, liveOf, readyToDeploy, versionLabel } from "./makeLive";
 import { phaseOf, unmeasured } from "./versionState";
 import { ScoreValue, VersionStatus, inFlight } from "./versions";

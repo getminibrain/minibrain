@@ -1,11 +1,12 @@
 import { useRouter } from "@tanstack/react-router";
 import type { ColumnDef } from "@tanstack/react-table";
-import { Button, CheckboxSelect, DataGrid, SearchInput } from "obp-ui";
+import { CheckboxSelect, DataGrid, SearchInput } from "obp-ui";
 import type { JobInfo } from "~/api/client";
 import { type JobSortKey, NEWEST_JOBS, useJobFacets, useJobList } from "~/api/jobQueries";
 import { isActiveJob } from "~/api/queries";
 import { SectionError } from "~/components/ErrorState";
 import { JobToolbar, useJobSelection } from "~/components/JobSelection";
+import { ClearFilters, NoMatches } from "~/components/ListFilters";
 import { PageHeader } from "~/components/PageHeader";
 import { ErrorLine, Page } from "~/components/Section";
 import { JOB_STATUSES, jobStatusLabel } from "~/components/StatusBadge";
@@ -99,11 +100,7 @@ function Queue() {
                     value={statuses}
                     onValueChange={(next) => update({ status: next.join(",") })}
                 />
-                {filtering && (
-                    <Button variant="ghost" onClick={clear}>
-                        Clear filters
-                    </Button>
-                )}
+                <ClearFilters shown={filtering} onClear={clear} />
             </JobToolbar>
             {jobs.rows.length > 0 && <ErrorLine error={jobs.error} onRetry={jobs.retry} />}
             <DataGrid
@@ -128,12 +125,7 @@ function Queue() {
                     jobs.error ? (
                         <SectionError error={jobs.error} retry={jobs.retry} />
                     ) : filtering ? (
-                        <div className="flex flex-wrap items-center gap-2">
-                            <p className="text-muted-foreground">No jobs match these filters.</p>
-                            <Button variant="outline" onClick={clear}>
-                                Clear filters
-                            </Button>
-                        </div>
+                        <NoMatches onClear={clear}>No jobs match these filters.</NoMatches>
                     ) : (
                         <p className="text-muted-foreground">No jobs yet.</p>
                     )

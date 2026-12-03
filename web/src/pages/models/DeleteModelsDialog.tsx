@@ -19,6 +19,7 @@ import { ErrorLine } from "~/components/Section";
 import { JobStatus } from "~/components/StatusBadge";
 import { StatusText } from "~/components/models/StatusText";
 import { type Stopping, UndeployChoice, uniqueStopping } from "~/components/models/UndeployChoice";
+import { plural } from "~/lib/format";
 import { kindName } from "~/lib/jobs";
 import { jobHref } from "~/lib/modelLinks";
 import { builtOn, isLiveRow, rowId } from "~/lib/teardown";
@@ -35,10 +36,6 @@ type DeleteItem = {
     live: boolean;
     stops: Stopping | null;
 };
-
-function plural(count: number, word: string): string {
-    return `${count} ${word}${count === 1 ? "" : "s"}`;
-}
 
 function uniqueRows(rows: ModelRow[]): ModelRow[] {
     return [...new Map(rows.map((row) => [rowId(row), row])).values()];

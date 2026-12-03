@@ -43,6 +43,7 @@ import { DataSentMark } from "~/components/models/DataSent";
 import type { HealthAction } from "~/components/models/HealthStatus";
 import { Requests } from "~/components/models/ModelMetrics";
 import type { Abilities } from "~/lib/access";
+import { plural } from "~/lib/format";
 import {
     modelCardHref,
     modelPageHref,
@@ -84,7 +85,6 @@ import {
     liveOf,
     liveState,
     pct,
-    plural,
     replicasOf,
     settled,
     statusLines,

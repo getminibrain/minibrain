@@ -14,7 +14,7 @@ import {
     TableRow,
     cn,
 } from "obp-ui";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useState } from "react";
 import {
     type ChangeKind,
     type ChangedRow,
@@ -26,6 +26,7 @@ import { SectionError } from "~/components/ErrorState";
 import { PanelSection } from "~/components/Section";
 import { StatusText, type Tone } from "~/components/models/StatusText";
 import { count } from "~/lib/format";
+import { SEARCH_DELAY_MS, useDebounced } from "~/lib/useDebounced";
 import type { ColumnChange } from "./SchemaChange";
 import { typeWord } from "./columnTypes";
 import { type AppliedStep, STEP_TITLES } from "./steps";
@@ -454,17 +455,6 @@ function rowColumns(from: string, to: string): ColumnDef<ChangedRow, unknown>[] 
     ];
 }
 
-const SEARCH_DELAY_MS = 300;
-
-function useSettled(value: string): string {
-    const [settled, setSettled] = useState(value);
-    useEffect(() => {
-        const timer = window.setTimeout(() => setSettled(value), SEARCH_DELAY_MS);
-        return () => window.clearTimeout(timer);
-    }, [value]);
-    return settled;
-}
-
 const KINDS: Record<Filter, ChangeKind[]> = {
     all: ["added", "removed", "relabelled"],
     added: ["added"],
@@ -490,7 +480,7 @@ export function ChangedRows({
 }) {
     const [filter, setFilter] = useState<Filter>("all");
     const [search, setSearch] = useState("");
-    const query = useSettled(search.trim());
+    const query = useDebounced(search.trim(), SEARCH_DELAY_MS);
     const list = useChangedRows(from.id, to.id, KINDS[filter], query);
     const counts = query ? list.counts : diff;
     const all = counts ? counts.added + counts.removed + counts.relabelled : undefined;

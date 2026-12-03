@@ -4,7 +4,7 @@ import { usePools } from "~/api/queries";
 import type { components } from "~/api/schema";
 import { NewTabIcon, useNewTab } from "~/components/NewTab";
 import { StatusText } from "~/components/models/StatusText";
-import { count } from "~/lib/format";
+import { count, plural } from "~/lib/format";
 import { bytes } from "~/lib/time";
 
 type PoolInfo = components["schemas"]["PoolInfo"];
@@ -27,10 +27,6 @@ const ENGINE_LABELS: Record<string, string> = {
 
 export function poolHref(name: string): string {
     return `/infrastructure/machines#pool-${encodeURIComponent(name)}`;
-}
-
-function plural(value: number, noun: string): string {
-    return `${count(value)} ${noun}${value === 1 ? "" : "s"}`;
 }
 
 function memoryOf(node: NodeInfo): string {

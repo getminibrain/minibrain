@@ -4,15 +4,12 @@ import type { PromptLayout, VersionInfo } from "~/api/client";
 import { usePromptLayout } from "~/api/queries";
 import { PanelSection } from "~/components/Section";
 import { DOCS_URL } from "~/components/navigation";
+import { plural } from "~/lib/format";
 import { Fact, FactList } from "./versionSummary";
 
 const GUIDE = `${DOCS_URL}/guides/your-own-rag`;
 
 type Change = NonNullable<PromptLayout["changed"]>;
-
-function plural(count: number, word: string): string {
-    return `${count} ${word}${count === 1 ? "" : "s"}`;
-}
 
 function perMessage(layout: PromptLayout): string {
     const fewest = layout.fewest ?? 0;

@@ -74,10 +74,6 @@ const SAME = 0.0005;
 const SHOWN_VERSIONS = 5;
 export const BASELINE_HINT = "Prompt only, not fine-tuned";
 
-export function plural(count: number, word: string): string {
-    return `${count} ${word}${count === 1 ? "" : "s"}`;
-}
-
 export function pct(value: number | null | undefined): string {
     return percent(value);
 }

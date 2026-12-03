@@ -36,7 +36,7 @@ import { type Place, PoolLink, PoolPlaces } from "~/components/PoolLink";
 import { ErrorLine, PanelSection } from "~/components/Section";
 import { TAGS_HINT, editableTags, isSystemTag } from "~/components/Tags";
 import { useCan } from "~/lib/access";
-import { count, percent, pointsSize } from "~/lib/format";
+import { count, percent, plural, pointsSize } from "~/lib/format";
 import { ruleText, targetPercent } from "~/lib/judging";
 import { metricName } from "~/lib/metrics";
 import {
@@ -206,10 +206,6 @@ function DetailsSection({
 
 function userTags(row: ModelRow): string[] {
     return row.tags.filter((tag) => !isSystemTag(tag));
-}
-
-function plural(value: number, noun: string): string {
-    return `${count(value)} ${noun}${value === 1 ? "" : "s"}`;
 }
 
 function replicaCount(running: number, wanted: number | undefined): string {

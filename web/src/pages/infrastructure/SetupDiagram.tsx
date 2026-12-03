@@ -4,14 +4,9 @@ import type { ReactNode } from "react";
 import { poolHref } from "~/components/PoolLink";
 import { PanelSection } from "~/components/Section";
 import { SkeletonBar } from "~/components/Skeletons";
+import { plural } from "~/lib/format";
 import { gpuCount } from "./fleet";
-import {
-    type InfrastructureInfo,
-    OnlineCount,
-    type PoolInfo,
-    type StoreInfo,
-    plural,
-} from "./parts";
+import { type InfrastructureInfo, OnlineCount, type PoolInfo, type StoreInfo } from "./parts";
 
 const SETUPS: Record<InfrastructureInfo["setup"], { title: string; body: string }> = {
     one_machine: {

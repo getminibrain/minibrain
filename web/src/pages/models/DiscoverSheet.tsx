@@ -35,6 +35,7 @@ import { ErrorState, SectionError } from "~/components/ErrorState";
 import { PoolLink } from "~/components/PoolLink";
 import { PublisherLogo } from "~/components/PublisherLogo";
 import { SkeletonBar } from "~/components/Skeletons";
+import { Tip } from "~/components/Tip";
 import { StatusText } from "~/components/models/StatusText";
 import { useCan } from "~/lib/access";
 import { modelPageHref } from "~/lib/modelLinks";
@@ -54,7 +55,7 @@ import {
     releasedText,
 } from "./Discover";
 import { TIERS, licenceUseLabel } from "./DiscoverFilters";
-import { Tip } from "./detail/header";
+
 import { useModelsRefresh } from "./dialogs";
 import { FormatHelp, formatName } from "./formats";
 import { TRAIN_MEMORY_INFO, runnable, trainMemory } from "./runsHere";

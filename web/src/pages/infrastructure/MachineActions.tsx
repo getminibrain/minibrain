@@ -6,8 +6,8 @@ import { BlockedButton } from "~/components/BlockedButton";
 import { RemoveMachineDialog } from "~/components/RemoveMachine";
 import { ErrorLine } from "~/components/Section";
 import { useCan } from "~/lib/access";
+import { plural } from "~/lib/format";
 import { type MachineRow, busyOf } from "./machines";
-import { plural } from "./parts";
 
 function workLeft(row: MachineRow): string {
     return [

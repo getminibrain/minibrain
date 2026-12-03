@@ -1,6 +1,7 @@
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { TYPING_MS, useDebounced } from "~/lib/useDebounced";
 import { api, unwrap } from "./client";
-import { TYPING_MS, useDebounced } from "./jobQueries";
+import { CURSOR_PAGES, morePages } from "./paging";
 import type { components } from "./schema";
 
 type Schemas = components["schemas"];
@@ -59,8 +60,7 @@ export function useIndexDocuments(slug: string, search: string, enabled: boolean
                     },
                 }),
             ),
-        initialPageParam: undefined as string | undefined,
-        getNextPageParam: (last) => last.next_cursor ?? undefined,
+        ...CURSOR_PAGES,
         placeholderData: keepPreviousData,
         enabled,
     });
@@ -71,12 +71,6 @@ export function useIndexDocuments(slug: string, search: string, enabled: boolean
         isLoading: pages.isLoading,
         error: pages.error,
         retry: () => pages.refetch(),
-        hasMore: pages.hasNextPage,
-        loadingMore: pages.isFetchingNextPage,
-        loadMore: () => {
-            if (!pages.isFetchingNextPage) {
-                pages.fetchNextPage();
-            }
-        },
+        ...morePages(pages),
     };
 }

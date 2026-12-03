@@ -17,6 +17,7 @@ import { RequestBodies } from "~/components/RequestBodies";
 import { ErrorLine } from "~/components/Section";
 import { SettingsSection, SettingsSections } from "~/components/SettingsSection";
 import { TAGS_HINT, editableTags } from "~/components/Tags";
+import { Tip } from "~/components/Tip";
 import { ModelAvatar as AvatarImage } from "~/components/avatar/ModelAvatar";
 import { useCan } from "~/lib/access";
 import { modelFileHref } from "~/lib/modelLinks";
@@ -28,7 +29,7 @@ import { DuplicateModelDialog } from "../DuplicateModelDialog";
 import { SwitchBaseDialog } from "../SwitchBaseDialog";
 import { ConfirmAction, type Confirmation, splitTags, useModelsRefresh } from "../dialogs";
 import type { Entry } from "../entries";
-import { DeploymentStatus, Tip, baseNameOf, deployConfirmation, isDeployed } from "./header";
+import { DeploymentStatus, baseNameOf, deployConfirmation, isDeployed } from "./header";
 import { ReplicasRow, replicasText } from "./poolPicker";
 
 export function useReload(row: ModelRow) {

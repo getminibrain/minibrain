@@ -15,7 +15,8 @@ import { api, unwrap } from "~/api/client";
 import type { components } from "~/api/schema";
 import { ErrorLine } from "~/components/Section";
 import { SkeletonRows } from "~/components/Skeletons";
-import { plural } from "./catalogue";
+import { plural } from "~/lib/format";
+
 import { useDataRefresh } from "./parts";
 
 type DemoDataItem = components["schemas"]["DemoDataItem"];

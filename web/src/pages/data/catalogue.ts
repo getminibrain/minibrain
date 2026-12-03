@@ -284,10 +284,6 @@ export function stem(filename: string): string {
     return (dot > 0 ? filename.slice(0, dot) : filename).replaceAll(/[_-]+/g, " ").trim();
 }
 
-export function plural(count: number, noun: string): string {
-    return `${count.toLocaleString()} ${noun}${count === 1 ? "" : "s"}`;
-}
-
 export type FolderIndex = {
     byId: Map<number, DatasetFolder>;
     folders: Map<number | null, DatasetFolder[]>;

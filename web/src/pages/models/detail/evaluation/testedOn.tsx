@@ -17,12 +17,13 @@ import {
     InfoTip,
     Link,
 } from "obp-ui";
-import { type ReactNode, useState } from "react";
+import { useState } from "react";
 import type { ModelDetail, ModelRow, VersionInfo } from "~/api/client";
 import { useTestExamples } from "~/api/feedbackQueries";
 import { useGoldenSet } from "~/api/goldenQueries";
 import { usePresets } from "~/api/queries";
 import { FormRow, FormRows } from "~/components/FormRows";
+import { Muted } from "~/components/Muted";
 import { FLUSH_GRID, PanelSection } from "~/components/Section";
 import { TestExamples } from "~/components/TestExamples";
 import { useCan } from "~/lib/access";
@@ -33,10 +34,6 @@ import { AddExampleDialog } from "./addExample";
 import { AnswerChecksRow } from "./answerChecks";
 import { GoldenSetSummary, ImportExamplesDialog, PickExamplesDialog } from "./goldenSet";
 import { scoredVersions } from "./scores";
-
-function Muted({ children }: { children: ReactNode }) {
-    return <span className="text-muted-foreground">{children}</span>;
-}
 
 function datasetLabel(detail: ModelDetail, number: number | null | undefined): string {
     const name = detail.dataset_name ?? detail.dataset ?? "Dataset";

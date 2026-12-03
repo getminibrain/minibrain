@@ -1,13 +1,14 @@
 import { IconReplace } from "@tabler/icons-react";
 import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import { Button, cn } from "obp-ui";
-import { type ReactNode, useEffect, useState } from "react";
+import type { ReactNode } from "react";
 import { type DatasetSummary, api, unwrap } from "~/api/client";
 import { keys } from "~/api/queries";
 import type { components } from "~/api/schema";
 import { ErrorLine } from "~/components/Section";
 import { StatusText } from "~/components/models/StatusText";
 import { useCan } from "~/lib/access";
+import { useDebounced } from "~/lib/useDebounced";
 import { UpdateVersion, useVersionRefresh } from "./DatasetVersions";
 
 type Schemas = components["schemas"];
@@ -165,13 +166,8 @@ export function DatasetSchemaNote({
 
 const SETTLE_MS = 400;
 
-export function useDebounced<T>(value: T): T {
-    const text = JSON.stringify(value) ?? "null";
-    const [settled, setSettled] = useState(text);
-    useEffect(() => {
-        const timer = setTimeout(() => setSettled(text), SETTLE_MS);
-        return () => clearTimeout(timer);
-    }, [text]);
+export function useDebouncedJson<T>(value: T): T {
+    const settled = useDebounced(JSON.stringify(value) ?? "null", SETTLE_MS);
     return JSON.parse(settled) as T;
 }
 

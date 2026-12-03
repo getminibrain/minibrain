@@ -1,5 +1,5 @@
 import { type QueryClient, keepPreviousData, useQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useDebounced } from "~/lib/useDebounced";
 import type { Cleanup } from "~/pages/data/cleanup";
 import { type ColumnMapping, compilable, complete } from "~/pages/data/mapping";
 import { api, unwrap } from "./client";
@@ -56,17 +56,8 @@ export function useCompiled(compiling: Compiling) {
     };
 }
 
-function useSettledText(text: string, pause: number): string {
-    const [settled, setSettled] = useState(text);
-    useEffect(() => {
-        const timer = window.setTimeout(() => setSettled(text), pause);
-        return () => window.clearTimeout(timer);
-    }, [text, pause]);
-    return settled;
-}
-
 export function useParsed(sql: string, dataset: string | null, enabled: boolean) {
-    const settled = useSettledText(sql.trim(), PARSE_PAUSE_MS);
+    const settled = useDebounced(sql.trim(), PARSE_PAUSE_MS);
     const query = useQuery({
         queryKey: ["data", "mappings", "parse", settled, dataset] as const,
         queryFn: () =>

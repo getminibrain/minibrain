@@ -20,6 +20,7 @@ import { type JobSortKey, NEWEST_JOBS, useJobFacets, useJobList } from "~/api/jo
 import { isActiveJob, useModels } from "~/api/queries";
 import { SectionError } from "~/components/ErrorState";
 import { JobToolbar, useJobSelection } from "~/components/JobSelection";
+import { ClearFilters, NoMatches } from "~/components/ListFilters";
 import { ModelName } from "~/components/ModelName";
 import { PageHeader } from "~/components/PageHeader";
 import { PublisherLogo, modelOption } from "~/components/PublisherLogo";
@@ -27,6 +28,7 @@ import { Redirect } from "~/components/Redirect";
 import { ErrorLine, Page } from "~/components/Section";
 import { JOB_STATUSES, jobStatusLabel } from "~/components/StatusBadge";
 import { useCan } from "~/lib/access";
+import { plural } from "~/lib/format";
 import { TRAIN_KIND, jobPageHref } from "~/lib/jobs";
 import { splitList, useListSearch } from "~/lib/listSearch";
 import { SORT_KEYS, sortFrom, sortSearch, sortingOf } from "~/lib/listSort";
@@ -214,10 +216,6 @@ function useOldJobLinks(job: string | undefined) {
     }, [job, router]);
 }
 
-function plural(count: number, noun: string): string {
-    return `${count.toLocaleString()} ${count === 1 ? noun : `${noun}s`}`;
-}
-
 function shownCount(shown: number | undefined, all: number | undefined): string {
     if (shown === undefined) {
         return "";
@@ -304,11 +302,7 @@ function Runs() {
                     value={methods}
                     onValueChange={(next) => update({ method: next.join(",") })}
                 />
-                {filtering && (
-                    <Button variant="ghost" onClick={clear}>
-                        Clear filters
-                    </Button>
-                )}
+                <ClearFilters shown={filtering} onClear={clear} />
                 <span className="text-sm tabular-nums text-muted-foreground">
                     {shownCount(jobs.total, everything.data?.total)}
                 </span>
@@ -336,12 +330,7 @@ function Runs() {
                     jobs.error ? (
                         <SectionError error={jobs.error} retry={jobs.retry} />
                     ) : filtering ? (
-                        <div className="flex flex-wrap items-center gap-2">
-                            <p className="text-muted-foreground">No runs match these filters.</p>
-                            <Button variant="outline" onClick={clear}>
-                                Clear filters
-                            </Button>
-                        </div>
+                        <NoMatches onClear={clear}>No runs match these filters.</NoMatches>
                     ) : (
                         <p className="text-muted-foreground">
                             No training runs yet. Train a model to make its first trained version.

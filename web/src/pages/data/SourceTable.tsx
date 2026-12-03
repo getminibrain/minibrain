@@ -20,9 +20,9 @@ import { useDatasets } from "~/api/queries";
 import { ErrorLine } from "~/components/Section";
 import { When } from "~/components/When";
 import { StatusText } from "~/components/models/StatusText";
-import { count } from "~/lib/format";
+import { count, plural } from "~/lib/format";
 import { fileSize } from "~/lib/time";
-import { type ItemRef, itemHref, plural, sourceRef } from "./catalogue";
+import { type ItemRef, itemHref, sourceRef } from "./catalogue";
 import { SourceIcon } from "./icons";
 import { FILL, FILL_GRID, useDataRefresh } from "./parts";
 

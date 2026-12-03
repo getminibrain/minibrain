@@ -1,6 +1,7 @@
 import type { Problem } from "~/api/problemQueries";
 import type { GaugeBasis } from "~/components/UsageGauge";
 import type { Tone } from "~/components/models/StatusText";
+import { plural } from "~/lib/format";
 import { kindNoun } from "~/lib/jobs";
 import { jobHref } from "~/lib/modelLinks";
 import { exactTime } from "~/lib/time";
@@ -18,7 +19,7 @@ import {
 } from "./activity";
 import { servedOn } from "./byModel";
 import { type MachineRow, machineStatus } from "./machines";
-import { type NodeInfo, plural } from "./parts";
+import type { NodeInfo } from "./parts";
 
 function shortGpu(name: string): string {
     return name

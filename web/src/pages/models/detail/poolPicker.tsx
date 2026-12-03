@@ -4,13 +4,9 @@ import type { Placement, PoolPlacement } from "~/api/client";
 import { FormRow } from "~/components/FormRows";
 import { PoolLink } from "~/components/PoolLink";
 import { bytes } from "~/lib/time";
+import { gigabytes } from "../baseOptions";
 
 export const AUTO_POOL = "auto";
-
-function gigabytes(value: number): string {
-    const gib = value / 1024 ** 3;
-    return gib.toFixed(gib >= 10 ? 0 : 1);
-}
 
 function shareText(pool: PoolPlacement): string | null {
     const { needed_bytes, available_bytes } = pool.fit;

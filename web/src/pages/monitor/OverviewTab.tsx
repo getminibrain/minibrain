@@ -1,6 +1,6 @@
 import { useRouter } from "@tanstack/react-router";
 import type { ColumnDef } from "@tanstack/react-table";
-import { Busy, Button, Card, CardContent, CardHeader, CheckboxSelect, DataGrid } from "obp-ui";
+import { Busy, Card, CardContent, CardHeader, CheckboxSelect, DataGrid } from "obp-ui";
 import { Suspense, lazy, useEffect, useMemo, useRef } from "react";
 import {
     type OverviewFilter,
@@ -11,6 +11,7 @@ import {
     useRequestOverview,
     useRequestSummary,
 } from "~/api/requestQueries";
+import { ClearFilters } from "~/components/ListFilters";
 import { ModelName, withDeleted } from "~/components/ModelName";
 import { modelOption } from "~/components/PublisherLogo";
 import { ErrorLine, Section } from "~/components/Section";
@@ -223,11 +224,10 @@ export function OverviewTab({ paused }: { paused: boolean }) {
                     range={range}
                     onRange={(next) => update({ range: next === DEFAULT_RANGE ? "" : next })}
                 />
-                {filter.model.length > 0 && (
-                    <Button variant="ghost" onClick={() => update({ model: "" })}>
-                        Clear filters
-                    </Button>
-                )}
+                <ClearFilters
+                    shown={filter.model.length > 0}
+                    onClear={() => update({ model: "" })}
+                />
             </div>
             <SummaryStrip
                 summary={summary.data}

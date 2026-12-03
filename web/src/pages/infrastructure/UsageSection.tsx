@@ -13,11 +13,11 @@ import type { ReactNode } from "react";
 import type { components } from "~/api/schema";
 import { PanelSection } from "~/components/Section";
 import { SkeletonBar } from "~/components/Skeletons";
-import { count } from "~/lib/format";
+import { count, plural } from "~/lib/format";
 import { JOBS_PATH, modelPageHref } from "~/lib/modelLinks";
 import { bytes, relativeTime } from "~/lib/time";
 import { datasetHref, uploadHref } from "~/pages/data/catalogue";
-import { type InfrastructureInfo, plural } from "./parts";
+import type { InfrastructureInfo } from "./parts";
 
 type UsageGroup = components["schemas"]["UsageGroup"];
 type UsageItem = components["schemas"]["UsageItem"];

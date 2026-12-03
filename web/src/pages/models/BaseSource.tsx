@@ -9,7 +9,6 @@ import {
     SelectTrigger,
     SelectValue,
 } from "obp-ui";
-import { useEffect, useState } from "react";
 import {
     type CatalogEntry,
     type CatalogVariantInfo,
@@ -23,6 +22,7 @@ import { ErrorLine } from "~/components/Section";
 import { SkeletonText } from "~/components/Skeletons";
 import { StatusText } from "~/components/models/StatusText";
 import { bytes } from "~/lib/time";
+import { useDebounced } from "~/lib/useDebounced";
 import { bestFit } from "./DiscoverFilters";
 
 type Target =
@@ -50,15 +50,6 @@ export function classify(text: string, entries: CatalogEntry[]): Target {
         return entry ? { kind: "catalogue", entry } : { kind: "hub", repo };
     }
     return { kind: "path", location: value };
-}
-
-function useDebounced(value: string, ms: number): string {
-    const [settled, setSettled] = useState(value);
-    useEffect(() => {
-        const timer = window.setTimeout(() => setSettled(value), ms);
-        return () => window.clearTimeout(timer);
-    }, [value, ms]);
-    return settled;
 }
 
 type Inspection = ImportCheck;

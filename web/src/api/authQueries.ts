@@ -8,8 +8,9 @@ import {
 } from "@tanstack/react-query";
 import { useEffect } from "react";
 import type { ListSort } from "~/lib/listSort";
+import { TYPING_MS, useDebounced } from "~/lib/useDebounced";
 import { api, clearSignOutReason, onSignedOut, setCsrfToken, succeed, unwrap } from "./client";
-import { TYPING_MS, useDebounced } from "./jobQueries";
+import { CURSOR_PAGES, morePages } from "./paging";
 import type { components, operations } from "./schema";
 
 type Schemas = components["schemas"];
@@ -150,8 +151,7 @@ export function useAccountList(search: string, sort: AccountSort) {
                     },
                 }),
             ),
-        initialPageParam: undefined as string | undefined,
-        getNextPageParam: (last) => last.next_cursor ?? undefined,
+        ...CURSOR_PAGES,
         placeholderData: keepPreviousData,
     });
     return {
@@ -160,13 +160,7 @@ export function useAccountList(search: string, sort: AccountSort) {
         searched: q,
         isPending: pages.isPending,
         error: pages.error,
-        hasMore: pages.hasNextPage,
-        loadingMore: pages.isFetchingNextPage,
-        loadMore: () => {
-            if (!pages.isFetchingNextPage) {
-                pages.fetchNextPage();
-            }
-        },
+        ...morePages(pages),
     };
 }
 

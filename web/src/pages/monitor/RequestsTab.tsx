@@ -16,7 +16,7 @@ import {
     TooltipContent,
     TooltipTrigger,
 } from "obp-ui";
-import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { type ReactNode, useMemo } from "react";
 import {
     NEWEST_REQUESTS,
     type RequestFilter,
@@ -28,7 +28,9 @@ import {
     useRequestSummary,
 } from "~/api/requestQueries";
 import { SectionError } from "~/components/ErrorState";
+import { ClearFilters, NoMatches } from "~/components/ListFilters";
 import { ModelName, withDeleted } from "~/components/ModelName";
+import { Muted } from "~/components/Muted";
 import { modelOption } from "~/components/PublisherLogo";
 import { ErrorLine } from "~/components/Section";
 import { SkeletonBar } from "~/components/Skeletons";
@@ -50,9 +52,9 @@ import {
     rangeOf,
 } from "~/lib/requests";
 import { exactTime, relativeTime } from "~/lib/time";
+import { useDebouncedDraft } from "~/lib/useDebounced";
 import { RequestDialog } from "./RequestDetail";
 
-const SEARCH_DELAY_MS = 300;
 const REQUEST_SORTS: RequestSortKey[] = [
     "at",
     "model",
@@ -77,10 +79,6 @@ function versionOption(option: FacetOption) {
         label: <ModelName name={option.label} deleted={option.deleted} />,
         text: withDeleted(option.label, option.deleted),
     };
-}
-
-function Muted({ children }: { children: ReactNode }) {
-    return <span className="text-muted-foreground">{children}</span>;
 }
 
 function TimeCell({ at }: { at: string }) {
@@ -218,19 +216,6 @@ function withChosen(options: FacetOption[], chosen: string[]): FacetOption[] {
             .filter((value) => !known.has(value))
             .map((value) => ({ value, label: value, count: 0 })),
     ];
-}
-
-function useDebounced(value: string, onSettle: (value: string) => void) {
-    const [draft, setDraft] = useState(value);
-    useEffect(() => setDraft(value), [value]);
-    useEffect(() => {
-        if (draft === value) {
-            return;
-        }
-        const timer = window.setTimeout(() => onSettle(draft), SEARCH_DELAY_MS);
-        return () => window.clearTimeout(timer);
-    }, [draft, value, onSettle]);
-    return [draft, setDraft] as const;
 }
 
 export function useRequestsHeld(): string | undefined {
@@ -389,7 +374,7 @@ export function RequestsTab({ paused }: { paused: boolean }) {
     const list = useRequestList(filter, paused, sort);
     const facets = useRequestFacets(filter, paused);
     const summary = useRequestSummary(filter, paused);
-    const [draft, setDraft] = useDebounced(search.q ?? "", (q) => update({ q }));
+    const [draft, setDraft] = useDebouncedDraft(search.q ?? "", (q) => update({ q }));
     const filtering =
         filter.model.length + filter.version.length + filter.key.length + filter.status.length >
             0 || Boolean(filter.q);
@@ -400,12 +385,7 @@ export function RequestsTab({ paused }: { paused: boolean }) {
     const empty = list.error ? (
         <SectionError error={list.error} retry={list.retry} />
     ) : filtering ? (
-        <div className="flex flex-wrap items-center gap-2">
-            <p className="text-muted-foreground">No requests match these filters.</p>
-            <Button variant="outline" onClick={clear}>
-                Clear filters
-            </Button>
-        </div>
+        <NoMatches onClear={clear}>No requests match these filters.</NoMatches>
     ) : summary.data ? (
         <NothingYet summary={summary.data} range={range} />
     ) : null;
@@ -456,11 +436,7 @@ export function RequestsTab({ paused }: { paused: boolean }) {
                     value={filter.status}
                     onValueChange={(next) => update({ status: next.join(",") })}
                 />
-                {filtering && (
-                    <Button variant="ghost" onClick={clear}>
-                        Clear filters
-                    </Button>
-                )}
+                <ClearFilters shown={filtering} onClear={clear} />
                 <RangeSelect
                     range={range}
                     onRange={(next) => update({ range: next === DEFAULT_RANGE ? "" : next })}

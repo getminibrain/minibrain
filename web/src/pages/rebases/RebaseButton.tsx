@@ -4,7 +4,8 @@ import { useState } from "react";
 import type { BaseModelDetail, ModelRow } from "~/api/client";
 import { REBASES_PATH, useRebases } from "~/api/rebaseQueries";
 import { PanelSection } from "~/components/Section";
-import { Tip } from "../models/detail/header";
+import { Tip } from "~/components/Tip";
+
 import { RebaseDialog } from "./RebaseDialog";
 import { RebaseList } from "./RebasesPage";
 

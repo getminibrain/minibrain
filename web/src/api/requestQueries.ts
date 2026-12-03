@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { type ListSort, isDefaultSort } from "~/lib/listSort";
 import { sinceOf } from "~/lib/requests";
 import { api, unwrap } from "./client";
+import { CURSOR_PAGES, listOrUndefined, morePages, uniqueById } from "./paging";
 import type { components, operations } from "./schema";
 
 type Schemas = components["schemas"];
@@ -36,10 +37,6 @@ const STATS_MS = 5000;
 const OVERVIEW_MS = 10000;
 const ROOT = ["requests"] as const;
 
-function listOrUndefined<T>(values: T[]): T[] | undefined {
-    return values.length > 0 ? values : undefined;
-}
-
 function serverQuery(filter: RequestFilter) {
     return {
         model: listOrUndefined(filter.model),
@@ -69,11 +66,6 @@ function fetchPage(query: ServerQuery, sort: RequestSort, bounds: Bounds) {
     );
 }
 
-function unique(rows: RequestRow[]): RequestRow[] {
-    const seen = new Set<number>();
-    return rows.filter((row) => !seen.has(row.id) && seen.add(row.id));
-}
-
 export function useRequestList(
     filter: RequestFilter,
     paused: boolean,
@@ -85,12 +77,11 @@ export function useRequestList(
     const pages = useInfiniteQuery({
         queryKey: [...ROOT, "list", query, sort] as const,
         queryFn: ({ pageParam }) => fetchPage(query, sort, { cursor: pageParam, limit: PAGE }),
-        initialPageParam: undefined as string | undefined,
-        getNextPageParam: (last) => last.next_cursor ?? undefined,
+        ...CURSOR_PAGES,
         placeholderData: keepPreviousData,
         refetchOnWindowFocus: false,
     });
-    const loaded = unique(pages.data?.pages.flatMap((page) => page.items) ?? []);
+    const loaded = uniqueById(pages.data?.pages.flatMap((page) => page.items) ?? []);
     const top = loaded[0]?.id;
     const settled = pages.isSuccess && !pages.isPlaceholderData;
     const live = useQuery({
@@ -116,18 +107,12 @@ export function useRequestList(
         gap || top === undefined ? [] : (tail?.items ?? []).filter((row) => row.id > top);
     const fresh = top === undefined && !gap ? (tail?.items ?? []) : [];
     return {
-        rows: unique([...fresh, ...arrivals, ...loaded]),
+        rows: uniqueById([...fresh, ...arrivals, ...loaded]),
         total: tail?.total ?? pages.data?.pages[0]?.total,
         isLoading: pages.isLoading,
         error: pages.error ?? live.error,
         retry: () => pages.refetch(),
-        hasMore: pages.hasNextPage,
-        loadingMore: pages.isFetchingNextPage,
-        loadMore: () => {
-            if (!pages.isFetchingNextPage) {
-                pages.fetchNextPage();
-            }
-        },
+        ...morePages(pages),
     };
 }
 

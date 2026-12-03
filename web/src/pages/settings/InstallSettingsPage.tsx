@@ -30,6 +30,7 @@ import { api, unwrap } from "~/api/client";
 import type { components } from "~/api/schema";
 import { CopyButton } from "~/components/CopyButton";
 import { QueryError } from "~/components/ErrorState";
+import { Muted } from "~/components/Muted";
 import { PoolLink } from "~/components/PoolLink";
 import { errorMessage } from "~/components/Section";
 import { SettingsLayout } from "~/components/SettingsLayout";
@@ -70,10 +71,6 @@ const LOCK_SOURCES: Record<string, string> = {
     environment: "Set by environment",
     "config file": "Set by config file",
 };
-
-function Muted({ children }: { children: ReactNode }) {
-    return <span className="text-muted-foreground">{children}</span>;
-}
 
 function Text({ children, mono = false }: { children: ReactNode; mono?: boolean }) {
     return <span className={cn("tabular-nums", mono && "font-mono")}>{children}</span>;

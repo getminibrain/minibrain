@@ -3,6 +3,7 @@ import { Button, CheckboxSelect, SearchInput } from "obp-ui";
 import type { KeyInfo } from "~/api/client";
 import { useKeys } from "~/api/queries";
 import { SectionError } from "~/components/ErrorState";
+import { NoMatches } from "~/components/ListFilters";
 import { PageHeader } from "~/components/PageHeader";
 import { Page } from "~/components/Section";
 import { KeysTable, useKeyManager } from "~/components/keys/KeysTable";
@@ -93,12 +94,7 @@ function KeyList({ manager }: { manager: Manager }) {
                     list.error ? (
                         <SectionError error={list.error} retry={list.refetch} />
                     ) : filtering ? (
-                        <div className="flex flex-wrap items-center gap-2">
-                            <p className="text-muted-foreground">No keys match these filters.</p>
-                            <Button variant="outline" onClick={clear}>
-                                Clear filters
-                            </Button>
-                        </div>
+                        <NoMatches onClear={clear}>No keys match these filters.</NoMatches>
                     ) : (
                         <div className="flex flex-wrap items-center gap-2">
                             <p className="text-muted-foreground">No keys yet.</p>

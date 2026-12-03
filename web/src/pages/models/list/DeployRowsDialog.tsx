@@ -17,12 +17,12 @@ import { usePlacements } from "~/api/queries";
 import { FormRow, FormRows } from "~/components/FormRows";
 import { PoolLink } from "~/components/PoolLink";
 import { ErrorLine } from "~/components/Section";
+import { plural } from "~/lib/format";
 import { DeployBaseDialog } from "../detail/deploy";
 import { ModelAvatar } from "../detail/header";
 import { AUTO_POOL, NOT_SERVING, fitText, resolvedPool, servesHere } from "../detail/poolPicker";
 import { PartialOutcome } from "./PartialOutcome";
 import { PartialError, deployRows } from "./actions";
-import { plural } from "./model";
 
 type Fit = { target: string | null; text: string; runs: boolean };
 

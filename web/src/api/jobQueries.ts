@@ -1,7 +1,9 @@
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { type ListSort, isDefaultSort } from "~/lib/listSort";
+import { TYPING_MS, useDebounced } from "~/lib/useDebounced";
 import { type JobInfo, api, unwrap } from "./client";
+import { CURSOR_PAGES, listOrUndefined, morePages, uniqueById } from "./paging";
 import { isActiveJob } from "./queries";
 import type { operations } from "./schema";
 
@@ -25,25 +27,11 @@ const PAGE = 50;
 const LIVE_MS = 2000;
 const IDLE_MS = 15000;
 const FACETS_LIVE_MS = 5000;
-export const TYPING_MS = 250;
 const SINCE_MS: Record<string, number> = {
     "24h": 24 * 3600 * 1000,
     "7d": 7 * 24 * 3600 * 1000,
     "30d": 30 * 24 * 3600 * 1000,
 };
-
-export function useDebounced<T>(value: T, delay: number): T {
-    const [settled, setSettled] = useState(value);
-    useEffect(() => {
-        const timer = window.setTimeout(() => setSettled(value), delay);
-        return () => window.clearTimeout(timer);
-    }, [value, delay]);
-    return settled;
-}
-
-function listOrUndefined(values: string[] | undefined): string[] | undefined {
-    return values && values.length > 0 ? values : undefined;
-}
 
 function sinceTime(token: string | undefined): string | undefined {
     const span = token ? SINCE_MS[token] : undefined;
@@ -80,11 +68,6 @@ function fetchPage(query: ServerQuery, sort: JobSort, cursor: string | undefined
     );
 }
 
-function unique(jobs: JobInfo[]): JobInfo[] {
-    const seen = new Set<number>();
-    return jobs.filter((job) => !seen.has(job.id) && seen.add(job.id));
-}
-
 function arrivals(head: JobInfo[], loaded: JobInfo[], newest: boolean): JobInfo[] {
     if (!newest) {
         return [];
@@ -101,12 +84,11 @@ export function useJobList(filter: JobFilter) {
     const pages = useInfiniteQuery({
         queryKey: ["jobs", "list", query, sort] as const,
         queryFn: ({ pageParam }) => fetchPage(query, sort, pageParam),
-        initialPageParam: undefined as string | undefined,
-        getNextPageParam: (last) => last.next_cursor ?? undefined,
+        ...CURSOR_PAGES,
         placeholderData: keepPreviousData,
         refetchOnWindowFocus: false,
     });
-    const loaded = unique(pages.data?.pages.flatMap((page) => page.items) ?? []);
+    const loaded = uniqueById(pages.data?.pages.flatMap((page) => page.items) ?? []);
     const active = loaded.filter(isActiveJob).map((job) => job.id);
     const watched = useRef<number[]>(active);
     useEffect(() => {
@@ -160,13 +142,7 @@ export function useJobList(filter: JobFilter) {
         isLoading: pages.isLoading,
         error: pages.error ?? live.error,
         retry: () => pages.refetch(),
-        hasMore: pages.hasNextPage,
-        loadingMore: pages.isFetchingNextPage,
-        loadMore: () => {
-            if (!pages.isFetchingNextPage) {
-                pages.fetchNextPage();
-            }
-        },
+        ...morePages(pages),
     };
 }
 

@@ -7,12 +7,12 @@ import type { components } from "~/api/schema";
 import { ErrorLine, PanelSection } from "~/components/Section";
 import { SkeletonRows } from "~/components/Skeletons";
 import { useCan } from "~/lib/access";
-import { count } from "~/lib/format";
+import { count, plural } from "~/lib/format";
 import { modelPageHref } from "~/lib/modelLinks";
 import { bytes } from "~/lib/time";
 import { datasetHref, uploadHref } from "~/pages/data/catalogue";
 import { TextLink } from "./UsageSection";
-import { type InfrastructureInfo, plural } from "./parts";
+import type { InfrastructureInfo } from "./parts";
 
 type FreeUpItem = components["schemas"]["FreeUpItem"];
 

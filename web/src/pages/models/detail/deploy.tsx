@@ -29,6 +29,7 @@ import type { BaseModelDetail, ModelDetail, ModelRow, VersionInfo } from "~/api/
 import { keys, usePlacement } from "~/api/queries";
 import { FormRows } from "~/components/FormRows";
 import { ErrorLine } from "~/components/Section";
+import { Tip } from "~/components/Tip";
 import { useCan } from "~/lib/access";
 import { modelPageHref, playgroundHref, trainHref } from "~/lib/modelLinks";
 import { busyTearingDown, setDeployed } from "~/lib/teardown";
@@ -37,7 +38,6 @@ import { ConfirmAction, type Confirmation, useModelsRefresh } from "../dialogs";
 import { ConnectDialog } from "./connect";
 import {
     DeploymentStatus,
-    Tip,
     deployBlock,
     deployConfirmation,
     isDeployed,

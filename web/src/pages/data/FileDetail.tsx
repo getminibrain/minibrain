@@ -23,7 +23,7 @@ import {
 import { useSourceRows, useSourceStats } from "~/api/queries";
 import { DeleteMenuItem } from "~/components/DeleteMenuItem";
 import { ErrorLine } from "~/components/Section";
-import { count } from "~/lib/format";
+import { count, plural } from "~/lib/format";
 import { fileSize, relativeTime } from "~/lib/time";
 import { ConnectedFacts } from "./Connected";
 import { FORMAT_LABELS } from "./Folders";
@@ -36,7 +36,6 @@ import {
     groupOf,
     itemHref,
     newDatasetHref,
-    plural,
     sourceNameProblem,
     tableFormat,
 } from "./catalogue";

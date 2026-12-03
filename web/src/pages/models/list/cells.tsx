@@ -64,20 +64,6 @@ export function ModelAvatar({ model, size = "md" }: { model: ListModel; size?: "
     );
 }
 
-export function Tip({ tip, children }: { tip: ReactNode; children: ReactNode }) {
-    if (!tip) {
-        return children;
-    }
-    return (
-        <Tooltip>
-            <TooltipTrigger asChild>
-                <span className="inline-flex">{children}</span>
-            </TooltipTrigger>
-            <TooltipContent className="max-w-xs whitespace-normal">{tip}</TooltipContent>
-        </Tooltip>
-    );
-}
-
 const PLACED = "flex min-w-0 max-w-full flex-wrap items-baseline gap-x-1.5";
 const WRAPS = "max-w-full items-baseline whitespace-normal";
 

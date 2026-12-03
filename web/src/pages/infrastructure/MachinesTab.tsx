@@ -15,8 +15,9 @@ import {
 import { Fragment, type ReactNode, useState } from "react";
 import { useJoinTokens } from "~/api/joinTokenQueries";
 import { problemsOfMachine, useProblems } from "~/api/problemQueries";
+import { ClearFilters } from "~/components/ListFilters";
 import { useCan } from "~/lib/access";
-import { count } from "~/lib/format";
+import { count, plural } from "~/lib/format";
 import { splitList, useListSearch } from "~/lib/listSearch";
 import { useScrollToHash } from "~/lib/scrollToHash";
 import { MachineSheet } from "./MachineSheet";
@@ -33,7 +34,7 @@ import {
     matches,
     statusOf,
 } from "./machines";
-import { type InfrastructureInfo, type PoolInfo, plural, useOpenRows } from "./parts";
+import { type InfrastructureInfo, type PoolInfo, useOpenRows } from "./parts";
 import { type Sort, nextSort } from "./sorting";
 
 const PATH = "/infrastructure/machines";
@@ -214,11 +215,7 @@ export function MachinesTab({
                     onClear={clear}
                     summary={`${count(shown.length)} of ${plural(all.length, "machine")}`}
                 />
-                {filtering && (
-                    <Button variant="ghost" onClick={clear}>
-                        Clear filters
-                    </Button>
-                )}
+                <ClearFilters shown={filtering} onClear={clear} />
                 <span className="ml-auto flex items-center gap-2">
                     <span className="text-muted-foreground">Group by</span>
                     <SegmentedTabs

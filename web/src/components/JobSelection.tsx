@@ -22,8 +22,9 @@ import { type JobInfo, api, unwrap } from "~/api/client";
 import { isActiveJob, isUnfinishedJob } from "~/api/queries";
 import type { components } from "~/api/schema";
 import { useCan } from "~/lib/access";
+import { plural } from "~/lib/format";
 import { TRAIN_KIND } from "~/lib/jobs";
-import { plural } from "~/pages/data/catalogue";
+
 import { ConfirmAction, type Confirmation } from "~/pages/models/dialogs";
 import { DeleteJobsDialog, canDelete, deleteSummary, refusalSummary } from "./DeleteJobs";
 

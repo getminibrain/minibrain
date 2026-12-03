@@ -25,11 +25,12 @@ import { type Fact, Facts } from "~/components/Facts";
 import { PageHeader } from "~/components/PageHeader";
 import { ErrorLine, Page, PanelColumns, PanelSection, PanelSections } from "~/components/Section";
 import { SkeletonFacts } from "~/components/Skeletons";
+import { Tip } from "~/components/Tip";
 import { When } from "~/components/When";
 import { useCan } from "~/lib/access";
 import { modelPageHref } from "~/lib/modelLinks";
 import { modelsHref } from "~/lib/modelsSearch";
-import { Tip } from "../models/detail/header";
+
 import { DeployVersionFromList, type VersionToDeploy } from "../models/list/DeployVersionFromList";
 import {
     CostCell,

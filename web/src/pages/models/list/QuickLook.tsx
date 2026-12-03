@@ -19,6 +19,7 @@ import { When } from "~/components/When";
 import { Requests } from "~/components/models/ModelMetrics";
 import { StatusText } from "~/components/models/StatusText";
 import type { Abilities } from "~/lib/access";
+import { plural } from "~/lib/format";
 import { playgroundHref, trainHref } from "~/lib/modelLinks";
 import { REQUESTS_PATH, STATUS_TONES } from "~/lib/requests";
 import { bytes } from "~/lib/time";
@@ -33,7 +34,6 @@ import {
     isDeployed,
     liveOf,
     pct,
-    plural,
     scoredVersions,
     usageOf,
     variantLine,

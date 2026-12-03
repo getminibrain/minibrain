@@ -26,7 +26,7 @@ import type { PoolToken } from "~/api/joinTokenQueries";
 import { type Problem, problemsOfMachine } from "~/api/problemQueries";
 import { PublisherLogo } from "~/components/PublisherLogo";
 import { SkeletonTableRows } from "~/components/Skeletons";
-import { count } from "~/lib/format";
+import { count, plural } from "~/lib/format";
 import { bytes } from "~/lib/time";
 import { PoolRowMenu } from "./PoolRowMenu";
 import { PoolDescription, UseBadge } from "./PoolUse";
@@ -64,7 +64,7 @@ import {
     systemText,
 } from "./fleet";
 import type { MachineRow } from "./machines";
-import { type NodeInfo, type OpenRows, type PoolInfo, RowToggle, plural, rowEvents } from "./parts";
+import { type NodeInfo, type OpenRows, type PoolInfo, RowToggle, rowEvents } from "./parts";
 import { type Sort, type SortKey, sortRows } from "./sorting";
 
 type Column = ColumnSize & { id: SortKey; label: string; numeric?: boolean };

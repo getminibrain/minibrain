@@ -36,7 +36,7 @@ import { DeleteMenuItem } from "~/components/DeleteMenuItem";
 import { DemoBadge } from "~/components/DemoBadge";
 import { ErrorLine, Stat } from "~/components/Section";
 import { When } from "~/components/When";
-import { count } from "~/lib/format";
+import { count, plural } from "~/lib/format";
 import { timeValue } from "~/lib/time";
 import { type DemoDataRemoval, RemoveDemoDataButton } from "./RemoveDemoData";
 import {
@@ -50,7 +50,6 @@ import {
     insideFolder,
     itemHref,
     parseItem,
-    plural,
     siblingNamed,
 } from "./catalogue";
 import { FILL, FILL_GRID, ItemHeader, ItemMenu, useDataRefresh } from "./parts";

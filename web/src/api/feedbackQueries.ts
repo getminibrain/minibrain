@@ -7,6 +7,7 @@ import {
 } from "@tanstack/react-query";
 import { useCallback } from "react";
 import { api, succeed, unwrap } from "./client";
+import { CURSOR_PAGES, listOrUndefined, morePages } from "./paging";
 import { keys } from "./queries";
 import type { components } from "./schema";
 
@@ -43,10 +44,6 @@ export const feedbackKeys = {
         [...ROOT, "suggested-labels", slug, input, output] as const,
 };
 
-function listOrUndefined(values: string[] | undefined): string[] | undefined {
-    return values && values.length > 0 ? values : undefined;
-}
-
 function serverQuery(filter: FeedbackFilter) {
     return {
         model: listOrUndefined(filter.model),
@@ -66,8 +63,7 @@ export function useFeedbackList(filter: FeedbackFilter) {
                     params: { query: { ...query, cursor: pageParam, limit: PAGE } },
                 }),
             ),
-        initialPageParam: undefined as string | undefined,
-        getNextPageParam: (last) => last.next_cursor ?? undefined,
+        ...CURSOR_PAGES,
         placeholderData: keepPreviousData,
     });
     return {
@@ -77,13 +73,7 @@ export function useFeedbackList(filter: FeedbackFilter) {
         isPlaceholder: pages.isPlaceholderData,
         error: pages.error,
         retry: () => pages.refetch(),
-        hasMore: pages.hasNextPage,
-        loadingMore: pages.isFetchingNextPage,
-        loadMore: () => {
-            if (!pages.isFetchingNextPage) {
-                pages.fetchNextPage();
-            }
-        },
+        ...morePages(pages),
     };
 }
 

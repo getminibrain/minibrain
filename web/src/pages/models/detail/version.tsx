@@ -29,6 +29,7 @@ import { type Crumb, PageCrumbs } from "~/components/PageCrumbs";
 import { PageHeader, PageHeaderSkeleton } from "~/components/PageHeader";
 import { Page, PanelColumns, PanelSections, SkeletonPanel } from "~/components/Section";
 import { SkeletonFacts, SkeletonRows } from "~/components/Skeletons";
+import { Tip } from "~/components/Tip";
 import { useCan } from "~/lib/access";
 import {
     modelCardHref,
@@ -44,7 +45,7 @@ import { deleteReason } from "../list/model";
 import { DeleteVersionsDialog } from "./deleteVersions";
 import { ExportDialog } from "./exportDialog";
 import { GeneralAbilitySection } from "./generalAbility";
-import { Tip, isDeployed, modelCrumbs } from "./header";
+import { isDeployed, modelCrumbs } from "./header";
 import { DeployVersionDialog, liveBlock, versionLabel } from "./makeLive";
 import { EvaluationSection } from "./versionEvaluation";
 import { PromptLayoutSection } from "./versionLayout";

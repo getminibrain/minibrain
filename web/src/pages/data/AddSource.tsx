@@ -24,8 +24,9 @@ import {
 import { useDatasets, useSources } from "~/api/queries";
 import { ErrorLine } from "~/components/Section";
 import { DATA_FILE_TYPES } from "~/lib/dataFiles";
+import { plural } from "~/lib/format";
 import { fileSize } from "~/lib/time";
-import { type SourceGroupId, plural } from "./catalogue";
+import type { SourceGroupId } from "./catalogue";
 import { SourceIcon } from "./icons";
 import { useDataRefresh } from "./parts";
 

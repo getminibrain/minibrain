@@ -26,7 +26,7 @@ import {
     cn,
     markdownOutline,
 } from "obp-ui";
-import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
+import { type KeyboardEvent, useMemo, useRef, useState } from "react";
 import { type ModelDetail, type ModelRow, type VersionInfo, api, unwrap } from "~/api/client";
 import { useFeedbackTrainingRows } from "~/api/feedbackQueries";
 import { useAllModels, useModel, useVersions } from "~/api/queries";
@@ -43,6 +43,7 @@ import { type TrainMethod, modelPageHref, trainingMethodOf } from "~/lib/modelLi
 import { modelsHref } from "~/lib/modelsSearch";
 import { beingDeleted } from "~/lib/teardown";
 import { relativeTime } from "~/lib/time";
+import { useDebounced } from "~/lib/useDebounced";
 import { ModelDataNotice } from "../../../data/versionData";
 import { baseNameOf, isDeployed, modelCrumbs, nextVersion, trainBlock } from "../header";
 import { liveOf } from "../makeLive";
@@ -253,11 +254,7 @@ function DataRow({ row, detail, run }: { row: ModelRow; detail: ModelDetail; run
 type Counted = { tokens: number | null; reason: string | null; context_tokens: number | null };
 
 function useInstructionTokens(slug: string, text: string): Counted | undefined {
-    const [settled, setSettled] = useState(text);
-    useEffect(() => {
-        const timer = setTimeout(() => setSettled(text), COUNT_AFTER_MS);
-        return () => clearTimeout(timer);
-    }, [text]);
+    const settled = useDebounced(text, COUNT_AFTER_MS);
     const counted = useQuery({
         queryKey: ["instruction-tokens", slug, settled],
         queryFn: () =>

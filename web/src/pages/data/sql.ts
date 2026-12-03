@@ -1,5 +1,6 @@
 import type { SourceSummary } from "~/api/client";
-import { plural, stem } from "./catalogue";
+import { plural } from "~/lib/format";
+import { stem } from "./catalogue";
 
 const INPUT_NAMES = /text|message|input|question|prompt|content|body|utterance|query/i;
 const LABEL_NAMES = /label|intent|category|class|target|tag|topic|answer/i;

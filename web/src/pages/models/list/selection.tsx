@@ -14,19 +14,19 @@ import {
     Separator,
 } from "obp-ui";
 import type { ModelRow, ModelVersionRow } from "~/api/client";
+import { Tip } from "~/components/Tip";
 import type { Abilities } from "~/lib/access";
 import { costSortValue, costText } from "~/lib/cost";
-import { deltaPoints } from "~/lib/format";
+import { deltaPoints, plural } from "~/lib/format";
 import { relativeTime } from "~/lib/time";
 import type { Entry } from "../entries";
-import { Tip } from "./cells";
+
 import {
     type ListModel,
     canMakeLive,
     deleteBlock,
     isDeployed,
     pct,
-    plural,
     variantKey,
     versionKey,
     versionName,

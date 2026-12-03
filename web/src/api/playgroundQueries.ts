@@ -1,6 +1,7 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, succeed, unwrap } from "~/api/client";
 import type { ChatState } from "~/lib/playground";
+import { CURSOR_PAGES, morePages } from "./paging";
 
 const playgroundKeys = {
     models: ["playground", "models"] as const,
@@ -78,21 +79,14 @@ export function useChats() {
                     params: { query: { cursor: pageParam, limit: CHAT_PAGE } },
                 }),
             ),
-        initialPageParam: undefined as string | undefined,
-        getNextPageParam: (last) => last.next_cursor ?? undefined,
+        ...CURSOR_PAGES,
     });
     return {
         data: pages.data?.pages.flatMap((page) => page.items),
         total: pages.data?.pages[0]?.total,
         isLoading: pages.isLoading,
         error: pages.error,
-        hasMore: pages.hasNextPage,
-        loadingMore: pages.isFetchingNextPage,
-        loadMore: () => {
-            if (!pages.isFetchingNextPage) {
-                pages.fetchNextPage();
-            }
-        },
+        ...morePages(pages),
     };
 }
 

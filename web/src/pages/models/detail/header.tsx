@@ -5,7 +5,7 @@ import {
     IconLoader2,
     type TablerIcon,
 } from "@tabler/icons-react";
-import { Link, Tooltip, TooltipContent, TooltipTrigger, cn } from "obp-ui";
+import { Link, cn } from "obp-ui";
 import { Fragment, type ReactElement, type ReactNode } from "react";
 import type { BaseModelDetail, ModelDetail, ModelRow } from "~/api/client";
 import { CopyButton } from "~/components/CopyButton";
@@ -47,20 +47,6 @@ export function modelCrumbs(row: ModelRow, more: Crumb[] = []): Crumb[] {
         { label: row.name, href: more.length > 0 ? modelPageHref(row.key) : undefined },
         ...more,
     ];
-}
-
-export function Tip({ tip, children }: { tip: ReactNode; children: ReactNode }) {
-    if (!tip) {
-        return children;
-    }
-    return (
-        <Tooltip>
-            <TooltipTrigger asChild>
-                <span className="inline-flex">{children}</span>
-            </TooltipTrigger>
-            <TooltipContent className="max-w-xs whitespace-normal">{tip}</TooltipContent>
-        </Tooltip>
-    );
 }
 
 function InlineFacts({ items }: { items: Fact[] }) {

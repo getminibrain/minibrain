@@ -22,6 +22,7 @@ import {
 } from "obp-ui";
 import { type KeyboardEvent, type ReactNode, useId, useState } from "react";
 import { PublisherLogo } from "~/components/PublisherLogo";
+import { plural } from "~/lib/format";
 import {
     type BaseOption,
     COLUMNS,
@@ -37,7 +38,7 @@ import {
     passes,
     toggled,
 } from "./filters";
-import { type ListModel, plural } from "./model";
+import type { ListModel } from "./model";
 
 const ANY_BASE = "any";
 const ROW = "flex h-8 items-center gap-2.5 rounded-sm px-2.5 font-normal hover:bg-secondary";

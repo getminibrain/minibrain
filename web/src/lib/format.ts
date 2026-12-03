@@ -37,6 +37,10 @@ export function count(value: number | null | undefined): string {
     return value === null || value === undefined ? "–" : Math.round(value).toLocaleString();
 }
 
+export function plural(value: number, noun: string): string {
+    return `${count(value)} ${noun}${value === 1 ? "" : "s"}`;
+}
+
 export function dateTime(value: string | null | undefined): string {
     return value ? new Date(value).toLocaleString() : "–";
 }

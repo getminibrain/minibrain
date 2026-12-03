@@ -6,6 +6,7 @@ import { useAllModels, useVersionFiles } from "~/api/queries";
 import { CopyButton } from "~/components/CopyButton";
 import { PoolLink } from "~/components/PoolLink";
 import { PanelSection } from "~/components/Section";
+import { Tip } from "~/components/Tip";
 import { StatusText, type Tone } from "~/components/models/StatusText";
 import { count, points } from "~/lib/format";
 import { deviceHoursText, durationText, jobDuration } from "~/lib/jobs";
@@ -15,7 +16,7 @@ import { bytes } from "~/lib/time";
 import { methodShort } from "~/lib/trainingMethods";
 import { datasetHref } from "~/pages/data/catalogue";
 import { GeneralFigure } from "./generalAbility";
-import { Tip, baseNameOf, isDeployed } from "./header";
+import { baseNameOf, isDeployed } from "./header";
 import { VersionNote } from "./versionNote";
 import { presetText, ranOn, useAvailableRows } from "./versionRun";
 import {

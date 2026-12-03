@@ -11,10 +11,6 @@ export type ReplicaInfo = components["schemas"]["ReplicaInfo"];
 export type StoreInfo = components["schemas"]["StoreInfo"];
 export type InfrastructureInfo = components["schemas"]["InfrastructureInfo"];
 
-export function plural(value: number, noun: string): string {
-    return `${count(value)} ${noun}${value === 1 ? "" : "s"}`;
-}
-
 export function MachineName({ node, busy = false }: { node: NodeInfo; busy?: boolean }) {
     const draining = node.state === "draining";
     const tone = draining ? "warning" : node.online ? "success" : "neutral";

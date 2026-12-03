@@ -3,6 +3,7 @@ import type { ColumnDef, SortingState } from "@tanstack/react-table";
 import { Link, cn } from "obp-ui";
 import type { ReactNode } from "react";
 import type { ModelRow, ModelVersionRow } from "~/api/client";
+import { Muted } from "~/components/Muted";
 import {
     VersionState,
     versionState,
@@ -72,10 +73,6 @@ export function gridRows(groups: Group[], expanded: Set<string>): GridRow[] {
 
 export function flatRows(lines: Line[]): GridRow[] {
     return lines.map((line) => ({ id: lineKey(line), type: "version", line, nested: false }));
-}
-
-function Muted({ children = "–" }: { children?: ReactNode }) {
-    return <span className="text-muted-foreground">{children}</span>;
 }
 
 export function Change({ line }: { line: Line }) {

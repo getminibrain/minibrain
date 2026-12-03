@@ -46,11 +46,12 @@ import {
     TableHeader,
     TableRow,
 } from "obp-ui";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { api, unwrap } from "~/api/client";
 import type { components, operations } from "~/api/schema";
 import { SectionError } from "~/components/ErrorState";
 import { type Fact, Facts } from "~/components/Facts";
+import { ClearFilters, NoMatches } from "~/components/ListFilters";
 import { ErrorLine } from "~/components/Section";
 import { SettingsLayout } from "~/components/SettingsLayout";
 import { SkeletonBar, SkeletonFacts } from "~/components/Skeletons";
@@ -81,6 +82,7 @@ import { count } from "~/lib/format";
 import { splitList, useListSearch } from "~/lib/listSearch";
 import { type ListSort, sortFrom, sortSearch, sortingOf } from "~/lib/listSort";
 import { exactTime, relativeTime } from "~/lib/time";
+import { useDebouncedDraft } from "~/lib/useDebounced";
 import { AuditStatus, RETENTION } from "~/pages/settings/AuditSettings";
 
 type PolicyInfo = components["schemas"]["PolicyInfo"];
@@ -95,7 +97,6 @@ type AuditSort = ListSort<AuditSortKey>;
 const AUDIT_SORTS: AuditSortKey[] = ["at", "actor", "action"];
 const NEWEST_EVENTS: AuditSort = { sort: "at", order: "desc" };
 const PAGE_SIZE = 50;
-const SEARCH_DELAY_MS = 300;
 const ALL_TIME = "all";
 
 const ACTOR_ICONS: Record<AuditEvent["actor_kind"], TablerIcon> = {
@@ -216,19 +217,6 @@ function auditColumns(policies: Policies): ColumnDef<AuditEvent, unknown>[] {
             cell: ({ row }) => <ResultCell event={row.original} />,
         },
     ];
-}
-
-function useDebounced(value: string, onSettle: (value: string) => void) {
-    const [draft, setDraft] = useState(value);
-    useEffect(() => setDraft(value), [value]);
-    useEffect(() => {
-        if (draft === value) {
-            return;
-        }
-        const timer = window.setTimeout(() => onSettle(draft), SEARCH_DELAY_MS);
-        return () => window.clearTimeout(timer);
-    }, [draft, value, onSettle]);
-    return [draft, setDraft] as const;
 }
 
 function DateFilter({
@@ -557,7 +545,7 @@ export function AuditLogPage() {
     const columns = useMemo(() => auditColumns(policies), [policies]);
     const filter = (patch: Partial<Record<AuditSearchKey, string>>) =>
         update({ ...patch, prev: "", next: "" });
-    const [draft, setDraft] = useDebounced(search.q ?? "", (q) => filter({ q }));
+    const [draft, setDraft] = useDebouncedDraft(search.q ?? "", (q) => filter({ q }));
     const categories = splitList(search.category);
     const actors = splitList(search.actor);
     const range = search.range || ALL_TIME;
@@ -652,11 +640,7 @@ export function AuditLogPage() {
                             <IconX aria-hidden />
                         </Button>
                     )}
-                    {filtering && (
-                        <Button variant="ghost" onClick={clear}>
-                            Clear filters
-                        </Button>
-                    )}
+                    <ClearFilters shown={filtering} onClear={clear} />
                 </div>
                 <ErrorLine error={(page.data ? page.error : null) ?? facets.error} />
                 <DataGrid
@@ -677,12 +661,7 @@ export function AuditLogPage() {
                         page.error && !page.data ? (
                             <SectionError error={page.error} retry={page.refetch} />
                         ) : filtering ? (
-                            <div className="flex flex-wrap items-center gap-2">
-                                <p className="text-muted-foreground">No events match.</p>
-                                <Button variant="outline" onClick={clear}>
-                                    Clear filters
-                                </Button>
-                            </div>
+                            <NoMatches onClear={clear}>No events match.</NoMatches>
                         ) : (
                             <p className="text-muted-foreground">No events yet.</p>
                         )

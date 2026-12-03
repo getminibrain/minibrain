@@ -1,5 +1,6 @@
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { api, unwrap } from "./client";
+import { morePages } from "./paging";
 import type { components } from "./schema";
 
 type Schemas = components["schemas"];
@@ -132,12 +133,6 @@ export function useChangedRows(from: number, to: number, kinds: ChangeKind[], se
         isLoading: pages.isLoading,
         error: pages.error,
         retry: () => pages.refetch(),
-        hasMore: pages.hasNextPage,
-        loadingMore: pages.isFetchingNextPage,
-        loadMore: () => {
-            if (!pages.isFetchingNextPage) {
-                pages.fetchNextPage();
-            }
-        },
+        ...morePages(pages),
     };
 }
