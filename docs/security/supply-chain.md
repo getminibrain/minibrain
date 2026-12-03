@@ -28,7 +28,10 @@ Every release carries these files, each signed:
 
 The release workflow runs syft on each image it pushes and attests that SBOM on the image in GHCR; the Python and web
 SBOMs are attested on both image indexes too. The image's Python packages are the `postgres` and `qlora` subset of
-`minibrain-python.cdx.json`, except torch, which comes from the PyTorch index as the CUDA or CPU build.
+`minibrain-python.cdx.json`, except torch, which comes from the PyTorch index as the CUDA or CPU build. The CUDA image
+adds the linear-attention kernels pinned by hash in `deploy/image/cuda-kernels.txt`: flash-linear-attention,
+fla-core and einops (MIT) and causal-conv1d (BSD-3-Clause, compiled during the build). They are in the image's SBOM,
+not in the Python one, and their licence texts ship inside the installed packages.
 
 To list everything in an image you built yourself, operating system packages included:
 

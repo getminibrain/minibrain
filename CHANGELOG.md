@@ -27,6 +27,9 @@ What changed in each minibrain release, newest first. To move to a new version, 
 - The catalogue's **Tools** and **Reasoning** follow what minibrain reads: Tools now on Qwen3.5, Qwen3.6, Qwen3.8,
   Qwen3 Coder Next, Granite 4.2 and GLM-4.5 to GLM-5.2, and Reasoning on Qwen3, Qwen3.5 and later, Granite 4.2,
   GLM-5.2 and SmolLM3. Qwen3 Coder's Tools, claimed before minibrain read its calls, is now right.
+- The CUDA image carries flash-linear-attention 0.6.0 and causal-conv1d 1.7.0, so the linear-attention layers of
+  Qwen3.5, Qwen3.6, Qwen3.8 and Qwen3 Coder Next train and answer on their fast kernels. causal-conv1d is compiled
+  for the image's PyTorch during the build. Not yet checked on a GPU.
 - **Add model** no longer asks for test examples: it takes the base, the dataset or **No data yet**, the output the
   task needs, the instructions and the name. Test examples are added on the model's **Evaluation** tab, under **What
   it's tested on › Add test examples**, as before. `POST /api/test-examples/read` is gone; `POST /api/models` still

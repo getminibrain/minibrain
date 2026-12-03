@@ -2280,6 +2280,11 @@ it finds:
       Ministral 3 and Mistral Small 4 (no causal-LM class), DeepSeek V3.2 and V4 (no chat template), Devstral 2 (revenue
       cap) and GLM-5.3 (its own licence), and the new guard models (no dialect yet). getminibrain.com's Models page and
       its "Start from the best open models" heading read this file
+- [x] Catalogue follow-ups (added 2026-12-03, done 2026-12-03): XML tool calls (Qwen3.5+, Qwen3 Coder, Granite 4.2,
+      GLM), thinking on and off where the template opens it, Gemma 4 as a text model with LoRA on its language model
+      only (92 entries), and flash-linear-attention with causal-conv1d in the CUDA image. Still to check on the GPU
+      day: Gemma 4 LoRA and serving, the CUDA image's two kernel packages on Qwen3.5, and SGLang's and vLLM's XML and
+      reasoning parsers on these models
 - [x] Core journey end to end on a fresh install, scripted as a release check: `web/e2e/core-journey.spec.ts`
       (Playwright, Chromium; `mise run e2e`, and the CI job Core journey in a browser) takes the setup link, adds the
       demo travel intents, adds a model on Qwen3 0.6B with v0 scored, trains v1 (scored against v0), deploys it,

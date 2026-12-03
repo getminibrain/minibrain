@@ -1046,6 +1046,9 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 - **Install anywhere** · partial · admin
   Install with uvx, pip, Docker or one curl command.
   Docs: get-started/installation.md · Tests: none (install.sh and the Dockerfile, checked by shellcheck and the CI builds) · Roadmap: Platforms
+- **Linear-attention kernels** · partial · admin, ml
+  The CUDA image carries fast kernels for Qwen3.5's linear attention.
+  Docs: install/docker.md#build-your-own-image · Tests: none (packages in the CUDA image, built at release, not yet run on a GPU) · Roadmap: Platforms
 - **Air-gapped bundle** · planned · admin
   Install from one offline bundle, tested in CI without network.
   Roadmap: v2

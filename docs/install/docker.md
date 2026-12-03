@@ -136,6 +136,12 @@ wheel you already have, pass a folder that holds only that wheel as the `wheel` 
 docker buildx build --build-context wheel=./release-wheel --build-arg VARIANT=cpu -t minibrain:cpu .
 ```
 
+The CUDA image also carries flash-linear-attention and causal-conv1d (pinned in `deploy/image/cuda-kernels.txt`), the
+fast kernels for the linear-attention layers of Qwen3.5, Qwen3.6 and Qwen3.8 and of Qwen3 Coder Next; without them
+those models train and answer on slower PyTorch code. causal-conv1d has no published wheel for the image's PyTorch and
+CUDA, so the build compiles it in a CUDA devel stage, which adds time to the CUDA build. These kernels have not yet
+been run on a GPU.
+
 The image serves with the `transformers` engine. For SGLang, build an image `FROM` this one that installs SGLang into
 its own virtual environment and sets `MINIBRAIN_SGLANG_PYTHON` to its Python; this has not been tested yet
 ([GPUs](gpus.md#sglang-and-vllm)).

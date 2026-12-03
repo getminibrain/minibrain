@@ -107,7 +107,7 @@ jobs:
     name: Image ${{ matrix.variant }} ${{ matrix.arch }}
     needs: [version, package]
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 60
+    timeout-minutes: 120
     permissions:
       contents: read
       packages: write

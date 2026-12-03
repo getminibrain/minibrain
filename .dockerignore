@@ -8,6 +8,7 @@
 !minibrain/
 !demo_data/
 !web/
+!deploy/image/
 web/node_modules
 web/dist
 **/__pycache__
