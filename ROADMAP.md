@@ -1713,7 +1713,7 @@ keys, and `/v1` stays key-only.
   characters, under Settings → Security → Sign-in; also in the tab title, "Sign in · Acme · production"), then a card
   holding only the task: single sign-on and its divider when configured, Email, Password with Forgot password? on its
   label row (it opens a note beside the card), Sign in. Every sign-in, setup and password page
-  ends in a foot row pinned to the bottom: "© 2026 Offbeat Port · Docs" on the left (the usage-counts line in its
+  ends in a foot row pinned to the bottom: a Docs link on the left (the usage-counts line in its
   place on the setup page while counts are on; never the version, which only signed-in people get), the kit's
   `ThemeSwitch` (System, Light, Dark; the account menu's Theme setting) on the right. The column's top is fixed, so a
   hint or error that opens grows the page downwards and nothing moves under the pointer.

@@ -33,7 +33,7 @@ import { signOutReason } from "~/api/client";
 import contours from "~/assets/contours.svg";
 import { ErrorLine } from "~/components/Section";
 import { BrandLockup } from "~/components/brand/BrandMark";
-import { MAKER_NAME, PRODUCT_NAME } from "~/components/brand/mark";
+import { PRODUCT_NAME } from "~/components/brand/mark";
 import { ACCOUNT_PATH, DOCS_URL } from "~/components/navigation";
 
 const MIN_PASSWORD = 12;
@@ -134,11 +134,9 @@ function UsageStatistics() {
     );
 }
 
-function Maker() {
+function DocsFoot() {
     return (
-        <p className={`flex items-center gap-2 ${FOOT_LINE}`}>
-            <span>{`© ${new Date().getFullYear()} ${MAKER_NAME}`}</span>
-            <span aria-hidden="true">·</span>
+        <p className={FOOT_LINE}>
             <DocsLink href={DOCS_URL} quiet>
                 Docs
             </DocsLink>
@@ -198,7 +196,7 @@ function AuthFrame({
                 </div>
             </div>
             <footer className="flex flex-col items-center gap-3 p-panel sm:flex-row">
-                {usageNotice && session?.usage_statistics ? <UsageStatistics /> : <Maker />}
+                {usageNotice && session?.usage_statistics ? <UsageStatistics /> : <DocsFoot />}
                 <ThemeSwitch className="sm:ml-auto" />
             </footer>
         </main>
