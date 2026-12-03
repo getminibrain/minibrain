@@ -94,6 +94,9 @@ The worker prints "Approved: this machine joins pool gpu-a10." and keeps its cre
 under `MINIBRAIN_HOME`. Later starts with the same `--main` reuse it and ignore `--pool`: the pool is the
 one the admin picked.
 
+Each approval is a **Machine approved** event in the audit log, and the machine's sheet shows it under **Connection ›
+Joined**: who approved it and when ([Machine health](machine-health.md)).
+
 ## Join tokens
 
 Each pool has one join token. **Make join token** or **Rotate join token** in the pool row's **…** menu makes a new one

@@ -33478,6 +33478,49 @@
         ],
         "title": "LoggedRequest"
       },
+      "MachineApproval": {
+        "properties": {
+          "event_id": {
+            "type": "integer",
+            "title": "Event Id",
+            "description": "The audit event that approved it."
+          },
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "The join request's code, the audit event's target."
+          },
+          "actor": {
+            "type": "string",
+            "title": "Actor"
+          },
+          "actor_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor Name"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "event_id",
+          "code",
+          "actor",
+          "actor_name",
+          "at"
+        ],
+        "title": "MachineApproval"
+      },
       "MachineMetricsInfo": {
         "properties": {
           "current": {
@@ -36835,6 +36878,17 @@
             ],
             "title": "Joined",
             "description": "How it joined: main itself, the local token, a pool token or approval."
+          },
+          "approval": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MachineApproval"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Who approved it and when, read from the audit log, for a machine that joined so."
           }
         },
         "type": "object",

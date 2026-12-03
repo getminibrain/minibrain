@@ -1109,8 +1109,6 @@ class JoinRequest(Base):
     created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=now)
     expires_at: Mapped[datetime] = mapped_column(UtcDateTime)
     pool: Mapped[str | None] = mapped_column(default=None)
-    decided_by: Mapped[str | None] = mapped_column(default=None)
-    decided_at: Mapped[datetime | None] = mapped_column(UtcDateTime, default=None)
     credential_digest: Mapped[str | None] = mapped_column(unique=True, default=None)
     collected_at: Mapped[datetime | None] = mapped_column(UtcDateTime, default=None)
     last_used_at: Mapped[datetime | None] = mapped_column(UtcDateTime, default=None)

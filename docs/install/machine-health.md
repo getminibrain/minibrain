@@ -7,7 +7,12 @@ sidebar:
 
 **Infrastructure › Machines** shows every machine with its status, and **Home › Health** warns about the ones
 that need you. Click a machine's row to open its sheet: problems with **How to fix**, hardware, what runs there, live
-usage, library versions, the last heartbeat and, for admins, the actions to drain or remove it.
+usage, library versions, how it joined, the last heartbeat and, for admins, the actions to drain or remove it.
+
+Under **Connection**, **Joined** says how the machine got in: with the pool's join token, or approved by whom and
+when. That approval is read from the audit log, so admins get **View in audit log** beside it, which opens the
+**Machine approved** event. Once audit retention has deleted that event, it reads "Approved; its audit event was
+deleted".
 
 ## The machine list
 

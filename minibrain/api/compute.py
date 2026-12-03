@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from minibrain import provision
 from minibrain.api.access import admin, builder, viewer
+from minibrain.api.audit_targets import actor_names
 from minibrain.api.deps import LocalNodeDep, MetricsDep, SessionDep, SettingsDep, StoreDep
 from minibrain.api.engine_failures import EngineLog, failure_of, log_lines, tail_lines
 from minibrain.api.job_facts import TRAIN_START
@@ -15,7 +16,7 @@ from minibrain.api.schemas import EngineFailureInfo, ServedModel
 from minibrain.api.served import served_models
 from minibrain.auth.engine_certificates import revoke_machine as revoke_certificates
 from minibrain.auth.identity import current_actor
-from minibrain.auth.join_requests import approved_machines, revoke_machine
+from minibrain.auth.join_requests import approval_events, live_approvals, revoke_machine
 from minibrain.jobs.metrics import latest_data
 from minibrain.models.hardware import LOCAL_POOL, NodeReport, needed_bytes
 from minibrain.models.machine_metrics import (
@@ -120,6 +121,14 @@ class NodeDisk(DiskSample):
     reported_at: datetime
 
 
+class MachineApproval(BaseModel):
+    event_id: int = Field(description="The audit event that approved it.")
+    code: str = Field(description="The join request's code, the audit event's target.")
+    actor: str
+    actor_name: str | None
+    at: datetime
+
+
 class NodeInfo(BaseModel):
     id: str
     host: str
@@ -148,6 +157,9 @@ class NodeInfo(BaseModel):
     jobs: list[NodeJob]
     recent: list[RecentJob] = Field(default=[], description="The last jobs this machine finished, newest first.")
     joined: Joined = Field(description="How it joined: main itself, the local token, a pool token or approval.")
+    approval: MachineApproval | None = Field(
+        default=None, description="Who approved it and when, read from the audit log, for a machine that joined so."
+    )
 
 
 class DeployedModel(ServedModel):
@@ -372,6 +384,7 @@ def node_info(
     sample: Sampled | None,
     disks: list[NodeDisk],
     joined: Joined,
+    approval: MachineApproval | None,
 ) -> NodeInfo:
     fields = {key: value for key, value in item.report.as_dict().items() if key != "host"}
     fields |= {
@@ -386,6 +399,7 @@ def node_info(
         "recent": recent,
         "disks": disks,
         "joined": joined,
+        "approval": approval if joined == "approval" else None,
     }
     return NodeInfo.model_validate(fields)
 
@@ -412,6 +426,7 @@ def pool_info(
     served: dict[tuple[str, str], list[ServedModel]],
     metrics: MetricsHistory,
     approved: set[tuple[str, str]],
+    approvals: dict[tuple[str, str], MachineApproval],
     workloads: frozenset[str],
 ) -> PoolInfo:
     engines = [replica_info(session, replica, served) for replica in pool.engines]
@@ -421,7 +436,8 @@ def pool_info(
         sample = latest_sample(metrics, item)
         disks = node_disks(metrics, item)
         joined = joined_by(item, pool.name, approved)
-        nodes.append(node_info(item, jobs.get(item.id, []), recent.get(item.id, []), sample, disks, joined))
+        approval = approvals.get((pool.name, item.host))
+        nodes.append(node_info(item, jobs.get(item.id, []), recent.get(item.id, []), sample, disks, joined, approval))
         here = [engine for engine in engines if engine.host == item.host]
         free = free_of(item, sample[0] if sample else None, here, jobs.get(item.id, []))
         if item.online and item.state == ACTIVE and free is not None:
@@ -439,15 +455,28 @@ def pool_info(
     )
 
 
+def machine_approvals(session: Session, live: dict[tuple[str, str], str]) -> dict[tuple[str, str], MachineApproval]:
+    events = approval_events(session, live)
+    names = actor_names(session, list(events.values()))
+    return {
+        machine: MachineApproval(
+            event_id=event.id, code=event.target, actor=event.actor, actor_name=names.get(event.id), at=event.at
+        )
+        for machine, event in events.items()
+    }
+
+
 @router.get("/pools", dependencies=[Depends(viewer)], summary="List compute pools")
 def list_pools(session: SessionDep, node: LocalNodeDep, metrics: MetricsDep) -> list[PoolInfo]:
     jobs = running_jobs(session)
     recent = recent_jobs(session)
     served = served_models(session)
-    approved = approved_machines(session)
+    live = live_approvals(session)
+    approved = set(live)
+    approvals = machine_approvals(session, live)
     uses = all_workloads(session)
     return [
-        pool_info(session, pool, jobs, recent, served, metrics, approved, uses.get(pool.name, ANY))
+        pool_info(session, pool, jobs, recent, served, metrics, approved, approvals, uses.get(pool.name, ANY))
         for pool in pools(session, node)
     ]
 

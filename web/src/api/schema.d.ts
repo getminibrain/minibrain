@@ -11083,6 +11083,28 @@ export interface components {
             /** Key Name */
             key_name: string | null;
         };
+        /** MachineApproval */
+        MachineApproval: {
+            /**
+             * Event Id
+             * @description The audit event that approved it.
+             */
+            event_id: number;
+            /**
+             * Code
+             * @description The join request's code, the audit event's target.
+             */
+            code: string;
+            /** Actor */
+            actor: string;
+            /** Actor Name */
+            actor_name: string | null;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+        };
         /** MachineMetricsInfo */
         MachineMetricsInfo: {
             current: components["schemas"]["NodeMetrics"] | null;
@@ -12197,6 +12219,8 @@ export interface components {
              * @enum {string}
              */
             joined: "main" | "local" | "token" | "approval";
+            /** @description Who approved it and when, read from the audit log, for a machine that joined so. */
+            approval?: components["schemas"]["MachineApproval"] | null;
         };
         /** NodeJob */
         NodeJob: {

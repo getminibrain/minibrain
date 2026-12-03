@@ -23,6 +23,8 @@ import { PoolLink } from "~/components/PoolLink";
 import { UsageGauge } from "~/components/UsageGauge";
 import { When } from "~/components/When";
 import { StatusText, type Tone, percentOf } from "~/components/models/StatusText";
+import { useCan } from "~/lib/access";
+import { actorLabel, auditHref } from "~/lib/audit";
 import { count } from "~/lib/format";
 import { kindNoun } from "~/lib/jobs";
 import { jobHref } from "~/lib/modelLinks";
@@ -368,8 +370,50 @@ function VersionsBlock({ node, main }: { node: NodeInfo; main: Record<string, st
     );
 }
 
+const APPROVE_ACTION = "join_request.approve";
+
+function Approval({ node, auditable }: { node: NodeInfo; auditable: boolean }) {
+    const approval = node.approval;
+    if (!approval) {
+        return <span>Approved; its audit event was deleted</span>;
+    }
+    const href = auditHref({
+        action: APPROVE_ACTION,
+        target: approval.code,
+        event: String(approval.event_id),
+    });
+    return (
+        <span>
+            {`Approved by ${actorLabel(approval.actor, approval.actor_name)} · `}
+            <When value={approval.at} />
+            {auditable && (
+                <>
+                    {" · "}
+                    <Link href={href} className={LINK}>
+                        View in audit log
+                    </Link>
+                </>
+            )}
+        </span>
+    );
+}
+
+function joinedFacts(node: NodeInfo, auditable: boolean): [string, ReactNode][] {
+    if (node.joined === "main") {
+        return [];
+    }
+    if (node.joined === "approval") {
+        return [["Joined", <Approval key="joined" node={node} auditable={auditable} />]];
+    }
+    if (node.joined === "local") {
+        return [["Joined", "With main's local worker token"]];
+    }
+    return [["Joined", "With the pool's join token"]];
+}
+
 function ConnectionBlock({ row }: { row: MachineRow }) {
     const { node, pool, engines } = row;
+    const can = useCan();
     const isMain = node.roles.includes("main");
     const heartbeat = isMain
         ? "This is the main process"
@@ -393,6 +437,7 @@ function ConnectionBlock({ row }: { row: MachineRow }) {
                         </span>,
                     ]),
                     ["Pool", <PoolLink key="pool" name={pool.name} />],
+                    ...joinedFacts(node, can.admin),
                     ["Last heartbeat", heartbeat],
                 ]}
             />

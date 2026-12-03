@@ -26,6 +26,7 @@ DENIED = "denied"
 EXPIRED = "expired"
 REVOKED = "revoked"
 REFUSED = "join_request.refused"
+APPROVE = "join_request.approve"
 REQUESTS = "join requests"
 REVOKED_TEXT = "an admin removed this machine, so its approval no longer holds; run minibrain worker to ask again"
 
@@ -143,17 +144,31 @@ def pending_row(session: Session, request_id: int) -> JoinRequest:
 
 
 def decided(session: Session, row: JoinRequest, action: str, actor: str) -> None:
-    row.decided_by = actor
-    row.decided_at = now()
     detail = {"host": row.host, "pool": row.pool, "asked": row.asked_pool, "address": row.address}
     session.add(AuditEvent(actor=actor, action=action, target=row.code, detail=detail))
 
 
-def approved_machines(session: Session) -> set[tuple[str, str]]:
-    live = select(JoinRequest.pool, JoinRequest.host).where(
+def live_approvals(session: Session) -> dict[tuple[str, str], str]:
+    live = select(JoinRequest.pool, JoinRequest.host, JoinRequest.code).where(
         JoinRequest.state == APPROVED, JoinRequest.revoked_at.is_(None), JoinRequest.pool.is_not(None)
     )
-    return {(str(pool), host) for pool, host in session.execute(live)}
+    return {(str(pool), host): code for pool, host, code in session.execute(live)}
+
+
+def approved_machines(session: Session) -> set[tuple[str, str]]:
+    return set(live_approvals(session))
+
+
+def approval_events(session: Session, live: dict[tuple[str, str], str]) -> dict[tuple[str, str], AuditEvent]:
+    if not live:
+        return {}
+    query = select(AuditEvent).where(AuditEvent.action == APPROVE, AuditEvent.target.in_(set(live.values())))
+    found: dict[tuple[str, str], AuditEvent] = {}
+    for event in session.scalars(query.order_by(AuditEvent.id)):
+        machine = (str(event.detail.get("pool")), str(event.detail.get("host")))
+        if live.get(machine) == event.target:
+            found[machine] = event
+    return found
 
 
 def revoke_machine(session: Session, pool: str, host: str, actor: str) -> None:
@@ -177,7 +192,7 @@ def approve(session: Session, request_id: int, pool: str, actor: str) -> JoinReq
     revoke_machine(session, pool, row.host, actor)
     row.state = APPROVED
     row.pool = pool
-    decided(session, row, "join_request.approve", actor)
+    decided(session, row, APPROVE, actor)
     return row
 
 

@@ -5,14 +5,14 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import delete, select
 
 from minibrain.auth.join_requests import PER_ADDRESS
 from minibrain.auth.roles import Role
 from minibrain.joining import Approval, Asked, JoinRefused, approval_path, ask, save, saved, wait
 from minibrain.registry.compute import FORGET_NODES, forget_stale
 from minibrain.registry.models import AuditEvent, JoinRequest, Node, now
-from tests.conftest import Harness
+from tests.conftest import ADMIN_EMAIL, Harness
 from tests.test_accounts import csrf
 from tests.test_join_tokens import TOKENS, announce, bearer, engine_token_for, register
 
@@ -152,6 +152,51 @@ def test_an_approved_machine_stays_listed_while_offline_so_removing_it_can_revok
     assert harness.client.delete(machine).status_code == 204
     refused = register(harness, found.credential, "gpu", HOST)
     assert refused.status_code == 401 and "removed this machine" in refused.json()["detail"]
+
+
+def machines(harness: Harness, pool: str = "gpu") -> dict[str, dict[str, Any]]:
+    found = {item["name"]: item for item in harness.client.get("/api/compute/pools").json()}
+    return {node["host"]: node for node in found[pool]["nodes"]}
+
+
+def approval_event(harness: Harness) -> AuditEvent:
+    with harness.sessions() as session:
+        query = select(AuditEvent).where(AuditEvent.action == "join_request.approve").order_by(AuditEvent.id.desc())
+        return session.scalars(query.limit(1)).one()
+
+
+def test_a_machine_shows_who_approved_it_from_the_audit_log(harness: Harness) -> None:
+    found = approved(harness)
+    assert register(harness, found.credential, "gpu", HOST).status_code == 200
+    token = harness.client.post(TOKENS, json={"pool": "gpu"}).json()["secret"]
+    assert register(harness, token, "gpu", "gpu-a10-9").status_code == 200
+    event = approval_event(harness)
+    shown = machines(harness)
+    assert shown[HOST]["joined"] == "approval"
+    assert shown[HOST]["approval"] == {
+        "event_id": event.id,
+        "code": event.target,
+        "actor": ADMIN_EMAIL,
+        "actor_name": "Admin",
+        "at": event.at.isoformat().replace("+00:00", "Z"),
+    }
+    assert (shown["gpu-a10-9"]["joined"], shown["gpu-a10-9"]["approval"]) == ("token", None)
+    viewer = harness.person(Role.VIEWER)
+    seen = {item["name"]: item for item in viewer.get("/api/compute/pools").json()}["gpu"]["nodes"]
+    assert next(node for node in seen if node["host"] == HOST)["approval"]["actor_name"] == "Admin"
+
+
+def test_a_new_approval_replaces_the_old_and_a_pruned_one_leaves_only_the_join(harness: Harness) -> None:
+    approved(harness)
+    first = approval_event(harness)
+    again = approved(harness)
+    assert register(harness, again.credential, "gpu", HOST).status_code == 200
+    latest = approval_event(harness)
+    assert latest.id != first.id and machines(harness)[HOST]["approval"]["event_id"] == latest.id
+    with harness.sessions() as session:
+        session.execute(delete(AuditEvent).where(AuditEvent.action == "join_request.approve"))
+        session.commit()
+    assert (machines(harness)[HOST]["joined"], machines(harness)[HOST]["approval"]) == ("approval", None)
 
 
 def test_requests_are_rate_limited_by_address_and_superseded_by_host(harness: Harness) -> None:
