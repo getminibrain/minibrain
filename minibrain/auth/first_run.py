@@ -41,6 +41,7 @@ class FirstRun:
     token: str | None = None
     waiting: bool = False
     admin: str | None = None
+    single_sign_on: str | None = None
 
 
 def sso_admin(session: Session, config: AuthConfig) -> bool:
@@ -49,6 +50,24 @@ def sso_admin(session: Session, config: AuthConfig) -> bool:
     if config.admins or Role.ADMIN in config.roles.values():
         return True
     return str(policy.value(session, "default_role")) == Role.ADMIN.value
+
+
+def ways_in(config: AuthConfig) -> str:
+    found = [f"with {config.oidc.label}" if config.oidc else "", "through your proxy" if config.proxy else ""]
+    return " or ".join(way for way in found if way)
+
+
+def who_is_admin(config: AuthConfig) -> str:
+    groups = sorted(group for group, role in config.roles.items() if role == Role.ADMIN)
+    found = [f"in {', '.join(groups)} (auth.roles)" if groups else "", "listed in auth.admins" if config.admins else ""]
+    return " or ".join(part for part in found if part)
+
+
+def sso_way_in(config: AuthConfig) -> str:
+    who = who_is_admin(config)
+    if who:
+        return f"sign in {ways_in(config)} as someone {who}, and you are an admin."
+    return f"sign in {ways_in(config)}: auth.default_role is admin, so everyone who signs in is an admin."
 
 
 def setup_open(session: Session, config: AuthConfig) -> bool:
@@ -125,7 +144,7 @@ def first_run(session: Session, config: AuthConfig, environ: Mapping[str, str]) 
         return FirstRun(admin=admin_from_environment(session, email, environ))
     if sso_admin(session, config):
         clear_setup_token(session)
-        return FirstRun()
+        return FirstRun(single_sign_on=sso_way_in(config))
     if setup_pending(session):
         return FirstRun(waiting=True)
     return FirstRun(token=issue_setup_token(session, SYSTEM_ACTOR))

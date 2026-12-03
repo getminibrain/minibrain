@@ -12,15 +12,22 @@ from sqlalchemy import select
 
 from minibrain.app import create_app
 from minibrain.auth.accounts import MAX_GROUPS, NAME_LENGTH
-from minibrain.auth.config import OIDC_CREDENTIAL_ENV, AuthConfigError, load_auth
-from minibrain.auth.first_run import FirstRun, prepare
+from minibrain.auth.config import (
+    OIDC_CREDENTIAL_ENV,
+    AuthConfig,
+    AuthConfigError,
+    OidcConfig,
+    ProxyConfig,
+    load_auth,
+)
+from minibrain.auth.first_run import FirstRun, prepare, sso_way_in
 from minibrain.auth.oidc import groups_from
 from minibrain.auth.throttle import ADDRESS_LIMIT
 from minibrain.registry.models import AuditEvent, User
 from minibrain.settings import Settings
 from tests.conftest import FakeBackend, blank_dataset
 from tests.fake_oidc import CLIENT_CREDENTIAL, CLIENT_ID, ISSUER, FakeProvider
-from tests.test_accounts import csrf
+from tests.test_accounts import announced, csrf, run_cli
 from tests.test_proxy import write_config
 
 OIDC = {
@@ -29,6 +36,7 @@ OIDC = {
     "label": "Keycloak",
 }
 AUTH = {"oidc": OIDC, "roles": {"minibrain-admins": "admin", "ml-team": "builder"}}
+ADMIN_WAY = "sign in with Keycloak as someone in minibrain-admins (auth.roles), and you are an admin."
 ADA = {
     "sub": "ada-1",
     "email": "Ada@Example.com",
@@ -252,8 +260,31 @@ def test_oidc_config_is_checked(tmp_path: Path, monkeypatch: pytest.MonkeyPatch)
 
 def test_an_sso_group_mapped_to_admin_needs_no_setup_link(sso: Sso) -> None:
     with sso.app.state.sessions() as session:
-        assert prepare(session, load_auth(), {}) == FirstRun()
+        assert prepare(session, load_auth(), {}) == FirstRun(single_sign_on=ADMIN_WAY)
     assert sso.browser().get("/api/auth/session").json()["setup"] is False
+
+
+def test_an_sso_only_first_start_says_how_the_first_admin_gets_in(
+    sso: Sso, settings: Settings, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    with sso.app.state.sessions() as session:
+        found = prepare(session, load_auth(), {})
+    printed = announced(found, "https://minibrain.corp.example", capsys)
+    assert f"needs no setup link: {ADMIN_WAY}" in " ".join(printed.split())
+    assert "\n    https://minibrain.corp.example\n" in printed
+    assert "minibrain admin create adds a local admin" in printed and "token=" not in printed
+    monkeypatch.setenv("MINIBRAIN_HOME", str(settings.home))
+    monkeypatch.delenv("MINIBRAIN_DATABASE_URL", raising=False)
+    with pytest.raises(SystemExit, match=r"needs no setup link: sign in with Keycloak as someone in minibrain-admins"):
+        run_cli(monkeypatch, "admin", "setup-link")
+    sign_in(sso, sso.browser())
+    with sso.app.state.sessions() as session:
+        assert prepare(session, load_auth(), {}) == FirstRun()
+    okta = OidcConfig(issuer=ISSUER, client_id=CLIENT_ID, label="Okta")
+    both = AuthConfig(oidc=okta, proxy=ProxyConfig(networks=()), admins=frozenset({"ada@example.com"}))
+    assert sso_way_in(both) == (
+        "sign in with Okta or through your proxy as someone listed in auth.admins, and you are an admin."
+    )
 
 
 def test_sso_without_an_admin_group_gets_a_setup_link(settings: Settings, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -269,7 +300,8 @@ def test_sso_with_admin_as_the_default_role_needs_no_setup_link(
 ) -> None:
     for sso in sso_install(settings, monkeypatch, {"oidc": OIDC, "default_role": "admin"}):
         with sso.app.state.sessions() as session:
-            assert prepare(session, load_auth(), {}) == FirstRun()
+            everyone = "sign in with Keycloak: auth.default_role is admin, so everyone who signs in is an admin."
+            assert prepare(session, load_auth(), {}) == FirstRun(single_sign_on=everyone)
 
 
 @pytest.mark.parametrize("verified", [False, "false", None, "yes", 1])

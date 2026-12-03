@@ -5,6 +5,10 @@ What changed in each minibrain release, newest first. To move to a new version, 
 
 ## Unreleased
 
+- An install set up for single sign-on only, with a group or `auth.admins` naming the admins, says at each start with
+  no accounts yet how the first admin gets in: sign in with the provider as someone in the admin group or listed in
+  `auth.admins`, or add a local admin with `minibrain admin create`. `minibrain admin setup-link` says the same
+  instead of refusing with a fixed message.
 - The audit log records what the identity provider decides. A failed single sign-on is `auth.sign_in_failed` with
   its reason, such as the provider denied it or the ID token did not verify, and never a token. A single sign-on or
   proxy person whose role changes because their groups changed at the provider, such as Builder to Viewer, gets an

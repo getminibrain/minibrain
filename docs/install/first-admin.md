@@ -99,7 +99,20 @@ or is listed, is an admin.
 With single sign-on but no admin named, the setup link is issued as usual. Setting it up: [Accounts and
 sign-in](../security/accounts.md) and [Configuration](configuration.md).
 
-`minibrain admin create` still adds a local admin, such as a break-glass account.
+Each start with no accounts yet says how the first admin gets in, built from `minibrain.yaml`:
+
+```text
+  minibrain has no admin account yet, and needs no setup link: sign in with
+  Keycloak as someone in minibrain-admins (auth.roles) or listed in
+  auth.admins, and you are an admin.
+
+    http://127.0.0.1:8000
+
+  No way in through single sign-on? minibrain admin create adds a local admin.
+```
+
+It stops once anyone has signed in. `minibrain admin setup-link` prints the same instead of a link, and `minibrain
+admin create` still adds a local admin, such as a break-glass account.
 
 ## Recover access
 

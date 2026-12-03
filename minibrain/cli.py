@@ -7,6 +7,7 @@ import platform
 import signal
 import socket
 import sys
+import textwrap
 import threading
 import time
 import uuid
@@ -28,6 +29,8 @@ MPS_FALLBACK_ENV = "PYTORCH_ENABLE_MPS_FALLBACK"
 STARTUP_FAILURE = 3
 REPEAT_SIGNAL_SECONDS = 2.0
 RULE = "-" * 78
+RULE_TEXT = len(RULE) - 4
+LOCAL_ADMIN = "No way in through single sign-on? minibrain admin create adds a local admin."
 JOIN_KEY_ENV = "MINIBRAIN_JOIN_TOKEN"
 REFUSED_STATUSES = (401, 403)
 LISTEN_HELP = "interface to listen on (default %(default)s)"
@@ -55,9 +58,19 @@ def local_url(host: str, port: int) -> str:
     return f"http://{'127.0.0.1' if unspecified else host}:{port}"
 
 
-def setup_banner(link: str, note: str = "Lost it? minibrain admin setup-link prints a new one.") -> str:
-    lines = ["minibrain has no admin account yet. Create it with this one-time setup link:", "", f"  {link}", "", note]
+def banner(lines: list[str]) -> str:
     return "\n".join(["", RULE, *(f"  {line}" if line else "" for line in lines), RULE, ""])
+
+
+def setup_banner(link: str, note: str = "Lost it? minibrain admin setup-link prints a new one.") -> str:
+    return banner(
+        ["minibrain has no admin account yet. Create it with this one-time setup link:", "", f"  {link}", "", note]
+    )
+
+
+def sso_banner(way_in: str, base: str) -> str:
+    told = textwrap.wrap(f"minibrain has no admin account yet, and needs no setup link: {way_in}", RULE_TEXT)
+    return banner([*told, "", f"  {base}", "", LOCAL_ADMIN])
 
 
 def desktop_session() -> bool:
@@ -132,6 +145,8 @@ def announce(
     elif found.admin is not None:
         print(f"Created the admin account {found.admin} from {ADMIN_EMAIL_ENV}.", flush=True)
         print(THANKS, flush=True)
+    elif found.single_sign_on is not None:
+        print(sso_banner(found.single_sign_on, base), flush=True)
 
 
 def checked_config() -> None:
@@ -736,7 +751,7 @@ def admin_reset_password(args: argparse.Namespace) -> None:
 def admin_setup_link(args: argparse.Namespace) -> None:
     from minibrain.auth.accounts import users_exist
     from minibrain.auth.config import load_auth
-    from minibrain.auth.first_run import issue_setup_token, setup_link, sso_admin
+    from minibrain.auth.first_run import issue_setup_token, setup_link, sso_admin, sso_way_in
     from minibrain.registry.db import make_sessions, migrate
     from minibrain.settings import load_settings
 
@@ -745,11 +760,10 @@ def admin_setup_link(args: argparse.Namespace) -> None:
     with make_sessions(settings.database_url)() as session:
         if users_exist(session):
             raise SystemExit("This install already has accounts. Sign in, or run minibrain admin reset-password.")
-        if sso_admin(session, load_auth()):
-            raise SystemExit(
-                "minibrain.yaml maps a single sign-on group to admin, so sign in with single sign-on."
-                " minibrain admin create adds a local admin."
-            )
+        config = load_auth()
+        if sso_admin(session, config):
+            way_in = sso_way_in(config)
+            raise SystemExit(f"minibrain needs no setup link: {way_in} {LOCAL_ADMIN}")
         token = issue_setup_token(session, COMMAND_LINE)
         session.commit()
     base = args.url or settings.ui_url or DEFAULT_URL
