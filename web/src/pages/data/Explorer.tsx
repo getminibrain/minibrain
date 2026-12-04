@@ -653,7 +653,7 @@ export function DataExplorer() {
                     <div ref={treeBox} className="min-h-0 flex-1 overflow-y-auto">
                         {loading ? (
                             <SkeletonTree label="Loading datasets and sources" className="p-1" />
-                        ) : (
+                        ) : listError ? null : (
                             <>
                                 <Tree
                                     aria-label="Datasets and sources"

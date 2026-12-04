@@ -93,7 +93,7 @@ function SchemaRow({
             <th scope="row" className="pr-3 text-left font-normal">
                 <Tooltip>
                     <TooltipTrigger asChild>
-                        <span className="block truncate font-mono">{name}</span>
+                        <span className="block font-mono wrap-anywhere">{name}</span>
                     </TooltipTrigger>
                     <TooltipContent className="max-w-96 break-all">{name}</TooltipContent>
                 </Tooltip>
