@@ -61,6 +61,11 @@ description = "Browser test of the core journey on a fresh install, with fake se
 dir = "{{config_root}}/web"
 run = ["pnpm exec playwright install chromium", "pnpm e2e"]
 
+[tasks.screenshots]
+description = "Docs screenshots in light and dark from a fresh install with demo data, fake serving and fake jobs, into docs/assets/screenshots"
+dir = "{{config_root}}/web"
+run = ["pnpm exec playwright install chromium", "pnpm screenshots"]
+
 [tasks.check]
 description = "Tests, lint, format, crypto rules, product inventory and type checks for backend and web; CI runs the same"
 run = [

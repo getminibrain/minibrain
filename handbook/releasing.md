@@ -32,10 +32,13 @@ hand on its published files; the stable version follows once it passes. A fix on
    moved, it starts the test from that release. It prints the five highlights and ends with the check CI runs. A
    pre-release leaves the changelog as it is.
 
-3. **Test and commit.** Run the tests the bump touches, then read `git diff`:
+3. **Test and commit.** Regenerate the docs screenshots, run the tests the bump touches, then read `git diff`; a
+   screenshot that changed should show only what changed in the UI:
 
    ```sh
+   mise run screenshots
    uv run pytest -q -n 2 tests/test_release.py tests/test_whats_new.py tests/test_upgrades.py
+   git add docs/assets/screenshots
    git commit -am "chore(release): vX.Y.Z"
    git push origin main
    ```

@@ -1,0 +1,678 @@
+import { execFileSync, spawn } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { createServer } from "node:net";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { chromium } from "@playwright/test";
+
+const REPO = fileURLToPath(new URL("../..", import.meta.url));
+const OUT = join(REPO, "docs/assets/screenshots");
+const VIEWPORT = { width: 1440, height: 900 };
+const SCALE = 2;
+const WEBP_QUALITY = 0.86;
+const THEMES = ["light", "dark"];
+const GIB = 1024 ** 3;
+const TB = 1000 ** 4;
+const WAIT_MS = 120_000;
+const SETTLE_MS = 600;
+
+const ADMIN = {
+    name: "Alex Morgan",
+    email: "alex@example.com",
+    password: "correct horse battery staple",
+};
+const BASE_MODEL = "qwen3-0.6b";
+const MAIN_POOL = "local";
+const GPU_POOL = "a100";
+const PRICES = { currency: "USD", hourly: { [MAIN_POOL]: 1.1, [GPU_POOL]: 3.4 } };
+
+const L40S = { name: "NVIDIA L40S", memory_bytes: 48 * GIB };
+const A100 = { name: "NVIDIA A100-SXM4-80GB", memory_bytes: 80 * GIB };
+
+function machine(host, cpus, ramGib, gpus, load) {
+    const memory = gpus.reduce((sum, gpu) => sum + gpu.memory_bytes, 0);
+    return {
+        host,
+        hardware: {
+            system: "linux",
+            arch: "x86_64",
+            cpu_count: cpus,
+            ram_bytes: ramGib * GIB,
+            accelerator: "cuda",
+            accelerator_name: gpus[0].name,
+            usable_bytes: memory,
+            gpus,
+            engines: ["sglang", "vllm", "transformers"],
+        },
+        metrics: {
+            gpus: gpus.map((gpu, index) => ({
+                index,
+                memory_used_bytes: Math.round(gpu.memory_bytes * load.gpu),
+                memory_total_bytes: gpu.memory_bytes,
+                utilization: Math.round(load.gpu * 80),
+            })),
+            ram_used_bytes: Math.round(ramGib * GIB * load.ram),
+            ram_total_bytes: ramGib * GIB,
+            cpu_percent: load.cpu,
+            disks: [
+                {
+                    path: "/var/lib/minibrain",
+                    mount: "/var/lib/minibrain",
+                    total_bytes: 2 * TB,
+                    free_bytes: Math.round(2 * TB * (1 - load.disk)),
+                    minibrain_bytes: Math.round(2 * TB * load.disk * 0.8),
+                    cache_bytes: Math.round(2 * TB * load.disk * 0.2),
+                },
+            ],
+        },
+        disk: {
+            total: 2 * TB,
+            used: Math.round(2 * TB * load.disk),
+            free: Math.round(2 * TB * (1 - load.disk)),
+        },
+    };
+}
+
+const MAIN_MACHINE = machine("gpu-01", 32, 128, [L40S], {
+    gpu: 0.42,
+    ram: 0.33,
+    cpu: 18,
+    disk: 0.29,
+});
+const GPU_MACHINES = [
+    machine("a100-01", 64, 512, [A100, A100], { gpu: 0.61, ram: 0.22, cpu: 41, disk: 0.37 }),
+    machine("a100-02", 64, 512, [A100, A100], { gpu: 0.08, ram: 0.06, cpu: 3, disk: 0.12 }),
+];
+
+const TRAVEL = { name: "Travel desk", slug: "travel-desk", dataset: "demo-travel-intents" };
+const BANKING = { name: "Banking support", slug: "banking-support", dataset: "demo-banking77" };
+const INVOICES = { name: "Invoice fields", slug: "invoice-fields", dataset: "demo-invoice-fields" };
+const POLICIES = { name: "Policy answers", slug: "policy-answers" };
+
+const POLICY_EXAMPLES = [
+    [
+        "How many days of annual leave do I get?",
+        "You get 25 days of paid annual leave a year, plus the 8 public holidays [1].",
+    ],
+    [
+        "How many unused leave days can I carry over?",
+        "You can carry up to 5 unused days into the next leave year [1].",
+    ],
+    [
+        "When must carried-over days be used?",
+        "Carried-over days must be used by 31 March, or they are lost [1].",
+    ],
+    [
+        "How much notice do I give for a week off?",
+        "For three days or more, give at least two weeks' notice [1].",
+    ],
+    [
+        "Who approves my leave?",
+        "Your manager approves or declines it within three working days [1].",
+    ],
+    [
+        "When does the workshop close for the holidays?",
+        "The workshop closes between Christmas Day and New Year's Day [1].",
+    ],
+];
+
+const TRAVEL_FEEDBACK = [
+    {
+        input: "my bag never showed up at the carousel",
+        correction: "lost_luggage",
+        comment: "Bag missing on arrival",
+    },
+    { input: "the airline misplaced my suitcase", correction: "lost_luggage", comment: null },
+    {
+        input: "will we leave on time tonight",
+        correction: "flight_status",
+        comment: "Asks about a departure",
+    },
+    { input: "i need somewhere to stay in oslo", correction: "book_hotel", comment: null },
+    {
+        input: "can i pick up a vehicle at the airport",
+        correction: "car_rental",
+        comment: "A vehicle, not a flight",
+    },
+    { input: "are we boarding yet", correction: null, comment: "Not sure which label fits" },
+];
+
+const POLICY_CALLS = [
+    "How many days can I carry over?",
+    "What is the mileage rate?",
+    "How much sick pay do I get?",
+    "Can I work from home on Fridays?",
+    "How long is paid parental leave?",
+    "When do I need a receipt for expenses?",
+];
+
+const TRAVEL_CALL_COUNT = 360;
+const POLICY_CALL_COUNT = 45;
+const PARALLEL_CALLS = 6;
+const TRAFFIC_HOURS = 23.5;
+const ASKED = "How many days of leave can I carry over into next year?";
+const REVIEWED = TRAVEL_FEEDBACK[0].input;
+
+function freePort() {
+    return new Promise((resolve, reject) => {
+        const server = createServer();
+        server.on("error", reject);
+        server.listen(0, "127.0.0.1", () => {
+            const { port } = server.address();
+            server.close(() => resolve(port));
+        });
+    });
+}
+
+async function until(what, check, timeout = WAIT_MS) {
+    const deadline = Date.now() + timeout;
+    for (;;) {
+        const found = await check();
+        if (found) return found;
+        if (Date.now() > deadline) throw new Error(`timed out waiting for ${what}`);
+        await new Promise((resolve) => setTimeout(resolve, 500));
+    }
+}
+
+function build(dist) {
+    execFileSync(
+        "pnpm",
+        ["exec", "vite", "build", "--outDir", dist, "--emptyOutDir", "--logLevel", "error"],
+        {
+            cwd: join(REPO, "web"),
+            stdio: "inherit",
+        },
+    );
+}
+
+async function startServer(folder) {
+    const port = await freePort();
+    const dist = join(folder, "dist");
+    const machineFile = join(folder, "machine.json");
+    build(dist);
+    writeFileSync(machineFile, JSON.stringify(MAIN_MACHINE));
+    const args = [
+        "run",
+        "python",
+        "scripts/e2e_server.py",
+        "--port",
+        String(port),
+        "--state",
+        join(folder, "state"),
+    ];
+    const server = spawn("uv", [...args, "--web-dist", dist, "--machine", machineFile], {
+        cwd: REPO,
+        detached: true,
+        stdio: ["ignore", "inherit", "inherit"],
+    });
+    const base = `http://127.0.0.1:${port}`;
+    await until(
+        "the server",
+        async () => (await fetch(`${base}/readyz`).catch(() => null))?.ok,
+        300_000,
+    );
+    return {
+        base,
+        setupLink: readFileSync(join(folder, "state", "setup-link"), "utf8").trim(),
+        stop: () => process.kill(-server.pid, "SIGTERM"),
+    };
+}
+
+function client(context) {
+    let csrf = null;
+    return async (method, path, body, headers = {}) => {
+        if (csrf === null && method !== "GET") {
+            csrf = (await (await context.request.get("/api/auth/session")).json()).csrf_token;
+        }
+        const response = await context.request.fetch(path, {
+            method,
+            data: body,
+            headers: method === "GET" ? headers : { "X-CSRF-Token": csrf, ...headers },
+        });
+        const text = await response.text();
+        if (!response.ok()) throw new Error(`${method} ${path}: ${response.status()} ${text}`);
+        return text ? JSON.parse(text) : null;
+    };
+}
+
+async function createAdmin(page, setupLink) {
+    await page.goto(setupLink);
+    await page.getByLabel("Email").fill(ADMIN.email);
+    await page.getByLabel("Password", { exact: true }).fill(ADMIN.password);
+    await page.getByLabel("Password again").fill(ADMIN.password);
+    await page.getByRole("button", { name: "Create admin account" }).click();
+    await page.getByRole("heading", { name: "Home", level: 1 }).waitFor();
+}
+
+async function versionsOf(api, slug) {
+    return Object.fromEntries(
+        (await api("GET", `/api/models/${slug}/versions`)).map((item) => [item.number, item]),
+    );
+}
+
+async function scored(api, slug, number) {
+    return until(`${slug} v${number} to be scored`, async () => {
+        const found = (await versionsOf(api, slug))[number];
+        if (found?.status === "failed") throw new Error(`${slug} v${number} failed`);
+        return found?.status === "ready" && found;
+    });
+}
+
+async function downloadBase(api) {
+    const { entries } = await api("GET", "/api/catalog");
+    const variant = entries.find((entry) => entry.id === BASE_MODEL).variants[0].id;
+    await api("POST", `/api/catalog/${BASE_MODEL}/download`, { variant, accept_license: true });
+    await until("the base model", async () => {
+        const rows = await api("GET", "/api/models");
+        return rows.some((row) => row.key === BASE_MODEL && row.availability.state === "available");
+    });
+}
+
+async function createModel(api, body) {
+    return api("POST", "/api/models", { base_model: BASE_MODEL, ...body });
+}
+
+async function trainAndScore(api, slug) {
+    const started = await api("POST", `/api/models/${slug}/versions`, { kind: "lora" });
+    return scored(api, slug, started.number);
+}
+
+async function syncedIndex(api, slug) {
+    await api("POST", `/api/models/${slug}/index/demo-documents`);
+    await api("POST", `/api/models/${slug}/index/sync`, { accept_license: true });
+    return until(`${slug}'s index`, async () => {
+        const index = await api("GET", `/api/models/${slug}/index`);
+        if (index.sync_error) throw new Error(index.sync_error);
+        return index.documents > 0 && index.job?.status === "succeeded" && index;
+    });
+}
+
+async function key(api, name, slugs) {
+    const made = await api("POST", "/api/keys", {
+        name,
+        models: slugs.map((slug) => ({ kind: "custom", key: slug })),
+    });
+    return made.secret;
+}
+
+async function call(api, secret, model, content) {
+    const headers = { Authorization: `Bearer ${secret}` };
+    return api(
+        "POST",
+        "/v1/chat/completions",
+        { model, messages: [{ role: "user", content }] },
+        headers,
+    );
+}
+
+function travelMessages() {
+    const lines = readFileSync(join(REPO, "demo_data/demo_travel_intents.jsonl"), "utf8")
+        .trim()
+        .split("\n");
+    return lines.map((line) => JSON.parse(line).message);
+}
+
+function cycled(items, count) {
+    return Array.from({ length: count }, (_, index) => items[(index * 7) % items.length]);
+}
+
+function interleaved(many, few) {
+    const every = Math.ceil(many.length / few.length);
+    return many.flatMap((item, index) =>
+        index % every === 0 ? [few[index / every], item] : [item],
+    );
+}
+
+async function traffic(api, calls) {
+    for (let start = 0; start < calls.length; start += PARALLEL_CALLS) {
+        const batch = calls.slice(start, start + PARALLEL_CALLS);
+        await Promise.all(
+            batch.map(([secret, model, content]) => call(api, secret, model, content)),
+        );
+    }
+}
+
+async function feedback(api, secret) {
+    for (const sent of TRAVEL_FEEDBACK) {
+        const reply = await call(api, secret, TRAVEL.slug, sent.input);
+        const body = { model: TRAVEL.slug, response_id: reply.id, rating: "down", ...sent };
+        await api("POST", "/v1/feedback", body, { Authorization: `Bearer ${secret}` });
+    }
+}
+
+async function seed(api) {
+    await api("PATCH", "/api/me", { name: ADMIN.name });
+    await api("PUT", "/api/compute/prices", PRICES);
+    await downloadBase(api);
+
+    await createModel(api, { name: TRAVEL.name, preset: "classify", dataset: TRAVEL.dataset });
+    await createModel(api, { name: BANKING.name, preset: "classify", dataset: BANKING.dataset });
+    await createModel(api, { name: INVOICES.name, preset: "extract", dataset: INVOICES.dataset });
+    const examples = POLICY_EXAMPLES.map(([input, expected]) => ({ input, expected }));
+    await createModel(api, { name: POLICIES.name, preset: "answer", test_examples: examples });
+    await syncedIndex(api, POLICIES.slug);
+
+    await scored(api, TRAVEL.slug, 0);
+    await trainAndScore(api, TRAVEL.slug);
+    await api("PUT", `/api/models/${TRAVEL.slug}/target`, { target: 0.85 });
+    await api("POST", `/api/models/${TRAVEL.slug}/versions/1/promote`, {});
+    await api("PUT", `/api/models/${TRAVEL.slug}/request-bodies`, { kept: true });
+    await scored(api, BANKING.slug, 0);
+    await trainAndScore(api, BANKING.slug);
+    await scored(api, INVOICES.slug, 0);
+    await scored(api, POLICIES.slug, 0);
+    await api("POST", `/api/models/${POLICIES.slug}/versions/0/promote`, {});
+
+    const travelKey = await key(api, "travel-app", [TRAVEL.slug]);
+    const intranetKey = await key(api, "intranet", [POLICIES.slug]);
+    await key(api, "support-tools", [BANKING.slug, INVOICES.slug]);
+    const messages = travelMessages();
+    await until("the gateway to know the keys", async () =>
+        call(api, travelKey, TRAVEL.slug, messages[0]).catch(() => null),
+    );
+    const travel = cycled(messages, TRAVEL_CALL_COUNT).map((content) => [
+        travelKey,
+        TRAVEL.slug,
+        content,
+    ]);
+    const policies = cycled(POLICY_CALLS, POLICY_CALL_COUNT).map((content) => [
+        intranetKey,
+        POLICIES.slug,
+        content,
+    ]);
+    await traffic(api, interleaved(travel, policies));
+    await feedback(api, travelKey);
+    await api("POST", "/e2e/backdate", { hours: TRAFFIC_HOURS });
+}
+
+async function joinGpuPool(api) {
+    const token = await api("POST", "/api/compute/join-tokens", { pool: GPU_POOL });
+    await api("PUT", `/api/compute/pools/${GPU_POOL}/settings`, {
+        description: "Training runs and the larger models",
+        workloads: ["training", "serving"],
+    });
+    return token.secret;
+}
+
+async function registerGpuMachines(api, secret) {
+    const pools = await api("GET", "/api/compute/pools");
+    const { versions } = pools.find((pool) => pool.name === MAIN_POOL).nodes[0];
+    for (const found of GPU_MACHINES) {
+        const body = {
+            id: `docs-${found.host}`,
+            host: found.host,
+            kinds: ["train", "eval"],
+            gpus: found.hardware.gpus.length,
+            pool: GPU_POOL,
+            hardware: { ...found.hardware, versions },
+            metrics: found.metrics,
+        };
+        const headers = {
+            Authorization: `Bearer ${secret}`,
+            "X-Minibrain-Version": versions.minibrain,
+        };
+        await api("POST", "/internal/worker/register", body, headers);
+    }
+}
+
+async function settle(page) {
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForTimeout(SETTLE_MS);
+}
+
+async function boxOf(locator) {
+    await locator.first().waitFor();
+    return locator.first().boundingBox();
+}
+
+function mainArea(page) {
+    return boxOf(page.locator("main"));
+}
+
+async function mainDownTo(page, locator, margin = 24) {
+    const main = await mainArea(page);
+    const end = await boxOf(locator);
+    return { ...main, height: Math.min(main.height, end.y + end.height + margin - main.y) };
+}
+
+async function scrollToTop(page, locator, margin = 24) {
+    const top = (await boxOf(locator)).y - margin;
+    await page.locator("main").evaluate((main, by) => main.scrollBy(0, by), top);
+}
+
+function heading(page, name) {
+    return page.getByRole("heading", { name, exact: true });
+}
+
+async function webp(encoder, png) {
+    const data = await encoder.evaluate(
+        async ([source, quality]) => {
+            const image = new Image();
+            image.src = `data:image/png;base64,${source}`;
+            await image.decode();
+            const canvas = document.createElement("canvas");
+            canvas.width = image.naturalWidth;
+            canvas.height = image.naturalHeight;
+            canvas.getContext("2d").drawImage(image, 0, 0);
+            return canvas.toDataURL("image/webp", quality).split(",")[1];
+        },
+        [png.toString("base64"), WEBP_QUALITY],
+    );
+    return Buffer.from(data, "base64");
+}
+
+const SCREENS = [
+    {
+        name: "add-model",
+        path: "/models/new",
+        async show(page) {
+            await page.getByRole("button", { name: "Base" }).click();
+            await page.getByRole("combobox", { name: "Search base models" }).fill("Qwen3 0.6B");
+            await page.getByRole("option", { name: /^Qwen3 0\.6B/ }).click();
+            await page.getByRole("combobox", { name: "Dataset" }).click();
+            await page.getByRole("option", { name: /^Demo travel intents/ }).click();
+            await page.getByRole("textbox", { name: "Name", exact: true }).fill("Trip support");
+            return mainArea(page);
+        },
+    },
+    {
+        name: "model-overview",
+        path: `/models/${TRAVEL.slug}`,
+        async show(page) {
+            await heading(page, "Versions").waitFor();
+            return mainArea(page);
+        },
+    },
+    {
+        name: "index",
+        path: `/models/${POLICIES.slug}/index`,
+        async show(page) {
+            await page.getByText("Up to date").waitFor();
+            return mainArea(page);
+        },
+    },
+    {
+        name: "train",
+        path: `/models/${BANKING.slug}/train`,
+        async show(page) {
+            await page.getByText("Starts now").waitFor();
+            return mainArea(page);
+        },
+    },
+    {
+        name: "training-run",
+        path: `/models/${TRAVEL.slug}/versions/1`,
+        async show(page) {
+            await page.getByText("Held-out loss").first().waitFor();
+            await scrollToTop(page, page.getByRole("heading", { name: /^Training/ }));
+            return mainArea(page);
+        },
+    },
+    {
+        name: "evaluations",
+        path: "/evaluations",
+        async show(page) {
+            return mainDownTo(page, page.getByRole("table"));
+        },
+    },
+    {
+        name: "version-results",
+        path: `/evaluations?version=${TRAVEL.slug}@1`,
+        async show(page) {
+            return boxOf(page.getByRole("dialog"));
+        },
+    },
+    {
+        name: "deploy",
+        path: `/models/${BANKING.slug}`,
+        async show(page) {
+            await page.getByRole("button", { name: "Deploy", exact: true }).click();
+            return boxOf(page.getByRole("dialog"));
+        },
+    },
+    {
+        name: "playground",
+        path: `/playground?model=${POLICIES.slug}`,
+        async show(page) {
+            await page.getByPlaceholder("Type a message").fill(ASKED);
+            await page.keyboard.press("Enter");
+            await page.getByText(/^Sources \(/).click();
+            return mainArea(page);
+        },
+    },
+    {
+        name: "feedback-review",
+        path: "/feedback",
+        async show(page) {
+            await page.getByText(REVIEWED).click();
+            await heading(page, "Review feedback").waitFor();
+            return mainDownTo(page, page.getByText("Back to the list"), 56);
+        },
+    },
+    {
+        name: "dataset",
+        path: `/data/datasets/${TRAVEL.dataset}`,
+        async show(page) {
+            await page.getByText("Data quality").waitFor();
+            return mainArea(page);
+        },
+    },
+    {
+        name: "machines",
+        path: "/infrastructure/machines",
+        async show(page) {
+            return mainDownTo(page, page.getByText("All pools"), 48);
+        },
+    },
+    {
+        name: "machine",
+        path: "/infrastructure/machines",
+        async show(page) {
+            await page.getByText(GPU_MACHINES[0].host).click();
+            return boxOf(page.getByRole("dialog"));
+        },
+    },
+    {
+        name: "monitoring",
+        path: "/monitor",
+        async show(page) {
+            await page.getByText("Requests per minute").waitFor();
+            return mainArea(page);
+        },
+    },
+    {
+        name: "api-keys",
+        path: "/api-keys",
+        async show(page) {
+            return mainDownTo(page, page.getByRole("table"));
+        },
+    },
+    {
+        name: "security",
+        path: "/settings/security",
+        async show(page) {
+            await heading(page, "Network").waitFor();
+            return mainArea(page);
+        },
+    },
+];
+
+async function capture(browser, base, storageState, theme, encoder, only, keepGpuPoolOnline) {
+    const context = await browser.newContext({
+        baseURL: base,
+        viewport: VIEWPORT,
+        deviceScaleFactor: SCALE,
+        colorScheme: theme,
+        reducedMotion: "reduce",
+        storageState,
+    });
+    const page = await context.newPage();
+    for (const screen of SCREENS.filter((item) => !only.length || only.includes(item.name))) {
+        await keepGpuPoolOnline();
+        await page.goto(screen.path);
+        await settle(page);
+        const clip = await screen.show(page);
+        await page.evaluate(() => document.activeElement?.blur());
+        await settle(page);
+        const png = await page.screenshot({ clip, animations: "disabled", caret: "hide" });
+        writeFileSync(join(OUT, `${screen.name}-${theme}.webp`), await webp(encoder, png));
+    }
+    await context.close();
+}
+
+async function seeded(browser, server) {
+    const context = await browser.newContext({ baseURL: server.base, viewport: VIEWPORT });
+    const page = await context.newPage();
+    await createAdmin(page, server.setupLink);
+    const api = client(context);
+    await seed(api);
+    const secret = await joinGpuPool(api);
+    await registerGpuMachines(api, secret);
+    await api("POST", `/api/models/${INVOICES.slug}/versions/0/promote`, { pool: GPU_POOL });
+    const storageState = await context.storageState();
+    await context.close();
+    return { storageState, secret };
+}
+
+async function main() {
+    const only = process.argv.slice(2);
+    const folder = mkdtempSync(join(tmpdir(), "minibrain-screenshots-"));
+    const browser = await chromium.launch();
+    let server = null;
+    try {
+        server = await startServer(folder);
+        const { storageState, secret } = await seeded(browser, server);
+        const admin = await browser.newContext({ baseURL: server.base, storageState });
+        const keepGpuPoolOnline = () => registerGpuMachines(client(admin), secret);
+        const encoder = await browser.newPage();
+        mkdirSync(OUT, { recursive: true });
+        for (const theme of THEMES) {
+            await capture(
+                browser,
+                server.base,
+                storageState,
+                theme,
+                encoder,
+                only,
+                keepGpuPoolOnline,
+            );
+        }
+    } finally {
+        await browser.close();
+        server?.stop();
+        rmSync(folder, { recursive: true, force: true });
+    }
+    const files = SCREENS.flatMap((screen) =>
+        THEMES.map((theme) => join(OUT, `${screen.name}-${theme}.webp`)),
+    );
+    const total = files.reduce(
+        (sum, file) => sum + (statSync(file, { throwIfNoEntry: false })?.size ?? 0),
+        0,
+    );
+    console.log(
+        `docs screenshots: ${files.length} files, ${Math.round(total / 1024)} KB in docs/assets/screenshots`,
+    );
+}
+
+await main();

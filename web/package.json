@@ -13,6 +13,7 @@
         "test:cleanup": "node --no-warnings --experimental-strip-types scripts/check-cleanup.ts",
         "e2e": "playwright test",
         "diagrams": "node scripts/export-diagrams.mjs",
+        "screenshots": "node scripts/docs-screenshots.mjs",
         "gen:api": "cd .. && uv run minibrain openapi --output web/openapi.json && cd web && openapi-typescript openapi.json --default-non-nullable false -o src/api/schema.d.ts"
     },
     "dependencies": {
