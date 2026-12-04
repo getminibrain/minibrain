@@ -305,7 +305,7 @@ export function UpstreamRoutesSection({
                     <EmptyState
                         variant="panel"
                         title="No upstream routes yet"
-                        className="mx-0 mt-0 h-48 max-w-none rounded-none border-0"
+                        className="mx-0 mt-0 flex h-48 max-w-none flex-col justify-center rounded-none border-0"
                     >
                         Point an app that calls GPT, Claude or Gemini at a route, and its calls
                         become data to train your own model on. Switch the app later by changing the

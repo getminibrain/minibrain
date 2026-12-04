@@ -708,7 +708,7 @@ export function ReferenceModelsSettingsPage() {
                             <EmptyState
                                 variant="panel"
                                 title="No reference models yet"
-                                className="mx-0 mt-0 h-64 max-w-none rounded-none border-0"
+                                className="mx-0 mt-0 flex h-64 max-w-none flex-col justify-center rounded-none border-0"
                             >
                                 Add GPT, Claude, Gemini, Claude on Amazon Bedrock or a model behind
                                 any OpenAI-compatible URL with its key and list price. Builders then

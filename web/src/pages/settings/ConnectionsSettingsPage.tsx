@@ -642,7 +642,7 @@ export function ConnectionsSettingsPage() {
                             <EmptyState
                                 variant="panel"
                                 title="No connections yet"
-                                className="mx-0 mt-0 h-full max-w-none rounded-none border-0"
+                                className="mx-0 mt-0 flex h-full max-w-none flex-col justify-center rounded-none border-0"
                             >
                                 Add an S3-compatible bucket, a PostgreSQL or a MySQL database to
                                 read data in place or import models from a bucket. Locked-down

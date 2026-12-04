@@ -118,6 +118,7 @@ function StorageForm({ settings }: { settings: StorageSettings }) {
         save.mutate();
     };
     const s3 = draft.kind === "s3";
+    const changed = JSON.stringify(draft) !== JSON.stringify(draftOf(settings));
     const locked = settings.locked;
     const formId = useId();
     const actions = !locked && (
@@ -132,7 +133,7 @@ function StorageForm({ settings }: { settings: StorageSettings }) {
                     Test connection
                 </Button>
             )}
-            <Button type="submit" form={formId} loading={save.isPending}>
+            <Button type="submit" form={formId} disabled={!changed} loading={save.isPending}>
                 Save
             </Button>
         </>
