@@ -72,8 +72,9 @@ vN** when a ready version beats live; then **Open model** and **Playground**. Es
 
 The header shows the avatar, name, API name with a copy button and description, then the deployment ("Deployed · v3
 on local", "Deploying v3", "Waiting for a machine in gpu-a10", "Down · Out of memory", "Not deployed") and any version
-training or being scored ("Training v4 · 40%", "Queued v4"), linked to it. A Builder gets **Train**, **Deploy** and **Undeploy**;
-everyone gets **Use** (**Playground**, **API Connect**).
+training or being scored ("Training v4 · 40%", "Queued v4"), linked to it. While the model's base is still on its way
+it reads "Downloading Qwen3 0.6B 4%" instead, linked to the download job. A Builder gets **Train**, **Deploy** and
+**Undeploy**; everyone gets **Use** (**Playground**, **API Connect**).
 
 A custom model's tabs are **Overview**, **Versions**, [**Evaluation**](evaluation.md#the-evaluation-tab),
 [**Index**](answer.md#the-index), [**Monitoring**](monitoring.md#the-models-monitoring-tab), **API keys**, **Activity**
@@ -86,8 +87,9 @@ and, for a Builder, **Settings**; a base model's are **Overview**, **Monitoring*
 - **About**: task, live version and score, base, data, API name, tags, dates, **Live version note** and description.
 - **Current setup**: what the next version uses (labels, instructions, graders, deploy rule, splits, feedback, test
   examples, safety, pool), its lineage, and the SHA-256 of the live adapter and base weights.
-- Beside them: **Health** ("All healthy", or the model's problems), **Activity** (the five latest entries) and
-  **Versions** (the five newest, the live one always among them, with "+1.2 vs live" and **Ready to deploy**).
+- Beside them: **Health** ("All healthy", or the model's problems; left out while a notice above the tabs names
+  one), **Activity** (the five latest entries) and **Versions** (the five newest, the live one always among them,
+  with "+1.2 vs live" and **Ready to deploy**).
 
 ### Activity
 

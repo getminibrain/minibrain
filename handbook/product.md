@@ -214,8 +214,8 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   Score history, a week of traffic and the next step.
   UI: Models › Quick look · API: GET /api/models/{name}/overview, GET /api/requests · Docs: guides/custom-models.md#quick-look · Tests: tests/test_model_page.py::test_traffic_counts_requests_per_day_for_a_week, tests/test_model_page.py::test_the_next_step_follows_the_model
 - **Model page** · shipped · product, ml, admin
-  Tabs per kind; the header shows deployment and any training or scoring.
-  UI: Models › model · API: GET /api/models/{name}/overview, GET /api/models/{name}, PATCH /api/models/{name} · Docs: guides/custom-models.md#the-model-page · Tests: tests/test_model_traffic.py::test_the_status_line_puts_problems_first, tests/test_model_page.py::test_a_name_finds_either_kind_of_model
+  Tabs per kind; the header shows deployment, base download, training and scoring.
+  UI: Models › model · API: GET /api/models/{name}/overview, GET /api/models/{name}, PATCH /api/models/{name} · Docs: guides/custom-models.md#the-model-page · Tests: tests/test_model_traffic.py::test_the_status_line_puts_problems_first, tests/test_model_page.py::test_a_name_finds_either_kind_of_model, tests/test_models.py::test_a_custom_model_shows_its_base_download
 - **Model overview** · shipped · product, ml
   Usage and facts; problems and the last five versions.
   UI: Models › model › Overview · API: GET /api/models/{name}/overview, GET /api/models/{name}/traffic, GET /api/models/{name}/versions, GET /api/problems · Docs: guides/custom-models.md#overview · Tests: tests/test_model_traffic.py::test_traffic_splits_requests_by_version_and_bucket, tests/test_problems.py::test_scopes_narrow_to_infrastructure_or_one_model, tests/test_model_page.py::test_traffic_counts_requests_per_day_for_a_week

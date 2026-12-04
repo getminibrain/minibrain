@@ -18,7 +18,7 @@ import { jobHref, modelPageHref } from "~/lib/modelLinks";
 import { modelsHref } from "~/lib/modelsSearch";
 import { beingDeleted, busyTearingDown, setDeployed } from "~/lib/teardown";
 import type { Confirmation } from "../dialogs";
-import { variantLine } from "../list/model";
+import { baseTransferLine, variantLine } from "../list/model";
 import { parametersText } from "./facts";
 
 type Fact = ReactElement | null | false;
@@ -109,12 +109,9 @@ type Shown = {
     progress?: number | null;
 };
 
-function transferShown(row: ModelRow): Shown | null {
-    if (row.kind !== "base") {
-        return null;
-    }
-    const line = variantLine(row);
-    if (line.kind !== "transfer") {
+function transferShown(row: ModelRow, baseName: string): Shown | null {
+    const line = row.kind === "base" ? variantLine(row) : baseTransferLine(row, baseName);
+    if (line?.kind !== "transfer") {
         return null;
     }
     return {
@@ -125,7 +122,7 @@ function transferShown(row: ModelRow): Shown | null {
     };
 }
 
-function deploymentShown(row: ModelRow, brief = false): Shown {
+function deploymentShown(row: ModelRow, brief = false, baseName = "its base model"): Shown {
     const version =
         row.kind === "custom" && row.current_version !== null ? ` v${row.current_version}` : "";
     const job = row.teardown?.jobs?.[0];
@@ -162,7 +159,12 @@ function deploymentShown(row: ModelRow, brief = false): Shown {
         case "stop_failed":
             return { tone: "destructive", label: "Undeploy failed", href: jobLink };
         default:
-            return (!brief && transferShown(row)) || { tone: "neutral", label: "Not deployed" };
+            return (
+                (!brief && transferShown(row, baseName)) || {
+                    tone: "neutral",
+                    label: "Not deployed",
+                }
+            );
     }
 }
 
@@ -174,8 +176,16 @@ const STATUS_ICONS: Record<Tone, { icon: TablerIcon; className: string }> = {
     neutral: { icon: IconCircleDashed, className: "text-muted-foreground" },
 };
 
-export function DeploymentStatus({ row, brief = false }: { row: ModelRow; brief?: boolean }) {
-    const shown = deploymentShown(row, brief);
+export function DeploymentStatus({
+    row,
+    brief = false,
+    baseName,
+}: {
+    row: ModelRow;
+    brief?: boolean;
+    baseName?: string;
+}) {
+    const shown = deploymentShown(row, brief, baseName);
     const { icon: Icon, className } = STATUS_ICONS[shown.tone];
     const text = (
         <span
@@ -242,7 +252,7 @@ export function ModelHeader({
             activity
         ) : (
             <span className="flex items-center gap-4">
-                <DeploymentStatus row={row} />
+                <DeploymentStatus row={row} baseName={base?.name} />
                 {activity}
             </span>
         );
@@ -285,6 +295,19 @@ function rolloutBlock(row: ModelRow): string | null {
     return null;
 }
 
+const TRANSFER_VERBS: Record<string, string> = { downloading: "download", importing: "import" };
+
+function baseBlock(row: ModelRow, base: BaseModelDetail | undefined): string | null {
+    if (!base || base.availability.state === "available") {
+        return null;
+    }
+    const verb = TRANSFER_VERBS[base.availability.state];
+    if (verb) {
+        return `Waits for ${base.name} to ${verb}.`;
+    }
+    return row.health ? `${row.health.label}.` : `${base.name} is not on this install.`;
+}
+
 export function trainBlock(
     row: ModelRow,
     detail: ModelDetail | undefined,
@@ -294,8 +317,9 @@ export function trainBlock(
     if (serveOnly) {
         return serveOnly.reason;
     }
-    if (base && base.availability.state !== "available") {
-        return `Waits for ${base.name} to download.`;
+    const waiting = baseBlock(row, base);
+    if (waiting) {
+        return waiting;
     }
     if (detail && !detail.dataset_version) {
         return "Add training data first: training needs examples.";
@@ -316,6 +340,10 @@ export function deployBlock(row: ModelRow, base: BaseModelDetail | undefined): s
     }
     if (row.kind === "base" && base && base.availability.state !== "available") {
         return "Its weights are not ready yet.";
+    }
+    const waiting = row.kind === "custom" ? baseBlock(row, base) : null;
+    if (waiting) {
+        return waiting;
     }
     if (row.health) {
         return row.health.label;

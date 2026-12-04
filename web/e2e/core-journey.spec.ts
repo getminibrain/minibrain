@@ -6,6 +6,32 @@ const MODEL = { name: "Travel desk", api: "travel-desk" };
 const DATASET = "Demo travel intents";
 const BASE = "Qwen3 0.6B";
 const STEPS = ["Data", "Models", "Trained", "Evaluated", "Live", "Connected", "Requests"];
+const MODELS_API = "**/api/models";
+const BASE_DOWNLOADING = { availability: { state: "downloading", progress: 0.04, job_id: 1 } };
+const BASE_BROKEN = {
+    health: {
+        state: "base_unusable",
+        label: "Base download cancelled",
+        detail: `Its base model ${BASE}: It was cancelled before it finished.`,
+        actions: [{ kind: "open_base", label: "Open base model" }],
+        files: [],
+    },
+};
+
+type Row = { kind: string };
+
+async function showCustomModelsAs(page: Page, change: Record<string, unknown> | null) {
+    await page.unroute(MODELS_API);
+    if (change) {
+        await page.route(MODELS_API, async (route) => {
+            const rows: Row[] = await (await route.fetch()).json();
+            await route.fulfill({
+                json: rows.map((row) => (row.kind === "custom" ? { ...row, ...change } : row)),
+            });
+        });
+    }
+    await page.reload();
+}
 
 function journeyStrip(page: Page) {
     return page.getByRole("main").locator("section", {
@@ -58,6 +84,18 @@ test("core journey on a fresh install: data, model, train, deploy, key, call", a
             .getByRole("listitem")
             .filter({ has: page.getByRole("link", { name: "v0 · Baseline" }) });
         await expect(baseline).toContainText(/\d+(\.\d)?%/, { timeout: 60_000 });
+    });
+
+    await test.step("the model page says when its base downloads or is broken", async () => {
+        await showCustomModelsAs(page, BASE_DOWNLOADING);
+        await expect(page.getByText(`Downloading ${BASE} 4%`)).toBeVisible();
+        await expect(page.getByText("All healthy")).toBeVisible();
+        await showCustomModelsAs(page, BASE_BROKEN);
+        await expect(page.getByRole("button", { name: "Open base model" })).toBeVisible();
+        await expect(page.getByRole("button", { name: "Deploy", exact: true })).toBeDisabled();
+        await expect(page.getByText("All healthy")).toHaveCount(0);
+        await showCustomModelsAs(page, null);
+        await expect(page.getByText("All healthy")).toBeVisible();
     });
 
     await test.step("train v1; it is scored against v0", async () => {

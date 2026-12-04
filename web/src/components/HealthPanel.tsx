@@ -430,12 +430,12 @@ export function HealthPanel() {
     );
 }
 
-export function ModelHealth({ model }: { model: string }) {
+export function ModelHealth({ model, flagged = false }: { model: string; flagged?: boolean }) {
     const found = useProblems({ scope: "model", model });
     const [expanded, setExpanded] = useState(false);
     const problems = found.data;
     if (!found.error && (problems?.length ?? 0) === 0) {
-        return <HealthyLine loading={!problems} />;
+        return flagged ? null : <HealthyLine loading={!problems} />;
     }
     const shown = problems ? Math.min(grouped(problems).length, COLLAPSED_LINES) : 0;
     const more = (problems?.length ?? 0) > shown;

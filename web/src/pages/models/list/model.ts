@@ -444,7 +444,12 @@ function idleLine(row: ModelRow): StatusLine {
 }
 
 function customLine(model: ListModel): StatusLine {
-    return serving(model.row) ?? workLine(model) ?? idleLine(model.row);
+    return (
+        serving(model.row) ??
+        baseTransferLine(model.row, "base") ??
+        workLine(model) ??
+        idleLine(model.row)
+    );
 }
 
 function customLines(model: ListModel): StatusLine[] {
@@ -459,23 +464,32 @@ function customLines(model: ListModel): StatusLine[] {
 
 const TRANSFERS = new Set(["downloading", "importing"]);
 
+function transferLine(row: ModelRow, subject = ""): StatusLine | null {
+    if (!TRANSFERS.has(row.availability.state)) {
+        return null;
+    }
+    const downloading = row.availability.state === "downloading";
+    return {
+        kind: "transfer",
+        text: `${downloading ? "Downloading" : "Importing"}${subject}${percentage(row.availability.progress)}`,
+        tone: "info",
+        progress: row.availability.progress,
+        job: jobOf(row.availability.job_id, downloading ? "download" : "import"),
+        row,
+    };
+}
+
+export function baseTransferLine(row: ModelRow, base: string): StatusLine | null {
+    return row.kind === "custom" ? transferLine(row, ` ${base}`) : null;
+}
+
 export function variantLine(row: ModelRow): StatusLine {
     if (row.teardown || row.health) {
         return serving(row) ?? deployedLine(row);
     }
-    if (TRANSFERS.has(row.availability.state)) {
-        const label = row.availability.state === "downloading" ? "Downloading" : "Importing";
-        return {
-            kind: "transfer",
-            text: `${label}${percentage(row.availability.progress)}`,
-            tone: "info",
-            progress: row.availability.progress,
-            job: jobOf(
-                row.availability.job_id,
-                row.availability.state === "downloading" ? "download" : "import",
-            ),
-            row,
-        };
+    const moving = transferLine(row);
+    if (moving) {
+        return moving;
     }
     if (row.activity.state === "running" || row.activity.state === "queued") {
         return {

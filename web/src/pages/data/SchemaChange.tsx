@@ -92,7 +92,7 @@ export function SchemaChangeNote({
         <section
             aria-label="Source changes"
             className={cn(
-                "flex flex-wrap items-start justify-between gap-3 rounded-md border p-3",
+                "flex flex-wrap items-center justify-between gap-3 rounded-md border p-3",
                 FRAME[change.tone],
             )}
         >

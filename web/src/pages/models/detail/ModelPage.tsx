@@ -260,11 +260,14 @@ function Overview({
     base: BaseModelDetail | undefined;
     versions: VersionInfo[];
 }) {
+    const flagged = Boolean(
+        row.health || row.deployment.failure || row.teardown?.state === "failed",
+    );
     return (
         <OverviewLayout
             main={
                 <>
-                    {row.kind === "base" && <ModelHealth model={row.key} />}
+                    {row.kind === "base" && <ModelHealth model={row.key} flagged={flagged} />}
                     {row.kind === "custom" && (
                         <TargetVerdict row={row} detail={detail} versions={versions} />
                     )}
@@ -286,7 +289,7 @@ function Overview({
             side={
                 row.kind === "custom" ? (
                     <>
-                        <ModelHealth model={row.key} />
+                        <ModelHealth model={row.key} flagged={flagged} />
                         <ActivityPanel row={row} />
                         <VersionsPanel row={row} versions={versions} />
                     </>
