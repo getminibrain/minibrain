@@ -1,4 +1,4 @@
-import { IconPlugConnected, IconPuzzle } from "@tabler/icons-react";
+import { IconPlugConnected, IconPlus, IconPuzzle } from "@tabler/icons-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
     Badge,
@@ -632,6 +632,7 @@ export function ConnectionsSettingsPage() {
                     description="Each endpoint must be allowed by the network policy. Secrets are write-only."
                     actions={
                         <Button onClick={() => setEditing("new")}>
+                            <IconPlus aria-hidden="true" />
                             {CONNECTIONS.connections.settings.add.label}
                         </Button>
                     }
