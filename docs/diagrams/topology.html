@@ -475,6 +475,22 @@ a.action, .gallery a {
     outline: none;
 }
 
+#canvas .node.dim {
+    opacity: 0.25;
+}
+
+#canvas polyline.dim {
+    opacity: 0.15;
+}
+
+#canvas text.dim {
+    opacity: 0.2;
+}
+
+#canvas .node.focused rect.main {
+    stroke-width: 2.4;
+}
+
 .mono {
     font-family: var(--mono);
 }
@@ -551,7 +567,7 @@ const SHAPES = [
 const W = 150;
 const H = 52;
 
-const SIZES = { one: [760, 610], distributed: [760, 880] };
+const SIZES = { one: [760, 620], distributed: [780, 935] };
 const KEY_HEIGHT = 58;
 
 const COORDINATOR_LINES = ["UI and /api", "hands out work", "owns the database and files"];
@@ -584,67 +600,67 @@ const NODES = {
     one: [
         proc("apps", "apps", "client", 90, 50, 140, "Apps", "OpenAI SDK"),
         proc("browsers", "browsers", "client", 260, 50, 140, "Browsers", "UI users"),
-        { id: "supervisor", role: "supervisor", plane: "supervisor", x: 380, y: 345, w: 732, h: 490, container: true, machine: true, title: "One machine", sub: "" },
-        { id: "worker", role: "worker", plane: "control", x: 300, y: 455, w: 500, h: 220, container: true, title: "worker", sub: "" },
-        { id: "coordinator", role: "coordinator", plane: "control", x: 420, y: 235, w: 180, h: 140, container: true, title: "coordinator", sub: "" },
-        { ...proc("gateway", "gateway", "serving", 130, 235, 140, "gateway", "front door"), h: 84 },
-        { id: "ownJob", role: "ownJob", plane: "batch", x: 420, y: 260, w: 140, h: 54, title: "job", sub: "downloads, data" },
-        store("db", 655, 200, 130, "database", "SQLite"),
-        store("store", 655, 270, 130, "files", "a folder"),
-        { id: "engineA", role: "engine", plane: "serving", x: 135, y: 485, w: 150, h: 120, title: "engine", sub: "models A and B", gpus: 1 },
-        { id: "engineB", role: "engine", plane: "serving", x: 300, y: 485, w: 150, h: 120, title: "engine", sub: "models C and D", gpus: 1 },
-        { id: "job", role: "job", plane: "batch", x: 465, y: 485, w: 150, h: 120, title: "job", sub: "trains model E", gpus: 2 },
+        { id: "supervisor", role: "supervisor", plane: "supervisor", x: 380, y: 355, w: 732, h: 490, container: true, machine: true, title: "One machine", sub: "" },
+        { id: "worker", role: "worker", plane: "control", x: 300, y: 465, w: 500, h: 220, container: true, title: "worker", sub: "" },
+        { id: "coordinator", role: "coordinator", plane: "control", x: 420, y: 245, w: 180, h: 140, container: true, title: "coordinator", sub: "" },
+        { ...proc("gateway", "gateway", "serving", 130, 245, 140, "gateway", "front door"), h: 84 },
+        { id: "ownJob", role: "ownJob", plane: "batch", x: 420, y: 270, w: 140, h: 54, title: "job", sub: "downloads, data" },
+        store("db", 655, 210, 130, "database", "SQLite"),
+        store("store", 655, 280, 130, "files", "a folder"),
+        { id: "engineA", role: "engine", plane: "serving", x: 135, y: 495, w: 150, h: 120, title: "engine", sub: "models A and B", gpus: 1 },
+        { id: "engineB", role: "engine", plane: "serving", x: 300, y: 495, w: 150, h: 120, title: "engine", sub: "models C and D", gpus: 1 },
+        { id: "job", role: "job", plane: "batch", x: 465, y: 495, w: 150, h: 120, title: "job", sub: "trains model E", gpus: 2 },
     ],
     distributed: [
         proc("apps", "apps", "client", 190, 52, W, "Apps", "OpenAI SDK"),
         proc("browsers", "browsers", "client", 570, 52, W, "Browsers", "UI users"),
         proc("lb", "lb", "client", 380, 156, W, "Load balancer", ":443"),
-        { ...proc("gateway", "gateway", "serving", 190, 342, 210, "Gateway machine", ""), h: 64, machine: true, stack: true },
-        { id: "coordinator", role: "coordinator", plane: "control", x: 570, y: 342, w: 250, h: 126, container: true, machine: true, stack: true, title: "Coordinator machine", sub: "" },
-        { id: "ownJob", role: "ownJob", plane: "batch", x: 570, y: 358, w: 150, h: 54, title: "job", sub: "downloads, data" },
-        store("db", 520, 490, 110, "database", "Postgres"),
-        store("store", 640, 490, 110, "files", "S3 bucket"),
-        { id: "workerA", role: "worker", plane: "control", x: 155, y: 729, w: 230, h: 238, container: true, machine: true, stack: true, title: "Worker machine", sub: "pool a · serving" },
-        { ...box("engineA1", "engine", "serving", 155, 768, "engine", "model A", 2), w: 180 },
-        { id: "workerB", role: "worker", plane: "control", x: 523, y: 729, w: 394, h: 238, container: true, machine: true, stack: true, title: "Worker machine", sub: "pool b · serving and training" },
-        { ...box("engineB1", "engine", "serving", 400, 768, "engine", "model B", 1), w: 100 },
-        { ...box("engineB2", "engine", "serving", 508, 768, "engine", "model C", 1), w: 100 },
-        { ...box("jobB1", "job", "batch", 631, 768, "job", "trains model D", 2), w: 130 },
+        { ...proc("gateway", "gateway", "serving", 190, 300, 210, "Gateway machine", ""), h: 120, machine: true, stack: true },
+        { id: "coordinator", role: "coordinator", plane: "control", x: 570, y: 300, w: 250, h: 120, container: true, machine: true, stack: true, title: "Coordinator machine", sub: "" },
+        { id: "ownJob", role: "ownJob", plane: "batch", x: 570, y: 310, w: 150, h: 50, title: "job", sub: "downloads, data" },
+        store("db", 520, 430, 110, "database", "Postgres"),
+        store("store", 303, 880, 120, "files", "S3 bucket"),
+        { id: "workerA", role: "worker", plane: "control", x: 155, y: 677.5, w: 230, h: 235, container: true, machine: true, stack: true, title: "Worker machine", sub: "pool a · serving" },
+        { ...box("engineA1", "engine", "serving", 155, 715, "engine", "model A", 2), w: 180 },
+        { id: "workerB", role: "worker", plane: "control", x: 523, y: 677.5, w: 394, h: 235, container: true, machine: true, stack: true, title: "Worker machine", sub: "pool b · serving and training" },
+        { ...box("engineB1", "engine", "serving", 400, 715, "engine", "model B", 1), w: 100 },
+        { ...box("engineB2", "engine", "serving", 508, 715, "engine", "model C", 1), w: 100 },
+        { ...box("jobB1", "job", "batch", 631, 715, "job", "trains model D", 2), w: 130 },
     ],
 };
-
 const EDGES = {
     one: [
-        { id: "appsGw", from: "apps", to: "gateway", kind: "inference", path: [[90, 76], [90, 187]], label: "/v1", at: [98, 92], anchor: "start" },
-        { id: "uiGw", from: "browsers", to: "gateway", kind: "ui", path: [[260, 76], [260, 112], [170, 112], [170, 187]], label: "UI and /api", at: [268, 92], anchor: "start" },
-        { id: "config", from: "gateway", to: "coordinator", kind: "config", path: [[200, 215], [324, 215]], label: "config", at: [262, 207] },
-        { id: "uiForward", from: "gateway", to: "coordinator", kind: "ui", path: [[200, 255], [324, 255]], label: "UI and /api", at: [262, 271] },
-        { id: "coordinatorDb", from: "coordinator", to: "db", kind: "data", path: [[510, 205], [584, 205]] },
-        { id: "coordinatorStore", from: "coordinator", to: "store", kind: "data", path: [[510, 262], [584, 262]] },
-        { id: "work", from: "worker", to: "coordinator", kind: "jobs", path: [[470, 345], [470, 311]], label: "checks in", at: [478, 333], anchor: "start" },
-        { id: "gwTrunk", from: "gateway", to: "gateway", via: ["engineA", "engineB"], kind: "inference", join: true, path: [[100, 277], [100, 395]], label: "forwards the request", at: [108, 302], anchor: "start" },
-        { id: "gwA", from: "gateway", to: "engineA", kind: "inference", path: [[100, 395], [100, 419]] },
-        { id: "gwB", from: "gateway", to: "engineB", kind: "inference", path: [[100, 395], [300, 395], [300, 419]] },
+        { id: "appsGw", from: "apps", to: "gateway", kind: "inference", path: [[90, 76], [90, 203]], label: "/v1", at: [98, 98], anchor: "start" },
+        { id: "uiGw", from: "browsers", to: "gateway", kind: "ui", path: [[260, 76], [260, 93], [170, 93], [170, 203]], label: "UI and /api", at: [268, 98], anchor: "start" },
+        { id: "config", from: "gateway", to: "coordinator", kind: "config", path: [[200, 225], [330, 225]], label: "config", at: [265, 217] },
+        { id: "uiForward", from: "gateway", to: "coordinator", kind: "ui", path: [[200, 265], [330, 265]], label: "UI and /api", at: [265, 281] },
+        { id: "coordinatorDb", from: "coordinator", to: "db", kind: "data", path: [[510, 210], [590, 210]] },
+        { id: "coordinatorStore", from: "coordinator", to: "store", kind: "data", path: [[510, 280], [590, 280]] },
+        { id: "work", from: "worker", to: "coordinator", kind: "jobs", path: [[470, 355], [470, 315]], label: "checks in", at: [478, 340], anchor: "start" },
+        { id: "gwTrunk", from: "gateway", to: "gateway", via: ["engineA", "engineB"], kind: "inference", join: true, path: [[100, 287], [100, 405]], label: "forwards the request", at: [108, 325], anchor: "start" },
+        { id: "gwA", from: "gateway", to: "engineA", kind: "inference", path: [[100, 405], [100, 435]] },
+        { id: "gwB", from: "gateway", to: "engineB", kind: "inference", path: [[100, 405], [300, 405], [300, 435]] },
     ],
     distributed: [
-        { id: "appsLb", from: "apps", to: "lb", kind: "inference", path: [[190, 78], [190, 156], [299, 156]] },
-        { id: "uiLb", from: "browsers", to: "lb", kind: "ui", path: [[570, 78], [570, 156], [461, 156]] },
-        { id: "lbGw", from: "lb", to: "gateway", kind: "inference", path: [[345, 182], [345, 248], [250, 248], [250, 304]], label: "/v1", at: [298, 239] },
-        { id: "lbCoordinator", from: "lb", to: "coordinator", kind: "ui", path: [[415, 182], [415, 248], [640, 248], [640, 273]], label: "UI and /api", at: [528, 239] },
-        { id: "config", from: "gateway", to: "coordinator", kind: "config", path: [[295, 342], [439, 342]], label: "config and logs", at: [367, 332] },
-        { id: "coordinatorDb", from: "coordinator", to: "db", kind: "data", path: [[520, 405], [520, 451]] },
-        { id: "coordinatorStore", from: "coordinator", to: "store", kind: "data", path: [[640, 405], [640, 451]] },
-        { id: "gwTrunk", from: "gateway", to: "gateway", via: ["engineA1", "engineB1", "engineB2"], kind: "inference", join: true, path: [[190, 374], [190, 494]], label: "forwards the request", at: [198, 451], anchor: "start" },
-        { id: "gwA", from: "gateway", to: "engineA1", kind: "inference", path: [[190, 494], [27, 494], [27, 672], [155, 672], [155, 702]] },
-        { id: "gwPoolB", from: "gateway", to: "gateway", via: ["engineB1", "engineB2"], kind: "inference", join: true, path: [[190, 494], [298, 494], [298, 672], [400, 672]] },
-        { id: "gwB", from: "gateway", to: "engineB1", kind: "inference", path: [[400, 672], [400, 702]] },
-        { id: "gwC", from: "gateway", to: "engineB2", kind: "inference", path: [[400, 672], [508, 672], [508, 702]] },
-        { id: "workA", from: "workerA", to: "coordinator", kind: "jobs", join: true, path: [[215, 610], [215, 565]] },
-        { id: "workB", from: "workerB", to: "coordinator", kind: "jobs", join: true, path: [[690, 610], [690, 565]] },
-        { id: "workTrunk", from: "coordinator", to: "coordinator", via: ["workerA", "workerB"], kind: "jobs", path: [[215, 565], [733, 565], [733, 342], [711, 342]], label: "checks in", at: [726, 553], anchor: "end" },
+        { id: "appsLb", from: "apps", to: "lb", kind: "inference", path: [[190, 78], [190, 104], [345, 104], [345, 130]] },
+        { id: "uiLb", from: "browsers", to: "lb", kind: "ui", path: [[570, 78], [570, 104], [415, 104], [415, 130]] },
+        { id: "lbGw", from: "lb", to: "gateway", kind: "inference", path: [[345, 182], [345, 210], [250, 210], [250, 240]], label: "/v1", at: [298, 203] },
+        { id: "lbCoordinator", from: "lb", to: "coordinator", kind: "ui", path: [[415, 182], [415, 210], [640, 210], [640, 240]], label: "UI and /api", at: [528, 203] },
+        { id: "config", from: "gateway", to: "coordinator", kind: "config", path: [[305, 300], [445, 300]], label: "config and logs", at: [375, 290] },
+        { id: "coordinatorDb", from: "coordinator", to: "db", kind: "data", path: [[520, 370], [520, 400]] },
+        { id: "coordinatorStore", from: "coordinator", to: "store", kind: "data", path: [[705, 300], [752, 300], [752, 880], [363, 880]] },
+        { id: "gwTrunk", from: "gateway", to: "gateway", via: ["engineA1", "engineB1", "engineB2"], kind: "inference", join: true, path: [[190, 370], [190, 470], [303, 470], [303, 625]], label: "forwards the request", at: [198, 430], anchor: "start" },
+        { id: "gwA", from: "gateway", to: "engineA1", kind: "inference", path: [[303, 625], [155, 625], [155, 655]] },
+        { id: "gwPoolB", from: "gateway", to: "gateway", via: ["engineB1", "engineB2"], kind: "inference", join: true, path: [[303, 625], [400, 625]] },
+        { id: "gwB", from: "gateway", to: "engineB1", kind: "inference", path: [[400, 625], [400, 655]] },
+        { id: "gwC", from: "gateway", to: "engineB2", kind: "inference", path: [[400, 625], [508, 625], [508, 655]] },
+        { id: "workA", from: "workerA", to: "coordinator", kind: "jobs", join: true, path: [[215, 560], [215, 520], [655, 520]], gaps: [[303, 520]] },
+        { id: "workB", from: "workerB", to: "coordinator", kind: "jobs", join: true, path: [[655, 560], [655, 520]] },
+        { id: "workTrunk", from: "coordinator", to: "coordinator", via: ["workerA", "workerB"], kind: "jobs", path: [[655, 520], [655, 370]], label: "checks in", at: [663, 450], anchor: "start" },
+        { id: "fetchA", from: "workerA", to: "store", kind: "data", path: [[255, 805], [255, 853]] },
+        { id: "fetchB", from: "workerB", to: "store", kind: "data", path: [[345, 805], [345, 853]], label: "fetches files", at: [353, 834], anchor: "start" },
     ],
 };
-
 const BOUNDARIES = {
     one: [],
     distributed: [],
@@ -653,7 +669,7 @@ const BOUNDARIES = {
 const EDGE_INFO = {
     inference: {
         name: "A request",
-        text: "An app's /v1 call. The load balancer passes it to a gateway, which checks the API key, picks the least busy engine of that model and streams its answer back.",
+        text: "An app's /v1 call. The load balancer passes it to a gateway, which checks the API key, sends it to an engine of that model and streams its answer back.",
     },
     ui: { name: "UI and API", text: "People using the UI, and scripts calling /api. They reach the coordinator through the load balancer, or on one machine through the gateway, which is the front door there." },
     config: {
@@ -662,7 +678,7 @@ const EDGE_INFO = {
     },
     jobs: {
         name: "Check-in",
-        text: "Every few seconds the worker connects to the coordinator: it reports its GPUs, memory and disks and the state of its engines and jobs, gets the list of engines that should run on its machine, and asks for a job. It is the machine's only connection to the coordinator; nothing ever connects to a worker.",
+        text: "Every few seconds the worker connects to the coordinator: it reports its GPUs, memory and disks and the state of its engines and jobs, gets the list of engines that should run on its machine, and asks for a job, which the coordinator picks for it. It is the machine's only connection to the coordinator; nothing ever connects to a worker.",
     },
     starts: {
         name: "Starts",
@@ -670,7 +686,7 @@ const EDGE_INFO = {
     },
     data: {
         name: "Database and files",
-        text: "Only the coordinator reads and writes the database. Model and dataset files are kept here; each worker fetches what its engines and jobs need, through the coordinator or straight from the bucket on links it signs.",
+        text: "Only the coordinator reads and writes the database. Each worker fetches the files its engines and jobs need: straight from the bucket on links the coordinator signs, or, on one machine, through the coordinator.",
     },
 };
 
@@ -700,7 +716,7 @@ const ROLES = {
     },
     gateway: {
         name: "gateway",
-        does: "Checks the API key and picks the engine for each /v1 call: the least busy copy of that model, on any machine, preferring one that already has the fine-tuned model loaded. Skips engines that fail their health check.",
+        does: "Checks the API key and sends each /v1 call to an engine of that model, on any machine, preferring one that already has the fine-tuned model loaded and skipping engines that fail or answer slowly.",
         runs: { one: { text: "Started by the supervisor beside the coordinator. It is the front door: it answers /v1 and passes the UI and /api to the coordinator.", command: "minibrain serve" }, distributed: { text: "You type:", command: "minibrain gateway" } },
         stops: { one: "Requests and the UI stop until the supervisor restarts it, in a second or two.", distributed: "The other gateways take the calls." },
     },
@@ -724,7 +740,7 @@ const ROLES = {
     },
     engine: {
         name: "engine",
-        does: "Serves one base model, and every fine-tuned model built on it as an adapter. A large model is split over several GPUs of its machine; small ones share a GPU. It answers gateways and talks only to its worker.",
+        does: "Serves one base model, and every fine-tuned model built on it as an adapter. It holds whole GPUs: a large model is split over several GPUs of its machine, and small models share a GPU only if you turn that on. It answers gateways and talks only to its worker.",
         runs: "The worker starts one per base model, on the GPUs the coordinator assigns. A busy model gets more copies, on the same machine or others, each on its own GPUs.",
         stops: {
             one: "The models it serves are down until it is back.",
@@ -752,12 +768,12 @@ const ROLES = {
         runs: { one: "A folder.", distributed: "An S3 bucket." },
         stops: "New jobs and models not yet loaded wait.",
     },
-    gpu: { name: "GPU", does: "An engine or a job holds one or more whole GPUs, or shares one when its model fits in what is left. A free GPU takes the next engine or job." },
+    gpu: { name: "GPU", does: "An engine or a job holds one or more whole GPUs; small models share one only if you turn that on. A free GPU takes the next engine or job." },
 };
 
 const SUMMARIES = {
     one: "One command starts a small supervisor, which runs the coordinator, the gateway and the worker side by side and restarts any that stops. The gateway is the front door: it answers /v1 and passes the UI to the coordinator, so you use one address. The worker starts an engine per base model and a job per run. Enough for a laptop, and for production on one machine.",
-    distributed: "Three commands. The coordinator needs no GPU and runs the jobs that need the internet or your credentials. Each GPU machine runs one worker, in a pool used for serving, for training, or for both. A model can be split over GPUs, share one, or run as several copies.",
+    distributed: "Three commands. The coordinator needs no GPU and runs the jobs that need the internet or your credentials. Each GPU machine runs one worker, in a pool used for serving, for training, or for both. A model can be split over several GPUs or run as several copies.",
 };
 
 const TREES = {
@@ -910,28 +926,69 @@ function stoppedBy(shape, id) {
     return id ? { id, ...outage(shape, id) } : null;
 }
 
+function linkedTo(shape, focus) {
+    const linked = new Set();
+    if (!focus) {
+        return linked;
+    }
+    const nodes = NODES[shape];
+    linked.add(focus);
+    for (const edge of EDGES[shape]) {
+        if (edge.from === focus || edge.to === focus) {
+            linked.add(edge.from);
+            linked.add(edge.to);
+        }
+    }
+    const inside = (inner, outer) => outer.container && inner !== outer && Math.abs(inner.x - outer.x) < outer.w / 2 && Math.abs(inner.y - outer.y) < outer.h / 2;
+    const chosen = nodes.find((node) => node.id === focus);
+    for (const node of nodes) {
+        if (inside(node, chosen) || inside(chosen, node)) {
+            linked.add(node.id);
+        }
+    }
+    return linked;
+}
+
+function touches(edge, id) {
+    return edge.from === id || edge.to === id || Boolean(edge.via?.includes(id));
+}
+
+function tipAt(path, width) {
+    const points = path.map(([x, y]) => [x, y]);
+    const [endX, endY] = points[points.length - 1];
+    const [beforeX, beforeY] = points[points.length - 2];
+    const length = Math.hypot(endX - beforeX, endY - beforeY);
+    const back = 0.7 * width;
+    points[points.length - 1] = [endX - ((endX - beforeX) / length) * back, endY - ((endY - beforeY) / length) * back];
+    return points;
+}
+
+function splitAtGaps(points, gaps = [], half = 7) {
+    const lines = [[points[0]]];
+    for (let index = 1; index < points.length; index += 1) {
+        const [ax, ay] = points[index - 1];
+        const [bx, by] = points[index];
+        const length = Math.hypot(bx - ax, by - ay);
+        const crossings = gaps
+            .filter(([gx, gy]) => Math.abs((bx - ax) * (gy - ay) - (by - ay) * (gx - ax)) < 0.5 && Math.min(ax, bx) < gx + 0.5 && gx - 0.5 < Math.max(ax, bx) && Math.min(ay, by) < gy + 0.5 && gy - 0.5 < Math.max(ay, by))
+            .sort((first, second) => Math.hypot(first[0] - ax, first[1] - ay) - Math.hypot(second[0] - ax, second[1] - ay));
+        for (const [gx, gy] of crossings) {
+            const dx = (bx - ax) / length;
+            const dy = (by - ay) / length;
+            lines[lines.length - 1].push([gx - dx * half, gy - dy * half]);
+            lines.push([[gx + dx * half, gy + dy * half]]);
+        }
+        lines[lines.length - 1].push([bx, by]);
+    }
+    return lines;
+}
+
 function render(shape, stopped, focus, colors, interactive, withKey = false, armed = null) {
     const downSet = new Set(stopped ? stopped.down : []);
     const partialSet = new Set(stopped ? stopped.partial : []);
     const nodes = NODES[shape];
     const edges = EDGES[shape];
-    const linked = new Set();
-    if (focus) {
-        linked.add(focus);
-        for (const edge of edges) {
-            if (edge.from === focus || edge.to === focus) {
-                linked.add(edge.from);
-                linked.add(edge.to);
-            }
-        }
-        const inside = (inner, outer) => outer.container && inner !== outer && Math.abs(inner.x - outer.x) < outer.w / 2 && Math.abs(inner.y - outer.y) < outer.h / 2;
-        const chosen = nodes.find((node) => node.id === focus);
-        for (const node of nodes) {
-            if (inside(node, chosen) || inside(chosen, node)) {
-                linked.add(node.id);
-            }
-        }
-    }
+    const linked = linkedTo(shape, focus);
     const parts = [];
     const [canvasWidth, drawingHeight] = SIZES[shape];
     const canvasHeight = drawingHeight + (withKey ? KEY_HEIGHT : 0);
@@ -977,16 +1034,21 @@ function render(shape, stopped, focus, colors, interactive, withKey = false, arm
     const drawEdges = () => {
         for (const edge of edges) {
             const cut = downSet.has(edge.from) || downSet.has(edge.to) || Boolean(edge.via?.every((id) => downSet.has(id)));
-            const dim = focus && !(edge.from === focus || edge.to === focus || edge.via?.includes(focus));
+            const dim = focus && !touches(edge, focus);
             const style = EDGE_STYLE[edge.kind];
             const color = cut ? colors.down : planeColors(style.plane, colors)[0];
-            const points = edge.path.map(([x, y]) => `${x},${y}`).join(" ");
-            const marker = style.plain || edge.join ? "" : ` marker-end="url(#arrow-${cut ? "down" : edge.kind})"`;
-            parts.push(`<polyline class="fade" points="${points}" fill="none" stroke="${color}" stroke-width="${style.width}" stroke-dasharray="${cut ? "3 5" : style.dash}" stroke-linejoin="round"${marker} opacity="${dim ? 0.15 : cut ? 0.7 : style.plain ? 0.55 : 1}"/>`);
+            const arrow = !(style.plain || edge.join);
+            const lines = splitAtGaps(arrow ? tipAt(edge.path, style.width) : edge.path, edge.gaps);
+            const tag = interactive ? ` data-edge="${edge.id}"` : "";
+            for (const [index, line] of lines.entries()) {
+                const points = line.map(([x, y]) => `${Math.round(x * 10) / 10},${Math.round(y * 10) / 10}`).join(" ");
+                const marker = arrow && index === lines.length - 1 ? ` marker-end="url(#arrow-${cut ? "down" : edge.kind})"` : "";
+                parts.push(`<polyline class="fade"${tag} points="${points}" fill="none" stroke="${color}" stroke-width="${style.width}" stroke-dasharray="${cut ? "3 5" : style.dash}" stroke-linejoin="round"${marker} opacity="${dim ? 0.15 : cut ? 0.7 : style.plain ? 0.55 : 1}"/>`);
+            }
             if (edge.label) {
                 const [lx, ly] = edge.at;
                 const hint = interactive && EDGE_INFO[edge.kind] ? ` edge-label" data-kind="${edge.kind}` : "";
-                parts.push(`<text class="fade${hint}" x="${lx}" y="${ly}" font-size="12.5" font-family="${escapeText(colors.mono)}" text-anchor="${edge.anchor || "middle"}" fill="${cut ? colors.down : colors.muted}" opacity="${dim ? 0.2 : 1}">${escapeText(edge.label)}</text>`);
+                parts.push(`<text class="fade${hint}"${tag} x="${lx}" y="${ly}" font-size="12.5" font-family="${escapeText(colors.mono)}" text-anchor="${edge.anchor || "middle"}" fill="${cut ? colors.down : colors.muted}" opacity="${dim ? 0.2 : 1}">${escapeText(edge.label)}</text>`);
             }
         }
     };
@@ -1028,7 +1090,7 @@ function render(shape, stopped, focus, colors, interactive, withKey = false, arm
                     parts.push(`<rect x="${x + step}" y="${y + step}" width="${width}" height="${height}" rx="8" fill="${fill}" stroke="${stroke}" stroke-width="1.2"/>`);
                 }
             }
-            parts.push(`<rect x="${x}" y="${y}" width="${width}" height="${height}" rx="${node.plane === "gpu" ? 4 : 8}" fill="${fillColor}" stroke="${strokeColor}" stroke-width="${focus === node.id ? 2.4 : 1.5}" stroke-dasharray="${isPartial ? "5 3" : ""}"/>`);
+            parts.push(`<rect class="main" x="${x}" y="${y}" width="${width}" height="${height}" rx="${node.plane === "gpu" ? 4 : 8}" fill="${fillColor}" stroke="${strokeColor}" stroke-width="${focus === node.id ? 2.4 : 1.5}" stroke-dasharray="${isPartial ? "5 3" : ""}"/>`);
         }
         const single = !subText && !node.container;
         const tall = Boolean(node.gpus);
@@ -1064,12 +1126,12 @@ function render(shape, stopped, focus, colors, interactive, withKey = false, arm
         }
         parts.push("</g>");
         const isStopped = Boolean(stopped) && stopped.id === node.id;
-        if (interactive && ROLES[node.role].stops && (isStopped || armed === node.id)) {
+        if (interactive && ROLES[node.role].stops) {
             const cx = x + width - 5;
             const cy = y + 5;
             const tone = isStopped ? colors.down : colors.ink;
             const action = isStopped ? "Bring it back" : "Take it down";
-            parts.push(`<g class="power" tabindex="0" role="button" data-id="${node.id}" aria-label="${action}: ${escapeText(node.title)}"><title>${action}</title><circle cx="${cx}" cy="${cy}" r="11" fill="${isStopped ? colors.downFill : colors.surface}" stroke="${tone}" stroke-width="1.4"/><g transform="translate(${cx - 7.5} ${cy - 7.5}) scale(0.625)" fill="none" stroke="${tone}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${ICONS.power}</g></g>`);
+            parts.push(`<g class="power"${isStopped || armed === node.id ? "" : " hidden"} tabindex="0" role="button" data-id="${node.id}" aria-label="${action}: ${escapeText(node.title)}"><title>${action}</title><circle cx="${cx}" cy="${cy}" r="11" fill="${isStopped ? colors.downFill : colors.surface}" stroke="${tone}" stroke-width="1.4"/><g transform="translate(${cx - 7.5} ${cy - 7.5}) scale(0.625)" fill="none" stroke="${tone}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${ICONS.power}</g></g>`);
         }
     }
     if (!edgesDrawn) drawEdges();
@@ -1282,21 +1344,39 @@ function showEdgeCard(event, kind) {
     card.style.top = `${below + card.offsetHeight <= canvas.clientHeight || above < 0 ? below : above}px`;
 }
 
+function applyFocus() {
+    const focus = state.down ? null : state.hover ?? state.selected;
+    const armed = state.hover ?? state.selected;
+    const linked = linkedTo(state.shape, focus);
+    const edges = EDGES[state.shape];
+    const canvas = document.getElementById("canvas");
+    canvas.querySelectorAll(".node").forEach((element) => {
+        element.classList.toggle("dim", Boolean(focus) && !linked.has(element.dataset.id));
+        element.classList.toggle("focused", element.dataset.id === focus);
+    });
+    canvas.querySelectorAll("[data-edge]").forEach((element) => {
+        const edge = edges.find((item) => item.id === element.dataset.edge);
+        element.classList.toggle("dim", Boolean(focus) && !touches(edge, focus));
+    });
+    canvas.querySelectorAll(".power").forEach((element) => {
+        element.toggleAttribute("hidden", element.dataset.id !== armed && element.dataset.id !== state.down);
+    });
+    document.getElementById("panel").innerHTML = panelHtml();
+    document.getElementById("overview")?.addEventListener("click", () => {
+        Object.assign(state, { selected: null, hover: null });
+        redrawCanvas();
+    });
+}
+
 function redrawCanvas() {
     const colors = palette();
     const active = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.id : null;
-    const armed = state.hover ?? state.selected;
-    const focus = state.down ? null : armed;
-    document.getElementById("canvas").innerHTML = render(state.shape, stoppedBy(state.shape, state.down), focus, colors, true, false, armed);
-    document.getElementById("panel").innerHTML = panelHtml();
+    document.getElementById("canvas").innerHTML = render(state.shape, stoppedBy(state.shape, state.down), null, colors, true, false, null);
     document.getElementById("outage").innerHTML = outageHtml();
     writeAddress();
+    applyFocus();
     document.getElementById("restore")?.addEventListener("click", () => {
         state.down = null;
-        redrawCanvas();
-    });
-    document.getElementById("overview")?.addEventListener("click", () => {
-        Object.assign(state, { selected: null, hover: null });
         redrawCanvas();
     });
     document.querySelectorAll(".edge-label").forEach((element) => {
@@ -1321,7 +1401,7 @@ function redrawCanvas() {
         const hover = () => {
             if (state.hover !== id) {
                 state.hover = id;
-                redrawCanvas();
+                applyFocus();
             }
         };
         element.addEventListener("mouseenter", hover);
@@ -1341,7 +1421,7 @@ function redrawCanvas() {
 document.getElementById("canvas").addEventListener("mouseleave", () => {
     if (state.hover) {
         state.hover = null;
-        redrawCanvas();
+        applyFocus();
     }
 });
 
