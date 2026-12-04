@@ -20,9 +20,10 @@ package with the web UI built in, and one command runs it on a single machine.
 ## From data to an API
 
 1. Add data. Upload a CSV or JSON Lines file, or read rows from a database. minibrain makes it a dataset and sets
-   held-out rows aside for scoring.
+   held-out rows aside for scoring. No data yet? A model can start without it.
 2. Add a model. Pick a base model, the dataset and the output: labels, JSON or free text.
-3. Read the baseline. Version 0, the base model with instructions, is scored on the held-out rows at once.
+3. Read the baseline. Version 0, the base model with instructions, is scored on the held-out rows as soon as the base
+   is on the install.
 4. Train only when it pays. If version 0 is good enough, keep it. Otherwise train with one click: the new version is
    scored on the same rows and shown against the baseline, such as `+18 vs v0`.
 5. Deploy the version that wins. Its API name, such as `support-triage`, now routes to it.

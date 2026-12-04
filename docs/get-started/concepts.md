@@ -16,7 +16,7 @@ are scored, how apps call it, and where it all runs. Each term links to the page
 | [Dataset](../guides/data.md) | Rows of text the model reads and the answer it should give, built from files or tables you add |
 | [Dataset version](../guides/data.md#dataset-versions) | A saved copy of a dataset's rows. Each change saves a new one, and every training run and score uses one saved version, never the live sources |
 | [Held-out rows](../guides/data.md#splits) | Rows of each dataset version that no version trains on. Every version is scored on them, so scores stay comparable |
-| [Model](first-model.md#3-add-the-model) | What apps call, by its API name. It has one base model, one dataset and a list of versions |
+| [Model](../guides/custom-models.md) | What apps call, by its API name. It has one base model, one dataset and a list of versions |
 
 ## Versions and scores
 
@@ -40,7 +40,7 @@ are scored, how apps call it, and where it all runs. Each term links to the page
 
 | Term | Meaning |
 |---|---|
-| [Job](../guides/training.md#pause-cancel-and-retry) | Any work minibrain runs for you, such as a download, a training run, scoring or a deploy, with its steps and logs on the Jobs page |
+| [Job](../reference/jobs.md) | Any work minibrain runs for you, such as a download, a training run, scoring or a deploy, with its steps and logs on the Jobs page |
 | [Pool](../install/machines.md#pools) | A named group of machines that trains and serves. `local` is the machine minibrain runs on |
 | [main](../reference/architecture.md#roles) | The process that owns the database, the jobs and the settings, and serves the UI and the API. `minibrain serve` runs it and, on one machine, the gateway, a worker and the engines too |
 | [Gateway](../reference/how-serving-works.md#the-request-path) | Checks the API key of each `/v1` request and routes it to an engine. It runs inside main, or on its own machines as `minibrain gateway` |
