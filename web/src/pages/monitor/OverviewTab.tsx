@@ -238,7 +238,7 @@ export function OverviewTab({ paused }: { paused: boolean }) {
             </div>
             <SummaryStrip
                 summary={summary.data}
-                loading={summary.isLoading}
+                loading={summary.isLoading && summary.failureCount === 0}
                 note={nothing ? empty : undefined}
             />
             <ErrorLine error={overview.error ?? summary.error} />
@@ -249,7 +249,7 @@ export function OverviewTab({ paused }: { paused: boolean }) {
             ) : overview.isLoading ? (
                 <ChartsLoading />
             ) : null}
-            {!nothing && (
+            {!nothing && (data || overview.isLoading) && (
                 <Section
                     title="Models"
                     caption={`Every model that answered ${rangeOf(range).phrase}. A row opens its requests.`}

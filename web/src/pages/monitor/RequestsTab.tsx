@@ -39,6 +39,7 @@ import { StatusText } from "~/components/models/StatusText";
 import { count, milliseconds, percent } from "~/lib/format";
 import { splitList, useListSearch } from "~/lib/listSearch";
 import { isDefaultSort, sortFrom, sortSearch, sortingOf } from "~/lib/listSort";
+import { API_KEYS_PATH } from "~/lib/modelLinks";
 import {
     DEFAULT_RANGE,
     RANGES,
@@ -341,9 +342,9 @@ export function NothingYet({ summary, range }: { summary: RequestSummary; range:
     return (
         <p className="text-muted-foreground">
             No requests yet. Calls to <span className="font-mono">/v1/chat/completions</span> show
-            up here within seconds; create an API key on a model's API tab in{" "}
-            <Link href="/models" className="text-primary hover:underline">
-                Models
+            up here within seconds; create a key in{" "}
+            <Link href={API_KEYS_PATH} className="text-primary hover:underline">
+                API keys
             </Link>
             .
         </p>
@@ -443,7 +444,10 @@ export function RequestsTab({ paused }: { paused: boolean }) {
                     onRange={(next) => update({ range: next === DEFAULT_RANGE ? "" : next })}
                 />
             </div>
-            <SummaryStrip summary={summary.data} loading={summary.isLoading} />
+            <SummaryStrip
+                summary={summary.data}
+                loading={summary.isLoading && summary.failureCount === 0}
+            />
             <ErrorLine
                 error={(list.rows.length > 0 ? list.error : null) ?? facets.error ?? summary.error}
             />
