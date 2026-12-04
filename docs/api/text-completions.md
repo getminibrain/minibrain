@@ -95,6 +95,6 @@ Errors during a stream behave as in chat ([Streaming](streaming.md#errors-during
 
 ## Logs and safety
 
-Text completions share the chat path's keys, model names, request log and safety model. **Monitoring → Requests**
+Text completions share the chat path's keys, model names, request log and safety model. **Monitoring › Requests**
 shows them as **Completion** in the **Endpoint** column. A call a safety model blocks answers 200 with an empty `text`,
 `finish_reason: content_filter` and the `safety` verdict ([Safety model](safety.md)).

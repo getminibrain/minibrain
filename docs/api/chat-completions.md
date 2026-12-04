@@ -111,7 +111,7 @@ A value out of range is a 400 with the field in `param`. A field the serving eng
 
 | Field | Holds |
 |---|---|
-| `id` | `chatcmpl-…`, also the **Response ID** on **Monitoring → Requests**. Send it with feedback |
+| `id` | `chatcmpl-…`, also the **Response ID** on **Monitoring › Requests**. Send it with feedback |
 | `model` | The name you sent |
 | `choices[0].message.content` | The answer; `null` when the model only calls tools or the call was blocked |
 | `choices[0].message.reasoning_content` | The model's reasoning, when it reasons ([Reasoning](reasoning.md)) |

@@ -108,6 +108,6 @@ If the safety model cannot check a call, the call fails with a 503 rather than g
 
 ## Logs and audit
 
-A blocked `/v1` call keeps its request log, with `finish_reason: content_filter`; **Monitoring → Requests** shows
+A blocked `/v1` call keeps its request log, with `finish_reason: content_filter`; **Monitoring › Requests** shows
 **Blocked by** with the safety model and categories. It also writes a `safety.block` event to the audit log, with the
 API key as actor, the stage, the categories and the response ID, never the content ([Audit log](../security/audit.md)).

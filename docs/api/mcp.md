@@ -160,7 +160,7 @@ The resource list holds the model card of each custom model with a ready version
   **Signed in with** API key.
 - `/mcp` answers 401 without a valid key and 403 for a key without MCP access. Expiry and revoking work as for every
   key: a revoked or expired key is refused on its next call.
-- Put `/mcp` behind the same TLS reverse proxy as the UI ([Network](../security/network.md)); the key travels in
+- Put `/mcp` behind the same TLS reverse proxy as the UI ([Network and ports](../security/network.md)); the key travels in
   the `Authorization` header.
 
 ## Troubleshooting

@@ -11,7 +11,7 @@ your install's base URL, give it a minibrain API key, and send a model's API nam
 ## Base URL
 
 The base URL is your install's address followed by `/v1`, for example `http://127.0.0.1:8000/v1` on a default install.
-A model's **Use → API Connect** dialog shows it under **Base URL**, next to the model's API name. Installs with
+A model's **Use › API Connect** dialog shows it under **Base URL**, next to the model's API name. Installs with
 standalone gateways serve `/v1` from those too, usually behind a load balancer
 ([Architecture](../reference/architecture.md)).
 
@@ -29,7 +29,7 @@ An API key names the models it may call. Builders and Admins create them.
    the API key expiry policy ([Policies](../security/policies.md)); with no cap, the install default never expires.
 6. Click **Create key**. The key starts with `mb_` and is shown once: copy it now.
 
-**Use → API Connect** on a model creates a key for that model alone in one click, and the model's **API keys** tab
+**Use › API Connect** on a model creates a key for that model alone in one click, and the model's **API keys** tab
 lists the keys that can call it. **Edit scope** and **Revoke** are in each key's row menu; changes reach the gateways
 within a second. Turning off an account deletes the keys it created.
 
