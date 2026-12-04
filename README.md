@@ -45,8 +45,8 @@ minibrain serve
 ```
 
 1. Open the setup link it prints and create the admin account.
-2. Open **Models** and click **Try with demo data**. minibrain adds a demo dataset and a model on Qwen3 0.6B, and
-   scores version 0, the prompt-only baseline.
+2. Open **Models** and click **Try with demo data**. minibrain adds a model on Qwen3 0.6B from the demo data a new
+   install starts with, and scores version 0, the prompt-only baseline.
 3. Click **Deploy**, create a key under **Use › API Connect**, and call the model with any OpenAI client:
 
 ```python
@@ -87,8 +87,8 @@ air-gapped installs, upgrades and signature checks are in the
 | | Step | What happens |
 |---|---|---|
 | 1 | **Add data** | Upload files, or read databases, buckets and lakehouse tables in place. Held-out rows are set aside for scoring. |
-| 2 | **Add a model** | Pick a base model, a dataset and a preset (classify, extract, rewrite, write SQL, answer), or your own output: labels, JSON or free text. |
-| 3 | **Baseline** | Version 0, the base model plus instructions, is scored at once. |
+| 2 | **Add a model** | Pick a base model, a dataset (or none yet) and a preset (classify, extract, rewrite, write SQL, answer), or your own output: labels, JSON or free text. |
+| 3 | **Baseline** | Version 0, the base model plus instructions, is scored as soon as there are rows to score it on. |
 | 4 | **Train** | Start a run. The new version is scored on the same held-out rows and compared with version 0. |
 | 5 | **Deploy** | Deploy the version that wins; the API name now routes to it. |
 | 6 | **Improve** | Reviewed feedback and new data lead to the next version. |
