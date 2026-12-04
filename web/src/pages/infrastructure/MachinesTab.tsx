@@ -16,6 +16,7 @@ import {
 import { Fragment, type ReactNode, useState } from "react";
 import { useJoinTokens } from "~/api/joinTokenQueries";
 import { problemsOfMachine, useProblems } from "~/api/problemQueries";
+import { SectionError } from "~/components/ErrorState";
 import { useCan } from "~/lib/access";
 import { count, plural } from "~/lib/format";
 import { splitList, useListSearch } from "~/lib/listSearch";
@@ -152,11 +153,15 @@ export function MachinesTab({
     main,
     info,
     loading,
+    error,
+    retry,
 }: {
     pools: PoolInfo[];
     main: Record<string, string>;
     info: InfrastructureInfo | undefined;
     loading: boolean;
+    error?: unknown;
+    retry?: () => unknown;
 }) {
     const { search, update } = useListSearch(PATH, KEYS);
     const byModel = search.group === MODEL_VIEW;
@@ -187,7 +192,9 @@ export function MachinesTab({
     const selected = all.find((row) => row.node.id === search.machine) ?? null;
     const openRow = (row: MachineRow) => update({ machine: row.node.id });
     const unlisted = byModel ? unlistedParts(shown, groups) : [];
-    const empty: ReactNode = filtering ? (
+    const empty: ReactNode = error ? (
+        <SectionError error={error} retry={retry} />
+    ) : filtering ? (
         <span className="inline-flex items-center gap-2">
             {byModel ? "No models match these filters." : "No machines match these filters."}
             <Button variant="outline" onClick={clear}>

@@ -67,7 +67,11 @@ export function InfrastructurePage() {
             />
             <TabNav label="Infrastructure pages" tabs={SECTIONS} />
             <ErrorLine
-                error={error ?? pools.error ?? infrastructure.error}
+                error={
+                    error ??
+                    (active === MACHINES && !pools.data ? null : pools.error) ??
+                    infrastructure.error
+                }
                 onRetry={() =>
                     Promise.all([system.refetch(), pools.refetch(), infrastructure.refetch()])
                 }
@@ -80,6 +84,8 @@ export function InfrastructurePage() {
                         main={main}
                         info={infrastructure.data}
                         loading={pools.isLoading}
+                        error={pools.data ? null : pools.error}
+                        retry={pools.refetch}
                     />
                 </PanelSections>
             )}
