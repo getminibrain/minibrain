@@ -1,7 +1,8 @@
 import { IconArrowRight, IconCheck, IconRoute } from "@tabler/icons-react";
 import { Button, Link, Skeleton, cn } from "obp-ui";
 import type { ModelRow } from "~/api/client";
-import { useDatasets } from "~/api/queries";
+import { useDatasets, useKeys } from "~/api/queries";
+import { SectionError } from "~/components/ErrorState";
 import { PanelSection } from "~/components/Section";
 import { SkeletonBar } from "~/components/Skeletons";
 import { useCan } from "~/lib/access";
@@ -37,10 +38,22 @@ function many(value: number, one: string, other: string): string {
     return value === 1 ? one : other;
 }
 
-function stagesOf(models: ModelRow[], datasets: number | undefined, requests: number): Stage[] {
+function connections(models: ModelRow[], keys: number | undefined) {
+    if (keys !== undefined) {
+        return { value: count(keys), unit: many(keys, "API key", "API keys") };
+    }
+    const linked = models.filter(connected).length;
+    return { value: count(linked), unit: many(linked, "model with a key", "models with a key") };
+}
+
+function stagesOf(
+    models: ModelRow[],
+    datasets: number | undefined,
+    requests: number,
+    keys: number | undefined,
+): Stage[] {
     const steps = stepsOf(models, datasets ?? 0);
     const step = (id: string) => steps.find((item) => item.id === id) as Step;
-    const keys = models.reduce((sum, model) => sum + (model.key_count ?? 0), 0);
     const trainedCount = models.filter(trained).length;
     const scoredCount = models.filter(scored).length;
     const live = models.filter(deployedModel).length;
@@ -83,8 +96,7 @@ function stagesOf(models: ModelRow[], datasets: number | undefined, requests: nu
         {
             ...step("connect"),
             title: "Connected",
-            value: count(keys),
-            unit: many(keys, "API key", "API keys"),
+            ...connections(models, keys),
             link: "/api-keys",
         },
         {
@@ -179,11 +191,19 @@ function StageCell({ stage, next, actions }: { stage: Stage; next: boolean; acti
 export function JourneyStrip({ data }: { data: HomeData }) {
     const can = useCan();
     const datasets = useDatasets(can.build);
+    const apiKeys = useKeys(can.build);
     const models = data.custom.data ?? [];
-    const stages = stagesOf(models, datasets.data?.length, data.usage?.total ?? 0).filter(
-        (stage) => can.build || stage.id !== "data",
-    );
-    const loading = data.custom.isLoading || data.all.isLoading || datasets.isLoading;
+    const stages = stagesOf(
+        models,
+        datasets.data?.length,
+        data.usage?.total ?? 0,
+        apiKeys.data?.filter(
+            (key) => key.all_models || key.models.some((model) => model.kind === "custom"),
+        ).length,
+    ).filter((stage) => can.build || stage.id !== "data");
+    const loading =
+        data.custom.isLoading || data.all.isLoading || datasets.isLoading || apiKeys.isLoading;
+    const failed = [data.custom, data.all, datasets, apiKeys].find((query) => query.error);
     const next = loading ? undefined : stages.find((stage) => !stage.done);
     const done = stages.filter((stage) => stage.done).length;
     return (
@@ -192,41 +212,49 @@ export function JourneyStrip({ data }: { data: HomeData }) {
             icon={IconRoute}
             title="From data to an app"
             description={
-                <span className="flex items-center gap-3">
-                    <Progress stages={stages} />
-                    {loading ? (
-                        <SkeletonBar className="w-64" />
-                    ) : done === stages.length ? (
-                        "Every step has run. Improve with feedback and new data."
-                    ) : (
-                        `${done} of ${stages.length} steps have run on this install.`
-                    )}
-                </span>
+                failed && !loading ? undefined : (
+                    <span className="flex items-center gap-3">
+                        <Progress stages={stages} />
+                        {loading ? (
+                            <SkeletonBar className="w-64" />
+                        ) : done === stages.length ? (
+                            "Every step has run. Improve with feedback and new data."
+                        ) : (
+                            `${done} of ${stages.length} steps have run on this install.`
+                        )}
+                    </span>
+                )
             }
         >
             {loading && <output className="sr-only">Loading the steps</output>}
-            <ol
-                aria-busy={loading || undefined}
-                className="grid divide-x overflow-clip rounded-lg border bg-card"
-                style={{ gridTemplateColumns: columnsOf(stages, can.build ? next : undefined) }}
-            >
-                {stages.map((stage, index) =>
-                    loading ? (
-                        <StagePlaceholder
-                            key={stage.id}
-                            stage={stage}
-                            button={can.build && index === 0}
-                        />
-                    ) : (
-                        <StageCell
-                            key={stage.id}
-                            stage={stage}
-                            next={stage === next}
-                            actions={can.build}
-                        />
-                    ),
-                )}
-            </ol>
+            {failed && !loading ? (
+                <div className="rounded-lg border bg-card">
+                    <SectionError error={failed.error} retry={failed.refetch} />
+                </div>
+            ) : (
+                <ol
+                    aria-busy={loading || undefined}
+                    className="grid divide-x overflow-clip rounded-lg border bg-card"
+                    style={{ gridTemplateColumns: columnsOf(stages, can.build ? next : undefined) }}
+                >
+                    {stages.map((stage, index) =>
+                        loading ? (
+                            <StagePlaceholder
+                                key={stage.id}
+                                stage={stage}
+                                button={can.build && index === 0}
+                            />
+                        ) : (
+                            <StageCell
+                                key={stage.id}
+                                stage={stage}
+                                next={stage === next}
+                                actions={can.build}
+                            />
+                        ),
+                    )}
+                </ol>
+            )}
         </PanelSection>
     );
 }

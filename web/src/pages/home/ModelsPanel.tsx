@@ -66,7 +66,8 @@ function NameCell({ model }: { model: ListModel }) {
             <span className="flex min-w-0 flex-col">
                 <Link
                     href={hrefOf(model)}
-                    className="truncate font-medium text-foreground hover:underline"
+                    title={model.name}
+                    className="line-clamp-2 font-medium break-words whitespace-normal text-foreground hover:underline"
                 >
                     {model.name}
                 </Link>

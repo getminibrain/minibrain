@@ -246,8 +246,12 @@ export function useJob(id: number | null) {
     });
 }
 
-export function useKeys() {
-    return useQuery({ queryKey: keys.apiKeys, queryFn: () => unwrap(api.GET("/api/keys")) });
+export function useKeys(enabled = true) {
+    return useQuery({
+        queryKey: keys.apiKeys,
+        queryFn: () => unwrap(api.GET("/api/keys")),
+        enabled,
+    });
 }
 
 export function useKeyExpiry(enabled: boolean) {
