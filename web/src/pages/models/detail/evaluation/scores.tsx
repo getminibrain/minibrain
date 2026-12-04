@@ -70,7 +70,7 @@ function referenceLevels(runs: ReferenceRunInfo[], metric: string | null): LineM
 }
 
 function ruleText(version: VersionInfo): { text: string; tone: string } | null {
-    if (!version.promotion) {
+    if (!version.promotion?.scored) {
         return null;
     }
     return version.promotion.passed

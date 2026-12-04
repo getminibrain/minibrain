@@ -23826,7 +23826,13 @@
         "properties": {
           "passed": {
             "type": "boolean",
-            "title": "Passed"
+            "title": "Passed",
+            "description": "Whether the deploy rule lets the version go live."
+          },
+          "scored": {
+            "type": "boolean",
+            "title": "Scored",
+            "description": "Whether the version has held-out scores; when false its rule status is Not scored, and passed only says whether the rule lets it go live unmeasured."
           },
           "checks": {
             "items": {
@@ -23839,6 +23845,7 @@
         "type": "object",
         "required": [
           "passed",
+          "scored",
           "checks"
         ],
         "title": "DecisionInfo"

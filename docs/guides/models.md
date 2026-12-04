@@ -157,10 +157,11 @@ The rebase opens on its own page, also listed under **Rebases** on the new base'
 One row per model shows:
 
 - **Rebuilt from** and **New version**: the version rebuilt, its base, and the new one with its method.
-- **Status**: Queued, Training (with its progress), Scoring, Passes the rule, Below the rule, Live, Failed, Cancelled
-  or Skipped. A status links to its job, and a failure or skip shows its reason on hover.
+- **Status**: Queued, Training (with its progress), Scoring, Passes the rule, Below the rule, Not scored, Live, Failed,
+  Cancelled or Skipped. A status links to its job, and a failure or skip shows its reason on hover.
 - **Score**, **p50** and **Cost per 1M tokens**: the new version's beside the rebuilt one's, measured the same way.
-- **Deploy rule**: whether the new version passes the model's deploy rule against its live version.
+- **Deploy rule**: whether the new version passes the model's deploy rule against its live version, or **Not scored**
+  when nothing measures it.
 
 **Cancel** on a row, or **Cancel all rebuilds** in the header, cancels the running and queued jobs. A failed or
 cancelled rebuild has **Retry**.

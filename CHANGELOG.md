@@ -5,6 +5,7 @@ What changed in each minibrain release, newest first. To move to a new version, 
 
 ## Unreleased
 
+- A version nothing has scored yet shows **Not scored** as its deploy rule status on **Evaluations**, its version page, the versions compare and **Rebases**, instead of **Passes**, and `rule.scored` and `passes_rule` say so over MCP. It still deploys under the default rule from the model's **Deploy** dialog, which says "Nothing measures this version yet"; **Evaluations** no longer offers it a one-click **Deploy**. `promotion.scored` on a version says whether it has a score.
 - Home's **Connected** step counts each API key for your models once; a key for every model was counted once per model. A long model name wraps in Home's **Models** table instead of pushing **Next step** off the page, and when Home cannot load its steps it says so instead of showing zeros.
 - **Evaluations**: a long model name wraps instead of pushing **Deploy rule**, **Status** and **Deploy** off the page, and with no models yet the page links to **Add model**.
 - The Playground opens on a live model when you have not picked one, and a Playground that cannot load its models says so with **Try again**.

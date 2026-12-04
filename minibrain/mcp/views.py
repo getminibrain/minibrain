@@ -42,7 +42,7 @@ def rule_view(promotion: Json | None) -> Json | None:
     checks = [
         {"check": item["name"], "passed": item["passed"], "detail": item["detail"]} for item in promotion["checks"]
     ]
-    return {"passes": promotion["passed"], "checks": checks}
+    return {"passes": promotion["passed"], "scored": promotion["scored"], "checks": checks}
 
 
 def job_brief(job: Json | None) -> Json | None:
@@ -118,6 +118,12 @@ def score_of(version: Json) -> Any:
     return score
 
 
+def rule_status(promotion: Json | None) -> Json | None:
+    if promotion is None:
+        return None
+    return promotion["passed"] if promotion["scored"] else NOT_SCORED
+
+
 def version_brief(version: Json) -> Json:
     promotion = version.get("promotion")
     return present(
@@ -129,7 +135,7 @@ def version_brief(version: Json) -> Json:
             "was_live": version.get("live_at") is not None,
             "score": score_of(version),
             "metric": version.get("main_metric"),
-            "passes_rule": promotion["passed"] if promotion else None,
+            "passes_rule": rule_status(promotion),
             "dataset_version": version.get("dataset_version_number"),
             "base_model": version.get("base_model") or None,
             "job": job_brief(version.get("job")),

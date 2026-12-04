@@ -28,7 +28,7 @@ def test_add_model_needs_no_data_and_v0_is_not_scored(harness: Harness) -> None:
     assert (created["dataset"], created["dataset_version"], created["versions"]) == (None, None, 1)
     v0 = versions(harness, ROUTER)[0]
     assert (v0["status"], v0["score"], v0["dataset_version_id"], v0["golden_set"]) == ("ready", None, None, None)
-    assert v0["headline"] is None and v0["promotion"]["passed"] is True
+    assert v0["headline"] is None and v0["promotion"]["passed"] is True and v0["promotion"]["scored"] is False
     assert harness.claim(["eval"]) is None
     [row] = [item for item in harness.client.get("/api/models", params={"kind": "custom"}).json()]
     assert row["score"] is None
@@ -74,7 +74,7 @@ def test_a_dataset_picked_later_scores_v0_so_v1_has_a_baseline(harness: Harness)
     assert (v0["status"], v0["dataset_version_id"]) == ("evaluating", picked.json()["dataset_version"]["id"])
     finish(harness, "eval", accuracy=0.5)
     scored = versions(harness, ROUTER)[0]
-    assert scored["status"] == "ready" and scored["score"] is not None
+    assert scored["status"] == "ready" and scored["score"] is not None and scored["promotion"]["scored"] is True
     trained = harness.client.post(f"/api/models/{ROUTER}/versions", json={"kind": "lora", "max_rows": 100})
     assert trained.status_code == 201, trained.text
 

@@ -240,6 +240,16 @@ function numeric(
     };
 }
 
+function ruleWord(promotion: ModelVersionRow["promotion"]): string {
+    if (!promotion) {
+        return "–";
+    }
+    if (!promotion.scored) {
+        return "Not scored";
+    }
+    return promotion.passed ? "Meets" : "Misses";
+}
+
 function textRow(id: string, label: string, values: string[]): CompareRow {
     return {
         id,
@@ -268,9 +278,7 @@ function rowsOf(pair: ModelVersionRow[]): CompareRow[] {
         textRow(
             "rule",
             "Deploy rule",
-            pair.map((version) =>
-                version.promotion ? (version.promotion.passed ? "Meets" : "Misses") : "–",
-            ),
+            pair.map((version) => ruleWord(version.promotion)),
         ),
         numeric(
             "p50",

@@ -24,8 +24,8 @@ A version with no score, such as v0 of a model started with **No data yet**, dep
 a score; the dialog then says "Nothing measures this version yet"
 ([Start with no data](evaluation.md#start-with-no-data)).
 
-**Deploy vN** on a version's page opens the same dialog for that version. **Deploy vN** on an **Evaluations** row
-deploys at once: on the automatic pool for a model that is not deployed yet, otherwise where it already runs. The
+**Deploy vN** on a version's page opens the same dialog for that version. **Deploy vN** on an **Evaluations** row,
+offered only for a scored version, deploys at once: on the automatic pool for a model that is not deployed yet, otherwise where it already runs. The
 header says **Deploying vN** while the model loads, or "Fetching weights" while a machine copies them, then
 **Deployed · vN on local**, naming the pool. With no machine of the pool online it says "Waiting for a machine in
 gpu-a10".

@@ -105,12 +105,16 @@ function deployable(version: ModelVersionRow): boolean {
         version.status === "ready" &&
         !version.base_refusal &&
         !version.live &&
-        (version.was_live || Boolean(version.promotion?.passed))
+        (version.was_live || (Boolean(version.promotion?.passed) && measured(version)))
     );
 }
 
+function measured(version: ModelVersionRow): boolean {
+    return version.promotion?.scored !== false;
+}
+
 function blockedReason(version: ModelVersionRow): string | null {
-    if (version.status !== "ready" || version.live || deployable(version)) {
+    if (version.status !== "ready" || version.live || deployable(version) || !measured(version)) {
         return null;
     }
     if (version.base_refusal) {

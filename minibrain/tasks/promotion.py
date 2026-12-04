@@ -144,9 +144,10 @@ class General:
 class Decision:
     passed: bool
     checks: tuple[Check, ...] = field(default_factory=tuple)
+    scored: bool = True
 
     def as_dict(self) -> dict[str, Any]:
-        return {"passed": self.passed, "checks": [check.as_dict() for check in self.checks]}
+        return {"passed": self.passed, "scored": self.scored, "checks": [check.as_dict() for check in self.checks]}
 
     def reason(self) -> str:
         return "; ".join(f"{check.name}: {check.detail}" for check in self.checks if not check.passed)
@@ -235,4 +236,4 @@ def decide(
         checks.append(live_check(main, metrics, live))
     if rule.general_drop is not None:
         checks.append(general_check(rule.general_drop, general))
-    return Decision(all(check.passed for check in checks), tuple(checks))
+    return Decision(all(check.passed for check in checks), tuple(checks), metrics is not None)

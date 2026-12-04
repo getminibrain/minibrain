@@ -47,7 +47,26 @@ export function ScoredBy({ version }: { version: VersionInfo }) {
     return <p className="text-sm text-muted-foreground">{`Scored by ${graders.join(", ")}`}</p>;
 }
 
+function UnscoredDecision({ decision }: { decision: Decision }) {
+    return (
+        <div className="flex min-w-0 flex-col gap-2">
+            <div className="flex items-center gap-2">
+                <h3 className="text-base font-semibold">Can it go live?</h3>
+                <Badge variant="neutral">Not scored</Badge>
+            </div>
+            <p className="text-muted-foreground">
+                {decision.passed
+                    ? "Nothing measures this version yet. The deploy rule asks for no score, so it can go live as it is."
+                    : "Nothing measures this version yet, and the deploy rule needs a score. Add test examples or pick a dataset to score it."}
+            </p>
+        </div>
+    );
+}
+
 export function PromotionDecision({ decision }: { decision: Decision }) {
+    if (!decision.scored) {
+        return <UnscoredDecision decision={decision} />;
+    }
     return (
         <div className="flex min-w-0 flex-col gap-2">
             <div className="flex items-center gap-2">

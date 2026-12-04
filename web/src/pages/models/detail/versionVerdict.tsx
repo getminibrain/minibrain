@@ -91,6 +91,9 @@ export function DeployRuleFact({
     const model = useModel(version.promotion ? row.key : "");
     const verdict = verdictLine({ version, phase, peers, eta: null, heldOutRows: null });
     const rule = verdict.rule;
+    if (version.promotion && !version.promotion.scored) {
+        return <span className="text-muted-foreground">Not scored</span>;
+    }
     if (!rule) {
         return <span className="text-muted-foreground">–</span>;
     }

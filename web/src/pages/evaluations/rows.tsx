@@ -111,11 +111,21 @@ function RuleCell({ version }: { version: ModelVersionRow }) {
     if (!version.promotion) {
         return <Muted />;
     }
+    if (!version.promotion.scored) {
+        return <Muted>Not scored</Muted>;
+    }
     return version.promotion.passed ? (
         <span className="text-success">Passes</span>
     ) : (
         <span className="text-warning">Does not pass</span>
     );
+}
+
+function ruleRank(promotion: ModelVersionRow["promotion"]): number {
+    if (!promotion?.scored) {
+        return -1;
+    }
+    return Number(promotion.passed);
 }
 
 function VersionLink({ number, href }: { number: number; href: string }) {
@@ -221,7 +231,7 @@ const SORTS: Record<string, (line: Line) => Value> = {
     version: (line) => line.version.number,
     kind: (line) => kindName(line.version),
     score: (line) => line.version.score ?? -1,
-    rule: (line) => (line.version.promotion ? Number(line.version.promotion.passed) : -1),
+    rule: (line) => ruleRank(line.version.promotion),
     change: (line) => change(line) ?? Number.NEGATIVE_INFINITY,
     p50: (line) => line.version.latency_p50_ms ?? Number.POSITIVE_INFINITY,
     p95: (line) => line.version.latency_p95_ms ?? Number.POSITIVE_INFINITY,

@@ -364,7 +364,7 @@ def test_add_model_needs_no_dataset_and_version_0_is_not_scored(harness: Harness
     assert "model.create" in [event.action for event in events]
     assert created["model"] == "router" and "dataset" not in created
     [v0] = created["versions"]
-    assert (v0["version"], v0["status"], v0["score"], v0["passes_rule"]) == (0, "ready", "Not scored", True)
+    assert (v0["version"], v0["status"], v0["score"], v0["passes_rule"]) == (0, "ready", "Not scored", "Not scored")
     assert harness.claim(["eval"]) is None
     assert answer(harness, secret, "get_version", {"model": "router", "version": 0})["score"] == "Not scored"
     deployed = answer(harness, secret, "deploy_version", {"model": "router", "version": 0})

@@ -66,8 +66,14 @@ function Explained({ tip, children }: { tip: string | null | undefined; children
     );
 }
 
+const NOT_SCORED: Shown = { tone: "neutral", label: "Not scored" };
+
+function unscored(item: RebaseModelInfo): boolean {
+    return item.state === "passes" && item.promotion?.scored === false;
+}
+
 export function RebaseStatus({ item }: { item: RebaseModelInfo }) {
-    const shown = STATES[item.state];
+    const shown = unscored(item) ? NOT_SCORED : STATES[item.state];
     const progress =
         item.state === "training" && item.progress !== null && item.progress !== undefined
             ? item.progress
@@ -202,6 +208,9 @@ export function CostCell({ item }: { item: RebaseModelInfo }) {
 }
 
 export function RuleCell({ item }: { item: RebaseModelInfo }) {
+    if (unscored(item)) {
+        return <span className="text-muted-foreground">Not scored</span>;
+    }
     if (item.state === "passes" || item.state === "live") {
         return <Badge variant="success">Passes</Badge>;
     }

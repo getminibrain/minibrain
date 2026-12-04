@@ -47,6 +47,14 @@ def test_beating_the_live_version_compares_the_main_metric() -> None:
     assert decide(Rule(beats_live=False), {"label_accuracy": 0.1}, "label_accuracy", live).passed
 
 
+def test_an_unscored_version_reads_not_scored_even_when_the_default_rule_lets_it_go_live() -> None:
+    unscored = decide(Rule(), None, "label_accuracy", None)
+    assert (unscored.passed, unscored.scored, unscored.as_dict()["scored"]) == (True, False, False)
+    blocked = decide(Rule(target=0.8), None, "label_accuracy", None)
+    assert (blocked.passed, blocked.scored) == (False, False)
+    assert decide(Rule(), {"label_accuracy": 0.7}, "label_accuracy", None).scored
+
+
 def test_presets_are_definition_files() -> None:
     assert list(presets()) == ["general", "classify", "extract", "rewrite", "sql", "answer", "custom"]
     classify = preset("classify")

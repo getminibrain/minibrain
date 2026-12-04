@@ -7550,8 +7550,16 @@ export interface components {
         };
         /** DecisionInfo */
         DecisionInfo: {
-            /** Passed */
+            /**
+             * Passed
+             * @description Whether the deploy rule lets the version go live.
+             */
             passed: boolean;
+            /**
+             * Scored
+             * @description Whether the version has held-out scores; when false its rule status is Not scored, and passed only says whether the rule lets it go live unmeasured.
+             */
+            scored: boolean;
             /** Checks */
             checks: components["schemas"]["RuleCheckInfo"][];
         };

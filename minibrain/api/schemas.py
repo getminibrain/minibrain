@@ -74,7 +74,11 @@ class RuleCheckInfo(BaseModel):
 
 
 class DecisionInfo(BaseModel):
-    passed: bool
+    passed: bool = Field(description="Whether the deploy rule lets the version go live.")
+    scored: bool = Field(
+        description="Whether the version has held-out scores; when false its rule status is Not scored, and passed "
+        "only says whether the rule lets it go live unmeasured.",
+    )
     checks: list[RuleCheckInfo]
 
 
