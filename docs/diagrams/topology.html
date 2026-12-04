@@ -521,6 +521,7 @@ a.action, .gallery a {
         <span><i class="swatch" style="border-color: var(--serving); background: var(--serving-fill)"></i>inference</span>
         <span><i class="swatch" style="border-color: var(--control); background: var(--control-fill)"></i>control</span>
         <span><i class="swatch" style="border-color: var(--batch); background: var(--batch-fill)"></i>jobs</span>
+        <span><i class="swatch" style="border-color: var(--ink); background: var(--surface)"></i>supervisor</span>
         <span><i class="swatch" style="border-color: var(--client); background: var(--client-fill)"></i>yours, not minibrain</span>
         <span><svg width="26" height="10" aria-hidden="true"><line x1="1" y1="5" x2="18" y2="5" stroke="var(--control)" stroke-width="1.8"/><path d="M17 1 L25 5 L17 9 Z" fill="var(--control)"/></svg>connects to</span>
         <span><svg width="26" height="16" aria-hidden="true"><rect x="1" y="1" width="24" height="14" rx="3" fill="none" stroke="var(--muted)" stroke-width="1.2"/><rect x="8" y="5" width="11" height="7" rx="2" fill="none" stroke="var(--muted)" stroke-width="1.2"/></svg>a box inside a box: its child process</span>
@@ -583,7 +584,7 @@ const NODES = {
     one: [
         proc("apps", "apps", "client", 90, 50, 140, "Apps", "OpenAI SDK"),
         proc("browsers", "browsers", "client", 260, 50, 140, "Browsers", "UI users"),
-        { id: "supervisor", role: "supervisor", plane: "control", x: 300, y: 339, w: 540, h: 422, container: true, title: "supervisor", sub: "$ minibrain serve" },
+        { id: "supervisor", role: "supervisor", plane: "supervisor", x: 300, y: 339, w: 540, h: 422, container: true, title: "supervisor", sub: "$ minibrain serve" },
         { id: "worker", role: "worker", plane: "control", x: 300, y: 425, w: 500, h: 210, container: true, title: "worker", sub: "" },
         { ...proc("gateway", "gateway", "serving", 130, 230, 140, "gateway", "front door"), h: 84 },
         { ...proc("coordinator", "coordinator", "control", 420, 230, 180, "coordinator", ""), h: 84 },
@@ -811,6 +812,7 @@ function planeColors(plane, colors) {
         client: [colors.client, colors.clientFill],
         gpu: [colors.ink, colors.surface],
         neutral: [colors.muted, colors.surface],
+        supervisor: [colors.ink, colors.surface],
     };
     return map[plane];
 }
@@ -861,6 +863,7 @@ function keyParts(top, colors) {
     swatch("serving", "inference");
     swatch("control", "control");
     swatch("batch", "jobs");
+    swatch("supervisor", "supervisor");
     x += 8;
     swatch("client", "yours, not minibrain");
     x = 14;
