@@ -332,7 +332,7 @@ export function FeedbackPage() {
                     placeholder="Search inputs, answers and comments"
                     value={search.q ?? ""}
                     onValueChange={(q) => update({ q })}
-                    className="w-full min-w-48 max-w-xs flex-1"
+                    className="w-full min-w-48 max-w-sm flex-1"
                 />
                 <CheckboxSelect
                     label="Model"
