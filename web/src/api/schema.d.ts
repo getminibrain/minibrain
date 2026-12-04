@@ -6043,6 +6043,25 @@ export interface components {
              */
             note?: string;
         };
+        /** CatalogCheck */
+        CatalogCheck: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /**
+             * Outcome
+             * @description updated: entries were read; unreachable: the address could not be reached, so the bundled catalogue stays in use; failed: the file was read but refused.
+             * @enum {string}
+             */
+            outcome: "updated" | "unreachable" | "failed";
+            /**
+             * Text
+             * @description One sentence on the outcome, to show as it is.
+             */
+            text: string;
+        };
         /** CatalogEntry */
         CatalogEntry: {
             /** Id */
@@ -6144,8 +6163,18 @@ export interface components {
             /** Synced At */
             synced_at: string | null;
             sync_job: components["schemas"]["JobInfo"] | null;
-            /** Catalog Url */
-            catalog_url: string | null;
+            /**
+             * Catalog Url
+             * @description Where Check for updates reads a newer catalogue.
+             */
+            catalog_url: string;
+            /**
+             * Catalog Refusal
+             * @description Why this install cannot reach the catalogue address now; null when it can.
+             */
+            catalog_refusal?: string | null;
+            /** @description The last finished check for updates. */
+            catalog_check?: components["schemas"]["CatalogCheck"] | null;
             /**
              * Demo Base
              * @description The catalogue entry Try with demo data builds its model on.
@@ -15592,7 +15621,7 @@ export interface components {
             required?: boolean;
             /**
              * Thresholds
-             * @description More checks, such as latency_p95_ms <= 300.
+             * @description More checks on metrics the model's graders produce, such as macro_f1 >= 0.8.
              */
             thresholds?: string[];
             /**

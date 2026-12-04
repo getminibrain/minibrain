@@ -2,11 +2,14 @@ import json
 import os
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlparse
 
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from minibrain import provision
+from minibrain.models.hub import offline
+from minibrain.policy import Policy, PolicyError
 from minibrain.registry.models import BaseModel, CatalogModel, CatalogVariant, now
 from minibrain.registry.settings_store import read, write
 
@@ -55,6 +58,9 @@ VARIANT_FIELDS = (
 
 SNAPSHOT_KEY = "catalog_snapshot"
 DAILY_SYNC_KEY = "catalog_daily_sync"
+DEFAULT_URL = "https://getminibrain.com/catalog.json"
+URL_ENV = "MINIBRAIN_CATALOG_URL"
+LABEL = "Catalogue updates"
 
 
 def bundled() -> dict[str, Any]:
@@ -117,12 +123,35 @@ def seed(session: Session) -> bool:
     return True
 
 
-def catalog_url() -> str | None:
-    found = os.environ.get("MINIBRAIN_CATALOG_URL", "").strip()
-    return found or None
+def catalog_url() -> str:
+    return os.environ.get(URL_ENV, "").strip() or DEFAULT_URL
+
+
+def catalog_place(url: str) -> str:
+    host = urlparse(url).hostname or url
+    return f"on {host}" if url == DEFAULT_URL else f"at {host}"
+
+
+def catalog_refusal(policy: Policy) -> str | None:
+    url = catalog_url()
+    if offline():
+        return f"MINIBRAIN_OFFLINE=1 keeps this install from reaching the catalogue {catalog_place(url)}"
+    try:
+        policy.outbound(url)
+    except PolicyError as error:
+        return str(error)
+    return None
+
+
+def unreachable_text(url: str) -> str:
+    return (
+        f"The catalogue {catalog_place(url)} could not be reached; the catalogue bundled with this release stays in use"
+    )
 
 
 def apply_sync(session: Session, result: dict[str, Any]) -> None:
+    if result.get("unreachable"):
+        return
     moment = now()
     for entry in result.get("entries", []):
         upsert(session, entry)

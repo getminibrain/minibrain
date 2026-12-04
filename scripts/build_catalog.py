@@ -1,6 +1,7 @@
 import json
 import re
 import sys
+import tomllib
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -23,6 +24,7 @@ from minibrain.models.rules import (
 
 HUB = "https://huggingface.co"
 OUT = Path(__file__).resolve().parent.parent / "minibrain" / "catalog" / "catalog.json"
+PYPROJECT = Path(__file__).resolve().parent.parent / "pyproject.toml"
 
 QWEN3_TOKENS = {"stop_tokens": ["<|im_end|>", "<|endoftext|>"], "template_kwargs": {"enable_thinking": False}}
 CHATML_TOKENS = {"stop_tokens": ["<|im_end|>", "<|endoftext|>"], "template_kwargs": {}}
@@ -535,6 +537,7 @@ class Builder:
                 for variant in variants
             ]
         return base | {
+            "min_version": candidate.get("min_version") or (previous or {}).get("min_version") or release(),
             "popularity": int(info.get("downloads") or 0),
             "context_tokens": context_of(config) or (previous or {}).get("context_tokens"),
             "released": released_of(info),
@@ -551,6 +554,10 @@ class Builder:
             "shape": shape_of(config) or (previous or {}).get("shape"),
             "variants": variants,
         }
+
+
+def release() -> str:
+    return str(tomllib.loads(PYPROJECT.read_text())["project"]["version"])
 
 
 def generation_key(value: str) -> tuple[float, ...]:

@@ -19796,6 +19796,37 @@
         ],
         "title": "CardVersion"
       },
+      "CatalogCheck": {
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "updated",
+              "unreachable",
+              "failed"
+            ],
+            "title": "Outcome",
+            "description": "updated: entries were read; unreachable: the address could not be reached, so the bundled catalogue stays in use; failed: the file was read but refused."
+          },
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "description": "One sentence on the outcome, to show as it is."
+          }
+        },
+        "type": "object",
+        "required": [
+          "at",
+          "outcome",
+          "text"
+        ],
+        "title": "CatalogCheck"
+      },
       "CatalogEntry": {
         "properties": {
           "id": {
@@ -20107,6 +20138,11 @@
             ]
           },
           "catalog_url": {
+            "type": "string",
+            "title": "Catalog Url",
+            "description": "Where Check for updates reads a newer catalogue."
+          },
+          "catalog_refusal": {
             "anyOf": [
               {
                 "type": "string"
@@ -20115,7 +20151,19 @@
                 "type": "null"
               }
             ],
-            "title": "Catalog Url"
+            "title": "Catalog Refusal",
+            "description": "Why this install cannot reach the catalogue address now; null when it can."
+          },
+          "catalog_check": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CatalogCheck"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The last finished check for updates."
           },
           "demo_base": {
             "type": "string",
@@ -46028,7 +46076,7 @@
             },
             "type": "array",
             "title": "Thresholds",
-            "description": "More checks, such as latency_p95_ms <= 300."
+            "description": "More checks on metrics the model's graders produce, such as macro_f1 >= 0.8."
           },
           "beats_live": {
             "type": "boolean",

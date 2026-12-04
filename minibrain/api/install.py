@@ -25,7 +25,8 @@ from minibrain.data.limits import load_limits
 from minibrain.data.splits import EVAL_MAX, GOLDEN_MAX, MIN_ROWS, SHOTS_MAX
 from minibrain.known_secrets import known_secrets, scrubbed
 from minibrain.models import hub
-from minibrain.models.catalog import SNAPSHOT_KEY, bundled, catalog_url, daily_sync
+from minibrain.models.catalog import LABEL as CATALOGUE_LABEL
+from minibrain.models.catalog import SNAPSHOT_KEY, bundled, catalog_refusal, catalog_url, daily_sync
 from minibrain.models.hardware import NodeReport
 from minibrain.models.sources import s3_endpoint
 from minibrain.policy import describe
@@ -290,12 +291,18 @@ def network(session: Session, settings: Settings, store: ArtifactStore) -> Insta
     policies = {item["name"]: item for item in describe(session)}
     described = policies["network"]
     governed = [("Hugging Face", hub.endpoint()), ("Model imports from S3", s3_endpoint())]
-    if catalog_url():
-        governed.append(("Catalogue updates", str(catalog_url())))
     endpoints = [
         InstallEndpoint(name=name, url=url, allowed=policy.outbound_allowed(url), by_policy=True)
         for name, url in governed
     ]
+    endpoints.append(
+        InstallEndpoint(
+            name=CATALOGUE_LABEL,
+            url=catalog_url(),
+            allowed=catalog_refusal(policy) is None,
+            by_policy=True,
+        )
+    )
     endpoints += [
         InstallEndpoint(
             name=reference_label(reference),

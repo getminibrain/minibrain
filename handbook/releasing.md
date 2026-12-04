@@ -275,6 +275,21 @@ GitHub, signed in with two-factor authentication):
 A pending publisher reserves nothing: the project is created by the first upload. The same form on test.pypi.org gives
 a rehearsal target.
 
+## Model catalogue
+
+Installs read a newer model catalogue from `https://getminibrain.com/catalog.json` (Settings › General › Model
+catalogue, **Check for updates** or **Check every day**). The file is `minibrain/catalog/catalog.json` as
+`scripts/build_catalog.py` writes it: `snapshot`, `source` and `entries`, each entry with the fields the builder writes,
+`license`, `license_name` and `license_url` filled in, and `min_version`, the oldest minibrain release that runs it.
+An install leaves out entries whose `min_version` is newer than the release it runs. The builder keeps an entry's
+`min_version` from the last build and gives new entries the version in `pyproject.toml`; raise it by hand, or with
+`min_version` on the candidate, when an entry starts needing a newer release (a new architecture, tool format or
+reasoning switch the catalogue claims).
+
+After a stable release, publish that release's `minibrain/catalog/catalog.json` on getminibrain.com at `/catalog.json`,
+served as `application/json` over HTTPS. A missing or unreadable file only tells installs the catalogue could not be
+reached; they keep the one bundled with their release.
+
 ## Website docs
 
 getminibrain.com builds `/docs` from `docs/` at the latest release. Two repository secrets let a release rebuild it:

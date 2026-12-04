@@ -15,6 +15,7 @@ import { useState } from "react";
 import { api, unwrap } from "~/api/client";
 import { keys, useAllModels, useCatalog, useJudgeSetting } from "~/api/queries";
 import type { components } from "~/api/schema";
+import { ConfigText } from "~/components/ConfigText";
 import { JudgeItems, judgeBases, useJudgePick } from "~/components/JudgeOptions";
 import { NumberSettingRow } from "~/components/NumberSettingRow";
 import { PolicyNumberRow, usePolicies } from "~/components/PolicyNumberRow";
@@ -40,6 +41,25 @@ const ALERT_ROWS = [
 ];
 const OWN_BASE = "own-base";
 
+type Catalog = components["schemas"]["CatalogResponse"];
+
+function catalogueState(data: Catalog | undefined): string {
+    const check = data?.catalog_check;
+    if (!data) {
+        return "";
+    }
+    if (check?.outcome === "unreachable") {
+        return `${check.text}. Last tried ${relativeTime(check.at)}.`;
+    }
+    if (check?.outcome === "failed") {
+        return `The last check, ${relativeTime(check.at)}, failed: ${check.text}. The catalogue bundled with this release stays in use.`;
+    }
+    if (data.synced_at) {
+        return `${check?.text ?? "Updated"}. Checked ${relativeTime(data.synced_at)}.`;
+    }
+    return "Using the catalogue bundled with this release.";
+}
+
 function ModelCatalogue() {
     const refresh = useModelsRefresh();
     const catalog = useCatalog();
@@ -59,27 +79,43 @@ function ModelCatalogue() {
     const data = catalog.data;
     const syncing = data?.sync_job && ["queued", "running"].includes(data.sync_job.status);
     const dailyLocked = settings.data?.daily_sync_locked;
-    const checked = data?.synced_at
-        ? `Checked for updates ${relativeTime(data.synced_at)}`
-        : "Using the catalogue bundled with this release";
+    const refusal = data?.catalog_refusal;
     return (
         <SettingsSection
             icon={IconBook2}
             anchor={CATALOGUE.anchor}
             title={CATALOGUE.title}
-            description="The models Discover lists, with their sizes, licences and tasks."
+            description={
+                <>
+                    {
+                        "The models Discover lists, with their sizes, licences and tasks. Updates come from "
+                    }
+                    <span className="font-mono break-all">
+                        {data?.catalog_url ?? "getminibrain.com"}
+                    </span>
+                    {"."}
+                </>
+            }
         >
             <SettingsGroup>
                 <SettingsRow
                     anchor={CATALOGUE.settings.catalogueUpdates.anchor}
                     label={CATALOGUE.settings.catalogueUpdates.label}
-                    description={`${checked}${data?.sync_job?.status === "failed" ? "; the last check failed" : ""}.`}
+                    description={
+                        <ConfigText
+                            text={
+                                refusal
+                                    ? `${refusal}. ${catalogueState(data)}`
+                                    : catalogueState(data)
+                            }
+                        />
+                    }
                     error={errorMessage(sync.error)}
                     control={
                         <Button
                             variant="outline"
                             onClick={() => sync.mutate()}
-                            disabled={data?.online === false}
+                            disabled={Boolean(refusal)}
                             loading={Boolean(syncing) || sync.isPending}
                         >
                             Check for updates
@@ -90,11 +126,11 @@ function ModelCatalogue() {
                     id="daily-sync-switch"
                     anchor={CATALOGUE.settings.dailySync.anchor}
                     toggle
-                    disabled={data?.offline_forced || Boolean(dailyLocked)}
+                    disabled={Boolean(refusal) || Boolean(dailyLocked)}
                     label={CATALOGUE.settings.dailySync.label}
                     description={
-                        data?.offline_forced
-                            ? "Off while this install cannot reach the model hub."
+                        refusal
+                            ? "Off while this install cannot reach the catalogue address."
                             : CATALOGUE.settings.dailySync.description
                     }
                     error={errorMessage(daily.error)}
@@ -103,7 +139,7 @@ function ModelCatalogue() {
                             <Switch
                                 id="daily-sync-switch"
                                 checked={dailyOn ?? settings.data?.daily_sync ?? false}
-                                disabled={data?.offline_forced || Boolean(dailyLocked)}
+                                disabled={Boolean(refusal) || Boolean(dailyLocked)}
                                 readOnly={daily.isPending}
                                 onCheckedChange={(next) => {
                                     setDailyOn(next);

@@ -147,7 +147,8 @@ database credentials, and there is no switch that lets machines join unchecked. 
 ## What leaves your network
 
 - Governed by the Network policy (Open, Allowlist or Offline; [Policies](policies.md)): Hugging Face downloads, model
-  imports from S3, catalogue updates, connections to buckets and databases, HTTPS JSON sources, DuckDB extension
+  imports from S3, catalogue updates from `getminibrain.com/catalog.json` when an admin checks or **Check every day**
+  is on, connections to buckets and databases, HTTPS JSON sources, DuckDB extension
   installs from a URL, reference models, anonymous [usage statistics](../observability/usage-statistics.md) to
   `getminibrain.com` once a day, which their own switch also turns off, and the feature requests and problem reports
   people send with **Send feedback** to `getminibrain.com/feedback`

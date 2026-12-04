@@ -184,8 +184,8 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   See the QLoRA training memory and whether a pool's workers train it.
   UI: Discover, Discover › model panel, Discover › Compare, Models › Add model · API: GET /api/catalog · Docs: guides/models.md#browse-the-catalogue · Tests: tests/test_training_plan.py::test_catalogue_variants_carry_the_memory_to_train
 - **Catalogue updates** · shipped · admin
-  Refresh the catalogue from a configured URL, on demand or daily.
-  UI: Settings › General › Model catalogue · API: POST /api/catalog/sync, GET /api/catalog/settings, PUT /api/catalog/settings · Config: catalogue, MINIBRAIN_CATALOG_URL · Docs: guides/models.md#browse-the-catalogue · Tests: tests/test_models.py::test_catalogue_sync_reads_our_url_and_keeps_pins, tests/test_config_file.py::test_settings_from_the_file_are_used_and_locked
+  Refresh the catalogue from getminibrain.com, on demand or daily.
+  UI: Settings › General › Model catalogue, Settings › This install › Network · API: GET /api/catalog, POST /api/catalog/sync, GET /api/catalog/settings, PUT /api/catalog/settings · Config: catalogue, MINIBRAIN_CATALOG_URL · Docs: guides/models.md#browse-the-catalogue · Tests: tests/test_models.py::test_catalogue_sync_reads_our_url_and_keeps_pins, tests/test_models.py::test_the_catalogue_defaults_to_getminibrain_com_and_follows_the_offline_switch, tests/test_models.py::test_an_unreachable_catalogue_is_a_calm_check_with_the_bundled_one_in_use, tests/test_models.py::test_a_synced_catalogue_entry_needs_a_licence, tests/test_config_file.py::test_settings_from_the_file_are_used_and_locked
 - **Add from Hugging Face** · shipped · ml
   Add any Hugging Face model, with support badges.
   UI: Discover › Add from Hugging Face · API: POST /api/catalog/hub, DELETE /api/catalog/{catalog_id} · Config: MINIBRAIN_HF_ENDPOINT · Docs: guides/models.md#import-a-model · Tests: tests/test_models.py::test_add_from_hugging_face_by_link_or_id, tests/test_models.py::test_any_architecture_can_be_added_from_the_hub, tests/test_models.py::test_hub_entries_name_their_quantization

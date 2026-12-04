@@ -14,6 +14,7 @@ from minibrain.api.deps import LocalNodeDep, SessionDep, SettingsDep
 from minibrain.api.model_rows import base_availability, model_job
 from minibrain.api.schemas import (
     AddedInfo,
+    CatalogCheck,
     CatalogEntry,
     CatalogResponse,
     CatalogVariantInfo,
@@ -32,7 +33,15 @@ from minibrain.jobs.queue import enqueue
 from minibrain.leader import Leader
 from minibrain.ml.planner import Machine
 from minibrain.models import hub
-from minibrain.models.catalog import DAILY_SYNC_KEY, catalog_url, daily_sync, sync_params, upsert
+from minibrain.models.catalog import (
+    DAILY_SYNC_KEY,
+    catalog_place,
+    catalog_refusal,
+    catalog_url,
+    daily_sync,
+    sync_params,
+    upsert,
+)
 from minibrain.models.copies import BUCKET
 from minibrain.models.hardware import LOCAL_POOL, Hardware, NodeReport, pool_fit
 from minibrain.models.hubadd import HubAddError, lookup, parse_repo
@@ -165,6 +174,22 @@ def latest_sync(session: Session) -> Job | None:
     return session.scalar(query)
 
 
+def catalog_check(job: Job | None) -> CatalogCheck | None:
+    if job is None or job.status not in (JobStatus.SUCCEEDED, JobStatus.FAILED):
+        return None
+    at = job.finished_at or job.created_at
+    result = job.result or {}
+    if job.status == JobStatus.FAILED:
+        return CatalogCheck(at=at, outcome="failed", text=job.error or "The check failed")
+    if result.get("unreachable"):
+        return CatalogCheck(at=at, outcome="unreachable", text=str(result["unreachable"]))
+    skipped = len(result.get("skipped") or [])
+    newer = f"; {skipped} need a newer minibrain and stay out until you upgrade" if skipped else ""
+    return CatalogCheck(
+        at=at, outcome="updated", text=f"Updated from the catalogue {catalog_place(catalog_url())}{newer}"
+    )
+
+
 def pool_choice(pool: Pool) -> PoolChoice:
     return PoolChoice(name=pool.name, label=pool.label, description=pool.description)
 
@@ -201,6 +226,8 @@ def catalogue(
         synced_at=max(synced, default=None),
         sync_job=job_info(sync) if sync is not None else None,
         catalog_url=catalog_url(),
+        catalog_refusal=catalog_refusal(policy),
+        catalog_check=catalog_check(sync),
         demo_base=DEFAULT_BASE_MODEL,
     )
 
@@ -275,12 +302,9 @@ def remove_from_catalogue(catalog_id: str, session: SessionDep) -> None:
 
 @router.post("/sync", status_code=202, dependencies=[Depends(admin)], summary="Sync the catalogue")
 def sync(session: SessionDep) -> JobInfo:
-    if hub.offline():
-        raise ConflictError("Offline: the catalogue sync needs a connection; the bundled catalogue stays in use")
-    url = catalog_url()
-    if url is None:
-        raise ConflictError("Set MINIBRAIN_CATALOG_URL to sync the catalogue; the bundled catalogue stays in use")
-    load_policy(session).outbound(url)
+    refusal = catalog_refusal(load_policy(session))
+    if refusal is not None:
+        raise ConflictError(f"{refusal}; the catalogue bundled with this release stays in use")
     job = enqueue(session, JobKind.CATALOG_SYNC, sync_params(session), idempotency_key="catalog_sync")
     session.commit()
     return job_info(job)
@@ -314,8 +338,7 @@ def update_settings(body: CatalogSettings, session: SessionDep) -> CatalogSettin
 
 
 def sync_due(session: Session) -> bool:
-    url = catalog_url()
-    if hub.offline() or url is None or not daily_sync(session) or not load_policy(session).outbound_allowed(url):
+    if not daily_sync(session) or catalog_refusal(load_policy(session)) is not None:
         return False
     last = latest_sync(session)
     if last is not None and last.status in (JobStatus.QUEUED, JobStatus.RUNNING):

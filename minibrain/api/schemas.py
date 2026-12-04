@@ -2751,6 +2751,15 @@ class PoolChoice(BaseModel):
     description: str | None = Field(default=None, description="The pool's description; null when none.")
 
 
+class CatalogCheck(BaseModel):
+    at: datetime
+    outcome: Literal["updated", "unreachable", "failed"] = Field(
+        description="updated: entries were read; unreachable: the address could not be reached, so the bundled "
+        "catalogue stays in use; failed: the file was read but refused."
+    )
+    text: str = Field(description="One sentence on the outcome, to show as it is.")
+
+
 class CatalogResponse(BaseModel):
     entries: list[CatalogEntry]
     hardware: HardwareInfo
@@ -2769,7 +2778,11 @@ class CatalogResponse(BaseModel):
     token_configured: bool
     synced_at: datetime | None
     sync_job: JobInfo | None
-    catalog_url: str | None
+    catalog_url: str = Field(description="Where Check for updates reads a newer catalogue.")
+    catalog_refusal: str | None = Field(
+        default=None, description="Why this install cannot reach the catalogue address now; null when it can."
+    )
+    catalog_check: CatalogCheck | None = Field(default=None, description="The last finished check for updates.")
     demo_base: str = Field(description="The catalogue entry Try with demo data builds its model on.")
 
 

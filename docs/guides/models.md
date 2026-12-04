@@ -40,8 +40,14 @@ architectures minibrain's engines serve and safetensors weights.
 | XL | 70B and more; needs a machine with two or more GPUs |
 
 The catalogue ships with each release. An admin checks for a newer one under Settings › General › Model catalogue
-(**Check for updates**, or **Check every day**). The update reads minibrain's own catalogue address
-(`MINIBRAIN_CATALOG_URL`), not Hugging Face.
+(**Check for updates**, or **Check every day**). The update reads minibrain's own catalogue,
+`https://getminibrain.com/catalog.json` (`MINIBRAIN_CATALOG_URL` names another), not Hugging Face, and follows the
+Network policy and `MINIBRAIN_OFFLINE=1` like usage statistics.
+
+- Each entry names the oldest minibrain release that runs it; a check leaves out entries for a newer release and says
+  how many, so an install never lists a model it cannot run. They arrive once you upgrade.
+- When the address cannot be reached, the check says "The catalogue on getminibrain.com could not be reached" and
+  the catalogue bundled with the release stays in use; nothing else changes.
 
 ## Formats
 

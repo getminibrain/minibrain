@@ -217,7 +217,7 @@ export const GENERAL = {
             catalogueUpdates: setting(
                 "Catalogue updates",
                 "Check the model catalogue for newer entries now.",
-                ["sync", "refresh", "update", "hub", "hugging face"],
+                ["sync", "refresh", "update", "getminibrain.com", "catalog"],
             ),
             dailySync: setting("Check every day", "Looks for a newer catalogue once a day.", [
                 "schedule",

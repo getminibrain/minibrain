@@ -43,8 +43,8 @@ The same inventory ties every feature to the tests that prove it works, so a fea
 From `docs/models.md` › Catalogue:
 
 - Built at release by `scripts/build_catalog.py` from live Hugging Face metadata and bundled as a snapshot. At runtime
-  minibrain never calls Hugging Face for the catalogue; the optional sync reads only our own catalogue URL
-  (`MINIBRAIN_CATALOG_URL`).
+  minibrain never calls Hugging Face for the catalogue; the optional sync reads only our own catalogue,
+  `https://getminibrain.com/catalog.json` (`MINIBRAIN_CATALOG_URL` names another).
 - Rules: approved publishers (Qwen, Google, Meta, Mistral, Microsoft, IBM, NVIDIA, DeepSeek, OpenAI gpt-oss, Allen AI,
   HuggingFaceTB, Z.ai GLM), instruct or chat variants, reviewed commercial licences, architectures our engines support,
   safetensors present.

@@ -25,6 +25,7 @@
    "template_kwargs": {
     "enable_thinking": false
    },
+   "min_version": "0.2.0rc1",
    "popularity": 12852598,
    "context_tokens": 40960,
    "released": "2025-04-27",
@@ -161,6 +162,7 @@
    "template_kwargs": {
     "enable_thinking": false
    },
+   "min_version": "0.2.0rc1",
    "popularity": 2423199,
    "context_tokens": 40960,
    "released": "2025-04-27",
@@ -307,6 +309,7 @@
    "template_kwargs": {
     "enable_thinking": false
    },
+   "min_version": "0.2.0rc1",
    "popularity": 3085956,
    "context_tokens": 40960,
    "released": "2025-04-27",
@@ -458,6 +461,7 @@
    "template_kwargs": {
     "enable_thinking": false
    },
+   "min_version": "0.2.0rc1",
    "popularity": 5410511,
    "context_tokens": 40960,
    "released": "2025-04-27",
@@ -690,6 +694,7 @@
    "template_kwargs": {
     "enable_thinking": false
    },
+   "min_version": "0.2.0rc1",
    "popularity": 13356073,
    "context_tokens": 40960,
    "released": "2025-04-27",
@@ -840,6 +845,7 @@
    "template_kwargs": {
     "enable_thinking": false
    },
+   "min_version": "0.2.0rc1",
    "popularity": 3936978,
    "context_tokens": 40960,
    "released": "2025-04-27",
@@ -1035,6 +1041,7 @@
    "template_kwargs": {
     "enable_thinking": false
    },
+   "min_version": "0.2.0rc1",
    "popularity": 1038296,
    "context_tokens": 40960,
    "released": "2025-04-27",
@@ -1225,6 +1232,7 @@
    "template_kwargs": {
     "enable_thinking": false
    },
+   "min_version": "0.2.0rc1",
    "popularity": 209468,
    "context_tokens": 40960,
    "released": "2025-04-27",
@@ -1923,6 +1931,7 @@
     "<|endoftext|>"
    ],
    "template_kwargs": {},
+   "min_version": "0.2.0rc1",
    "popularity": 15653870,
    "context_tokens": 262144,
    "released": "2025-08-05",
@@ -2045,6 +2054,7 @@
     "<|endoftext|>"
    ],
    "template_kwargs": {},
+   "min_version": "0.2.0rc1",
    "popularity": 694973,
    "context_tokens": 262144,
    "released": "2025-07-28",
@@ -2233,6 +2243,7 @@
     "<|endoftext|>"
    ],
    "template_kwargs": {},
+   "min_version": "0.2.0rc1",
    "popularity": 1931976,
    "context_tokens": 262144,
    "released": "2025-07-31",
@@ -2428,6 +2439,7 @@
    "template_kwargs": {
     "enable_thinking": false
    },
+   "min_version": "0.2.0rc1",
    "popularity": 1695471,
    "context_tokens": 262144,
    "released": "2026-02-28",
@@ -2543,6 +2555,7 @@
    "template_kwargs": {
     "enable_thinking": false
    },
+   "min_version": "0.2.0rc1",
    "popularity": 4804140,
    "context_tokens": 262144,
    "released": "2026-02-28",
@@ -2658,6 +2671,7 @@
    "template_kwargs": {
     "enable_thinking": false
    },
+   "min_version": "0.2.0rc1",
    "popularity": 3052533,
    "context_tokens": 262144,
    "released": "2026-02-27",
@@ -2778,6 +2792,7 @@
    "template_kwargs": {
     "enable_thinking": false
    },
+   "min_version": "0.2.0rc1",
    "popularity": 5389044,
    "context_tokens": 262144,
    "released": "2026-02-27",
@@ -2908,6 +2923,7 @@
    "template_kwargs": {
     "enable_thinking": false
    },
+   "min_version": "0.2.0rc1",
    "popularity": 4953420,
    "context_tokens": 262144,
    "released": "2026-08-05",
@@ -3509,6 +3525,7 @@
    "template_kwargs": {
     "enable_thinking": false
    },
+   "min_version": "0.2.0rc1",
    "popularity": 2904166,
    "context_tokens": 262144,
    "released": "2026-04-15",
@@ -4030,6 +4047,7 @@
    "template_kwargs": {
     "enable_thinking": false
    },
+   "min_version": "0.2.0rc1",
    "popularity": 175480,
    "context_tokens": 262144,
    "released": "2026-02-24",
@@ -4602,6 +4620,7 @@
    "template_kwargs": {
     "enable_thinking": false
    },
+   "min_version": "0.2.0rc1",
    "popularity": 137913,
    "context_tokens": 262144,
    "released": "2026-02-16",
@@ -5722,6 +5741,7 @@
     "<|endoftext|>"
    ],
    "template_kwargs": {},
+   "min_version": "0.2.0rc1",
    "popularity": 366218,
    "context_tokens": 262144,
    "released": "2026-01-30",
@@ -6291,6 +6311,7 @@
     "<|endoftext|>"
    ],
    "template_kwargs": {},
+   "min_version": "0.2.0rc1",
    "popularity": 3448865,
    "context_tokens": 32768,
    "released": "2024-09-16",
@@ -6398,6 +6419,7 @@
     "<|endoftext|>"
    ],
    "template_kwargs": {},
+   "min_version": "0.2.0rc1",
    "popularity": 4398910,
    "context_tokens": 32768,
    "released": "2024-09-17",
@@ -6505,6 +6527,7 @@
     "<|endoftext|>"
    ],
    "template_kwargs": {},
+   "min_version": "0.2.0rc1",
    "popularity": 5820814,
    "context_tokens": 32768,
    "released": "2024-09-16",
@@ -6632,6 +6655,7 @@
     "<|endoftext|>"
    ],
    "template_kwargs": {},
+   "min_version": "0.2.0rc1",
    "popularity": 419183,
    "context_tokens": 32768,
    "released": "2024-09-16",
@@ -6779,6 +6803,7 @@
     "<|endoftext|>"
    ],
    "template_kwargs": {},
+   "min_version": "0.2.0rc1",
    "popularity": 710851,
    "context_tokens": 32768,
    "released": "2024-09-17",
@@ -6971,6 +6996,7 @@
     "<|endoftext|>"
    ],
    "template_kwargs": {},
+   "min_version": "0.2.0rc1",
    "popularity": 169646,
    "context_tokens": 32768,
    "released": "2024-09-16",
@@ -7265,6 +7291,7 @@
     "<|endoftext|>"
    ],
    "template_kwargs": {},
+   "min_version": "0.2.0rc1",
    "popularity": 1652559,
    "context_tokens": 32768,
    "released": "2024-09-17",
@@ -7391,6 +7418,7 @@
     "<eos>"
    ],
    "template_kwargs": {},
+   "min_version": "0.2.0rc1",
    "popularity": 2482251,
    "context_tokens": 131072,
    "released": "2026-03-02",
@@ -7488,6 +7516,7 @@
     "<eos>"
    ],
    "template_kwargs": {},
+   "min_version": "0.2.0rc1",
    "popularity": 3782915,
    "context_tokens": 131072,
    "released": "2026-03-02",
@@ -7585,6 +7614,7 @@
     "<eos>"
    ],
    "template_kwargs": {},
+   "min_version": "0.2.0rc1",
    "popularity": 4009658,
    "context_tokens": 262144,
    "released": "2026-03-11",
@@ -7692,6 +7722,7 @@
     "<eos>"
    ],
    "template_kwargs": {},
+   "min_version": "0.2.0rc1",
    "popularity": 5096160,
    "context_tokens": 262144,
    "released": "2026-03-11",
@@ -7796,6 +7827,7 @@
    "gated": true,
    "stop_tokens": [],
    "template_kwargs": {},
+   "min_version": "0.2.0rc1",
    "popularity": 189379,
    "context_tokens": 32768,
    "released": "2025-03-10",
@@ -7894,6 +7926,7 @@
    "gated": true,
    "stop_tokens": [],
    "template_kwargs": {},
+   "min_version": "0.2.0rc1",
    "popularity": 251342,
    "context_tokens": 8192,
    "released": "2024-07-16",
@@ -7997,6 +8030,7 @@
    "gated": true,
    "stop_tokens": [],
    "template_kwargs": {},
+   "min_version": "0.2.0rc1",
    "popularity": 297702,
    "context_tokens": 8192,
    "released": "2024-06-24",
@@ -8110,6 +8144,7 @@
    "gated": true,
    "stop_tokens": [],
    "template_kwargs": {},
+   "min_version": "0.2.0rc1",
    "popularity": 19456,
    "context_tokens": 8192,
    "released": "2024-06-24",
@@ -8267,6 +8302,7 @@
     "<|end_of_text|>"
    ],
    "template_kwargs": {},
+   "min_version": "0.2.0rc1",
    "popularity": 1375502,
    "context_tokens": 131072,
    "released": "2024-09-18",
@@ -8366,6 +8402,7 @@
    "gated": true,
    "stop_tokens": [],
    "template_kwargs": {},
+   "min_version": "0.2.0rc1",
    "popularity": 615237,
    "context_tokens": 131072,
    "released": "2024-09-18",
@@ -8478,6 +8515,7 @@
     "<|end_of_text|>"
    ],
    "template_kwargs": {},
+   "min_version": "0.2.0rc1",
    "popularity": 3761846,
    "context_tokens": 131072,
    "released": "2024-07-18",
@@ -8602,6 +8640,7 @@
    "gated": true,
    "stop_tokens": [],
    "template_kwargs": {},
+   "min_version": "0.2.0rc1",
    "popularity": 184223,
    "context_tokens": 131072,
    "released": "2024-11-26",
@@ -8857,6 +8896,7 @@
    "gated": false,
    "stop_tokens": [],
    "template_kwargs": {},
+   "min_version": "0.2.0rc1",
    "popularity": 1682246,
    "context_tokens": 32768,
    "released": "2024-05-22",
@@ -8966,6 +9006,7 @@
    "gated": false,
    "stop_tokens": [],
    "template_kwargs": {},
+   "min_version": "0.2.0rc1",
    "popularity": 74101,
    "context_tokens": 131072,
    "released": "2024-07-17",
@@ -9095,6 +9136,7 @@
    "gated": false,
    "stop_tokens": [],
    "template_kwargs": {},
+   "min_version": "0.2.0rc1",
    "popularity": 80437,
    "context_tokens": 32768,
    "released": "2025-01-28",
@@ -9238,6 +9280,7 @@
    "gated": false,
    "stop_tokens": [],
    "template_kwargs": {},
+   "min_version": "0.2.0rc1",
    "popularity": 296463,
    "context_tokens": 32768,
    "released": "2023-12-10",
@@ -9430,6 +9473,7 @@
     "<|endoftext|>"
    ],
    "template_kwargs": {},
+   "min_version": "0.2.0rc1",
    "popularity": 171883,
    "context_tokens": 131072,
    "released": "2024-08-16",
@@ -9546,6 +9590,7 @@
     "<|endoftext|>"
    ],
    "template_kwargs": {},
+   "min_version": "0.2.0rc1",
    "popularity": 298860,
    "context_tokens": 131072,
    "released": "2025-02-19",
@@ -9669,6 +9714,7 @@
    "gated": false,
    "stop_tokens": [],
    "template_kwargs": {},
+   "min_version": "0.2.0rc1",
    "popularity": 179811,
    "context_tokens": 16384,
    "released": "2024-12-11",
@@ -9812,6 +9858,7 @@
    "gated": false,
    "stop_tokens": [],
    "template_kwargs": {},
+   "min_version": "0.2.0rc1",
    "popularity": 42759,
    "context_tokens": 131072,
    "released": "2024-12-06",
@@ -9942,6 +9989,7 @@
     "<|end_of_text|>"
    ],
    "template_kwargs": {},
+   "min_version": "0.2.0rc1",
    "popularity": 28496,
    "context_tokens": 131072,
    "released": "2025-04-09",
@@ -10060,6 +10108,7 @@
    "gated": false,
    "stop_tokens": [],
    "template_kwargs": {},
+   "min_version": "0.2.0rc1",
    "popularity": 86364,
    "context_tokens": 131072,
    "released": "2025-04-09",
@@ -10194,6 +10243,7 @@
    "template_kwargs": {
     "enable_thinking": false
    },
+   "min_version": "0.2.0rc1",
    "popularity": 43462,
    "context_tokens": 131072,
    "released": "2026-08-07",
@@ -10318,6 +10368,7 @@
    "template_kwargs": {
     "enable_thinking": false
    },
+   "min_version": "0.2.0rc1",
    "popularity": 52928,
    "context_tokens": 131072,
    "released": "2026-08-07",
@@ -10452,6 +10503,7 @@
    "template_kwargs": {
     "enable_thinking": false
    },
+   "min_version": "0.2.0rc1",
    "popularity": 30942,
    "context_tokens": 131072,
    "released": "2026-08-07",
@@ -10615,6 +10667,7 @@
    "gated": false,
    "stop_tokens": [],
    "template_kwargs": {},
+   "min_version": "0.2.0rc1",
    "popularity": 66942,
    "context_tokens": 131072,
    "released": "2025-03-16",
@@ -10729,6 +10782,7 @@
    "gated": false,
    "stop_tokens": [],
    "template_kwargs": {},
+   "min_version": "0.2.0rc1",
    "popularity": 459238,
    "context_tokens": 131072,
    "released": "2025-01-20",
@@ -10823,6 +10877,7 @@
    "gated": false,
    "stop_tokens": [],
    "template_kwargs": {},
+   "min_version": "0.2.0rc1",
    "popularity": 303023,
    "context_tokens": 131072,
    "released": "2025-01-20",
@@ -10927,6 +10982,7 @@
    "gated": false,
    "stop_tokens": [],
    "template_kwargs": {},
+   "min_version": "0.2.0rc1",
    "popularity": 67687,
    "context_tokens": 131072,
    "released": "2025-01-20",
@@ -11031,6 +11087,7 @@
    "gated": false,
    "stop_tokens": [],
    "template_kwargs": {},
+   "min_version": "0.2.0rc1",
    "popularity": 61511,
    "context_tokens": 131072,
    "released": "2025-01-20",
@@ -11145,6 +11202,7 @@
    "gated": false,
    "stop_tokens": [],
    "template_kwargs": {},
+   "min_version": "0.2.0rc1",
    "popularity": 553059,
    "context_tokens": 131072,
    "released": "2025-01-20",
@@ -11279,6 +11337,7 @@
    "gated": false,
    "stop_tokens": [],
    "template_kwargs": {},
+   "min_version": "0.2.0rc1",
    "popularity": 14650,
    "context_tokens": 131072,
    "released": "2025-01-20",
@@ -11458,6 +11517,7 @@
    "gated": false,
    "stop_tokens": [],
    "template_kwargs": {},
+   "min_version": "0.2.0rc1",
    "popularity": 875858,
    "context_tokens": 163840,
    "released": "2024-12-25",
@@ -12359,6 +12419,7 @@
    "gated": false,
    "stop_tokens": [],
    "template_kwargs": {},
+   "min_version": "0.2.0rc1",
    "popularity": 5188235,
    "context_tokens": 131072,
    "released": "2025-08-04",
@@ -12479,6 +12540,7 @@
    "gated": false,
    "stop_tokens": [],
    "template_kwargs": {},
+   "min_version": "0.2.0rc1",
    "popularity": 2205931,
    "context_tokens": 131072,
    "released": "2025-08-04",
@@ -12660,6 +12722,7 @@
     "<|endoftext|>"
    ],
    "template_kwargs": {},
+   "min_version": "0.2.0rc1",
    "popularity": 62210,
    "context_tokens": 4096,
    "released": "2025-04-29",
@@ -12763,6 +12826,7 @@
    "gated": false,
    "stop_tokens": [],
    "template_kwargs": {},
+   "min_version": "0.2.0rc1",
    "popularity": 42832,
    "context_tokens": 4096,
    "released": "2024-12-18",
@@ -12881,6 +12945,7 @@
    "gated": false,
    "stop_tokens": [],
    "template_kwargs": {},
+   "min_version": "0.2.0rc1",
    "popularity": 18729,
    "context_tokens": 4096,
    "released": "2024-12-18",
@@ -13017,6 +13082,7 @@
     "<|endoftext|>"
    ],
    "template_kwargs": {},
+   "min_version": "0.2.0rc1",
    "popularity": 119000,
    "context_tokens": 65536,
    "released": "2025-11-19",
@@ -13143,6 +13209,7 @@
     "<|endoftext|>"
    ],
    "template_kwargs": {},
+   "min_version": "0.2.0rc1",
    "popularity": 20394,
    "context_tokens": 65536,
    "released": "2025-12-10",
@@ -13325,6 +13392,7 @@
     "<|endoftext|>"
    ],
    "template_kwargs": {},
+   "min_version": "0.2.0rc1",
    "popularity": 76593,
    "context_tokens": 65536,
    "released": "2025-11-18",
@@ -13452,6 +13520,7 @@
     "<|endoftext|>"
    ],
    "template_kwargs": {},
+   "min_version": "0.2.0rc1",
    "popularity": 7625,
    "context_tokens": 65536,
    "released": "2025-12-10",
@@ -13630,6 +13699,7 @@
    "gated": false,
    "stop_tokens": [],
    "template_kwargs": {},
+   "min_version": "0.2.0rc1",
    "popularity": 229643,
    "context_tokens": 8192,
    "released": "2024-10-31",
@@ -13735,6 +13805,7 @@
     "<|im_end|>"
    ],
    "template_kwargs": {},
+   "min_version": "0.2.0rc1",
    "popularity": 207144,
    "context_tokens": 8192,
    "released": "2024-10-31",
@@ -13840,6 +13911,7 @@
    "gated": false,
    "stop_tokens": [],
    "template_kwargs": {},
+   "min_version": "0.2.0rc1",
    "popularity": 137849,
    "context_tokens": 65536,
    "released": "2025-07-08",
@@ -13952,6 +14024,7 @@
     "<|observation|>"
    ],
    "template_kwargs": {},
+   "min_version": "0.2.0rc1",
    "popularity": 23754,
    "context_tokens": 32768,
    "released": "2025-04-07",
@@ -14079,6 +14152,7 @@
     "<|observation|>"
    ],
    "template_kwargs": {},
+   "min_version": "0.2.0rc1",
    "popularity": 8803,
    "context_tokens": 32768,
    "released": "2025-04-07",
@@ -14260,6 +14334,7 @@
    "template_kwargs": {
     "enable_thinking": false
    },
+   "min_version": "0.2.0rc1",
    "popularity": 397012,
    "context_tokens": 131072,
    "released": "2025-07-20",
@@ -14597,6 +14672,7 @@
    "template_kwargs": {
     "enable_thinking": false
    },
+   "min_version": "0.2.0rc1",
    "popularity": 21493,
    "context_tokens": 202752,
    "released": "2025-09-29",
@@ -15164,6 +15240,7 @@
    "template_kwargs": {
     "enable_thinking": false
    },
+   "min_version": "0.2.0rc1",
    "popularity": 1010663,
    "context_tokens": 202752,
    "released": "2026-01-19",
@@ -15505,6 +15582,7 @@
    "template_kwargs": {
     "enable_thinking": false
    },
+   "min_version": "0.2.0rc1",
    "popularity": 47084,
    "context_tokens": 202752,
    "released": "2025-12-22",
@@ -16072,6 +16150,7 @@
    "template_kwargs": {
     "enable_thinking": false
    },
+   "min_version": "0.2.0rc1",
    "popularity": 978765,
    "context_tokens": 1048576,
    "released": "2026-06-16",
@@ -17579,6 +17658,7 @@
    "gated": true,
    "stop_tokens": [],
    "template_kwargs": {},
+   "min_version": "0.2.0rc1",
    "popularity": 122772,
    "context_tokens": 131072,
    "released": "2024-09-20",
@@ -17675,6 +17755,7 @@
    "gated": true,
    "stop_tokens": [],
    "template_kwargs": {},
+   "min_version": "0.2.0rc1",
    "popularity": 102686,
    "context_tokens": 131072,
    "released": "2024-07-22",
@@ -17796,6 +17877,7 @@
    "gated": true,
    "stop_tokens": [],
    "template_kwargs": {},
+   "min_version": "0.2.0rc1",
    "popularity": 2485,
    "context_tokens": 8192,
    "released": "2024-07-16",
@@ -17897,6 +17979,7 @@
    "gated": true,
    "stop_tokens": [],
    "template_kwargs": {},
+   "min_version": "0.2.0rc1",
    "popularity": 5576,
    "context_tokens": 8192,
    "released": "2024-07-16",
@@ -18008,6 +18091,7 @@
    "gated": false,
    "stop_tokens": [],
    "template_kwargs": {},
+   "min_version": "0.2.0rc1",
    "popularity": 93897,
    "context_tokens": 32768,
    "released": "2025-09-23",
@@ -18109,6 +18193,7 @@
    "gated": false,
    "stop_tokens": [],
    "template_kwargs": {},
+   "min_version": "0.2.0rc1",
    "popularity": 13921,
    "context_tokens": 32768,
    "released": "2025-09-23",
@@ -18225,6 +18310,7 @@
    "gated": false,
    "stop_tokens": [],
    "template_kwargs": {},
+   "min_version": "0.2.0rc1",
    "popularity": 55508,
    "context_tokens": 32768,
    "released": "2025-09-23",
@@ -18351,6 +18437,7 @@
    "gated": false,
    "stop_tokens": [],
    "template_kwargs": {},
+   "min_version": "0.2.0rc1",
    "popularity": 47155,
    "context_tokens": 131072,
    "released": "2025-09-18",
@@ -18467,6 +18554,7 @@
    "gated": false,
    "stop_tokens": [],
    "template_kwargs": {},
+   "min_version": "0.2.0rc1",
    "popularity": 23517,
    "context_tokens": 131072,
    "released": "2025-09-18",
@@ -18644,6 +18732,7 @@
    "gated": false,
    "stop_tokens": [],
    "template_kwargs": {},
+   "min_version": "0.2.0rc1",
    "popularity": 41236,
    "context_tokens": 514,
    "released": "2024-12-04",
@@ -18737,6 +18826,7 @@
    "gated": false,
    "stop_tokens": [],
    "template_kwargs": {},
+   "min_version": "0.2.0rc1",
    "popularity": 53128,
    "context_tokens": 514,
    "released": "2024-12-04",
@@ -18820,6 +18910,7 @@
    "gated": false,
    "stop_tokens": [],
    "template_kwargs": {},
+   "min_version": "0.2.0rc1",
    "popularity": 235922,
    "context_tokens": 32768,
    "released": "2026-04-20",
@@ -18903,6 +18994,7 @@
    "gated": false,
    "stop_tokens": [],
    "template_kwargs": {},
+   "min_version": "0.2.0rc1",
    "popularity": 56902,
    "context_tokens": 32768,
    "released": "2026-04-20",

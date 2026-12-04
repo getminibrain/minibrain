@@ -263,7 +263,7 @@ LICENSED = {
 }
 
 
-def publish_catalogue(hub: Path, monkeypatch: pytest.MonkeyPatch, revision: str) -> None:
+def publish_catalogue(hub: Path, monkeypatch: pytest.MonkeyPatch, revision: str, newer: tuple[str, ...] = ()) -> None:
     variant = {
         "id": "tiny:bf16",
         "label": "BF16",
@@ -277,10 +277,9 @@ def publish_catalogue(hub: Path, monkeypatch: pytest.MonkeyPatch, revision: str)
         "runtimes": ["transformers"],
         "requires": {},
     }
-    snapshot = {
-        "snapshot": "9999-01-01.1",
-        "entries": [{"id": "tiny", "repo": REPO, "popularity": 7, "variants": [variant]} | LICENSED],
-    }
+    tiny = {"id": "tiny", "repo": REPO, "min_version": "0.1.0", "popularity": 7, "variants": [variant]}
+    later = [tiny | {"id": key, "min_version": "99.0", "variants": [variant | {"id": f"{key}:bf16"}]} for key in newer]
+    snapshot = {"snapshot": "9999-01-01.1", "entries": [item | LICENSED for item in [tiny, *later]]}
     (hub / "catalog.json").write_text(json.dumps(snapshot))
     monkeypatch.setenv("MINIBRAIN_CATALOG_URL", f"{os.environ['MINIBRAIN_HF_ENDPOINT']}/catalog.json")
 
@@ -291,11 +290,13 @@ def test_catalogue_sync_reads_our_url_and_keeps_pins(
     add_tiny(harness)
     download_tiny(harness)
     harness.worker(kinds=["download"]).run_once()
-    monkeypatch.delenv("MINIBRAIN_CATALOG_URL", raising=False)
-    assert harness.client.post("/api/catalog/sync").status_code == 409
-    publish_catalogue(hub, monkeypatch, "b" * 40)
+    publish_catalogue(hub, monkeypatch, "b" * 40, newer=("huge",))
     assert harness.client.post("/api/catalog/sync").status_code == 202
     assert harness.worker(kinds=["catalog_sync"]).run_once()
+    found = harness.client.get("/api/catalog").json()
+    assert found["catalog_check"]["outcome"] == "updated"
+    assert found["catalog_check"]["text"].endswith("1 need a newer minibrain and stay out until you upgrade")
+    assert "huge" not in [entry["id"] for entry in found["entries"]]
     row = rows(harness)["tiny"]
     assert row["update_available"] is True
     assert harness.client.get("/api/models/tiny").json()["revision"] == REVISION
@@ -610,8 +611,42 @@ def test_the_demo_downloads_its_base_only_once_its_licence_is_accepted(
     assert harness.client.get("/api/models/qwen3-0.6b").json()["license_ack_by"] == "admin@example.com"
 
 
+def test_the_catalogue_defaults_to_getminibrain_com_and_follows_the_offline_switch(
+    harness: Harness, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("MINIBRAIN_CATALOG_URL", raising=False)
+    found = harness.client.get("/api/catalog").json()
+    assert (found["catalog_url"], found["catalog_refusal"]) == ("https://getminibrain.com/catalog.json", None)
+    endpoints = harness.client.get("/api/system/install").json()["network"]["endpoints"]
+    catalogue = next(item for item in endpoints if item["name"] == "Catalogue updates")
+    assert (catalogue["url"], catalogue["allowed"]) == ("https://getminibrain.com/catalog.json", True)
+    monkeypatch.setenv("MINIBRAIN_OFFLINE", "1")
+    refused = harness.client.post("/api/catalog/sync")
+    assert refused.status_code == 409
+    assert refused.json()["detail"] == (
+        "MINIBRAIN_OFFLINE=1 keeps this install from reaching the catalogue on getminibrain.com; "
+        "the catalogue bundled with this release stays in use"
+    )
+
+
+def test_an_unreachable_catalogue_is_a_calm_check_with_the_bundled_one_in_use(
+    harness: Harness, hub: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("MINIBRAIN_CATALOG_URL", f"{os.environ['MINIBRAIN_HF_ENDPOINT']}/missing/catalog.json")
+    before = len(harness.client.get("/api/catalog").json()["entries"])
+    assert harness.client.post("/api/catalog/sync").status_code == 202
+    assert harness.worker(kinds=["catalog_sync"]).run_once()
+    found = harness.client.get("/api/catalog").json()
+    assert found["sync_job"]["status"] == "succeeded" and len(found["entries"]) == before
+    host = os.environ["MINIBRAIN_HF_ENDPOINT"].split("//")[1].split(":")[0]
+    assert found["catalog_check"]["outcome"] == "unreachable"
+    assert found["catalog_check"]["text"] == (
+        f"The catalogue at {host} could not be reached; the catalogue bundled with this release stays in use"
+    )
+
+
 def test_a_synced_catalogue_entry_needs_a_licence() -> None:
-    entry = {"id": "tiny", "repo": REPO, "variants": []}
+    entry = {"id": "tiny", "repo": REPO, "min_version": "0.1.0", "variants": []}
     with pytest.raises(FinalError, match="Catalogue entry tiny lacks license, license_name, license_url"):
         validate({"snapshot": "1", "entries": [entry]})
     with pytest.raises(FinalError, match=r"Catalogue entry tiny lacks license_name$"):
