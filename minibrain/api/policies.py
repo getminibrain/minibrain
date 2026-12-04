@@ -1,7 +1,7 @@
 from typing import Any
 
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from minibrain.api.access import admin
 from minibrain.api.deps import SessionDep, SettingsDep
@@ -29,6 +29,7 @@ class PolicyInfo(BaseModel):
     choices: list[PolicyChoice]
     maximum: int | None = None
     minimum: int = 0
+    unit: str = Field(default="", description="The unit a number is in, such as days; shown beside the field.")
     value: Any
     locked: bool
     source: str

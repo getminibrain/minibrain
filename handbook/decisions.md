@@ -53,8 +53,8 @@ what exists is in `product.md`; what is not built yet is in `ROADMAP.md`.
 - 2026-11-24 · Health on Home always lists its checks, one line per area, with problems replacing their area's line · because "nothing wrong" should be visible, not a blank panel.
 - 2026-11-24 · Home shows no usage bars; they belong where memory or disk is the subject, one gauge at one size · because Home answers what needs attention.
 - 2026-12-02 · Home's layout never changes; updates arrive as a notification and a What's new dialog · because people find Home as they left it.
-- 2026-12-04 · Home's Evaluated step counts every version with a score, v0 included, as "N versions scored", and is done once any version has one · because it counted only trained versions while the Models table beside it showed v0's score.
 - 2026-12-03 · Home has no Add model button; the journey strip's Models step and Models › Add model add one · because the basic experience should be simple, and Home answers what needs attention.
+- 2026-12-04 · Home's Evaluated step counts every version with a score, v0 included, as "N versions scored", and is done once any version has one · because it counted only trained versions while the Models table beside it showed v0's score.
 
 ## Data
 
@@ -170,10 +170,10 @@ what exists is in `product.md`; what is not built yet is in `ROADMAP.md`.
 - 2026-12-02 · A changed golden set re-scores versions only when a Builder clicks Score them again, one job each · because every re-score costs GPU time and the older score stays readable until then.
 - 2026-12-03 · Add model asks for the base, a dataset or No data yet, what the task needs (labels, schema, database, instructions) and the name, never for test examples; they are added on the model's Evaluation tab, and `POST /api/models` still takes them; it replaced "Add model leads with test examples, and Output is suggested from their answers" (2026-12-02) · because the basic experience must be simple and predictable, and a model needs no data to start.
 - 2026-12-03 · A model can start with no data: its v0 shows Not scored, queues no scoring job and deploys with "Nothing measures this version yet"; only a threshold, a required target or a general ability check in the deploy rule refuses a version for having no score, and the refusal says to add test examples or pick a dataset · because a team should be able to try and ship the base with its instructions before it has data, and be told plainly that nothing measures it.
-- 2026-12-04 · A version with no held-out score shows Not scored as its deploy rule status wherever the status shows (Evaluations, the version page, the compare, Rebases, the MCP server), never Passes; the default rule still lets it go live through the model's Deploy dialog with "Nothing measures this version yet", and Evaluations offers it no one-click Deploy · because Passes on a version nothing measured read as a verdict that was never made.
 - 2026-12-03 · A v0 with no score is scored at once when test examples are added to a model with no data, or when such a model gets its first dataset; a later change of dataset or a new dataset version does not score it · because v1 needs a baseline to beat, and models that started with data keep their scoring as it was.
 - 2026-12-02 · The target score is part of the deploy rule (`target`, `requires_target` on by default) and never re-scores; the status, next step, outcome notifications and model card name it · because a target that does not gate a deploy or show where people look is only a number.
 - 2026-12-02 · The headline compares a version with the target, the live version (v0 when nothing else is live) and the best-scoring reference model, with cost per 1M tokens and p50 latency against that reference · because the buyer asks whether it is good enough, better than what runs now and cheaper than the API it replaces.
+- 2026-12-04 · A version with no held-out score shows Not scored as its deploy rule status wherever the status shows (Evaluations, the version page, the compare, Rebases, the MCP server), never Passes; the default rule still lets it go live through the model's Deploy dialog with "Nothing measures this version yet", and Evaluations offers it no one-click Deploy · because Passes on a version nothing measured read as a verdict that was never made.
 
 ## Serving and API
 
@@ -354,6 +354,7 @@ what exists is in `product.md`; what is not built yet is in `ROADMAP.md`.
 - 2026-12-03 · Dialog forms use `FormRows` as pages do, never the kit's stacked `Field`: `labels="narrow"`, or `"compact"` when every label is a word or two; a hint or error sits under its control through `FormControl`'s `hint` and `error`, a radio group, checkbox or note that names itself takes a row with no label, and a wide editor (a function's parameters) sits under the rows at full width; a choice saved with the form is a checkbox, not a switch · because a form should read the same in a dialog as on a page, with spacing from one place.
 - 2026-12-03 · A list of places that sat in a tooltip is a hover card, so each pool in it is a `PoolLink`; plain tooltip text, accessible names, audit sentences, confirmation titles and Infrastructure's own pool dialogs keep the pool as text · because a tooltip cannot hold a link, and those name the pool rather than say where something runs.
 - 2026-12-04 · With no model in the link and none remembered in the browser, the Playground opens on the first live model, then the first in the picker · because the first name in the list is often a draft with no data, while a first-time visitor wants to try what is live.
+- 2026-12-04 · A number's unit goes on its field, never in its label: policies carry a `unit` the Settings rows pass to `NumberField`, and labels such as "Session lifetime (hours)" lost the parentheses · because the kit's law is a muted unit beside the value, and a label in parentheses repeats on every row.
 
 ## Code and process
 

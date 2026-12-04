@@ -80,8 +80,8 @@ password, or read it with `--password-stdin`, and record `command line` as the a
 ## Sessions
 
 - Signing in sets a random 256-bit token in an HttpOnly, SameSite=Lax cookie. The database keeps only its SHA-256.
-- Two policies under Settings › Security › Sign-in end sessions: **Sign-in idle timeout (minutes)**, 480 by default
-  (0 turns it off), and **Session lifetime (hours)**, 168 by default and at most 2,160.
+- Two policies under Settings › Security › Sign-in end sessions: **Sign-in idle timeout**, 480 minutes by default
+  (0 turns it off), and **Session lifetime**, 168 hours by default and at most 2,160.
 - Signing out, a new password or turning an account off ends its sessions at once.
 - The cookie is marked Secure when the request is HTTPS, a trusted proxy says it was (`X-Forwarded-Proto`), or the
   browser's origin is HTTPS. Plain HTTP on `localhost`, `127.0.0.1` or `::1` gets no Secure flag, since Safari drops

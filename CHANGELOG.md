@@ -5,6 +5,7 @@ What changed in each minibrain release, newest first. To move to a new version, 
 
 ## Unreleased
 
+- Settings show a number's unit beside its field instead of in its label: **Session lifetime** reads "hours" by the value, and the same goes for **Log retention**, **API key expiry**, **Audit log retention**, **Sign-in idle timeout**, the resource alerts and the training form's **Length** and **Score every**. A value out of range names the unit ("cannot be more than 2160 hours"), and `GET /api/policies` returns each policy's `unit`.
 - Home's **Evaluated** step counts every scored version, v0 included, and says "N versions scored"; it counted only trained versions, so it read "0 of 2 scored" beside v0 scores in the **Models** table.
 - A version nothing has scored yet shows **Not scored** as its deploy rule status on **Evaluations**, its version page, the versions compare and **Rebases**, instead of **Passes**, and `rule.scored` and `passes_rule` say so over MCP. It still deploys under the default rule from the model's **Deploy** dialog, which says "Nothing measures this version yet"; **Evaluations** no longer offers it a one-click **Deploy**. `promotion.scored` on a version says whether it has a score.
 - Home's **Connected** step counts each API key for your models once; a key for every model was counted once per model. A long model name wraps in Home's **Models** table instead of pushing **Next step** off the page, and when Home cannot load its steps it says so instead of showing zeros.

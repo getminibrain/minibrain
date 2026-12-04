@@ -32,7 +32,7 @@ All presets share the rest of the recipe:
 | Weight decay | 0 |
 | Max rows | All training rows |
 | Batch and Accumulation | Automatic: an effective batch of 16 rows |
-| Score every (steps) | Automatic: held-out loss on up to 64 held-out rows, about every tenth of the run |
+| Score every, in steps | Automatic: held-out loss on up to 64 held-out rows, about every tenth of the run |
 | Seed | 7 |
 
 Each method has its own presets, with the learning rates that suit it ([Pick a method](training.md#pick-a-method)):
@@ -67,7 +67,7 @@ choice, such as "Automatic (QLoRA)", and can be overridden under Custom.
 | Checkpointing | Off, or On: gradient checkpointing, less memory and about 25% slower | Off unless it is needed |
 | Batch | 8, 4, 2 or 1 rows per forward pass; 1 on the Apple GPU | The largest that fits |
 | Accumulation | Batches per optimiser step | 16 rows per step |
-| Length (tokens) | 32 up to the base's context | The longest training example, rounded up to 16 tokens and capped by the context |
+| Length, in tokens | 32 up to the base's context | The longest training example, rounded up to 16 tokens and capped by the context |
 | Optimiser | Not a field | Where bitsandbytes is installed, paged 8-bit AdamW on NVIDIA and 8-bit AdamW on AMD and Intel GPUs; AdamW otherwise |
 
 The planner estimates each option's peak memory and keeps the fastest one under 85% of the machine's memory: the

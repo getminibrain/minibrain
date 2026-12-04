@@ -12729,6 +12729,12 @@ export interface components {
              * @default 0
              */
             minimum?: number;
+            /**
+             * Unit
+             * @description The unit a number is in, such as days; shown beside the field.
+             * @default
+             */
+            unit?: string;
             /** Value */
             value: unknown;
             /** Locked */

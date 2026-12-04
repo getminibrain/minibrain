@@ -38222,6 +38222,12 @@
             "title": "Minimum",
             "default": 0
           },
+          "unit": {
+            "type": "string",
+            "title": "Unit",
+            "description": "The unit a number is in, such as days; shown beside the field.",
+            "default": ""
+          },
           "value": {
             "title": "Value"
           },

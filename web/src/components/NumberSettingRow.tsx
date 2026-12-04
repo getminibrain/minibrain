@@ -18,6 +18,7 @@ export function NumberSettingRow({
     error,
     onSave,
     locked,
+    inactive,
     ...options
 }: NumberOptions & {
     id: string;
@@ -29,6 +30,7 @@ export function NumberSettingRow({
     error: unknown;
     onSave: (value: number, saved: () => void) => void;
     locked?: string | null;
+    inactive?: boolean;
 }) {
     const [draft, setDraft] = useState<number | null | undefined>(undefined);
     const shown = draft === undefined ? (value ?? null) : draft;
@@ -71,17 +73,19 @@ export function NumberSettingRow({
                 anchor={anchor}
                 label={label}
                 description={description}
+                disabled={inactive}
                 error={errorMessage(error)}
                 control={
                     <>
                         <NumberField
                             id={id}
                             value={shown}
+                            disabled={inactive}
                             onValueChange={setDraft}
                             aria-describedby={description ? `${id}-description` : undefined}
                             {...options}
                         />
-                        {dirty && (
+                        {dirty && !inactive && (
                             <Button type="submit" disabled={draft === null} loading={pending}>
                                 Save
                             </Button>

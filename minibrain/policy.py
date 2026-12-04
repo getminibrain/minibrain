@@ -44,6 +44,7 @@ class Field:
     minimum: int = 0
     detail: str = ""
     config_only: bool = False
+    unit: str = ""
 
     @property
     def settable(self) -> bool:
@@ -171,44 +172,49 @@ FIELDS: tuple[Field, ...] = (
     ),
     Field(
         "log_retention_days",
-        "Log retention (days)",
+        "Log retention",
         "Request logs and idle Playground chats are deleted after this.",
         "int",
         30,
         detail="A Playground chat is idle when it has had no new message for this long.",
+        unit="days",
     ),
     Field(
         "key_expiry_days",
-        "API key expiry (days)",
+        "API key expiry",
         "New API keys expire after this. 0 means never.",
         "int",
         0,
         detail="Existing keys keep their expiry.",
+        unit="days",
     ),
     Field(
         "audit_retention_days",
-        "Audit log retention (days)",
+        "Audit log retention",
         "Older audit events are deleted for good. 0 keeps all.",
         "int",
         0,
         detail="Most standards (PCI DSS, SOC 2, ISO 27001) expect at least 365 days.",
+        unit="days",
     ),
     Field(
         "session_idle_minutes",
-        "Sign-in idle timeout (minutes)",
+        "Sign-in idle timeout",
         "Sign people out after this long without use.",
         "int",
         8 * 60,
         detail="0 keeps them signed in until the session lifetime ends.",
+        unit="minutes",
     ),
     Field(
         "session_hours",
-        "Session lifetime (hours)",
+        "Session lifetime",
         "People sign in again after this, however active.",
         "int",
         7 * 24,
         maximum=24 * 90,
         minimum=1,
+        unit="hours",
     ),
     Field(
         "install_name",
@@ -243,6 +249,7 @@ FIELDS: tuple[Field, ...] = (
             "Only main's own machine raises a resource alert: it serves the UI and the API. Machines in training "
             "and serving pools are meant to be busy and never raise one."
         ),
+        unit="%",
     ),
     Field(
         "main_busy_minutes",
@@ -253,6 +260,7 @@ FIELDS: tuple[Field, ...] = (
         maximum=60,
         minimum=1,
         detail="Free disk is checked at once. The API's p95 is measured over this window.",
+        unit="minutes",
     ),
     Field(
         "main_disk_free_gb",
@@ -262,6 +270,7 @@ FIELDS: tuple[Field, ...] = (
         10,
         maximum=100_000,
         detail="Downloads, training checkpoints and dataset versions fail when that disk fills.",
+        unit="GB",
     ),
     Field(
         "main_api_p95_ms",
@@ -271,6 +280,7 @@ FIELDS: tuple[Field, ...] = (
         1000,
         maximum=600_000,
         detail="Measured on main's own GET requests to /api, from arrival to the first byte of the answer.",
+        unit="ms",
     ),
     Field(
         "siem_protocol",
@@ -597,6 +607,12 @@ def plain_text(field: Field, value: Any) -> str:
     return str(value).strip()
 
 
+def amount(field: Field, number: int) -> str:
+    if not field.unit:
+        return str(number)
+    return f"{number}{field.unit}" if field.unit == "%" else f"{number} {field.unit}"
+
+
 def coerce(field: Field, value: Any) -> Any:
     if field.kind in ("url", "host", "text"):
         value = plain_text(field, value)
@@ -613,12 +629,12 @@ def coerce(field: Field, value: Any) -> Any:
         number = whole_number(field, value)
         if number < field.minimum:
             raise PolicyError(
-                f"{field.label} cannot be less than {field.minimum}"
+                f"{field.label} cannot be less than {amount(field, field.minimum)}"
                 if field.minimum
                 else f"{field.label} cannot be negative"
             )
         if field.maximum is not None and number > field.maximum:
-            raise PolicyError(f"{field.label} cannot be more than {field.maximum}")
+            raise PolicyError(f"{field.label} cannot be more than {amount(field, field.maximum)}")
         return number
     if field.kind == "host":
         host = str(value).strip()
@@ -824,6 +840,7 @@ def describe(session: Session) -> list[dict[str, Any]]:
             "choices": [choice_of(field, choice) for choice in field.choices],
             "maximum": field.maximum,
             "minimum": field.minimum,
+            "unit": field.unit,
             "value": shown(field, policy[field.name]),
             "locked": field.name in locked or not field.settable,
             "source": locked[field.name][0] if field.name in locked else unlocked_source(field),

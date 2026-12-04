@@ -34,12 +34,12 @@ export function policyId(policy: PolicyInfo): string {
 
 export function PolicyNumberRow({
     policy,
-    unit,
     format = WHOLE,
+    inactive,
 }: {
     policy: PolicyInfo;
-    unit?: string;
     format?: Intl.NumberFormatOptions;
+    inactive?: string;
 }) {
     const change = usePolicyChange(policy.name);
     return (
@@ -47,12 +47,13 @@ export function PolicyNumberRow({
             id={policyId(policy)}
             anchor={policyAnchor(policy.name)}
             label={<PolicyLabel policy={policy} />}
-            description={policy.description}
+            description={inactive ?? policy.description}
+            inactive={Boolean(inactive)}
             value={typeof policy.value === "number" ? policy.value : undefined}
             min={policy.minimum ?? 0}
             max={policy.maximum ?? undefined}
             format={format}
-            unit={unit}
+            unit={policy.unit || undefined}
             locked={policy.locked ? policy.source : null}
             pending={change.isPending}
             error={change.error}

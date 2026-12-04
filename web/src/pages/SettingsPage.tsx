@@ -32,11 +32,11 @@ const CATALOGUE = GENERAL.catalogue;
 const PRICES = GENERAL.prices;
 const JUDGE = GENERAL.judge;
 const ALERTS = GENERAL.resourceAlerts;
-const ALERT_ROWS: [string, string][] = [
-    ["main_busy_percent", "%"],
-    ["main_busy_minutes", "min"],
-    ["main_disk_free_gb", "GB"],
-    ["main_api_p95_ms", "ms"],
+const ALERT_ROWS = [
+    "main_busy_percent",
+    "main_busy_minutes",
+    "main_disk_free_gb",
+    "main_api_p95_ms",
 ];
 const OWN_BASE = "own-base";
 
@@ -254,11 +254,9 @@ function ResourceAlerts() {
         >
             <ErrorLine error={policies.error} onRetry={policies.refetch} />
             <SettingsGroup>
-                {ALERT_ROWS.map(([name, unit]) => {
+                {ALERT_ROWS.map((name) => {
                     const policy = byName.get(name);
-                    return policy ? (
-                        <PolicyNumberRow key={name} policy={policy} unit={unit} />
-                    ) : null;
+                    return policy ? <PolicyNumberRow key={name} policy={policy} /> : null;
                 })}
             </SettingsGroup>
         </SettingsSection>

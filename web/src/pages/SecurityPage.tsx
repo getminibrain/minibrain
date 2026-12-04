@@ -171,6 +171,9 @@ function display(policy: PolicyInfo | undefined, value: unknown): string {
     if (typeof value === "boolean") {
         return value ? "On" : "Off";
     }
+    if (typeof value === "number" && policy?.unit) {
+        return policy.unit === "%" ? `${value}%` : `${value} ${policy.unit}`;
+    }
     const label = (item: string) =>
         policy?.choices.find((choice) => choice.value === item)?.label ?? item;
     if (Array.isArray(value)) {

@@ -517,7 +517,7 @@ export function Advanced({
                             id="train-seq"
                             label={
                                 <Tipped
-                                    label="Length (tokens)"
+                                    label="Length"
                                     tip={
                                         recipe.seqLen !== "auto" && recipe.seqLen < longest ? (
                                             <Warn>{`Longest example: about ${count(longest)} tokens; longer rows get cut.`}</Warn>
@@ -542,6 +542,7 @@ export function Advanced({
                                 step={16}
                                 largeStep={256}
                                 format={WHOLE}
+                                unit="tokens"
                             />
                         </Field>
                     </Group>
@@ -629,7 +630,7 @@ export function Advanced({
                             id="train-eval"
                             label={
                                 <Tipped
-                                    label="Score every (steps)"
+                                    label="Score every"
                                     tip={evalTip(checks, lossRows, heldOut)}
                                 />
                             }
@@ -647,6 +648,7 @@ export function Advanced({
                                 largeStep={100}
                                 format={WHOLE}
                                 placeholder="Automatic"
+                                unit="steps"
                             />
                         </Field>
                     </Group>

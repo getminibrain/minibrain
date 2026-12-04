@@ -86,5 +86,5 @@ default.
 
 ## API key expiry
 
-**API key expiry (days)** sets when new keys expire; existing keys keep their expiry. The gateway answers 401 for an
+**API key expiry** sets when new keys expire; existing keys keep their expiry. The gateway answers 401 for an
 expired key, and 403 for a model the key does not cover. Making keys: [API overview](../api/overview.md).

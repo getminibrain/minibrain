@@ -95,7 +95,7 @@ hashed, every export and every SIEM message can be checked on its own, without t
 
 ## Retention
 
-**Audit log retention (days)** under Settings › Security › Audit retention keeps every event by default. Pick a
+**Audit log retention** under Settings › Security › Audit retention keeps every event by default. Pick a
 period to delete older events for good; most standards (PCI DSS, SOC 2, ISO 27001) expect at least 365 days. Deleted
 events cannot be restored, so export the log first if you need a copy.
 

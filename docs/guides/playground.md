@@ -113,7 +113,7 @@ What is kept, and for how long:
 - The name and the conversation are encrypted with the install's master key, each bound to its chat
   ([What is encrypted](../security/encryption.md#what-is-encrypted)). No one else can list or open it, not even an
   Admin.
-- A chat with no new message for **Log retention (days)**, 30 by default, is deleted with the request logs.
+- A chat with no new message for **Log retention**, 30 days by default, is deleted with the request logs.
 - While **Lock for every model** holds request inputs and answers off, no chat is saved, and **Recent** says "Chats
   are not saved: an admin turned off request content for every model (Settings, Security)."
   ([Request logs](../security/policies.md#request-logs)).

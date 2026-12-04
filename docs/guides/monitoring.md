@@ -49,7 +49,7 @@ key, status, latency and tokens. The column picker adds **Finish** and **Respons
   blocked it when one did, the response ID and trace ID to copy, and the feedback sent for it.
 - A model that was deleted keeps its requests, marked as deleted.
 
-Request logs are deleted after **Log retention (days)**, 30 by default, under **Settings** › **Security** ›
+Request logs are deleted after **Log retention**, 30 by default, under **Settings** › **Security** ›
 **Request logs and API keys** ([Request logs](../security/policies.md#request-logs)).
 
 ## The model's Monitoring tab
@@ -83,7 +83,7 @@ response ID. The request's last user message and the model's answer are kept onl
 - Read them by clicking a request: **Input, the last user message** and **Answer**. A request that got no answer, or
   that came before the switch was on, has none.
 - Builders and Admins see them. A Viewer sees that they are kept, not what they hold.
-- They are deleted with the request logs, after **Log retention (days)**.
+- They are deleted with the request logs, after **Log retention**.
 - Base models served directly follow **Request inputs and answers** under **Settings** › **Security**, and
   **Lock for every model** there makes every model follow it.
 - They are stored in the database next to the request log, and minibrain does not encrypt the database.
