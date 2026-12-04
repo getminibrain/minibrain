@@ -3,8 +3,6 @@ import type { ReactNode } from "react";
 import {
     Area,
     AreaChart,
-    Bar,
-    BarChart,
     CartesianGrid,
     Line,
     LineChart,
@@ -18,14 +16,13 @@ import { CHART_HEIGHT } from "./size";
 
 export type ChartSeries = { key: string; label: string; color: string };
 export type ChartRow = { at: number; [series: string]: number | null };
-type ChartKind = "stacked-area" | "lines" | "stacked-bars";
+type ChartKind = "stacked-area" | "lines";
 
 const HEIGHT = CHART_HEIGHT;
 const AXIS_WIDTH = 60;
 const TICK = { fill: "var(--muted-foreground)", fontSize: "var(--type-sm)" };
 const GRID = "var(--border)";
 const SURFACE = "var(--card)";
-const BAR_MAX = 24;
 const TICK_COUNT = 5;
 const DAY_MS = 24 * 3600 * 1000;
 
@@ -111,19 +108,6 @@ function Readout({
 }
 
 function marks(kind: ChartKind, series: ChartSeries[]): ReactNode[] {
-    if (kind === "stacked-bars") {
-        return series.map((item) => (
-            <Bar
-                key={item.key}
-                dataKey={item.key}
-                name={item.label}
-                stackId="total"
-                fill={item.color}
-                maxBarSize={BAR_MAX}
-                isAnimationActive={false}
-            />
-        ));
-    }
     if (kind === "stacked-area") {
         return series.map((item) => (
             <Area
@@ -187,8 +171,7 @@ export function TimeChart({
     const first = rows[0]?.at ?? 0;
     const last = rows.at(-1)?.at ?? first;
     const span = last - first + bucketMs;
-    const Chart =
-        kind === "stacked-bars" ? BarChart : kind === "stacked-area" ? AreaChart : LineChart;
+    const Chart = kind === "stacked-area" ? AreaChart : LineChart;
     const ticks = fractions
         ? shareTicks(rows, series)
         : axisTicks(peaks(kind, rows, series), { count: TICK_COUNT, zero: true, unit: axisUnit });
@@ -214,7 +197,6 @@ export function TimeChart({
                         tickLine={false}
                         axisLine={{ stroke: GRID }}
                         minTickGap={48}
-                        padding={kind === "stacked-bars" ? { left: 8, right: 8 } : undefined}
                     />
                     <YAxis
                         width={AXIS_WIDTH}
@@ -226,11 +208,7 @@ export function TimeChart({
                         domain={[0, ticks[ticks.length - 1] ?? 1]}
                     />
                     <Tooltip
-                        cursor={
-                            kind === "stacked-bars"
-                                ? { fill: "var(--secondary)" }
-                                : { stroke: "var(--input)", strokeWidth: 1 }
-                        }
+                        cursor={{ stroke: "var(--input)", strokeWidth: 1 }}
                         isAnimationActive={false}
                         content={(props) => (
                             <Readout

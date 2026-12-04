@@ -160,7 +160,7 @@ export default function OverviewCharts({
                 </Section>
                 <Section
                     title="Tokens"
-                    caption="Tokens per bucket, stacked by model."
+                    caption={`Tokens per ${bucket} bucket, by model.`}
                     actions={
                         <Toggle
                             value={side}
@@ -173,7 +173,7 @@ export default function OverviewCharts({
                     }
                 >
                     <TimeChart
-                        kind="stacked-bars"
+                        kind="lines"
                         rows={tokens}
                         series={series}
                         format={count}

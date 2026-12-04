@@ -31,8 +31,9 @@ still and **Resume** starts them again.
 - The strip on top gives **Requests**, **Error rate**, **Latency p50**, **Latency p95**, **Tokens in** and
   **Tokens out** for the range.
 - Four charts follow: **Requests per minute**, **Error rate** (the share of requests that ended in a 4xx or 5xx),
-  **Latency** (p95 or p50, as measured by the gateway) and **Tokens** (in or out). Each draws the five busiest models
-  and groups the rest as "Other models".
+  **Latency** (p95 or p50, as measured by the gateway) and **Tokens** (in or out, per bucket). **Requests per minute**
+  stacks the models; the other three draw one line per model. Each draws the five busiest models and groups the rest
+  as "Other models".
 - **Models** lists every model that answered in the range, with its requests, error rate, latency, tokens and last
   request. A row opens that model's requests.
 
