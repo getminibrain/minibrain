@@ -11,14 +11,14 @@ import { ProgressBar } from "~/components/models/StatusText";
 import { money } from "~/lib/cost";
 import { count } from "~/lib/format";
 import { deviceHoursText, durationText, jobDuration } from "~/lib/jobs";
-import { jobHref, jobLogsHref } from "~/lib/modelLinks";
+import { jobHref } from "~/lib/modelLinks";
 import { methodLabel } from "~/lib/trainingMethods";
 import { LiveMemory, finishText, gpusText, spentText, totalText } from "../../jobs/RunUsage";
 import { LossBody, stepText } from "../../jobs/TrainingPanel";
 import { ChangesNote, Note, useAvailableRows, useTrainedRows } from "./runChanges";
-import { CancelRun, PauseRun, ResumeRun, RetryRun, runTip } from "./runControls";
+import { CancelRun, PauseRun, ResumeRun, runTip } from "./runControls";
 import type { Peers, Phase } from "./versionState";
-import { failureReason, finishedBeforeCancel } from "./versionStatus";
+import { finishedBeforeCancel } from "./versionStatus";
 
 const CHART_BOX = "h-[26rem]";
 const LOSS_LANE = 184;
@@ -369,7 +369,6 @@ export function TrainingSection({
             {trainJob && <PauseRun job={trainJob} />}
             {trainJob && <ResumeRun job={trainJob} />}
             {active && <CancelRun slug={slug} job={active} />}
-            <RetryRun slug={slug} version={version} />
         </span>
     );
     const prompt = version.kind === "prompt";
@@ -396,19 +395,7 @@ export function TrainingSection({
     );
     const note = prompt ? (
         <Note>The base model with its instructions; no weights of its own.</Note>
-    ) : stopped ? (
-        <Note tone={phase === "failed" ? "destructive" : "muted"}>
-            <span title={failureReason(version)}>{failureReason(version)}</span>
-            {run && (
-                <>
-                    {" "}
-                    <Link href={jobLogsHref(run)} className="text-primary hover:underline">
-                        View logs
-                    </Link>
-                </>
-            )}
-        </Note>
-    ) : (
+    ) : stopped ? null : (
         <ChangesNote
             version={version}
             other={compareTo}

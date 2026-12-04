@@ -49,6 +49,7 @@ import { GeneralAbilitySection } from "./generalAbility";
 import { isDeployed, modelCrumbs } from "./header";
 import { DeployVersionDialog, liveBlock, versionLabel } from "./makeLive";
 import { EvaluationSection } from "./versionEvaluation";
+import { VersionFailure } from "./versionFailure";
 import { PromptLayoutSection } from "./versionLayout";
 import { TrainingSection } from "./versionRun";
 import { type Peers, type Phase, peersOf, phaseOf } from "./versionState";
@@ -372,6 +373,7 @@ export function VersionView({ row, number }: { row: ModelRow; number: number | n
                     </>
                 }
             />
+            <VersionFailure slug={row.key} version={version} />
             <PanelSections>
                 <SummarySection
                     row={row}

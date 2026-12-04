@@ -8,7 +8,15 @@ import { ErrorLine } from "~/components/Section";
 import { useCan } from "~/lib/access";
 import { retry } from "./versionActions";
 
-export function RetryRun({ slug, version }: { slug: string; version: VersionInfo }) {
+export function RetryRun({
+    slug,
+    version,
+    primary = false,
+}: {
+    slug: string;
+    version: VersionInfo;
+    primary?: boolean;
+}) {
     const can = useCan();
     const client = useQueryClient();
     const toast = useToast();
@@ -24,7 +32,11 @@ export function RetryRun({ slug, version }: { slug: string; version: VersionInfo
         return null;
     }
     return (
-        <Button variant="outline" loading={again.isPending} onClick={() => again.mutate()}>
+        <Button
+            variant={primary ? "default" : "outline"}
+            loading={again.isPending}
+            onClick={() => again.mutate()}
+        >
             <IconRotate aria-hidden="true" />
             Retry
         </Button>

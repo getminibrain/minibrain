@@ -30,7 +30,7 @@ export function PageHeader({
                     {title}
                 </span>
             </h1>
-            {badge && <div className="shrink-0">{badge}</div>}
+            {badge && <div className="flex shrink-0 items-center">{badge}</div>}
         </div>
     );
     const captionLine = caption && <p className="text-base text-muted-foreground">{caption}</p>;

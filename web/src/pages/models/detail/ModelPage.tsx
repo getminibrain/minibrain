@@ -29,7 +29,7 @@ import { ModelActions } from "./deploy";
 import { EvaluationTab } from "./evaluation/EvaluationTab";
 import { TargetVerdict } from "./evaluation/scores";
 import { BaseFiles, CustomFiles, FilesSheet, adapterText, verifiedText } from "./files";
-import { ModelHeader, baseNameOf } from "./header";
+import { ModelHeader, ModelWork, baseNameOf } from "./header";
 import { KeysTab } from "./keys";
 import { liveOf } from "./makeLive";
 import { MonitoringTab } from "./monitoring";
@@ -363,20 +363,31 @@ function Loaded({ row }: { row: ModelRow }) {
             <ModelHeader
                 row={row}
                 base={base.data}
-                activity={
-                    list.some(inFlight) ? <VersionActivity row={row} versions={list} /> : undefined
-                }
                 actions={
                     <ModelActions row={row} detail={modelDetail} base={base.data} versions={list} />
                 }
             />
-            <TabNav
-                label={`${row.name} pages`}
-                tabs={tabs.map((item) => ({
-                    href: modelPageHref(row.key, item),
-                    label: TAB_LABELS[item],
-                }))}
-            />
+            <div className="flex items-center justify-between gap-6 border-b">
+                <TabNav
+                    label={`${row.name} pages`}
+                    className="shrink-0 border-b-0"
+                    tabs={tabs.map((item) => ({
+                        href: modelPageHref(row.key, item),
+                        label: TAB_LABELS[item],
+                    }))}
+                />
+                <div className="flex min-w-0 items-center">
+                    <ModelWork
+                        row={row}
+                        base={base.data}
+                        versions={
+                            list.some(inFlight) ? (
+                                <VersionActivity row={row} versions={list} />
+                            ) : null
+                        }
+                    />
+                </div>
+            </div>
             <Notices row={row} detail={modelDetail} />
             {custom && versions.error && !versions.data ? (
                 <QueryError error={versions.error} retry={versions.refetch} />

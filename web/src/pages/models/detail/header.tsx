@@ -6,38 +6,38 @@ import {
     type TablerIcon,
 } from "@tabler/icons-react";
 import { Link, cn } from "obp-ui";
-import { Fragment, type ReactElement, type ReactNode } from "react";
+import type { ReactElement, ReactNode } from "react";
 import type { BaseModelDetail, ModelDetail, ModelRow } from "~/api/client";
 import { CopyButton } from "~/components/CopyButton";
 import { type Crumb, PageHeader } from "~/components/PageHeader";
 import { PoolLink } from "~/components/PoolLink";
 import { PublisherLogo } from "~/components/PublisherLogo";
 import { DataSentMark } from "~/components/models/DataSent";
-import { ProgressBar, type Tone } from "~/components/models/StatusText";
+import { StatusText, type Tone, percentOf } from "~/components/models/StatusText";
 import { jobHref, modelPageHref } from "~/lib/modelLinks";
 import { modelsHref } from "~/lib/modelsSearch";
 import { beingDeleted, busyTearingDown, setDeployed } from "~/lib/teardown";
 import type { Confirmation } from "../dialogs";
-import { baseTransferLine, variantLine } from "../list/model";
+import { type StatusLine, baseTransferLine, variantLine } from "../list/model";
 import { parametersText } from "./facts";
 
 type Fact = ReactElement | null | false;
 
-function Inline({ items }: { items: Fact[] }) {
+function InlineFacts({ items }: { items: Fact[] }) {
     const shown = items.filter((item): item is ReactElement => Boolean(item));
     return (
-        <>
-            {shown.map((item, index) => (
-                <Fragment key={item.key}>
-                    {index > 0 && (
-                        <span aria-hidden="true" className="text-faint">
+        <span className="block overflow-x-clip">
+            <span className="-ml-5 flex flex-wrap items-center gap-y-1 tabular-nums">
+                {shown.map((item) => (
+                    <span key={item.key} className="flex min-w-0 items-center">
+                        <span aria-hidden="true" className="w-5 shrink-0 text-center text-faint">
                             ·
                         </span>
-                    )}
-                    {item}
-                </Fragment>
-            ))}
-        </>
+                        {item}
+                    </span>
+                ))}
+            </span>
+        </span>
     );
 }
 
@@ -47,14 +47,6 @@ export function modelCrumbs(row: ModelRow, more: Crumb[] = []): Crumb[] {
         { label: row.name, href: more.length > 0 ? modelPageHref(row.key) : undefined },
         ...more,
     ];
-}
-
-function InlineFacts({ items }: { items: Fact[] }) {
-    return (
-        <span className="flex flex-wrap items-center gap-x-2 gap-y-1 tabular-nums">
-            <Inline items={items} />
-        </span>
-    );
 }
 
 export function isDeployed(row: ModelRow): boolean {
@@ -106,23 +98,9 @@ type Shown = {
     href?: string;
     pool?: string;
     joiner?: string;
-    progress?: number | null;
 };
 
-function transferShown(row: ModelRow, baseName: string): Shown | null {
-    const line = row.kind === "base" ? variantLine(row) : baseTransferLine(row, baseName);
-    if (line?.kind !== "transfer") {
-        return null;
-    }
-    return {
-        tone: "info",
-        label: line.text,
-        href: line.job ? jobHref(line.job) : undefined,
-        progress: line.progress,
-    };
-}
-
-function deploymentShown(row: ModelRow, brief = false, baseName = "its base model"): Shown {
+function deploymentShown(row: ModelRow): Shown {
     const version =
         row.kind === "custom" && row.current_version !== null ? ` v${row.current_version}` : "";
     const job = row.teardown?.jobs?.[0];
@@ -159,12 +137,7 @@ function deploymentShown(row: ModelRow, brief = false, baseName = "its base mode
         case "stop_failed":
             return { tone: "destructive", label: "Undeploy failed", href: jobLink };
         default:
-            return (
-                (!brief && transferShown(row, baseName)) || {
-                    tone: "neutral",
-                    label: "Not deployed",
-                }
-            );
+            return { tone: "neutral", label: "Not deployed" };
     }
 }
 
@@ -176,16 +149,8 @@ const STATUS_ICONS: Record<Tone, { icon: TablerIcon; className: string }> = {
     neutral: { icon: IconCircleDashed, className: "text-muted-foreground" },
 };
 
-export function DeploymentStatus({
-    row,
-    brief = false,
-    baseName,
-}: {
-    row: ModelRow;
-    brief?: boolean;
-    baseName?: string;
-}) {
-    const shown = deploymentShown(row, brief, baseName);
+export function DeploymentStatus({ row, brief = false }: { row: ModelRow; brief?: boolean }) {
+    const shown = deploymentShown(row);
     const { icon: Icon, className } = STATUS_ICONS[shown.tone];
     const text = (
         <span
@@ -217,17 +182,55 @@ export function DeploymentStatus({
                     <span className="tabular-nums">{` · ${row.deployment.replicas} replicas`}</span>
                 )}
             </span>
-            {shown.progress !== undefined && (
-                <ProgressBar
-                    value={shown.progress}
-                    label={`${row.name} transfer`}
-                    className="w-16"
-                />
-            )}
         </span>
     );
     return shown.href ? (
-        <Link href={shown.href} className="text-inherit hover:underline">
+        <Link href={shown.href} className="inline-flex align-top text-inherit hover:underline">
+            {text}
+        </Link>
+    ) : (
+        text
+    );
+}
+
+function workLine(row: ModelRow, base: BaseModelDetail | undefined): StatusLine | null {
+    const line =
+        row.kind === "base"
+            ? variantLine(row)
+            : baseTransferLine(row, base?.name ?? "its base model");
+    return line?.kind === "transfer" ? line : null;
+}
+
+export function ModelWork({
+    row,
+    base,
+    versions,
+}: {
+    row: ModelRow;
+    base: BaseModelDetail | undefined;
+    versions: ReactNode;
+}) {
+    const line = workLine(row, base);
+    if (!line) {
+        return versions;
+    }
+    const text = (
+        <StatusText
+            tone="info"
+            active={!line.waiting}
+            waiting={line.waiting}
+            progress={percentOf(line.progress)}
+            className="max-w-full min-w-0"
+        >
+            <span className="truncate tabular-nums">{line.text}</span>
+        </StatusText>
+    );
+    return line.job ? (
+        <Link
+            href={jobHref(line.job)}
+            title={line.text}
+            className="flex min-w-0 text-inherit hover:underline"
+        >
             {text}
         </Link>
     ) : (
@@ -239,29 +242,18 @@ export function ModelHeader({
     row,
     base,
     actions,
-    activity,
 }: {
     row: ModelRow;
     base: BaseModelDetail | undefined;
     actions: ReactNode;
-    activity?: ReactNode;
 }) {
     const description = subtitleOf(row, base);
-    const status =
-        activity && !isDeployed(row) ? (
-            activity
-        ) : (
-            <span className="flex items-center gap-4">
-                <DeploymentStatus row={row} baseName={base?.name} />
-                {activity}
-            </span>
-        );
     return (
         <PageHeader
             icon={<ModelAvatar row={row} size="lg" />}
             title={row.name}
             crumbs={modelCrumbs(row)}
-            badge={status}
+            badge={<DeploymentStatus row={row} />}
             caption={
                 <InlineFacts
                     items={[

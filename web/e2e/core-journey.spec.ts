@@ -7,6 +7,8 @@ const DATASET = "Demo travel intents";
 const BASE = "Qwen3 0.6B";
 const STEPS = ["Data", "Models", "Trained", "Evaluated", "Live", "Connected", "Requests"];
 const MODELS_API = "**/api/models";
+const VERSIONS_API = "**/api/models/*/versions";
+const SCORING_ERROR = "OutOfMemoryError: the GPU ran out of memory";
 const BASE_DOWNLOADING = { availability: { state: "downloading", progress: 0.04, job_id: 1 } };
 const BASE_BROKEN = {
     health: {
@@ -19,6 +21,7 @@ const BASE_BROKEN = {
 };
 
 type Row = { kind: string };
+type Version = { job: Record<string, unknown> | null };
 
 async function showCustomModelsAs(page: Page, change: Record<string, unknown> | null) {
     await page.unroute(MODELS_API);
@@ -95,6 +98,27 @@ test("core journey on a fresh install: data, model, train, deploy, key, call", a
         await expect(page.getByRole("button", { name: "Deploy", exact: true })).toBeDisabled();
         await expect(page.getByText("All healthy")).toHaveCount(0);
         await showCustomModelsAs(page, null);
+        await expect(page.getByText("All healthy")).toBeVisible();
+    });
+
+    await test.step("a failed version says why in a box on its page", async () => {
+        await page.route(VERSIONS_API, async (route) => {
+            const versions: Version[] = await (await route.fetch()).json();
+            await route.fulfill({
+                json: versions.map((version) => ({
+                    ...version,
+                    status: "failed",
+                    score: null,
+                    job: { ...version.job, status: "failed", error: SCORING_ERROR },
+                })),
+            });
+        });
+        await page.goto(`/models/${MODEL.api}/versions/0`);
+        await expect(page.getByText("Scoring failed")).toBeVisible();
+        await expect(page.getByText(SCORING_ERROR)).toBeVisible();
+        await expect(page.getByRole("button", { name: "Retry" })).toBeVisible();
+        await page.unroute(VERSIONS_API);
+        await page.goto(`/models/${MODEL.api}`);
         await expect(page.getByText("All healthy")).toBeVisible();
     });
 

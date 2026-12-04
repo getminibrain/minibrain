@@ -71,8 +71,8 @@ says why; to train, build on the full-precision format. GGUF formats serve on ll
    already accepted.
 4. Fill in **Dataset**, **Output** and **Name** ([Your first model](../get-started/first-model.md) walks through them)
    and click **Create model**. The base downloads in the background, and v0 is scored once it is here. Until then
-   the model's page and its row in **Models** say so ("Downloading Qwen3 0.6B 4%"), linked to the download job, and
-   **Train** and **Deploy** are greyed out.
+   the model's page, at the right of its tabs, and its row in **Models** say so ("Downloading Qwen3 0.6B 4%"),
+   linked to the download job, and **Train** and **Deploy** are greyed out.
 
 Downloads are pinned to one repository revision, every file gets a SHA-256, and a download stopped by a full disk
 resumes from the files already written. A model needs its download size free on the disk that holds model files.

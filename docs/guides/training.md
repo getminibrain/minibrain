@@ -218,7 +218,7 @@ workers last reported, so it can lag a check-in behind.
   its pool no longer trains, Resume says so, and the way on is to cancel the run and train again.
 - Anyone who can cancel a run can pause and resume it, and each is in the audit log. Tick several runs on
   **Training** or **Jobs** to pause or resume them together, or use the MCP tools `pause_job` and `resume_job`.
-- **Cancel** stops the run, paused or not. A failed version shows the reason, **View logs** and **Retry**.
+- **Cancel** stops the run, paused or not. A failed or cancelled version shows a box at the top of its page with the reason, **View logs** and **Retry**.
 - **Logs · job #N** in the version's menu on **Versions** opens the job page. Its logs hide library output until
   **Show library output** is on.
 - An attempt that fails for a reason worth retrying, such as running out of memory, a crash, a restarted worker or a

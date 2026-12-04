@@ -70,11 +70,13 @@ vN** when a ready version beats live; then **Open model** and **Playground**. Es
 
 ## The model page
 
-The header shows the avatar, name, API name with a copy button and description, then the deployment ("Deployed · v3
-on local", "Deploying v3", "Waiting for a machine in gpu-a10", "Down · Out of memory", "Not deployed") and any version
-training or being scored ("Training v4 · 40%", "Queued v4"), linked to it. While the model's base is still on its way
-it reads "Downloading Qwen3 0.6B 4%" instead, linked to the download job. A Builder gets **Train**, **Deploy** and
-**Undeploy**; everyone gets **Use** (**Playground**, **API Connect**).
+The header shows the avatar, name, API name with a copy button and description, then the deployment beside the name
+("Deployed · v3 on local", "Deploying v3", "Waiting for a machine in gpu-a10", "Down · Out of memory", "Not
+deployed"). A Builder gets **Train**, **Deploy** and **Undeploy**; everyone gets **Use** (**Playground**, **API
+Connect**).
+
+Work in progress shows at the right of the tabs, linked to it: a version training or being scored ("Training v4 ·
+40% · about 3 min", "Queued v4"), or the model's base still on its way ("Downloading Qwen3 0.6B 4%").
 
 A custom model's tabs are **Overview**, **Versions**, [**Evaluation**](evaluation.md#the-evaluation-tab),
 [**Index**](answer.md#the-index), [**Monitoring**](monitoring.md#the-models-monitoring-tab), **API keys**, **Activity**
@@ -140,6 +142,8 @@ version, its scoring, however many jobs the model has run since.
 - A ready version that meets the [deploy rule](evaluation.md#the-deploy-rule) shows **Deploy** on its row (Builder).
 - A failed one shows **Retry** (Builder): it trains again when training failed, otherwise it is scored again
   ([Pause, cancel and retry](training.md#pause-cancel-and-retry)). One whose job was deleted cannot be retried.
+- A failed or cancelled version's page opens with a box that names the step that stopped ("Scoring failed") and the
+  reason in full, with **View logs** and **Retry**.
 - The "…" menu has **Deploy vN**, **Compare with…**, **Train again**, **Logs · job #N** and **Delete vN**. Tick two
   scored versions for [**Compare vA and vB**](evaluation.md#compare-two-versions), or any for **Delete N**.
 - API: `GET /api/models/{name}/versions` (each with `run`, the job that made it), `POST …/versions/{number}/retry`,

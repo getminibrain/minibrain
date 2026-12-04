@@ -94,15 +94,16 @@ export function VersionActivity({ row, versions }: { row: ModelRow; versions: Ve
     return (
         <Link
             href={modelVersionHref(row.key, shown.number)}
-            className="text-inherit hover:underline"
+            className="flex min-w-0 text-inherit hover:underline"
         >
             <StatusText
                 tone={status.tone}
                 active={status.active}
                 waiting={status.waiting}
                 progress={status.progress}
+                className="max-w-full min-w-0"
             >
-                <span className="tabular-nums">
+                <span className="truncate tabular-nums">
                     {activityLabel(shown)}
                     {more > 0 && <span className="text-muted-foreground">{` · ${more} more`}</span>}
                 </span>
