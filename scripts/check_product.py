@@ -43,6 +43,12 @@ HEADING = re.compile(r"^#{1,6} (?P<title>.+?)(?: #+)?\s*$")
 FENCE = re.compile(r"^\s*(```|~~~)")
 LINK = re.compile(r"\[(?P<text>[^\]]*)\]\([^)]*\)")
 NOT_IN_SLUG = re.compile(r"[^\w\- ]")
+DOC_LINK = re.compile(r"\]\((?P<target>[^)\s]+)\)|\bsrc=\"(?P<src>[^\"]+)\"")
+INLINE_CODE = re.compile(r"`[^`]*`")
+URL_SCHEME = re.compile(r"^[a-z][a-z0-9+.-]*:")
+SITE_DOCS = "https://getminibrain.com/docs"
+GENERATED_PAGES = ("api-reference", "changelog")
+LINKING_FILES = ("README.md", "CONTRIBUTING.md", "SECURITY.md")
 
 
 @dataclass(frozen=True)
@@ -362,6 +368,56 @@ def website_problems(docs: Path) -> list[str]:
     return found
 
 
+def link_targets(text: str) -> Iterator[tuple[int, str]]:
+    fenced = False
+    for number, line in enumerate(text.splitlines(), start=1):
+        if FENCE.match(line):
+            fenced = not fenced
+        elif not fenced:
+            for found in DOC_LINK.finditer(INLINE_CODE.sub("", line)):
+                yield number, found["target"] or found["src"]
+
+
+def linked_page(root: Path, source: Path, target: str) -> tuple[str, str] | str | None:
+    if target.startswith(SITE_DOCS):
+        page, _, anchor = target.removeprefix(SITE_DOCS).partition("#")
+        page = page.strip("/")
+        return None if not page or page in GENERATED_PAGES else (f"{page}.md", anchor)
+    if URL_SCHEME.match(target):
+        return None
+    path, _, anchor = target.partition("#")
+    resolved = (source.parent / path).resolve() if path else source.resolve()
+    if not resolved.exists():
+        return "no such file"
+    docs = (root / DOCS).resolve()
+    if resolved.suffix != ".md" or not resolved.is_relative_to(docs):
+        return None
+    return resolved.relative_to(docs).as_posix(), anchor
+
+
+def link_problem(root: Path, source: Path, target: str, pages: Mapping[str, frozenset[str]]) -> str | None:
+    found = linked_page(root, source, target)
+    if found is None or isinstance(found, str):
+        return None if found is None else f"{target}: {found}"
+    page, anchor = found
+    if page not in pages:
+        return f"{target}: no docs page {page}"
+    if anchor and anchor not in pages[page]:
+        return f"{target}: {page} has no heading for #{anchor}"
+    return None
+
+
+def link_problems(root: Path) -> list[str]:
+    pages = doc_pages(root / DOCS)
+    linking = [root / name for name in LINKING_FILES if (root / name).is_file()]
+    found: list[str] = []
+    for source in sorted((root / DOCS).rglob("*.md")) + linking:
+        for number, target in link_targets(source.read_text()):
+            if problem := link_problem(root, source, target, pages):
+                found.append(f"{source.relative_to(root).as_posix()}:{number}: {problem}")
+    return found
+
+
 def suite_files(root: Path) -> dict[str, frozenset[str]]:
     found = (path for pattern in TEST_FILES for path in sorted(root.glob(pattern)))
     return {
@@ -389,10 +445,14 @@ def surface(root: Path) -> Surface:
 def main(argv: list[str]) -> int:
     root = Path(argv[1]).resolve() if len(argv) > 1 else ROOT
     inventory = [f"{INVENTORY}: {problem}" for problem in check((root / INVENTORY).read_text(), surface(root))]
-    found = inventory + website_problems(root / DOCS)
+    found = inventory + website_problems(root / DOCS) + link_problems(root)
     for problem in found:
         print(problem)
-    print(f"{len(found)} problems" if found else "Product inventory covers the product, and docs/ is the website")
+    print(
+        f"{len(found)} problems"
+        if found
+        else "Product inventory covers the product, docs/ is the website, and every docs link has its page and heading"
+    )
     return 1 if found else 0
 
 

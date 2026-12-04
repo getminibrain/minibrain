@@ -9,6 +9,7 @@ from scripts.check_product import (
     anchors,
     check,
     cli_commands,
+    link_problems,
     suite_files,
     surface,
     website_problems,
@@ -62,6 +63,46 @@ def test_the_inventory_covers_the_product() -> None:
 
 def test_docs_holds_only_the_website() -> None:
     assert website_problems(ROOT / DOCS) == []
+
+
+def test_docs_links_reach_a_page_and_its_heading() -> None:
+    assert link_problems(ROOT) == []
+
+
+LINKING_PAGE = [
+    "# Data",
+    "",
+    "## Splits",
+    "",
+    "[ok](../api/overview.md#base-url) [here](#splits) [gone](#nope)",
+    "[missing](missing.md) [repo](../../compose.yaml) [site](https://getminibrain.com/docs/api/overview#base-url)",
+    "[site gone](https://getminibrain.com/docs/api/nothing) [reference](https://getminibrain.com/docs/api-reference)",
+    "`[code](nowhere.md)` [web](https://example.com/x) [mail](mailto:hello@example.com)",
+    "",
+    "```md",
+    "[fenced](nowhere.md)",
+    "```",
+    '<img src="../diagrams/none.svg">',
+]
+
+
+def test_broken_links_and_headings_fail(tmp_path: Path) -> None:
+    files = {
+        "docs/guides/data.md": "\n".join(LINKING_PAGE),
+        "docs/api/overview.md": "\n".join(["# API", "", "## Base URL"]),
+        "README.md": "[Docs](https://getminibrain.com/docs) [API](https://getminibrain.com/docs/api/overview#errors)",
+        "compose.yaml": "services: {}",
+    }
+    for name, text in files.items():
+        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / name).write_text(text)
+    assert link_problems(tmp_path) == [
+        "docs/guides/data.md:5: #nope: guides/data.md has no heading for #nope",
+        "docs/guides/data.md:6: missing.md: no such file",
+        "docs/guides/data.md:7: https://getminibrain.com/docs/api/nothing: no docs page api/nothing.md",
+        "docs/guides/data.md:13: ../diagrams/none.svg: no such file",
+        "README.md:1: https://getminibrain.com/docs/api/overview#errors: api/overview.md has no heading for #errors",
+    ]
 
 
 def test_pages_outside_the_published_groups_fail(tmp_path: Path) -> None:

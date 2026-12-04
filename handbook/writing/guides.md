@@ -19,6 +19,9 @@ docs never lag the product. `scripts/check_product.py` enforces it in CI and in 
   feature that names it, with the feature and the line.
 - `Docs: none (<reason>)` is only for internal or admin-only plumbing nobody reads about. When a shipped feature has
   no page or section yet, write the section in the right guide in the same commit instead.
+- Every link in `docs/`, `README.md`, `CONTRIBUTING.md` and `SECURITY.md` must reach what it names: a docs page and
+  its heading (relative links, or `https://getminibrain.com/docs/<page>#<anchor>`), or a file in the repository.
+  Links inside code are skipped, and so are the pages the website generates (`api-reference`, `changelog`).
 
 ## Test coverage
 
