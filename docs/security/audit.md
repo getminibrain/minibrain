@@ -116,6 +116,7 @@ for TLS and 514 otherwise) and SIEM CA bundle. Off by default.
 policy:
   siem_protocol: tls
   siem_host: siem.corp.example
+  siem_port: 6514
   siem_ca_bundle: /etc/minibrain/siem-ca.pem
 ```
 

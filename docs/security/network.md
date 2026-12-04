@@ -148,8 +148,10 @@ database credentials, and there is no switch that lets machines join unchecked. 
 
 - Governed by the Network policy (Open, Allowlist or Offline; [Policies](policies.md)): Hugging Face downloads, model
   imports from S3, catalogue updates, connections to buckets and databases, HTTPS JSON sources, DuckDB extension
-  installs from a URL, reference models, and anonymous [usage statistics](../observability/usage-statistics.md) to
-  `getminibrain.com` once a day, which their own switch also turns off.
+  installs from a URL, reference models, anonymous [usage statistics](../observability/usage-statistics.md) to
+  `getminibrain.com` once a day, which their own switch also turns off, and the feature requests and problem reports
+  people send with **Send feedback** to `getminibrain.com/feedback`
+  ([Request a feature or report a problem](../reference/troubleshooting.md#request-a-feature-or-report-a-problem)).
 - HTTPS JSON sources ([Data](../guides/data.md#https-json)) send one `GET` from main to the source's URL each time it is
   read, with the source's header when it has one, and receive rows; the request carries no rows of yours. The host is
   checked against the Network policy when the source is added and on every read, so moving to Allowlist or Offline
