@@ -142,7 +142,7 @@ Improve with feedback and new data."
 | **Data** | Datasets | There is a dataset |
 | **Models** | Custom models | There is a custom model |
 | **Trained** | Custom models with a trained version | A trained version is ready |
-| **Evaluated** | Custom models with a scored trained version | A trained version has a score |
+| **Evaluated** | Versions with a score, v0 included, across custom models | A version has a score |
 | **Live** | Custom models serving | A custom model is deployed |
 | **Connected** | API keys for custom models | A custom model has a key |
 | **Requests** | `/v1` requests in the last 7 days | There are requests, and a custom model has a key |

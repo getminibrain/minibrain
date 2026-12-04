@@ -20,11 +20,10 @@ export function trained(model: ModelRow): boolean {
     );
 }
 
-export function scored(model: ModelRow): boolean {
-    return (model.versions ?? []).some(
-        (version) =>
-            version.kind !== "prompt" && version.score !== null && version.score !== undefined,
-    );
+export function scoredVersions(model: ModelRow): number {
+    return (model.versions ?? []).filter(
+        (version) => version.score !== null && version.score !== undefined,
+    ).length;
 }
 
 export function deployedModel(model: ModelRow): boolean {
@@ -66,10 +65,10 @@ export function stepsOf(models: ModelRow[], datasets: number): Step[] {
         {
             id: "evaluate",
             title: "Evaluate",
-            detail: "Compare the trained version with version 0 and see where it fails.",
+            detail: "Add test examples or a dataset so versions get a score, version 0 included.",
             action: "Open Evaluation",
             href: modelHref("evaluation"),
-            done: models.some(scored),
+            done: models.some((model) => scoredVersions(model) > 0),
         },
         {
             id: "deploy",

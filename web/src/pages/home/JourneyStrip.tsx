@@ -8,7 +8,7 @@ import { SkeletonBar } from "~/components/Skeletons";
 import { useCan } from "~/lib/access";
 import { count } from "~/lib/format";
 import type { HomeData } from "./data";
-import { type Step, connected, deployedModel, scored, stepsOf, trained } from "./steps";
+import { type Step, connected, deployedModel, scoredVersions, stepsOf, trained } from "./steps";
 
 type Stage = Step & { value: string; unit: string; link: string };
 
@@ -55,7 +55,7 @@ function stagesOf(
     const steps = stepsOf(models, datasets ?? 0);
     const step = (id: string) => steps.find((item) => item.id === id) as Step;
     const trainedCount = models.filter(trained).length;
-    const scoredCount = models.filter(scored).length;
+    const scoredCount = models.reduce((sum, model) => sum + scoredVersions(model), 0);
     const live = models.filter(deployedModel).length;
     return [
         {
@@ -83,7 +83,7 @@ function stagesOf(
             ...step("evaluate"),
             title: "Evaluated",
             value: count(scoredCount),
-            unit: `of ${count(models.length)} scored`,
+            unit: many(scoredCount, "version scored", "versions scored"),
             link: "/evaluations",
         },
         {
