@@ -204,7 +204,8 @@ export function ScoringPanel({
         });
     };
     const invalid = presets.data ? invalidThresholds(rule, metrics) : [];
-    const blocked = names.length === 0 || invalid.length > 0;
+    const noGraders = names.length === 0;
+    const blocked = noGraders || invalid.length > 0;
     return (
         <PanelSection
             icon={IconScale}
@@ -233,7 +234,7 @@ export function ScoringPanel({
                         onChange={setNames}
                         disabled={save.isPending}
                     />
-                    {blocked && (
+                    {noGraders && (
                         <span className="text-sm text-muted-foreground">Pick at least one.</span>
                     )}
                 </FormRow>

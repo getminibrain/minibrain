@@ -43,6 +43,14 @@ const OWN_BASE = "own-base";
 
 type Catalog = components["schemas"]["CatalogResponse"];
 
+function catalogueHost(url: string | undefined): string {
+    try {
+        return url ? new URL(url).host : "getminibrain.com";
+    } catch {
+        return url ?? "getminibrain.com";
+    }
+}
+
 function catalogueState(data: Catalog | undefined): string {
     const check = data?.catalog_check;
     if (!data) {
@@ -90,9 +98,7 @@ function ModelCatalogue() {
                     {
                         "The models Discover lists, with their sizes, licences and tasks. Updates come from "
                     }
-                    <span className="font-mono break-all">
-                        {data?.catalog_url ?? "getminibrain.com"}
-                    </span>
+                    <span title={data?.catalog_url}>{catalogueHost(data?.catalog_url)}</span>
                     {"."}
                 </>
             }
