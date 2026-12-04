@@ -338,12 +338,20 @@ a.action, .gallery a {
     font-size: var(--step-2);
 }
 
-.gallery h2 a {
+.gallery h3 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-size: var(--step-1);
+}
+
+.gallery h2 a, .gallery h3 a {
     display: inline-flex;
     color: var(--muted);
 }
 
-.gallery h2 a:hover {
+.gallery h2 a:hover, .gallery h3 a:hover {
     color: var(--ink);
 }
 
@@ -958,8 +966,12 @@ function render(shape, stopped, focus, colors, interactive, withKey = false, arm
     return parts.join("");
 }
 
+function forShapeOf(value, shape) {
+    return value && typeof value === "object" && shape in value ? value[shape] : value;
+}
+
 function forShape(value) {
-    return value && typeof value === "object" && state.shape in value ? value[state.shape] : value;
+    return forShapeOf(value, state.shape);
 }
 
 function fact(label, value) {
@@ -1012,19 +1024,56 @@ function segmentButtons(container, items, current, onPick, isDisabled) {
 
 const PICTURE_FONT = "Inter, -apple-system, Segoe UI, Helvetica, Arial, sans-serif";
 
+const DRILLS = {
+    one: ["server", "worker", "engineA", "job", "db", "store"],
+    distributed: ["server", "gateway", "workerA", "engineA1", "jobA", "db", "store"],
+};
+
+const DRILL_TITLES = {
+    server: "If the server stops",
+    gateway: "If a gateway stops",
+    worker: "If a worker stops",
+    engine: "If an engine stops",
+    job: "If a job stops",
+    db: "If the database stops",
+    store: "If file storage stops",
+};
+
+function pictureHtml(shape, stopped, withKey, alt, colors) {
+    const svg = render(shape, stopped, null, colors, false, withKey);
+    const [width, height] = SIZES[shape];
+    return `<img width="${width}" height="${height + (withKey ? KEY_HEIGHT : 0)}" alt="${escapeText(alt)}" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}">`;
+}
+
+function anchorHtml(href, what) {
+    return `<a href="${href}" aria-label="Link to ${escapeText(what)}" title="Link to this diagram">${iconHtml("link")}</a>`;
+}
+
+function drillHtml(shape, id, colors) {
+    const role = NODES[shape.id].find((node) => node.id === id).role;
+    const title = DRILL_TITLES[role];
+    const text = forShapeOf(ROLES[role].stops, shape.id);
+    const address = `shape=${shape.id}&amp;stopped=${id}`;
+    return `<article id="all-${shape.id}-${id}">
+        <h3>${title}${anchorHtml(`#view=all&amp;${address}`, `${title}, ${shape.label}`)}</h3>
+        <p>${escapeText(text)}</p>
+        ${pictureHtml(shape.id, stoppedBy(shape.id, id), false, `${shape.label}: ${title.toLowerCase()}. ${text}`, colors)}
+        <a class="link" href="#shape=${shape.id}&amp;box=${id}&amp;stopped=${id}">Open this in the interactive version</a>
+    </article>`;
+}
+
 function galleryHtml() {
     const colors = { ...palette(), body: PICTURE_FONT, mono: PICTURE_FONT };
     const pictures = SHAPES.map((shape) => {
-        const svg = render(shape.id, null, null, colors, false, true);
-        const [width, height] = SIZES[shape.id];
         const interactive = shape.id === "one" ? "#" : `#shape=${shape.id}`;
         return `<article id="all-${shape.id}">
-            <h2>${escapeText(shape.label)}<a href="#view=all&amp;shape=${shape.id}" aria-label="Link to the ${escapeText(shape.label)} diagram" title="Link to this diagram">${iconHtml("link")}</a></h2>
+            <h2>${escapeText(shape.label)}${anchorHtml(`#view=all&amp;shape=${shape.id}`, `the ${shape.label} diagram`)}</h2>
             <p>${escapeText(SUMMARIES[shape.id])}</p>
-            <img width="${width}" height="${height + KEY_HEIGHT}" alt="minibrain, ${escapeText(shape.label.toLowerCase())}: ${escapeText(SUMMARIES[shape.id])}" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}">
+            ${pictureHtml(shape.id, null, true, `minibrain, ${shape.label.toLowerCase()}: ${SUMMARIES[shape.id]}`, colors)}
             <pre class="tree">${escapeText(TREES[shape.id].join("\n"))}</pre>
             <a class="link" href="${interactive}">Open the interactive version</a>
-        </article>`;
+        </article>
+        ${DRILLS[shape.id].map((id) => drillHtml(shape, id, colors)).join("")}`;
     });
     return `<a class="link" href="#">${iconHtml("arrow-left")}Back to the interactive diagram</a>${pictures.join("")}`;
 }
@@ -1038,7 +1087,8 @@ function showView() {
     gallery.hidden = !all;
     gallery.innerHTML = all ? galleryHtml() : "";
     if (all && state.anchor) {
-        document.getElementById(`all-${state.anchor}`).scrollIntoView();
+        const drill = state.down && DRILLS[state.anchor].includes(state.down) ? `-${state.down}` : "";
+        document.getElementById(`all-${state.anchor}${drill}`).scrollIntoView();
     }
 }
 
