@@ -120,9 +120,22 @@ function trainHint(entry: CatalogEntry, pool: string): ReactNode {
     return null;
 }
 
+function runHint(entry: CatalogEntry, pool: string): ReactNode {
+    const fits = entry.variants.map((variant) => variant.fit);
+    if (!fits.every((fit) => fit.level === "insufficient")) {
+        return null;
+    }
+    return (
+        <StatusText tone="neutral">
+            {fits.some((fit) => fit.per_gpu) ? "Larger than any one GPU on " : "Too large for "}
+            <PoolLink name={pool} />
+        </StatusText>
+    );
+}
+
 function MemoryCell({ entry, pool }: { entry: CatalogEntry; pool: string }) {
     const train = leastTrainMemory(entry);
-    const hint = trainHint(entry, pool);
+    const hint = runHint(entry, pool) ?? trainHint(entry, pool);
     return (
         <span className="flex flex-col tabular-nums">
             <span>{`${memoryNeeded(entry)} to run`}</span>

@@ -178,8 +178,8 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   Compare candidate base models side by side, by link.
   UI: Discover › Compare · Docs: guides/models.md#browse-the-catalogue · Tests: none (a browser-only view over GET /api/catalog)
 - **Fit per pool** · shipped · ml, admin
-  See which named pools run a model before downloading it.
-  UI: Discover, Models › Add model · Docs: guides/models.md#browse-the-catalogue · Tests: tests/test_compute.py::test_discover_judges_fit_against_the_selected_pool, tests/test_models.py::test_fit_levels_have_a_basis
+  See which pools run a model on one GPU before downloading it.
+  UI: Discover, Discover › model panel, Models › Add model · Docs: guides/models.md#browse-the-catalogue · Tests: tests/test_compute.py::test_discover_judges_fit_against_the_selected_pool, tests/test_compute.py::test_a_model_must_fit_one_gpu_whatever_the_machine_has_in_all, tests/test_models.py::test_fit_levels_have_a_basis
 - **Memory to train** · shipped · ml, admin
   See the QLoRA training memory and whether a pool's workers train it.
   UI: Discover, Discover › model panel, Discover › Compare, Models › Add model · API: GET /api/catalog · Docs: guides/models.md#browse-the-catalogue · Tests: tests/test_training_plan.py::test_catalogue_variants_carry_the_memory_to_train

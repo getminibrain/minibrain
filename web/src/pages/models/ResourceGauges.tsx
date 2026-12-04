@@ -132,6 +132,17 @@ function verdict(fit: FitInfo | null, trainFit: TrainFitInfo | null, servesOnly:
     return { text: "Runs only", tone: "warning" };
 }
 
+function memoryText(needed: number, available: number, short: boolean, perGpu: boolean): string {
+    if (perGpu) {
+        return short
+            ? `Needs ${bytes(needed)} on one GPU · the largest has ${bytes(available)}`
+            : `${bytes(needed)} of ${bytes(available)} on one GPU`;
+    }
+    return short
+        ? `Needs ${bytes(needed)} · has ${bytes(available)}`
+        : `${bytes(needed)} of ${bytes(available)} memory`;
+}
+
 function PoolMemory({ pool, servesOnly }: { pool: PoolFit; servesOnly: boolean }) {
     const { fit } = pool;
     const result = verdict(fit, pool.trainFit, servesOnly);
@@ -163,9 +174,7 @@ function PoolMemory({ pool, servesOnly }: { pool: PoolFit; servesOnly: boolean }
                         ]}
                     />
                     <span className="text-sm text-muted-foreground tabular-nums">
-                        {short
-                            ? `Needs ${bytes(needed)} · has ${bytes(available)}`
-                            : `${bytes(needed)} of ${bytes(available)} memory`}
+                        {memoryText(needed, available, short, Boolean(fit?.per_gpu))}
                     </span>
                 </>
             )}

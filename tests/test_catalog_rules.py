@@ -72,7 +72,8 @@ def test_tiers_match_sizes_and_generations_are_kept() -> None:
     assert entries["qwen3-8b"]["tier"] == "M"
     assert entries["qwen3-30b-a3b"]["tier"] == "L"
     assert entries["gpt-oss-120b"]["tier"] == "XL"
-    assert entries["gpt-oss-120b"]["variants"][0]["requires"]["gpus"] == "multi"
+    assert entries["gpt-oss-120b"]["variants"][0]["requires"] == {}
+    assert all(entry["min_version"] for entry in entries.values())
     assert entries["qwen2.5-7b-instruct"]["superseded_by"] == "qwen3.5-9b"
     assert entries["qwen3-4b-instruct-2507"]["superseded_by"] == "qwen3.5-4b"
     assert "trainable" not in entries["qwen3-0.6b"]

@@ -27145,11 +27145,18 @@
                 "type": "null"
               }
             ],
-            "title": "Available Bytes"
+            "title": "Available Bytes",
+            "description": "Memory on one GPU when per_gpu, as minibrain runs each model on one GPU; else the machine's."
           },
           "basis": {
             "type": "string",
             "title": "Basis"
+          },
+          "per_gpu": {
+            "type": "boolean",
+            "title": "Per Gpu",
+            "description": "Whether available_bytes is the largest single GPU's memory.",
+            "default": false
           }
         },
         "type": "object",

@@ -1,5 +1,5 @@
 {
- "snapshot": "2026-12-03T16:35",
+ "snapshot": "2026-12-04T12:00",
  "source": "https://huggingface.co",
  "entries": [
   {
@@ -1902,10 +1902,7 @@
       "sglang",
       "vllm"
      ],
-     "requires": {
-      "gpus": "multi",
-      "note": "Needs several datacenter GPUs."
-     }
+     "requires": {}
     }
    ],
    "superseded_by": null,
@@ -4327,10 +4324,7 @@
       "sglang",
       "vllm"
      ],
-     "requires": {
-      "gpus": "multi",
-      "note": "Needs several datacenter GPUs."
-     }
+     "requires": {}
     },
     {
      "id": "qwen3.5-122b-a10b:fp8:safetensors",
@@ -5175,10 +5169,7 @@
       "sglang",
       "vllm"
      ],
-     "requires": {
-      "gpus": "multi",
-      "note": "Needs several datacenter GPUs."
-     }
+     "requires": {}
     },
     {
      "id": "qwen3.5-397b-a17b:fp8:safetensors",
@@ -6021,10 +6012,7 @@
       "sglang",
       "vllm"
      ],
-     "requires": {
-      "gpus": "multi",
-      "note": "Needs several datacenter GPUs."
-     }
+     "requires": {}
     },
     {
      "id": "qwen3-coder-next:fp8:safetensors",
@@ -7261,10 +7249,7 @@
       "sglang",
       "vllm"
      ],
-     "requires": {
-      "gpus": "multi",
-      "note": "Needs several datacenter GPUs."
-     }
+     "requires": {}
     }
    ],
    "superseded_by": null,
@@ -8870,10 +8855,7 @@
       "sglang",
       "vllm"
      ],
-     "requires": {
-      "gpus": "multi",
-      "note": "Needs several datacenter GPUs."
-     }
+     "requires": {}
     }
    ],
    "superseded_by": null,
@@ -9445,10 +9427,7 @@
       "sglang",
       "vllm"
      ],
-     "requires": {
-      "gpus": "multi",
-      "note": "Needs several datacenter GPUs."
-     }
+     "requires": {}
     }
    ],
    "superseded_by": null,
@@ -11492,10 +11471,7 @@
       "sglang",
       "vllm"
      ],
-     "requires": {
-      "gpus": "multi",
-      "note": "Needs several datacenter GPUs."
-     }
+     "requires": {}
     }
    ],
    "superseded_by": null,
@@ -12392,10 +12368,7 @@
       "sglang",
       "vllm"
      ],
-     "requires": {
-      "gpus": "multi",
-      "note": "Needs several datacenter GPUs."
-     }
+     "requires": {}
     }
    ],
    "superseded_by": null,
@@ -12695,10 +12668,7 @@
       "sglang",
       "vllm"
      ],
-     "requires": {
-      "gpus": "multi",
-      "note": "Needs several datacenter GPUs."
-     }
+     "requires": {}
     }
    ],
    "superseded_by": null,
@@ -14639,10 +14609,7 @@
       "sglang",
       "vllm"
      ],
-     "requires": {
-      "gpus": "multi",
-      "note": "Needs several datacenter GPUs."
-     }
+     "requires": {}
     }
    ],
    "superseded_by": null,
@@ -15207,10 +15174,7 @@
       "sglang",
       "vllm"
      ],
-     "requires": {
-      "gpus": "multi",
-      "note": "Needs several datacenter GPUs."
-     }
+     "requires": {}
     }
    ],
    "superseded_by": "glm-4.7",
@@ -16117,10 +16081,7 @@
       "sglang",
       "vllm"
      ],
-     "requires": {
-      "gpus": "multi",
-      "note": "Needs several datacenter GPUs."
-     }
+     "requires": {}
     }
    ],
    "superseded_by": null,
@@ -17635,10 +17596,7 @@
       "sglang",
       "vllm"
      ],
-     "requires": {
-      "gpus": "multi",
-      "note": "Needs several datacenter GPUs."
-     }
+     "requires": {}
     }
    ],
    "superseded_by": null,
@@ -18709,10 +18667,7 @@
       "sglang",
       "vllm"
      ],
-     "requires": {
-      "gpus": "multi",
-      "note": "Needs several datacenter GPUs."
-     }
+     "requires": {}
     }
    ],
    "superseded_by": null,

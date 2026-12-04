@@ -15,6 +15,7 @@ LOCAL_POOL = "local"
 LOCAL_LABEL = "This machine"
 FIT_RANK = {"fits": 0, "limited": 1, "unknown": 2, "insufficient": 3}
 MEMORY_LABELS = {"cuda": "GPU memory", "rocm": "GPU memory", "xpu": "GPU memory", "mps": "GPU-usable unified memory"}
+DISCRETE_GPUS = ("cuda", "rocm", "xpu")
 VISIBLE_DEVICES = "CUDA_VISIBLE_DEVICES"
 
 MachineIdentity = tuple[str, str, str, int, int | None, str]
@@ -30,6 +31,7 @@ class Hardware:
     memory_label: str
     gpus: int = 0
     pool: str = ""
+    gpu_bytes: int | None = None
 
     @property
     def place(self) -> str:
@@ -38,6 +40,14 @@ class Hardware:
     @property
     def known(self) -> bool:
         return self.memory_bytes is not None
+
+    @property
+    def per_gpu(self) -> bool:
+        return self.kind in DISCRETE_GPUS and self.gpu_bytes is not None
+
+    @property
+    def model_bytes(self) -> int | None:
+        return self.gpu_bytes if self.per_gpu else self.memory_bytes
 
     def as_dict(self) -> dict[str, Any]:
         return asdict(self) | {"known": self.known}
@@ -103,6 +113,7 @@ class NodeReport:
             label,
             len(self.gpus),
             pool,
+            max((gpu.memory_bytes for gpu in self.gpus), default=None),
         )
 
 
@@ -198,25 +209,36 @@ def fit(weights_bytes: int, requires: dict[str, Any], hardware: Hardware | None)
     need = needed_bytes(weights_bytes)
     weights = weights_bytes / GIB
     basis = f"Needs about {need / GIB:.1f} GB to serve: {weights:.1f} GB weights x {INFERENCE_OVERHEAD} + 0.5 GB."
-    if hardware is None or not hardware.known or hardware.memory_bytes is None:
-        return {"level": "unknown", "needed_bytes": need, "available_bytes": None, "basis": basis}
+    available = hardware.model_bytes if hardware is not None else None
+    if hardware is None or not hardware.known or available is None:
+        return {"level": "unknown", "needed_bytes": need, "available_bytes": None, "basis": basis, "per_gpu": False}
     accelerator = requires.get("accelerator")
-    refusal = None
     if accelerator and accelerator != hardware.kind:
         refusal = requires.get("note") or f"Needs a {accelerator.upper()} accelerator."
-    elif requires.get("gpus") == "multi" and hardware.gpus < 2:
-        refusal = requires.get("note") or "Needs several GPUs."
-    if refusal:
         return {
             "level": "insufficient",
             "needed_bytes": need,
-            "available_bytes": hardware.memory_bytes,
+            "available_bytes": available,
             "basis": refusal,
+            "per_gpu": hardware.per_gpu,
         }
-    available = hardware.memory_bytes
     level = "fits" if need <= available * FITS_SHARE else "limited" if need <= available else "insufficient"
-    detail = f"{basis} {hardware.place} has {available / GIB:.1f} GB {hardware.memory_label}."
-    return {"level": level, "needed_bytes": need, "available_bytes": available, "basis": detail}
+    return {
+        "level": level,
+        "needed_bytes": need,
+        "available_bytes": available,
+        "basis": f"{basis} {room_text(hardware, available)}",
+        "per_gpu": hardware.per_gpu,
+    }
+
+
+def room_text(hardware: Hardware, available: int) -> str:
+    amount = f"{available / GIB:.1f} GB"
+    if not hardware.per_gpu:
+        return f"{hardware.place} has {amount} {hardware.memory_label}."
+    if hardware.gpus > 1:
+        return f"minibrain runs each model on one GPU, and the largest GPU in {hardware.place} has {amount}."
+    return f"minibrain runs each model on one GPU; {hardware.place} has {amount} GPU memory."
 
 
 def pool_fit(weights_bytes: int, requires: dict[str, Any], machines: list[Hardware]) -> dict[str, Any]:

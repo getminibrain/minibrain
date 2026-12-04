@@ -488,7 +488,6 @@ class Builder:
         )
         size_tier = tier(params, moe and params > 15, variant["weights_bytes"] / 1e9)
         if size_tier == "XL":
-            variant["requires"] = {"gpus": "multi", "note": "Needs several datacenter GPUs."}
             variant["runtimes"] = ["sglang", "vllm"]
         if embedding:
             variant["runtimes"] = ["transformers"]

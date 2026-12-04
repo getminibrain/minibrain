@@ -8797,10 +8797,19 @@ export interface components {
             level: "fits" | "limited" | "insufficient" | "unknown";
             /** Needed Bytes */
             needed_bytes: number;
-            /** Available Bytes */
+            /**
+             * Available Bytes
+             * @description Memory on one GPU when per_gpu, as minibrain runs each model on one GPU; else the machine's.
+             */
             available_bytes: number | null;
             /** Basis */
             basis: string;
+            /**
+             * Per Gpu
+             * @description Whether available_bytes is the largest single GPU's memory.
+             * @default false
+             */
+            per_gpu?: boolean;
         };
         /** FolderCreate */
         FolderCreate: {

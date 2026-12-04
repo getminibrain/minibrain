@@ -67,16 +67,16 @@ def catalogue_sizes(session: Session) -> list[Size]:
     return sorted(found.values(), key=lambda size: size.params_b, reverse=True)
 
 
-def runs_on(size: Size, report: NodeReport) -> bool:
+def runs_on(size: Size, machine: Free) -> bool:
     accelerator = size.requires.get("accelerator")
-    if accelerator and accelerator != report.accelerator:
+    if accelerator and accelerator != machine.report.accelerator:
         return False
-    return not (size.requires.get("gpus") == "multi" and len(report.gpus) < 2)
+    return not machine.report.gpus or needed_bytes(size.weights_bytes) <= machine.largest_bytes
 
 
 def serve_count(size: Size, machines: list[Free]) -> int:
     need = needed_bytes(size.weights_bytes)
-    return sum(machine.free_bytes // need for machine in machines if runs_on(size, machine.report))
+    return sum(machine.free_bytes // need for machine in machines if runs_on(size, machine))
 
 
 def trainer(machine: Free, pool: str) -> Machine:

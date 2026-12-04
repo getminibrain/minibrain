@@ -89,7 +89,6 @@ def describe(repo: str, info: dict[str, Any], config: dict[str, Any]) -> dict[st
     size_tier = tier(params, moe and params > 15, weights / 1e9)
     licence, name, summary, url = licence_of(repo, info)
     identifier = entry_id(repo)
-    requires = {"gpus": "multi", "note": "Needs several datacenter GPUs."} if size_tier == "XL" else {}
     return {
         "id": identifier,
         "name": repo.split("/", 1)[1].replace("-", " ").replace("_", " "),
@@ -130,7 +129,7 @@ def describe(repo: str, info: dict[str, Any], config: dict[str, Any]) -> dict[st
                 "size_bytes": sum(item["size"] for item in files),
                 "weights_bytes": weights,
                 "runtimes": ["transformers", "sglang", "vllm"],
-                "requires": requires,
+                "requires": {},
             }
         ],
     }

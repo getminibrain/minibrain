@@ -28,7 +28,7 @@ export const TIERS = [
     { value: "S", label: "S · up to 4B" },
     { value: "M", label: "M · 7–14B" },
     { value: "L", label: "L · 24–35B" },
-    { value: "XL", label: "XL · 70B+, multi-GPU" },
+    { value: "XL", label: "XL · 70B+" },
 ];
 
 export type LicenceUse = CatalogEntry["license_use"];

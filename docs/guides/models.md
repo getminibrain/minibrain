@@ -22,6 +22,9 @@ architectures minibrain's engines serve and safetensors weights.
   compute**, **Latest generation only**, and by task, size, format, publisher, commercial use, licence and access.
 - A row opens the model in a side sheet: its details, each format with the memory it needs and the pools that run
   and train it, and its licence. **Add model** on a format starts a custom model on it.
+- minibrain runs each model on one GPU, so the memory to run a model has to fit on a single GPU, however many GPUs a
+  machine has; a GPU machine's memory is its largest GPU's. A model larger than any one GPU in the pool shows "Larger
+  than any one GPU on" the pool, and most XL models do not fit one GPU.
 - Tick up to 6 models and click **Compare** to see them side by side; the page's link can be shared.
 - Older generations stay listed; the **Newer version** column names the model that replaces them.
 - Qwen3, Qwen3.5 and later, Granite 4.2 and GLM-4.5 and later are hybrid reasoning models (task **Reasoning**); their
@@ -37,7 +40,7 @@ architectures minibrain's engines serve and safetensors weights.
 | S | Up to 4B |
 | M | 7B to 14B |
 | L | 24B to 35B, or a small mixture of experts |
-| XL | 70B and more; needs a machine with two or more GPUs |
+| XL | 70B and more |
 
 The catalogue ships with each release. An admin checks for a newer one under Settings › General › Model catalogue
 (**Check for updates**, or **Check every day**). The update reads minibrain's own catalogue,

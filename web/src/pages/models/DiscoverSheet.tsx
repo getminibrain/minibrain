@@ -55,7 +55,7 @@ import {
 
 import { useModelsRefresh } from "./dialogs";
 import { FormatHelp, formatName } from "./formats";
-import { TRAIN_MEMORY_INFO, runnable, trainMemory } from "./runsHere";
+import { ONE_GPU, TRAIN_MEMORY_INFO, runnable, trainMemory } from "./runsHere";
 
 const DEPTH = "discoverPanelDepth";
 const ACCESS_ID = "discover-access";
@@ -278,6 +278,18 @@ function addedFor(entry: CatalogEntry, variant: CatalogVariantInfo): Added | und
     return entry.added.find((added) => added.variant_id === variant.id);
 }
 
+function TooLarge({ fit, pool }: { fit: CatalogVariantInfo["fit"]; pool: string }) {
+    if (fit.level !== "insufficient") {
+        return null;
+    }
+    return (
+        <span className="text-sm whitespace-normal text-muted-foreground">
+            {fit.per_gpu ? "Larger than any one GPU on " : "Too large for "}
+            <PoolLink name={pool} />
+        </span>
+    );
+}
+
 function Fits({ fits, verb, pool }: { fits: boolean; verb: string; pool: string }) {
     if (!fits) {
         return null;
@@ -308,7 +320,7 @@ function Formats({
     return (
         <Block
             title="Formats"
-            caption="Memory is estimated from the weights' size; real use also depends on context length and batch size."
+            caption={`Memory is estimated from the weights' size; real use also depends on context length and batch size. ${ONE_GPU}`}
         >
             <div className="rounded-md border">
                 <Table>
@@ -366,6 +378,7 @@ function Formats({
                                                 verb="Runs"
                                                 pool={catalog.pool}
                                             />
+                                            <TooLarge fit={variant.fit} pool={catalog.pool} />
                                         </span>
                                     </TableCell>
                                     <TableCell className="align-top">
