@@ -934,8 +934,8 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   Every dependency's licence and copyright, in the wheel, image and release.
   Docs: security/supply-chain.md#third-party-notices · Tests: tests/test_third_party_notices.py::test_the_notices_come_from_the_lockfiles_without_the_network, tests/test_third_party_notices.py::test_texts_shared_by_packages_are_printed_once_after_the_tables, tests/test_third_party_notices.py::test_the_wheel_and_the_sdist_carry_the_notices, tests/test_third_party_notices.py::test_a_build_without_the_notices_fails_and_names_the_command, tests/test_third_party_notices.py::test_the_image_build_reaches_the_check_when_the_notices_are_missing
 - **Signed releases** · partial · admin
-  Verify every release file and image offline with Sigstore.
-  Docs: security/supply-chain.md#signed-releases · Tests: none (cosign signing in the release workflow, shell only) · Roadmap: Before release
+  Verify every release file, image and PyPI upload, offline too.
+  Docs: install/verify-release.md · Tests: tests/test_release_notes.py::test_notes_list_breaking_changes_first_and_link_the_comparison, tests/test_release_notes.py::test_prerelease_notes_lead_with_what_is_unreleased_and_link_the_tagged_changelog · Roadmap: Before release
 - **FIPS-ready crypto** · shipped · admin
   Only FIPS-approved algorithms, through OpenSSL or cryptography.
   Docs: security/encryption.md#fips-approved-algorithms · Tests: tests/test_check_crypto.py::test_the_repository_follows_the_crypto_rules, tests/test_check_crypto.py::test_md5_and_sha1_need_usedforsecurity_false, tests/test_check_crypto.py::test_crypto_outside_openssl_and_cryptography_is_refused
@@ -1036,7 +1036,7 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   UI: User menu › API reference, Models › model › API · API: GET /api/openapi/v1.json, GET /api/openapi/api.json · Docs: api/overview.md#endpoints · Tests: tests/test_reference.py::test_the_gateway_reference_covers_v1_from_its_base_url, tests/test_reference.py::test_the_management_reference_names_roles_and_csrf, tests/test_access.py::test_the_api_reference_needs_a_role
 - **What's new** · shipped · product, engineer, admin
   Read the running release's highlights, offline, from the user menu.
-  UI: User menu › What's new, User menu › What's new › Read all release notes, Sidebar › Notifications · API: GET /api/system/whats-new · Docs: install/upgrades.md#see-whats-new · Tests: tests/test_whats_new.py::test_whats_new_reads_the_changelog_that_ships_with_the_running_version, tests/test_whats_new.py::test_the_highlights_come_from_the_running_versions_entry, tests/test_whats_new.py::test_the_bundled_changelog_has_an_entry_for_this_version
+  UI: User menu › What's new, User menu › What's new › Read all release notes, Sidebar › Notifications · API: GET /api/system/whats-new · Docs: install/upgrades.md#see-whats-new · Tests: tests/test_whats_new.py::test_whats_new_reads_the_changelog_that_ships_with_the_running_version, tests/test_whats_new.py::test_the_highlights_come_from_the_running_versions_entry, tests/test_whats_new.py::test_the_bundled_changelog_has_highlights_for_this_version, tests/test_whats_new.py::test_a_prerelease_without_its_own_entry_shows_what_is_unreleased
 - **Update notice** · shipped · admin
   Admins hear once when main starts on a newer release.
   UI: Sidebar › Notifications, Settings › Your account › Notifications · API: GET /api/notifications, POST /api/notifications/clear · Docs: install/upgrades.md#see-whats-new · Tests: tests/test_whats_new.py::test_admins_hear_once_per_new_version_and_can_clear_it, tests/test_whats_new.py::test_only_admins_hear_about_an_update, tests/test_whats_new.py::test_only_a_newer_release_counts_as_an_update
@@ -1071,8 +1071,8 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   Carry signed app and model updates across the gap, with rollback.
   Roadmap: v2
 - **PyPI releases** · shipped · admin
-  Publish wheels to PyPI through Trusted Publishing.
-  Docs: install/python.md · Tests: none (the release workflow's PyPI job, outside the package)
+  Publish attested wheels to PyPI through Trusted Publishing.
+  Docs: install/verify-release.md#verify-the-wheel-from-pypi · Tests: none (the release workflow's PyPI job, outside the package)
 - **Notification delivery** · planned · product, admin
   Snooze, history, and notifications sent by email or webhook.
   Roadmap: v2

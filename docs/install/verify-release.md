@@ -1,6 +1,6 @@
 ---
 title: Verify a release
-description: Check that a minibrain wheel, file or image came unchanged from minibrain's release workflow, with cosign and GitHub attestations.
+description: Check that a minibrain wheel, file or image came unchanged from minibrain's release workflow, with cosign, GitHub attestations and PyPI attestations.
 sidebar:
   order: 12
 ---
@@ -11,8 +11,9 @@ and not changed since. Do it before installing a release by hand, mirroring it, 
 ## What a release carries
 
 - On [GitHub Releases](https://github.com/getminibrain/minibrain/releases): the wheel, the sdist, the SBOMs, the
-  installer, `SHA256SUMS` and a Sigstore bundle next to each file (`<file>.sigstore.json`).
+  third-party notices, the installer, `SHA256SUMS` and a Sigstore bundle next to each file (`<file>.sigstore.json`).
 - In GHCR (`ghcr.io/getminibrain/minibrain`): each image with its signature and SBOM attestations.
+- On [PyPI](https://pypi.org/project/minibrain/): the same wheel and sdist, each with a PyPI attestation.
 
 All are signed keyless by the release workflow at the release's tag, with a short-lived certificate recorded in
 Sigstore's public transparency log. A valid signature names:
@@ -63,6 +64,23 @@ cosign verify-attestation --type cyclonedx \
 - The SBOM attestations: the Python and web SBOMs on each index, and the image's own SBOM, operating system packages
   included, on each per-architecture image. The same SBOMs are release files. What they cover:
   [Supply chain](../security/supply-chain.md).
+
+## Verify the wheel from PyPI
+
+The release workflow uploads the wheel and the sdist to PyPI through Trusted Publishing, with an attestation for each
+file signed keyless the same way. [pypi-attestations](https://github.com/trailofbits/pypi-attestations) (tested with
+0.0.32) downloads a file and its attestation from PyPI and checks that minibrain's repository published it:
+
+```sh
+uvx pypi-attestations verify pypi --repository https://github.com/getminibrain/minibrain \
+  pypi:minibrain-0.1.2-py3-none-any.whl
+uvx pypi-attestations verify pypi --repository https://github.com/getminibrain/minibrain \
+  pypi:minibrain-0.1.2.tar.gz
+```
+
+They are the same files as on GitHub Releases, so a wheel downloaded from PyPI
+(`pip download --no-deps minibrain==0.1.2`) also matches its line in the signed `SHA256SUMS`, and
+`gh attestation verify` below works on it too.
 
 ## Check build provenance
 

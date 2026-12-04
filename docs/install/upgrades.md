@@ -172,7 +172,8 @@ release, and clears with **✕** like any finished notification. Mute it under *
 
 Its action, and **What's new** in the menu under your name, open a dialog with up to five highlights of the release
 you run. They come from the changelog that ships inside that release, so the dialog works offline and never fetches
-anything. **Read all release notes** opens the full changelog on getminibrain.com in a new tab.
+anything. A pre-release, such as `0.3.0rc1`, shows the changes waiting for the next stable release. **Read all
+release notes** opens the full changelog on getminibrain.com in a new tab.
 
 ## Machines on another release
 

@@ -7,12 +7,14 @@ import pytest
 from scripts.release_notes import (
     BREAKING,
     CHANGELOG,
+    GITHUB_LIMIT,
     OTHER,
     Change,
     changes,
     git,
     highlights,
     main,
+    missing_notes,
     parse,
     previous_tag,
     releases,
@@ -160,13 +162,41 @@ def test_notes_lead_with_the_changelog_entry_when_there_is_one() -> None:
     assert render([], version="0.2.0", since="v0.1.0", repo="o/m", image="i").startswith("## Install")
 
 
-def test_a_release_needs_a_changelog_entry_but_a_prerelease_does_not(
+def test_a_release_needs_its_entry_and_a_prerelease_takes_what_is_unreleased(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     changelog = tmp_path / "CHANGELOG.md"
     changelog.write_text(CHANGELOG_TEXT)
     assert highlights("0.2.0", changelog) == "- tool calling\n\n### Data\n\n- folders"
-    assert main(["--version", "0.2.0", "--changelog", str(changelog), "--check"]) == 0
-    assert main(["--version", "0.3.0", "--changelog", str(changelog), "--check"]) == 1
+    assert highlights("0.3.0rc1", changelog) == "- not out yet"
+    assert missing_notes("0.2.0", changelog) is None
+    assert missing_notes("0.3.0rc1", changelog) is None
+    assert main(["--version", "0.3.0", "--changelog", str(changelog)]) == 1
     assert "no '## 0.3.0 - YYYY-MM-DD' entry" in capsys.readouterr().err
-    assert main(["--version", "0.3.0rc1", "--changelog", str(changelog), "--check"]) == 0
+
+    changelog.write_text(CHANGELOG_TEXT.replace("## Unreleased\n\n- not out yet\n\n", ""))
+    assert highlights("0.3.0rc1", changelog) is None
+    assert main(["--version", "0.3.0rc1", "--changelog", str(changelog)]) == 1
+    assert "nothing under '## Unreleased'" in capsys.readouterr().err
+
+
+def test_prerelease_notes_lead_with_what_is_unreleased_and_link_the_tagged_changelog() -> None:
+    notes = render([], version="0.3.0rc1", since="v0.2.0", repo="o/m", image="i", notes="- not out yet")
+    assert notes.startswith(
+        "## What's new\n\n- not out yet\n\n[Changelog](https://github.com/o/m/blob/v0.3.0rc1/CHANGELOG.md)"
+    )
+    assert "- PyPI: `uv tool install --python 3.12 minibrain==0.3.0rc1`" in notes
+    assert (
+        "pypi-attestations verify pypi --repository https://github.com/o/m pypi:minibrain-0.3.0rc1-py3-none-any.whl"
+        in notes
+    )
+
+
+def test_notes_too_long_for_github_name_the_commit_count_and_keep_the_comparison() -> None:
+    found = [Change(f"{number:07x}", "Fixes", None, "x" * 200) for number in range(700)]
+    notes = render(found, version="0.2.0", since="v0.1.0", repo="o/m", image="i", notes="- tool calling")
+    assert len(notes) < GITHUB_LIMIT
+    assert "700 commits, too many to list here" in notes
+    assert "### Fixes" not in notes
+    assert notes.startswith("## What's new\n\n- tool calling")
+    assert notes.rstrip().endswith("https://github.com/o/m/compare/v0.1.0...v0.2.0")

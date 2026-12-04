@@ -38,6 +38,8 @@ UNRELEASED = "## Unreleased"
 RELEASE_HEADING = re.compile(r"^## (?P<version>\d+\.\d+\.\d+(?:(?:a|b|rc)\d+)?) - (?P<date>\d{4}-\d{2}-\d{2})$")
 PRERELEASE = re.compile(r"(a|b|rc|\.dev)\d+")
 PRERELEASE_TAGS = ("v*a[0-9]*", "v*b[0-9]*", "v*rc[0-9]*", "v*.dev[0-9]*")
+GITHUB_LIMIT = 125_000
+NOTES_LIMIT = GITHUB_LIMIT - 5_000
 
 
 @dataclass(frozen=True)
@@ -88,11 +90,36 @@ def releases(text: str) -> list[Release]:
     return found
 
 
+def unreleased(text: str) -> str | None:
+    lines: list[str] = []
+    inside = False
+    for line in text.splitlines():
+        if line.startswith("## "):
+            if inside:
+                break
+            inside = line == UNRELEASED
+        elif inside:
+            lines.append(line)
+    return "\n".join(lines).strip() or None
+
+
 def highlights(version: str, path: Path = CHANGELOG) -> str | None:
     if not path.exists():
         return None
-    entry = next((release for release in releases(path.read_text()) if release.version == version), None)
-    return entry.notes if entry else None
+    text = path.read_text()
+    entry = next((release for release in releases(text) if release.version == version), None)
+    if entry is not None:
+        return entry.notes
+    return unreleased(text) if PRERELEASE.search(version) else None
+
+
+def missing_notes(version: str, path: Path = CHANGELOG) -> str | None:
+    if highlights(version, path) is not None:
+        return None
+    entry = f"## {version} - YYYY-MM-DD"
+    if PRERELEASE.search(version):
+        return f"{path.name} has no '{entry}' entry and nothing under '{UNRELEASED}': a pre-release shows one of them"
+    return f"{path.name} has no '{entry}' entry: write one before releasing"
 
 
 def parse(sha: str, subject: str, body: str = "") -> Change:
@@ -130,16 +157,24 @@ def changes(ref: str, since: str | None, cwd: Path = ROOT) -> list[Change]:
     return [parse(*record.split(FIELD, 2)) for record in records]
 
 
+def changelog_link(version: str, repo: str) -> str:
+    if PRERELEASE.search(version):
+        return f"{SERVER}/{repo}/blob/v{version}/CHANGELOG.md"
+    return f"{CHANGELOG_PAGE}#v{version}"
+
+
 def install_lines(version: str, repo: str, image: str) -> list[str]:
     files = f"{SERVER}/{repo}/releases/download/v{version}"
     guide = f"{DOCS}/get-started/installation"
-    wheel = f"{files}/minibrain-{version}-py3-none-any.whl"
+    wheel_name = f"minibrain-{version}-py3-none-any.whl"
+    wheel = f"{files}/{wheel_name}"
     identity = f"--certificate-identity {SERVER}/{repo}/.github/workflows/release.yml@refs/tags/v{version}"
     issuer = f"--certificate-oidc-issuer {OIDC_ISSUER}"
     return [
         "## Install",
         "",
         f"- Installer: `curl -LsSf {files}/install.sh | MINIBRAIN_VERSION={version} sh`",
+        f"- PyPI: `uv tool install --python 3.12 minibrain=={version}`",
         f"- Wheel: `uv tool install --python 3.12 {wheel}`",
         f"- Docker, CPU: `docker run -p 127.0.0.1:8000:8000 -v minibrain-data:/data {image}:{version}`",
         f"- Docker, NVIDIA CUDA 13.2: `{image}:{version}-cuda`",
@@ -152,6 +187,7 @@ def install_lines(version: str, repo: str, image: str) -> list[str]:
         f"- Files: `cosign verify-blob --bundle SHA256SUMS.sigstore.json {identity} {issuer} SHA256SUMS`, then",
         "  `sha256sum --check --ignore-missing SHA256SUMS`",
         f"- Images: `cosign verify {identity} {issuer} {image}:{version}`",
+        f"- PyPI: `uvx pypi-attestations verify pypi --repository {SERVER}/{repo} pypi:{wheel_name}`",
         f"- Provenance: `gh attestation verify <file or oci://{image}:{version}> --repo {repo}`",
         f"- Offline and air-gapped: [Verify a release]({DOCS}/install/verify-release)",
         "",
@@ -159,21 +195,27 @@ def install_lines(version: str, repo: str, image: str) -> list[str]:
     ]
 
 
-def render(
-    found: list[Change], *, version: str, since: str | None, repo: str, image: str, notes: str | None = None
-) -> str:
-    lines = ["## What's new", "", notes, "", f"[Changelog]({CHANGELOG_PAGE}#v{version})", ""] if notes else []
-    lines += install_lines(version, repo, image)
-    lines += ["", f"## Changes since {since}" if since else "## Changes", ""]
+def commit_lines(found: list[Change]) -> list[str]:
+    lines: list[str] = []
     for section in ORDER:
         entries = [change.render() for change in found if change.section == section]
         if entries:
             lines += [f"### {section}", "", *entries, ""]
-    if not found:
-        lines += ["No commits.", ""]
-    if since:
-        lines += [f"**Full changelog**: {SERVER}/{repo}/compare/{since}...v{version}", ""]
-    return "\n".join(lines)
+    return lines or ["No commits.", ""]
+
+
+def render(
+    found: list[Change], *, version: str, since: str | None, repo: str, image: str, notes: str | None = None
+) -> str:
+    head = ["## What's new", "", notes, "", f"[Changelog]({changelog_link(version, repo)})", ""] if notes else []
+    head += install_lines(version, repo, image)
+    head += ["", f"## Changes since {since}" if since else "## Changes", ""]
+    tail = [f"**Full changelog**: {SERVER}/{repo}/compare/{since}...v{version}", ""] if since else []
+    body = "\n".join([*head, *commit_lines(found), *tail])
+    if len(body) <= NOTES_LIMIT:
+        return body
+    shortened = [f"{len(found)} commits, too many to list here: GitHub takes up to {GITHUB_LIMIT:,} characters.", ""]
+    return "\n".join([*head, *shortened, *tail])
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -183,19 +225,16 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--repo", default="getminibrain/minibrain", help="owner/name on GitHub")
     parser.add_argument("--image", default="ghcr.io/getminibrain/minibrain", help="the container image name")
     parser.add_argument("--changelog", type=Path, default=CHANGELOG, help="the changelog to take the highlights from")
-    parser.add_argument("--check", action="store_true", help="only check the changelog has this version")
     args = parser.parse_args(argv)
     try:
-        notes = highlights(args.version, args.changelog)
+        problem = missing_notes(args.version, args.changelog)
     except ValueError as error:
         sys.stderr.write(f"{error}\n")
         return 1
-    if notes is None and not PRERELEASE.search(args.version):
-        entry = f"## {args.version} - YYYY-MM-DD"
-        sys.stderr.write(f"{args.changelog.name} has no '{entry}' entry: write one before releasing\n")
+    if problem is not None:
+        sys.stderr.write(f"{problem}\n")
         return 1
-    if args.check:
-        return 0
+    notes = highlights(args.version, args.changelog)
     since = previous_tag(args.ref, stable=not PRERELEASE.search(args.version))
     body = render(
         changes(args.ref, since), version=args.version, since=since, repo=args.repo, image=args.image, notes=notes

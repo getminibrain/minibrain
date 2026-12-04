@@ -521,6 +521,12 @@ What changed in each minibrain release, newest first. To move to a new version, 
   panel on the page reloaded, and meanwhile read the next number, such as a disabled **Train v4** just after v3 was
   created.
 - `THIRD_PARTY_NOTICES.md` moved from the repository to each GitHub release; the wheel and image still carry it.
+- **What's new** on a pre-release, such as `0.3.0rc1`, shows the changes waiting for the next stable release, read from
+  the changelog it ships with; before, it said the notes were not in the changelog.
+- [Verify a release](https://getminibrain.com/docs/install/verify-release#verify-the-wheel-from-pypi) shows how to
+  check the wheel and sdist on PyPI: each carries an attestation from minibrain's release workflow, checked with
+  `pypi-attestations verify pypi`, and they are the same files as the GitHub release's. Each release's notes add the
+  PyPI install and verify commands.
 
 ## 0.1.2 - 2026-11-20
 

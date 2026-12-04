@@ -116,8 +116,9 @@ it, `uv build` and `docker build` stop and name that command.
 
 The release workflow signs every release file and image keyless through Sigstore at its tag, so no signing key
 exists to leak. Each release also carries `SHA256SUMS`, one `.sigstore.json` bundle per file and SLSA build
-provenance; the images carry their SBOMs and provenance as attestations in GHCR. How to check them, online or
-air-gapped: [Verify a release](../install/verify-release.md).
+provenance; the images carry their SBOMs and provenance as attestations in GHCR, and the wheel and sdist on PyPI carry
+PyPI attestations from the same workflow. How to check them, online or air-gapped:
+[Verify a release](../install/verify-release.md).
 
 ## AI bill of materials
 
