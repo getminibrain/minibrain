@@ -233,7 +233,7 @@ export function MachinesTab({
                     />
                 </span>
             </div>
-            <div className="overflow-hidden rounded-md border bg-card">
+            <div className="overflow-x-auto rounded-md border bg-card">
                 {byModel ? (
                     <ModelTable
                         groups={groups}
