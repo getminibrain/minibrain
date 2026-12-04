@@ -15,6 +15,7 @@ from minibrain.models.hub import offline
 from minibrain.models.rules import LICENCES, PUBLISHERS, licence_use
 from minibrain.registry.models import AuditEvent
 from minibrain.registry.settings_store import read, write
+from minibrain.settings import home_folder
 
 log = logging.getLogger("minibrain.policy")
 
@@ -522,7 +523,7 @@ def config_path() -> Path:
     explicit = os.environ.get("MINIBRAIN_CONFIG")
     if explicit:
         return Path(explicit).expanduser()
-    return Path(os.environ.get("MINIBRAIN_HOME", Path.home() / ".minibrain")).expanduser() / "minibrain.yaml"
+    return home_folder() / "minibrain.yaml"
 
 
 def config_file() -> dict[str, Any]:

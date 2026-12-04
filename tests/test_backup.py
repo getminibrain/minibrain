@@ -19,7 +19,7 @@ from sqlalchemy import create_engine, func, select, text
 from minibrain import cli, shared_secrets
 from minibrain.app import create_app
 from minibrain.backup import create as backup_create
-from minibrain.backup.archive import CHECKSUMS, MANIFEST, BackupError, checksums_text, manifest_from
+from minibrain.backup.archive import CHECKSUMS, MANIFEST, BackupError, Watch, checksums_text, manifest_from
 from minibrain.backup.create import compressed, create_backup, opened_output
 from minibrain.backup.databases import head_revision
 from minibrain.backup.restore import check_restored, restore_backup
@@ -214,6 +214,48 @@ def test_a_backup_without_the_key_restores_once_the_key_is_back(
     shutil.copytree(harness.settings.home / "keys", fresh.home / "keys")
     checked = check_restored(fresh)
     assert checked.chain.verified and checked.secrets.problems == []
+
+
+def test_a_restore_without_the_key_says_once_where_the_key_goes(
+    harness: Harness,
+    fresh: Settings,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    populate(harness.client, harness)
+    archive = backed_up(harness.settings, tmp_path / "no-keys.tar", keys=False)
+    monkeypatch.setenv("MINIBRAIN_HOME", str(fresh.home))
+    with pytest.raises(SystemExit) as stopped:
+        cli.restore(argparse.Namespace(archive=str(archive), force=False))
+    assert stopped.value.code == 1
+    captured = capsys.readouterr()
+    assert captured.err.startswith("minibrain v") and f"restore · home {fresh.home}" in captured.err
+    out = captured.out
+    assert ", 0 open with the master key" in out and "problem:" not in out
+    assert (out.count("  Not open: "), out.count("  Reason: ")) == (1, 1)
+    assert f"copy it to {fresh.home / 'keys' / 'master.key'} from the server that made it" in out
+    assert f"it is {harness.settings.home / 'keys' / 'master.key'}. Copy it over" in out
+
+
+def test_backup_and_restore_report_their_progress(harness: Harness, fresh: Settings, tmp_path: Path) -> None:
+    populate(harness.client, harness)
+    stages: list[str] = []
+    marks: list[tuple[int, int | None]] = []
+    watch = Watch(stage=stages.append, moved=lambda done, total: marks.append((done, total)))
+    archive = tmp_path / "watched.tar"
+    with archive.open("wb") as sink:
+        written = create_backup(harness.settings, sink, keys=True, watch=watch)
+    assert stages == ["Copying the database", "Writing the archive"]
+    assert marks[-1] == (written.size, written.size) and marks == sorted(marks, key=lambda mark: mark[0])
+    stages.clear()
+    marks.clear()
+    size = archive.stat().st_size
+    with archive.open("rb") as source:
+        restore_backup(fresh, source, watch=watch, size=size)
+    assert stages == ["Reading and checking the archive", "Putting the files in place"]
+    assert marks[-1] == (size, size)
+    assert check_restored(fresh).secrets.problems == []
 
 
 def test_restore_needs_an_empty_home_unless_forced(harness: Harness, fresh: Settings, tmp_path: Path) -> None:

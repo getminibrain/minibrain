@@ -120,7 +120,7 @@ class LocalKeys:
             create_exclusive(path, ring_text([new_key()]))
         else:
             raise KeyUnavailableError(
-                f"this install already encrypts with a local master key that is not on this server: copy "
+                f"this install already encrypts with a local master key that is not on this server: copy it to "
                 f"{path} from the server that made it, or mount it and set MINIBRAIN_MASTER_KEY_FILE"
             )
 

@@ -135,8 +135,17 @@ def gateway_concurrency() -> int:
     return found
 
 
+def home_folder() -> Path:
+    named = os.environ.get("MINIBRAIN_HOME")
+    if named is None:
+        return Path.home() / ".minibrain"
+    if not named.strip():
+        raise SystemExit("MINIBRAIN_HOME is set but empty: name a folder, or unset it to use ~/.minibrain")
+    return Path(named).expanduser()
+
+
 def load_settings() -> Settings:
-    home = Path(os.environ.get("MINIBRAIN_HOME", Path.home() / ".minibrain")).expanduser()
+    home = home_folder()
     web_dist = Path(os.environ.get("MINIBRAIN_WEB_DIST", default_web_dist()))
     database = os.environ.get("MINIBRAIN_DATABASE_URL") or None
     secure_home(home, database)

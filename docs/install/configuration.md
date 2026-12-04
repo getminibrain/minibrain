@@ -160,7 +160,7 @@ such as `MINIBRAIN_POLICY_LOG_RETENTION_DAYS=30` or `MINIBRAIN_POLICY_MAIN_BUSY_
 
 | Variable | For |
 |---|---|
-| `MINIBRAIN_HOME` | The home folder, `~/.minibrain` by default ([Where data lives](data-folder.md)) |
+| `MINIBRAIN_HOME` | The home folder, `~/.minibrain` by default ([Where data lives](data-folder.md)). Set but empty, every command stops and says so |
 | `MINIBRAIN_CONFIG` | The path of `minibrain.yaml`, when it is not in the home folder |
 | `MINIBRAIN_DATABASE_URL` | Metadata in Postgres, such as `postgresql+psycopg://user:password@host/db`; needs the `postgres` extra |
 | `MINIBRAIN_STORAGE_S3_SECRET` | The storage bucket's secret key, unless `storage` names another |

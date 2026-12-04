@@ -1,6 +1,8 @@
 import hashlib
+import io
 import json
 import string
+from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
 from pathlib import PurePosixPath
 from typing import Any, BinaryIO
@@ -21,8 +23,33 @@ MAX_MANIFEST = 16 << 20
 MAX_CHECKSUMS = 1 << 30
 
 
+Stage = Callable[[str], None]
+Moved = Callable[[int, int | None], None]
+
+
 class BackupError(Exception):
     pass
+
+
+def unwatched(*_: object) -> None:
+    return None
+
+
+@dataclass(frozen=True)
+class Watch:
+    stage: Stage = unwatched
+    moved: Moved = unwatched
+
+
+class Meter:
+    def __init__(self, total: int | None, moved: Moved) -> None:
+        self.total = total
+        self.done = 0
+        self.moved = moved
+
+    def add(self, count: int) -> None:
+        self.done += count
+        self.moved(self.done, self.total)
 
 
 @dataclass(frozen=True)
@@ -85,19 +112,37 @@ def safe_name(name: str) -> str:
 
 
 class Hashing:
-    def __init__(self, stream: BinaryIO) -> None:
+    def __init__(self, stream: BinaryIO, meter: Meter | None = None) -> None:
         self.stream = stream
         self.digest = hashlib.sha256()
         self.size = 0
+        self.meter = meter
 
     def read(self, size: int = -1) -> bytes:
         block = self.stream.read(size)
         self.digest.update(block)
         self.size += len(block)
+        if self.meter is not None:
+            self.meter.add(len(block))
         return block
 
     def hexdigest(self) -> str:
         return self.digest.hexdigest()
+
+
+class Metered(io.BufferedIOBase):
+    def __init__(self, stream: BinaryIO, meter: Meter) -> None:
+        super().__init__()
+        self.stream = stream
+        self.meter = meter
+
+    def readable(self) -> bool:
+        return True
+
+    def read(self, size: int | None = -1, /) -> bytes:
+        block = self.stream.read(-1 if size is None else size)
+        self.meter.add(len(block))
+        return block
 
 
 def checksums_text(digests: dict[str, str]) -> bytes:

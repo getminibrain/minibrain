@@ -23,6 +23,8 @@ from minibrain.backup.archive import (
     BackupError,
     Hashing,
     Manifest,
+    Meter,
+    Watch,
     checksums_text,
     home_member,
     safe_name,
@@ -195,25 +197,26 @@ def add_bytes(archive: tarfile.TarFile, name: str, data: bytes) -> str:
     return reader.hexdigest()
 
 
-def add_file(archive: tarfile.TarFile, name: str, path: Path) -> tuple[str, int]:
+def add_file(archive: tarfile.TarFile, name: str, path: Path, meter: Meter) -> tuple[str, int]:
     with path.open("rb") as stream:
         status = os.fstat(stream.fileno())
         info = tarfile.TarInfo(safe_name(name))
         info.size = status.st_size
         info.mtime = int(status.st_mtime)
         info.mode = MEMBER_MODE
-        reader = Hashing(stream)
+        reader = Hashing(stream, meter)
         archive.addfile(info, reader)
     return reader.hexdigest(), status.st_size
 
 
-def write_archive(sink: BinaryIO, manifest: Manifest, found: dict[str, Path], compress: bool) -> int:
+def write_archive(sink: BinaryIO, manifest: Manifest, found: dict[str, Path], compress: bool, watch: Watch) -> int:
     digests: dict[str, str] = {}
     total = 0
+    meter = Meter(sum(path.stat().st_size for path in found.values()), watch.moved)
     with tarfile.open(fileobj=sink, mode="w|gz" if compress else "w|", format=tarfile.PAX_FORMAT) as archive:
         digests[MANIFEST] = add_bytes(archive, MANIFEST, manifest.to_bytes())
         for name in sorted(found):
-            digests[name], size = add_file(archive, name, found[name])
+            digests[name], size = add_file(archive, name, found[name], meter)
             total += size
         add_bytes(archive, CHECKSUMS, checksums_text(digests))
     return total
@@ -275,12 +278,20 @@ def collect(settings: Settings, stage: Path, keys: bool, base_models: bool) -> t
 
 
 def create_backup(
-    settings: Settings, sink: BinaryIO, keys: bool = False, compress: bool = False, base_models: bool = False
+    settings: Settings,
+    sink: BinaryIO,
+    keys: bool = False,
+    compress: bool = False,
+    base_models: bool = False,
+    watch: Watch | None = None,
 ) -> Written:
+    watching = watch or Watch()
     stage = staging(settings.home, ".backup-")
     try:
+        watching.stage("Copying the database")
         manifest, found = collect(settings, stage, keys, base_models)
-        size = write_archive(sink, manifest, found, compress)
+        watching.stage("Writing the archive")
+        size = write_archive(sink, manifest, found, compress, watching)
     finally:
         shutil.rmtree(stage, ignore_errors=True)
     return Written(manifest=manifest, files=len(found), size=size)

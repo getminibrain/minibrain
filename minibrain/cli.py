@@ -20,7 +20,17 @@ from typing import TYPE_CHECKING
 
 import uvicorn
 
-from minibrain.cli_output import SUMMARIES, HelpScreen, about, print_help, quiet_lifecycle, say, start_line
+from minibrain.cli_output import (
+    SUMMARIES,
+    HelpScreen,
+    ProgressLine,
+    about,
+    print_help,
+    quiet_lifecycle,
+    say,
+    size_text,
+    start_line,
+)
 from minibrain.releases import VERSION_REFUSED, refusal, version_headers
 from minibrain.supervise import Supervisor
 
@@ -45,6 +55,7 @@ if TYPE_CHECKING:
     import httpx
 
     from minibrain.auth.first_run import FirstRun
+    from minibrain.backup.archive import Manifest
     from minibrain.models.hardware import NodeReport
     from minibrain.registry.audit_chain import ChainReport
     from minibrain.serve.host import EngineHost
@@ -582,15 +593,6 @@ def audit(args: argparse.Namespace) -> None:
         raise SystemExit(1)
 
 
-def size_text(size: int) -> str:
-    value = float(size)
-    for unit in ("bytes", "KB", "MB", "GB", "TB"):
-        if value < 1000 or unit == "TB":
-            return f"{value:,.0f} {unit}" if unit == "bytes" else f"{value:,.1f} {unit}"
-        value /= 1000
-    return f"{size} bytes"
-
-
 def left_out(notes: list[str]) -> list[str]:
     return ["Not in the backup:", *(f"  - {note}" for note in notes)] if notes else []
 
@@ -598,31 +600,36 @@ def left_out(notes: list[str]) -> list[str]:
 def backup(args: argparse.Namespace) -> None:
     from sqlalchemy.exc import SQLAlchemyError
 
-    from minibrain.backup.archive import DATABASE_LABELS, BackupError
+    from minibrain.backup.archive import DATABASE_LABELS, BackupError, Watch
     from minibrain.backup.create import Written, compressed, create_backup, default_name, opened_output
     from minibrain.policy import PolicyError
     from minibrain.provision import ConfigError
     from minibrain.settings import load_settings
 
     settings = load_settings()
+    say(start_line("backup", settings.home))
     keys = args.with_master_key
+    models = args.with_base_models
     output = None if args.output == "-" else Path(args.output or default_name()).expanduser()
+    progress = ProgressLine(sys.stderr)
+    watch = Watch(stage=progress.stage, moved=progress.moved)
     written: Written
     try:
         if output is None:
-            written = create_backup(settings, sys.stdout.buffer, keys=keys, base_models=args.with_base_models)
+            written = create_backup(settings, sys.stdout.buffer, keys=keys, base_models=models, watch=watch)
             sys.stdout.buffer.flush()
         else:
             with opened_output(output) as sink:
                 written = create_backup(
-                    settings, sink, keys=keys, compress=compressed(output), base_models=args.with_base_models
+                    settings, sink, keys=keys, compress=compressed(output), base_models=models, watch=watch
                 )
     except (BackupError, ConfigError, PolicyError, SQLAlchemyError, OSError) as error:
         raise SystemExit(f"minibrain backup: {error}") from error
+    finally:
+        progress.close()
     manifest = written.manifest
     where = "standard output" if output is None else str(output)
     lines = [
-        f"Home folder: {settings.home}",
         f"Backed up minibrain {manifest.minibrain} (schema {manifest.schema_revision}, "
         f"{DATABASE_LABELS[manifest.database]}): {written.files:,} files, {size_text(written.size)}, to {where}",
         *left_out(manifest.not_copied),
@@ -633,23 +640,61 @@ def backup(args: argparse.Namespace) -> None:
     print("\n".join(lines), file=sys.stderr if output is None else sys.stdout, flush=True)
 
 
+NAMED_SECRETS = 3
+
+
+def unopened_secrets(problems: list[str]) -> list[str]:
+    from minibrain.wording import listed
+
+    reasons: dict[str, list[str]] = {}
+    for problem in problems:
+        label, _, reason = problem.partition(": ")
+        reasons.setdefault(reason, []).append(label)
+    lines: list[str] = []
+    for reason, labels in reasons.items():
+        names = list(dict.fromkeys(labels))
+        shown = f"{', '.join(names[:NAMED_SECRETS])} and others" if len(names) > NAMED_SECRETS else listed(names)
+        lines += [f"  Not open: {shown}", f"  Reason: {reason}"]
+    return lines
+
+
+def key_left_behind(settings: "Settings", manifest: "Manifest") -> str | None:
+    from minibrain.encryption.keys import key_file
+    from minibrain.encryption.providers import LOCAL
+
+    record = manifest.master_key
+    if record.get("in_archive") or record.get("provider") != LOCAL or key_file(settings).path.is_file():
+        return None
+    return (
+        f"  This backup was made without the master key: on the install that made it, it is {record.get('file')}. "
+        "Copy it over, then run minibrain keys status."
+    )
+
+
 def restore(args: argparse.Namespace) -> None:
     from sqlalchemy.exc import SQLAlchemyError
 
-    from minibrain.backup.archive import DATABASE_LABELS, BackupError
+    from minibrain.backup.archive import DATABASE_LABELS, BackupError, Watch
     from minibrain.backup.restore import Restored, check_restored, restore_backup
     from minibrain.settings import load_settings
 
     settings = load_settings()
+    say(start_line("restore", settings.home))
+    progress = ProgressLine(sys.stderr)
+    watch = Watch(stage=progress.stage, moved=progress.moved)
     restored: Restored
     try:
         if args.archive == "-":
-            restored = restore_backup(settings, sys.stdin.buffer, replace=args.force)
+            restored = restore_backup(settings, sys.stdin.buffer, replace=args.force, watch=watch)
         else:
-            with Path(args.archive).expanduser().open("rb") as source:
-                restored = restore_backup(settings, source, replace=args.force)
+            archive = Path(args.archive).expanduser()
+            with archive.open("rb") as source:
+                size = archive.stat().st_size
+                restored = restore_backup(settings, source, replace=args.force, watch=watch, size=size)
     except (BackupError, SQLAlchemyError, OSError) as error:
         raise SystemExit(f"minibrain restore: {error}") from error
+    finally:
+        progress.close()
     manifest = restored.manifest
     kind = DATABASE_LABELS[manifest.database]
     print(
@@ -657,13 +702,18 @@ def restore(args: argparse.Namespace) -> None:
         f"(schema {manifest.schema_revision}, {kind}): {restored.files:,} files into {settings.home}"
     )
     for line in [*(f"Moved aside: {path}" for path in restored.aside), *left_out(manifest.not_copied)]:
-        print(line)
-    checked = check_restored(settings)
+        print(line, flush=True)
+    progress.stage("Checking the audit chain and the stored secrets")
+    try:
+        checked = check_restored(settings)
+    finally:
+        progress.close()
     print(chain_summary(checked.chain))
     tally = checked.secrets
-    print(f"Secrets: {tally.secrets} stored, {tally.secrets - len(tally.problems)} open with the master key")
-    for problem in tally.problems:
-        print(f"  problem: {problem}")
+    print(f"Secrets: {tally.secrets} stored, {tally.secrets - tally.damaged} open with the master key")
+    hint = key_left_behind(settings, manifest) if tally.problems else None
+    for line in [*unopened_secrets(tally.problems), *([hint] if hint else [])]:
+        print(line)
     if not checked.chain.verified or tally.problems:
         raise SystemExit(1)
     print("Start main with minibrain serve; minibrain keys status checks every file.")

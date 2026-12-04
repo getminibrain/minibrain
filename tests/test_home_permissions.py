@@ -46,3 +46,13 @@ def test_a_new_secret_is_private_and_the_same_for_every_first_caller(tmp_path: P
     assert len(values) == 1 and values == {path.read_text().strip()}
     assert mode_of(path) == 0o600 and mode_of(path.parent) == 0o700
     assert [entry.name for entry in path.parent.iterdir()] == ["race_token"]
+
+
+def test_an_empty_home_setting_is_refused_instead_of_meaning_this_folder(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("MINIBRAIN_HOME", "")
+    with pytest.raises(SystemExit, match="MINIBRAIN_HOME is set but empty"):
+        load_settings()
+    assert list(tmp_path.iterdir()) == []

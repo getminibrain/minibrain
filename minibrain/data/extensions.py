@@ -6,6 +6,8 @@ from typing import Any
 
 import duckdb
 
+from minibrain.settings import home_folder
+
 DIRECTORY_ENV = "MINIBRAIN_DUCKDB_EXTENSIONS"
 REPOSITORY_ENV = "MINIBRAIN_DUCKDB_EXTENSION_REPOSITORY"
 OFFICIAL = "https://extensions.duckdb.org"
@@ -52,7 +54,7 @@ def home() -> Path:
     configured = HOMES.get("install")
     if configured is not None:
         return configured
-    return Path(os.environ.get("MINIBRAIN_HOME", Path.home() / ".minibrain")).expanduser()
+    return home_folder()
 
 
 def directory() -> Path:

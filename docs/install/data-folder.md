@@ -104,6 +104,10 @@ output and the summary to standard error. A name ending in `.gz` or `.tgz` compr
 compress, so that mostly shrinks the database. The summary names the release, the schema revision, how many files it
 holds and what it left out.
 
+Both commands start with one line naming the release and the home folder they work on, on standard error. In a
+terminal they show a progress bar with the share done, the size and the speed while the archive is written or read;
+piped or run from cron they print no progress, only that line and the summary.
+
 ### What the archive holds
 
 | In the archive | Holds |
@@ -163,6 +167,10 @@ docker run --rm -i -v minibrain-restored:/data ghcr.io/getminibrain/minibrain:cu
    way round, and any archive whose files do not match `SHA256SUMS`; then nothing is changed.
 3. It prints what it restored and what the backup did not hold, then checks the audit chain and that the master key
    opens every stored secret. A check that fails exits with code 1.
+   - A backup made without the master key restores, then says "0 open with the master key", names a few of the
+     secrets, and says once where the key goes and where it was on the install that made the backup. Copy the key
+     file there and run `minibrain keys status`. To get a clean restore in one step, put the key in
+     `<home>/keys/master.key` (or set `MINIBRAIN_MASTER_KEY_FILE`) before you run `minibrain restore`.
 4. Start main. It migrates a backup from an older release forward. Run `minibrain keys status` to check every file.
 
 `--force` restores over existing data: it moves the home folder's parts and the SQLite file it replaces into

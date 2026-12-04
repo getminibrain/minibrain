@@ -1,7 +1,9 @@
 import argparse
 import logging
 import os
+import shutil
 import sys
+import time
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Any, TextIO
@@ -26,6 +28,12 @@ LIFECYCLE = frozenset(
     }
 )
 LISTENING = "Uvicorn running on "
+CLEAR_LINE = "\r\033[K"
+BAR_WIDTH = 24
+BAR_BLOCKS = ("█", "░")
+BAR_PLAIN = ("#", "-")
+REDRAW_SECONDS = 0.1
+SPEED_AFTER_SECONDS = 1.0
 
 GROUPS: dict[str, dict[str, str]] = {
     "Run": {
@@ -129,6 +137,61 @@ def start_line(role: str, home: Path) -> str:
 
 def say(line: str) -> None:
     print(line, file=sys.stderr, flush=True)
+
+
+def size_text(size: float) -> str:
+    value = float(size)
+    for unit in ("bytes", "KB", "MB", "GB", "TB"):
+        if value < 1000 or unit == "TB":
+            return f"{value:,.0f} {unit}" if unit == "bytes" else f"{value:,.1f} {unit}"
+        value /= 1000
+    return f"{size} bytes"
+
+
+def progress_text(label: str, done: int, total: int | None, seconds: float, blocks: tuple[str, str]) -> str:
+    speed = f"{size_text(done / seconds)}/s" if seconds >= SPEED_AFTER_SECONDS else ""
+    if not total:
+        return "  ".join(part for part in (label, size_text(done), speed) if part)
+    share = min(done / total, 1.0)
+    filled = round(share * BAR_WIDTH)
+    bar = blocks[0] * filled + blocks[1] * (BAR_WIDTH - filled)
+    amount = f"{size_text(done)} of {size_text(total)}"
+    return "  ".join(part for part in (label, bar, f"{share:.0%}", amount, speed) if part)
+
+
+class ProgressLine:
+    def __init__(self, stream: TextIO) -> None:
+        self.stream = stream
+        self.live = stream.isatty() and os.environ.get("TERM") != "dumb"
+        self.blocks = BAR_BLOCKS if "utf" in (getattr(stream, "encoding", None) or "").lower() else BAR_PLAIN
+        self.label = ""
+        self.started = 0.0
+        self.drawn = 0.0
+
+    def stage(self, label: str) -> None:
+        self.label = label
+        self.started = time.monotonic()
+        self.drawn = 0.0
+        self.draw(label)
+
+    def moved(self, done: int, total: int | None) -> None:
+        moment = time.monotonic()
+        if moment - self.drawn < REDRAW_SECONDS and done != total:
+            return
+        self.drawn = moment
+        self.draw(progress_text(self.label, done, total, moment - self.started, self.blocks))
+
+    def draw(self, text: str) -> None:
+        if not self.live:
+            return
+        width = shutil.get_terminal_size().columns - 1
+        self.stream.write(f"{CLEAR_LINE}{text[:width]}")
+        self.stream.flush()
+
+    def close(self) -> None:
+        if self.live:
+            self.stream.write(CLEAR_LINE)
+            self.stream.flush()
 
 
 class QuietLifecycle(logging.Filter):

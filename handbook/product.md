@@ -1030,7 +1030,7 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   UI: Settings › This install › Download diagnostics · API: GET /api/system/diagnostics · Docs: reference/troubleshooting.md#where-to-look-first · Tests: tests/test_install.py::test_diagnostics_zip_never_contains_secrets, tests/test_secret_leaks.py::test_diagnostics_scrub_every_secret_even_one_a_library_logged
 - **Backup and restore** · shipped · admin
   Back up live to one checked archive; restore into an empty install.
-  CLI: minibrain backup, minibrain restore · Docs: install/data-folder.md#back-up · Tests: tests/test_backup.py::test_a_live_backup_restores_into_a_new_home_with_everything, tests/test_backup.py::test_restore_needs_an_empty_home_unless_forced, tests/test_backup.py::test_a_changed_byte_is_refused
+  CLI: minibrain backup, minibrain restore · Docs: install/data-folder.md#back-up · Tests: tests/test_backup.py::test_a_live_backup_restores_into_a_new_home_with_everything, tests/test_backup.py::test_restore_needs_an_empty_home_unless_forced, tests/test_backup.py::test_a_changed_byte_is_refused, tests/test_backup.py::test_backup_and_restore_report_their_progress, tests/test_backup.py::test_a_restore_without_the_key_says_once_where_the_key_goes
 - **API reference** · shipped · engineer, ml
   Browse /v1 and /api with this install's examples and try calls.
   UI: User menu › API reference, Models › model › API · API: GET /api/openapi/v1.json, GET /api/openapi/api.json · Docs: api/overview.md#endpoints · Tests: tests/test_reference.py::test_the_gateway_reference_covers_v1_from_its_base_url, tests/test_reference.py::test_the_management_reference_names_roles_and_csrf, tests/test_access.py::test_the_api_reference_needs_a_role

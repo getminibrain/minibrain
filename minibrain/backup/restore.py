@@ -24,6 +24,9 @@ from minibrain.backup.archive import (
     SQLITE,
     BackupError,
     Manifest,
+    Meter,
+    Metered,
+    Watch,
     manifest_from,
     parse_checksums,
     safe_name,
@@ -139,7 +142,7 @@ def compare(listed: dict[str, str], found: dict[str, str]) -> None:
             raise BackupError(f"the backup is not intact: {names[0]}{more} {label}")
 
 
-def extract(source: BinaryIO, stage: Path, kind: str) -> tuple[Manifest, list[str]]:
+def extract(source: BinaryIO | Metered, stage: Path, kind: str) -> tuple[Manifest, list[str]]:
     found: dict[str, str] = {}
     manifest: Manifest | None = None
     listed: dict[str, str] | None = None
@@ -241,17 +244,26 @@ def place_home(settings: Settings, stage: Path, folder: Path, moved: list[Path])
     shutil.copyfile(staged, config)
 
 
-def restore_backup(settings: Settings, source: BinaryIO, replace: bool = False) -> Restored:
+def restore_backup(
+    settings: Settings,
+    source: BinaryIO,
+    replace: bool = False,
+    watch: Watch | None = None,
+    size: int | None = None,
+) -> Restored:
+    watching = watch or Watch()
     kind = kind_of(settings.database_url)
     preflight(settings, kind, replace)
     stage = staging(settings.home, ".restore-")
     moved: list[Path] = []
     try:
-        manifest, members = extract(source, stage, kind)
+        watching.stage("Reading and checking the archive")
+        manifest, members = extract(Metered(source, Meter(size, watching.moved)), stage, kind)
         conflicts = home_conflicts(settings, members, stage)
         if conflicts and not replace:
             names = ", ".join(str(path) for path in conflicts)
             raise BackupError(f"{names} already hold data. Restore into an empty home folder, or pass --force")
+        watching.stage("Putting the files in place")
         folder = aside_folder(settings)
         if kind == SQLITE:
             restore_sqlite(settings, stage / manifest.database_file, folder, moved)
