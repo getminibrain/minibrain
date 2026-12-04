@@ -60,7 +60,8 @@ finishes it.
   hold while the task score does.
 - Models larger than one GPU on one machine: tensor-parallel serving (SGLang `--tp`) and multi-GPU training (FSDP or
   DeepSpeed ZeRO), planned by the memory planner like LoRA and QLoRA. One GPU per engine and per job caps the 30B to
-  120B sizes today; multi-node stays v2.
+  120B sizes today; multi-node stays v2. Built so that how the worker runs an engine or a job can be swapped: a
+  process on several GPUs now, a container or a Kubernetes pod later.
 
 ### GPU day
 
@@ -209,6 +210,10 @@ Not yet placed in a release.
   opt-in "update when sources change".
 - Iceberg REST catalogues.
 - Clear cache on an idle machine (admin, audited), and retention of `work/` checkpoints on remote workers.
+- GPU machines that open no ports (added 2026-12-04): requests to an engine travel over a connection its worker
+  opens outwards, so a machine joins from any network with no firewall change and no port per engine.
+- Engines and jobs that outlive a worker restart (added 2026-12-04): the worker picks them up again when it starts,
+  so it upgrades without a drain. Each must stop itself when it loses the server, or a run is done twice.
 - Per-model rules instead of scripts: "Train when a new dataset version is saved" and "Deploy when the new version
   passes the rule", each run a job with the rule as its reason.
 - Custom regex recognizers per model for internal IDs (customer numbers, employee IDs) in the personal-data checks.
