@@ -550,7 +550,7 @@ const SHAPES = [
 const W = 150;
 const H = 52;
 
-const SIZES = { one: [760, 648], distributed: [760, 922] };
+const SIZES = { one: [760, 648], distributed: [760, 952] };
 const KEY_HEIGHT = 58;
 
 const COORDINATOR_LINES = ["UI and /api", "hands out work", "owns the database and files"];
@@ -601,11 +601,11 @@ const NODES = {
         store("db", 520, 490, 110, "database", "Postgres"),
         store("store", 640, 490, 110, "files", "S3 bucket"),
         proc("workerA", "worker", "control", 155, 688, 160, "worker", "$ minibrain worker"),
-        box("engineA1", "engine", "serving", 155, 822, "engine", "model A", 2),
+        box("engineA1", "engine", "serving", 155, 852, "engine", "model A", 2),
         proc("workerB", "worker", "control", 523, 688, 160, "worker", "$ minibrain worker"),
-        { ...box("engineB1", "engine", "serving", 388, 822, "engine", "model B", 1), w: 100 },
-        { ...box("engineB2", "engine", "serving", 498, 822, "engine", "model C", 1), w: 100 },
-        { ...box("jobB1", "job", "batch", 633, 822, "job", "trains model D", 2), w: 150 },
+        { ...box("engineB1", "engine", "serving", 388, 852, "engine", "model B", 1), w: 100 },
+        { ...box("engineB2", "engine", "serving", 498, 852, "engine", "model C", 1), w: 100 },
+        { ...box("jobB1", "job", "batch", 633, 852, "job", "trains model D", 2), w: 150 },
     ],
 };
 
@@ -620,7 +620,8 @@ const EDGES = {
         { id: "coordinatorDb", from: "coordinator", to: "db", kind: "data", path: [[470, 212], [470, 294]] },
         { id: "coordinatorStore", from: "coordinator", to: "store", kind: "data", path: [[490, 170], [650, 170], [650, 294]] },
         { id: "gwA", from: "gateway", to: "engineA", kind: "inference", path: [[105, 372], [105, 474]], label: "forwards the request", at: [113, 420], anchor: "start" },
-        { id: "starts-engineA", from: "worker", to: "engineA", kind: "starts", path: [[300, 372], [300, 456], [175, 456], [175, 474]], label: "starts", at: [308, 450], anchor: "start" },
+        { id: "starts-engineA", from: "worker", to: "engineA", kind: "starts", path: [[300, 372], [300, 456], [175, 456], [175, 474]], label: "starts", at: [292, 420], anchor: "end" },
+        { id: "localOne", from: "engineA", to: "worker", kind: "local", path: [[312, 456], [312, 378]], label: "local socket", at: [320, 420], anchor: "start" },
         { id: "starts-engineB", from: "worker", to: "engineB", kind: "starts", path: [[300, 372], [300, 456], [380, 456], [380, 474]] },
         { id: "starts-job", from: "worker", to: "job", kind: "starts", path: [[300, 372], [300, 456], [585, 456], [585, 474]] },
     ],
@@ -632,14 +633,16 @@ const EDGES = {
         { id: "config", from: "gateway", to: "coordinator", kind: "config", path: [[275, 342], [469, 342]], label: "config and logs", at: [372, 332] },
         { id: "coordinatorDb", from: "coordinator", to: "db", kind: "data", path: [[520, 384], [520, 451]] },
         { id: "coordinatorStore", from: "coordinator", to: "store", kind: "data", path: [[640, 384], [640, 451]] },
-        { id: "gwA", from: "gateway", to: "engineA1", kind: "inference", path: [[190, 384], [190, 494], [27, 494], [27, 822], [54, 822]], label: "forwards the request", at: [198, 451], anchor: "start" },
-        { id: "gwB", from: "gateway", to: "engineB1", kind: "inference", path: [[190, 494], [298, 494], [298, 822], [332, 822]] },
+        { id: "gwA", from: "gateway", to: "engineA1", kind: "inference", path: [[190, 384], [190, 494], [27, 494], [27, 852], [54, 852]], label: "forwards the request", at: [198, 451], anchor: "start" },
+        { id: "gwB", from: "gateway", to: "engineB1", kind: "inference", path: [[190, 494], [298, 494], [298, 852], [332, 852]] },
         { id: "workA", from: "workerA", to: "coordinator", kind: "jobs", path: [[215, 662], [215, 565], [733, 565], [733, 342], [671, 342]], label: "checks in", at: [726, 553], anchor: "end" },
         { id: "workB", from: "workerB", to: "coordinator", kind: "jobs", join: true, path: [[603, 688], [733, 688], [733, 565]] },
-        { id: "starts-engineA1", from: "workerA", to: "engineA1", kind: "starts", path: [[155, 714], [155, 756]], label: "starts", at: [163, 740], anchor: "start" },
-        { id: "starts-engineB1", from: "workerB", to: "engineB1", kind: "starts", path: [[523, 714], [523, 738], [388, 738], [388, 756]], label: "starts", at: [531, 732], anchor: "start" },
-        { id: "starts-engineB2", from: "workerB", to: "engineB2", kind: "starts", path: [[523, 714], [523, 738], [498, 738], [498, 756]] },
-        { id: "starts-jobB1", from: "workerB", to: "jobB1", kind: "starts", path: [[523, 714], [523, 738], [633, 738], [633, 756]] },
+        { id: "starts-engineA1", from: "workerA", to: "engineA1", kind: "starts", path: [[155, 714], [155, 786]], label: "starts", at: [147, 754], anchor: "end" },
+        { id: "localA", from: "engineA1", to: "workerA", kind: "local", path: [[170, 786], [170, 720]], label: "local socket", at: [178, 754], anchor: "start" },
+        { id: "starts-engineB1", from: "workerB", to: "engineB1", kind: "starts", path: [[523, 714], [523, 760], [388, 760], [388, 786]], label: "starts", at: [515, 744], anchor: "end" },
+        { id: "localB", from: "jobB1", to: "workerB", kind: "local", path: [[535, 760], [535, 720]], label: "local socket", at: [543, 744], anchor: "start" },
+        { id: "starts-engineB2", from: "workerB", to: "engineB2", kind: "starts", path: [[523, 714], [523, 760], [498, 760], [498, 786]] },
+        { id: "starts-jobB1", from: "workerB", to: "jobB1", kind: "starts", path: [[523, 714], [523, 760], [633, 760], [633, 786]] },
     ],
 };
 
@@ -650,8 +653,8 @@ const BOUNDARIES = {
     distributed: [
         { x: 70, y: 264, w: 240, h: 140, label: "Gateway machine ×N", kind: "machine" },
         { x: 422, y: 264, w: 296, h: 140, label: "Coordinator machine ×1+", note: "no GPU", kind: "machine" },
-        { x: 40, y: 610, w: 230, h: 292, label: "GPU machine ×N", caption: "pool a · serving", kind: "machine" },
-        { x: 326, y: 610, w: 394, h: 292, label: "GPU machine ×N", caption: "pool b · serving and training", kind: "machine" },
+        { x: 40, y: 610, w: 230, h: 322, label: "GPU machine ×N", caption: "pool a · serving", kind: "machine" },
+        { x: 326, y: 610, w: 394, h: 322, label: "GPU machine ×N", caption: "pool b · serving and training", kind: "machine" },
     ],
 };
 
@@ -671,7 +674,11 @@ const EDGE_INFO = {
     },
     starts: {
         name: "Starts",
-        text: "Starts these as child processes and stops them when they are no longer wanted. If the parent stops, they stop too.",
+        text: "Starts these as child processes, fetches their files, gets their certificates and stops them when they are no longer wanted. If the parent stops, they stop too.",
+    },
+    local: {
+        name: "Local socket",
+        text: "Engines and jobs talk only to their worker, over a Unix socket on the same machine. Through it they report their state and ask for files; the worker passes everything on in its check-in. It is not a network port, so nothing on the network can reach it.",
     },
     data: {
         name: "Database and files",
@@ -822,6 +829,7 @@ const EDGE_STYLE = {
     jobs: { width: 1.6, dash: "2 4", plane: "control" },
     starts: { width: 1.4, dash: "", plane: "neutral" },
     data: { width: 1.4, dash: "", plane: "control" },
+    local: { width: 1.4, dash: "2 3", plane: "control" },
     attach: { width: 1.2, dash: "", plane: "gpu", plain: true },
 };
 
@@ -930,7 +938,7 @@ function render(shape, stopped, focus, colors, interactive, withKey = false, arm
     if (colors.background) {
         parts.push(`<rect width="${canvasWidth}" height="${canvasHeight}" fill="${colors.background}"/>`);
     }
-    parts.push(`<defs>${["inference", "ui", "config", "jobs", "starts", "data", "down", "key"].map((kind) => {
+    parts.push(`<defs>${["inference", "ui", "config", "jobs", "starts", "data", "local", "down", "key"].map((kind) => {
         const color = kind === "down" ? colors.down : kind === "key" ? colors.muted : planeColors(EDGE_STYLE[kind].plane, colors)[0];
         return `<marker id="arrow-${kind}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="${color}"/></marker>`;
     }).join("")}</defs>`);
