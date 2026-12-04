@@ -29,6 +29,9 @@ An API key names the models it may call. Builders and Admins create them.
    the API key expiry policy ([Policies](../security/policies.md)); with no cap, the install default never expires.
 6. Click **Create key**. The key starts with `mb_` and is shown once: copy it now.
 
+<img class="dark:sl-hidden" src="../assets/screenshots/api-keys-light.webp" alt="The API keys page with three keys, each with its key ID, the models in its scope, MCP access, who created it, when, when it was last used, its expiry and its status">
+<img class="light:sl-hidden" src="../assets/screenshots/api-keys-dark.webp" alt="The API keys page with three keys, each with its key ID, the models in its scope, MCP access, who created it, when, when it was last used, its expiry and its status">
+
 **Use › API Connect** on a model creates a key for that model alone in one click, and the model's **API keys** tab
 lists the keys that can call it. **Edit scope** and **Revoke** are in each key's row menu; changes reach the gateways
 within a second. Turning off an account deletes the keys it created.

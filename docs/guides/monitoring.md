@@ -37,6 +37,9 @@ still and **Resume** starts them again.
 - **Models** lists every model that answered in the range, with its requests, error rate, latency, tokens and last
   request. A row opens that model's requests.
 
+<img class="dark:sl-hidden" src="../assets/screenshots/monitoring-light.webp" alt="Monitoring › Overview over the last 24 hours: requests, error rate, p50 and p95 latency and tokens for Travel desk and Policy answers, then the requests per minute, error rate, latency and tokens charts">
+<img class="light:sl-hidden" src="../assets/screenshots/monitoring-dark.webp" alt="Monitoring › Overview over the last 24 hours: requests, error rate, p50 and p95 latency and tokens for Travel desk and Policy answers, then the requests per minute, error rate, latency and tokens charts">
+
 ## Requests
 
 **Monitoring** › **Requests** lists the calls as they arrive, newest first: time, model and version, endpoint, API

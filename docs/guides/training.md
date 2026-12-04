@@ -83,6 +83,9 @@ Training needs the Builder role.
    against what the machine has.
 8. Click **Train vN**.
 
+<img class="dark:sl-hidden" src="../assets/screenshots/train-light.webp" alt="Train version v2 of Banking support: Supervised (SFT) picked among the methods, the dataset version, the automatic pool and the Balanced recipe, beside the estimated time, pool, GPU-hours, queue and the memory the run needs on the GPU">
+<img class="light:sl-hidden" src="../assets/screenshots/train-dark.webp" alt="Train version v2 of Banking support: Supervised (SFT) picked among the methods, the dataset version, the automatic pool and the Balanced recipe, beside the estimated time, pool, GPU-hours, queue and the memory the run needs on the GPU">
+
 When **Train** is greyed out, its tooltip says why: the base is still downloading, the dataset has too few rows, or
 the base is a quantized format that cannot be trained ([Formats](models.md#formats)). When the new version would
 change the contract apps rely on, such as the label set of a model that has been live, the page asks you to confirm
@@ -153,6 +156,9 @@ it runs: the pool, the machine and the GPU it holds. Beside the loss chart, a ru
 the planner's estimate, when it should finish and its cost so far ([Compute, memory and cost](#compute-memory-and-cost)).
 A finished run adds how long it took, its GPU-hours and its cost. While the job is queued, one line says where it is
 closest to starting and why it waits, with a link to the job ([Why a queued job waits](#why-a-queued-job-waits)).
+
+<img class="dark:sl-hidden" src="../assets/screenshots/training-run-light.webp" alt="The Training panel of Travel desk v1: 60 of 60 steps, how long it took, its GPU-hours, cost and machine, and the loss chart with training and held-out loss over the learning rate, its warmup and the epochs, above the version's scores against v0">
+<img class="light:sl-hidden" src="../assets/screenshots/training-run-dark.webp" alt="The Training panel of Travel desk v1: 60 of 60 steps, how long it took, its GPU-hours, cost and machine, and the loss chart with training and held-out loss over the learning rate, its warmup and the epochs, above the version's scores against v0">
 
 - The **Loss** chart draws training loss (raw or smoothed) and held-out loss over the learning rate, marking warmup
   and epochs. One line reads the curve: "Held-out loss still falling", "Held-out loss flattened at step N" or

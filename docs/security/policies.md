@@ -32,6 +32,9 @@ More on the file: [Configuration](../install/configuration.md).
 
 ## The policies
 
+<img class="dark:sl-hidden" src="../assets/screenshots/security-light.webp" alt="Settings › Security: the Network policy at Open, Allowed hosts, Engine TLS on, Reference models off, and the Models policies with the model sources and the licences allowed">
+<img class="light:sl-hidden" src="../assets/screenshots/security-dark.webp" alt="Settings › Security: the Network policy at Open, Allowed hosts, Engine TLS on, Reference models off, and the Models policies with the model sources and the licences allowed">
+
 In the order Settings › Security shows them:
 
 | Policy (name) | Values | Enforced at |

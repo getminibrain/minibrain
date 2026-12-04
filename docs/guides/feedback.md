@@ -78,6 +78,9 @@ The suggested answer is the correction when there is one, or the model's own ans
 a decision the next item opens, and a counter says how many are left. Esc returns to the list. An accepted or
 rejected item can be opened and decided again. The keys work while the cursor is not in a text field.
 
+<img class="dark:sl-hidden" src="../assets/screenshots/feedback-review-light.webp" alt="Review feedback on Travel desk: the input, the model's answer book_flight marked wrong, the suggested answer lost_luggage and the sender's comment, then Accept as book_flight (model) or book_hotel (often confused), Other…, Accept, Edit answer, Reject and Skip, each with its key">
+<img class="light:sl-hidden" src="../assets/screenshots/feedback-review-dark.webp" alt="Review feedback on Travel desk: the input, the model's answer book_flight marked wrong, the suggested answer lost_luggage and the sender's comment, then Accept as book_flight (model) or book_hotel (often confused), Other…, Accept, Edit answer, Reject and Skip, each with its key">
+
 ### Suggested labels
 
 For a model that answers with labels, a reviewer confirms a label rather than looking for one among dozens or

@@ -61,6 +61,9 @@ index's state (**Up to date**, **Out of date** after a source or setting changed
 chunks it holds, and what each request gets. **Sources** shows each source with its share of the documents, the
 files it holds, who may read it and how many of its files could not be read.
 
+<img class="dark:sl-hidden" src="../assets/screenshots/index-light.webp" alt="The Index tab of Policy answers: up to date, one table source with 5 documents in 10 chunks, the top 5 chunks within 2,000 tokens for each request, and the Demo HR policies source, readable by everyone">
+<img class="light:sl-hidden" src="../assets/screenshots/index-dark.webp" alt="The Index tab of Policy answers: up to date, one table source with 5 documents in 10 chunks, the top 5 chunks within 2,000 tokens for each request, and the Demo HR policies source, readable by everyone">
+
 **Add source** reads documents from:
 
 | Source | Reads |

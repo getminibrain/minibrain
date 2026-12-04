@@ -122,6 +122,9 @@ else the newest still in progress. It shows the held-out **Score**, the change *
 model to list each of its versions under it, the live one marked **Live**; the candidate then moves into that list.
 **Deploy vN** sits at the end of a row whose version can go live.
 
+<img class="dark:sl-hidden" src="../assets/screenshots/evaluations-light.webp" alt="The Evaluations page with one row per model: its measure, the live version and its score, and for a model with nothing live its latest candidate's score, deploy rule result, status and Deploy button">
+<img class="light:sl-hidden" src="../assets/screenshots/evaluations-dark.webp" alt="The Evaluations page with one row per model: its measure, the live version and its score, and for a model with nothing live its latest candidate's score, deploy rule result, status and Deploy button">
+
 Search by model name and filter by status and model under **Filters**. **One row per version** lists every version of
 every model in one table. The column picker adds the kind, latency and cost.
 

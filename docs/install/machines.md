@@ -32,6 +32,9 @@ model's files, it names the pool, with the machine after it when one is known. H
 card: how many machines are online, each machine's accelerator and memory, its description, what it is used for,
 the engines it runs and **Open in Infrastructure**.
 
+<img class="dark:sl-hidden" src="../assets/screenshots/machines-light.webp" alt="Infrastructure › Machines grouped by pool: local, with gpu-01 and its L40S serving Policy answers and Travel desk, and a100, with two machines of two A100 GPUs each, a100-01 serving Invoice fields, with the GPU memory, CPU and RAM each one uses">
+<img class="light:sl-hidden" src="../assets/screenshots/machines-dark.webp" alt="Infrastructure › Machines grouped by pool: local, with gpu-01 and its L40S serving Policy answers and Travel desk, and a100, with two machines of two A100 GPUs each, a100-01 serving Invoice fields, with the GPU memory, CPU and RAM each one uses">
+
 ## Add a machine
 
 Install minibrain on the machine first, the same release as main. The [installer](installer.md) takes the version and,
@@ -118,6 +121,9 @@ command.
   models.
 
 Downloads and imports of base models stay with main's own worker.
+
+<img class="dark:sl-hidden" src="../assets/screenshots/machine-light.webp" alt="The sheet of the machine a100-01: online with a worker and an engine, its two A100 GPUs, CPU, RAM, disk and installed engines, the GPU memory in use, the SGLang engine serving Invoice fields, and its live CPU and GPU">
+<img class="light:sl-hidden" src="../assets/screenshots/machine-dark.webp" alt="The sheet of the machine a100-01: online with a worker and an engine, its two A100 GPUs, CPU, RAM, disk and installed engines, the GPU memory in use, the SGLang engine serving Invoice fields, and its live CPU and GPU">
 
 | Option | Does |
 |---|---|

@@ -91,6 +91,9 @@ and, for a Builder, **Settings**; a base model's are **Overview**, **Monitoring*
   one), **Activity** (the five latest entries) and **Versions** (the five newest, the live one always among them,
   with "+1.2 vs live" and **Ready to deploy**).
 
+<img class="dark:sl-hidden" src="../assets/screenshots/model-overview-light.webp" alt="Travel desk's Overview: deployed with v1 on local; requests, p95 latency, errors and cost over 24 hours; About with its task, live version, target, base, data and replicas; and beside them its health, latest activity and versions">
+<img class="light:sl-hidden" src="../assets/screenshots/model-overview-dark.webp" alt="Travel desk's Overview: deployed with v1 on local; requests, p95 latency, errors and cost over 24 hours; About with its task, live version, target, base, data and replicas; and beside them its health, latest activity and versions">
+
 ### Activity
 
 The **Activity** tab says who did what, newest first, by day: created or duplicated the model, trained and scored

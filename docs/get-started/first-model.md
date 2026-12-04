@@ -94,6 +94,9 @@ until you add test examples or pick a dataset on the model's **Data** page; eith
 8. **Licence**: tick **I accept the … for this install** when the base is downloaded.
 9. Click **Create model**. The model page opens.
 
+<img class="dark:sl-hidden" src="../assets/screenshots/add-model-light.webp" alt="Add model with Qwen3 0.6B as the base, Demo travel intents as the dataset, Labels as the output with the five labels found in the data, and the name Trip support, beside the memory and storage the base needs on the local pool">
+<img class="light:sl-hidden" src="../assets/screenshots/add-model-dark.webp" alt="Add model with Qwen3 0.6B as the base, Demo travel intents as the dataset, Labels as the output with the five labels found in the data, and the name Trip support, beside the memory and storage the base needs on the local pool">
+
 ## 4. Read the baseline
 
 Creating the model makes **v0**, the untrained baseline: the base with the preset's instructions and a few examples
@@ -131,6 +134,9 @@ the change **vs live** and whether it passes the **Deploy rule**.
 2. Click v1. The headline sums it up against the target and the baseline, such as
    `v1 92%, meets the 85% target; v0 64% (+28 pts)`, with cost per 1M tokens and p50 and p95 latency side by side,
    above its scores per grader and, under **Mistakes**, up to 20 held-out rows it got wrong.
+
+<img class="dark:sl-hidden" src="../assets/screenshots/version-results-light.webp" alt="Travel desk v1 opened from Evaluations: 90.2%, meets the 85% target, 30.4 points above v0, its cost per 1M tokens and p50 and p95 latency beside v0's, its quality, speed and cost, and each check of the deploy rule, met">
+<img class="light:sl-hidden" src="../assets/screenshots/version-results-dark.webp" alt="Travel desk v1 opened from Evaluations: 90.2%, meets the 85% target, 30.4 points above v0, its cost per 1M tokens and p50 and p95 latency beside v0's, its quality, speed and cost, and each check of the deploy rule, met">
 
 Classify's deploy rule passes a version that scores at least as well as the live one on label accuracy; with nothing
 live yet, every scored version passes. Change the rule under the model's **Evaluation › How it's scored**. To read

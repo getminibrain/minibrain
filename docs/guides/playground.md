@@ -24,6 +24,9 @@ The picker lists **Your models**, each by its live version ("Support triage · l
 ("Support triage · v2"), then **Base models**, marked **Deployed** or **Installed, not deployed**. Embedding and safety
 models are not listed. The Playground remembers the last model picked in your browser.
 
+<img class="dark:sl-hidden" src="../assets/screenshots/playground-light.webp" alt="The Playground with Policy answers live: a question about carrying leave over, an answer that cites [1], and its Sources opened on the five chunks it was given, the cited one marked, beside recent chats and the settings panel">
+<img class="light:sl-hidden" src="../assets/screenshots/playground-dark.webp" alt="The Playground with Policy answers live: a question about carrying leave over, an answer that cites [1], and its Sources opened on the five chunks it was given, the cited one marked, beside recent chats and the settings panel">
+
 - Answers stream in as the model writes them. Reasoning shows apart from the answer, tool calls as cards, and a JSON
   answer as formatted JSON. Stopping an answer keeps what it wrote so far. **New chat** starts over.
 - Under each answer: the model, the time it took, tokens in and out, the finish reason, and a copy button.

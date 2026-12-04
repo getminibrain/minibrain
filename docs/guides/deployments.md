@@ -20,6 +20,9 @@ Deploying needs the Builder role, and a version that is ready and meets the mode
 3. **Replicas**: 1 by default.
 4. Click **Deploy vN**.
 
+<img class="dark:sl-hidden" src="../assets/screenshots/deploy-light.webp" alt="The Deploy dialog for Banking support: version v1, the automatic pool, which runs it on local in 2.2 of 48 GB, and one replica">
+<img class="light:sl-hidden" src="../assets/screenshots/deploy-dark.webp" alt="The Deploy dialog for Banking support: version v1, the automatic pool, which runs it on local in 2.2 of 48 GB, and one replica">
+
 A version with no score, such as v0 of a model started with **No data yet**, deploys too unless the deploy rule needs
 a score; the dialog then says "Nothing measures this version yet"
 ([Start with no data](evaluation.md#start-with-no-data)).
