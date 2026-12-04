@@ -526,7 +526,6 @@ a.action, .gallery a {
         <span><svg width="26" height="10" aria-hidden="true"><line x1="1" y1="5" x2="18" y2="5" stroke="var(--control)" stroke-width="1.8"/><path d="M17 1 L25 5 L17 9 Z" fill="var(--control)"/></svg>connects to</span>
         <span><svg width="26" height="16" aria-hidden="true"><rect x="1" y="1" width="24" height="14" rx="3" fill="none" stroke="var(--muted)" stroke-width="1.2"/><rect x="8" y="5" width="11" height="7" rx="2" fill="none" stroke="var(--muted)" stroke-width="1.2"/></svg>a box inside a box: its child process</span>
         <span><svg width="26" height="18" aria-hidden="true"><rect x="7" y="6" width="18" height="11" rx="3" fill="none" stroke="var(--muted)" stroke-width="1.2"/><rect x="4" y="3.5" width="18" height="11" rx="3" fill="var(--surface)" stroke="var(--muted)" stroke-width="1.2"/><rect x="1" y="1" width="18" height="11" rx="3" fill="var(--surface)" stroke="var(--muted)" stroke-width="1.2"/></svg>one or more</span>
-        <span><b>$</b>the main process you start</span>
     </div>
 
     <section class="gallery" id="gallery" hidden></section>
@@ -552,7 +551,7 @@ const SHAPES = [
 const W = 150;
 const H = 52;
 
-const SIZES = { one: [760, 590], distributed: [760, 880] };
+const SIZES = { one: [760, 590], distributed: [760, 860] };
 const KEY_HEIGHT = 58;
 
 const COORDINATOR_LINES = ["UI and /api", "hands out work", "owns the database and files"];
@@ -585,7 +584,7 @@ const NODES = {
     one: [
         proc("apps", "apps", "client", 90, 50, 140, "Apps", "OpenAI SDK"),
         proc("browsers", "browsers", "client", 260, 50, 140, "Browsers", "UI users"),
-        { id: "supervisor", role: "supervisor", plane: "supervisor", x: 380, y: 335, w: 732, h: 470, container: true, machine: true, title: "One machine", sub: "$ minibrain serve" },
+        { id: "supervisor", role: "supervisor", plane: "supervisor", x: 380, y: 335, w: 732, h: 470, container: true, machine: true, title: "One machine", sub: "" },
         { id: "worker", role: "worker", plane: "control", x: 300, y: 425, w: 500, h: 210, container: true, title: "worker", sub: "" },
         { ...proc("gateway", "gateway", "serving", 130, 230, 140, "gateway", "front door"), h: 84 },
         { ...proc("coordinator", "coordinator", "control", 420, 230, 180, "coordinator", ""), h: 84 },
@@ -599,16 +598,16 @@ const NODES = {
         proc("apps", "apps", "client", 190, 52, W, "Apps", "OpenAI SDK"),
         proc("browsers", "browsers", "client", 570, 52, W, "Browsers", "UI users"),
         proc("lb", "lb", "client", 380, 156, W, "Load balancer", ":443"),
-        { ...proc("gateway", "gateway", "serving", 190, 342, 210, "Gateway machine", "$ minibrain gateway"), h: 84, machine: true, stack: true },
-        { ...proc("coordinator", "coordinator", "control", 570, 342, 250, "Coordinator machine", "$ minibrain coordinator"), h: 84, machine: true, stack: true },
+        { ...proc("gateway", "gateway", "serving", 190, 342, 210, "Gateway machine", ""), h: 64, machine: true, stack: true },
+        { ...proc("coordinator", "coordinator", "control", 570, 342, 250, "Coordinator machine", ""), h: 64, machine: true, stack: true },
         store("db", 520, 490, 110, "database", "Postgres"),
         store("store", 640, 490, 110, "files", "S3 bucket"),
-        { id: "workerA", role: "worker", plane: "control", x: 155, y: 729, w: 230, h: 238, container: true, machine: true, stack: true, title: "Worker machine", sub: "$ minibrain worker --pool a", caption: "pool a · serving" },
-        { ...box("engineA1", "engine", "serving", 155, 768, "engine", "model A", 2), w: 180 },
-        { id: "workerB", role: "worker", plane: "control", x: 523, y: 729, w: 394, h: 238, container: true, machine: true, stack: true, title: "Worker machine", sub: "$ minibrain worker --pool b", caption: "pool b · serving and training" },
-        { ...box("engineB1", "engine", "serving", 400, 768, "engine", "model B", 1), w: 100 },
-        { ...box("engineB2", "engine", "serving", 508, 768, "engine", "model C", 1), w: 100 },
-        { ...box("jobB1", "job", "batch", 631, 768, "job", "trains model D", 2), w: 130 },
+        { id: "workerA", role: "worker", plane: "control", x: 155, y: 719.5, w: 230, h: 219, container: true, machine: true, stack: true, title: "Worker machine", sub: "pool a · serving" },
+        { ...box("engineA1", "engine", "serving", 155, 749, "engine", "model A", 2), w: 180 },
+        { id: "workerB", role: "worker", plane: "control", x: 523, y: 719.5, w: 394, h: 219, container: true, machine: true, stack: true, title: "Worker machine", sub: "pool b · serving and training" },
+        { ...box("engineB1", "engine", "serving", 400, 749, "engine", "model B", 1), w: 100 },
+        { ...box("engineB2", "engine", "serving", 508, 749, "engine", "model C", 1), w: 100 },
+        { ...box("jobB1", "job", "batch", 631, 749, "job", "trains model D", 2), w: 130 },
     ],
 };
 
@@ -626,14 +625,14 @@ const EDGES = {
     distributed: [
         { id: "appsLb", from: "apps", to: "lb", kind: "inference", path: [[190, 78], [190, 156], [299, 156]] },
         { id: "uiLb", from: "browsers", to: "lb", kind: "ui", path: [[570, 78], [570, 156], [461, 156]] },
-        { id: "lbGw", from: "lb", to: "gateway", kind: "inference", path: [[345, 182], [345, 248], [250, 248], [250, 294]], label: "/v1", at: [298, 239] },
-        { id: "lbCoordinator", from: "lb", to: "coordinator", kind: "ui", path: [[415, 182], [415, 248], [640, 248], [640, 294]], label: "UI and /api", at: [528, 239] },
+        { id: "lbGw", from: "lb", to: "gateway", kind: "inference", path: [[345, 182], [345, 248], [250, 248], [250, 304]], label: "/v1", at: [298, 239] },
+        { id: "lbCoordinator", from: "lb", to: "coordinator", kind: "ui", path: [[415, 182], [415, 248], [640, 248], [640, 304]], label: "UI and /api", at: [528, 239] },
         { id: "config", from: "gateway", to: "coordinator", kind: "config", path: [[295, 342], [439, 342]], label: "config and logs", at: [367, 332] },
-        { id: "coordinatorDb", from: "coordinator", to: "db", kind: "data", path: [[520, 384], [520, 451]] },
-        { id: "coordinatorStore", from: "coordinator", to: "store", kind: "data", path: [[640, 384], [640, 451]] },
-        { id: "gwTrunk", from: "gateway", to: "gateway", via: ["engineA1", "engineB1"], kind: "inference", join: true, path: [[190, 384], [190, 494]], label: "forwards the request", at: [198, 451], anchor: "start" },
-        { id: "gwA", from: "gateway", to: "engineA1", kind: "inference", path: [[190, 494], [27, 494], [27, 768], [59, 768]] },
-        { id: "gwB", from: "gateway", to: "engineB1", kind: "inference", path: [[190, 494], [298, 494], [298, 768], [344, 768]] },
+        { id: "coordinatorDb", from: "coordinator", to: "db", kind: "data", path: [[520, 374], [520, 451]] },
+        { id: "coordinatorStore", from: "coordinator", to: "store", kind: "data", path: [[640, 374], [640, 451]] },
+        { id: "gwTrunk", from: "gateway", to: "gateway", via: ["engineA1", "engineB1"], kind: "inference", join: true, path: [[190, 374], [190, 494]], label: "forwards the request", at: [198, 451], anchor: "start" },
+        { id: "gwA", from: "gateway", to: "engineA1", kind: "inference", path: [[190, 494], [27, 494], [27, 749], [59, 749]] },
+        { id: "gwB", from: "gateway", to: "engineB1", kind: "inference", path: [[190, 494], [298, 494], [298, 749], [344, 749]] },
         { id: "workA", from: "workerA", to: "coordinator", kind: "jobs", join: true, path: [[215, 610], [215, 565]] },
         { id: "workB", from: "workerB", to: "coordinator", kind: "jobs", join: true, path: [[690, 610], [690, 565]] },
         { id: "workTrunk", from: "coordinator", to: "coordinator", via: ["workerA", "workerB"], kind: "jobs", path: [[215, 565], [733, 565], [733, 342], [711, 342]], label: "checks in", at: [726, 553], anchor: "end" },
@@ -875,9 +874,7 @@ function keyParts(top, colors) {
     parts.push(`<rect x="${x + 3}" y="${middle - 7.5}" width="18" height="12" rx="3" fill="${colors.surface}" stroke="${colors.muted}" stroke-width="1.2"/>`);
     parts.push(`<rect x="${x}" y="${middle - 10}" width="18" height="12" rx="3" fill="${colors.surface}" stroke="${colors.muted}" stroke-width="1.2"/>`);
     x += 32;
-    text("one or more", 26);
-    text("$", 6, colors.ink, 600);
-    text("the main process you start", 0);
+    text("one or more", 0);
     return parts;
 }
 
@@ -1040,9 +1037,6 @@ function render(shape, stopped, focus, colors, interactive, withKey = false, arm
             parts.push(`<g transform="translate(${iconX} ${titleY - 12.5}) scale(0.62)" fill="none" stroke="${isDown || isPartial ? colors.down : colors.muted}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS.server}</g>`);
         }
         parts.push(`<text x="${titleX}" y="${titleY}" text-anchor="middle" font-size="15" font-weight="600" fill="${isDown || isPartial ? colors.down : colors.ink}">${escapeText(label)}</text>`);
-        if (node.caption) {
-            parts.push(`<text x="${node.x}" y="${y + 64}" text-anchor="middle" font-size="12.5" fill="${colors.muted}">${escapeText(node.caption)}</text>`);
-        }
         if (!single) {
             parts.push(`<text x="${node.x}" y="${subY}" text-anchor="middle" font-size="12.5" font-family="${escapeText(colors.mono)}" fill="${isDown || isPartial ? colors.down : colors.muted}">${escapeText(subText)}</text>`);
         }
