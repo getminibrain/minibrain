@@ -584,7 +584,7 @@ const NODES = {
     one: [
         proc("apps", "apps", "client", 90, 50, 140, "Apps", "OpenAI SDK"),
         proc("browsers", "browsers", "client", 260, 50, 140, "Browsers", "UI users"),
-        { id: "supervisor", role: "supervisor", plane: "supervisor", x: 300, y: 339, w: 540, h: 422, container: true, title: "supervisor", sub: "$ minibrain serve" },
+        { id: "supervisor", role: "supervisor", plane: "supervisor", x: 380, y: 335, w: 732, h: 470, container: true, machine: true, title: "One machine", sub: "$ minibrain serve" },
         { id: "worker", role: "worker", plane: "control", x: 300, y: 425, w: 500, h: 210, container: true, title: "worker", sub: "" },
         { ...proc("gateway", "gateway", "serving", 130, 230, 140, "gateway", "front door"), h: 84 },
         { ...proc("coordinator", "coordinator", "control", 420, 230, 180, "coordinator", ""), h: 84 },
@@ -640,9 +640,7 @@ const EDGES = {
 };
 
 const BOUNDARIES = {
-    one: [
-        { x: 14, y: 100, w: 732, h: 470, label: "One machine", labelAt: "end", kind: "machine" },
-    ],
+    one: [],
     distributed: [],
 };
 
