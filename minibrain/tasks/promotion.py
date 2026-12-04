@@ -1,6 +1,6 @@
 import operator
 import re
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -153,9 +153,38 @@ class Decision:
         return "; ".join(f"{check.name}: {check.detail}" for check in self.checks if not check.passed)
 
 
-def threshold_check(threshold: Threshold, metrics: Mapping[str, float] | None) -> Check:
+def listed(names: Sequence[str]) -> str:
+    return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}"
+
+
+def unknown_metrics(rule: Rule, known: Collection[str]) -> list[str]:
+    return list(dict.fromkeys(item.metric for item in rule.thresholds if item.metric not in known))
+
+
+def unknown_text(unknown: Sequence[str], known: Sequence[str]) -> str:
+    verb, pronoun = ("is not a metric", "it") if len(unknown) == 1 else ("are not metrics", "them")
+    choices = f"pick one of {', '.join(known)}" if known else "pick graders first"
+    return f"{listed(unknown)} {verb} this model's graders produce, so no version could meet {pronoun}; {choices}"
+
+
+def invalid_text(metric: str, known: Sequence[str]) -> str:
+    choices = f"use one of {', '.join(known)}" if known else "pick graders first"
+    return f"{metric} is not a metric this model's graders produce; change the deploy rule to {choices}"
+
+
+def check_metrics(rule: Rule, known: Sequence[str]) -> None:
+    unknown = unknown_metrics(rule, known)
+    if unknown:
+        raise RuleError(unknown_text(unknown, known))
+
+
+def threshold_check(
+    threshold: Threshold, metrics: Mapping[str, float] | None, known: Sequence[str] | None = None
+) -> Check:
     name = threshold.text()
     facts = {"metric": threshold.metric, "op": threshold.op, "target": threshold.value}
+    if known is not None and threshold.metric not in known:
+        return Check(name, False, invalid_text(threshold.metric, known), **facts)
     if metrics is None:
         return Check(name, False, "not scored yet", **facts)
     actual = metrics.get(threshold.metric)
@@ -228,8 +257,9 @@ def decide(
     main: str | None,
     live: Live | None,
     general: General | None = None,
+    known: Sequence[str] | None = None,
 ) -> Decision:
-    checks = [threshold_check(threshold, metrics) for threshold in rule.thresholds]
+    checks = [threshold_check(threshold, metrics, known) for threshold in rule.thresholds]
     if rule.gates_target and rule.target is not None:
         checks.append(target_check(rule.target, main, metrics))
     if rule.beats_live:

@@ -154,7 +154,10 @@ class TargetSpec(Strict):
     required: bool = Field(
         default=True, description="Whether the deploy rule requires min_score; false keeps it as the goal only."
     )
-    thresholds: list[str] = Field(default_factory=list, description="More checks, such as latency_p95_ms <= 300.")
+    thresholds: list[str] = Field(
+        default_factory=list,
+        description="More checks on metrics the model's graders produce, such as macro_f1 >= 0.8.",
+    )
     beats_live: bool = True
     general_drop: float | None = Field(
         default=None, ge=0, le=1, description="How far general ability may fall below v0's, such as 0.02."

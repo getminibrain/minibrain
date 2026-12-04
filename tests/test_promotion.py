@@ -2,7 +2,8 @@ import pytest
 
 from minibrain.presets import PLANNED, preset, presets
 from minibrain.tasks.contracts import FREE_TEXT, json_contract, label_set
-from minibrain.tasks.promotion import Live, Rule, RuleError, Threshold, decide
+from minibrain.tasks.graders import metrics_of
+from minibrain.tasks.promotion import Live, Rule, RuleError, Threshold, check_metrics, decide
 
 
 def test_thresholds_parse_from_text_and_objects() -> None:
@@ -27,6 +28,21 @@ def test_a_version_passes_only_when_every_threshold_holds() -> None:
     missing = decide(rule, {"label_accuracy": 0.9}, "label_accuracy", None)
     assert "no json_valid score" in missing.reason()
     assert "not scored yet" in decide(rule, None, "label_accuracy", None).reason()
+
+
+def test_a_threshold_on_a_metric_no_grader_produces_is_refused_and_reads_as_invalid() -> None:
+    known = metrics_of([{"name": "label_accuracy"}, {"name": "exact_match"}])
+    assert known == ["label_accuracy", "macro_f1", "exact_match"]
+    check_metrics(Rule((Threshold("macro_f1", ">=", 0.8),)), known)
+    with pytest.raises(RuleError) as caught:
+        check_metrics(Rule((Threshold("p95_ms", "<=", 300), Threshold("label_acc", ">=", 0.8))), known)
+    assert str(caught.value) == (
+        "p95_ms and label_acc are not metrics this model's graders produce, so no version could meet them; "
+        "pick one of label_accuracy, macro_f1, exact_match"
+    )
+    rule = Rule((Threshold("p95_ms", "<=", 300),), beats_live=False)
+    [check] = decide(rule, {"label_accuracy": 0.9}, "label_accuracy", None, known=known).checks
+    assert not check.passed and check.detail.startswith("p95_ms is not a metric this model's graders produce")
 
 
 def test_beating_the_live_version_compares_the_main_metric() -> None:

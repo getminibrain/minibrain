@@ -121,7 +121,9 @@ target:
 `min_score` is the model's [target score](evaluation.md#the-target-score): the score its main metric must reach on the
 held-out rows and the golden set, the same value as **Evaluation › How it's scored › Target score**. `required` (on by
 default) makes the deploy rule require it, like **Deploy only versions that meet it**. With `metric`, `min_score` is a
-threshold on that metric instead of the target. `thresholds` adds more checks, `beats_live` (on by default) keeps the
+threshold on that metric instead of the target. `thresholds` adds more checks on metrics the model's graders produce;
+a file whose threshold names any other metric is refused with the ones it can use, before anything changes on a new
+model. `beats_live` (on by default) keeps the
 deploy rule's check against the live version, and `general_drop` allows general ability at most that far below v0's
 ([General ability](evaluation.md#general-ability)). The target is the model's deploy rule, so the version
 `minibrain run` reaches is one you can deploy.

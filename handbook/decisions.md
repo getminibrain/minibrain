@@ -175,6 +175,7 @@ what exists is in `product.md`; what is not built yet is in `ROADMAP.md`.
 - 2026-12-02 · The target score is part of the deploy rule (`target`, `requires_target` on by default) and never re-scores; the status, next step, outcome notifications and model card name it · because a target that does not gate a deploy or show where people look is only a number.
 - 2026-12-02 · The headline compares a version with the target, the live version (v0 when nothing else is live) and the best-scoring reference model, with cost per 1M tokens and p50 latency against that reference · because the buyer asks whether it is good enough, better than what runs now and cheaper than the API it replaces.
 - 2026-12-04 · A version with no held-out score shows Not scored as its deploy rule status wherever the status shows (Evaluations, the version page, the compare, Rebases, the MCP server), never Passes; the default rule still lets it go live through the model's Deploy dialog with "Nothing measures this version yet", and Evaluations offers it no one-click Deploy · because Passes on a version nothing measured read as a verdict that was never made.
+- 2026-12-04 · A deploy rule threshold names a metric the model's graders produce: the UI, the API and model files refuse any other, listing the valid names, and a threshold the graders no longer produce is shown as invalid with its fix and fails its check saying so, while changing the graders stays allowed · because a typo or an unscored metric such as a latency silently failed every version.
 
 ## Serving and API
 

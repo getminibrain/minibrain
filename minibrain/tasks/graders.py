@@ -453,6 +453,7 @@ CATALOGUE: tuple[GraderInfo, ...] = (
     ),
 )
 BY_NAME = {info.name: info for info in CATALOGUE}
+NONE = GraderInfo("", "", "", (), ())
 
 Builder = Callable[[dict[str, Any], Contract, Mapping[str, float]], Grader]
 
@@ -521,6 +522,11 @@ def check_configs(configs: Sequence[dict[str, Any]], contract: Contract) -> None
         raise GraderError("each grader can be picked once")
     for config in configs:
         build(config, contract)
+
+
+def metrics_of(configs: Sequence[dict[str, Any]]) -> list[str]:
+    found = [metric for config in configs for metric in BY_NAME.get(str(config.get("name")), NONE).metrics]
+    return list(dict.fromkeys(found))
 
 
 def main_metric(configs: Sequence[dict[str, Any]]) -> str | None:

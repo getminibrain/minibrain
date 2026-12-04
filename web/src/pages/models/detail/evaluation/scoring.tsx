@@ -31,7 +31,7 @@ import { metricName } from "~/lib/metrics";
 import { JOBS_PATH } from "~/lib/modelLinks";
 import { beingDeleted } from "~/lib/teardown";
 import { AnswersRow, RubricRow } from "../../JudgedRows";
-import { PromotionEditor, metricsFor } from "../../TaskFields";
+import { PromotionEditor, invalidThresholds, metricsFor } from "../../TaskFields";
 import { ConfirmAction, type Confirmation } from "../../dialogs";
 import { baseNameOf } from "../header";
 import { sameList, useReload } from "../settings";
@@ -203,7 +203,8 @@ export function ScoringPanel({
             run: () => save.mutateAsync(true),
         });
     };
-    const blocked = names.length === 0;
+    const invalid = presets.data ? invalidThresholds(rule, metrics) : [];
+    const blocked = names.length === 0 || invalid.length > 0;
     return (
         <PanelSection
             icon={IconScale}

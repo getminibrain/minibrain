@@ -3,8 +3,10 @@ import json
 from typing import Any
 
 import pytest
+from sqlalchemy import select
 
-from minibrain.registry.models import JobKind, JudgeScore
+from minibrain.registry.models import JobKind, JudgeScore, Model
+from minibrain.tasks.promotion import Rule, Threshold
 from tests.conftest import LABELS, Harness, blank_dataset, give_data, scored_answers, tickets_csv
 from tests.test_flow import TIMING, bearer, create_model, finish
 
@@ -286,6 +288,37 @@ def test_a_rule_with_a_threshold_blocks_a_version_below_it(harness: Harness) -> 
     [v0] = versions(harness, "gated")
     assert v0["promotion"]["passed"] is False
     assert harness.client.post("/api/models/gated/versions/0/promote").status_code == 409
+
+
+def test_a_threshold_names_a_metric_the_graders_produce(harness: Harness) -> None:
+    create_model(harness, "Seed")
+    upload(harness, "seed", "tickets.csv", tickets_csv())
+    dataset = harness.client.get("/api/models/seed").json()["dataset"]
+    typo = {"thresholds": [{"metric": "label_acc", "op": ">=", "value": 0.85}]}
+    body = {"name": "Gated", "preset": "classify", "dataset": dataset, "promotion": typo}
+    refused = harness.client.post("/api/models", json=body)
+    assert refused.status_code == 409
+    assert refused.json()["detail"] == (
+        "label_acc is not a metric this model's graders produce, so no version could meet it; "
+        "pick one of label_accuracy, macro_f1"
+    )
+    created = harness.client.post("/api/models", json=body | {"promotion": None})
+    assert created.status_code == 201, created.text
+    written = {"thresholds": [{"metric": "p95_ms", "op": "<=", "value": 300}]}
+    saved = harness.client.put("/api/models/gated/promotion", json=written)
+    assert saved.status_code == 409 and "p95_ms is not a metric" in saved.json()["detail"]
+    with harness.sessions() as session:
+        model = session.scalars(select(Model).where(Model.slug == "gated")).one()
+        model.promotion = Rule((Threshold("p95_ms", "<=", 300),)).as_dict()
+        session.commit()
+    finish(harness, "eval", accuracy=0.9)
+    [v0] = versions(harness, "gated")
+    [check, _live] = v0["promotion"]["checks"]
+    assert (check["passed"], check["detail"]) == (
+        False,
+        "p95_ms is not a metric this model's graders produce; change the deploy rule to use one of "
+        "label_accuracy, macro_f1",
+    )
 
 
 def test_try_with_demo_data_is_a_chat_assistant_offered_the_travel_intents(harness: Harness) -> None:

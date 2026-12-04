@@ -52,8 +52,8 @@ from minibrain.tags import is_system
 from minibrain.tasks.contracts import FREE_TEXT, Contract, ContractError, json_contract, label_set
 from minibrain.tasks.examples import Turn
 from minibrain.tasks.graders import main_metric
-from minibrain.tasks.promotion import Rule, RuleError
-from minibrain.tasks.service import contract_of, shown_graders
+from minibrain.tasks.promotion import Rule, RuleError, check_metrics
+from minibrain.tasks.service import contract_of, graded_metrics, shown_graders
 from minibrain.teardown import require_idle
 
 
@@ -178,9 +178,11 @@ def target_rule(session: Session, model: Model, wanted: ModelFileSpec) -> Rule:
     if wanted.target is None:
         return preset(model.preset).promotion
     try:
-        return wanted.target.rule(main_metric(shown_graders(session, model)))
+        rule = wanted.target.rule(main_metric(shown_graders(session, model)))
+        check_metrics(rule, graded_metrics(session, model))
     except RuleError as error:
         raise ConflictError(f"target: {error}") from error
+    return rule
 
 
 def apply_target(session: Session, settings: Settings, model: Model, wanted: ModelFileSpec, changes: list[str]) -> None:
@@ -238,6 +240,7 @@ def created_model(
         api_name=wanted.address,
     )
     model = configured(session, settings, store_, body, wanted.base or DEFAULT_BASE_MODEL, first=False)
+    target_rule(session, model, wanted)
     session.commit()
     queried = f", querying {model.database['name']}" if model.database else ""
     changes.append(f"created {model.slug} on {model.base_model} with the dataset {dataset.slug}{queried}")

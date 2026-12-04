@@ -143,7 +143,7 @@ recipe:
   rank: 32
 target:
   min_score: 0.85
-  thresholds: ["latency_p95_ms <= 300"]
+  thresholds: ["macro_f1 >= 0.8"]
 test_examples:
   - input: I was charged twice
     expected: billing
@@ -296,6 +296,14 @@ def test_refusals_exit_two(harness: Harness, tmp_path: Path) -> None:
     said.clear()
     assert Run(viewer, said.append, poll=0).file(write(tmp_path, model_text())) == REFUSED
     assert said == [f"{SLUG}: main refused it (403): This needs the Builder role"]
+    latency = write(tmp_path, model_text(target={"min_score": 0.85, "thresholds": ["latency_p95_ms <= 300"]}))
+    said.clear()
+    assert runner(harness, said, {}).file(latency) == REFUSED
+    assert said == [
+        f"{SLUG}: main refused it (409): target: latency_p95_ms is not a metric this model's graders produce, so no "
+        "version could meet it; pick one of label_accuracy, macro_f1"
+    ]
+    assert harness.client.get(f"/api/models/{SLUG}").status_code == 404
 
 
 def test_the_timeout_gives_up_with_exit_three(harness: Harness, tmp_path: Path) -> None:

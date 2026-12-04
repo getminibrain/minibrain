@@ -75,7 +75,11 @@ A version can be deployed only when every part of its model's deploy rule holds 
 - **At least as good as the deployed version on its main metric**: on by default. With nothing live yet, every
   scored version passes.
 - **Add threshold**: a metric, a comparison and a value, such as Label accuracy at least 85%. There are none by
-  default.
+  default. A threshold names a metric the model's graders produce, such as `label_accuracy` or `macro_f1` for Label
+  accuracy; one on any other name, such as a latency, is refused with the metrics you can pick, in the UI, the API
+  and a model file. A threshold left on a metric the graders no longer produce, after the graders changed, shows a
+  warning under it with the metrics to pick instead, its check on each version says so, and **Save** waits until it
+  is changed or removed.
 - **General ability at most N points below v0**: off by default. When on, a version passes only once its
   [general ability](#general-ability) is scored and has not dropped more than N points below its base's.
 - **Meets the target**: on when a [target score](#the-target-score) is set and **Deploy only versions that meet it**

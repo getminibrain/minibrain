@@ -1,4 +1,4 @@
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from typing import Any
 
 from fastapi import APIRouter, Depends, Query
@@ -115,10 +115,11 @@ from minibrain.tasks.contracts import (
 from minibrain.tasks.duplicate import copied_version, duplicate_model, source_version
 from minibrain.tasks.examples import USER, Example, Turn
 from minibrain.tasks.judges import installed
-from minibrain.tasks.promotion import Rule, RuleError
+from minibrain.tasks.promotion import Rule, RuleError, check_metrics
 from minibrain.tasks.rescore import rescore, score_baseline
 from minibrain.tasks.service import (
     contract_of,
+    graded_metrics,
     latest_version_of,
     model_graders,
     preset_of,
@@ -183,13 +184,15 @@ def chosen_graders(configs: list[GraderConfig] | None) -> list[dict[str, Any]]:
     return [config.model_dump(exclude_none=True) for config in configs or []]
 
 
-def rule_from(info: PromotionInfo | None, fallback: Rule) -> dict[str, Any]:
+def rule_from(info: PromotionInfo | None, fallback: Rule, known: Sequence[str]) -> dict[str, Any]:
     if info is None:
         return fallback.as_dict()
     try:
-        return Rule.from_dict(info.model_dump()).as_dict()
+        rule = Rule.from_dict(info.model_dump())
+        check_metrics(rule, known)
     except RuleError as error:
         raise ConflictError(str(error)) from error
+    return rule.as_dict()
 
 
 def first_version(
@@ -281,7 +284,7 @@ def configured(
     model.contract = contract.as_dict() if contract != FREE_TEXT or not chosen.labels_from_data else {}
     model.instructions = (body.instructions or "").strip() or None
     model.graders = chosen_graders(body.graders)
-    model.promotion = rule_from(body.promotion, chosen.promotion)
+    model.promotion = rule_from(body.promotion, chosen.promotion, graded_metrics(session, model))
     model.dataset = dataset
     if chosen.database:
         model.database = database_for(session, settings, body.database, answers)
@@ -764,7 +767,7 @@ def rescore_versions(name: str, session: SessionDep, settings: SettingsDep, queu
 def update_promotion(name: str, body: PromotionInfo, session: SessionDep, settings: SettingsDep) -> ModelDetail:
     model = get_model(session, name)
     facts = {"name": model.name, "from": dict(model.promotion)}
-    model.promotion = rule_from(body, Rule())
+    model.promotion = rule_from(body, Rule(), graded_metrics(session, model))
     model.updated_at = now()
     session.add(
         AuditEvent(actor=current_actor(), action="model.promotion", target=name, detail=facts | {"to": model.promotion})

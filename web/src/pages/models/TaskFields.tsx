@@ -219,69 +219,88 @@ function ThresholdRow({
     onChange: (threshold: ThresholdInfo) => void;
     onRemove: () => void;
 }) {
-    const choices = metrics.includes(threshold.metric) ? metrics : [threshold.metric, ...metrics];
+    const valid = metrics.includes(threshold.metric);
+    const choices = valid ? metrics : [threshold.metric, ...metrics];
     return (
-        <div className="flex flex-wrap items-center gap-2">
-            <Select
-                value={threshold.metric}
-                onValueChange={(next) =>
-                    onChange({ ...threshold, metric: String(next ?? threshold.metric) })
-                }
-            >
-                <SelectTrigger aria-label="Metric" className="w-48">
-                    <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                    {choices.map((metric) => (
-                        <SelectItem key={metric} value={metric}>
-                            {metricName(metric)}
-                        </SelectItem>
-                    ))}
-                </SelectContent>
-            </Select>
-            <Select
-                value={threshold.op}
-                onValueChange={(next) =>
-                    onChange({ ...threshold, op: OPERATORS.find((op) => op === next) ?? ">=" })
-                }
-            >
-                <SelectTrigger aria-label="Comparison" className="w-32">
-                    <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                    {OPERATORS.map((op) => (
-                        <SelectItem key={op} value={op}>
-                            {OPERATOR_NAMES[op]}
-                        </SelectItem>
-                    ))}
-                </SelectContent>
-            </Select>
-            <NumberField
-                aria-label="Threshold"
-                value={threshold.value}
-                min={0}
-                max={1}
-                step={0.01}
-                format={{ style: "percent", maximumFractionDigits: 0 }}
-                onValueChange={(value) => onChange({ ...threshold, value: value ?? 0 })}
-                className="w-36"
-            />
-            <Tooltip>
-                <TooltipTrigger asChild>
-                    <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        aria-label="Remove threshold"
-                        onClick={onRemove}
-                    >
-                        <IconX aria-hidden="true" />
-                    </Button>
-                </TooltipTrigger>
-                <TooltipContent>Remove threshold</TooltipContent>
-            </Tooltip>
+        <div className="flex flex-col gap-1">
+            <div className="flex flex-wrap items-center gap-2">
+                <Select
+                    value={threshold.metric}
+                    onValueChange={(next) =>
+                        onChange({ ...threshold, metric: String(next ?? threshold.metric) })
+                    }
+                >
+                    <SelectTrigger aria-label="Metric" className="w-48">
+                        <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                        {choices.map((metric) => (
+                            <SelectItem key={metric} value={metric}>
+                                {metricName(metric)}
+                            </SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
+                <Select
+                    value={threshold.op}
+                    onValueChange={(next) =>
+                        onChange({ ...threshold, op: OPERATORS.find((op) => op === next) ?? ">=" })
+                    }
+                >
+                    <SelectTrigger aria-label="Comparison" className="w-32">
+                        <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                        {OPERATORS.map((op) => (
+                            <SelectItem key={op} value={op}>
+                                {OPERATOR_NAMES[op]}
+                            </SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
+                <NumberField
+                    aria-label="Threshold"
+                    value={threshold.value}
+                    min={0}
+                    max={1}
+                    step={0.01}
+                    format={{ style: "percent", maximumFractionDigits: 0 }}
+                    onValueChange={(value) => onChange({ ...threshold, value: value ?? 0 })}
+                    className="w-36"
+                />
+                <Tooltip>
+                    <TooltipTrigger asChild>
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            aria-label="Remove threshold"
+                            onClick={onRemove}
+                        >
+                            <IconX aria-hidden="true" />
+                        </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>Remove threshold</TooltipContent>
+                </Tooltip>
+            </div>
+            {!valid && <InvalidMetric metric={threshold.metric} metrics={metrics} />}
         </div>
     );
+}
+
+function InvalidMetric({ metric, metrics }: { metric: string; metrics: string[] }) {
+    return (
+        <p className="text-sm text-warning">
+            <span className="font-mono">{metric}</span>
+            {metrics.length > 0
+                ? ` is not a metric these graders produce, so no version could meet it. Pick ${metrics.map(metricName).join(", ")} instead, or remove it.`
+                : " is not a metric these graders produce, so no version could meet it. Pick graders first, or remove it."}
+        </p>
+    );
+}
+
+export function invalidThresholds(value: PromotionInfo, metrics: string[]): ThresholdInfo[] {
+    return (value.thresholds ?? []).filter((threshold) => !metrics.includes(threshold.metric));
 }
 
 export function PromotionEditor({

@@ -45,6 +45,7 @@ from minibrain.tasks.graders import (
     grade,
     main_metric,
     metric_values,
+    metrics_of,
 )
 from minibrain.tasks.judge import judge_of
 from minibrain.tasks.judges import JUDGE, judge_choice, pinned_judge
@@ -96,7 +97,12 @@ def decision(model: Model, version: Version) -> Decision:
     rule = rule_of(model)
     session = object_session(version)
     general = facts(session, version).general() if session is not None and rule.general_drop is not None else None
-    return decide(rule, held_out(version), version_metric(version), against, general)
+    known = graded_metrics(session, model) if session is not None and rule.thresholds else None
+    return decide(rule, held_out(version), version_metric(version), against, general, known)
+
+
+def graded_metrics(session: Session, model: Model) -> list[str]:
+    return metrics_of(shown_graders(session, model))
 
 
 def went_live(model: Model) -> bool:

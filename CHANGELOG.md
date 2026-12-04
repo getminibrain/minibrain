@@ -5,6 +5,7 @@ What changed in each minibrain release, newest first. To move to a new version, 
 
 ## Unreleased
 
+- A deploy rule threshold must name a metric the model's graders produce. One on any other name, a typo or a latency such as `latency_p95_ms`, is refused with the metrics you can pick, in the UI, the API (`PUT /api/models/{name}/promotion`, `POST /api/models`) and a model file, where nothing is created; before, it silently failed every version. A threshold already on such a metric shows a warning with the metrics to pick, its check on each version says so, and **Save** waits until it is fixed.
 - Small fixes: Health names a disk with its mount in brackets, "Main's disk (/) has only 73 GB free"; **Free up space** no longer suggests deleting a demo upload (**Remove demo data** takes those out) or an upload an index reads; **Reference models** shows **Open security settings** once; and the SIEM and OpenTelemetry fields under **Security** are disabled while their export is Off, saying why and keeping the values, as **Allowed hosts** is while **Network** is Open.
 - Environment variables, config files and keys in Settings and the audit log read in a monospaced font, such as `MINIBRAIN_TELEMETRY=0`, `minibrain.yaml` and `auth.oidc`, so they can be typed exactly as shown.
 - **Monitoring › Requests** names each model as **Overview** does, by its name and version ("Travel desk v1"), with the API name (`travel-desk@1`) on hover and to copy in the request's details.
