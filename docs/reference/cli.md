@@ -63,7 +63,7 @@ Runs a worker on another machine: it joins a pool, runs jobs and starts engines 
 | `--engine-bind` | The `--advertise` address | The interface engines listen on |
 | `--no-serve` | | Runs jobs only; never starts engines |
 | `--gpus` | `1` | How many GPU jobs run at once, or `device=0,1` to use only those NVIDIA GPUs (as `CUDA_VISIBLE_DEVICES` does) |
-| `--kinds` | `train eval judge export` | The job kinds this worker claims |
+| `--kinds` | `train eval judge export general` | The job kinds this worker claims |
 
 `MINIBRAIN_JOIN_TOKEN` holds the pool's join token. It prints one line per step as it starts (connecting, the pool it
 joined, its GPUs, its engines, ready) on stderr. Steps and messages: [Add machines](../install/machines.md#add-a-machine).
@@ -116,7 +116,8 @@ minibrain admin setup-link [--url URL]
   it from standard input instead.
 - `reset-password` sets a new password for a local account, unlocks it and ends its sessions.
 - `setup-link` prints a new one-time link that creates the first admin; earlier links stop working. `--url` sets the
-  address people open minibrain at. It refuses once any account exists.
+  address people open minibrain at. It refuses once an admin exists, and on an install whose `minibrain.yaml` names
+  its admins through single sign-on it prints how they get in instead ([First admin](../install/first-admin.md#use-single-sign-on-only)).
 
 ```sh
 printf '%s\n' "$ADMIN_PASSWORD" | minibrain admin create --email admin@example.com --password-stdin
