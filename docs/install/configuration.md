@@ -97,7 +97,7 @@ compute:                              # Settings > General > Compute prices
     a100: 3.2
 
 catalogue:
-  daily_sync: true                    # look for a newer model catalogue once a day
+  daily_sync: true                    # look for a newer model catalogue once a day; needs MINIBRAIN_CATALOG_URL
 
 telemetry: false                      # turn off anonymous usage statistics; locks the switch in Settings
 
@@ -165,6 +165,7 @@ such as `MINIBRAIN_POLICY_LOG_RETENTION_DAYS=30` or `MINIBRAIN_POLICY_MAIN_BUSY_
 | `MINIBRAIN_DATABASE_URL` | Metadata in Postgres, such as `postgresql+psycopg://user:password@host/db`; needs the `postgres` extra |
 | `MINIBRAIN_STORAGE_S3_SECRET` | The storage bucket's secret key, unless `storage` names another |
 | `MINIBRAIN_HF_ENDPOINT` | An internal Hugging Face mirror; with the Allowlist network policy, allow its host |
+| `MINIBRAIN_CATALOG_URL` | Where **Check for updates** and the daily check read a newer model catalogue; unset, the catalogue bundled with the release stays in use ([Base models](../guides/models.md#browse-the-catalogue)) |
 | `MINIBRAIN_MODELS_S3_URL`, `AWS_*` | Base models from an S3-compatible bucket ([Base models](../guides/models.md)) |
 | `MINIBRAIN_TRAIN_DEVICE` | Force `cuda`, `xpu`, `mps` or `cpu` for training ([GPUs](gpus.md)) |
 | `MINIBRAIN_SGLANG_PYTHON`, `MINIBRAIN_VLLM_PYTHON` | The Python of a separate SGLang or vLLM environment ([GPUs](gpus.md)) |

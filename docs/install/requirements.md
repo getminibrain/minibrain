@@ -106,7 +106,7 @@ While it runs, these connections follow the Network policy (Open, Allowlist or O
 - Hugging Face, or the mirror `MINIBRAIN_HF_ENDPOINT` names, to download a base model when you add it.
 - An S3-compatible bucket you import a base model from.
 - extensions.duckdb.org, when you run `minibrain extensions install` on a native install.
-- minibrain's catalogue address, when an admin checks for a newer model catalogue.
+- The catalogue address in `MINIBRAIN_CATALOG_URL`, when it is set and an admin checks for a newer model catalogue.
 - The buckets and databases you add as data sources.
 
 Services an admin sets up are reached whatever the policy says: the artifact bucket, a SIEM, an OpenTelemetry

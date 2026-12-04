@@ -63,6 +63,7 @@ Intel, CPU-only or a specific CUDA version, set `UV_TORCH_BACKEND` or install to
 | `llamacpp` | The llama.cpp engine, for GGUF models |
 | `qlora` | bitsandbytes, for QLoRA and 8-bit optimisers on CUDA, ROCm and Intel GPUs (Linux and Windows) |
 | `pii` | Presidio and spaCy, to find names and places in datasets; add a spaCy model too ([Personal data](../guides/data.md#personal-data)) |
+| `hsm` | The PKCS#11 client, to keep the master key in an HSM ([Key providers](../security/key-providers.md)) |
 
 ```sh
 uvx --python 3.12 --from 'minibrain[postgres]' minibrain serve
@@ -117,6 +118,7 @@ minibrain's release workflow: [Verify a release](verify-release.md).
 |---|---|
 | `--host`, `--port` | The address to listen on, `127.0.0.1` and `8000` by default |
 | `--no-browser` | Does not open the setup link in a browser on the first start |
+| `--no-worker` | Starts main without its local worker, so no job runs on this machine ([CLI](../reference/cli.md#minibrain-serve)) |
 
 It keeps its data in `~/.minibrain`, or the folder `MINIBRAIN_HOME` names ([Where data lives](data-folder.md)).
 Before you listen on another address than loopback, read [Network and ports](../security/network.md).
