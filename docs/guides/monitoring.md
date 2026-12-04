@@ -40,13 +40,15 @@ still and **Resume** starts them again.
 ## Requests
 
 **Monitoring** › **Requests** lists the calls as they arrive, newest first: time, model and version, endpoint, API
-key, status, latency and tokens. The column picker adds **Finish** and **Response ID**.
+key, status, latency and tokens. The model shows by its name and version, such as "Travel desk v1", as on
+**Overview**; hover it for the API name apps call, such as `travel-desk@1`. The column picker adds **Finish** and
+**Response ID**.
 
 - Filter by **Model**, **Version**, **API key** and **Status** (**OK**, **Client error (4xx)**,
   **Server error (5xx)**), and search by response ID (the `id` an app got back, such as `chatcmpl-…`) or by trace
   ID (the `X-Trace-ID` response header).
 - Sorting by another column pauses the live list ("Paused while sorted").
-- Click a row for the call's details: the name it was requested as, the finish reason, the safety model that
+- Click a row for the call's details: the API name to copy, the name it was requested as, the finish reason, the safety model that
   blocked it when one did, the response ID and trace ID to copy, and the feedback sent for it.
 - A model that was deleted keeps its requests, marked as deleted.
 

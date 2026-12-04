@@ -49,6 +49,7 @@ import {
     STATUS_CLASSES,
     STATUS_TONES,
     type StatusClass,
+    apiName,
     clockTime,
     modelLabel,
     rangeOf,
@@ -120,6 +121,22 @@ function FeedbackMark({ row }: { row: RequestRow }) {
     );
 }
 
+function RequestModelName({ row }: { row: RequestRow }) {
+    return (
+        <Tooltip>
+            <TooltipTrigger asChild>
+                <span className="block max-w-48 truncate">
+                    <ModelName name={modelLabel(row)} deleted={row.deleted} />
+                </span>
+            </TooltipTrigger>
+            <TooltipContent>
+                {"API name "}
+                <span className="font-mono">{apiName(row)}</span>
+            </TooltipContent>
+        </Tooltip>
+    );
+}
+
 export const REQUEST_COLUMNS: ColumnDef<RequestRow, unknown>[] = [
     {
         id: "at",
@@ -132,13 +149,7 @@ export const REQUEST_COLUMNS: ColumnDef<RequestRow, unknown>[] = [
         id: "model",
         header: "Model",
         accessorFn: (row) => modelLabel(row).toLowerCase(),
-        cell: ({ row }) => (
-            <ModelName
-                name={modelLabel(row.original)}
-                deleted={row.original.deleted}
-                className="block max-w-48 truncate"
-            />
-        ),
+        cell: ({ row }) => <RequestModelName row={row.original} />,
     },
     {
         id: "kind",

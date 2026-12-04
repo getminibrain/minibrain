@@ -5,6 +5,7 @@ What changed in each minibrain release, newest first. To move to a new version, 
 
 ## Unreleased
 
+- **Monitoring › Requests** names each model as **Overview** does, by its name and version ("Travel desk v1"), with the API name (`travel-desk@1`) on hover and to copy in the request's details.
 - **Monitoring**'s **Tokens** chart draws one line per model, like **Error rate** and **Latency**, instead of stacked bars.
 - Settings show a number's unit beside its field instead of in its label: **Session lifetime** reads "hours" by the value, and the same goes for **Log retention**, **API key expiry**, **Audit log retention**, **Sign-in idle timeout**, the resource alerts and the training form's **Length** and **Score every**. A value out of range names the unit ("cannot be more than 2160 hours"), and `GET /api/policies` returns each policy's `unit`.
 - Home's **Evaluated** step counts every scored version, v0 included, and says "N versions scored"; it counted only trained versions, so it read "0 of 2 scored" beside v0 scores in the **Models** table.

@@ -37,6 +37,7 @@ import {
     SECURITY_PATH,
     STATUS_CLASSES,
     STATUS_TONES,
+    apiName,
     modelLabel,
 } from "~/lib/requests";
 import { exactTime, relativeTime } from "~/lib/time";
@@ -222,13 +223,13 @@ function facts(row: RequestRow): [string, ReactNode][] {
                 {`${exactTime(row.at)} (${relativeTime(row.at)})`}
             </span>,
         ],
+        ["Model", <ModelName key="model" name={row.model_name} deleted={row.deleted} />],
         [
-            "Model",
-            <ModelName
-                key="model"
-                name={row.custom ? `${row.model_name} (${row.model_key})` : row.model_name}
-                deleted={row.deleted}
-            />,
+            "API name",
+            <span key="api" className="flex min-w-0 items-center gap-1">
+                <span className="min-w-0 font-mono break-all">{apiName(row)}</span>
+                <CopyButton value={apiName(row)} label="Copy API name" />
+            </span>,
         ],
         [
             "Version",

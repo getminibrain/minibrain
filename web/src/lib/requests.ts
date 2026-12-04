@@ -93,6 +93,12 @@ export function clockTime(value: string, now: Date = new Date()): string {
         : DAY_CLOCK.format(moment);
 }
 
-export function modelLabel(row: { model_key: string; version: number | null }): string {
+type RequestModel = { model_key: string; model_name: string; version: number | null };
+
+export function modelLabel(row: RequestModel): string {
+    return row.version === null ? row.model_name : `${row.model_name} v${row.version}`;
+}
+
+export function apiName(row: RequestModel): string {
     return row.version === null ? row.model_key : `${row.model_key}@${row.version}`;
 }
