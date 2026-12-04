@@ -2,61 +2,153 @@
 
 A release is a `v*` tag. Pushing one runs [`.github/workflows/release.yml`](../.github/workflows/release.yml): it
 checks the tag against `pyproject.toml`, builds the wheel and the Docker images while CI runs, and once CI passes
-publishes the images to GHCR and the files to GitHub Releases. When the tagged commit already passed CI, the release
-runs the lint and type checks but not the tests again. Every file and image is signed keyless through Sigstore and carries
-SLSA build provenance ([Signing and provenance](#signing-and-provenance)). After the GitHub Release, the wheel and sdist go to [PyPI](#pypi).
+publishes the images to GHCR, the files to GitHub Releases and the wheel and sdist to [PyPI](#pypi). Every file,
+image and upload is signed keyless through Sigstore and carries SLSA build provenance
+([Signing and provenance](#signing-and-provenance)). The checklist below is the whole job; the sections after it say
+how each part works.
 
 ## Cut a release
 
-1. Set the version. `uv version` writes `pyproject.toml` and `uv.lock` together; CI's `uv sync --locked` fails if
-   only one changes. Pre-releases use PEP 440 (`0.2.0rc1`, `0.2.0b1`); a new minor version starts as `rc1`, is tested by hand on
-   the published files, and the stable version follows once it passes. In [`CHANGELOG.md`](../CHANGELOG.md), rename
-   `## Unreleased` to `## 0.1.0 - YYYY-MM-DD` with today's date and read it as a user would: a few plain sentences on
-   what changed for them, not the commit list. Put the changes that matter most first: the first five bullets are the
-   highlights **What's new** shows in the UI, read from the changelog the wheel carries. A stable version without an
-   entry fails the release's first job; pre-releases may skip it, and keep `## Unreleased` for the stable version. Set the same version in the deployment files: `appVersion` and `version` in
-   `deploy/helm/minibrain/Chart.yaml` (`version` in SemVer form, `0.2.0-rc1` for `0.2.0rc1`), the default
-   `MINIBRAIN_IMAGE` in `deploy/compose/compose.yaml` and `deploy/compose/.env.example`, and `image.tag` in
-   `deploy/helm/minibrain/values-airgapped.yaml`. `tests/test_deploy.py` fails until they match.
+`X.Y.Z` is the version. A new minor version, and 1.0.0, ships first as a pre-release (`X.Y.0rc1`) that is tested by
+hand on its published files; the stable version follows once it passes. A fix on a stable line can go straight to
+`X.Y.Z`. Versions are PEP 440: `0.3.0rc1`, `0.3.0b1`, never `0.3.0-rc1`.
+
+1. **Read the changelog.** Everything since the last stable release is under `## Unreleased` in
+   [`CHANGELOG.md`](../CHANGELOG.md). Read it as a user would: plain sentences on what changed for them, not the
+   commit list. Put the five that matter most first: What's new shows those five, on the pre-release too.
+
+2. **Set the version.** On an up-to-date `main` with nothing uncommitted:
 
    ```sh
-   uv version 0.1.0
-   git commit -m "chore(release): v0.1.0" pyproject.toml uv.lock CHANGELOG.md deploy/
+   git pull --ff-only
+   uv run python -m scripts.release bump X.Y.Z
+   ```
+
+   It writes the version everywhere it is pinned: `pyproject.toml` and `uv.lock`, `deploy/helm/minibrain/Chart.yaml`
+   (`version` in SemVer form, `0.3.0-rc1` for `0.3.0rc1`, and `appVersion`), `image.tag` in `values-airgapped.yaml`,
+   the default `MINIBRAIN_IMAGE` in `deploy/compose/compose.yaml` and `.env.example`, and `info.version` in
+   `web/openapi.json`. For a stable version it also turns `## Unreleased` into `## X.Y.Z - <today>` and points the
+   example commands in the install docs at the new version. If a stable release came out since the upgrade test last
+   moved, it starts the test from that release. It prints the five highlights and ends with the check CI runs. A
+   pre-release leaves the changelog as it is.
+
+3. **Test and commit.** Run the tests the bump touches, then read `git diff`:
+
+   ```sh
+   uv run pytest -q -n 2 tests/test_release.py tests/test_whats_new.py tests/test_upgrades.py
+   git commit -am "chore(release): vX.Y.Z"
    git push origin main
    ```
 
-2. Wait for CI on that commit, then dry-run the release on it. It builds everything and publishes nothing, in about
-   15 minutes:
+   When the upgrade test moved and fails, write its rows the way that release did (see step 9).
+
+4. **Dry run.** Wait for CI on that commit, then run the release on it without publishing anything (about 15 minutes):
 
    ```sh
    gh workflow run release.yml --ref main
    gh run watch "$(gh run list --workflow release.yml --limit 1 --json databaseId --jq '.[0].databaseId')"
    ```
 
-3. Tag the same commit and push the tag:
+   Read the run summary: the notes, the image SBOM sizes and the throwaway signing ([Dry run](#dry-run)).
+
+5. **Tag the same commit:**
 
    ```sh
-   git tag -a v0.1.0 -m "minibrain 0.1.0"
-   git push origin v0.1.0
+   git tag -a vX.Y.Z -m "minibrain X.Y.Z"
+   git push origin vX.Y.Z
    ```
 
-4. Watch the run as in step 2. On the first release only, make the image public (below).
+   Watch it as in step 4. The tests do not run again when CI already passed on the commit.
 
-5. After a stable release, move the upgrade test to it: in `tests/test_upgrades.py`, set `PREVIOUS` to the release
-   and its newest migration (`git ls-tree --name-only v0.1.0 minibrain/registry/migrations/versions/ | tail -1`). The
-   test builds that schema from the migration history, fills it with rows the release wrote and upgrades to head. A
-   row whose column is gone fails with the table and column named: write it the way that release did.
+6. **Approve PyPI.** The PyPI job waits for a reviewer: the run's page › **Review deployments** › `pypi` ›
+   **Approve and deploy**. An unapproved upload times out after 30 days and never reaches PyPI.
 
-A tag that does not match the version fails the first job, before anything is built. Delete it, fix the version and tag
-again: `git push origin :refs/tags/v0.1.0 && git tag -d v0.1.0`. A version can be released once: GitHub refuses a
-second release for the same tag, and PyPI never takes the same version twice.
+7. **Verify it as a user would.** With cosign, gh and uv installed:
+
+   ```sh
+   scripts/verify_release.sh X.Y.Z
+   ```
+
+   It runs the commands of [Verify a release](../docs/install/verify-release.md): the signed `SHA256SUMS` and each
+   file's bundle and provenance, both images with their SBOM attestations, and the wheel and sdist on PyPI with their
+   attestations and the release's checksums.
+
+8. **Check the website.** The Website job rebuilds getminibrain.com through its deploy hook: the docs version menu
+   lists the release, and [/docs/changelog](https://getminibrain.com/docs/changelog) shows a stable release's entry.
+   Without the `SITE_DEPLOY_HOOK` secret it only warns: rebuild by hand in Cloudflare (Workers & Pages ›
+   `getminibrain-com` › Deployments).
+
+9. **After a pre-release:** test it by hand on the published files (the GPU box, Compose, the Helm chart). Fix on
+   `main`, keep the changelog under `## Unreleased`, and go back to step 1 for `rc2` or the stable version.
+
+   **After a stable release:**
+
+   - Start the upgrade test from it, so every later commit is tested against the release installs now run:
+
+     ```sh
+     uv run python -m scripts.release upgrade-from X.Y.Z
+     uv run pytest -q tests/test_upgrades.py
+     git commit -am "test: upgrade from vX.Y.Z"
+     ```
+
+     It sets `PREVIOUS` in `tests/test_upgrades.py` to the release and its newest migration. The test builds that
+     schema from the migration history, fills it with rows the release wrote and upgrades to head. A row whose column
+     is gone fails with the table and column named: write it the way that release did.
+   - Publish the release's catalogue on getminibrain.com ([Model catalogue](#model-catalogue)).
+
+### When something fails
+
+- A tag that does not match `pyproject.toml`, or a pinned version, changelog or upgrade test that disagrees with it,
+  fails the first job before anything is built. Delete the tag, fix and tag again:
+  `git push origin :refs/tags/vX.Y.Z && git tag -d vX.Y.Z`.
+- A tag whose Sign and attest job fails has pushed and tagged its images but has no GitHub Release. Fix the cause,
+  delete the tag and push it again: the image tags move to the new digests.
+- A version can be released once: GitHub refuses a second release for the same tag, and PyPI never takes the same
+  version twice. After a published mistake, release the next patch or `rc`.
 
 ### First release: make the image public
 
 GHCR creates the `minibrain` package on the first push as private, whatever the repository's visibility, so
-`docker pull` needs a login until it is public. After the first tag run: GitHub → Profile → Packages → `minibrain` →
+`docker pull` needs a login until it is public. GitHub → the `getminibrain` organisation → Packages → `minibrain` →
 Package settings → Danger zone → Change visibility → Public. A public package cannot be made private again. The
-images' `org.opencontainers.image.source` label links the package to this repository.
+images' `org.opencontainers.image.source` label links the package to this repository. On 2026-12-04 the package was
+still private: an anonymous pull of `ghcr.io/getminibrain/minibrain` was refused, so step 7 fails on the images until
+this is done.
+
+## Pre-release and stable
+
+| Where | Pre-release (`0.3.0rc1`) | Stable (`0.3.0`) |
+|---|---|---|
+| Changelog | Stays under `## Unreleased`; What's new and the release notes show that section | `## 0.3.0 - <date>`; the notes count from the previous stable tag, so they cover the pre-releases too |
+| GitHub Releases | Marked as a pre-release: **Latest**, and `releases/latest` that `install.sh` and the site use, stay on the last stable release | Marked **Latest** |
+| GHCR | Only `0.3.0rc1` and `0.3.0rc1-cuda` | `0.3.0` and `0.3.0-cuda`; `latest` and `cuda` move to it |
+| PyPI | Uploaded, but `pip install minibrain` and `uv tool install minibrain` skip it unless asked for (`minibrain==0.3.0rc1`, `--pre`, `--prerelease allow`); the project page stays on the last stable release | Installed by default and shown on the project page |
+| getminibrain.com | `/docs` is always `main`; the version menu lists the newest pre-release while it is newer than the latest stable release | The menu lists it as the latest release, with the newest release of each of the last three minor lines; the pre-release drops off |
+| Upgrade test | Starts from the last stable release | Moves to this release once it is out (step 9) |
+
+The site's version menu and changelog come from the GitHub Releases API and `main`'s `CHANGELOG.md` when the site
+builds (`scripts/docs.mjs` in the getminibrain.com repository), so a release shows there after the Website job's
+rebuild.
+
+## One version everywhere
+
+`scripts/release.py` is the one place that knows where the version is pinned. `pyproject.toml` is the source; the
+others follow it:
+
+| Place | Holds |
+|---|---|
+| `pyproject.toml`, `uv.lock` | `X.Y.Z` (CI's `uv sync --locked` fails if only one changes) |
+| `deploy/helm/minibrain/Chart.yaml` | `version: X.Y.Z` in SemVer form, `appVersion: "X.Y.Z"` |
+| `deploy/helm/minibrain/values-airgapped.yaml` | `image.tag: X.Y.Z-cuda` |
+| `deploy/compose/compose.yaml`, `deploy/compose/.env.example` | `ghcr.io/getminibrain/minibrain:X.Y.Z-cuda` |
+| `web/openapi.json` | `info.version`, which `pnpm gen:api` writes from the installed package |
+| `CHANGELOG.md` | `## X.Y.Z - <date>` for a stable version; a pre-release reads `## Unreleased` |
+| `tests/test_upgrades.py` | `PREVIOUS`: the newest stable release before this version, or this one once it is out, with its newest migration |
+
+`uv run python -m scripts.release check` fails, naming each file, when one disagrees. CI runs it in the Python job
+(**One version everywhere it is pinned**) and the release's first job runs it again. The image tags, the release
+notes and the GitHub Release take the version from `pyproject.toml` in the workflow, and What's new reads the
+changelog the wheel carries. `tests/test_release.py` runs the bump and the check on a small copy of these files.
 
 ## What a tag push produces
 
@@ -89,19 +181,21 @@ and carries SBOM attestations; each index carries SLSA provenance.
 
 The notes come from [`scripts/release_notes.py`](../scripts/release_notes.py): the version's `CHANGELOG.md` entry
 under What's new, with a link to [getminibrain.com/docs/changelog](https://getminibrain.com/docs/changelog), which the site
-builds from the same file at the latest release; then install lines for the version, then
+builds from `main`'s copy of the same file (a pre-release shows `## Unreleased` and links `CHANGELOG.md` at its tag);
+then install and verify lines for the version, PyPI included, then
 every commit since the previous `v*` tag (all commits for the first release) grouped by Conventional Commit type.
 A stable release skips pre-release tags, so `0.2.0` lists everything since `0.1.2` and not only the fixes since
 `0.2.0rc1`; a pre-release counts from the tag just before it.
 Breaking changes (`type!:` or a `BREAKING CHANGE:` footer) come first; subjects that are not Conventional Commits go
-under Other changes; a compare link closes them. Preview them with
-`uv run python scripts/release_notes.py --version 0.1.0`.
+under Other changes; a compare link closes them. GitHub takes at most 125,000 characters: past 120,000 the commit
+list gives way to its count and the compare link (0.2.0's notes measured 102,000 on 2026-12-04). Preview them with
+`uv run python scripts/release_notes.py --version X.Y.Z`.
 
 ## The jobs
 
 | Job | Does | Token permissions |
 |---|---|---|
-| Version | Reads `version` from `pyproject.toml`; on a tag push, fails unless the tag is `v<version>`. A version with `a`, `b`, `rc` or `.dev` is a pre-release. Looks for a successful CI run of this commit (`push` event) | `contents: read`, `actions: read` |
+| Version | Reads `version` from `pyproject.toml`; on a tag push, fails unless the tag is `v<version>`. A version with `a`, `b`, `rc` or `.dev` is a pre-release. Runs `scripts.release check` ([One version everywhere](#one-version-everywhere)), so a stable version without its changelog entry stops here. Looks for a successful CI run of this commit (`push` event) | `contents: read`, `actions: read` |
 | Package | [`ci.yml`](../.github/workflows/ci.yml) with `part: package`: the third-party notices, then the wheel, the sdist and the SBOMs. Fails when the notices cannot be written | `contents: read` |
 | CI | [`ci.yml`](../.github/workflows/ci.yml) with `part: checks`: Python checks on 3.12 and 3.13 and the web checks. `skip-tests` when the commit already passed CI; the lint, types and web build still run | `contents: read` |
 | Image (4) | `cpu` and `cuda`, each on an amd64 (`ubuntu-24.04`) and an arm64 (`ubuntu-24.04-arm`) runner, started by Package so they build while CI runs. Installs that wheel; on a tag push, pushes the image by digest, untagged. Then loads the same build (all cached) into Docker, writes its SBOM with syft and scans it with grype, and fails on a fixable high or critical finding ([Vulnerability checks](#vulnerability-checks)). A failed scan leaves the pushed digest untagged | `contents: read`, `packages: write` |
@@ -109,16 +203,17 @@ under Other changes; a compare link closes them. Preview them with
 | Release assets | Checks the wheel, sdist, SBOMs, `THIRD_PARTY_NOTICES.md` and `install.sh` are there for this version, writes `SHA256SUMS` and the notes | `contents: read` |
 | Sign and attest | Signs every release file and image, attests the SBOMs and the provenance, and checks every signature ([below](#signing-and-provenance)). In a dry run, signs the files with a throwaway key only | `contents: read`, `packages: write`, `id-token: write`, `attestations: write` |
 | GitHub Release | `gh release create` with the assets, their bundles and the notes. Tag push only | `contents: write` |
-| PyPI | Uploads the wheel and sdist ([below](#pypi)) | `id-token: write` |
-| Website docs | Calls the Coolify deploy webhook so getminibrain.com rebuilds `/docs` from this release. Skipped for pre-releases and when `COOLIFY_DEPLOY_URL` is not set | none |
+| PyPI | Waits for a reviewer, then uploads the wheel and sdist with their attestations ([below](#pypi)) | `id-token: write` |
+| Website | POSTs to getminibrain.com's deploy hook so the site lists the release ([below](#website)). Warns and does nothing when `SITE_DEPLOY_HOOK` is not set | none |
 
 - The workflow's default token has no permissions; each job asks for what it needs. Only the image jobs and Sign and
   attest can write packages, only Sign and attest can request an OIDC token or write attestations, and only the last
   job can write to the repository.
 - Every action is pinned to a full commit SHA of a release at least two weeks old, as in `ci.yml`. cosign, syft and
   grype are downloaded by version, also at least two weeks old, and checked against a pinned SHA-256 (`COSIGN_*`,
-  `SYFT_*`, `GRYPE_VERSION` and the matrix's `grype-sha256` in `release.yml`). `actionlint`
-  checks both workflows; the CI job Shell scripts runs ShellCheck on `install.sh` and `scripts/*.sh`.
+  `SYFT_*`, `GRYPE_VERSION` and the matrix's `grype-sha256` in `release.yml`). The CI job Shell scripts and workflows
+  runs ShellCheck on `install.sh` and `scripts/*.sh`, then actionlint on every workflow (pinned the same way,
+  `ACTIONLINT_*` in `ci.yml`), which runs ShellCheck on each step's script too.
 - CI does not run on tag pushes (`push: branches: ["**"]`), since the release runs it. Its concurrency group carries
   the calling workflow's name, so a push to `main` never cancels a release's CI.
 
@@ -256,10 +351,14 @@ expires = 2027-01-15
 
 Publishing uses PyPI's Trusted Publishing: PyPI trusts a short-lived OIDC token from this workflow, so no API token is
 stored anywhere. The `pypi` job in `release.yml` runs after the GitHub Release, so PyPI only gets versions that were
-released in full. It uploads the wheel and sdist from the `ci` job; the action's default `attestations: true` signs
-PEP 740 attestations through Sigstore with this workflow's OIDC identity, so PyPI shows the provenance of each upload.
+released in full. It uploads the same wheel and sdist the release attaches; `attestations: true` (the action's
+default, set explicitly) signs a PEP 740 attestation for each through Sigstore with this workflow's OIDC identity, so
+PyPI shows the provenance of each upload and `pypi-attestations verify pypi` checks it
+([Verify a release](../docs/install/verify-release.md#verify-the-wheel-from-pypi)).
 
-The GitHub environment `pypi` allows only `v*` tags and needs a required reviewer to approve each upload.
+The GitHub environment `pypi` allows only `v*` tags and needs a required reviewer to approve each upload (step 6). On
+2026-12-04 the v0.1.2 run's upload was still waiting for approval, so PyPI's newest stable version was 0.1.1 while
+GitHub's was 0.1.2.
 
 On pypi.org the account owner adds the trusted publisher (Your account → Publishing → Add a new pending publisher →
 GitHub, signed in with two-factor authentication):
@@ -290,11 +389,16 @@ After a stable release, publish that release's `minibrain/catalog/catalog.json` 
 served as `application/json` over HTTPS. A missing or unreadable file only tells installs the catalogue could not be
 reached; they keep the one bundled with their release.
 
-## Website docs
+## Website
 
-getminibrain.com builds `/docs` from `docs/` at the latest release. Two repository secrets let a release rebuild it:
-`COOLIFY_DEPLOY_URL`, the deploy webhook of the getminibrain.com application in Coolify, and `COOLIFY_TOKEN`, a Coolify
-API token with deploy permission.
+getminibrain.com is a static site on Cloudflare Workers Builds, built from its own repository on every push. Its
+`/docs` is minibrain's `main`; its docs version menu and changelog are read from the GitHub Releases API and `main`'s
+`CHANGELOG.md` at build time. So a release shows there only after the site rebuilds, and the Website job asks for
+that on every published release, pre-releases included (the menu lists the newest one).
+
+One repository secret, `SITE_DEPLOY_HOOK`, holds the deploy hook URL: in Cloudflare, Workers & Pages ›
+`getminibrain-com` › Settings › Builds › Deploy Hooks › create one on `main`. Anyone with the URL can start a build,
+so keep it a secret and replace it if it leaks.
 
 ## Signing and provenance
 
@@ -315,6 +419,7 @@ identity is the workflow file at the tag, which is what a verifier checks:
 | SBOMs on the images: the Python and web SBOMs on both indexes, each image SBOM on its own image | `cosign attest --type cyclonedx` | GHCR |
 | SLSA build provenance of the release files | `actions/attest` | GitHub's attestations API and `minibrain-provenance.sigstore.json` on the release |
 | SLSA build provenance of both image indexes | `actions/attest` with `push-to-registry` | GitHub's attestations API and GHCR |
+| The wheel and sdist on PyPI | `pypa/gh-action-pypi-publish` with `attestations: true` (PEP 740) | PyPI, next to each file |
 
 - `scripts/sign_release.sh` does the cosign part and then checks each signature as a customer would: the identity
   above, the issuer and Sigstore's trusted root, with no network lookup for the transparency log (the bundles carry
@@ -325,7 +430,5 @@ identity is the workflow file at the tag, which is what a verifier checks:
 - `trusted_root.json` is not attached to the release. A copy downloaded from the same place as the files proves
   nothing; a verifier gets it from Sigstore's TUF repository with cosign, whose TUF root is built in. The commands,
   online and offline: [Verify a release](../docs/install/verify-release.md).
-- A tag whose Sign and attest job fails has pushed and tagged its images but has no GitHub Release. Fix the cause,
-  delete the tag and push it again: the image tags move to the new digests.
 - Update bundles (the roadmap's signed offline bundles for minibrain and base models) will reuse the blob signing:
   one more file per bundle with its `.sigstore.json`.
