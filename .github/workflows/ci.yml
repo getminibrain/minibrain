@@ -27,6 +27,8 @@ env:
   NODE_VERSION: "24"
   SYFT_VERSION: "1.54.1"
   SYFT_SHA256: "c069905b391cc4c20a5ba65ad5c10be2a7ba074f8ea6ad203e24d14e303dad47"
+  ACTIONLINT_VERSION: "1.7.12"
+  ACTIONLINT_SHA256: "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8"
 
 jobs:
   python:
@@ -57,6 +59,8 @@ jobs:
         run: uv run python scripts/check_crypto.py
       - name: Product inventory
         run: uv run python scripts/check_product.py
+      - name: One version everywhere it is pinned
+        run: uv run python -m scripts.release check
       - name: Pyright
         run: uv run pyright
       - name: Tests
@@ -99,7 +103,9 @@ jobs:
       - name: Install with the postgres extra
         run: uv sync --locked --extra postgres
       - name: Migrations, schema against the ORM and the Postgres tests
-        run: uv run pytest -q -rs $(grep -l needs_postgres tests/*.py)
+        run: |
+          mapfile -t files < <(grep -l needs_postgres tests/*.py)
+          uv run pytest -q -rs "${files[@]}"
 
   web:
     name: Web
@@ -224,7 +230,7 @@ jobs:
         run: uv run --no-project python scripts/audit_dependencies.py python web
 
   shell:
-    name: Shell scripts
+    name: Shell scripts and workflows
     if: inputs.part != 'package'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -236,6 +242,14 @@ jobs:
         run: |
           shellcheck --version
           shellcheck install.sh scripts/*.sh
+      - name: Install actionlint
+        run: |
+          curl -fsSL -o "${RUNNER_TEMP}/actionlint.tar.gz" \
+            "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          echo "${ACTIONLINT_SHA256}  ${RUNNER_TEMP}/actionlint.tar.gz" | sha256sum --check --strict
+          tar -xzf "${RUNNER_TEMP}/actionlint.tar.gz" -C "${RUNNER_TEMP}" actionlint
+      - name: actionlint on the workflows, with ShellCheck on their scripts
+        run: '"${RUNNER_TEMP}/actionlint"'
 
   package:
     name: Wheel and sdist

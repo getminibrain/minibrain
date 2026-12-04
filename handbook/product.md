@@ -813,7 +813,7 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   UI: Infrastructure › Storage › Disks on other machines · API: GET /api/compute/pools · Docs: install/data-folder.md#see-what-uses-space · Tests: tests/test_machine_metrics.py::test_the_sampler_reports_model_copies_and_downloads_as_cache, tests/test_machines.py::test_workers_report_their_disk_and_it_stays_after_they_go_offline · Roadmap: Later
 - **Compose for one GPU host** · partial · admin
   Run main, a gateway and a GPU worker apart on one host.
-  Config: MINIBRAIN_GATEWAY_TOKEN, MINIBRAIN_JOIN_TOKEN · Docs: install/compose.md#main-gateway-and-worker · Tests: tests/test_deploy.py::test_the_chart_and_compose_pin_this_release · Roadmap: Before release
+  Config: MINIBRAIN_GATEWAY_TOKEN, MINIBRAIN_JOIN_TOKEN · Docs: install/compose.md#main-gateway-and-worker · Tests: tests/test_release.py::test_the_repository_versions_agree · Roadmap: Before release
 - **Highly available main** · shipped · admin
   Run several mains on Postgres, sharing tokens, with one leader.
   Config: MINIBRAIN_DATABASE_URL, MINIBRAIN_GATEWAY_TOKEN, MINIBRAIN_WORKER_TOKEN · Docs: install/production.md#more-than-one-main · Tests: tests/test_leader.py::test_two_mains_share_postgres_and_one_runs_the_loops, tests/test_leader.py::test_one_main_leads_and_another_takes_over, tests/test_shared_secrets.py::test_mains_on_postgres_share_their_tokens
@@ -825,7 +825,7 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   Roadmap: v2
 - **Helm chart** · partial · admin
   Run main, gateways and GPU workers by pool on Kubernetes.
-  Config: MINIBRAIN_GATEWAY_TOKEN, MINIBRAIN_WORKER_TOKEN, MINIBRAIN_MASTER_KEY_FILE · Docs: install/kubernetes.md · Tests: tests/test_deploy.py::test_the_chart_and_compose_pin_this_release, tests/test_deploy.py::test_the_chart_ships_the_same_alert_rules · Roadmap: Before release
+  Config: MINIBRAIN_GATEWAY_TOKEN, MINIBRAIN_WORKER_TOKEN, MINIBRAIN_MASTER_KEY_FILE · Docs: install/kubernetes.md · Tests: tests/test_release.py::test_the_repository_versions_agree, tests/test_deploy.py::test_the_chart_ships_the_same_alert_rules · Roadmap: Before release
 - **OpenShift** · planned · admin
   Install on OpenShift with its security constraints.
   Roadmap: v2

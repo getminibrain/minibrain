@@ -96,8 +96,10 @@ Rent one 80 GB NVIDIA box and run for real what has only run against fakes or on
   connections and imports pointed at internal addresses, path traversal on artifacts and server folders, join and
   call tokens.
 - Documentation pass: install, first model, joining machines, training, serving, API, security, upgrades.
-- Release process: versioning, the changelog and signed releases (keyless Sigstore signatures on every release file
-  and image, checked offline).
+- Release process: versioning, the changelog and signed releases (keyless Sigstore signatures on every release file,
+  image and PyPI upload, checked offline). The scripts, checks and checklist are in place (2026-12-04,
+  `handbook/releasing.md`); left: a tagged pre-release run through the whole checklist, with the GHCR package made
+  public and `scripts/verify_release.sh` passing on it.
 - Real runs as a release gate, not only fakes:
   - A GPU box (the GPU day), Postgres (a CI job since 2026-11-24), two machines joined over a network (join, deploy,
     engine TLS with certificates), Compose on one GPU host, and the Helm chart on a cluster with GPUs.

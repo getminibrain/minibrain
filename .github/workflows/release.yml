@@ -65,10 +65,8 @@ jobs:
           else
             echo "Dry run of ${version}: builds everything, publishes nothing" >> "${GITHUB_STEP_SUMMARY}"
           fi
-      - name: Check CHANGELOG.md has this version
-        env:
-          VERSION: ${{ steps.version.outputs.version }}
-        run: python3 scripts/release_notes.py --version "${VERSION}" --check
+      - name: Check every pinned version, the changelog and the upgrade test agree
+        run: python3 -m scripts.release check
       - name: Look for a passing CI run on this commit
         id: tested
         env:
@@ -491,22 +489,23 @@ jobs:
           name: minibrain-sdist
           path: dist
       - uses: pypa/gh-action-pypi-publish@dc37677b2e1c63e2034f94d8a5b11f265b73ba33 # v1.14.2
+        with:
+          attestations: true
 
   website:
-    name: Website docs
+    name: Website
     needs: [version, release]
-    if: needs.version.outputs.publish == 'true' && needs.version.outputs.prerelease != 'true'
+    if: needs.version.outputs.publish == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - name: Redeploy getminibrain.com with this release's docs
+      - name: Rebuild getminibrain.com, so its docs version menu and changelog list this release
         env:
-          COOLIFY_DEPLOY_URL: ${{ secrets.COOLIFY_DEPLOY_URL }}
-          COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
+          SITE_DEPLOY_HOOK: ${{ secrets.SITE_DEPLOY_HOOK }}
         run: |
-          if [ -z "${COOLIFY_DEPLOY_URL}" ]; then
-            echo "COOLIFY_DEPLOY_URL is not set; the website keeps its current docs"
+          if [ -z "${SITE_DEPLOY_HOOK}" ]; then
+            echo "::warning::SITE_DEPLOY_HOOK is not set: rebuild getminibrain.com by hand to list this release"
             exit 0
           fi
-          curl --fail --silent --show-error --max-time 30 \
-            --header "Authorization: Bearer ${COOLIFY_TOKEN}" "${COOLIFY_DEPLOY_URL}"
+          curl --fail --silent --show-error --max-time 30 --request POST "${SITE_DEPLOY_HOOK}" > /dev/null
+          echo "getminibrain.com is rebuilding" >> "${GITHUB_STEP_SUMMARY}"

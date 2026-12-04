@@ -1,5 +1,4 @@
 import re
-import tomllib
 from pathlib import Path
 from typing import Any
 
@@ -16,18 +15,12 @@ from tests.test_observability import TOKEN, scraped
 ROOT = Path(__file__).resolve().parent.parent
 RULES = ROOT / "deploy" / "prometheus" / "minibrain-alerts.yaml"
 CHART = ROOT / "deploy" / "helm" / "minibrain"
-COMPOSE = ROOT / "deploy" / "compose"
 RUNBOOK = ROOT / "docs" / "observability" / "alerts.md"
 RUNBOOK_URL = "https://getminibrain.com/docs/observability/alerts#"
 METRIC = re.compile(r"\b((?:minibrain|gen_ai)_[a-z0-9_]+)")
 KIND = re.compile(r'minibrain_problem_kind="([a-z_]+)"')
 LABEL_PARTS = re.compile(r"\{[^}]*\}|\b(?:by|on|without|ignoring)\s*\([^)]*\)")
 HISTOGRAM_PARTS = ("_bucket", "_count", "_sum")
-PRERELEASE = re.compile(r"(\d)((?:a|b|rc)\d+)$")
-
-
-def version() -> str:
-    return tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["version"]
 
 
 def rules() -> list[dict[str, Any]]:
@@ -36,20 +29,6 @@ def rules() -> list[dict[str, Any]]:
 
 def slug(heading: str) -> str:
     return re.sub(r"[^a-z0-9 -]", "", heading.strip().lower()).replace(" ", "-")
-
-
-def semver(found: str) -> str:
-    return PRERELEASE.sub(r"\1-\2", found)
-
-
-def test_the_chart_and_compose_pin_this_release() -> None:
-    chart = yaml.safe_load((CHART / "Chart.yaml").read_text())
-    assert (chart["version"], chart["appVersion"]) == (semver(version()), version())
-    image = f"ghcr.io/getminibrain/minibrain:{version()}-cuda"
-    assert f"${{MINIBRAIN_IMAGE:-{image}}}" in (COMPOSE / "compose.yaml").read_text()
-    assert f"MINIBRAIN_IMAGE={image}\n" in (COMPOSE / ".env.example").read_text()
-    airgapped = yaml.safe_load((CHART / "values-airgapped.yaml").read_text())
-    assert airgapped["image"]["tag"] == f"{version()}-cuda"
 
 
 def test_the_chart_ships_the_same_alert_rules() -> None:
