@@ -551,7 +551,7 @@ const SHAPES = [
 const W = 150;
 const H = 52;
 
-const SIZES = { one: [760, 590], distributed: [760, 860] };
+const SIZES = { one: [760, 610], distributed: [760, 880] };
 const KEY_HEIGHT = 58;
 
 const COORDINATOR_LINES = ["UI and /api", "hands out work", "owns the database and files"];
@@ -584,55 +584,61 @@ const NODES = {
     one: [
         proc("apps", "apps", "client", 90, 50, 140, "Apps", "OpenAI SDK"),
         proc("browsers", "browsers", "client", 260, 50, 140, "Browsers", "UI users"),
-        { id: "supervisor", role: "supervisor", plane: "supervisor", x: 380, y: 335, w: 732, h: 470, container: true, machine: true, title: "One machine", sub: "" },
-        { id: "worker", role: "worker", plane: "control", x: 300, y: 425, w: 500, h: 210, container: true, title: "worker", sub: "" },
-        { ...proc("gateway", "gateway", "serving", 130, 230, 140, "gateway", "front door"), h: 84 },
-        { ...proc("coordinator", "coordinator", "control", 420, 230, 180, "coordinator", ""), h: 84 },
+        { id: "supervisor", role: "supervisor", plane: "supervisor", x: 380, y: 345, w: 732, h: 490, container: true, machine: true, title: "One machine", sub: "" },
+        { id: "worker", role: "worker", plane: "control", x: 300, y: 455, w: 500, h: 220, container: true, title: "worker", sub: "" },
+        { id: "coordinator", role: "coordinator", plane: "control", x: 420, y: 235, w: 180, h: 140, container: true, title: "coordinator", sub: "" },
+        { ...proc("gateway", "gateway", "serving", 130, 235, 140, "gateway", "front door"), h: 84 },
+        { id: "ownJob", role: "ownJob", plane: "batch", x: 420, y: 260, w: 140, h: 54, title: "job", sub: "downloads, data" },
         store("db", 655, 200, 130, "database", "SQLite"),
         store("store", 655, 270, 130, "files", "a folder"),
-        { id: "engineA", role: "engine", plane: "serving", x: 135, y: 450, w: 150, h: 120, title: "engine", sub: "models A and B", gpus: 1 },
-        { id: "engineB", role: "engine", plane: "serving", x: 300, y: 450, w: 150, h: 120, title: "engine", sub: "models C and D", gpus: 1 },
-        { id: "job", role: "job", plane: "batch", x: 465, y: 450, w: 150, h: 120, title: "job", sub: "trains model E", gpus: 2 },
+        { id: "engineA", role: "engine", plane: "serving", x: 135, y: 485, w: 150, h: 120, title: "engine", sub: "models A and B", gpus: 1 },
+        { id: "engineB", role: "engine", plane: "serving", x: 300, y: 485, w: 150, h: 120, title: "engine", sub: "models C and D", gpus: 1 },
+        { id: "job", role: "job", plane: "batch", x: 465, y: 485, w: 150, h: 120, title: "job", sub: "trains model E", gpus: 2 },
     ],
     distributed: [
         proc("apps", "apps", "client", 190, 52, W, "Apps", "OpenAI SDK"),
         proc("browsers", "browsers", "client", 570, 52, W, "Browsers", "UI users"),
         proc("lb", "lb", "client", 380, 156, W, "Load balancer", ":443"),
         { ...proc("gateway", "gateway", "serving", 190, 342, 210, "Gateway machine", ""), h: 64, machine: true, stack: true },
-        { ...proc("coordinator", "coordinator", "control", 570, 342, 250, "Coordinator machine", ""), h: 64, machine: true, stack: true },
+        { id: "coordinator", role: "coordinator", plane: "control", x: 570, y: 342, w: 250, h: 126, container: true, machine: true, stack: true, title: "Coordinator machine", sub: "" },
+        { id: "ownJob", role: "ownJob", plane: "batch", x: 570, y: 358, w: 150, h: 54, title: "job", sub: "downloads, data" },
         store("db", 520, 490, 110, "database", "Postgres"),
         store("store", 640, 490, 110, "files", "S3 bucket"),
-        { id: "workerA", role: "worker", plane: "control", x: 155, y: 719.5, w: 230, h: 219, container: true, machine: true, stack: true, title: "Worker machine", sub: "pool a · serving" },
-        { ...box("engineA1", "engine", "serving", 155, 749, "engine", "model A", 2), w: 180 },
-        { id: "workerB", role: "worker", plane: "control", x: 523, y: 719.5, w: 394, h: 219, container: true, machine: true, stack: true, title: "Worker machine", sub: "pool b · serving and training" },
-        { ...box("engineB1", "engine", "serving", 400, 749, "engine", "model B", 1), w: 100 },
-        { ...box("engineB2", "engine", "serving", 508, 749, "engine", "model C", 1), w: 100 },
-        { ...box("jobB1", "job", "batch", 631, 749, "job", "trains model D", 2), w: 130 },
+        { id: "workerA", role: "worker", plane: "control", x: 155, y: 729, w: 230, h: 238, container: true, machine: true, stack: true, title: "Worker machine", sub: "pool a · serving" },
+        { ...box("engineA1", "engine", "serving", 155, 768, "engine", "model A", 2), w: 180 },
+        { id: "workerB", role: "worker", plane: "control", x: 523, y: 729, w: 394, h: 238, container: true, machine: true, stack: true, title: "Worker machine", sub: "pool b · serving and training" },
+        { ...box("engineB1", "engine", "serving", 400, 768, "engine", "model B", 1), w: 100 },
+        { ...box("engineB2", "engine", "serving", 508, 768, "engine", "model C", 1), w: 100 },
+        { ...box("jobB1", "job", "batch", 631, 768, "job", "trains model D", 2), w: 130 },
     ],
 };
 
 const EDGES = {
     one: [
-        { id: "appsGw", from: "apps", to: "gateway", kind: "inference", path: [[90, 76], [90, 182]], label: "/v1", at: [98, 92], anchor: "start" },
-        { id: "uiGw", from: "browsers", to: "gateway", kind: "ui", path: [[260, 76], [260, 112], [170, 112], [170, 182]], label: "UI and /api", at: [268, 92], anchor: "start" },
-        { id: "config", from: "gateway", to: "coordinator", kind: "config", path: [[200, 210], [324, 210]], label: "config", at: [262, 202] },
-        { id: "uiForward", from: "gateway", to: "coordinator", kind: "ui", path: [[200, 250], [324, 250]], label: "UI and /api", at: [262, 266] },
+        { id: "appsGw", from: "apps", to: "gateway", kind: "inference", path: [[90, 76], [90, 187]], label: "/v1", at: [98, 92], anchor: "start" },
+        { id: "uiGw", from: "browsers", to: "gateway", kind: "ui", path: [[260, 76], [260, 112], [170, 112], [170, 187]], label: "UI and /api", at: [268, 92], anchor: "start" },
+        { id: "config", from: "gateway", to: "coordinator", kind: "config", path: [[200, 215], [324, 215]], label: "config", at: [262, 207] },
+        { id: "uiForward", from: "gateway", to: "coordinator", kind: "ui", path: [[200, 255], [324, 255]], label: "UI and /api", at: [262, 271] },
         { id: "coordinatorDb", from: "coordinator", to: "db", kind: "data", path: [[510, 205], [584, 205]] },
         { id: "coordinatorStore", from: "coordinator", to: "store", kind: "data", path: [[510, 262], [584, 262]] },
-        { id: "work", from: "worker", to: "coordinator", kind: "jobs", path: [[470, 320], [470, 278]], label: "checks in", at: [478, 304], anchor: "start" },
-        { id: "gwA", from: "gateway", to: "engineA", kind: "inference", path: [[100, 272], [100, 384]], label: "forwards the request", at: [108, 300], anchor: "start" },
+        { id: "work", from: "worker", to: "coordinator", kind: "jobs", path: [[470, 345], [470, 311]], label: "checks in", at: [478, 333], anchor: "start" },
+        { id: "gwTrunk", from: "gateway", to: "gateway", via: ["engineA", "engineB"], kind: "inference", join: true, path: [[100, 277], [100, 395]], label: "forwards the request", at: [108, 302], anchor: "start" },
+        { id: "gwA", from: "gateway", to: "engineA", kind: "inference", path: [[100, 395], [100, 419]] },
+        { id: "gwB", from: "gateway", to: "engineB", kind: "inference", path: [[100, 395], [300, 395], [300, 419]] },
     ],
     distributed: [
         { id: "appsLb", from: "apps", to: "lb", kind: "inference", path: [[190, 78], [190, 156], [299, 156]] },
         { id: "uiLb", from: "browsers", to: "lb", kind: "ui", path: [[570, 78], [570, 156], [461, 156]] },
         { id: "lbGw", from: "lb", to: "gateway", kind: "inference", path: [[345, 182], [345, 248], [250, 248], [250, 304]], label: "/v1", at: [298, 239] },
-        { id: "lbCoordinator", from: "lb", to: "coordinator", kind: "ui", path: [[415, 182], [415, 248], [640, 248], [640, 304]], label: "UI and /api", at: [528, 239] },
+        { id: "lbCoordinator", from: "lb", to: "coordinator", kind: "ui", path: [[415, 182], [415, 248], [640, 248], [640, 273]], label: "UI and /api", at: [528, 239] },
         { id: "config", from: "gateway", to: "coordinator", kind: "config", path: [[295, 342], [439, 342]], label: "config and logs", at: [367, 332] },
-        { id: "coordinatorDb", from: "coordinator", to: "db", kind: "data", path: [[520, 374], [520, 451]] },
-        { id: "coordinatorStore", from: "coordinator", to: "store", kind: "data", path: [[640, 374], [640, 451]] },
-        { id: "gwTrunk", from: "gateway", to: "gateway", via: ["engineA1", "engineB1"], kind: "inference", join: true, path: [[190, 374], [190, 494]], label: "forwards the request", at: [198, 451], anchor: "start" },
-        { id: "gwA", from: "gateway", to: "engineA1", kind: "inference", path: [[190, 494], [27, 494], [27, 749], [59, 749]] },
-        { id: "gwB", from: "gateway", to: "engineB1", kind: "inference", path: [[190, 494], [298, 494], [298, 749], [344, 749]] },
+        { id: "coordinatorDb", from: "coordinator", to: "db", kind: "data", path: [[520, 405], [520, 451]] },
+        { id: "coordinatorStore", from: "coordinator", to: "store", kind: "data", path: [[640, 405], [640, 451]] },
+        { id: "gwTrunk", from: "gateway", to: "gateway", via: ["engineA1", "engineB1", "engineB2"], kind: "inference", join: true, path: [[190, 374], [190, 494]], label: "forwards the request", at: [198, 451], anchor: "start" },
+        { id: "gwA", from: "gateway", to: "engineA1", kind: "inference", path: [[190, 494], [27, 494], [27, 672], [155, 672], [155, 702]] },
+        { id: "gwPoolB", from: "gateway", to: "gateway", via: ["engineB1", "engineB2"], kind: "inference", join: true, path: [[190, 494], [298, 494], [298, 672], [400, 672]] },
+        { id: "gwB", from: "gateway", to: "engineB1", kind: "inference", path: [[400, 672], [400, 702]] },
+        { id: "gwC", from: "gateway", to: "engineB2", kind: "inference", path: [[400, 672], [508, 672], [508, 702]] },
         { id: "workA", from: "workerA", to: "coordinator", kind: "jobs", join: true, path: [[215, 610], [215, 565]] },
         { id: "workB", from: "workerB", to: "coordinator", kind: "jobs", join: true, path: [[690, 610], [690, 565]] },
         { id: "workTrunk", from: "coordinator", to: "coordinator", via: ["workerA", "workerB"], kind: "jobs", path: [[215, 565], [733, 565], [733, 342], [711, 342]], label: "checks in", at: [726, 553], anchor: "end" },
@@ -970,7 +976,7 @@ function render(shape, stopped, focus, colors, interactive, withKey = false, arm
     const ordered = [...nodes].sort((a, b) => Number(Boolean(b.container)) - Number(Boolean(a.container)));
     const drawEdges = () => {
         for (const edge of edges) {
-            const cut = downSet.has(edge.from) || downSet.has(edge.to);
+            const cut = downSet.has(edge.from) || downSet.has(edge.to) || Boolean(edge.via?.every((id) => downSet.has(id)));
             const dim = focus && !(edge.from === focus || edge.to === focus || edge.via?.includes(focus));
             const style = EDGE_STYLE[edge.kind];
             const color = cut ? colors.down : planeColors(style.plane, colors)[0];
