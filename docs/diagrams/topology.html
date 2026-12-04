@@ -550,7 +550,7 @@ const SHAPES = [
 const W = 150;
 const H = 52;
 
-const SIZES = { one: [760, 648], distributed: [760, 952] };
+const SIZES = { one: [760, 590], distributed: [760, 952] };
 const KEY_HEIGHT = 58;
 
 const COORDINATOR_LINES = ["UI and /api", "hands out work", "owns the database and files"];
@@ -581,16 +581,17 @@ const fork = (from, top, middle, bottom, targets, label) =>
 
 const NODES = {
     one: [
-        proc("apps", "apps", "client", 110, 50, W, "Apps", "OpenAI SDK"),
-        proc("browsers", "browsers", "client", 380, 50, W, "Browsers", "UI users"),
-        { id: "coordinator", role: "coordinator", plane: "control", x: 295, y: 368, w: 530, h: 480, container: true, title: "coordinator", sub: "$ minibrain serve" },
-        { id: "worker", role: "worker", plane: "control", x: 295, y: 446, w: 502, h: 292, container: true, title: "worker", sub: "" },
-        { ...proc("gateway", "gateway", "serving", 135, 232, 150, "gateway", ""), h: 84 },
-        store("db", 655, 230, 130, "database", "SQLite"),
-        store("store", 655, 330, 130, "files", "a folder"),
-        { id: "engineA", role: "engine", plane: "serving", x: 131, y: 500, w: 146, h: 120, title: "engine", sub: "models A and B", gpus: 1 },
-        { id: "engineB", role: "engine", plane: "serving", x: 295, y: 500, w: 146, h: 120, title: "engine", sub: "models C and D", gpus: 1 },
-        { id: "job", role: "job", plane: "batch", x: 459, y: 500, w: 146, h: 120, title: "job", sub: "trains model E", gpus: 2 },
+        proc("apps", "apps", "client", 90, 50, 140, "Apps", "OpenAI SDK"),
+        proc("browsers", "browsers", "client", 260, 50, 140, "Browsers", "UI users"),
+        { id: "supervisor", role: "supervisor", plane: "control", x: 300, y: 339, w: 540, h: 422, container: true, title: "supervisor", sub: "$ minibrain serve" },
+        { id: "worker", role: "worker", plane: "control", x: 300, y: 425, w: 500, h: 210, container: true, title: "worker", sub: "" },
+        { ...proc("gateway", "gateway", "serving", 130, 230, 140, "gateway", "front door"), h: 84 },
+        { ...proc("coordinator", "coordinator", "control", 420, 230, 180, "coordinator", ""), h: 84 },
+        store("db", 655, 200, 130, "database", "SQLite"),
+        store("store", 655, 270, 130, "files", "a folder"),
+        { id: "engineA", role: "engine", plane: "serving", x: 135, y: 450, w: 150, h: 120, title: "engine", sub: "models A and B", gpus: 1 },
+        { id: "engineB", role: "engine", plane: "serving", x: 300, y: 450, w: 150, h: 120, title: "engine", sub: "models C and D", gpus: 1 },
+        { id: "job", role: "job", plane: "batch", x: 465, y: 450, w: 150, h: 120, title: "job", sub: "trains model E", gpus: 2 },
     ],
     distributed: [
         proc("apps", "apps", "client", 190, 52, W, "Apps", "OpenAI SDK"),
@@ -611,11 +612,14 @@ const NODES = {
 
 const EDGES = {
     one: [
-        { id: "appsGw", from: "apps", to: "gateway", kind: "inference", path: [[110, 76], [110, 184]], label: "/v1", at: [118, 93], anchor: "start" },
-        { id: "uiCoordinator", from: "browsers", to: "coordinator", kind: "ui", path: [[380, 76], [380, 122]], label: "UI and /api", at: [388, 93], anchor: "start" },
-        { id: "coordinatorDb", from: "coordinator", to: "db", kind: "data", path: [[560, 230], [584, 230]] },
-        { id: "coordinatorStore", from: "coordinator", to: "store", kind: "data", path: [[560, 330], [584, 330]] },
-        { id: "gwA", from: "gateway", to: "engineA", kind: "inference", path: [[110, 274], [110, 434]], label: "forwards the request", at: [118, 390], anchor: "start" },
+        { id: "appsGw", from: "apps", to: "gateway", kind: "inference", path: [[90, 76], [90, 182]], label: "/v1", at: [98, 92], anchor: "start" },
+        { id: "uiGw", from: "browsers", to: "gateway", kind: "ui", path: [[260, 76], [260, 112], [170, 112], [170, 182]], label: "UI and /api", at: [268, 92], anchor: "start" },
+        { id: "config", from: "gateway", to: "coordinator", kind: "config", path: [[200, 210], [324, 210]], label: "config", at: [262, 202] },
+        { id: "uiForward", from: "gateway", to: "coordinator", kind: "ui", path: [[200, 250], [324, 250]], label: "UI and /api", at: [262, 266] },
+        { id: "coordinatorDb", from: "coordinator", to: "db", kind: "data", path: [[510, 205], [584, 205]] },
+        { id: "coordinatorStore", from: "coordinator", to: "store", kind: "data", path: [[510, 262], [584, 262]] },
+        { id: "work", from: "worker", to: "coordinator", kind: "jobs", path: [[470, 320], [470, 278]], label: "checks in", at: [478, 304], anchor: "start" },
+        { id: "gwA", from: "gateway", to: "engineA", kind: "inference", path: [[100, 272], [100, 384]], label: "forwards the request", at: [108, 300], anchor: "start" },
     ],
     distributed: [
         { id: "appsLb", from: "apps", to: "lb", kind: "inference", path: [[190, 78], [190, 156], [299, 156]] },
@@ -634,7 +638,7 @@ const EDGES = {
 
 const BOUNDARIES = {
     one: [
-        { x: 14, y: 100, w: 732, h: 528, label: "One machine", labelAt: "end", kind: "machine" },
+        { x: 14, y: 100, w: 732, h: 470, label: "One machine", labelAt: "end", kind: "machine" },
     ],
     distributed: [
         { x: 70, y: 264, w: 240, h: 140, label: "Gateway machine ×N", kind: "machine" },
@@ -649,7 +653,7 @@ const EDGE_INFO = {
         name: "A request",
         text: "An app's /v1 call. The load balancer passes it to a gateway, which checks the API key, picks the least busy engine of that model and streams its answer back.",
     },
-    ui: { name: "UI and API", text: "People using the UI, and scripts calling /api. Both go to the coordinator." },
+    ui: { name: "UI and API", text: "People using the UI, and scripts calling /api. They reach the coordinator through the load balancer, or on one machine through the gateway, which is the front door there." },
     config: {
         name: "Config and logs",
         text: "About every second the gateway fetches API keys, routes and engine addresses from the coordinator, and keeps the last copy so it answers while the coordinator restarts. Every 2 seconds it sends back its request logs.",
@@ -674,29 +678,35 @@ const ROLES = {
     apps: { name: "Apps", does: "Your software calling /v1 with an API key.", runs: "Yours." },
     browsers: { name: "Browsers", does: "People using the UI.", runs: "Yours." },
     lb: { name: "Load balancer", does: "Sends /v1 calls to the gateways and everything else to the coordinators, by path, and skips any that are down. One is enough.", runs: YOURS },
+    supervisor: {
+        name: "supervisor",
+        does: "A small process that starts the coordinator, the gateway and the worker side by side, and restarts any of them that stops. Because they are siblings, models keep answering while the coordinator restarts.",
+        runs: { text: "You type:", command: "minibrain serve" },
+        stops: "Everything on the machine stops. Start minibrain serve again: queued jobs resume and running jobs are retried.",
+    },
     coordinator: {
         name: "coordinator",
         does: "Holds the state, serves the UI and /api, decides which machines and GPUs run each engine and job, and runs the jobs that need the internet, your credentials or the model store.",
         runs: {
-            one: { text: "You type this, and it starts the gateway and the worker:", command: "minibrain serve" },
+            one: { text: "Started by the supervisor, which restarts it if it stops:", command: "minibrain serve" },
             distributed: { text: "On a machine without GPUs, you type:", command: "minibrain coordinator" },
         },
         stops: {
-            one: "Everything on the machine stops. Restart minibrain serve: queued jobs resume and running jobs are retried.",
+            one: "The UI and new jobs wait while the supervisor restarts it. Models keep answering through the gateway, and running jobs carry on.",
             distributed: "The UI and new jobs wait. Models keep answering through the gateways, and running jobs carry on. With two coordinators, the other takes over.",
         },
     },
     gateway: {
         name: "gateway",
         does: "Checks the API key and picks the engine for each /v1 call: the least busy copy of that model, on any machine, preferring one that already has the fine-tuned model loaded. Skips engines that fail their health check.",
-        runs: { one: { text: "A child process of the coordinator, started by:", command: "minibrain serve" }, distributed: { text: "You type:", command: "minibrain gateway" } },
-        stops: { one: "Requests to models stop until the coordinator starts it again; the UI keeps working.", distributed: "The other gateways take the calls." },
+        runs: { one: { text: "Started by the supervisor beside the coordinator. It is the front door: it answers /v1 and passes the UI and /api to the coordinator.", command: "minibrain serve" }, distributed: { text: "You type:", command: "minibrain gateway" } },
+        stops: { one: "Requests and the UI stop until the supervisor restarts it, in a second or two.", distributed: "The other gateways take the calls." },
     },
     worker: {
         name: "worker",
         does: "Starts and stops the engines and the GPU jobs on its machine, on the GPUs the coordinator assigns, fetches their files and gets their certificates. They talk only to it, over a Unix socket on the same machine. It never handles a request: those go from the gateway straight to an engine. Needs no internet and holds none of your credentials.",
         runs: {
-            one: { text: "A child process of the coordinator, for this machine's GPUs, started by:", command: "minibrain serve" },
+            one: { text: "Started by the supervisor, for this machine's GPUs:", command: "minibrain serve" },
             distributed: { text: "Once per GPU machine, naming its pool:", command: "minibrain worker --pool a" },
         },
         stops: {
@@ -744,19 +754,20 @@ const ROLES = {
 };
 
 const SUMMARIES = {
-    one: "One command runs everything on this machine, as the same processes as Distributed. The coordinator starts a gateway for /v1 and a worker for the GPUs, and runs downloads and data jobs itself. The worker starts an engine per base model and a job per run, each on whole GPUs or a share of one. Enough for a laptop, and for production on one machine.",
+    one: "One command starts a small supervisor, which runs the coordinator, the gateway and the worker side by side and restarts any that stops. The gateway is the front door: it answers /v1 and passes the UI to the coordinator, so you use one address. The worker starts an engine per base model and a job per run. Enough for a laptop, and for production on one machine.",
     distributed: "Three commands. The coordinator needs no GPU and runs the jobs that need the internet or your credentials. Each GPU machine runs one worker, in a pool used for serving, for training, or for both. A model can be split over GPUs, share one, or run as several copies.",
 };
 
 const TREES = {
     one: [
         "$ minibrain serve",
-        "└─ coordinator",
-        "   ├─ job        downloads, data",
-        "   ├─ gateway",
-        "   └─ worker     GPU work",
-        "      ├─ engine  one per base model",
-        "      └─ job     one per run",
+        "└─ supervisor",
+        "   ├─ coordinator   UI, /api",
+        "   │  └─ job        downloads, data",
+        "   ├─ gateway       /v1, front door",
+        "   └─ worker",
+        "      ├─ engine     one per base model",
+        "      └─ job        one per run",
     ],
     distributed: [
         "$ minibrain coordinator",
@@ -871,8 +882,8 @@ function outage(shape, id) {
     const node = nodes.find((item) => item.id === id);
     const started = nodes.filter((item) => item.role === "engine" || item.role === "job");
     const ids = (items) => items.map((item) => item.id);
-    if (shape === "one" && node.role === "coordinator") {
-        return { down: ids(nodes.filter((item) => ["coordinator", "gateway", "worker", "engine", "job", "ownJob"].includes(item.role))), partial: [] };
+    if (node.role === "supervisor") {
+        return { down: ids(nodes.filter((item) => item.role !== "apps" && item.role !== "browsers" && item.role !== "db" && item.role !== "store")), partial: [] };
     }
     if (node.role === "coordinator") {
         return { down: [node.id, ...ids(nodes.filter((item) => item.role === "ownJob"))], partial: [] };
@@ -1106,11 +1117,12 @@ function segmentButtons(container, items, current, onPick, isDisabled) {
 const PICTURE_FONT = "Inter, -apple-system, Segoe UI, Helvetica, Arial, sans-serif";
 
 const DRILLS = {
-    one: ["coordinator", "worker", "engineA", "job", "db", "store"],
+    one: ["supervisor", "coordinator", "gateway", "worker", "engineA", "job", "db", "store"],
     distributed: ["coordinator", "gateway", "workerB", "engineA1", "jobB1", "db", "store"],
 };
 
 const DRILL_TITLES = {
+    supervisor: "If the supervisor stops",
     coordinator: "If the coordinator stops",
     gateway: "If a gateway stops",
     worker: "If a worker stops",
