@@ -6,6 +6,8 @@ from sqlalchemy.orm import Session
 
 from minibrain.api.schemas import FreeUpItem, StoreInfo, UsageGroup, UsageItem, UsageKind, UsageRef
 from minibrain.data.dataset_versions import latest_ids
+from minibrain.data.demo_data import is_demo
+from minibrain.data.removal import source_in_use
 from minibrain.jobs.retention import SUGGEST_DAYS, job_folders, old_logs
 from minibrain.models.deployments import is_deployed
 from minibrain.models.machine_metrics import folder_bytes
@@ -222,6 +224,7 @@ def unused_sources(session: Session) -> list[FreeUpItem]:
     return [
         FreeUpItem(kind="source", key=str(source.id), name=source.name, size_bytes=int(size or 0))
         for source, size in found
+        if not is_demo(source) and source_in_use(session, source) is None
     ]
 
 

@@ -326,7 +326,7 @@ def low_stores(stores: list[StoreInfo], found: list[Pool]) -> list[Problem]:
         if disk in seen or not low_space(store.free_bytes, store.total_bytes):
             continue
         seen.add(disk)
-        where = f"Main's disk {store.mount}" if store.mount else f"Main's disk for {store.name}"
+        where = f"Main's disk ({store.mount})" if store.mount else f"Main's disk for {store.name}"
         problems.append(
             disk_problem(f"main:{disk}", where, store.free_bytes or 0, "/infrastructure/storage", pool, machine)
         )
@@ -342,7 +342,7 @@ def low_machine_disks(found: list[Pool], metrics: MetricsHistory) -> list[Proble
     return [
         disk_problem(
             f"{item.id}:{disk.path}",
-            f"{item.host} {disk.mount or disk.path}",
+            f"{item.host}'s disk ({disk.mount or disk.path})",
             disk.free_bytes or 0,
             machine_href(item.id),
             pool.name,

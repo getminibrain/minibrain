@@ -804,7 +804,7 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   UI: Infrastructure › Storage › Locations · API: GET /api/system/infrastructure · Config: MINIBRAIN_HOME · Docs: install/data-folder.md#see-what-uses-space · Tests: tests/test_compute.py::test_infrastructure_reports_the_setup_and_where_data_lives, tests/test_compute.py::test_storage_groups_stores_by_disk
 - **Free up space** · shipped · admin
   Suggest unused items to delete, each on its own page.
-  UI: Infrastructure › Storage › Free up space · API: GET /api/system/infrastructure, POST /api/system/job-logs/purge · Docs: install/data-folder.md#see-what-uses-space · Tests: tests/test_storage_usage.py::test_free_up_suggests_only_what_nothing_uses, tests/test_storage_usage.py::test_an_admin_deletes_old_job_logs_from_the_storage_page
+  UI: Infrastructure › Storage › Free up space · API: GET /api/system/infrastructure, POST /api/system/job-logs/purge · Docs: install/data-folder.md#see-what-uses-space · Tests: tests/test_storage_usage.py::test_free_up_suggests_only_what_nothing_uses_and_never_demo_data, tests/test_storage_usage.py::test_an_admin_deletes_old_job_logs_from_the_storage_page
 - **Job log retention** · shipped · admin
   Delete finished jobs' logs and checkpoints after N days.
   UI: Settings › Storage › Job logs · API: GET /api/settings/job-logs, PUT /api/settings/job-logs · Docs: install/data-folder.md#see-what-uses-space · Tests: tests/test_storage_usage.py::test_job_log_retention_defaults_to_30_days_and_changes_are_audited, tests/test_storage_usage.py::test_retention_removes_old_logs_and_checkpoints_of_finished_jobs_only, tests/test_storage_usage.py::test_forever_keeps_every_log

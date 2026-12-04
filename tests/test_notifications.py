@@ -363,7 +363,7 @@ def test_health_problems_reach_admins_and_model_problems_reach_everyone(
     harness: Harness, pressure: MainPressure
 ) -> None:
     found = [
-        problem("disk_low", "storage", "gpu-01 /data has only 6.2 GB free", "rack/gpu-01"),
+        problem("disk_low", "storage", "gpu-01's disk (/data) has only 6.2 GB free", "rack/gpu-01"),
         problem("machine_offline", "machine", "gpu-01 is offline", "rack/gpu-01"),
         problem("audit_chain_broken", "system", "Audit log integrity broken at #12"),
         problem("engine_failed", "engine", "The engine for Support Triage failed to start"),
@@ -392,7 +392,7 @@ def test_mains_own_low_disk_shows_once_as_the_resource_alert(harness: Harness, p
     shortage = pressure.current
     assert shortage is not None
     own = problem("disk_low", "storage", "main has only 2.0 GB free", shortage.node)
-    other = problem("disk_low", "storage", "gpu-01 /data has only 6.2 GB free", "rack/gpu-01")
+    other = problem("disk_low", "storage", "gpu-01's disk (/data) has only 6.2 GB free", "rack/gpu-01")
     assert [item.text for item in problem_raises([own, other], shortage)] == [other.text]
 
 

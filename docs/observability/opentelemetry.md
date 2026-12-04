@@ -12,7 +12,7 @@ OpenTelemetry collector over OTLP. It is off by default; once on, the collector 
 
 In the UI: **Settings › Security › OpenTelemetry export**, as an admin. Set **OpenTelemetry export** to **OTLP over
 HTTP (protobuf)** and fill in **Collector endpoint**. Changes apply within 5 seconds, without a restart, and are
-audited.
+audited. While the export is **Off**, the collector fields are disabled and say why; their values are kept.
 
 The same settings in `minibrain.yaml` or the standard OpenTelemetry variables lock them in the UI:
 

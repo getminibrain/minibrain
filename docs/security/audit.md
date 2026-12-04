@@ -110,7 +110,8 @@ The hourly prune keeps the chain checkable:
 ## Send events to a SIEM
 
 Settings › Security › **Audit log export**: SIEM export (Off, TLS, TCP or UDP), SIEM host, SIEM port (0 uses 6514
-for TLS and 514 otherwise) and SIEM CA bundle. Off by default.
+for TLS and 514 otherwise) and SIEM CA bundle. Off by default. While SIEM export is Off the other three fields are
+disabled and say why; their values are kept for when you turn it on.
 
 ```yaml title="minibrain.yaml"
 policy:

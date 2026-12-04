@@ -190,7 +190,7 @@ problem.
 | "Qwen3-8B on gpu-01 · Weights missing" | Critical | One engine failed while another replica of the model still runs; fix it as above |
 | "Audit log integrity broken at #…" | Critical, admins | [When the chain breaks](../security/audit.md#when-the-chain-breaks) |
 | "Audit events are not reaching the SIEM: …" | Warning, admins | [Send events to a SIEM](../security/audit.md#send-events-to-a-siem) |
-| "gpu-01 /data has only 6.2 GB free" | Warning | Under 10 GB or 10% free: free space under **Infrastructure** › **Storage** |
+| "gpu-01's disk (/data) has only 6.2 GB free" | Warning | Under 10 GB or 10% free: free space under **Infrastructure** › **Storage** |
 | "gpu-01 runs other library versions than main: …" | Warning | [Version drift](../install/machine-health.md#version-drift) |
 | "Training Support triage v3 failed" | Warning | Open the run, read its logs and retry; shown for 24 hours unless a later run started |
 | "gpu-01 is offline" | Warning | Check its worker; after a day admins get **Remove** |
@@ -224,7 +224,7 @@ as [Health](#health):
 | Notification | Who gets it |
 |---|---|
 | "minibrain is short of resources: CPU 98% for 7 min on main-01. The UI and API may be slow. Using it: training Fast Orchid v6." | Admins ([Resource alerts](#resource-alerts)) |
-| "gpu-01 /data has only 6.2 GB free" | Admins |
+| "gpu-01's disk (/data) has only 6.2 GB free" | Admins |
 | "gpu-01 is offline" | Admins |
 | "Pool local-2 shares studio with pool local: …" | Admins |
 | "Audit log integrity broken at #…" | Admins |

@@ -642,14 +642,7 @@ function PolicyLine({ refusal }: { refusal: string | null }) {
             </p>
         );
     }
-    return (
-        <p className="text-sm text-muted-foreground">
-            {`${refusal}. `}
-            <Link href={SECURITY_PATH} className="text-primary hover:underline">
-                Open security settings
-            </Link>
-        </p>
-    );
+    return <p className="text-sm text-muted-foreground">{`${refusal}.`}</p>;
 }
 
 export function ReferenceModelsSettingsPage() {

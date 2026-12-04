@@ -5,6 +5,7 @@ from typing import Any
 from sqlalchemy import select
 
 from minibrain.auth.roles import Role
+from minibrain.data.demo_data import DEMO_TAG
 from minibrain.maintenance import purge_old_job_logs
 from minibrain.registry import settings_store
 from minibrain.registry.models import (
@@ -165,7 +166,7 @@ def test_usage_groups_space_by_base_model_adapter_dataset_upload_job_and_databas
     assert found["database"]["count"] == 1 and found["database"]["size_bytes"] > 0
 
 
-def test_free_up_suggests_only_what_nothing_uses(harness: Harness) -> None:
+def test_free_up_suggests_only_what_nothing_uses_and_never_demo_data(harness: Harness) -> None:
     for key in ("qwen3-0.6b", "spare-1b", "judge-1b", "served-1b"):
         add_base(harness, key, 1000, deployed=key == "served-1b")
     add_model(harness, "triage", "qwen3-0.6b", [10])
@@ -178,6 +179,10 @@ def test_free_up_suggests_only_what_nothing_uses(harness: Harness) -> None:
     with harness.sessions() as session:
         session.add(Artifact(id="spare-csv", kind="source", packing="raw", name="old.csv", size=70))
         session.add(Source(name="old.csv", filename="old.csv", table_name="old_csv", artifact_id="spare-csv"))
+        session.add(Artifact(id="demo-jsonl", kind="source", packing="raw", name="demo.jsonl", size=80))
+        demo = Source(name="demo.jsonl", filename="demo.jsonl", table_name="demo_jsonl", artifact_id="demo-jsonl")
+        demo.tags = [DEMO_TAG]
+        session.add(demo)
         session.commit()
     finished_job(harness, 10, 40)
     finished_job(harness, 1, 40)

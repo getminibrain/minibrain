@@ -203,7 +203,28 @@ function useChange(name: string) {
     });
 }
 
+const EXPORT_FIELDS: Record<string, string> = {
+    siem_host: "siem_protocol",
+    siem_port: "siem_protocol",
+    siem_ca_bundle: "siem_protocol",
+    otel_endpoint: "otel_protocol",
+    otel_headers: "otel_protocol",
+    otel_service_name: "otel_protocol",
+    otel_ca_bundle: "otel_protocol",
+};
+
+function exportOff(name: string, byName: Policies): string | undefined {
+    const exporter = byName.get(EXPORT_FIELDS[name] ?? "");
+    if (!exporter || exporter.value !== "off") {
+        return undefined;
+    }
+    return `Off while ${exporter.label} is Off. Choose a protocol above to edit it; the value is kept.`;
+}
+
 function inactiveReason(name: string, byName: Policies): string | undefined {
+    if (name in EXPORT_FIELDS) {
+        return exportOff(name, byName);
+    }
     const network = byName.get("network");
     if (name !== "allowed_hosts" || !network || network.value === "allowlist") {
         return undefined;
@@ -257,7 +278,7 @@ function TextRow({ policy, inactive }: { policy: PolicyInfo; inactive?: string }
     );
 }
 
-function HeadersRow({ policy }: { policy: PolicyInfo }) {
+function HeadersRow({ policy, inactive }: { policy: PolicyInfo; inactive?: string }) {
     const change = useChange(policy.name);
     const id = policyId(policy);
     const names = asList(policy.value);
@@ -271,10 +292,11 @@ function HeadersRow({ policy }: { policy: PolicyInfo }) {
             <SettingsRow
                 id={id}
                 anchor={policyAnchor(policy.name)}
+                disabled={Boolean(inactive)}
                 label={<PolicyLabel policy={policy} />}
                 description={
                     <>
-                        <ConfigText text={policy.description} />
+                        <ConfigText text={inactive ?? policy.description} />
                         <StatusText tone="success" className="mt-1 flex w-fit">
                             {`Set: ${names.join(", ")}`}
                         </StatusText>
@@ -283,11 +305,16 @@ function HeadersRow({ policy }: { policy: PolicyInfo }) {
                 error={errorMessage(change.error)}
                 control={
                     <>
-                        <Button variant="outline" onClick={() => setDraft("")}>
+                        <Button
+                            variant="outline"
+                            disabled={Boolean(inactive)}
+                            onClick={() => setDraft("")}
+                        >
                             Replace
                         </Button>
                         <Button
                             variant="ghost"
+                            disabled={Boolean(inactive)}
                             loading={change.isPending}
                             onClick={() => change.mutate("")}
                         >
@@ -304,8 +331,9 @@ function HeadersRow({ policy }: { policy: PolicyInfo }) {
                 id={id}
                 anchor={policyAnchor(policy.name)}
                 wide
+                disabled={Boolean(inactive)}
                 label={<PolicyLabel policy={policy} />}
-                description={<ConfigText text={policy.description} />}
+                description={<ConfigText text={inactive ?? policy.description} />}
                 error={errorMessage(change.error)}
                 control={
                     <>
@@ -314,11 +342,12 @@ function HeadersRow({ policy }: { policy: PolicyInfo }) {
                             type="password"
                             autoComplete="off"
                             value={draft ?? ""}
+                            disabled={Boolean(inactive)}
                             aria-describedby={`${id}-description`}
                             onChange={(event) => setDraft(event.target.value)}
                             placeholder={PLACEHOLDERS[policy.name]}
                         />
-                        {draft && (
+                        {draft && !inactive && (
                             <Button type="submit" loading={change.isPending}>
                                 Save
                             </Button>
@@ -455,13 +484,15 @@ function PolicyRow({ policy, inactive }: { policy: PolicyInfo; inactive?: string
         return <SwitchRow policy={policy} />;
     }
     if (policy.kind === "int") {
-        return <PolicyNumberRow policy={policy} format={FORMATS[policy.name]} />;
+        return (
+            <PolicyNumberRow policy={policy} format={FORMATS[policy.name]} inactive={inactive} />
+        );
     }
     if (policy.kind === "choice") {
         return <ChoiceRow policy={policy} />;
     }
     if (policy.kind === "headers") {
-        return <HeadersRow policy={policy} />;
+        return <HeadersRow policy={policy} inactive={inactive} />;
     }
     if (policy.choices.length > 0) {
         return <ChoiceListRow policy={policy} />;

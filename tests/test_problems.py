@@ -180,7 +180,7 @@ def test_low_disk_on_main_counts_each_disk_once(harness: Harness, monkeypatch: p
     monkeypatch.setattr(system, "disk_space", roomy(4 * GIB))
     [found] = problems(harness.client)
     assert (found["kind"], found["scope"], found["href"]) == ("disk_low", "storage", "/infrastructure/storage")
-    assert found["text"] == "Main's disk /data has only 4.0 GB free"
+    assert found["text"] == "Main's disk (/data) has only 4.0 GB free"
 
 
 def test_low_disk_on_a_machine_points_at_the_machine(harness: Harness) -> None:
@@ -189,7 +189,7 @@ def test_low_disk_on_a_machine_points_at_the_machine(harness: Harness) -> None:
     report_disk(harness, 2 * GIB)
     [found] = problems(harness.client)
     assert found["kind"] == "disk_low" and found["machine"] == "rack/gpu-01"
-    assert found["text"] == "gpu-01 /srv has only 2.0 GB free"
+    assert found["text"] == "gpu-01's disk (/srv) has only 2.0 GB free"
 
 
 def test_training_that_failed_today_and_was_not_retried_is_a_warning(harness: Harness) -> None:

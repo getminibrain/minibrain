@@ -168,7 +168,7 @@ streamed call counts until its last token, so a model that writes long answers i
 folder, or the one under `MINIBRAIN_HOME` on a worker. Downloads, training checkpoints and dataset versions fail when
 it fills.
 
-**How to check.** **Home** › **Health** names the disk, such as "gpu-01 /data has only 6.2 GB free".
+**How to check.** **Home** › **Health** names the disk, such as "gpu-01's disk (/data) has only 6.2 GB free".
 **Infrastructure** › **Storage** shows what uses main's disks and the disks on other machines.
 
 **What to do.**

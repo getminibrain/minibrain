@@ -5,6 +5,7 @@ What changed in each minibrain release, newest first. To move to a new version, 
 
 ## Unreleased
 
+- Small fixes: Health names a disk with its mount in brackets, "Main's disk (/) has only 73 GB free"; **Free up space** no longer suggests deleting a demo upload (**Remove demo data** takes those out) or an upload an index reads; **Reference models** shows **Open security settings** once; and the SIEM and OpenTelemetry fields under **Security** are disabled while their export is Off, saying why and keeping the values, as **Allowed hosts** is while **Network** is Open.
 - Environment variables, config files and keys in Settings and the audit log read in a monospaced font, such as `MINIBRAIN_TELEMETRY=0`, `minibrain.yaml` and `auth.oidc`, so they can be typed exactly as shown.
 - **Monitoring › Requests** names each model as **Overview** does, by its name and version ("Travel desk v1"), with the API name (`travel-desk@1`) on hover and to copy in the request's details.
 - **Monitoring**'s **Tokens** chart draws one line per model, like **Error rate** and **Latency**, instead of stacked bars.
