@@ -70,18 +70,18 @@ import { type Sort, type SortKey, sortRows } from "./sorting";
 type Column = ColumnSize & { id: SortKey; label: string; numeric?: boolean };
 
 const COLUMNS: Column[] = [
-    { id: "host", label: "Machine", width: 296, min: 200 },
-    { id: "status", label: "Status", width: 128, min: 96 },
+    { id: "host", label: "Machine", width: 216, min: 160, max: 320 },
+    { id: "status", label: "Status", width: 112, min: 96 },
     { id: "gpu", label: "GPU", width: 96, min: 80 },
-    { id: "memory", label: "GPU memory", width: 168, min: 144 },
-    { id: "cpu", label: "CPU", width: 104, min: 96 },
-    { id: "ram", label: "RAM", width: 104, min: 96 },
-    { id: "running", label: "Running", width: 184, min: 184, flex: true },
+    { id: "memory", label: "GPU memory", width: 152, min: 136 },
+    { id: "cpu", label: "CPU", width: 96, min: 88 },
+    { id: "ram", label: "RAM", width: 96, min: 88 },
+    { id: "running", label: "Running", width: 152, min: 152, flex: true },
 ];
 
 const ACTIONS: ColumnSize = { id: "actions", width: 40, min: 40, max: 40 };
 
-const RUNNING_MIN = 184;
+const RUNNING_MIN = 152;
 const RUNNING_SHARE = 0.16;
 const SHARE_FROM = 1100;
 
@@ -94,7 +94,7 @@ const CELL = "py-1";
 const LEADING = "flex min-w-0 items-center gap-2";
 const TWO_LINES = "flex min-w-0 flex-col";
 const SUBLINE = "min-w-0 truncate text-sm text-muted-foreground";
-const WIDTHS_KEY = "minibrain.machines.columns.v2";
+const WIDTHS_KEY = "minibrain.machines.columns.v3";
 const STACKED = 3;
 
 function runningMin(width: number): number {
