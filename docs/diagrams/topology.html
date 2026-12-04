@@ -525,6 +525,7 @@ a.action, .gallery a {
         <span><i class="swatch" style="border-color: var(--client); background: var(--client-fill)"></i>yours, not minibrain</span>
         <span><svg width="26" height="10" aria-hidden="true"><line x1="1" y1="5" x2="18" y2="5" stroke="var(--control)" stroke-width="1.8"/><path d="M17 1 L25 5 L17 9 Z" fill="var(--control)"/></svg>connects to</span>
         <span><svg width="26" height="16" aria-hidden="true"><rect x="1" y="1" width="24" height="14" rx="3" fill="none" stroke="var(--muted)" stroke-width="1.2"/><rect x="8" y="5" width="11" height="7" rx="2" fill="none" stroke="var(--muted)" stroke-width="1.2"/></svg>a box inside a box: its child process</span>
+        <span><svg width="26" height="18" aria-hidden="true"><rect x="7" y="6" width="18" height="11" rx="3" fill="none" stroke="var(--muted)" stroke-width="1.2"/><rect x="4" y="3.5" width="18" height="11" rx="3" fill="var(--surface)" stroke="var(--muted)" stroke-width="1.2"/><rect x="1" y="1" width="18" height="11" rx="3" fill="var(--surface)" stroke="var(--muted)" stroke-width="1.2"/></svg>one or more</span>
         <span><b>$</b>the main process you start</span>
     </div>
 
@@ -551,7 +552,7 @@ const SHAPES = [
 const W = 150;
 const H = 52;
 
-const SIZES = { one: [760, 590], distributed: [760, 870] };
+const SIZES = { one: [760, 590], distributed: [760, 880] };
 const KEY_HEIGHT = 58;
 
 const COORDINATOR_LINES = ["UI and /api", "hands out work", "owns the database and files"];
@@ -598,13 +599,13 @@ const NODES = {
         proc("apps", "apps", "client", 190, 52, W, "Apps", "OpenAI SDK"),
         proc("browsers", "browsers", "client", 570, 52, W, "Browsers", "UI users"),
         proc("lb", "lb", "client", 380, 156, W, "Load balancer", ":443"),
-        { ...proc("gateway", "gateway", "serving", 190, 342, 210, "Gateway machine ×N", "$ minibrain gateway"), h: 84, machine: true },
-        { ...proc("coordinator", "coordinator", "control", 570, 342, 250, "Coordinator machine ×1+", "$ minibrain coordinator"), h: 84, machine: true },
+        { ...proc("gateway", "gateway", "serving", 190, 342, 210, "Gateway machine", "$ minibrain gateway"), h: 84, machine: true, stack: true },
+        { ...proc("coordinator", "coordinator", "control", 570, 342, 250, "Coordinator machine", "$ minibrain coordinator"), h: 84, machine: true, stack: true },
         store("db", 520, 490, 110, "database", "Postgres"),
         store("store", 640, 490, 110, "files", "S3 bucket"),
-        { id: "workerA", role: "worker", plane: "control", x: 155, y: 729, w: 230, h: 238, container: true, machine: true, title: "GPU machine ×N", sub: "$ minibrain worker --pool a", caption: "pool a · serving" },
+        { id: "workerA", role: "worker", plane: "control", x: 155, y: 729, w: 230, h: 238, container: true, machine: true, stack: true, title: "GPU machine", sub: "$ minibrain worker --pool a", caption: "pool a · serving" },
         { ...box("engineA1", "engine", "serving", 155, 768, "engine", "model A", 2), w: 180 },
-        { id: "workerB", role: "worker", plane: "control", x: 523, y: 729, w: 394, h: 238, container: true, machine: true, title: "GPU machine ×N", sub: "$ minibrain worker --pool b", caption: "pool b · serving and training" },
+        { id: "workerB", role: "worker", plane: "control", x: 523, y: 729, w: 394, h: 238, container: true, machine: true, stack: true, title: "GPU machine", sub: "$ minibrain worker --pool b", caption: "pool b · serving and training" },
         { ...box("engineB1", "engine", "serving", 400, 768, "engine", "model B", 1), w: 100 },
         { ...box("engineB2", "engine", "serving", 508, 768, "engine", "model C", 1), w: 100 },
         { ...box("jobB1", "job", "batch", 631, 768, "job", "trains model D", 2), w: 130 },
@@ -635,7 +636,7 @@ const EDGES = {
         { id: "gwB", from: "gateway", to: "engineB1", kind: "inference", path: [[190, 494], [298, 494], [298, 768], [344, 768]] },
         { id: "workA", from: "workerA", to: "coordinator", kind: "jobs", join: true, path: [[215, 610], [215, 565]] },
         { id: "workB", from: "workerB", to: "coordinator", kind: "jobs", join: true, path: [[690, 610], [690, 565]] },
-        { id: "workTrunk", from: "coordinator", to: "coordinator", via: ["workerA", "workerB"], kind: "jobs", path: [[215, 565], [733, 565], [733, 342], [701, 342]], label: "checks in", at: [726, 553], anchor: "end" },
+        { id: "workTrunk", from: "coordinator", to: "coordinator", via: ["workerA", "workerB"], kind: "jobs", path: [[215, 565], [733, 565], [733, 342], [711, 342]], label: "checks in", at: [726, 553], anchor: "end" },
     ],
 };
 
@@ -870,6 +871,11 @@ function keyParts(top, colors) {
     parts.push(`<rect x="${x + 8}" y="${middle - 3}" width="12" height="8" rx="2" fill="none" stroke="${colors.muted}" stroke-width="1.2"/>`);
     x += 32;
     text("a box inside a box: its child process", 26);
+    parts.push(`<rect x="${x + 6}" y="${middle - 5}" width="18" height="12" rx="3" fill="none" stroke="${colors.muted}" stroke-width="1.2"/>`);
+    parts.push(`<rect x="${x + 3}" y="${middle - 7.5}" width="18" height="12" rx="3" fill="${colors.surface}" stroke="${colors.muted}" stroke-width="1.2"/>`);
+    parts.push(`<rect x="${x}" y="${middle - 10}" width="18" height="12" rx="3" fill="${colors.surface}" stroke="${colors.muted}" stroke-width="1.2"/>`);
+    x += 32;
+    text("one or more", 26);
     text("$", 6, colors.ink, 600);
     text("the main process you start", 0);
     return parts;
@@ -1013,6 +1019,11 @@ function render(shape, stopped, focus, colors, interactive, withKey = false, arm
         } else {
             if (node.plane === "gpu") {
                 parts.push(chipPins(x, y, width, height, strokeColor));
+            }
+            if (node.stack) {
+                for (const step of [10, 5]) {
+                    parts.push(`<rect x="${x + step}" y="${y + step}" width="${width}" height="${height}" rx="8" fill="${fillColor}" stroke="${strokeColor}" stroke-width="1.2" stroke-dasharray="${isPartial ? "5 3" : ""}"/>`);
+                }
             }
             parts.push(`<rect x="${x}" y="${y}" width="${width}" height="${height}" rx="${node.plane === "gpu" ? 4 : 8}" fill="${fillColor}" stroke="${strokeColor}" stroke-width="${focus === node.id ? 2.4 : 1.5}" stroke-dasharray="${isPartial ? "5 3" : ""}"/>`);
         }
