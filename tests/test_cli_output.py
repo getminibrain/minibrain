@@ -137,3 +137,10 @@ def test_server_start_and_stop_chatter_is_dropped_but_problems_are_kept() -> Non
     assert not quiet.filter(record(logging.INFO, running, "http", "127.0.0.1", 8000))
     assert quiet.filter(record(logging.INFO, "Waiting for background tasks to complete. (CTRL+C to force quit)"))
     assert quiet.filter(record(logging.ERROR, "[Errno 48] address already in use"))
+
+
+def test_the_worker_help_names_the_kinds_it_claims_by_default() -> None:
+    from minibrain.cli import WORKER_KINDS_HELP
+    from minibrain.worker import REMOTE_KINDS
+
+    assert WORKER_KINDS_HELP.split() == [str(kind) for kind in REMOTE_KINDS]

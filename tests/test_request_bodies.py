@@ -140,7 +140,8 @@ def test_feedback_without_input_names_the_model_switch(harness: Harness) -> None
     missing = send(harness, headers, response_id=chat(harness, headers), rating="down")
     assert missing.status_code == 422
     assert "Support Triage does not keep request inputs and answers" in missing.json()["detail"]
-    assert "Keep request inputs and answers: turn it on under Deployments, Support Triage" in missing.json()["detail"]
+    detail = missing.json()["detail"]
+    assert "Keep request inputs and answers: turn it on under Models, Support Triage, Settings" in detail
     assert set_policy(harness, "request_bodies_locked", True) == 200
     locked = send(harness, headers, response_id=chat(harness, headers), rating="down")
     assert locked.status_code == 422 and "locked off for every model" in locked.json()["detail"]

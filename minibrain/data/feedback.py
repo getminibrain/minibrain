@@ -132,7 +132,7 @@ def missing_input(session: Session, model_id: int, response_id: str | None) -> s
         where = (
             "locked off for every model under Settings, Security"
             if policy["request_bodies_locked"]
-            else f"turn it on under Deployments, {model.name}"
+            else f"turn it on under Models, {model.name}, Settings"
         )
         return (
             f"Send input with the feedback: {model.name} does not keep request inputs and answers "

@@ -50,6 +50,8 @@ if TYPE_CHECKING:
     from minibrain.serve.host import EngineHost
     from minibrain.settings import Settings
 
+WORKER_KINDS_HELP = "train eval judge export general"
+
 
 def local_url(host: str, port: int) -> str:
     try:
@@ -863,7 +865,9 @@ def build_parser() -> argparse.ArgumentParser:
         default=DEFAULT_URL,
         help="address of main (default %(default)s)",
     )
-    worker_command.add_argument("--kinds", nargs="*", default=None, help="job kinds to claim (default: all)")
+    worker_command.add_argument(
+        "--kinds", nargs="*", default=None, help=f"job kinds to claim (default: {WORKER_KINDS_HELP})"
+    )
     worker_command.add_argument(
         "--gpus",
         type=gpu_choice,
