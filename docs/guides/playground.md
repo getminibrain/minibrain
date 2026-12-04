@@ -2,7 +2,7 @@
 title: Playground
 description: Chat with any of your models or installed bases in the UI, with every setting the API takes, functions to call, saved presets and your recent chats.
 sidebar:
-  order: 7
+  order: 9
 ---
 
 The Playground is a chat with any model on the install, in the UI. It sends the same request as
@@ -30,7 +30,7 @@ models are not listed. The Playground remembers the last model picked in your br
 - A model with an index answers from the documents your groups may see, every document for an Admin, and lists them
   under **Sources** ([Who sees which documents](answer.md#who-sees-which-documents)).
 - An answer a safety model blocks shows **Blocked**, and the block is audited with you as the actor
-  ([Safety](../api/safety.md)).
+  ([Safety model](../api/safety.md)).
 - Playground calls are not request logs: they do not show under **Monitoring** or count as traffic.
 - The Playground answers up to 8 chats at once on its own threads, apart from your apps' `/v1` calls and the rest of
   the UI, so a busy Playground never slows either. A ninth chat says "The Playground is answering 8 calls, as many
@@ -76,7 +76,8 @@ Pasting a whole OpenAI tool definition into **JSON** fills in its name, descript
 - The Playground runs nothing itself. When the model calls a function, the call shows with its arguments and a
   **Tool result** field: type what the function would return and click **Send result**. Once every call in the
   answer has a result, the model carries on.
-- The base's chat template needs a tool-call format minibrain reads: Qwen, Llama 3.1 and later, Mistral, gpt-oss.
+- The base's chat template needs a tool-call format minibrain reads: Qwen, Qwen3 Coder, Hermes, Granite 4.2,
+  Nemotron 3.5, GLM-4.5 and later, Llama 3.1 and later, Mistral and gpt-oss ([Tool calling](../api/tool-calling.md)).
   Other bases say "This base has no tool-call format minibrain reads in its chat template."
 
 ## Presets

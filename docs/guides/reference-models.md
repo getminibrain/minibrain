@@ -2,7 +2,7 @@
 title: Reference models
 description: Score GPT, Claude, Gemini, Claude on Amazon Bedrock or any OpenAI-compatible model on the same held-out rows as your own model, compare score and cost, and forward your apps' calls to one through an upstream route.
 sidebar:
-  order: 5
+  order: 7
 ---
 
 A reference model is a model you rent from a provider, such as GPT, Claude or Gemini, or Claude running in your own

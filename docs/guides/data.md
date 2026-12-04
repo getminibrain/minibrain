@@ -62,8 +62,9 @@ datasets save a [sampled version](#dataset-versions) unless an admin raises the 
 ### Demo data
 
 A new install starts with the small demo datasets already in a **Demo** folder, each saved as version 1. They are
-ordinary sources and datasets with a **Demo** badge wherever they are listed: the Data tree, the dataset pickers,
-**Add model** and a model's data line.
+ordinary sources and datasets. Their `demo_` file names and the **Demo** folder mark them under **Data**, and each
+dataset carries a **Demo** badge where models pick or show it: a folder's list of datasets, **Add model**, a model's
+dataset picker and data line, and the **Data** column of **Models**.
 
 | Dataset | Rows | For |
 |---|---|---|

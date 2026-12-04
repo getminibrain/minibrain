@@ -2,7 +2,7 @@
 title: Deployments
 description: Put a version live on a compute pool, choose replicas, move between pools and roll back.
 sidebar:
-  order: 6
+  order: 8
 ---
 
 Deploying a version makes it the one apps get when they call the model's API name. A deployment is a model's live
@@ -56,19 +56,18 @@ before can always be deployed again, whatever the deploy rule says. The version 
 
 ## Pools
 
-A pool is a named group of machines. The machine running `minibrain serve` is the `local` pool, shown as "This
-machine"; other machines join a pool with `minibrain worker --pool NAME` ([Add machines](../install/machines.md)).
+A pool is a named group of machines. The machine running `minibrain serve` is the pool `local`; other machines join
+a pool with `minibrain worker --pool NAME` ([Add machines](../install/machines.md)).
 
-- **Automatic** picks this machine when the model fits, otherwise the pool with the most memory left after the
+- **Automatic** picks `local` when the model fits there, otherwise the pool with the most memory left after the
   deployments already on it, among the pools used for serving.
-- On this machine, minibrain runs the model's engine itself. On another pool, a worker in that pool runs it; a
+- On `local`, minibrain runs the model's engine itself. On another pool, a worker in that pool runs it; a
   worker started with `--no-serve` only runs jobs.
 - A model stays on the same machines as long as they stay up, and moves when one goes away.
 
 ## Replicas
 
-Replicas are bounded by the pool: one per online machine of the pool where the model fits, and one on "This
-machine". The **Replicas** row says how many fit ("One per machine where it fits: gpu-a10 has room for 2"), and
+Replicas are bounded by the pool: one per online machine of the pool where the model fits, and one on `local`. The **Replicas** row says how many fit ("One per machine where it fits: gpu-a10 has room for 2"), and
 asking for more is refused. To change them on a live deployment, use **Replicas** under **Deployment** on the model's **Settings** tab.
 The header shows "· 2 replicas" when there are several.
 

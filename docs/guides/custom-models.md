@@ -2,7 +2,7 @@
 title: Custom models
 description: Find, inspect and manage custom models in the UI, from the Models list and the model page to versions, names, copies and deletion.
 sidebar:
-  order: 2
+  order: 3
 ---
 
 A custom model is a base model with your data, instructions and graders, answering under one API name. Every prompt

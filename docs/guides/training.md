@@ -2,7 +2,7 @@
 title: Train a version
 description: Pick a training method, fine-tune a version on a model's data or feedback, follow the run and read what the new version keeps.
 sidebar:
-  order: 3
+  order: 4
 ---
 
 Training makes a new version of a custom model on one of your machines: usually a LoRA adapter fitted to its
@@ -14,7 +14,8 @@ model with a dataset and a scored v0.
 ## When to train
 
 Every custom model starts with v0: the base model with the model's instructions and a few examples from its data. v0
-has no weights of its own, is scored on the held-out rows at once and can be deployed as it is. Every trained version
+has no weights of its own, is scored on the held-out rows as soon as the base is on the install, and can be deployed
+as it is. Every trained version
 is compared with it. A model started with **No data yet** has a v0 that is not scored until it gets test examples or a
 dataset ([Start with no data](evaluation.md#start-with-no-data)).
 
@@ -87,7 +88,7 @@ the base is a quantized format that cannot be trained ([Formats](models.md#forma
 change the contract apps rely on, such as the label set of a model that has been live, the page asks you to confirm
 it.
 
-Training runs on workers. `minibrain serve` starts one on its own machine, shown as "This machine"; GPU machines join
+Training runs on workers. `minibrain serve` starts one on its own machine, in the pool `local`; GPU machines join
 with `minibrain worker` ([Add machines](../install/machines.md)). Only pools used for Any or Training take training
 and scoring jobs ([Pool use](deployments.md#pool-use)).
 

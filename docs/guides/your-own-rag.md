@@ -2,7 +2,7 @@
 title: Your own RAG
 description: Train a model to answer from the passages your own retrieval finds, cite them, and call it with those passages over the OpenAI-compatible API.
 sidebar:
-  order: 13
+  order: 18
 ---
 
 Many teams already have retrieval: LangChain, LlamaIndex, Elasticsearch or a vector database finds the passages that
@@ -110,7 +110,8 @@ When the layout differs from the version before, a note says how:
 
 ## Call it with your passages
 
-Lay the passages out as in training and send them in the last user message:
+Lay the passages out as in training and send them in the last user message. `my_retriever` stands for your own
+retrieval, returning each passage's `title` and `text`:
 
 ```python
 import os

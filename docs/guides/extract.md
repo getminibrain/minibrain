@@ -2,7 +2,7 @@
 title: Extract
 description: Pull JSON fields out of text with a schema you give or one proposed from your data, scored field by field and served as JSON that matches it.
 sidebar:
-  order: 9
+  order: 14
 ---
 
 Extract turns text into one JSON object whose fields a JSON schema defines: an invoice email into

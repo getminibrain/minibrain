@@ -2,7 +2,7 @@
 title: Labelling
 description: Have a reference model answer the rows of a dataset that have no answer, then review its answers on the Feedback page, uncertain ones first.
 sidebar:
-  order: 7
+  order: 11
 ---
 
 A dataset often has inputs without answers: tickets without a category, documents without the fields filled in.

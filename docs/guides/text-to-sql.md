@@ -2,7 +2,7 @@
 title: Text-to-SQL
 description: Turn questions in plain words into one read-only SQL query on your own database, scored by running the expected query and the model's and comparing their rows.
 sidebar:
-  order: 11
+  order: 16
 ---
 
 Text-to-SQL turns a question in plain words into one SQL query on your database: "How much has Ada Brightwell spent

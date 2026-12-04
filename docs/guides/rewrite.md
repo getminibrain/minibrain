@@ -2,7 +2,7 @@
 title: Rewrite
 description: Turn drafts, notes and summaries into text in your house style, scored against your own rewrites and by a judge that checks the facts survive.
 sidebar:
-  order: 10
+  order: 15
 ---
 
 Rewrite turns a piece of text into the same content in your house style: a support agent's rough draft into a reply

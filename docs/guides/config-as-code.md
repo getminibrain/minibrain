@@ -2,7 +2,7 @@
 title: Config as code
 description: Keep each model in a minibrain.yaml in git, and rerun it from CI with minibrain run.
 sidebar:
-  order: 11
+  order: 19
 ---
 
 A model can live in one file, `minibrain.yaml`, next to the code that calls it. The file says what the model does,
@@ -38,7 +38,7 @@ Only `name` and `source` are required. Everything left out takes the same defaul
 | `name` | The model's name. Its API name is made from it, as in the UI |
 | `api_name` | The API name, when it should not be made from `name`. A file with `api_name` can rename the model |
 | `description`, `tags` | As under **Settings › General** |
-| `task` | `general` (Chat assistant), `classify`, `extract`, `rewrite`, `sql` (Text-to-SQL) or `custom` ([Concepts](../get-started/concepts.md)) |
+| `task` | `general` (Chat assistant), `classify`, `extract`, `rewrite`, `sql` (Text-to-SQL) or `custom`, the presets under **Evaluation › How it's scored › Answers** ([How it's scored](evaluation.md#how-its-scored)) |
 | `base` | The base model's key, as on the Models page; the install's default when left out |
 | `labels` | The labels a `classify` or `custom` model answers with. Left out for `classify`, they come from the data |
 | `schema` | The JSON schema an `extract` or `custom` model answers with |
@@ -113,7 +113,7 @@ or names an unknown demo is refused with the reason, and nothing is created.
 target:
   min_score: 0.85
   required: true
-  thresholds: ["latency_p95_ms <= 300"]
+  thresholds: ["macro_f1 >= 0.8"]
   beats_live: true
   general_drop: 0.02
 ```

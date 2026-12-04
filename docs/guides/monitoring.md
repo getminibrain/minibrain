@@ -2,7 +2,7 @@
 title: Monitoring
 description: Watch a live model in the UI, from traffic, latency and errors per model and version to single requests, kept inputs and answers, the Health panel and the notifications inbox.
 sidebar:
-  order: 8
+  order: 13
 ---
 
 Once a model is deployed, minibrain logs every `/v1` call and builds its monitoring pages from those logs. This page

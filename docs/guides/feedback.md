@@ -2,7 +2,7 @@
 title: Feedback
 description: Rate and correct a model's answers in the Playground or from an app, review them on the Feedback page, and train the next version with the accepted ones.
 sidebar:
-  order: 7
+  order: 10
 ---
 
 Feedback is how a model gets better on the answers it gets wrong. People mark answers right or wrong, in the

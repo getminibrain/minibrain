@@ -7,8 +7,8 @@ sidebar:
 
 A base model is the open model a custom model is built on: its weights, tokenizer and chat template. minibrain lists a
 reviewed catalogue under **Discover**, downloads the format you pick, and imports models from Hugging Face, an
-S3-compatible bucket or a folder on the server. Models of any size run, from a few billion parameters to mixtures of
-experts across several GPUs.
+S3-compatible bucket or a folder on the server. Models of any size run, from under a billion parameters to large
+mixtures of experts.
 
 ## Browse the catalogue
 
@@ -20,8 +20,8 @@ architectures minibrain's engines serve and safetensors weights.
   licence. Columns can be shown or hidden.
 - Sort by **Recommended** (for your machines), **Most popular**, **Newest**, size or name. Filter with **Fits your
   compute**, **Latest generation only**, and by task, size, format, publisher, commercial use, licence and access.
-- A row opens the model's page: its details, each format with the memory it needs and the pools that run and train
-  it, and its licence. **Add model** on a format starts a custom model on it.
+- A row opens the model in a side sheet: its details, each format with the memory it needs and the pools that run
+  and train it, and its licence. **Add model** on a format starts a custom model on it.
 - Tick up to 6 models and click **Compare** to see them side by side; the page's link can be shared.
 - Older generations stay listed; the **Newer version** column names the model that replaces them.
 - Qwen3, Qwen3.5 and later, Granite 4.2 and GLM-4.5 and later are hybrid reasoning models (task **Reasoning**); their

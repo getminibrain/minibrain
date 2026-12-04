@@ -2,7 +2,7 @@
 title: Evaluation
 description: How every version is scored, the rule that decides what can be deployed, and where to read and compare the results.
 sidebar:
-  order: 5
+  order: 6
 ---
 
 Every version of a custom model is scored on rows it never trained on, by the model's graders, before it can be
@@ -208,7 +208,7 @@ What the golden set guarantees:
 
 ### Start with no data
 
-In **Add model**, pick **Dataset → No data yet**. The model is created with its base, its **Output** and its
+In **Add model**, pick **Dataset › No data yet**. The model is created with its base, its **Output** and its
 **Instructions**, and v0 is that base with those instructions and that output format, with no score: nothing has been
 scored yet, and no scoring job is queued. **Labels** needs at least two labels typed, since there are no answers to
 read them from; **JSON fields** needs its schema and **SQL query** its database, as with data.

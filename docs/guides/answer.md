@@ -2,7 +2,7 @@
 title: Answer
 description: Answer questions from your own documents with citations, through a search index per model that syncs incrementally and filters what each caller may read.
 sidebar:
-  order: 12
+  order: 17
 ---
 
 Answer turns a question into an answer taken from your documents, with the passages it came from: "How many days of
@@ -41,7 +41,7 @@ with their passages ([Your own RAG](your-own-rag.md)). Through the API, `POST /a
 A new install ships with **Demo HR policies**: five short Markdown policies of an invented bicycle maker, on annual
 leave, sickness, hybrid working, expenses and parental leave ([Demo data](data.md#demo-data)). To try Answer on them:
 
-1. **Add model** with **Dataset → No data yet** and **Output → Answers with citations**.
+1. **Add model** with **Dataset › No data yet** and **Output › Answers with citations**.
 2. On the model's **Index** tab, click **Add source**. While the index has no source, the dialog opens on **Demo
    documents**; click **Add source**. They are read as a table source, one document a file, titled by its heading.
 3. Click **Sync**, then ask in **Try a search** or the Playground: "How many days can I carry over?" or "What is the
@@ -124,7 +124,7 @@ starts the sync once it is ready; a builder asks an admin.
 Embedding models are not chat bases: they cannot be deployed, picked for a model or chatted with in the Playground.
 
 With `MINIBRAIN_OFFLINE=1`, everything works once the embedding model's files are on the install
-([Air-gapped install](../install/air-gapped.md)).
+([Air-gapped installs](../install/air-gapped.md)).
 
 ## How it answers
 

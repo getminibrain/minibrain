@@ -2,7 +2,7 @@
 title: Distillation
 description: Train your own model on the calls your app already makes to GPT, Claude or Gemini, then compare it with that model on the same held-out rows.
 sidebar:
-  order: 6
+  order: 12
 ---
 
 If your app already calls GPT, Claude or Gemini, those calls are training data. Send them through an upstream route,
@@ -52,9 +52,9 @@ finds the source already there. `POST /api/sources/upstream-route` does the same
 ## Train and compare
 
 1. **Create dataset** on the source. The mapping picks `input` as the input and `output` as the answer.
-2. Add a model on the dataset with any preset: Classify when the answers are labels, Extract for JSON, General or
-   Rewrite for text. Version 0 is scored on the held-out rows at once.
-3. Train from the model's **Train** page ([Training](training.md)).
+2. Add a model on the dataset with any preset: Classify when the answers are labels, Extract for JSON, Chat assistant
+   or Rewrite for text. Version 0 is scored on the held-out rows at once.
+3. Train from the model's **Train** page ([Train a version](training.md)).
 4. On the model's **Evaluation** tab, **Score reference models** sends the same held-out rows to the reference model
    ([Score one](reference-models.md#score-one)). Its score and list price sit beside your versions.
 
