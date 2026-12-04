@@ -523,7 +523,7 @@ const H = 52;
 const SIZES = { one: [760, 628], distributed: [760, 1052] };
 const KEY_HEIGHT = 58;
 
-const SERVER_LINES = ["UI and /api", "jobs and deployments", "owns the database and files"];
+const COORDINATOR_LINES = ["UI and /api", "jobs and deployments", "owns the database and files"];
 
 const proc = (id, role, plane, x, y, w, title, sub) => ({ id, role, plane, x, y, w, title, sub });
 const store = (id, x, y, w, title, sub) => ({ ...proc(id, id, "control", x, y, w, title, sub), h: 60, store: true });
@@ -555,8 +555,8 @@ const NODES = {
     one: [
         proc("apps", "apps", "client", 150, 50, W, "Apps", "OpenAI SDK"),
         proc("browsers", "browsers", "client", 370, 50, W, "Browsers", "UI users"),
-        { id: "server", role: "server", plane: "control", x: 260, y: 218, w: 440, h: 156, container: true, linesX: 380, title: "server", sub: "$ minibrain serve", lines: SERVER_LINES },
-        proc("gateway", "gateway", "serving", 150, 240, W, "gateway", "part of the server"),
+        { id: "coordinator", role: "coordinator", plane: "control", x: 260, y: 218, w: 440, h: 156, container: true, linesX: 380, title: "coordinator", sub: "$ minibrain serve", lines: COORDINATOR_LINES },
+        proc("gateway", "gateway", "serving", 150, 240, W, "gateway", "in the coordinator"),
         store("db", 610, 185, 130, "database", "SQLite"),
         store("store", 610, 265, 130, "files", "a folder"),
         proc("worker", "worker", "batch", 380, 372, 200, "worker", "one per machine"),
@@ -571,7 +571,7 @@ const NODES = {
         proc("lbApps", "lbApps", "client", 190, 136, W, "Load balancer", ":443"),
         proc("lbUi", "lbUi", "client", 570, 136, W, "Load balancer", ":443"),
         proc("gateway", "gateway", "serving", 190, 276, 200, "gateway", "$ minibrain gateway"),
-        proc("server", "server", "control", 570, 276, 200, "server", "$ minibrain serve --no-worker"),
+        proc("coordinator", "coordinator", "control", 570, 276, 200, "coordinator", "$ minibrain coordinator"),
         store("db", 520, 372, 110, "database", "Postgres"),
         store("store", 640, 372, 110, "files", "S3 bucket"),
         ...POOL_A.nodes,
@@ -582,12 +582,12 @@ const NODES = {
 const EDGES = {
     one: [
         { id: "appsGw", from: "apps", to: "gateway", kind: "inference", path: [[150, 76], [150, 214]], label: "/v1 · :8000", at: [158, 93], anchor: "start" },
-        { id: "uiServer", from: "browsers", to: "server", kind: "ui", path: [[370, 76], [370, 140]], label: "UI and /api · :8000", at: [378, 93], anchor: "start" },
-        { id: "serverDb", from: "server", to: "db", kind: "data", path: [[480, 185], [545, 185]] },
-        { id: "serverStore", from: "server", to: "store", kind: "data", path: [[480, 265], [545, 265]] },
+        { id: "uiCoordinator", from: "browsers", to: "coordinator", kind: "ui", path: [[370, 76], [370, 140]], label: "UI and /api · :8000", at: [378, 93], anchor: "start" },
+        { id: "coordinatorDb", from: "coordinator", to: "db", kind: "data", path: [[480, 185], [545, 185]] },
+        { id: "coordinatorStore", from: "coordinator", to: "store", kind: "data", path: [[480, 265], [545, 265]] },
         { id: "gwA", from: "gateway", to: "engineA", kind: "inference", path: [[150, 266], [150, 471], [180, 471]], label: "to the model's engine", at: [158, 422], anchor: "start" },
-        { id: "serverStarts", from: "server", to: "worker", kind: "starts", path: [[350, 296], [350, 346]], label: "starts", at: [342, 326], anchor: "end" },
-        { id: "work", from: "worker", to: "server", kind: "jobs", path: [[410, 346], [410, 296]], label: "asks for work", at: [418, 326], anchor: "start" },
+        { id: "coordinatorStarts", from: "coordinator", to: "worker", kind: "starts", path: [[350, 296], [350, 346]], label: "starts", at: [342, 326], anchor: "end" },
+        { id: "work", from: "worker", to: "coordinator", kind: "jobs", path: [[410, 346], [410, 296]], label: "asks for work", at: [418, 326], anchor: "start" },
         { id: "starts", from: "worker", to: "engineB", kind: "starts", path: [[380, 398], [380, 437]], label: "starts engines and jobs", at: [388, 422], anchor: "start" },
         attach("engineA", "gpu0", 240, 497, 543),
         attach("engineB", "gpu1", 380, 497, 543),
@@ -597,14 +597,14 @@ const EDGES = {
         { id: "appsLb", from: "apps", to: "lbApps", kind: "inference", path: [[190, 78], [190, 110]] },
         { id: "uiLb", from: "browsers", to: "lbUi", kind: "ui", path: [[570, 78], [570, 110]] },
         { id: "lbGw", from: "lbApps", to: "gateway", kind: "inference", path: [[190, 162], [190, 250]], label: "/v1 · :8100", at: [198, 204], anchor: "start" },
-        { id: "lbServer", from: "lbUi", to: "server", kind: "ui", path: [[570, 162], [570, 250]], label: "UI and /api · :8000", at: [578, 204], anchor: "start" },
-        { id: "config", from: "gateway", to: "server", kind: "config", path: [[290, 276], [470, 276]], label: "config and logs", at: [380, 266] },
+        { id: "lbCoordinator", from: "lbUi", to: "coordinator", kind: "ui", path: [[570, 162], [570, 250]], label: "UI and /api · :8000", at: [578, 204], anchor: "start" },
+        { id: "config", from: "gateway", to: "coordinator", kind: "config", path: [[290, 276], [470, 276]], label: "config and logs", at: [380, 266] },
         { id: "gwA", from: "gateway", to: "engineA1", kind: "inference", path: [[190, 302], [190, 424], [27, 424], [27, 594], [62, 594]], label: "HTTPS to the model's engine", at: [198, 345], anchor: "start" },
         { id: "gwB", from: "gateway", to: "engineB1", kind: "inference", path: [[27, 594], [27, 906], [62, 906]] },
-        { id: "workA", from: "workerA", to: "server", kind: "jobs", join: true, path: [[396, 502], [733, 502]], label: "asks for work", at: [564, 494] },
-        { id: "workB", from: "workerB", to: "server", kind: "jobs", path: [[396, 814], [733, 814], [733, 290], [670, 290]], label: "asks for work", at: [564, 806] },
-        { id: "serverDb", from: "server", to: "db", kind: "data", path: [[520, 302], [520, 342]] },
-        { id: "serverStore", from: "server", to: "store", kind: "data", path: [[640, 302], [640, 342]] },
+        { id: "workA", from: "workerA", to: "coordinator", kind: "jobs", join: true, path: [[396, 502], [733, 502]], label: "asks for work", at: [564, 494] },
+        { id: "workB", from: "workerB", to: "coordinator", kind: "jobs", path: [[396, 814], [733, 814], [733, 290], [670, 290]], label: "asks for work", at: [564, 806] },
+        { id: "coordinatorDb", from: "coordinator", to: "db", kind: "data", path: [[520, 302], [520, 342]] },
+        { id: "coordinatorStore", from: "coordinator", to: "store", kind: "data", path: [[640, 302], [640, 342]] },
         ...POOL_A.edges,
         ...POOL_B.edges,
     ],
@@ -632,25 +632,25 @@ const ROLES = {
     apps: { name: "Apps", does: "Your software calling /v1 with an API key.", runs: "Yours." },
     browsers: { name: "Browsers", does: "People using the UI.", runs: "Yours." },
     lbApps: { name: "Load balancer", does: "Spreads /v1 calls across the gateways and skips any that are down.", runs: YOURS },
-    lbUi: { name: "Load balancer", does: "Spreads UI and /api calls across the servers and skips any that are down.", runs: YOURS },
-    server: {
-        name: "server",
+    lbUi: { name: "Load balancer", does: "Spreads UI and /api calls across the coordinators and skips any that are down.", runs: YOURS },
+    coordinator: {
+        name: "coordinator",
         does: "Runs the UI and /api, hands out jobs, and is the only part that uses the database.",
-        runs: { one: { text: "You type:", command: "minibrain serve" }, distributed: { text: "You type:", command: "minibrain serve --no-worker" } },
+        runs: { one: { text: "You type:", command: "minibrain serve" }, distributed: { text: "You type:", command: "minibrain coordinator" } },
         stops: {
             one: "Everything on the machine stops. Restart minibrain serve: queued jobs resume and running jobs are retried.",
-            distributed: "The UI and new jobs wait. Models keep answering through the gateways, and running jobs carry on. With two servers, the other takes over.",
+            distributed: "The UI and new jobs wait. Models keep answering through the gateways, and running jobs carry on. With two coordinators, the other takes over.",
         },
     },
     gateway: {
         name: "gateway",
         does: "Checks the API key and sends each /v1 call to an engine of that model.",
-        runs: { one: "Part of the server process.", distributed: { text: "You type:", command: "minibrain gateway" } },
-        stops: { one: "It stops only when the server stops.", distributed: "The other gateways take the calls." },
+        runs: { one: "Part of the coordinator process.", distributed: { text: "You type:", command: "minibrain gateway" } },
+        stops: { one: "It stops only when the coordinator stops.", distributed: "The other gateways take the calls." },
     },
     worker: {
         name: "worker",
-        does: "Asks the server for work, and starts the engines and jobs on its machine.",
+        does: "Asks the coordinator for work, and starts the engines and jobs on its machine.",
         runs: { one: { text: "A child process, started by:", command: "minibrain serve" }, distributed: { text: "Once per GPU machine, you type:", command: "minibrain worker --pool a" } },
         stops: {
             one: "Its engines and jobs stop until it is back.",
@@ -691,21 +691,21 @@ const ROLES = {
 };
 
 const SUMMARIES = {
-    one: "One command runs everything on this machine. Enough for a laptop, and for production on one server with several GPUs.",
-    distributed: "Three commands, one per kind of machine: server, gateway and worker. Add machines of each kind as you grow.",
+    one: "One command runs everything on this machine. Enough for a laptop, and for production on one machine with several GPUs.",
+    distributed: "Three commands, one per kind of machine: coordinator, gateway and worker. Add machines of each kind as you grow.",
 };
 
 const TREES = {
     one: [
         "$ minibrain serve",
-        "└─ server       gateway inside",
+        "└─ coordinator  gateway inside",
         "   └─ worker    child process",
         "      ├─ engine   child process",
         "      └─ job      child process",
     ],
     distributed: [
-        "$ minibrain serve --no-worker",
-        "└─ server",
+        "$ minibrain coordinator",
+        "└─ coordinator",
         "",
         "$ minibrain gateway",
         "└─ gateway",
@@ -825,8 +825,8 @@ function outage(shape, id) {
     const node = nodes.find((item) => item.id === id);
     const started = nodes.filter((item) => item.role === "engine" || item.role === "job");
     const ids = (items) => items.map((item) => item.id);
-    if (shape === "one" && (node.role === "server" || node.role === "gateway")) {
-        return { down: ids(nodes.filter((item) => ["server", "gateway", "worker", "engine", "job"].includes(item.role))), partial: [] };
+    if (shape === "one" && (node.role === "coordinator" || node.role === "gateway")) {
+        return { down: ids(nodes.filter((item) => ["coordinator", "gateway", "worker", "engine", "job"].includes(item.role))), partial: [] };
     }
     if (node.role === "worker") {
         const pool = node.id.slice(-1);
@@ -1025,12 +1025,12 @@ function segmentButtons(container, items, current, onPick, isDisabled) {
 const PICTURE_FONT = "Inter, -apple-system, Segoe UI, Helvetica, Arial, sans-serif";
 
 const DRILLS = {
-    one: ["server", "worker", "engineA", "job", "db", "store"],
-    distributed: ["server", "gateway", "workerA", "engineA1", "jobA", "db", "store"],
+    one: ["coordinator", "worker", "engineA", "job", "db", "store"],
+    distributed: ["coordinator", "gateway", "workerA", "engineA1", "jobA", "db", "store"],
 };
 
 const DRILL_TITLES = {
-    server: "If the server stops",
+    coordinator: "If the coordinator stops",
     gateway: "If a gateway stops",
     worker: "If a worker stops",
     engine: "If an engine stops",
