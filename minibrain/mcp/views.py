@@ -118,7 +118,7 @@ def score_of(version: Json) -> Any:
     return score
 
 
-def rule_status(promotion: Json | None) -> Json | None:
+def rule_status(promotion: Json | None) -> bool | str | None:
     if promotion is None:
         return None
     return promotion["passed"] if promotion["scored"] else NOT_SCORED
