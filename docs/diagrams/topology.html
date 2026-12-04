@@ -220,6 +220,7 @@ button:focus-visible, .node:focus-visible {
 }
 
 .canvas {
+    position: relative;
     border: 1px solid var(--line);
     border-radius: 10px;
     background: var(--surface);
@@ -440,6 +441,35 @@ a.action, .gallery a {
     border-radius: 3px;
 }
 
+.hovercard {
+    position: absolute;
+    z-index: 5;
+    display: grid;
+    gap: 6px;
+    width: 300px;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--surface);
+    box-shadow: 0 6px 20px rgb(0 0 0 / 12%);
+    font-size: var(--step-0);
+    pointer-events: none;
+}
+
+.hovercard strong {
+    font-size: var(--step-1);
+}
+
+.hovercard .kicker {
+    color: var(--muted);
+}
+
+.edge-label {
+    cursor: help;
+    text-decoration: underline dotted;
+    text-underline-offset: 3px;
+}
+
 .node {
     cursor: pointer;
     outline: none;
@@ -494,7 +524,7 @@ a.action, .gallery a {
         <span><i class="swatch" style="border-color: var(--client); background: var(--client-fill)"></i>yours, not minibrain</span>
         <span><svg width="26" height="10" aria-hidden="true"><line x1="1" y1="5" x2="18" y2="5" stroke="var(--control)" stroke-width="1.8"/><path d="M17 1 L25 5 L17 9 Z" fill="var(--control)"/></svg>connects to</span>
         <span><svg width="26" height="10" aria-hidden="true"><line x1="1" y1="5" x2="18" y2="5" stroke="var(--muted)" stroke-width="1.4"/><path d="M17 1 L25 5 L17 9 Z" fill="var(--muted)"/></svg>starts as a child process</span>
-        <span><b>$</b>a command you type</span>
+        <span><b>$</b>the main process you start</span>
     </div>
 
     <section class="gallery" id="gallery" hidden></section>
@@ -520,110 +550,133 @@ const SHAPES = [
 const W = 150;
 const H = 52;
 
-const SIZES = { one: [760, 628], distributed: [760, 1052] };
+const SIZES = { one: [760, 648], distributed: [760, 922] };
 const KEY_HEIGHT = 58;
 
-const COORDINATOR_LINES = ["UI and /api", "jobs and deployments", "owns the database and files"];
+const COORDINATOR_LINES = ["UI and /api", "hands out work", "owns the database and files"];
 
 const proc = (id, role, plane, x, y, w, title, sub) => ({ id, role, plane, x, y, w, title, sub });
 const store = (id, x, y, w, title, sub) => ({ ...proc(id, id, "control", x, y, w, title, sub), h: 60, store: true });
 const chips = (prefix, subs, xs, y, w, h) => subs.map((sub, index) => ({ id: `${prefix}gpu${index}`, role: "gpu", plane: "gpu", x: xs[index], y, w, h, title: `GPU ${index}`, sub }));
 const attach = (from, to, x, top, bottom) => ({ id: `${from}-${to}`, from, to, kind: "attach", path: [[x, top], [x, bottom]] });
 
-const pool = (letter, y, engines, job, gpus) => ({
-    nodes: [
-        proc(`worker${letter}`, "worker", "batch", 296, y + 40, 200, "worker", `$ minibrain worker --pool ${letter.toLowerCase()}`),
-        ...engines.map((model, index) => proc(`engine${letter}${index + 1}`, "engine", "serving", 128 + index * 168, y + 132, 132, "engine", `serves model ${model}`)),
-        ...(job ? [proc(`job${letter}`, "job", "batch", 128 + engines.length * 168, y + 132, 132, "job", job)] : []),
-        ...chips(letter, gpus, [128, 296, 464, 632], y + 216, 132, 40),
-    ],
-    edges: [
-        { id: `starts${letter}`, from: `worker${letter}`, to: `engine${letter}2`, kind: "starts", path: [[296, y + 66], [296, y + 98]], label: "starts engines and jobs", at: [304, y + 87], anchor: "start" },
-        ...[...engines, ...(job ? [job] : [])].map((_, index) => attach(index < engines.length ? `engine${letter}${index + 1}` : `job${letter}`, `${letter}gpu${index}`, 128 + index * 168, y + 158, y + 196)),
-    ],
-    boundaries: [
-        { x: 14, y: y - 28, w: 732, h: 292, label: `GPU pool ${letter}`, kind: "zone", inset: 26 },
-        { x: 40, y, w: 680, h: 252, label: "GPU machine ×N", kind: "machine" },
-        { x: 52, y: y + 98, w: 152 + (engines.length + (job ? 1 : 0) - 1) * 168, h: 68, kind: "group" },
-    ],
-});
+const BOX = { x: 305, w: 470, h: 44, right: 540 };
+const CHIP = { x: 635, w: 110, h: 32, left: 580 };
 
-const POOL_A = pool("A", 462, ["A", "B"], "trains model C", ["model A", "model B", "training model C", "free"]);
-const POOL_B = pool("B", 774, ["A", "C"], null, ["model A", "model C", "free", "free"]);
+const unit = (id, role, plane, y, title, sub, rows = 1) => ({ id, role, plane, x: BOX.x, y, w: BOX.w, h: BOX.h + (rows - 1) * 52, title, sub });
+const gpu = (id, number, y, state = "") => ({ id, role: "gpu", plane: "gpu", x: CHIP.x, y, w: CHIP.w, h: CHIP.h, title: `GPU ${number}${state}`, sub: "" });
+const link = (from, to, fromY, toY = fromY) => ({ id: `${from}-${to}`, from, to, kind: "attach", path: [[BOX.right, fromY], [CHIP.left, toY]] });
+const startsEdge = (from, to, x, top, bottom, label = "starts") => ({ id: `starts-${from}`, from, to, kind: "starts", path: [[x, top], [x, bottom]], label, at: [x + 8, bottom - 6], anchor: "start" });
+
+const box = (id, role, plane, x, y, title, sub, gpus) => ({ id, role, plane, x, y, w: 190, h: 120, title, sub, gpus });
+const fork = (from, top, middle, bottom, targets, label) =>
+    targets.map(([to, x], index) => ({
+        id: `starts-${to}`,
+        from,
+        to,
+        kind: "starts",
+        path: x === 380 ? [[380, top], [380, bottom]] : [[380, top], [380, middle], [x, middle], [x, bottom]],
+        ...(index === 0 ? { label, at: [388, middle - 6], anchor: "start" } : {}),
+    }));
 
 const NODES = {
     one: [
-        proc("apps", "apps", "client", 150, 50, W, "Apps", "OpenAI SDK"),
-        proc("browsers", "browsers", "client", 370, 50, W, "Browsers", "UI users"),
-        { id: "coordinator", role: "coordinator", plane: "control", x: 260, y: 218, w: 440, h: 156, container: true, linesX: 380, title: "coordinator", sub: "$ minibrain serve", lines: COORDINATOR_LINES },
-        proc("gateway", "gateway", "serving", 150, 240, W, "gateway", "in the coordinator"),
-        store("db", 610, 185, 130, "database", "SQLite"),
-        store("store", 610, 265, 130, "files", "a folder"),
-        proc("worker", "worker", "batch", 380, 372, 200, "worker", "one per machine"),
-        proc("engineA", "engine", "serving", 240, 471, 120, "engine", "serves model A"),
-        proc("engineB", "engine", "serving", 380, 471, 120, "engine", "serves model B"),
-        proc("job", "job", "batch", 520, 471, 120, "job", "trains model C"),
-        ...chips("", ["model A", "model B", "training model C", "free"], [240, 380, 520, 660], 566, 120, 46),
+        proc("apps", "apps", "client", 100, 50, W, "Apps", "OpenAI SDK"),
+        proc("browsers", "browsers", "client", 380, 50, W, "Browsers", "UI users"),
+        { ...proc("coordinator", "coordinator", "control", 380, 170, 220, "coordinator", "$ minibrain serve"), h: 84 },
+        { ...proc("gateway", "gateway", "serving", 105, 330, 150, "gateway", ""), h: 84 },
+        { ...proc("worker", "worker", "control", 300, 330, 140, "worker", ""), h: 84 },
+        store("db", 500, 330, 120, "database", "SQLite"),
+        store("store", 650, 330, 120, "files", "a folder"),
+        { id: "engineA", role: "engine", plane: "serving", x: 175, y: 540, w: 190, h: 120, title: "engine", sub: "models A and B", gpus: 1 },
+        { id: "engineB", role: "engine", plane: "serving", x: 380, y: 540, w: 190, h: 120, title: "engine", sub: "models C and D", gpus: 1 },
+        { id: "job", role: "job", plane: "batch", x: 585, y: 540, w: 190, h: 120, title: "job", sub: "trains model E", gpus: 2 },
     ],
     distributed: [
         proc("apps", "apps", "client", 190, 52, W, "Apps", "OpenAI SDK"),
         proc("browsers", "browsers", "client", 570, 52, W, "Browsers", "UI users"),
-        proc("lbApps", "lbApps", "client", 190, 136, W, "Load balancer", ":443"),
-        proc("lbUi", "lbUi", "client", 570, 136, W, "Load balancer", ":443"),
-        proc("gateway", "gateway", "serving", 190, 276, 200, "gateway", "$ minibrain gateway"),
-        proc("coordinator", "coordinator", "control", 570, 276, 200, "coordinator", "$ minibrain coordinator"),
-        store("db", 520, 372, 110, "database", "Postgres"),
-        store("store", 640, 372, 110, "files", "S3 bucket"),
-        ...POOL_A.nodes,
-        ...POOL_B.nodes,
+        proc("lb", "lb", "client", 380, 156, W, "Load balancer", ":443"),
+        { ...proc("gateway", "gateway", "serving", 190, 342, 170, "gateway", "$ minibrain gateway"), h: 84 },
+        { ...proc("coordinator", "coordinator", "control", 570, 342, 190, "coordinator", "$ minibrain coordinator"), h: 84 },
+        store("db", 520, 490, 110, "database", "Postgres"),
+        store("store", 640, 490, 110, "files", "S3 bucket"),
+        proc("workerA", "worker", "control", 155, 688, 160, "worker", "$ minibrain worker"),
+        box("engineA1", "engine", "serving", 155, 822, "engine", "model A", 2),
+        proc("workerB", "worker", "control", 523, 688, 160, "worker", "$ minibrain worker"),
+        { ...box("engineB1", "engine", "serving", 388, 822, "engine", "model B", 1), w: 100 },
+        { ...box("engineB2", "engine", "serving", 498, 822, "engine", "model C", 1), w: 100 },
+        { ...box("jobB1", "job", "batch", 633, 822, "job", "trains model D", 2), w: 150 },
     ],
 };
 
 const EDGES = {
     one: [
-        { id: "appsGw", from: "apps", to: "gateway", kind: "inference", path: [[150, 76], [150, 214]], label: "/v1 · :8000", at: [158, 93], anchor: "start" },
-        { id: "uiCoordinator", from: "browsers", to: "coordinator", kind: "ui", path: [[370, 76], [370, 140]], label: "UI and /api · :8000", at: [378, 93], anchor: "start" },
-        { id: "coordinatorDb", from: "coordinator", to: "db", kind: "data", path: [[480, 185], [545, 185]] },
-        { id: "coordinatorStore", from: "coordinator", to: "store", kind: "data", path: [[480, 265], [545, 265]] },
-        { id: "gwA", from: "gateway", to: "engineA", kind: "inference", path: [[150, 266], [150, 471], [180, 471]], label: "to the model's engine", at: [158, 422], anchor: "start" },
-        { id: "coordinatorStarts", from: "coordinator", to: "worker", kind: "starts", path: [[350, 296], [350, 346]], label: "starts", at: [342, 326], anchor: "end" },
-        { id: "work", from: "worker", to: "coordinator", kind: "jobs", path: [[410, 346], [410, 296]], label: "asks for work", at: [418, 326], anchor: "start" },
-        { id: "starts", from: "worker", to: "engineB", kind: "starts", path: [[380, 398], [380, 437]], label: "starts engines and jobs", at: [388, 422], anchor: "start" },
-        attach("engineA", "gpu0", 240, 497, 543),
-        attach("engineB", "gpu1", 380, 497, 543),
-        attach("job", "gpu2", 520, 497, 543),
+        { id: "appsGw", from: "apps", to: "gateway", kind: "inference", path: [[70, 76], [70, 282]], label: "/v1", at: [78, 93], anchor: "start" },
+        { id: "uiCoordinator", from: "browsers", to: "coordinator", kind: "ui", path: [[380, 76], [380, 122]], label: "UI and /api", at: [388, 93], anchor: "start" },
+        { id: "coordinatorStartsGateway", from: "coordinator", to: "gateway", kind: "starts", path: [[270, 190], [120, 190], [120, 282]], label: "starts", at: [195, 184] },
+        { id: "config", from: "gateway", to: "coordinator", kind: "config", path: [[165, 288], [165, 240], [290, 240], [290, 218]], label: "config and logs", at: [172, 232], anchor: "start" },
+        { id: "coordinatorStarts", from: "coordinator", to: "worker", kind: "starts", path: [[320, 212], [320, 282]], label: "starts", at: [312, 262], anchor: "end" },
+        { id: "work", from: "worker", to: "coordinator", kind: "jobs", path: [[355, 288], [355, 218]], label: "checks in", at: [363, 262], anchor: "start" },
+        { id: "coordinatorDb", from: "coordinator", to: "db", kind: "data", path: [[470, 212], [470, 294]] },
+        { id: "coordinatorStore", from: "coordinator", to: "store", kind: "data", path: [[490, 170], [650, 170], [650, 294]] },
+        { id: "gwA", from: "gateway", to: "engineA", kind: "inference", path: [[105, 372], [105, 474]], label: "forwards the request", at: [113, 420], anchor: "start" },
+        { id: "starts-engineA", from: "worker", to: "engineA", kind: "starts", path: [[300, 372], [300, 456], [175, 456], [175, 474]], label: "starts", at: [308, 450], anchor: "start" },
+        { id: "starts-engineB", from: "worker", to: "engineB", kind: "starts", path: [[300, 372], [300, 456], [380, 456], [380, 474]] },
+        { id: "starts-job", from: "worker", to: "job", kind: "starts", path: [[300, 372], [300, 456], [585, 456], [585, 474]] },
     ],
     distributed: [
-        { id: "appsLb", from: "apps", to: "lbApps", kind: "inference", path: [[190, 78], [190, 110]] },
-        { id: "uiLb", from: "browsers", to: "lbUi", kind: "ui", path: [[570, 78], [570, 110]] },
-        { id: "lbGw", from: "lbApps", to: "gateway", kind: "inference", path: [[190, 162], [190, 250]], label: "/v1 · :8100", at: [198, 204], anchor: "start" },
-        { id: "lbCoordinator", from: "lbUi", to: "coordinator", kind: "ui", path: [[570, 162], [570, 250]], label: "UI and /api · :8000", at: [578, 204], anchor: "start" },
-        { id: "config", from: "gateway", to: "coordinator", kind: "config", path: [[290, 276], [470, 276]], label: "config and logs", at: [380, 266] },
-        { id: "gwA", from: "gateway", to: "engineA1", kind: "inference", path: [[190, 302], [190, 424], [27, 424], [27, 594], [62, 594]], label: "HTTPS to the model's engine", at: [198, 345], anchor: "start" },
-        { id: "gwB", from: "gateway", to: "engineB1", kind: "inference", path: [[27, 594], [27, 906], [62, 906]] },
-        { id: "workA", from: "workerA", to: "coordinator", kind: "jobs", join: true, path: [[396, 502], [733, 502]], label: "asks for work", at: [564, 494] },
-        { id: "workB", from: "workerB", to: "coordinator", kind: "jobs", path: [[396, 814], [733, 814], [733, 290], [670, 290]], label: "asks for work", at: [564, 806] },
-        { id: "coordinatorDb", from: "coordinator", to: "db", kind: "data", path: [[520, 302], [520, 342]] },
-        { id: "coordinatorStore", from: "coordinator", to: "store", kind: "data", path: [[640, 302], [640, 342]] },
-        ...POOL_A.edges,
-        ...POOL_B.edges,
+        { id: "appsLb", from: "apps", to: "lb", kind: "inference", path: [[190, 78], [190, 156], [299, 156]] },
+        { id: "uiLb", from: "browsers", to: "lb", kind: "ui", path: [[570, 78], [570, 156], [461, 156]] },
+        { id: "lbGw", from: "lb", to: "gateway", kind: "inference", path: [[345, 182], [345, 248], [250, 248], [250, 294]], label: "/v1", at: [298, 239] },
+        { id: "lbCoordinator", from: "lb", to: "coordinator", kind: "ui", path: [[415, 182], [415, 248], [640, 248], [640, 294]], label: "UI and /api", at: [528, 239] },
+        { id: "config", from: "gateway", to: "coordinator", kind: "config", path: [[275, 342], [469, 342]], label: "config and logs", at: [372, 332] },
+        { id: "coordinatorDb", from: "coordinator", to: "db", kind: "data", path: [[520, 384], [520, 451]] },
+        { id: "coordinatorStore", from: "coordinator", to: "store", kind: "data", path: [[640, 384], [640, 451]] },
+        { id: "gwA", from: "gateway", to: "engineA1", kind: "inference", path: [[190, 384], [190, 494], [27, 494], [27, 822], [54, 822]], label: "forwards the request", at: [198, 451], anchor: "start" },
+        { id: "gwB", from: "gateway", to: "engineB1", kind: "inference", path: [[190, 494], [298, 494], [298, 822], [332, 822]] },
+        { id: "workA", from: "workerA", to: "coordinator", kind: "jobs", path: [[215, 662], [215, 565], [733, 565], [733, 342], [671, 342]], label: "checks in", at: [726, 553], anchor: "end" },
+        { id: "workB", from: "workerB", to: "coordinator", kind: "jobs", join: true, path: [[603, 688], [733, 688], [733, 565]] },
+        { id: "starts-engineA1", from: "workerA", to: "engineA1", kind: "starts", path: [[155, 714], [155, 756]], label: "starts", at: [163, 740], anchor: "start" },
+        { id: "starts-engineB1", from: "workerB", to: "engineB1", kind: "starts", path: [[523, 714], [523, 738], [388, 738], [388, 756]], label: "starts", at: [531, 732], anchor: "start" },
+        { id: "starts-engineB2", from: "workerB", to: "engineB2", kind: "starts", path: [[523, 714], [523, 738], [498, 738], [498, 756]] },
+        { id: "starts-jobB1", from: "workerB", to: "jobB1", kind: "starts", path: [[523, 714], [523, 738], [633, 738], [633, 756]] },
     ],
 };
 
 const BOUNDARIES = {
     one: [
-        { x: 14, y: 100, w: 732, h: 514, label: "One machine", labelAt: "end", kind: "machine" },
-        { x: 170, y: 437, w: 420, h: 68, kind: "group" },
+        { x: 14, y: 100, w: 732, h: 528, label: "One machine", labelAt: "end", kind: "machine" },
     ],
     distributed: [
-        { x: 14, y: 14, w: 732, h: 76, label: "Corporate network", labelAt: "middle", kind: "zone" },
-        { x: 14, y: 98, w: 732, h: 76, label: "Edge", kind: "zone" },
-        { x: 14, y: 182, w: 732, h: 232, label: "Internal network", kind: "zone" },
-        { x: 70, y: 214, w: 240, h: 100, label: "Machine ×N", kind: "machine" },
-        { x: 450, y: 214, w: 240, h: 100, label: "Machine ×1+", kind: "machine" },
-        ...POOL_A.boundaries,
-        ...POOL_B.boundaries,
+        { x: 70, y: 264, w: 240, h: 140, label: "Gateway machine ×N", kind: "machine" },
+        { x: 422, y: 264, w: 296, h: 140, label: "Coordinator machine ×1+", note: "no GPU", kind: "machine" },
+        { x: 40, y: 610, w: 230, h: 292, label: "GPU machine ×N", caption: "pool a · serving", kind: "machine" },
+        { x: 326, y: 610, w: 394, h: 292, label: "GPU machine ×N", caption: "pool b · serving and training", kind: "machine" },
     ],
+};
+
+const EDGE_INFO = {
+    inference: {
+        name: "A request",
+        text: "An app's /v1 call. The load balancer passes it to a gateway, which checks the API key, picks the least busy engine of that model and streams its answer back.",
+    },
+    ui: { name: "UI and API", text: "People using the UI, and scripts calling /api. Both go to the coordinator." },
+    config: {
+        name: "Config and logs",
+        text: "About every second the gateway fetches API keys, routes and engine addresses from the coordinator, and keeps the last copy so it answers while the coordinator restarts. Every 2 seconds it sends back its request logs.",
+    },
+    jobs: {
+        name: "Check-in",
+        text: "Every few seconds the worker connects to the coordinator: it reports its GPUs, memory and disks and the state of its engines and jobs, gets the list of engines that should run on its machine, and asks for a job. It is the machine's only connection to the coordinator; nothing ever connects to a worker.",
+    },
+    starts: {
+        name: "Starts",
+        text: "Starts these as child processes and stops them when they are no longer wanted. If the parent stops, they stop too.",
+    },
+    data: {
+        name: "Database and files",
+        text: "Only the coordinator reads and writes the database. Model and dataset files are kept here; each worker fetches what its engines and jobs need, through the coordinator or straight from the bucket on links it signs.",
+    },
 };
 
 const YOURS = "Yours: HAProxy, Envoy or a cloud load balancer.";
@@ -631,12 +684,14 @@ const YOURS = "Yours: HAProxy, Envoy or a cloud load balancer.";
 const ROLES = {
     apps: { name: "Apps", does: "Your software calling /v1 with an API key.", runs: "Yours." },
     browsers: { name: "Browsers", does: "People using the UI.", runs: "Yours." },
-    lbApps: { name: "Load balancer", does: "Spreads /v1 calls across the gateways and skips any that are down.", runs: YOURS },
-    lbUi: { name: "Load balancer", does: "Spreads UI and /api calls across the coordinators and skips any that are down.", runs: YOURS },
+    lb: { name: "Load balancer", does: "Sends /v1 calls to the gateways and everything else to the coordinators, by path, and skips any that are down. One is enough.", runs: YOURS },
     coordinator: {
         name: "coordinator",
-        does: "Runs the UI and /api, hands out jobs, and is the only part that uses the database.",
-        runs: { one: { text: "You type:", command: "minibrain serve" }, distributed: { text: "You type:", command: "minibrain coordinator" } },
+        does: "Holds the state, serves the UI and /api, decides which machines and GPUs run each engine and job, and runs the jobs that need the internet, your credentials or the model store.",
+        runs: {
+            one: { text: "You type this, and it starts the gateway and the worker:", command: "minibrain serve" },
+            distributed: { text: "On a machine without GPUs, you type:", command: "minibrain coordinator" },
+        },
         stops: {
             one: "Everything on the machine stops. Restart minibrain serve: queued jobs resume and running jobs are retried.",
             distributed: "The UI and new jobs wait. Models keep answering through the gateways, and running jobs carry on. With two coordinators, the other takes over.",
@@ -644,33 +699,42 @@ const ROLES = {
     },
     gateway: {
         name: "gateway",
-        does: "Checks the API key and sends each /v1 call to an engine of that model.",
-        runs: { one: "Part of the coordinator process.", distributed: { text: "You type:", command: "minibrain gateway" } },
-        stops: { one: "It stops only when the coordinator stops.", distributed: "The other gateways take the calls." },
+        does: "Checks the API key and picks the engine for each /v1 call: the least busy copy of that model, on any machine, preferring one that already has the fine-tuned model loaded. Skips engines that fail their health check.",
+        runs: { one: { text: "A child process of the coordinator, started by:", command: "minibrain serve" }, distributed: { text: "You type:", command: "minibrain gateway" } },
+        stops: { one: "Requests to models stop until the coordinator starts it again; the UI keeps working.", distributed: "The other gateways take the calls." },
     },
     worker: {
         name: "worker",
-        does: "Asks the coordinator for work, and starts the engines and jobs on its machine.",
-        runs: { one: { text: "A child process, started by:", command: "minibrain serve" }, distributed: { text: "Once per GPU machine, you type:", command: "minibrain worker --pool a" } },
+        does: "Starts and stops the engines and the GPU jobs on its machine, on the GPUs the coordinator assigns. It never handles a request: those go from the gateway straight to an engine. Needs no internet and holds none of your credentials.",
+        runs: {
+            one: { text: "A child process of the coordinator, for this machine's GPUs, started by:", command: "minibrain serve" },
+            distributed: { text: "Once per GPU machine, naming its pool:", command: "minibrain worker --pool a" },
+        },
         stops: {
             one: "Its engines and jobs stop until it is back.",
-            distributed: "Its engines and jobs stop. Jobs run again on another machine in the pool, and models with a replica elsewhere keep answering.",
+            distributed: "Its engines and jobs stop. Jobs run again on another machine in the pool, and models with a copy elsewhere keep answering.",
         },
+    },
+    ownJob: {
+        name: "job",
+        does: "One job that needs the internet, your credentials or the model store: a download, an import, a file check, SQL on your databases or calls to a reference model.",
+        runs: "The coordinator starts one per job, on its own machine. It exits when the job ends.",
+        stops: "The job is retried. Models keep answering and training carries on.",
     },
     engine: {
         name: "engine",
-        does: "Serves one model on one GPU.",
-        runs: "The worker starts one per deployed model.",
+        does: "Serves one base model, and every fine-tuned model built on it as an adapter. A large model is split over several GPUs of its machine; small ones share a GPU. It answers gateways and talks only to its worker.",
+        runs: "The worker starts one per base model, on the GPUs the coordinator assigns. A busy model gets more copies, on the same machine or others, each on its own GPUs.",
         stops: {
-            one: "That model is down until the engine is back.",
-            distributed: "Other replicas of the model answer. With none, that model is down until the engine is back.",
+            one: "The models it serves are down until it is back.",
+            distributed: "Another copy of the model answers. With none, the models it serves are down until it is back.",
         },
     },
     job: {
         name: "job",
-        does: "One training or evaluation run on one GPU.",
-        runs: "The worker starts one per run. It exits when the run ends.",
-        stops: "The run is retried.",
+        does: "One training or scoring run. A large run is split over several GPUs of its machine. It talks only to its worker, which fetches its files and sends back its results.",
+        runs: "The worker starts one per run, on the GPUs the coordinator assigns. It exits when the run ends.",
+        stops: "The run is retried, from its last checkpoint if it has one.",
     },
     db: {
         name: "database",
@@ -687,33 +751,36 @@ const ROLES = {
         runs: { one: "A folder.", distributed: "An S3 bucket." },
         stops: "New jobs and models not yet loaded wait.",
     },
-    gpu: { name: "GPU", does: "Each engine and each job holds one. A free one takes the next." },
+    gpu: { name: "GPU", does: "An engine or a job holds one or more whole GPUs, or shares one when its model fits in what is left. A free GPU takes the next engine or job." },
 };
 
 const SUMMARIES = {
-    one: "One command runs everything on this machine. Enough for a laptop, and for production on one machine with several GPUs.",
-    distributed: "Three commands, one per kind of machine: coordinator, gateway and worker. Add machines of each kind as you grow.",
+    one: "One command runs everything on this machine, as the same processes as Distributed. The coordinator starts a gateway for /v1 and a worker for the GPUs, and runs downloads and data jobs itself. The worker starts an engine per base model and a job per run, each on whole GPUs or a share of one. Enough for a laptop, and for production on one machine.",
+    distributed: "Three commands. The coordinator needs no GPU and runs the jobs that need the internet or your credentials. Each GPU machine runs one worker, in a pool used for serving, for training, or for both. A model can be split over GPUs, share one, or run as several copies.",
 };
 
 const TREES = {
     one: [
         "$ minibrain serve",
-        "└─ coordinator  gateway inside",
-        "   └─ worker    child process",
-        "      ├─ engine   child process",
-        "      └─ job      child process",
+        "└─ coordinator",
+        "   ├─ job        downloads, data",
+        "   ├─ gateway",
+        "   └─ worker     GPU work",
+        "      ├─ engine  one per base model",
+        "      └─ job     one per run",
     ],
     distributed: [
         "$ minibrain coordinator",
         "└─ coordinator",
+        "   └─ job       downloads, data",
         "",
         "$ minibrain gateway",
         "└─ gateway",
         "",
         "$ minibrain worker --pool a",
-        "└─ worker",
-        "   ├─ engine    child process",
-        "   └─ job       child process",
+        "└─ worker       one per GPU machine",
+        "   ├─ engine    one per base model",
+        "   └─ job       one per run",
     ],
 };
 
@@ -752,7 +819,7 @@ const EDGE_STYLE = {
     inference: { width: 2.4, dash: "", plane: "serving" },
     ui: { width: 1.8, dash: "", plane: "control" },
     config: { width: 1.5, dash: "6 4", plane: "control" },
-    jobs: { width: 1.6, dash: "2 4", plane: "batch" },
+    jobs: { width: 1.6, dash: "2 4", plane: "control" },
     starts: { width: 1.4, dash: "", plane: "neutral" },
     data: { width: 1.4, dash: "", plane: "control" },
     attach: { width: 1.2, dash: "", plane: "gpu", plain: true },
@@ -797,18 +864,6 @@ function keyParts(top, colors) {
     swatch("client", "yours, not minibrain");
     x = 14;
     middle = top + 38;
-    parts.push(`<path d="M${x} ${middle - 4} V${middle + 4} A10 3 0 0 0 ${x + 20} ${middle + 4} V${middle - 4} A10 3 0 0 0 ${x} ${middle - 4} Z" fill="${colors.controlFill}" stroke="${colors.control}" stroke-width="1.2" stroke-linejoin="round"/>`);
-    parts.push(`<ellipse cx="${x + 10}" cy="${middle - 4}" rx="10" ry="3" fill="${colors.control}" fill-opacity="0.16" stroke="${colors.control}" stroke-width="1.2"/>`);
-    x += 28;
-    text("storage", 26);
-    const pins = [];
-    for (let pin = x + 5; pin <= x + 17; pin += 6) {
-        pins.push(`M${pin} ${middle - 9} V${middle - 6}`, `M${pin} ${middle + 6} V${middle + 9}`);
-    }
-    parts.push(`<path d="${pins.join(" ")}" stroke="${colors.ink}" stroke-width="1.2" fill="none"/>`);
-    parts.push(`<rect x="${x}" y="${middle - 6}" width="22" height="12" rx="2" fill="${colors.surface}" stroke="${colors.ink}" stroke-width="1.2"/>`);
-    x += 28;
-    text("GPU", 26);
     parts.push(`<line x1="${x}" y1="${middle}" x2="${x + 24}" y2="${middle}" stroke="${colors.control}" stroke-width="1.8" marker-end="url(#arrow-ui)"/>`);
     x += 32;
     text("connects to", 26);
@@ -816,7 +871,7 @@ function keyParts(top, colors) {
     x += 32;
     text("starts as a child process", 26);
     text("$", 6, colors.ink, 600);
-    text("a command you type", 0);
+    text("the main process you start", 0);
     return parts;
 }
 
@@ -825,8 +880,11 @@ function outage(shape, id) {
     const node = nodes.find((item) => item.id === id);
     const started = nodes.filter((item) => item.role === "engine" || item.role === "job");
     const ids = (items) => items.map((item) => item.id);
-    if (shape === "one" && (node.role === "coordinator" || node.role === "gateway")) {
-        return { down: ids(nodes.filter((item) => ["coordinator", "gateway", "worker", "engine", "job"].includes(item.role))), partial: [] };
+    if (shape === "one" && node.role === "coordinator") {
+        return { down: ids(nodes.filter((item) => ["coordinator", "gateway", "worker", "engine", "job", "ownJob"].includes(item.role))), partial: [] };
+    }
+    if (node.role === "coordinator") {
+        return { down: [node.id, ...ids(nodes.filter((item) => item.role === "ownJob"))], partial: [] };
     }
     if (node.role === "worker") {
         const pool = node.id.slice(-1);
@@ -834,7 +892,7 @@ function outage(shape, id) {
         return { down: [node.id, ...ids(own)], partial: [] };
     }
     if (node.role === "gateway") {
-        return { down: [], partial: [node.id] };
+        return shape === "one" ? { down: [node.id], partial: [] } : { down: [], partial: [node.id] };
     }
     return { down: [node.id], partial: [] };
 }
@@ -880,14 +938,27 @@ function render(shape, stopped, focus, colors, interactive, withKey = false, arm
         if (box.kind === "zone") {
             parts.push(`<rect x="${box.x}" y="${box.y}" width="${box.w}" height="${box.h}" rx="10" fill="${colors.zone}" stroke="${colors.lineSoft}"/>`);
         } else if (box.kind === "group") {
-            parts.push(`<rect x="${box.x}" y="${box.y}" width="${box.w}" height="${box.h}" rx="8" fill="none" stroke="${colors.batch}" stroke-width="1" stroke-dasharray="2 3" opacity="0.7"/>`);
+            parts.push(`<rect x="${box.x}" y="${box.y}" width="${box.w}" height="${box.h}" rx="8" fill="none" stroke="${colors.muted}" stroke-width="1" stroke-dasharray="2 3" opacity="0.6"/>`);
         } else {
             parts.push(`<rect x="${box.x}" y="${box.y}" width="${box.w}" height="${box.h}" rx="12" fill="none" stroke="${colors.muted}" stroke-width="1.2" stroke-dasharray="7 5"/>`);
         }
         if (box.label) {
             const at = box.labelAt ?? "start";
-            const labelX = at === "end" ? box.x + box.w - 12 : at === "middle" ? box.x + box.w / 2 : box.x + (box.inset ?? 12);
+            let labelX = at === "end" ? box.x + box.w - 12 : at === "middle" ? box.x + box.w / 2 : box.x + (box.inset ?? 12);
+            if (box.kind === "machine") {
+                const measure = document.createElement("canvas").getContext("2d");
+                measure.font = `600 13px ${colors.body}`;
+                const width = measure.measureText(box.label).width;
+                const iconX = at === "end" ? labelX - width - 20 : labelX;
+                parts.push(`<g transform="translate(${iconX} ${box.y + 8}) scale(0.62)" fill="none" stroke="${colors.muted}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS.server}</g>`);
+                if (at !== "end") {
+                    labelX += 20;
+                }
+            }
             parts.push(`<text x="${labelX}" y="${box.y + 20}" font-size="13" font-weight="600" text-anchor="${at}" fill="${colors.muted}">${escapeText(box.label)}</text>`);
+        }
+        if (box.caption) {
+            parts.push(`<text x="${box.x + (box.inset ?? 12) + 20}" y="${box.y + 38}" font-size="12.5" fill="${colors.muted}">${escapeText(box.caption)}</text>`);
         }
         if (box.note) {
             parts.push(`<text x="${box.x + box.w - 12}" y="${box.y + 20}" font-size="13" text-anchor="end" fill="${colors.muted}">${escapeText(box.note)}</text>`);
@@ -905,7 +976,8 @@ function render(shape, stopped, focus, colors, interactive, withKey = false, arm
             parts.push(`<polyline class="fade" points="${points}" fill="none" stroke="${color}" stroke-width="${style.width}" stroke-dasharray="${cut ? "3 5" : style.dash}" stroke-linejoin="round"${marker} opacity="${dim ? 0.15 : cut ? 0.7 : style.plain ? 0.55 : 1}"/>`);
             if (edge.label) {
                 const [lx, ly] = edge.at;
-                parts.push(`<text class="fade" x="${lx}" y="${ly}" font-size="12.5" font-family="${escapeText(colors.mono)}" text-anchor="${edge.anchor || "middle"}" fill="${cut ? colors.down : colors.muted}" opacity="${dim ? 0.2 : 1}">${escapeText(edge.label)}</text>`);
+                const hint = interactive && EDGE_INFO[edge.kind] ? ` edge-label" data-kind="${edge.kind}` : "";
+                parts.push(`<text class="fade${hint}" x="${lx}" y="${ly}" font-size="12.5" font-family="${escapeText(colors.mono)}" text-anchor="${edge.anchor || "middle"}" fill="${cut ? colors.down : colors.muted}" opacity="${dim ? 0.2 : 1}">${escapeText(edge.label)}</text>`);
             }
         }
     };
@@ -925,7 +997,8 @@ function render(shape, stopped, focus, colors, interactive, withKey = false, arm
         const dim = focus && !linked.has(node.id);
         const strokeColor = isDown || isPartial ? colors.down : stroke;
         const fillColor = isDown ? colors.downFill : fill;
-        const label = `${node.title}${isDown ? " · down" : isPartial ? " · one copy down" : ""}`;
+        const label = node.title;
+        const subText = isDown ? "down" : isPartial ? "one copy down" : node.sub;
         const attrs = interactive ? ` class="node fade" tabindex="0" role="button" data-id="${node.id}" aria-label="${escapeText(node.title)}: ${escapeText(node.sub)}"` : "";
         parts.push(`<g${attrs} opacity="${dim ? 0.25 : 1}">`);
         if (node.store) {
@@ -943,10 +1016,27 @@ function render(shape, stopped, focus, colors, interactive, withKey = false, arm
             }
             parts.push(`<rect x="${x}" y="${y}" width="${width}" height="${height}" rx="${node.plane === "gpu" ? 4 : 8}" fill="${fillColor}" stroke="${strokeColor}" stroke-width="${focus === node.id ? 2.4 : 1.5}" stroke-dasharray="${isPartial ? "5 3" : ""}"/>`);
         }
-        const titleY = node.container ? y + 26 : node.y - 3 + (node.store ? 9 : 0);
-        const subY = node.container ? y + 45 : node.y + 15 + (node.store ? 8 : 0);
-        parts.push(`<text x="${node.x}" y="${titleY}" text-anchor="middle" font-size="15" font-weight="600" fill="${isDown ? colors.down : colors.ink}">${escapeText(label)}</text>`);
-        parts.push(`<text x="${node.x}" y="${subY}" text-anchor="middle" font-size="12.5" font-family="${escapeText(colors.mono)}" fill="${colors.muted}">${escapeText(node.sub)}</text>`);
+        const single = !subText && !node.container;
+        const tall = Boolean(node.gpus);
+        const titleY = node.container ? y + 26 : tall ? node.y - 18 : node.y + (single ? 5 : -3) + (node.store ? 9 : 0);
+        const subY = node.container ? y + 45 : tall ? node.y + 2 : node.y + 15 + (node.store ? 8 : 0);
+        parts.push(`<text x="${node.x}" y="${titleY}" text-anchor="middle" font-size="15" font-weight="600" fill="${isDown || isPartial ? colors.down : colors.ink}">${escapeText(label)}</text>`);
+        if (!single) {
+            parts.push(`<text x="${node.x}" y="${subY}" text-anchor="middle" font-size="12.5" font-family="${escapeText(colors.mono)}" fill="${isDown || isPartial ? colors.down : colors.muted}">${escapeText(subText)}</text>`);
+        }
+        if (node.gpus) {
+            const chipW = 48;
+            const chipH = 22;
+            const gap = 14;
+            const top = node.y + 18;
+            const rowW = node.gpus * chipW + (node.gpus - 1) * gap;
+            for (let index = 0; index < node.gpus; index += 1) {
+                const chipX = node.x - rowW / 2 + index * (chipW + gap);
+                parts.push(chipPins(chipX - 2, top, chipW + 4, chipH, colors.ink));
+                parts.push(`<rect x="${chipX}" y="${top}" width="${chipW}" height="${chipH}" rx="3" fill="${colors.surface}" stroke="${colors.ink}" stroke-width="1.3"/>`);
+                parts.push(`<text x="${chipX + chipW / 2}" y="${top + 15.5}" text-anchor="middle" font-size="12" font-weight="600" fill="${colors.ink}" fill-opacity="0.75">GPU</text>`);
+            }
+        }
         for (const [index, line] of (node.lines || []).entries()) {
             parts.push(`<text x="${node.linesX ?? node.x}" y="${y + height - 64 + index * 20}" text-anchor="middle" font-size="13" fill="${colors.muted}">${escapeText(line)}</text>`);
         }
@@ -1009,7 +1099,7 @@ function panelHtml() {
         <p>${escapeText(SUMMARIES[state.shape])}</p>
         <h3>What each command starts</h3>
         <pre class="tree">${escapeText(TREES[state.shape].join("\n"))}</pre>
-        <p class="kicker">Click a box to see what it does and what happens if it stops.</p>`;
+        <p class="kicker">Point at a box to see it here, or at a line\'s label to see what it carries.</p>`;
 }
 
 function segmentButtons(container, items, current, onPick, isDisabled) {
@@ -1026,7 +1116,7 @@ const PICTURE_FONT = "Inter, -apple-system, Segoe UI, Helvetica, Arial, sans-ser
 
 const DRILLS = {
     one: ["coordinator", "worker", "engineA", "job", "db", "store"],
-    distributed: ["coordinator", "gateway", "workerA", "engineA1", "jobA", "db", "store"],
+    distributed: ["coordinator", "gateway", "workerB", "engineA1", "jobB1", "db", "store"],
 };
 
 const DRILL_TITLES = {
@@ -1151,6 +1241,24 @@ function outageHtml() {
         <button type="button" class="action" id="restore">${iconHtml("arrow-back-up")}Bring it back</button>`;
 }
 
+function showEdgeCard(event, kind) {
+    const canvas = document.getElementById("canvas");
+    canvas.querySelector(".hovercard")?.remove();
+    const info = EDGE_INFO[kind];
+    const card = document.createElement("div");
+    card.className = "hovercard";
+    card.innerHTML = `<strong>${escapeText(info.name)}</strong><span>${escapeText(info.text)}</span>`;
+    canvas.append(card);
+    const frame = canvas.getBoundingClientRect();
+    const x = event.clientX - frame.left + canvas.scrollLeft;
+    const y = event.clientY - frame.top;
+    const left = Math.min(Math.max(8, x - card.offsetWidth / 2), canvas.scrollWidth - card.offsetWidth - 8);
+    const below = y + 16;
+    const above = y - card.offsetHeight - 16;
+    card.style.left = `${left}px`;
+    card.style.top = `${below + card.offsetHeight <= canvas.clientHeight || above < 0 ? below : above}px`;
+}
+
 function redrawCanvas() {
     const colors = palette();
     const active = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.id : null;
@@ -1167,6 +1275,10 @@ function redrawCanvas() {
     document.getElementById("overview")?.addEventListener("click", () => {
         Object.assign(state, { selected: null, hover: null });
         redrawCanvas();
+    });
+    document.querySelectorAll(".edge-label").forEach((element) => {
+        element.addEventListener("mouseenter", (event) => showEdgeCard(event, element.dataset.kind));
+        element.addEventListener("mouseleave", () => document.querySelector("#canvas .hovercard")?.remove());
     });
     document.querySelectorAll(".power").forEach((element) => {
         const press = (event) => {

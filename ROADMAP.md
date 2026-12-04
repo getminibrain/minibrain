@@ -86,11 +86,17 @@ Rent one 80 GB NVIDIA box and run for real what has only run against fakes or on
 
 ### Operations
 
-- Coordinator and worker (added 2026-12-04): main becomes the coordinator, started with `minibrain coordinator`, which
-  replaces `minibrain serve`. The coordinator runs the jobs that need the internet, your credentials or the model store
-  (downloads, imports, file checks, SQL, reference models, labelling) as its own child processes. The worker starts
-  every engine and GPU job, the coordinator's machine included; `minibrain coordinator` starts one for its own
-  machine unless `--no-worker`. `minibrain engine` leaves the help. Target picture: `docs/diagrams/topology.html`.
+- Coordinator and worker (added 2026-12-04; target picture `docs/diagrams/topology.html`):
+  - Commands: `minibrain serve` runs one machine (the coordinator, which starts a gateway and a worker);
+    `minibrain coordinator`, `minibrain gateway` and `minibrain worker` run one role each. `--no-worker` goes and
+    `minibrain engine` leaves the help. UI and `/api` on 8000, `/v1` on 8100 (`serve --gateway-port`).
+  - The gateway is always its own process, and only gateways talk to engines: the Playground, **Test** and engine
+    health go through a gateway.
+  - The coordinator runs the jobs that need the internet, your credentials or the model store (downloads, imports,
+    file checks, SQL, reference models, labelling) as its own child processes; workers run GPU work only.
+  - The worker owns its engines and jobs on every machine, the coordinator's included: it starts and stops them,
+    reports their state in its check-in, fetches their files and requests engine certificates. Engines and jobs never
+    connect to the coordinator.
 - `THIRD_PARTY_NOTICES.md` generated at build time instead of committed.
 
 ### Before release
