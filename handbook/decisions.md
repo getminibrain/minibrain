@@ -355,6 +355,7 @@ what exists is in `product.md`; what is not built yet is in `ROADMAP.md`.
 - 2026-12-03 · A list of places that sat in a tooltip is a hover card, so each pool in it is a `PoolLink`; plain tooltip text, accessible names, audit sentences, confirmation titles and Infrastructure's own pool dialogs keep the pool as text · because a tooltip cannot hold a link, and those name the pool rather than say where something runs.
 - 2026-12-04 · With no model in the link and none remembered in the browser, the Playground opens on the first live model, then the first in the picker · because the first name in the list is often a draft with no data, while a first-time visitor wants to try what is live.
 - 2026-12-04 · A number's unit goes on its field, never in its label: policies carry a `unit` the Settings rows pass to `NumberField`, and labels such as "Session lifetime (hours)" lost the parentheses · because the kit's law is a muted unit beside the value, and a label in parentheses repeats on every row.
+- 2026-12-04 · Environment variables, config files and config keys in UI copy read in mono (`MINIBRAIN_TELEMETRY=0`, `minibrain.yaml`, `auth.oidc`, `telemetry: false`): copy from the server and Settings goes through `ConfigText`, which finds them by their shape, and hand-written copy marks commands such as `minibrain run` itself · because they are typed exactly as shown, and the kit keeps an identifier inside a sentence in mono.
 
 ## Code and process
 

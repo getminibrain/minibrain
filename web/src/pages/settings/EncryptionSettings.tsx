@@ -17,6 +17,7 @@ import {
 import { type FormEvent, useEffect, useState } from "react";
 import { api, unwrap } from "~/api/client";
 import type { components } from "~/api/schema";
+import { ConfigText } from "~/components/ConfigText";
 import { SectionError } from "~/components/ErrorState";
 import { PolicyLabel } from "~/components/PolicyLabel";
 import { ErrorLine } from "~/components/Section";
@@ -107,7 +108,7 @@ function FieldRow({
             <SettingsRow
                 anchor={anchor}
                 label={<PolicyLabel policy={field} />}
-                description={field.description}
+                description={<ConfigText text={field.description} />}
                 disabled
                 control={
                     <>
@@ -125,7 +126,7 @@ function FieldRow({
                 anchor={anchor}
                 toggle
                 label={<PolicyLabel policy={field} />}
-                description={field.description}
+                description={<ConfigText text={field.description} />}
                 control={
                     <Switch
                         id={id}
@@ -142,7 +143,7 @@ function FieldRow({
                 id={id}
                 anchor={anchor}
                 label={<PolicyLabel policy={field} />}
-                description={field.description}
+                description={<ConfigText text={field.description} />}
                 control={
                     <Select value={String(value)} onValueChange={(next) => onChange(String(next))}>
                         <SelectTrigger
@@ -170,7 +171,7 @@ function FieldRow({
             anchor={anchor}
             wide
             label={<PolicyLabel policy={field} />}
-            description={field.description}
+            description={<ConfigText text={field.description} />}
             control={
                 <Input
                     id={id}

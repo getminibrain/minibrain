@@ -1,4 +1,5 @@
 import { Badge, Tooltip, TooltipContent, TooltipTrigger } from "obp-ui";
+import { ConfigText } from "~/components/ConfigText";
 
 const SOURCE_LABEL: Record<string, string> = {
     "config file": "Set by config file",
@@ -31,7 +32,9 @@ export function SourceBadge({ source }: { source: string }) {
                     {badge}
                 </button>
             </TooltipTrigger>
-            <TooltipContent className="max-w-xs whitespace-normal">{detail}</TooltipContent>
+            <TooltipContent className="max-w-xs whitespace-normal">
+                <ConfigText text={detail} />
+            </TooltipContent>
         </Tooltip>
     );
 }

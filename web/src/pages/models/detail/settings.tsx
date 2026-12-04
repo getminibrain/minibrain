@@ -227,7 +227,15 @@ function ModelFile({ row }: { row: ModelRow }) {
             icon={IconFileCode}
             anchor="file"
             title="Config as code"
-            description="Keep this model in git as a minibrain.yaml, and rerun it from CI with minibrain run."
+            description={
+                <>
+                    {"Keep this model in git as a "}
+                    <span className="font-mono">minibrain.yaml</span>
+                    {", and rerun it from CI with "}
+                    <span className="font-mono">minibrain run</span>
+                    {"."}
+                </>
+            }
         >
             <FormRows>
                 <FormRow label="Model file" detail="Answers, data, scoring and target">

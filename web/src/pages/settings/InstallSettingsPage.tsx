@@ -28,6 +28,7 @@ import {
 import type { ReactNode } from "react";
 import { api, unwrap } from "~/api/client";
 import type { components } from "~/api/schema";
+import { ConfigText } from "~/components/ConfigText";
 import { CopyButton } from "~/components/CopyButton";
 import { QueryError } from "~/components/ErrorState";
 import { Muted } from "~/components/Muted";
@@ -96,6 +97,10 @@ function Path({ value, label }: { value: string; label: string }) {
     );
 }
 
+function described(description: ReactNode): ReactNode {
+    return typeof description === "string" ? <ConfigText text={description} /> : description;
+}
+
 function Row({
     text,
     description,
@@ -109,7 +114,7 @@ function Row({
         <SettingsRow
             anchor={text.anchor}
             label={text.label}
-            description={description}
+            description={described(description)}
             control={children}
         />
     );
@@ -137,7 +142,7 @@ function SoftwareRow({
                     {text.label}
                 </span>
             }
-            description={description}
+            description={described(description)}
             control={children}
         />
     );
@@ -585,7 +590,7 @@ function UsageStatistics({ info }: { info: InstallInfo }) {
                     label={USAGE.usageStatistics.label}
                     toggle={!usage.locked}
                     disabled={usage.locked}
-                    description={usageText(usage, info.network.mode)}
+                    description={<ConfigText text={usageText(usage, info.network.mode)} />}
                     error={errorMessage(change.error)}
                     control={
                         usage.locked ? (

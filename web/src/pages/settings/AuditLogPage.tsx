@@ -51,6 +51,7 @@ import {
 import { useMemo } from "react";
 import { api, unwrap } from "~/api/client";
 import type { components, operations } from "~/api/schema";
+import { ConfigText } from "~/components/ConfigText";
 import { SectionError } from "~/components/ErrorState";
 import { type Fact, Facts } from "~/components/Facts";
 import { ErrorLine } from "~/components/Section";
@@ -202,7 +203,7 @@ function auditColumns(policies: Policies): ColumnDef<AuditEvent, unknown>[] {
                 <div className="flex min-w-0 flex-col">
                     <span>{actionLabel(row.original.action)}</span>
                     <DataGridDetail className="line-clamp-1 whitespace-normal break-words text-muted-foreground">
-                        {summaryOf(row.original, policies)}
+                        <ConfigText text={summaryOf(row.original, policies)} />
                     </DataGridDetail>
                 </div>
             ),

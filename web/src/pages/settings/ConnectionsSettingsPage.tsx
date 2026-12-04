@@ -36,6 +36,7 @@ import {
     useExtensions,
 } from "~/api/connectionQueries";
 import { BlockedButton } from "~/components/BlockedButton";
+import { ConfigText } from "~/components/ConfigText";
 import { SectionError } from "~/components/ErrorState";
 import { ErrorLine } from "~/components/Section";
 import { SettingsLayout } from "~/components/SettingsLayout";
@@ -645,9 +646,7 @@ export function ConnectionsSettingsPage() {
                                 title="No connections yet"
                                 className="mx-0 mt-0 flex h-full max-w-none flex-col justify-center rounded-none border-0"
                             >
-                                Add an S3-compatible bucket, a PostgreSQL or a MySQL database to
-                                read data in place or import models from a bucket. Locked-down
-                                installs can declare them in minibrain.yaml instead.
+                                <ConfigText text="Add an S3-compatible bucket, a PostgreSQL or a MySQL database to read data in place or import models from a bucket. Locked-down installs can declare them in minibrain.yaml instead." />
                             </EmptyState>
                         ) : (
                             <ul className="flex flex-col divide-y">

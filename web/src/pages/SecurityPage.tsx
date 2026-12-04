@@ -30,6 +30,7 @@ import {
 import { type FormEvent, Fragment, type ReactNode, useState } from "react";
 import { api, unwrap } from "~/api/client";
 import type { components } from "~/api/schema";
+import { ConfigText } from "~/components/ConfigText";
 import { QueryError } from "~/components/ErrorState";
 import { PolicyLabel } from "~/components/PolicyLabel";
 import { PolicyNumberRow, policyId } from "~/components/PolicyNumberRow";
@@ -131,7 +132,7 @@ const GROUPS: Group[] = [
         section: SECURITY.otel,
         description: (
             <>
-                {"Prometheus scraping and JSON logs are set in minibrain.yaml; "}
+                <ConfigText text="Prometheus scraping and JSON logs are set in minibrain.yaml; " />
                 <Link href={INSTALL_PATH} className="text-primary hover:underline">
                     This install
                 </Link>
@@ -229,7 +230,7 @@ function TextRow({ policy, inactive }: { policy: PolicyInfo; inactive?: string }
                 wide
                 disabled={Boolean(inactive)}
                 label={<PolicyLabel policy={policy} />}
-                description={inactive ?? policy.description}
+                description={<ConfigText text={inactive ?? policy.description} />}
                 error={errorMessage(change.error)}
                 control={
                     <>
@@ -273,7 +274,7 @@ function HeadersRow({ policy }: { policy: PolicyInfo }) {
                 label={<PolicyLabel policy={policy} />}
                 description={
                     <>
-                        {policy.description}
+                        <ConfigText text={policy.description} />
                         <StatusText tone="success" className="mt-1 flex w-fit">
                             {`Set: ${names.join(", ")}`}
                         </StatusText>
@@ -304,7 +305,7 @@ function HeadersRow({ policy }: { policy: PolicyInfo }) {
                 anchor={policyAnchor(policy.name)}
                 wide
                 label={<PolicyLabel policy={policy} />}
-                description={policy.description}
+                description={<ConfigText text={policy.description} />}
                 error={errorMessage(change.error)}
                 control={
                     <>
@@ -349,7 +350,7 @@ function SwitchRow({ policy }: { policy: PolicyInfo }) {
             anchor={policyAnchor(policy.name)}
             toggle
             label={<PolicyLabel policy={policy} />}
-            description={policy.description}
+            description={<ConfigText text={policy.description} />}
             error={errorMessage(change.error)}
             control={
                 <Switch
@@ -373,7 +374,7 @@ function ChoiceRow({ policy }: { policy: PolicyInfo }) {
             id={id}
             anchor={policyAnchor(policy.name)}
             label={<PolicyLabel policy={policy} />}
-            description={policy.description}
+            description={<ConfigText text={policy.description} />}
             error={errorMessage(change.error)}
             control={
                 <Select
@@ -409,7 +410,7 @@ function ChoiceListRow({ policy }: { policy: PolicyInfo }) {
         <SettingsRow
             anchor={policyAnchor(policy.name)}
             label={<PolicyLabel policy={policy} />}
-            description={policy.description}
+            description={<ConfigText text={policy.description} />}
             error={errorMessage(change.error)}
             control={null}
         >
@@ -434,7 +435,7 @@ function LockedRow({ policy }: { policy: PolicyInfo }) {
         <SettingsRow
             anchor={policyAnchor(policy.name)}
             label={<PolicyLabel policy={policy} />}
-            description={policy.description}
+            description={<ConfigText text={policy.description} />}
             disabled
             control={
                 <>

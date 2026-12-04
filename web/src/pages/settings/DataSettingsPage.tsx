@@ -4,6 +4,7 @@ import { SettingsGroup, SettingsRow, Switch } from "obp-ui";
 import { type ComponentProps, useState } from "react";
 import { api, unwrap } from "~/api/client";
 import { type DataSettings, dataKeys, useDataSettings } from "~/api/dataQueries";
+import { ConfigText } from "~/components/ConfigText";
 import { NumberSettingRow } from "~/components/NumberSettingRow";
 import { ErrorLine, errorMessage } from "~/components/Section";
 import { SettingsLayout } from "~/components/SettingsLayout";
@@ -180,7 +181,9 @@ function DemoDataSettings() {
             icon={IconFlask}
             anchor={DATA.demoData.anchor}
             title={DATA.demoData.title}
-            description="A new install adds small demo datasets to a Demo folder, each with a Demo badge. MINIBRAIN_DEMO_DATA=0 on the first start leaves them out."
+            description={
+                <ConfigText text="A new install adds small demo datasets to a Demo folder, each with a Demo badge. MINIBRAIN_DEMO_DATA=0 on the first start leaves them out." />
+            }
         >
             <SettingsGroup>
                 <SettingsRow

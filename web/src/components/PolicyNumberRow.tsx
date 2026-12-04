@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, unwrap } from "~/api/client";
 import type { components } from "~/api/schema";
+import { ConfigText } from "~/components/ConfigText";
 import { NumberSettingRow } from "~/components/NumberSettingRow";
 import { PolicyLabel } from "~/components/PolicyLabel";
 import { policyAnchor } from "~/pages/settings/settingsIndex";
@@ -47,7 +48,7 @@ export function PolicyNumberRow({
             id={policyId(policy)}
             anchor={policyAnchor(policy.name)}
             label={<PolicyLabel policy={policy} />}
-            description={inactive ?? policy.description}
+            description={<ConfigText text={inactive ?? policy.description} />}
             inactive={Boolean(inactive)}
             value={typeof policy.value === "number" ? policy.value : undefined}
             min={policy.minimum ?? 0}

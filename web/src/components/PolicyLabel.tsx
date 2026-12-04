@@ -1,4 +1,5 @@
 import { InfoTip } from "obp-ui";
+import { ConfigText } from "~/components/ConfigText";
 
 export function PolicyLabel({ policy }: { policy: { label: string; detail?: string } }) {
     if (!policy.detail) {
@@ -8,7 +9,7 @@ export function PolicyLabel({ policy }: { policy: { label: string; detail?: stri
         <span className="inline-flex items-center gap-1.5">
             {policy.label}
             <InfoTip label={`About ${policy.label.toLowerCase()}`} className="relative z-20">
-                {policy.detail}
+                <ConfigText text={policy.detail} />
             </InfoTip>
         </span>
     );

@@ -13,6 +13,7 @@ import {
 import { type FormEvent, type ReactNode, useEffect, useId, useState } from "react";
 import { api, unwrap } from "~/api/client";
 import type { components } from "~/api/schema";
+import { ConfigText } from "~/components/ConfigText";
 import { NumberSettingRow } from "~/components/NumberSettingRow";
 import { ErrorLine } from "~/components/Section";
 import { SettingsLayout } from "~/components/SettingsLayout";
@@ -80,7 +81,7 @@ function TextField({
             anchor={text.anchor}
             wide
             label={text.label}
-            description={hint}
+            description={hint === undefined ? undefined : <ConfigText text={hint} />}
             control={
                 <Input
                     id={id}

@@ -14,6 +14,7 @@ import {
 import { useEffect } from "react";
 import { type ModelDetail, api, unwrap } from "~/api/client";
 import { keys } from "~/api/queries";
+import { ConfigText } from "~/components/ConfigText";
 import { errorMessage } from "~/components/Section";
 import { SettingsSection } from "~/components/SettingsSection";
 import { useCan } from "~/lib/access";
@@ -50,7 +51,9 @@ function ReasonBadge({ reason }: { reason: Reason }) {
                     <Badge variant="neutral">{reason.label}</Badge>
                 </button>
             </TooltipTrigger>
-            <TooltipContent className="max-w-xs whitespace-normal">{reason.detail}</TooltipContent>
+            <TooltipContent className="max-w-xs whitespace-normal">
+                <ConfigText text={reason.detail} />
+            </TooltipContent>
         </Tooltip>
     );
 }

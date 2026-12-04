@@ -53,6 +53,7 @@ import {
     useSession,
 } from "~/api/authQueries";
 import { api, unwrap } from "~/api/client";
+import { ConfigText } from "~/components/ConfigText";
 import { FormControl, FormRow, FormRows } from "~/components/FormRows";
 import { ErrorLine } from "~/components/Section";
 import { SettingsLayout } from "~/components/SettingsLayout";
@@ -261,11 +262,15 @@ function EditPersonDialog({
                             <FormControl
                                 width="full"
                                 hint={
-                                    person?.admin_listed
-                                        ? "Listed in auth.admins in minibrain.yaml."
-                                        : person?.role_locked
-                                          ? "Set by their identity provider groups in minibrain.yaml."
-                                          : roleHint(role)
+                                    <ConfigText
+                                        text={
+                                            person?.admin_listed
+                                                ? "Listed in auth.admins in minibrain.yaml."
+                                                : person?.role_locked
+                                                  ? "Set by their identity provider groups in minibrain.yaml."
+                                                  : roleHint(role)
+                                        }
+                                    />
                                 }
                             >
                                 {person?.role_locked ? (
@@ -448,9 +453,13 @@ function RoleCell({ person }: { person: AccountInfo }) {
                     </button>
                 </TooltipTrigger>
                 <TooltipContent className="max-w-xs whitespace-normal">
-                    {person.admin_listed
-                        ? "Listed in auth.admins in minibrain.yaml."
-                        : `Groups ${person.groups.join(", ")} map to this role in minibrain.yaml.`}
+                    <ConfigText
+                        text={
+                            person.admin_listed
+                                ? "Listed in auth.admins in minibrain.yaml."
+                                : `Groups ${person.groups.join(", ")} map to this role in minibrain.yaml.`
+                        }
+                    />
                 </TooltipContent>
             </Tooltip>
         </span>
@@ -632,16 +641,26 @@ function SignInSources() {
             icon={IconKey}
             anchor={ACCOUNTS.signIn.anchor}
             title={ACCOUNTS.signIn.title}
-            description="Set in minibrain.yaml on the server, so they cannot be changed here."
+            description={
+                <ConfigText text="Set in minibrain.yaml on the server, so they cannot be changed here." />
+            }
         >
             <SettingsGroup>
                 <SettingsRow
                     anchor={SIGN_IN.passwords.anchor}
                     label={SIGN_IN.passwords.label}
                     description={
-                        methods?.local === false
-                            ? "No account has a password, so the sign-in page shows only single sign-on. Invite someone here, or run minibrain admin create on the server, to bring the form back."
-                            : SIGN_IN.passwords.description
+                        methods?.local === false ? (
+                            <>
+                                {
+                                    "No account has a password, so the sign-in page shows only single sign-on. Invite someone here, or run "
+                                }
+                                <span className="font-mono">minibrain admin create</span>
+                                {" on the server, to bring the form back."}
+                            </>
+                        ) : (
+                            SIGN_IN.passwords.description
+                        )
                     }
                     control={
                         <Badge variant={methods?.local === false ? "neutral" : "success"}>
@@ -653,13 +672,17 @@ function SignInSources() {
                     anchor={SIGN_IN.sso.anchor}
                     label={SIGN_IN.sso.label}
                     description={
-                        info?.oidc_issuer
-                            ? ssoDescription(
-                                  info.oidc_issuer,
-                                  info.oidc_groups_claim,
-                                  info.oidc_trust_email,
-                              )
-                            : "Add auth.oidc with an issuer and client_id to sign people in with Entra, Okta, ADFS or Keycloak."
+                        <ConfigText
+                            text={
+                                info?.oidc_issuer
+                                    ? ssoDescription(
+                                          info.oidc_issuer,
+                                          info.oidc_groups_claim,
+                                          info.oidc_trust_email,
+                                      )
+                                    : "Add auth.oidc with an issuer and client_id to sign people in with Entra, Okta, ADFS or Keycloak."
+                            }
+                        />
                     }
                     control={
                         <Badge variant={methods?.oidc ? "success" : "neutral"}>
@@ -671,9 +694,11 @@ function SignInSources() {
                     anchor={SIGN_IN.proxy.anchor}
                     label={SIGN_IN.proxy.label}
                     description={
-                        info?.proxy_addresses.length
-                            ? `Trusts user, email and groups headers from ${info.proxy_addresses.join(", ")} only.`
-                            : "Add auth.proxy.addresses to sign people in from your proxy's headers."
+                        info?.proxy_addresses.length ? (
+                            `Trusts user, email and groups headers from ${info.proxy_addresses.join(", ")} only.`
+                        ) : (
+                            <ConfigText text="Add auth.proxy.addresses to sign people in from your proxy's headers." />
+                        )
                     }
                     control={
                         <Badge variant={methods?.proxy ? "success" : "neutral"}>
@@ -685,9 +710,11 @@ function SignInSources() {
                     anchor={SIGN_IN.defaultRole.anchor}
                     label={SIGN_IN.defaultRole.label}
                     description={
-                        info?.default_role_locked
-                            ? "Set by auth.default_role in minibrain.yaml."
-                            : "Change it under Security."
+                        info?.default_role_locked ? (
+                            <ConfigText text="Set by auth.default_role in minibrain.yaml." />
+                        ) : (
+                            "Change it under Security."
+                        )
                     }
                     control={<span>{defaultRole}</span>}
                 />
@@ -713,8 +740,7 @@ function SignInSources() {
                 </div>
             ) : (
                 <p className="mt-4 text-muted-foreground">
-                    No groups are mapped. auth.roles in minibrain.yaml maps identity provider groups
-                    to roles.
+                    <ConfigText text="No groups are mapped. auth.roles in minibrain.yaml maps identity provider groups to roles." />
                 </p>
             )}
         </SettingsSection>
