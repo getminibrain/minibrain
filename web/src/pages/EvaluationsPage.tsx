@@ -392,11 +392,11 @@ function Empty({
     }
     return (
         <p className="text-muted-foreground">
-            No versions yet. Score or train one from{" "}
-            <Link href="/training" className="text-primary hover:underline">
-                Training
+            No models yet.{" "}
+            <Link href="/models/new" className="text-primary hover:underline">
+                Add a model
             </Link>
-            .
+            ; its v0 is scored as soon as there are rows to score it on.
         </p>
     );
 }

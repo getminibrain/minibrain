@@ -142,11 +142,20 @@ function ModelName({
             <ModelAvatar name={model.name} avatar={model.avatar} />
             <span className="ml-1 flex min-w-0 flex-col">
                 {href ? (
-                    <Link href={href} className="truncate font-semibold text-foreground">
+                    <Link
+                        href={href}
+                        title={model.name}
+                        className="line-clamp-2 font-semibold break-words whitespace-normal text-foreground"
+                    >
                         {model.name}
                     </Link>
                 ) : (
-                    <span className="truncate font-semibold text-foreground">{model.name}</span>
+                    <span
+                        title={model.name}
+                        className="line-clamp-2 font-semibold break-words whitespace-normal text-foreground"
+                    >
+                        {model.name}
+                    </span>
                 )}
                 <span className="truncate text-sm text-muted-foreground">
                     {measure ? metricName(measure) : "Not scored yet"}
