@@ -62,6 +62,10 @@ finishes it.
   DeepSpeed ZeRO), planned by the memory planner like LoRA and QLoRA. One GPU per engine and per job caps the 30B to
   120B sizes today; multi-node stays v2. Built so that how the worker runs an engine or a job can be swapped: a
   process on several GPUs now, a container or a Kubernetes pod later.
+- Several copies of a model on one machine (added 2026-12-04): replicas are placed per GPU or group of GPUs, not one
+  per machine, so a machine with 8 GPUs can run 8 copies of a busy model. Built with the item above, since both
+  change placement: the coordinator assigns each engine and job its GPUs (a share of one, one, or several on one
+  machine), and the worker starts it on exactly those.
 
 ### GPU day
 
@@ -82,6 +86,11 @@ Rent one 80 GB NVIDIA box and run for real what has only run against fakes or on
 
 ### Operations
 
+- Coordinator and worker (added 2026-12-04): main becomes the coordinator, started with `minibrain coordinator`, which
+  replaces `minibrain serve`. The coordinator runs the jobs that need the internet, your credentials or the model store
+  (downloads, imports, file checks, SQL, reference models, labelling) as its own child processes. The worker starts
+  every engine and GPU job, the coordinator's machine included; `minibrain coordinator` starts one for its own
+  machine unless `--no-worker`. `minibrain engine` leaves the help. Target picture: `docs/diagrams/topology.html`.
 - `THIRD_PARTY_NOTICES.md` generated at build time instead of committed.
 
 ### Before release
