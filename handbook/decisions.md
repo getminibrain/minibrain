@@ -351,6 +351,7 @@ what exists is in `product.md`; what is not built yet is in `ROADMAP.md`.
 - 2026-12-03 · Model Activity shows the latest 200 events and then says "Showing the latest 200 of N events"; older ones stay in the audit log, for admins only · because Activity is a model's recent story, and paging through every event is what the audit log is for.
 - 2026-12-03 · Dialog forms use `FormRows` as pages do, never the kit's stacked `Field`: `labels="narrow"`, or `"compact"` when every label is a word or two; a hint or error sits under its control through `FormControl`'s `hint` and `error`, a radio group, checkbox or note that names itself takes a row with no label, and a wide editor (a function's parameters) sits under the rows at full width; a choice saved with the form is a checkbox, not a switch · because a form should read the same in a dialog as on a page, with spacing from one place.
 - 2026-12-03 · A list of places that sat in a tooltip is a hover card, so each pool in it is a `PoolLink`; plain tooltip text, accessible names, audit sentences, confirmation titles and Infrastructure's own pool dialogs keep the pool as text · because a tooltip cannot hold a link, and those name the pool rather than say where something runs.
+- 2026-12-04 · With no model in the link and none remembered in the browser, the Playground opens on the first live model, then the first in the picker · because the first name in the list is often a draft with no data, while a first-time visitor wants to try what is live.
 
 ## Code and process
 

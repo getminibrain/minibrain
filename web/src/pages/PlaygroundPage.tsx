@@ -27,6 +27,7 @@ import { ChatComposer, ChatEmptyState, ChatNotice, ChatPanel } from "obp-ui/chat
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useOpenChat, usePlaygroundModels, usePresets, useSaveChat } from "~/api/playgroundQueries";
 import { useReservedName } from "~/api/queries";
+import { QueryError } from "~/components/ErrorState";
 import { PageHeader } from "~/components/PageHeader";
 import { ErrorLine, Page } from "~/components/Section";
 import { useCan } from "~/lib/access";
@@ -481,7 +482,12 @@ export function PlaygroundPage() {
                     )
                 }
             />
-            <ErrorLine error={models.error ?? openChat.error ?? saveChat.error} />
+            <ErrorLine
+                error={(models.data ? models.error : null) ?? openChat.error ?? saveChat.error}
+            />
+            {models.error && !models.data && (
+                <QueryError heading="h2" error={models.error} retry={models.refetch} />
+            )}
             {models.data && (
                 <div className={gridColumns(recentColumn, settingsColumn)}>
                     {recentColumn && (

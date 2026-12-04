@@ -561,7 +561,7 @@ export function chosenTarget(targets: Target[], wanted: (string | null)[]): Targ
             return latest;
         }
     }
-    return targets[0];
+    return targets.find((item) => item.live) ?? targets[0];
 }
 
 export function carriedTurns(state: unknown): Turn[] {
