@@ -94,13 +94,16 @@ Rent one 80 GB NVIDIA box and run for real what has only run against fakes or on
      --pool …`; `--no-worker` goes and `minibrain engine` leaves the help. No change in behaviour.
   2. The coordinator runs the jobs that need the internet, your credentials or the model store (downloads, imports,
      file checks, SQL, reference models, labelling) as its own child processes; workers take GPU work only.
+     Downloads go through Hugging Face's own downloader: 20 to 60 MB/s against 7 MB/s today on the same line, so a
+     9 GB base took 22 minutes.
   3. The gateway is always its own process and the only one that talks to engines: the Playground, **Test** and
      engine health go through it. `minibrain serve` is a small supervisor that runs the coordinator, the gateway and
      the worker side by side and restarts any that stops; on one machine the gateway is the one address.
   4. Engines talk only to their worker, over a Unix socket: the worker fetches their files, requests their
      certificates and reports their state. Engines listen on a fixed port range. One check-in carries the machine's
      state, the engines it should run and a job request; it never waits on a download, and an empty reply keeps the
-     last desired state.
+     last desired state. The worker advertises its machine's name: on a Mac today it advertises the reverse-DNS name
+     of `::1` (`1.0.0.0…ip6.arpa`), which resolves to nothing.
   5. Engines and jobs hold whole GPUs, and sharing a GPU is a setting. The gateway stops sending to an engine that
      refuses connections or is slow to start answering, and ends an answer that stalls.
   6. Docs: the architecture page and pictures (held in the working tree until then), concepts, production, network,
@@ -271,6 +274,10 @@ the owner to place them.
 
 ## Known defects
 
+- **Add model** lets a base through that leaves too little memory on a Mac: Qwen3.5 4B at full precision (9.3 GB)
+  on a 16 GB Mac downloaded for 22 minutes, then scoring v0 failed with "MPS … Insufficient Memory". Warn before
+  the download.
+- Full fine-tunes on a Mac are saved in 32-bit, twice their base's size; save them in the base's precision.
 - `test_long_polls_leave_threads_for_other_requests` is flaky in CI: `/api/jobs` took 2.98 s and 3.87 s (limit 1 s) in
   2 of its first 4 runs, finishing only when the 3 s long polls did. It always passes locally, even with every CPU
   busy. Ruled out by slowing each step in turn: the gateway config rebuild and its lock, worker check-in, claims and
