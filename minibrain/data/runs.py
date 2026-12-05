@@ -132,10 +132,9 @@ def cap(connection: duckdb.DuckDBPyConnection, spill: Path | None) -> None:
 def stop(run: Run) -> None:
     with FREED:
         run.cancelled = True
-        connections = list(run.connections)
+        for connection in run.connections:
+            connection.interrupt()
         FREED.notify_all()
-    for connection in connections:
-        connection.interrupt()
 
 
 def group_of(name: str) -> str:
