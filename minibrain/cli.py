@@ -51,6 +51,7 @@ PORT_HELP = "port to listen on (default %(default)s)"
 ENGINE_DESCRIPTION = "Serve one model; the worker starts this for each engine it runs"
 ENGINES = ["auto", "sglang", "vllm", "mlx", "transformers", "llamacpp"]
 DEFAULT_ENGINE_PORTS = "8300-8399"
+SIGNAL_POLL_SECONDS = 0.5
 ZONE_HELP = "the zone this machine is in, such as eu-west-1a: copies spread across zones and gateways prefer their own"
 COORDINATOR_HELP = "the coordinator's address (default %(default)s)"
 DEVICE_PREFIX = "device="
@@ -204,7 +205,8 @@ def serve(host: str, port: int, browser: bool) -> None:
     ready = partial(answers, f"{front}/readyz", stop)
     notice = usage_notice(settings)
     threading.Thread(target=announce, args=(ready, found, base, opens, line, notice), daemon=True).start()
-    stop.wait()
+    while not stop.wait(SIGNAL_POLL_SECONDS):
+        continue
     say("minibrain: stopping…")
     for child in reversed([first, *rest]):
         child.shutdown()

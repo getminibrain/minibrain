@@ -1,3 +1,6 @@
+import os
+import subprocess
+import sys
 import threading
 import time
 from datetime import timedelta
@@ -10,6 +13,7 @@ from sqlalchemy import select
 from minibrain import worker as worker_module
 from minibrain.jobs import queue as queue_module
 from minibrain.jobs.effects import DomainEffects
+from minibrain.ml.context import ORPHANED_EXIT
 from minibrain.registry.files import MissingArtifactError
 from minibrain.registry.models import Job
 from minibrain.worker import CoordinatorClient, Worker
@@ -232,3 +236,11 @@ def test_a_worker_keeps_only_what_queued_or_running_jobs_still_need(
     add_version(harness, "lora")
     harness.worker(kinds=["train"], modules=FAKE).run_once()
     assert worker_files(harness) == []
+
+
+def test_a_job_whose_worker_is_gone_stops_itself() -> None:
+    code = f"from minibrain.ml.context import leave_when_orphaned; leave_when_orphaned({os.getpid() + 999_999}, 0.05)"
+    started = time.monotonic()
+    gone = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=30, check=False)
+    assert gone.returncode == ORPHANED_EXIT and time.monotonic() - started < 20
+    assert "the worker that started this job is gone" in gone.stderr

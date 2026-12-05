@@ -20,6 +20,7 @@ from minibrain.artifacts import ArtifactStore
 from minibrain.auth.engine_certificates import engine_trust
 from minibrain.base_models import BaseModelSpec
 from minibrain.connections.vault import unseal
+from minibrain.lifecycle import STOPPING
 from minibrain.models.deployments import (
     deployed_base,
     deployed_bases,
@@ -473,7 +474,7 @@ class LocalConfig:
     async def wait_for_change(self, version: str, timeout: float) -> GatewayConfig:
         deadline = time.monotonic() + timeout
         current = await to_thread.run_sync(self.current)
-        while current.version == version and (left := deadline - time.monotonic()) > 0:
+        while current.version == version and not STOPPING.is_set() and (left := deadline - time.monotonic()) > 0:
             await anyio.sleep(min(CHANGE_POLL_SECONDS, left))
             current = await to_thread.run_sync(self.current)
         return current

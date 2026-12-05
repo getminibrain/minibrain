@@ -1,6 +1,14 @@
+import contextlib
+import os
+import signal
+import subprocess
+import sys
+import time
+from pathlib import Path
 from typing import Any
 
 import httpx
+import psutil
 import pytest
 from fastapi import FastAPI, Request
 from fastapi.testclient import TestClient
@@ -14,7 +22,7 @@ from minibrain.gateway.front_door import FRONT_DOOR_HEADER, FRONT_DOOR_KEY_ENV, 
 from minibrain.gateway.relay import NO_GATEWAY, GatewayDrain, NoGateway, RelayBackend, no_gateway_drain
 from minibrain.gateway.standalone import create_gateway_app
 from minibrain.serve.backend import CompletionRequest, EngineUnavailableError
-from minibrain.serve.engines import EngineBackend
+from minibrain.serve.engines import EngineBackend, free_port
 from minibrain.settings import GATEWAY_URL_ENV, Settings
 from minibrain.upstream.forward import UPSTREAM_PREFIX
 from tests.conftest import Harness
@@ -153,3 +161,28 @@ def test_the_coordinator_drains_engines_only_through_a_gateway(harness: Harness)
             GatewayDrain("http://testserver", "wrong", http=gateway)(known, "rack", [], [])
     with pytest.raises(EngineUnavailableError, match="MINIBRAIN_GATEWAY_URL"):
         no_gateway_drain(known, "rack", [], [])
+
+
+def test_serve_stops_every_process_it_started_on_sigterm(tmp_path: Path) -> None:
+    port = free_port()
+    env = os.environ | {"MINIBRAIN_HOME": str(tmp_path / "home"), "MINIBRAIN_TELEMETRY": "0"}
+    command = [sys.executable, "-m", "minibrain.cli", "serve", "--port", str(port), "--no-browser"]
+    serve = subprocess.Popen(command, env=env, stderr=subprocess.PIPE, text=True, start_new_session=True)
+    try:
+        deadline = time.monotonic() + 90
+        while time.monotonic() < deadline:
+            with contextlib.suppress(httpx.HTTPError):
+                if httpx.get(f"http://127.0.0.1:{port}/gateway/readyz", timeout=2).status_code == 200:
+                    break
+            time.sleep(0.5)
+        children = psutil.Process(serve.pid).children()
+        assert len(children) == 3
+        started = time.monotonic()
+        serve.send_signal(signal.SIGTERM)
+        _, said = serve.communicate(timeout=30)
+        assert serve.returncode == 0 and time.monotonic() - started < 15
+        assert said.count("minibrain: stopping…") == 1 and "Traceback" not in said
+        assert not [child for child in children if child.is_running() and child.status() != psutil.STATUS_ZOMBIE]
+    finally:
+        if serve.poll() is None:
+            os.killpg(serve.pid, signal.SIGKILL)

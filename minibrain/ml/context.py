@@ -1,6 +1,8 @@
 import json
+import os
 import sys
 import threading
+import time
 import traceback
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -12,6 +14,8 @@ from minibrain.jobs.output import stamp, utc_now
 
 FINAL_EXIT = 2
 PAUSED_EXIT = 3
+ORPHANED_EXIT = 4
+PARENT_POLL_SECONDS = 2.0
 JOB_PROCESS = threading.Event()
 
 
@@ -60,9 +64,19 @@ def write_result(spec: JobSpec, result: dict[str, Any]) -> None:
     spec.result_path.write_text(json.dumps(result))
 
 
+def leave_when_orphaned(parent: int, poll: float = PARENT_POLL_SECONDS) -> None:
+    while True:
+        time.sleep(poll)
+        if os.getppid() != parent:
+            sys.stderr.write("the worker that started this job is gone; stopping\n")
+            sys.stderr.flush()
+            os._exit(ORPHANED_EXIT)
+
+
 def run_child(main: Callable[[JobSpec], None], final_errors: tuple[type[Exception], ...] = ()) -> None:
     spec = load_spec(Path(sys.argv[1]))
     JOB_PROCESS.set()
+    threading.Thread(target=leave_when_orphaned, args=(os.getppid(),), daemon=True).start()
     try:
         main(spec)
     except (FinalError, *final_errors) as error:

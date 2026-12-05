@@ -139,6 +139,10 @@ going offline, or at once when you remove it.
 
 ## When the worker stops
 
+A worker's engines and jobs stop with it: on a clean stop it ends them itself, and an engine or job whose worker was
+killed stops within a few seconds on its own. A stopped job runs again when its lease runs out, from its last
+checkpoint when it has one.
+
 When `minibrain worker` stops, it prints why after `minibrain worker:`, with `the coordinator refused this machine:` first for a
 refused credential:
 
