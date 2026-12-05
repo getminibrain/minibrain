@@ -41,8 +41,8 @@ are scored, how apps call it, and where it all runs. Each term links to the page
 | Term | Meaning |
 |---|---|
 | [Job](../reference/jobs.md) | Any work minibrain runs for you, such as a download, a training run, scoring or a deploy, with its steps and logs on the Jobs page |
-| [Pool](../install/machines.md#pools) | A named group of machines that trains and serves. `local` is the machine minibrain runs on |
-| [Coordinator](../reference/architecture.md#roles) | The process that owns the database, the jobs and the settings, and serves the UI and the API. `minibrain serve` runs it beside a gateway and a worker, which starts the engines |
+| [Pool](../install/machines.md#pools) | A named group of machines that trains and serves. `local` is the coordinator's own machine, served by the worker `minibrain serve` starts there |
+| [Coordinator](../reference/architecture.md#processes) | The process that owns the database, the jobs and the settings, and serves the UI and the API. `minibrain serve` runs it beside a gateway and a worker, which starts the engines |
 | [Gateway](../reference/how-serving-works.md#the-request-path) | Checks the API key of each `/v1` request and routes it to an engine. The only process that talks to engines: `minibrain serve` starts one, and more run on their own machines as `minibrain gateway` |
 | [Worker](../install/machines.md#what-runs-on-the-machine) | Runs jobs such as training and scoring on its machine, and starts the engines for the models deployed to its pool. Other machines join a pool by running `minibrain worker` |
-| [Engine](../reference/how-serving-works.md#engines) | The process that runs a model and answers its requests: one base model, with the adapters of its versions loaded on it |
+| [Engine](../reference/how-serving-works.md#engines) | The process that runs a model and answers its requests: one base model, with the adapters of its versions loaded on it. Its worker starts it and is its only link to the coordinator |

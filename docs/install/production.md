@@ -7,7 +7,7 @@ sidebar:
 
 In production, minibrain's roles run as separate services: the coordinator with Postgres and a bucket, gateways behind a load
 balancer, and workers with their engines on GPU machines in pools.
-[Architecture](../reference/architecture.md#production) draws this layout; this page is the order to set it up in.
+[Architecture](../reference/architecture.md#distributed) draws this layout; this page is the order to set it up in.
 Each step links to the page with the detail.
 
 | Part | Runs | Listens on |
@@ -33,8 +33,8 @@ You start and supervise each process yourself, with systemd, containers or your 
 - **TLS.** Certificates and a reverse proxy or load balancer for the coordinator's address and for the gateways' address. The coordinator
   and gateways serve plain HTTP themselves. Engines on GPU machines serve TLS with certificates the coordinator issues, so they
   need none from you ([Engine TLS](../security/network.md#engine-tls)).
-- **Network.** Workers and engines reach the coordinator, and the bucket; gateways reach the coordinator and the engines; nothing else
-  reaches the GPU machines. Zones and ports: [Network and ports](../security/network.md#trust-zones).
+- **Network.** Workers reach the coordinator; workers and engines reach the bucket; gateways reach the coordinator and the
+  engines on ports 8300 to 8399; nothing else reaches the GPU machines. Zones and ports: [Network and ports](../security/network.md#trust-zones).
 - **Secrets.** A place for the admin password, the bucket's secret key and a copy of the master key: files such as
   Docker or Kubernetes secrets, never `minibrain.yaml` itself.
 
@@ -137,8 +137,10 @@ MINIBRAIN_GATEWAY_TOKEN=<token> minibrain gateway --coordinator-url https://mini
   CA certificate and the revoked list come with the configuration, so a gateway needs nothing more. Keep gateways and
   GPU machines on one private network all the same ([Engine TLS](../security/network.md#engine-tls)).
 - Each gateway answers up to 64 calls at once; `MINIBRAIN_GATEWAY_CONCURRENCY` changes that.
-- A gateway has no database. It reads its logging, metrics and OpenTelemetry settings from its own environment and
-  `minibrain.yaml`.
+- A gateway has no database. It reads its logging and metrics settings from its own environment and `minibrain.yaml`,
+  and takes the OpenTelemetry settings from the coordinator unless its own set them.
+- In a region with several zones, start each gateway with `--zone`: it calls engines in its own zone first
+  ([Zones](machines.md#zones)).
 
 All options: [CLI](../reference/cli.md#minibrain-gateway). How requests flow:
 [How serving works](../reference/how-serving-works.md).
@@ -156,11 +158,13 @@ MINIBRAIN_JOIN_TOKEN=mbj_… minibrain worker --coordinator https://minibrain.ex
 - A pool can be used for any work, serving only or training only: the pool row's **…** menu › **Pool settings** ›
   **Used for** ([Pool use](../guides/deployments.md#pool-use)).
 - `--advertise` sets the address gateways reach the machine's engines at, when its name does not resolve for them.
-  Each engine's TLS certificate names that address.
+  Each engine's TLS certificate names that address. Engines listen on ports 8300 to 8399 (`--engine-ports`): open
+  them to the gateways.
+- `--zone` names the machine's availability zone, so a model's replicas spread across zones ([Zones](machines.md#zones)).
 - Workers keep plain working copies of the models they run: put their home folder on an encrypted volume
   ([Workers, engines and gateways](../security/encryption.md#workers-engines-and-gateways)).
-- The coordinator's own machine is the `local` pool, and **Automatic** places a model there when it fits. Name the GPU pool in
-  the Deploy dialog and on the Train page to keep models off the coordinator's machine.
+- `minibrain coordinator` runs no worker, so the `local` pool serves nothing: **Automatic** places models on your GPU
+  pools, and the Deploy dialog says why `local` is not offered.
 
 Joining by approval, join tokens and the Docker form: [Add machines](machines.md).
 
@@ -198,8 +202,7 @@ key, and leaves an install every coordinator can start on. What the archive hold
 ## More than one coordinator
 
 Several coordinators can share one Postgres database behind the coordinator's load balancer. One of them, the leader, runs the
-background work, and the others stand by while they serve the UI, `/api` and their gateway; if it stops, another
-takes over.
+background work, and the others stand by while they serve the UI and `/api`; if it stops, another takes over.
 
 | Work | Runs on |
 |---|---|
@@ -207,8 +210,7 @@ takes over.
 | Catalogue sync, live scoring, notifications, usage statistics | The leader |
 | Sealing and checking the audit chain, SIEM export, key rotation passes | The leader |
 | The hourly purge: request logs, Playground chats, job logs, old audit events, machines gone for good | The leader |
-| Rebuilding the gateway configuration | Every coordinator, for its own gateway |
-| Stopping idle engines | Every coordinator, for its own engines |
+| Rebuilding the gateway configuration | Every coordinator, for the gateways and workers that reach it |
 
 - The leader holds a Postgres advisory lock on its own database session. If it stops, the session ends, Postgres
   releases the lock and the next the coordinator to ask takes over; TCP keepalives bound how long a cut-off leader keeps it. The
@@ -227,6 +229,17 @@ takes over.
   values of those variables, into the database.
 - For an upgrade, stop every coordinator, then start one and wait until `/readyz` answers before you start the others
   ([Upgrades](upgrades.md#upgrade-the-coordinator)).
+
+## Zones and regions
+
+An install runs in one region: its coordinators share one Postgres primary, and every machine checks in with them.
+
+- **Several zones in one region.** Spread each tier: coordinators in two zones on a multi-zone Postgres, gateways in
+  every zone behind the region's load balancer, and GPU machines in more than one zone. Start workers and gateways
+  with `--zone`, so a model's replicas land in different zones and gateways call engines in their own zone first
+  ([Zones](machines.md#zones)). An S3 bucket already spans the region's zones.
+- **Several regions.** Run one install per region, each with its own database and bucket, and route each user to the
+  nearest with DNS. A GPU machine in another region could join, but every call to it would cross regions.
 
 ## Check the result
 

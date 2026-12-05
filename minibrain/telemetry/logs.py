@@ -62,13 +62,17 @@ def json_handler() -> logging.Handler:
     return handler
 
 
+MACHINE_PATHS = ("/internal/", "/healthz", "/readyz", "/gateway/healthz", "/gateway/readyz")
+
+
 class QuietReads(logging.Filter):
     def filter(self, record: logging.LogRecord) -> bool:
         args = record.args
         if record.name != ACCESS_LOGGER or not isinstance(args, tuple) or len(args) != len(ACCESS_FIELDS):
             return True
         method, path, status = args[1], str(args[2]), args[4]
-        if method != "GET" or not path.startswith("/api/") or not isinstance(status, int) or status >= 400:
+        routine = path.startswith(MACHINE_PATHS) or (method == "GET" and path.startswith("/api/"))
+        if not routine or not isinstance(status, int) or status >= 400:
             return True
         record.levelno, record.levelname = logging.DEBUG, "DEBUG"
         return logging.getLogger(ACCESS_LOGGER).isEnabledFor(logging.DEBUG)

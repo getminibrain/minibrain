@@ -78,6 +78,21 @@ machine's hardware and the model's weight format:
   up to a minute for it, and the engine stops after 15 idle minutes. A model deployed on another pool never starts on
   the coordinator's machine.
 
+### Which engines are tested
+
+The test suite checks each engine's request handling, prompts, sampling, tool calls and structured output against
+fakes on every change. Running for real is narrower:
+
+| Engine | Run on real hardware |
+|---|---|
+| MLX | Apple silicon, by hand, through `minibrain serve` |
+| `transformers` | CPU, in the test suite with small models that are trained and then answer; not yet on an NVIDIA GPU |
+| llama.cpp | Not yet on a GPU |
+| SGLang | Not yet: it needs an NVIDIA or AMD GPU |
+| vLLM | Not yet: it needs an NVIDIA or AMD GPU |
+
+SGLang and vLLM on NVIDIA GPUs, GPU sharing and training on CUDA are the next to be run for real.
+
 ### Weights on other machines
 
 An engine on another machine pulls adapters from the coordinator and base weights from wherever Storage keeps them, never from

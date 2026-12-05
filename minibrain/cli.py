@@ -259,7 +259,7 @@ def coordinator(host: str, port: int, parent: int | None) -> None:
         timeout_graceful_shutdown=10,
     )
     quiet_lifecycle()
-    server = QuietServer(config, partial(begin_stop, None))
+    server = QuietServer(config, partial(begin_stop, None), says=parent is None)
     if parent is None:
         found = first_start(settings)
         base = settings.ui_url or local_url(host, port)
@@ -279,16 +279,18 @@ def coordinator(host: str, port: int, parent: int | None) -> None:
 
 
 class QuietServer(uvicorn.Server):
-    def __init__(self, config: uvicorn.Config, on_stop: Callable[[], None]) -> None:
+    def __init__(self, config: uvicorn.Config, on_stop: Callable[[], None], says: bool = True) -> None:
         super().__init__(config)
         self.on_stop = on_stop
+        self.says = says
         self.first_signal: float | None = None
 
     def handle_exit(self, sig: int, frame: "FrameType | None") -> None:
         now = time.monotonic()
         if self.first_signal is None:
             self.first_signal = now
-            print("minibrain: stopping…", file=sys.stderr, flush=True)
+            if self.says:
+                print("minibrain: stopping…", file=sys.stderr, flush=True)
             self.on_stop()
         elif now - self.first_signal < REPEAT_SIGNAL_SECONDS:
             return

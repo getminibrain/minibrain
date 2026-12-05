@@ -11,15 +11,15 @@ add TLS, and what minibrain sends outside your network.
 
 ## Trust zones
 
-<img class="dark:sl-hidden" src="../diagrams/production.svg" alt="Production: load balancers, gateways, two coordinators, GPU pools, Postgres and S3, in trust zones">
-<img class="light:sl-hidden" src="../diagrams/production-dark.svg" alt="Production: load balancers, gateways, two coordinators, GPU pools, Postgres and S3, in trust zones">
+<img class="dark:sl-hidden" src="../diagrams/distributed.svg" alt="Distributed: a load balancer, gateway machines, coordinator machines with Postgres and an S3 bucket, and GPU machines whose workers start engines and jobs">
+<img class="light:sl-hidden" src="../diagrams/distributed-dark.svg" alt="Distributed: a load balancer, gateway machines, coordinator machines with Postgres and an S3 bucket, and GPU machines whose workers start engines and jobs">
 
 | Zone | Holds | Accepts connections from | Ports |
 |---|---|---|---|
 | Corporate network | Apps, browsers | | |
 | Edge | Load balancers | The corporate network | 443 |
 | Internal network | Gateways, coordinators, Postgres, S3 | The edge; the GPU network reaches the coordinator only, and the bucket when Storage is S3 | Gateway 8100, the coordinator 8000, Postgres 5432, S3 443 |
-| GPU network | Workers, engines | Engines: gateways only. Workers: nothing | Outbound HTTPS to the coordinator, and to the bucket when Storage is S3 |
+| GPU network | Workers, engines | Engines: gateways only, on 8300 to 8399. Workers: nothing | Outbound HTTPS: workers to the coordinator; workers and engines to the bucket when Storage is S3 |
 
 - GPU machines need no internet access. Workers pull dataset versions, adapters and base weights from the
   coordinator, and engines through their worker's Unix socket; when Storage is S3, both read the bucket on short-lived
@@ -125,9 +125,9 @@ database credentials, and there is no switch that lets machines join unchecked. 
   read adapters of models served in that pool. They never get the gateway token, whose configuration carries routes
   and API key digests. Rotating the pool token or removing the approved machine ends its engines' tokens at once
   (401), in that pool only.
-- Engines answer only the coordinator and gateways. Every call, health checks included, carries a call token for the engine's
-  pool: an HMAC-SHA256 of the pool name keyed with the gateway token, so the coordinator and gateways work it out themselves and
-  an engine learns it from the coordinator when it announces. Without it, or with another pool's, an engine answers 401 and runs
+- Engines answer only gateways; the coordinator reaches models through a gateway. Every call, health checks included,
+  carries a call token for the engine's pool: an HMAC-SHA256 of the pool name keyed with the gateway token, so gateways
+  work it out themselves and an engine learns it from the coordinator, through its worker, when it announces. Without it, or with another pool's, an engine answers 401 and runs
   nothing: no generation, drain, adapter unload or health detail. So nobody on the GPU network can skip API keys,
   safety models and request logs by calling an engine directly, and a machine in one pool cannot call another pool's
   engines. The token is checked in constant time. With [engine TLS](#engine-tls), the token and every prompt travel
@@ -136,8 +136,8 @@ database credentials, and there is no switch that lets machines join unchecked. 
   named in a running job leased to a worker of the same pool. Anything else, including another pool's dataset or the
   same job's inputs after its lease ends, answers 403. An engine gets an adapter only when a version on a base model
   deployed, or running, in its pool uses it.
-- The worker the coordinator starts on its own machine joins only the `local` pool, which takes no other machine. Its engines
-  use the gateway token, and the pool token rules above do not apply to them.
+- The worker `minibrain serve` starts beside the coordinator joins only the `local` pool, which takes no other machine.
+  Its engines use the gateway token, and the pool token rules above do not apply to them.
 - Making and rotating tokens, first joins, requests, approvals, denials, revocations and every refusal (wrong pool or
   host, revoked, too many requests) are audit events (`join_token.*`, `join_request.*`), refusals at most one per
   credential, reason and address in 10 minutes.

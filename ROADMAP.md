@@ -86,11 +86,6 @@ Rent one 80 GB NVIDIA box and run for real what has only run against fakes or on
 
 ### Operations
 
-- Coordinator and worker (added 2026-12-04, target agreed 2026-12-05 in `handbook/decisions.md`; target picture
-  `docs/diagrams/topology.html`). Built in this order, each step landing with its tests and docs; a step leaves this
-  list when it lands:
-  1. Docs: the architecture page and pictures (held in the working tree until then), concepts, production (with zones
-     and regions), network, and which serving backends are tested.
 - Downloads through Hugging Face's own downloader: 20 to 60 MB/s against 7 MB/s today on the same line, so a 9 GB
   base took 22 minutes. Keep the hash check and resume, and no second copy of the files on disk.
 - `THIRD_PARTY_NOTICES.md` generated at build time instead of committed.

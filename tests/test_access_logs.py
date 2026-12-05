@@ -28,9 +28,14 @@ def access_record(method: str, path: str, status: int) -> logging.LogRecord:
         ("DELETE", "/api/models/x", 204, True),
         ("GET", "/v1/models", 200, True),
         ("GET", "/", 200, True),
+        ("POST", "/internal/worker/check-in", 200, False),
+        ("GET", "/internal/gateway/config?version=a&wait=25", 304, False),
+        ("GET", "/readyz", 200, False),
+        ("POST", "/internal/worker/check-in", 401, True),
+        ("GET", "/readyz", 503, True),
     ],
 )
-def test_successful_ui_reads_drop_to_debug_and_everything_else_stays(
+def test_successful_ui_reads_and_machine_calls_drop_to_debug_and_everything_else_stays(
     method: str, path: str, status: int, kept: bool
 ) -> None:
     logging.getLogger(ACCESS_LOGGER).setLevel(logging.INFO)
