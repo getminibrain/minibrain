@@ -24,11 +24,11 @@ In Docker, a bind mount in place of the volume must be writable by uid 1000, the
 |---|---|---|
 | `minibrain.db` | Metadata in SQLite, unless `MINIBRAIN_DATABASE_URL` points at Postgres. It also holds the tokens and the bucket's secret key, encrypted under the master key | Yes |
 | `keys/` | The local master key for encryption at rest | Yes, apart from the data |
-| `secrets/` | Copies of the gateway and worker tokens and the engine token key, for a gateway or worker on the same machine. The database holds them, encrypted; main writes the copies on start. Keep it private | Only what the database does not hold yet |
+| `secrets/` | Copies of the gateway and worker tokens and the engine token key, for a gateway or worker on the same machine. The database holds them, encrypted; the coordinator writes the copies on start. Keep it private | Only what the database does not hold yet |
 | `models/` | Downloaded and imported base models when storage is local; with a bucket, working copies | Yes, when storage is local |
 | `artifacts/` | Uploads, dataset versions, adapters and logs, encrypted, when storage is local | Yes |
 | `minibrain.yaml` | Optional settings that provision the install ([Configuration](configuration.md)) | Yes |
-| `backups/` | Copies of the SQLite database main takes before it migrates it, the last three ([Upgrades](upgrades.md#the-backup-before-migrating)) | Copy one elsewhere for a disk failure |
+| `backups/` | Copies of the SQLite database the coordinator takes before it migrates it, the last three ([Upgrades](upgrades.md#the-backup-before-migrating)) | Copy one elsewhere for a disk failure |
 | `cache/`, `staging/`, `work/` | Unpacked artifacts, DuckDB databases built from uploads, job scratch space | No: rebuilt on use |
 | `gateway/`, `engines/`, `worker/` | Copies kept by the gateway, the engines and the worker | No: fetched again |
 | `duckdb/extensions/` | Installed DuckDB extensions | No: installed again |
@@ -45,8 +45,8 @@ export MINIBRAIN_DATABASE_URL=postgresql+psycopg://user:password@host/db
 
 `minibrain backup` dumps it with `pg_dump` ([Postgres](#postgres)).
 
-SQLite is enough for one main: only main writes to the database, and the gateways and engines serve without it. Use
-Postgres to run more than one main ([More than one main](production.md#more-than-one-main)). minibrain is tested on
+SQLite is enough for one coordinator: only the coordinator writes to the database, and the gateways and engines serve without it. Use
+Postgres to run more than one coordinator ([More than one coordinator](production.md#more-than-one-coordinator)). minibrain is tested on
 SQLite and Postgres only.
 
 ## Keep artifacts in a bucket
@@ -66,7 +66,7 @@ there instead ([Key providers](../security/key-providers.md)).
 
 **Infrastructure › Storage** shows where the space goes, to every role; deleting is for admins.
 
-- **Disks on main**: each disk minibrain uses, what minibrain keeps on it and what is left.
+- **Disks on the coordinator**: each disk minibrain uses, what minibrain keeps on it and what is left.
 - **What's using it**: minibrain's files and records by what they belong to, such as base models, dataset versions,
   adapters and exports, job logs and checkpoints, uploads and the database. Open a group for its biggest items and
   what uses each.
@@ -89,8 +89,8 @@ with a button that copies its full path.
 
 ## Back up
 
-`minibrain backup` writes one archive of what a restore needs, while main keeps running. Run it on main's machine as
-the user main runs as:
+`minibrain backup` writes one archive of what a restore needs, while the coordinator keeps running. Run it on the coordinator's machine as
+the user the coordinator runs as:
 
 ```sh
 minibrain backup
@@ -117,27 +117,27 @@ piped or run from cron they print no progress, only that line and the summary.
 | `database/minibrain.dump` | With Postgres instead: `pg_dump --format=custom` |
 | `home/keys/` | The local master key, only with `--with-master-key` |
 | `home/artifacts/` | Uploads, dataset versions, adapters and job logs in the folder, still encrypted |
-| `home/models/` | Base model files on main's disk, only with `--with-base-models` |
-| `home/secrets/` | Only token files the database does not hold yet: main moves them into the database when it starts |
+| `home/models/` | Base model files on the coordinator's disk, only with `--with-base-models` |
+| `home/secrets/` | Only token files the database does not hold yet: the coordinator moves them into the database when it starts |
 | `config/minibrain.yaml` | The settings file, from `MINIBRAIN_CONFIG` or the home folder |
 | `SHA256SUMS` | The last file: the SHA-256 of every other file, in the format `sha256sum -c` reads |
 
 It holds no decrypted data: artifacts stay encrypted, and the tokens, connection secrets and the bucket's secret key
 stay encrypted in the database. The database itself is not encrypted, as on disk
 ([What is encrypted](../security/encryption.md#what-is-encrypted)). The master key stays out by default: keep a copy
-of it apart (a password manager, Vault or KMS) and put it back before main starts, or the stored connection secrets
+of it apart (a password manager, Vault or KMS) and put it back before the coordinator starts, or the stored connection secrets
 and provider keys cannot be read. `--with-master-key` puts it in the archive; then anyone who holds the archive can
 read everything, so store it as carefully as the key itself. With Vault, an HSM or KMS the key stays there, and the archive
 holds only older local key versions, if any.
 
-Not in it: the folders minibrain rebuilds ([above](#what-is-inside)); the database copies main keeps in `backups/`; base models, unless `--with-base-models` (after a
+Not in it: the folders minibrain rebuilds ([above](#what-is-inside)); the database copies the coordinator keeps in `backups/`; base models, unless `--with-base-models` (after a
 restore, download them again: each keeps its source, revision and SHA-256); base models an admin pointed at a folder
 outside the home folder, which the summary names; and everything in a bucket. The manifest records the bucket: keep
 versioning on there, so objects deleted after the backup can still be found.
 
-### While main runs
+### While the coordinator runs
 
-main can keep running during a backup. The database copy is one consistent snapshot: SQLite's online backup, or one
+The coordinator can keep running during a backup. The database copy is one consistent snapshot: SQLite's online backup, or one
 Postgres snapshot that `pg_dump` and the manifest both read. Artifact and model files never change once written; the
 backup links each one before and after the snapshot, so a file deleted while it runs stays in the archive. Anything
 after the snapshot, such as new uploads, finished jobs and audit events, is in the next backup.
@@ -160,9 +160,9 @@ minibrain restore minibrain-backup-20261127-220000.tar
 docker run --rm -i -v minibrain-restored:/data ghcr.io/getminibrain/minibrain:cuda restore - < minibrain-backup.tar
 ```
 
-1. Stop main, or install the release on a new machine. Do not start it first: a home folder or database that already
+1. Stop the coordinator, or install the release on a new machine. Do not start it first: a home folder or database that already
    holds data is refused.
-2. Run `minibrain restore` with the same `MINIBRAIN_HOME`, `MINIBRAIN_DATABASE_URL` and `MINIBRAIN_CONFIG` main will
+2. Run `minibrain restore` with the same `MINIBRAIN_HOME`, `MINIBRAIN_DATABASE_URL` and `MINIBRAIN_CONFIG` the coordinator will
    use. It refuses a backup whose schema is newer than this release, a backup of SQLite into Postgres or the other
    way round, and any archive whose files do not match `SHA256SUMS`; then nothing is changed.
 3. It prints what it restored and what the backup did not hold, then checks the audit chain and that the master key
@@ -171,11 +171,11 @@ docker run --rm -i -v minibrain-restored:/data ghcr.io/getminibrain/minibrain:cu
      secrets, and says once where the key goes and where it was on the install that made the backup. Copy the key
      file there and run `minibrain keys status`. To get a clean restore in one step, put the key in
      `<home>/keys/master.key` (or set `MINIBRAIN_MASTER_KEY_FILE`) before you run `minibrain restore`.
-4. Start main. It migrates a backup from an older release forward. Run `minibrain keys status` to check every file.
+4. Start the coordinator. It migrates a backup from an older release forward. Run `minibrain keys status` to check every file.
 
 `--force` restores over existing data: it moves the home folder's parts and the SQLite file it replaces into
 `<home>/.before-restore-<time>`, and with Postgres it drops every table in the database first. Delete that folder once
-main runs. Machines that joined main keep working: their approvals, pool tokens and the gateway token are in the
+The coordinator runs. Machines that joined the coordinator keep working: their approvals, pool tokens and the gateway token are in the
 backup. Everything after the backup is gone; a SIEM keeps the audit events it received.
 
 Rolling back an upgrade: [Upgrades](upgrades.md#roll-back).

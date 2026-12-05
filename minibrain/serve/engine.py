@@ -329,15 +329,15 @@ class Announcer:
             except Exception as error:
                 refused = refusal_of(error)
                 if refused is not None:
-                    log.error("main refused this engine: %s", refused)
+                    log.error("the coordinator refused this engine: %s", refused)
                 else:
-                    log.warning("could not reach main to announce this engine")
+                    log.warning("could not reach the coordinator to announce this engine")
             self.count += 1
             if self.tick is not None and self.count % PRUNE_EVERY == 0:
                 try:
                     self.tick()
                 except Exception:
-                    log.warning("could not check this machine's model copies against main")
+                    log.warning("could not check this machine's model copies against the coordinator")
             if stop.wait(ANNOUNCE_SECONDS):
                 return
 
@@ -345,7 +345,7 @@ class Announcer:
         try:
             self.announce("stopped")
         except Exception:
-            log.warning("could not tell main that this engine stopped")
+            log.warning("could not tell the coordinator that this engine stopped")
 
 
 def make_backend(engine: str, materialize: Callable[[dict[str, Any]], Path]) -> EngineRuntime:
@@ -473,7 +473,7 @@ def engine_tls(
 
 def create_engine_app(
     spec: BaseModelSpec,
-    main_url: str,
+    coordinator_url: str,
     token: str,
     home: Path,
     backend: ServingBackend | None = None,
@@ -495,7 +495,7 @@ def create_engine_app(
 ) -> FastAPI:
     base = spec.key
     store = ArtifactStore(home / "artifacts", home / "cache")
-    client: HttpClient = http or httpx.Client(base_url=main_url, timeout=httpx.Timeout(120.0, connect=10.0))
+    client: HttpClient = http or httpx.Client(base_url=coordinator_url, timeout=httpx.Timeout(120.0, connect=10.0))
     materialize = artifact_fetcher(store, client, token)
     held = {"spec": spec}
     fetch = weights_first(fetch, materialize, held)
@@ -519,11 +519,11 @@ def create_engine_app(
         current["call_token"] = reply.get("call_token") or current["call_token"]
         current["replies"] += 1
         if reply.get("restart") and restart is not None:
-            log.warning("restarting this engine: main asked to retry it")
+            log.warning("restarting this engine: the coordinator asked to retry it")
             restart()
             return
         if refused is not None and current["replies"] >= RETRY_REFUSED_AFTER:
-            log.warning("asking main for this engine's certificate again")
+            log.warning("asking the coordinator for this engine's certificate again")
             if restart is not None:
                 restart()
             return

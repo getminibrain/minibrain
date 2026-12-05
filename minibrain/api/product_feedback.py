@@ -17,7 +17,7 @@ NOT_SENT = f"The message could not be sent. Write to {CONTACT_EMAIL} instead, or
 
 
 class ProductFeedbackInfo(BaseModel):
-    can_send: bool = Field(description="Whether the network policy lets main send it.")
+    can_send: bool = Field(description="Whether the network policy lets the coordinator send it.")
     reason: str | None = Field(description="Why it cannot be sent from here, when it cannot.")
     destination: str
     email: str | None = Field(description="Your email, offered for a reply; it is sent only when you tick it.")
@@ -66,7 +66,8 @@ def product_feedback_info(session: SessionDep) -> ProductFeedbackInfo:
     status_code=204,
     dependencies=[Depends(viewer)],
     summary="Send a feature request or a problem report",
-    description="Main sends exactly the typed fields and the minibrain version to the minibrain team over HTTPS: "
+    description="The coordinator sends exactly the typed fields and the minibrain version to the minibrain "
+    "team over HTTPS: "
     "your email only when `reply` is true. Refused with 409, sending nothing, when the network policy does not "
     "allow the destination.",
 )

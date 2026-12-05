@@ -7,8 +7,8 @@ Architecture, How serving works and CLI. Unpublished; true as of 0.1.2.
 
 - Endpoints (`/v1`, `/api`, `/internal/gateway`, `/internal/worker`, `/internal/join`): `web/openapi.json`.
 - Tables: `minibrain/registry/migrations/versions/`.
-- Failure modes: `docs/reference/architecture.md` › When a part fails. Several mains: `docs/install/production.md` ›
-  More than one main. Job kinds, lifecycle, retries: `docs/reference/jobs.md`.
+- Failure modes: `docs/reference/architecture.md` › When a part fails. Several coordinators: `docs/install/production.md` ›
+  More than one coordinator. Job kinds, lifecycle, retries: `docs/reference/jobs.md`.
 - `docs/diagrams/topology.html` is the interactive version of the three deployment shapes, with failure drills. It is
   not linked from the published pages.
 
@@ -22,14 +22,14 @@ what else is not built yet: `ROADMAP.md`.
 - SGLang runs with `--enable-lora`, adapters loaded at runtime; vLLM with `--enable-lora` and runtime LoRA updates on.
   The vLLM engine shares SGLang's request path (an OpenAI-compatible server per base model).
 - MLX (`mlx-lm`) converts PEFT LoRA on load and swaps it per request.
-- Remote engine working copy: `<home>/engines/<key>/weights`; pruned against main at start and every 10 minutes.
-- Local engines on main use main's working copy, `<home>/models/<id>`, fetched from the bucket the first time they
+- Remote engine working copy: `<home>/engines/<key>/weights`; pruned against the coordinator at start and every 10 minutes.
+- Local engines on the coordinator use the coordinator's working copy, `<home>/models/<id>`, fetched from the bucket the first time they
   start when the model lives there.
 - Fetching the working copy is its own step before load: `/health` answers 503 with
   `{"state": "fetching", "done", "total", "message"}` and the engine announces state `fetching`. Each file gets a
   freshly signed link, so a fetch longer than the links' 15 minutes still completes. The 600 s startup window starts
   only when loading starts.
-- With a bucket, main hands out a presigned link and the data key per file.
+- With a bucket, the coordinator hands out a presigned link and the data key per file.
 
 ## Machine heartbeats
 
@@ -43,7 +43,7 @@ machine's static `hardware` and a `metrics` sample:
 | `disks[]`: `path`, `mount`, `total_bytes`, `free_bytes`, `minibrain_bytes` | The disk under `MINIBRAIN_HOME`; minibrain's share is recounted every 5 minutes | No disk found: an empty list |
 
 - Samples are taken at most every 15 s per process.
-- main keeps the last hour per machine in memory, at most one sample every 10 s, and samples itself the same way.
+- The coordinator keeps the last hour per machine in memory, at most one sample every 10 s, and samples itself the same way.
   `GET /api/compute/pools` returns each machine's latest sample while it is under 2 minutes old (`metrics`, with
   `memory_used_bytes` and `memory_total_bytes` summed where models run) and its last reported disks even when it is
   offline (`disks`); `GET /api/compute/pools/{pool}/machines/{host}/metrics` returns the latest sample and the hour of
@@ -67,30 +67,30 @@ Audit actions: `machine.drain`, `machine.undrain`, `machine.remove`.
 
 - Inference: load balancer HTTPS :443 to gateway :8100; gateway `POST /generate` to the engine with model and adapter
   ID; the engine pulls an adapter by artifact ID.
-- Deploy: the gateway long-polls `GET /internal/gateway/config` with an ETag; main rebuilds the snapshot about every
+- Deploy: the gateway long-polls `GET /internal/gateway/config` with an ETag; the coordinator rebuilds the snapshot about every
   second.
 - Join by approval: `POST /internal/join/requests` (request key, host, hardware, pool) returns the code; the worker
   polls `GET /internal/join/requests/self` every 3 s; the credential is saved in `<home>/worker/approval.json`.
 
 ## CLI internals
 
-- Hidden options: `worker --parent PID` and `engine --parent PID`, `engine --spec JSON` (main's supervisor uses them).
+- Hidden options: `worker --parent PID` and `engine --parent PID`, `engine --spec JSON` (the coordinator's supervisor uses them).
 - `minibrain serve` starts its worker with `--kinds` set to every job kind (download, import, catalog_sync, verify,
   repair included) and `MINIBRAIN_JOIN_TOKEN` set to `<home>/secrets/worker_token`.
 - Engines started by a worker get `MINIBRAIN_ENGINE_TOKEN`; `minibrain engine` reads it first, then
-  `MINIBRAIN_JOIN_TOKEN`, then a saved approval for the same `--main-url`, then `MINIBRAIN_GATEWAY_TOKEN`, then
+  `MINIBRAIN_JOIN_TOKEN`, then a saved approval for the same `--coordinator-url`, then `MINIBRAIN_GATEWAY_TOKEN`, then
   `<home>/secrets/gateway_token`.
 - `minibrain gateway` reads `MINIBRAIN_GATEWAY_TOKEN`, else `<home>/secrets/gateway_token` (made on first use). The
-  CLI page tells users to copy main's file into the variable on another machine; the old docs never said how a remote
+  CLI page tells users to copy the coordinator's file into the variable on another machine; the old docs never said how a remote
   gateway authenticates.
 - Any `<home>/secrets/<name>` can be overridden with `MINIBRAIN_<NAME>` (for example `MINIBRAIN_WORKER_TOKEN`).
-- On main, `gateway_token`, `worker_token` and `engine_token` live in `app_settings` rows `secret.<name>`, sealed
+- On the coordinator, `gateway_token`, `worker_token` and `engine_token` live in `app_settings` rows `secret.<name>`, sealed
   under the master key with the row key as context (`minibrain/shared_secrets.py`), so `rekey` reseals them like other
-  sealed settings. main adopts them at start (`create_app` and `serve`'s first start): a missing row is created from
+  sealed settings. The coordinator adopts them at start (`create_app` and `serve`'s first start): a missing row is created from
   `MINIBRAIN_<NAME>`, else `<home>/secrets/<name>`, else a new random value, with an insert that retries when another
-  main wins the race. main then rewrites `<home>/secrets/<name>` from the database (not for names set in the
+  the coordinator wins the race. The coordinator then rewrites `<home>/secrets/<name>` from the database (not for names set in the
   environment), for processes without the database on that machine. A master key it cannot use logs an error and
-  leaves main on its own files. The bucket's secret key saved in the UI is row `secret.storage_s3_secret`; an old
+  leaves the coordinator on its own files. The bucket's secret key saved in the UI is row `secret.storage_s3_secret`; an old
   `<home>/secrets/storage_s3_secret` is moved into it and removed.
 - `minibrain backup` hard-links artifact and model files into `<home>/.backup-<hex>` before and after the database
   snapshot (copying in place where a link fails), so files deleted during the backup stay in it; `manifest.json` is

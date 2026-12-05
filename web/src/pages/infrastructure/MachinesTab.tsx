@@ -150,14 +150,14 @@ function unlistedParts(rows: MachineRow[], groups: ShownGroup[]): string[] {
 
 export function MachinesTab({
     pools,
-    main,
+    coordinator,
     info,
     loading,
     error,
     retry,
 }: {
     pools: PoolInfo[];
-    main: Record<string, string>;
+    coordinator: Record<string, string>;
     info: InfrastructureInfo | undefined;
     loading: boolean;
     error?: unknown;
@@ -280,7 +280,7 @@ export function MachinesTab({
             </div>
             <MachineSheet
                 row={selected}
-                main={main}
+                coordinator={coordinator}
                 info={info}
                 problems={selected ? problemsOfMachine(problems, selected.node.id) : []}
                 onClose={() => update({ machine: "" })}

@@ -64,7 +64,7 @@ otherwise; see [`findings.md`](../findings.md).
 ## Environment variables read by the code but not on the install pages
 
 `MINIBRAIN_CATALOG_URL` (catalogue sync; without it the bundled catalogue stays in use), `MINIBRAIN_UI_URL`,
-`MINIBRAIN_WEB_DIST`, `MINIBRAIN_JOB_CONNECTION` (internal), `MINIBRAIN_MAIN_URL`, `MINIBRAIN_JOIN_TOKEN`,
+`MINIBRAIN_WEB_DIST`, `MINIBRAIN_JOB_CONNECTION` (internal), `MINIBRAIN_COORDINATOR_URL`, `MINIBRAIN_JOIN_TOKEN`,
 `MINIBRAIN_WORKER_TOKEN`, `MINIBRAIN_GATEWAY_TOKEN`, `MINIBRAIN_ENGINE_TOKEN`, `MINIBRAIN_CONNECTION_<NAME>`
 (config export), and the key-provider variables (`MINIBRAIN_MASTER_KEY_FILE`, `MINIBRAIN_VAULT_*`, `MINIBRAIN_HSM_*`),
 which belong to the machines and key-provider pages.
@@ -79,4 +79,4 @@ which belong to the machines and key-provider pages.
   `HF_DATASETS_OFFLINE`; the old doc said to set all three in `.env`.
 - `install.sh` still names `docs/install.md` in its Windows error message, and `web/src/components/navigation.ts`
   links `DOCS_URL` to the GitHub `docs/` tree.
-- `minibrain serve --no-worker` is not on a user page; its user-facing purpose was not clear from the old docs.
+- `minibrain coordinator` is not on a user page; its user-facing purpose was not clear from the old docs.

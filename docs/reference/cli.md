@@ -1,6 +1,6 @@
 ---
 title: CLI
-description: Every minibrain command and its main options.
+description: Every minibrain command and its coordinator options.
 sidebar:
   order: 4
 ---
@@ -13,19 +13,19 @@ page, with examples for `admin`, `run`, `backup` and `restore`. On a terminal th
 `NO_COLOR` or `TERM=dumb`, it is plain text.
 
 `serve`, `worker` and `gateway` print one line to standard error when they start, with the version, what runs where,
-and the home folder. A worker started on its own adds one line once main accepts it:
+and the home folder. A worker started on its own adds one line once the coordinator accepts it:
 
 ```text
-minibrain v0.1.2 · main on http://127.0.0.1:8000 · home /data/minibrain
-minibrain v0.1.2 · worker in pool gpu-a10 · main http://minibrain.internal:8000 · home /data/minibrain
-minibrain worker: connected to main
-minibrain v0.1.2 · gateway on http://127.0.0.1:8100 · main http://127.0.0.1:8000 · home /data/minibrain
+minibrain v0.1.2 · coordinator on http://127.0.0.1:8000 · home /data/minibrain
+minibrain v0.1.2 · worker in pool gpu-a10 · the coordinator http://minibrain.internal:8000 · home /data/minibrain
+minibrain worker: connected to the coordinator
+minibrain v0.1.2 · gateway on http://127.0.0.1:8100 · the coordinator http://127.0.0.1:8000 · home /data/minibrain
 ```
 
 Other commands print no banner, so their output stays fit for scripts.
 
-Commands that work on the install's data (`admin`, `config`, `keys` and `audit`) run on main's machine, with main's
-`MINIBRAIN_HOME` and environment. In Docker, run them inside main's container:
+Commands that work on the install's data (`admin`, `config`, `keys` and `audit`) run on the coordinator's machine, with the coordinator's
+`MINIBRAIN_HOME` and environment. In Docker, run them inside the coordinator's container:
 
 ```sh
 docker exec minibrain minibrain admin setup-link
@@ -34,22 +34,36 @@ docker exec minibrain minibrain admin setup-link
 ## minibrain serve
 
 ```text
-minibrain serve [--host HOST] [--port PORT] [--no-worker] [--no-browser]
+minibrain serve [--host HOST] [--port PORT] [--no-browser]
 ```
 
-Runs main: the UI, the API, the gateway, a local worker for jobs, and an engine per model served on this machine.
+Runs everything on one machine: the coordinator (the UI, the API and `/v1`), a local worker for jobs, and an engine per
+model served on this machine.
 
 | Option | Default | Does |
 |---|---|---|
-| `--host` | `127.0.0.1` | The interface to listen on; `0.0.0.0` lets other machines reach main |
+| `--host` | `127.0.0.1` | The interface to listen on; `0.0.0.0` lets other machines reach the coordinator |
 | `--port` | `8000` | The port to listen on |
-| `--no-worker` | | Starts main without its local worker, so no job runs on this machine |
 | `--no-browser` | | Does not open the first admin's setup link in a browser |
+
+## minibrain coordinator
+
+```text
+minibrain coordinator [--host HOST] [--port PORT]
+```
+
+Runs the coordinator alone, on a machine that needs no GPU: the UI, the API, `/v1` and the job queue. Workers on other
+machines run the jobs and the engines ([Add machines](../install/machines.md)).
+
+| Option | Default | Does |
+|---|---|---|
+| `--host` | `127.0.0.1` | The interface to listen on; `0.0.0.0` lets other machines reach the coordinator |
+| `--port` | `8000` | The port to listen on |
 
 ## minibrain worker
 
 ```text
-minibrain worker [--main URL] [--pool POOL] [--advertise ADDRESS] [--engine-bind ADDRESS]
+minibrain worker [--coordinator URL] [--pool POOL] [--advertise ADDRESS] [--engine-bind ADDRESS]
                  [--no-serve] [--gpus N|device=IDS] [--kinds KIND ...]
 ```
 
@@ -57,7 +71,7 @@ Runs a worker on another machine: it joins a pool, runs jobs and starts engines 
 
 | Option | Default | Does |
 |---|---|---|
-| `--main`, `--api-url` | `http://127.0.0.1:8000` | main's address |
+| `--coordinator`, `--api-url` | `http://127.0.0.1:8000` | The coordinator's address |
 | `--pool` | | The pool to join; required with a join token. Without one, an admin approves the machine and may pick another pool |
 | `--advertise` | The machine's name | The address gateways reach this machine's engines at |
 | `--engine-bind` | The `--advertise` address | The interface engines listen on |
@@ -71,38 +85,38 @@ joined, its GPUs, its engines, ready) on stderr. Steps and messages: [Add machin
 ## minibrain engine
 
 ```text
-minibrain engine --model KEY [--main-url URL] [--pool POOL] [--host HOST] [--port PORT] [--url URL] [--engine ENGINE]
+minibrain engine --model KEY [--coordinator-url URL] [--pool POOL] [--host HOST] [--port PORT] [--url URL] [--engine ENGINE]
 ```
 
 Serves one model on a machine without a worker. It needs the pool's join token in `MINIBRAIN_JOIN_TOKEN`, or a machine
-already approved for the same main.
+already approved for the same coordinator.
 
 | Option | Default | Does |
 |---|---|---|
 | `--model` | | The model key, as shown on the Models page |
-| `--main-url` | `http://127.0.0.1:8000` | main's address |
+| `--coordinator-url` | `http://127.0.0.1:8000` | The coordinator's address |
 | `--pool` | `local` | The pool this machine joins |
 | `--host` | `127.0.0.1` | The interface to listen on; `0.0.0.0` for gateways on other machines |
 | `--port` | `8200` | The port to listen on |
-| `--url` | `http://<host>:<port>`, with the machine's name for `0.0.0.0` | The address gateways use to reach this engine. Unless it is on localhost, the engine serves HTTPS on it with a certificate from main ([Engine TLS](../security/network.md#engine-tls)) |
+| `--url` | `http://<host>:<port>`, with the machine's name for `0.0.0.0` | The address gateways use to reach this engine. Unless it is on localhost, the engine serves HTTPS on it with a certificate from the coordinator ([Engine TLS](../security/network.md#engine-tls)) |
 | `--engine` | `auto` | `auto`, `sglang`, `vllm`, `mlx`, `transformers` or `llamacpp` ([Engines](how-serving-works.md#engines)) |
 
 ## minibrain gateway
 
 ```text
-minibrain gateway [--main-url URL] [--host HOST] [--port PORT]
+minibrain gateway [--coordinator-url URL] [--host HOST] [--port PORT]
 ```
 
-A gateway that answers `/v1` from the last configuration it saved, so it keeps answering while main restarts.
+A gateway that answers `/v1` from the last configuration it saved, so it keeps answering while the coordinator restarts.
 
 | Option | Default | Does |
 |---|---|---|
-| `--main-url` | `http://127.0.0.1:8000` | main's address |
+| `--coordinator-url` | `http://127.0.0.1:8000` | The coordinator's address |
 | `--host` | `127.0.0.1` | The interface to listen on |
 | `--port` | `8100` | The port to listen on |
 
-On another machine, set `MINIBRAIN_GATEWAY_TOKEN` to the contents of `secrets/gateway_token` in main's `MINIBRAIN_HOME`.
-Every main on one database holds the same token.
+On another machine, set `MINIBRAIN_GATEWAY_TOKEN` to the contents of `secrets/gateway_token` in the coordinator's `MINIBRAIN_HOME`.
+Every coordinator on one database holds the same token.
 
 ## minibrain admin
 
@@ -142,7 +156,7 @@ minibrain backup [--output FILE] [--with-master-key] [--with-base-models]
 
 Writes one archive with a consistent copy of the database (`pg_dump` with Postgres), the home folder's artifacts, the
 local master key and token files the database does not hold yet, `minibrain.yaml` and a manifest with the
-SHA-256 of every file. main can keep running. `--output` names the file (default `minibrain-backup-<time>.tar`, `-`
+SHA-256 of every file. The coordinator can keep running. `--output` names the file (default `minibrain-backup-<time>.tar`, `-`
 for standard output); the local master key stays out unless `--with-master-key`; `--with-base-models` also copies downloaded base
 models, which are otherwise downloaded again after a restore. It prints the home folder it backs up, and in a
 terminal a progress bar while it writes. It never migrates the database. Store the archive
@@ -212,8 +226,8 @@ minibrain mcp [--url URL]
 ```
 
 Serves the [MCP server](../api/mcp.md) over stdio, for agents such as Claude Desktop that start a command. It reads
-an API key with MCP access from `MINIBRAIN_API_KEY` and calls main at `--url`, else `MINIBRAIN_URL`, else
-`http://127.0.0.1:8000`. It needs no `MINIBRAIN_HOME` and runs on any machine that reaches main.
+an API key with MCP access from `MINIBRAIN_API_KEY` and calls the coordinator at `--url`, else `MINIBRAIN_URL`, else
+`http://127.0.0.1:8000`. It needs no `MINIBRAIN_HOME` and runs on any machine that reaches the coordinator.
 
 ## minibrain run
 
@@ -223,18 +237,18 @@ minibrain run FILE [--url URL] [--breaking] [--timeout SECONDS] [--poll SECONDS]
 
 Makes a model match its `minibrain.yaml`, scores it, and trains a version when the baseline misses the file's target
 ([Config as code](../guides/config-as-code.md)). It reads an API key on All models whose MCP access is Builder from
-`MINIBRAIN_API_KEY` and calls main at `--url`, else `MINIBRAIN_URL`, else `http://127.0.0.1:8000`, so it runs on any
-machine that reaches main, such as a CI runner.
+`MINIBRAIN_API_KEY` and calls the coordinator at `--url`, else `MINIBRAIN_URL`, else `http://127.0.0.1:8000`, so it runs on any
+machine that reaches the coordinator, such as a CI runner.
 
 | Option | Default | Does |
 |---|---|---|
-| `--url` | `MINIBRAIN_URL` | main's address |
+| `--url` | `MINIBRAIN_URL` | The coordinator's address |
 | `--breaking` | | Confirms an answer format that removes labels or fields a live model returns |
 | `--timeout` | None | Stops waiting after this many seconds; the jobs keep running |
 | `--poll` | `10` | Seconds between checks on the jobs |
 
 It prints the run's trace ID first; the jobs it starts carry it ([Logs](../observability/logs.md#jobs)). Exit codes:
-`0` the target is met (or the file sets none), `1` the target is missed, `2` the file or main refused it, `3` a job
+`0` the target is met (or the file sets none), `1` the target is missed, `2` the file or the coordinator refused it, `3` a job
 failed or the timeout passed.
 
 ## minibrain openapi
@@ -243,4 +257,4 @@ failed or the timeout passed.
 minibrain openapi [--output FILE]
 ```
 
-Prints the OpenAPI schema of main's API, or writes it to `--output`.
+Prints the OpenAPI schema of the coordinator's API, or writes it to `--output`.

@@ -76,7 +76,7 @@ Your own instructions (Train › Instructions) replace version 0's; write `{data
 
 | Grader | Scores |
 |---|---|
-| Execution match | The main score: the expected query and the model's both run on the database, and the row counts as right when they return the same rows |
+| Execution match | The coordinator score: the expected query and the model's both run on the database, and the row counts as right when they return the same rows |
 | SQL match | The model's query is the expected one, apart from whitespace and case |
 
 Execution match compares the results, not the SQL, so a different query that returns the same rows is right:
@@ -87,7 +87,7 @@ Execution match compares the results, not the SQL, so a different query that ret
 - Each query runs for at most 10 seconds and returns at most 1,000 rows. When both return more, they are compared
   only if the expected query has `ORDER BY`.
 
-The queries of each scoring run as their own job on the main server, after the version answers, so the version shows
+The queries of each scoring run as their own job on the coordinator, after the version answers, so the version shows
 **Scoring** until they finish. Reinforcement fine-tuning rewards SQL match only, since training never reaches your
 database.
 

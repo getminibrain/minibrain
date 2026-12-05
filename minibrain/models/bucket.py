@@ -65,7 +65,7 @@ def data_key(store: ArtifactStore, artifact_id: str) -> str | None:
     if not is_sealed(head):
         return None
     if store.keys is None:
-        raise BucketError("this main holds no master key")
+        raise BucketError("this coordinator holds no master key")
     key = unwrap_any(store.keys, parse_header(head), artifact_context(artifact_id))
     return base64.b64encode(key).decode()
 

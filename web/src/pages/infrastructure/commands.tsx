@@ -20,7 +20,7 @@ export function machineHref(node: NodeInfo): string {
 }
 
 export function workerCommand(pool: string, origin: string): string {
-    return `minibrain worker --main ${origin} --pool ${pool}`;
+    return `minibrain worker --coordinator ${origin} --pool ${pool}`;
 }
 
 export function tokenCommand(secret: string, pool: string, origin: string): string {
@@ -28,16 +28,16 @@ export function tokenCommand(secret: string, pool: string, origin: string): stri
 }
 
 function engineCommand(origin: string): string {
-    return `minibrain engine --model <model> --main-url ${origin} --host 0.0.0.0`;
+    return `minibrain engine --model <model> --coordinator-url ${origin} --host 0.0.0.0`;
 }
 
 function restartCommand(node: NodeInfo, pool: string, origin: string): string {
     const worker = node.roles.includes("worker");
     if (node.joined === "local") {
-        return worker ? `minibrain worker --main ${origin}` : engineCommand(origin);
+        return worker ? `minibrain worker --coordinator ${origin}` : engineCommand(origin);
     }
     if (node.joined === "approval" && worker) {
-        return `minibrain worker --main ${origin}`;
+        return `minibrain worker --coordinator ${origin}`;
     }
     const command = worker
         ? workerCommand(pool, origin)
@@ -47,7 +47,9 @@ function restartCommand(node: NodeInfo, pool: string, origin: string): string {
 
 function RestartHint({ node, pool }: { node: NodeInfo; pool: string }) {
     if (node.joined === "local") {
-        return <span>{`Run this on ${node.host}; it joins with main's local worker token.`}</span>;
+        return (
+            <span>{`Run this on ${node.host}; it joins with the coordinator's local worker token.`}</span>
+        );
     }
     if (node.joined === "approval" && node.roles.includes("worker")) {
         return <span>{`Run this on ${node.host}; it keeps the approval it already has.`}</span>;

@@ -441,7 +441,7 @@ same rows:
 | Split | Size | Used for |
 |---|---|---|
 | Test set | 10% of rows, at most 50 | A second score on every version; never trained on |
-| Held-out | 15% of rows, at most 500 | The main score; never trained on |
+| Held-out | 15% of rows, at most 500 | The coordinator score; never trained on |
 | Few-shot | One row per label, up to 10 (3 for free text) | The examples in prompt-only versions such as v0 |
 | Training | The rest | What training fits the adapter to |
 

@@ -6,7 +6,7 @@ from minibrain.settings import Settings
 from tests.conftest import FakeBackend
 
 
-def test_a_main_that_stops_cleanly_leaves_no_gateway_report_behind(settings: Settings) -> None:
+def test_a_coordinator_that_stops_cleanly_leaves_no_gateway_report_behind(settings: Settings) -> None:
     settings.home.mkdir(parents=True)
     app = create_app(settings=settings, backend=FakeBackend(), background=False, config_max_age=0)
     with TestClient(app):

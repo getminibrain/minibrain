@@ -165,7 +165,7 @@ def server() -> uvicorn.Server:
     ],
 )
 def test_only_the_first_start_says_thanks(found: FirstRun, thanked: bool, capsys: pytest.CaptureFixture[str]) -> None:
-    cli.announce(server(), found, "http://127.0.0.1:8000", False, "minibrain 0.1.2 · main on x")
+    cli.announce(server(), found, "http://127.0.0.1:8000", False, "minibrain 0.1.2 · coordinator on x")
     output = capsys.readouterr().out
     assert output.count(THANKS) == (1 if thanked else 0)
     assert THANKS == (

@@ -4,61 +4,61 @@ rule_files:
 evaluation_interval: 1m
 
 tests:
-  - name: the only main stops answering
+  - name: the only coordinator stops answering
     interval: 1m
     input_series:
-      - series: 'up{job="minibrain", instance="main-0:8000"}'
+      - series: 'up{job="minibrain", instance="coordinator-0:8000"}'
         values: "1 1 0x10"
     alert_rule_test:
       - eval_time: 4m
-        alertname: MinibrainMainDown
+        alertname: MinibrainCoordinatorDown
         exp_alerts: []
       - eval_time: 6m
-        alertname: MinibrainMainDown
+        alertname: MinibrainCoordinatorDown
         exp_alerts:
           - exp_labels:
               severity: critical
             exp_annotations:
-              summary: No minibrain main answers
-              description: Prometheus has reached no main for 3 minutes. The UI, the API and new jobs wait; gateways keep answering from their last configuration.
-              runbook_url: https://getminibrain.com/docs/observability/alerts#minibrainmaindown
+              summary: No minibrain coordinator answers
+              description: Prometheus has reached no coordinator for 3 minutes. The UI, the API and new jobs wait; gateways keep answering from their last configuration.
+              runbook_url: https://getminibrain.com/docs/observability/alerts#minibraincoordinatordown
 
-  - name: one of two mains stops answering
+  - name: one of two coordinators stops answering
     interval: 1m
     input_series:
-      - series: 'up{job="minibrain", instance="main-0:8000"}'
+      - series: 'up{job="minibrain", instance="coordinator-0:8000"}'
         values: "1x12"
-      - series: 'up{job="minibrain", instance="main-1:8000"}'
+      - series: 'up{job="minibrain", instance="coordinator-1:8000"}'
         values: "1 1 0x10"
     alert_rule_test:
       - eval_time: 6m
-        alertname: MinibrainMainDown
+        alertname: MinibrainCoordinatorDown
         exp_alerts:
           - exp_labels:
               severity: warning
               job: minibrain
-              instance: main-1:8000
+              instance: coordinator-1:8000
             exp_annotations:
-              summary: A minibrain main is down
-              description: Main main-1:8000 has not answered for 3 minutes; the other mains carry on.
-              runbook_url: https://getminibrain.com/docs/observability/alerts#minibrainmaindown
+              summary: A minibrain coordinator is down
+              description: The coordinator coordinator-1:8000 has not answered for 3 minutes; the other coordinators carry on.
+              runbook_url: https://getminibrain.com/docs/observability/alerts#minibraincoordinatordown
 
-  - name: main is not scraped at all
+  - name: the coordinator is not scraped at all
     interval: 1m
     input_series:
       - series: 'up{job="node", instance="host:9100"}'
         values: "1x10"
     alert_rule_test:
       - eval_time: 5m
-        alertname: MinibrainMainDown
+        alertname: MinibrainCoordinatorDown
         exp_alerts:
           - exp_labels:
               severity: critical
               job: minibrain
             exp_annotations:
-              summary: No minibrain main answers
-              description: Prometheus has reached no main for 3 minutes. The UI, the API and new jobs wait; gateways keep answering from their last configuration.
-              runbook_url: https://getminibrain.com/docs/observability/alerts#minibrainmaindown
+              summary: No minibrain coordinator answers
+              description: Prometheus has reached no coordinator for 3 minutes. The UI, the API and new jobs wait; gateways keep answering from their last configuration.
+              runbook_url: https://getminibrain.com/docs/observability/alerts#minibraincoordinatordown
       - eval_time: 5m
         alertname: MinibrainGatewayDown
         exp_alerts: []
@@ -95,9 +95,9 @@ tests:
   - name: a live model loses its replicas
     interval: 1m
     input_series:
-      - series: 'minibrain_problems{job="minibrain", instance="main-0:8000", minibrain_problem_kind="model_down"}'
+      - series: 'minibrain_problems{job="minibrain", instance="coordinator-0:8000", minibrain_problem_kind="model_down"}'
         values: "0 0 1x20"
-      - series: 'minibrain_problems{job="minibrain", instance="main-1:8000", minibrain_problem_kind="model_down"}'
+      - series: 'minibrain_problems{job="minibrain", instance="coordinator-1:8000", minibrain_problem_kind="model_down"}'
         values: "0 0 1x20"
     alert_rule_test:
       - eval_time: 8m
@@ -167,7 +167,7 @@ tests:
   - name: a disk runs low
     interval: 1m
     input_series:
-      - series: 'minibrain_problems{job="minibrain", instance="main-0:8000", minibrain_problem_kind="disk_low"}'
+      - series: 'minibrain_problems{job="minibrain", instance="coordinator-0:8000", minibrain_problem_kind="disk_low"}'
         values: "1x30"
     alert_rule_test:
       - eval_time: 10m
@@ -180,13 +180,13 @@ tests:
               severity: warning
             exp_annotations:
               summary: A disk minibrain uses is nearly full
-              description: 1 disk(s) on main or on joined machines have under 10 GB or 10% free.
+              description: 1 disk(s) on the coordinator or on joined machines have under 10 GB or 10% free.
               runbook_url: https://getminibrain.com/docs/observability/alerts#minibraindisknearlyfull
 
   - name: a machine goes offline
     interval: 1m
     input_series:
-      - series: 'minibrain_problems{job="minibrain", instance="main-0:8000", minibrain_problem_kind="machine_offline"}'
+      - series: 'minibrain_problems{job="minibrain", instance="coordinator-0:8000", minibrain_problem_kind="machine_offline"}'
         values: "0 2x10"
     alert_rule_test:
       - eval_time: 7m
@@ -196,13 +196,13 @@ tests:
               severity: warning
             exp_annotations:
               summary: A joined machine is offline
-              description: 2 machine(s) have not checked in with main for over 7 minutes and are not drained.
+              description: 2 machine(s) have not checked in with the coordinator for over 7 minutes and are not drained.
               runbook_url: https://getminibrain.com/docs/observability/alerts#minibrainmachineoffline
 
   - name: a job waits too long
     interval: 1m
     input_series:
-      - series: 'minibrain_jobs_queued_oldest_age_seconds{job="minibrain", instance="main-0:8000"}'
+      - series: 'minibrain_jobs_queued_oldest_age_seconds{job="minibrain", instance="coordinator-0:8000"}'
         values: "1500+60x30"
     alert_rule_test:
       - eval_time: 12m
@@ -221,9 +221,9 @@ tests:
   - name: the audit chain breaks
     interval: 1m
     input_series:
-      - series: 'minibrain_problems{job="minibrain", instance="main-0:8000", minibrain_problem_kind="audit_chain_broken"}'
+      - series: 'minibrain_problems{job="minibrain", instance="coordinator-0:8000", minibrain_problem_kind="audit_chain_broken"}'
         values: "0 1x5"
-      - series: 'minibrain_problems{job="minibrain", instance="main-0:8000", minibrain_problem_kind="disk_low"}'
+      - series: 'minibrain_problems{job="minibrain", instance="coordinator-0:8000", minibrain_problem_kind="disk_low"}'
         values: "0x6"
     alert_rule_test:
       - eval_time: 1m
@@ -239,56 +239,56 @@ tests:
         alertname: MinibrainDiskNearlyFull
         exp_alerts: []
 
-  - name: main stays busy
+  - name: the coordinator stays busy
     interval: 1m
     input_series:
-      - series: 'minibrain_main_cpu_utilization_ratio{job="minibrain", instance="main-0:8000"}'
+      - series: 'minibrain_coordinator_cpu_utilization_ratio{job="minibrain", instance="coordinator-0:8000"}'
         values: "0.5 0.95x10"
-      - series: 'minibrain_main_memory_utilization_ratio{job="minibrain", instance="main-0:8000"}'
+      - series: 'minibrain_coordinator_memory_utilization_ratio{job="minibrain", instance="coordinator-0:8000"}'
         values: "0.4x11"
     alert_rule_test:
       - eval_time: 5m
-        alertname: MinibrainMainBusy
+        alertname: MinibrainCoordinatorBusy
         exp_alerts: []
       - eval_time: 7m
-        alertname: MinibrainMainBusy
+        alertname: MinibrainCoordinatorBusy
         exp_alerts:
           - exp_labels:
               severity: warning
-              instance: main-0:8000
+              instance: coordinator-0:8000
             exp_annotations:
-              summary: Main's machine is short of CPU or memory
-              description: Main main-0:8000 has used 95% of its CPU or memory for 5 minutes, so the UI and the API may be slow.
-              runbook_url: https://getminibrain.com/docs/observability/alerts#minibrainmainbusy
+              summary: The coordinator's machine is short of CPU or memory
+              description: The coordinator coordinator-0:8000 has used 95% of its CPU or memory for 5 minutes, so the UI and the API may be slow.
+              runbook_url: https://getminibrain.com/docs/observability/alerts#minibraincoordinatorbusy
 
-  - name: main stays calm
+  - name: the coordinator stays calm
     interval: 1m
     input_series:
-      - series: 'minibrain_main_cpu_utilization_ratio{job="minibrain", instance="main-0:8000"}'
+      - series: 'minibrain_coordinator_cpu_utilization_ratio{job="minibrain", instance="coordinator-0:8000"}'
         values: "0.2x11"
-      - series: 'minibrain_main_memory_utilization_ratio{job="minibrain", instance="main-0:8000"}'
+      - series: 'minibrain_coordinator_memory_utilization_ratio{job="minibrain", instance="coordinator-0:8000"}'
         values: "0.3x11"
     alert_rule_test:
       - eval_time: 10m
-        alertname: MinibrainMainBusy
+        alertname: MinibrainCoordinatorBusy
         exp_alerts: []
 
-  - name: main answers slowly
+  - name: the coordinator answers slowly
     interval: 1m
     input_series:
-      - series: 'minibrain_main_api_duration_p95_seconds{job="minibrain", instance="main-0:8000"}'
+      - series: 'minibrain_coordinator_api_duration_p95_seconds{job="minibrain", instance="coordinator-0:8000"}'
         values: "0.2 1.5x10"
     alert_rule_test:
       - eval_time: 5m
-        alertname: MinibrainMainSlow
+        alertname: MinibrainCoordinatorSlow
         exp_alerts: []
       - eval_time: 7m
-        alertname: MinibrainMainSlow
+        alertname: MinibrainCoordinatorSlow
         exp_alerts:
           - exp_labels:
               severity: warning
-              instance: main-0:8000
+              instance: coordinator-0:8000
             exp_annotations:
-              summary: Main's API answers slowly
-              description: Main main-0:8000 took 1.5s at p95 to start answering GET /api requests, for 5 minutes.
-              runbook_url: https://getminibrain.com/docs/observability/alerts#minibrainmainslow
+              summary: The coordinator's API answers slowly
+              description: The coordinator coordinator-0:8000 took 1.5s at p95 to start answering GET /api requests, for 5 minutes.
+              runbook_url: https://getminibrain.com/docs/observability/alerts#minibraincoordinatorslow

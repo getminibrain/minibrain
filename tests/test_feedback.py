@@ -281,11 +281,13 @@ def test_saving_a_dataset_version_leaves_feedback_out(harness: Harness) -> None:
     assert (saved["hash"], saved["feedback_rows"]) == (before["hash"], 0)
 
 
-def test_standalone_gateway_forwards_feedback_to_main(harness: Harness, tmp_path: Path) -> None:
+def test_standalone_gateway_forwards_feedback_to_coordinator(harness: Harness, tmp_path: Path) -> None:
     headers = servable(harness)
     token = harness.settings.secret("gateway_token")
     home = tmp_path / "gateway"
-    app = create_gateway_app("http://main", token, home, http=harness.client, backend=FakeBackend(), background=False)
+    app = create_gateway_app(
+        "http://coordinator", token, home, http=harness.client, backend=FakeBackend(), background=False
+    )
     assert app.state.gateway_config.poll(0)
     body = {"model": SLUG, "rating": "down", "correction": "bug"}
     with TestClient(app) as gateway:
@@ -299,7 +301,9 @@ def test_standalone_gateway_forwards_feedback_to_main(harness: Harness, tmp_path
     with harness.sessions() as session:
         item = session.scalars(select(Feedback)).one()
         assert (item.input, item.response_id, item.version) == ("Charged twice", response_id, 0)
-    offline = create_gateway_app("http://main", token, home, http=Down(), backend=FakeBackend(), background=False)
+    offline = create_gateway_app(
+        "http://coordinator", token, home, http=Down(), backend=FakeBackend(), background=False
+    )
     with TestClient(offline) as gateway:
         down = gateway.post("/v1/feedback", headers=headers, json=body | {"response_id": "x", "input": "y"})
         assert down.status_code == 503

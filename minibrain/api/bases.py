@@ -43,7 +43,7 @@ def weights_folder(session: Session, settings: Settings, key: str) -> tuple[dict
     try:
         return spec.as_dict(), local_dir(spec, offline=True).resolve()
     except Exception as error:
-        raise HTTPException(status_code=404, detail=f"weights for {key} are not on main") from error
+        raise HTTPException(status_code=404, detail=f"weights for {key} are not on the coordinator") from error
 
 
 def listed_files(folder: Path) -> list[BaseFile]:

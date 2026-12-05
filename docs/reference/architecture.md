@@ -5,39 +5,39 @@ sidebar:
   order: 1
 ---
 
-minibrain is one package with one command. It runs as a few roles: main, gateways, engines and workers. On one machine
+minibrain is one package with one command. It runs as a few roles: the coordinator, gateways, engines and workers. On one machine
 they are one process tree started by `minibrain serve`; in production they run as separate services on many machines.
 The code is the same; only where each role runs changes.
 
 ## Roles
 
-main is the control plane. It owns the database, the jobs, the policies and the configuration, and serves the UI and
+The coordinator is the control plane. It owns the database, the jobs, the policies and the configuration, and serves the UI and
 the API. Gateways and engines are the serving plane: they answer inference requests from a cached copy of the
-configuration, so they keep serving while main restarts. Workers are the batch plane: they run data preparation,
+configuration, so they keep serving while the coordinator restarts. Workers are the batch plane: they run data preparation,
 training and evaluation.
 
-Workers and engines talk to main only over HTTP. A GPU machine elsewhere runs the same program with main's address,
+Workers and engines talk to the coordinator only over HTTP. A GPU machine elsewhere runs the same program with the coordinator's address,
 a token and a pool name.
 
 | Role | Plane | On one machine | As separate services | Scales by |
 |---|---|---|---|---|
-| main | Control | `minibrain serve`, the parent process | Its own service; two or more with Postgres | Copies behind a load balancer |
-| Gateway | Serving | Inside main | `minibrain gateway` | Copies behind a load balancer |
+| The coordinator | Control | `minibrain serve`, the parent process | Its own service; two or more with Postgres | Copies behind a load balancer |
+| Gateway | Serving | Inside the coordinator | `minibrain gateway` | Copies behind a load balancer |
 | Engine | Serving | A child of the worker, one per model | A child of the worker on each machine of the deployment's pool | Replicas per deployment, across machines |
 | Worker | Batch | A child process | `minibrain worker --pool …` on each GPU machine | More machines per pool |
 | Training and evaluation | Batch | A child of the worker | The same, on the worker's machine | One per job |
 
-Only main reads and writes the database. Gateways serve from a configuration snapshot they keep on disk; engines and
-workers reach main over HTTP and hold no database credentials.
+Only the coordinator reads and writes the database. Gateways serve from a configuration snapshot they keep on disk; engines and
+workers reach the coordinator over HTTP and hold no database credentials.
 
 ## Why separate processes
 
 Each role runs as its own process so that a crash or a restart in one leaves the others running.
 
-- **Gateway apart from main.** main restarts for upgrades. A standalone gateway keeps answering `/v1` from its last
-  configuration meanwhile. On one machine the gateway runs inside main, so a restart pauses inference for a few
+- **Gateway apart from the coordinator.** the coordinator restarts for upgrades. A standalone gateway keeps answering `/v1` from its last
+  configuration meanwhile. On one machine the gateway runs inside the coordinator, so a restart pauses inference for a few
   seconds.
-- **A worker on each GPU machine.** main cannot start processes on another machine. The worker connects out to main,
+- **A worker on each GPU machine.** the coordinator cannot start processes on another machine. The worker connects out to the coordinator,
   asks what to run there, and starts it: one engine per deployed model, one child per job.
 - **An engine per model.** An engine holds one model in GPU memory with SGLang, vLLM, MLX, transformers or llama.cpp.
   In its own process, a crash or an out-of-memory error stops that model only; undeploying ends the process, which
@@ -59,32 +59,32 @@ The three pictures share one layout, so what changes between them is where the m
 
 ### One machine
 
-For trying minibrain and for evaluation. `minibrain serve` runs main, the gateway, a worker and engines, with SQLite and
+For trying minibrain and for evaluation. `minibrain serve` runs the coordinator, the gateway, a worker and engines, with SQLite and
 a folder for files.
 
-<img class="dark:sl-hidden" src="../diagrams/one-machine.svg" alt="One machine: minibrain serve runs main with the gateway inside it, a worker, an engine per model and a training job, all on the machine's one GPU, with SQLite and a folder">
-<img class="light:sl-hidden" src="../diagrams/one-machine-dark.svg" alt="One machine: minibrain serve runs main with the gateway inside it, a worker, an engine per model and a training job, all on the machine's one GPU, with SQLite and a folder">
+<img class="dark:sl-hidden" src="../diagrams/one-machine.svg" alt="One machine: minibrain serve runs the coordinator with the gateway inside it, a worker, an engine per model and a training job, all on the machine's one GPU, with SQLite and a folder">
+<img class="light:sl-hidden" src="../diagrams/one-machine-dark.svg" alt="One machine: minibrain serve runs the coordinator with the gateway inside it, a worker, an engine per model and a training job, all on the machine's one GPU, with SQLite and a folder">
 
-### Local main, remote GPUs
+### Local the coordinator, remote GPUs
 
-main and its gateway run on a laptop or a small VM; workers and engines run on GPU machines that
+The coordinator and its gateway run on a laptop or a small VM; workers and engines run on GPU machines that
 [join a pool](../install/machines.md). **Infrastructure › Setup** shows this shape once a machine joins.
 
-<img class="dark:sl-hidden" src="../diagrams/local-main-remote-gpus.svg" alt="Local main, remote GPUs: main and its gateway on a laptop or small VM with no GPU; on the GPU machine a worker starts an engine per model and a training job, each on its own GPU">
-<img class="light:sl-hidden" src="../diagrams/local-main-remote-gpus-dark.svg" alt="Local main, remote GPUs: main and its gateway on a laptop or small VM with no GPU; on the GPU machine a worker starts an engine per model and a training job, each on its own GPU">
+<img class="dark:sl-hidden" src="../diagrams/local-main-remote-gpus.svg" alt="Local the coordinator, remote GPUs: the coordinator and its gateway on a laptop or small VM with no GPU; on the GPU machine a worker starts an engine per model and a training job, each on its own GPU">
+<img class="light:sl-hidden" src="../diagrams/local-main-remote-gpus-dark.svg" alt="Local the coordinator, remote GPUs: the coordinator and its gateway on a laptop or small VM with no GPU; on the GPU machine a worker starts an engine per model and a training job, each on its own GPU">
 
 ### Production
 
-Separate services in trust zones: two or more mains on Postgres, standalone gateways behind a load balancer, GPU racks
+Separate services in trust zones: two or more coordinators on Postgres, standalone gateways behind a load balancer, GPU racks
 in several pools and S3-compatible storage. Zones and ports: [Network and ports](../security/network.md).
 
-<img class="dark:sl-hidden" src="../diagrams/production.svg" alt="Production: load balancers, gateway and main machines, Postgres and S3 in the internal network; two GPU pools whose machines each run a worker, engines and jobs on their own GPUs">
-<img class="light:sl-hidden" src="../diagrams/production-dark.svg" alt="Production: load balancers, gateway and main machines, Postgres and S3 in the internal network; two GPU pools whose machines each run a worker, engines and jobs on their own GPUs">
+<img class="dark:sl-hidden" src="../diagrams/production.svg" alt="Production: load balancers, gateway and the coordinator machines, Postgres and S3 in the internal network; two GPU pools whose machines each run a worker, engines and jobs on their own GPUs">
+<img class="light:sl-hidden" src="../diagrams/production-dark.svg" alt="Production: load balancers, gateway and the coordinator machines, Postgres and S3 in the internal network; two GPU pools whose machines each run a worker, engines and jobs on their own GPUs">
 
-| | One machine | Local main, remote GPUs | Production |
+| | One machine | Local the coordinator, remote GPUs | Production |
 |---|---|---|---|
-| main | `minibrain serve` | `minibrain serve` on a laptop or small VM | Two or more behind a load balancer |
-| Gateways | Inside main | Inside main | `minibrain gateway` on several machines behind a load balancer |
+| The coordinator | `minibrain serve` | `minibrain serve` on a laptop or small VM | Two or more behind a load balancer |
+| Gateways | Inside the coordinator | Inside the coordinator | `minibrain gateway` on several machines behind a load balancer |
 | Workers and engines | Child processes, pool `local` | On GPU machines, one pool per rack | GPU racks, several pools |
 | Database | SQLite | SQLite | Postgres, highly available |
 | Files | A folder | A folder | S3-compatible storage |
@@ -98,21 +98,21 @@ the engines.
 |---|---|---|---|
 | Apps | Gateway | `/v1` requests | Each call. Requests for one adapter stay on one replica |
 | Gateway | Engine | Each request, to an engine of that model | HTTP on the same machine, HTTPS across machines ([Engine TLS](../security/network.md#engine-tls)) |
-| Gateway | main | The configuration snapshot, request logs | A new snapshot within about a second of a change; logs in batches every 2 seconds |
-| Worker | main | Work to do, progress, files | A long poll of up to 25 seconds |
-| Engine | main | Its address and health, model weights | Every 10 seconds |
-| Browsers | main | The UI and `/api` | Each page and action |
-| main | Database and files | Everything it stores | SQL; a folder or an S3 bucket |
+| Gateway | The coordinator | The configuration snapshot, request logs | A new snapshot within about a second of a change; logs in batches every 2 seconds |
+| Worker | The coordinator | Work to do, progress, files | A long poll of up to 25 seconds |
+| Engine | The coordinator | Its address and health, model weights | Every 10 seconds |
+| Browsers | The coordinator | The UI and `/api` | Each page and action |
+| The coordinator | Database and files | Everything it stores | SQL; a folder or an S3 bucket |
 
-Nothing connects to a worker, and engines accept connections from gateways only, the one inside main included. Ports
+Nothing connects to a worker, and engines accept connections from gateways only, the one inside the coordinator included. Ports
 and zones: [Network and ports](../security/network.md).
 
 ## When a part fails
 
 | Fails | Effect | Keep it running with |
 |---|---|---|
-| main | The UI, `/api` and new jobs wait; standalone gateways, engines on other machines and running jobs carry on ([When main is down](how-serving-works.md#when-main-is-down)) | A restart takes seconds and job leases get a grace period; two or more mains on Postgres ([More than one main](../install/production.md#more-than-one-main)) |
-| Database | The same as main | Backups ([Back up](../install/data-folder.md#back-up)); Postgres with replication for no downtime |
+| The coordinator | The UI, `/api` and new jobs wait; standalone gateways, engines on other machines and running jobs carry on ([When the coordinator is down](how-serving-works.md#when-the-coordinator-is-down)) | A restart takes seconds and job leases get a grace period; two or more coordinators on Postgres ([More than one coordinator](../install/production.md#more-than-one-coordinator)) |
+| Database | The same as the coordinator | Backups ([Back up](../install/data-folder.md#back-up)); Postgres with replication for no downtime |
 | Artifact storage | New jobs and adapters not loaded yet wait | A replicated S3-compatible bucket; machines keep local copies |
 | One gateway | Nothing, with two or more | Copies behind a load balancer |
 | One engine | Nothing, with two or more replicas | Health checks: the gateway sends calls to the other replicas ([When an engine fails](how-serving-works.md#when-an-engine-fails)) |
@@ -120,30 +120,30 @@ and zones: [Network and ports](../security/network.md).
 
 ## Design decisions
 
-- One control plane. main and one database are the single source of truth, which keeps operations simple. Changes
-  need main, and high availability needs Postgres and several mains.
-- Machines pull from main over HTTP. GPU machines make only outbound connections and never hold database credentials.
-  Files flow through main, except base weights in a bucket: machines fetch those straight from the bucket on links
-  main signs, so GPU machines must reach the bucket too.
+- One control plane. The coordinator and one database are the single source of truth, which keeps operations simple. Changes
+  need the coordinator, and high availability needs Postgres and several coordinators.
+- Machines pull from the coordinator over HTTP. GPU machines make only outbound connections and never hold database credentials.
+  Files flow through the coordinator, except base weights in a bucket: machines fetch those straight from the bucket on links
+  the coordinator signs, so GPU machines must reach the bucket too.
 - HTTP, not gRPC. The job channel carries a few requests a second and inference is bound by the GPU; HTTP streaming
   serves both. Messages are larger than with protobuf.
 - Files by content. Uploads, dataset versions, adapters, checkpoints, results and logs are stored once under their
   SHA-256 and never changed, in a folder or a bucket. Machines keep local copies and check each file's hash.
-- Jobs live in main's database. Leases and retries sit in one table, with no message broker, and work on SQLite.
+- Jobs live in the coordinator's database. Leases and retries sit in one table, with no message broker, and work on SQLite.
   Workers find jobs by polling, so a job can wait up to one poll interval before it starts.
-- No coordination service to run. The database coordinates jobs; with several mains, a Postgres lock picks the one
+- No coordination service to run. The database coordinates jobs; with several coordinators, a Postgres lock picks the one
   that runs background tasks. High availability depends on Postgres being highly available.
 - Configuration up to a second stale. Gateways never read the database for a request, so a revoked API key works for up
   to a second.
 - One base model per engine process, with many adapters on it. The lifecycle stays simple; more models mean more
   processes, and more traffic means more replicas.
 - One package for every role: one install and one version on every machine, at the cost of a large install.
-- A Python gateway, with the same code and models as main. It needs more replicas than a native proxy would.
+- A Python gateway, with the same code and models as the coordinator. It needs more replicas than a native proxy would.
 - No Compose or Kubernetes requirement. Docker on macOS has no GPU, and `uvx minibrain serve` runs on a laptop.
 
 ## Read next
 
-- [How serving works](how-serving-works.md): planes, the request path, engines and the main flows.
+- [How serving works](how-serving-works.md): planes, the request path, engines and the coordinator flows.
 - [Add machines](../install/machines.md) and [Machine health](../install/machine-health.md).
 - [Network and ports](../security/network.md) and [Policies](../security/policies.md).
 - [Base models](../guides/models.md), [Deployments](../guides/deployments.md) and the [API overview](../api/overview.md).

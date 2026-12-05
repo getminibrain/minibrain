@@ -63,14 +63,14 @@ class EngineManager:
     def __init__(
         self,
         settings: Settings,
-        main_url: str,
+        coordinator_url: str,
         idle_seconds: float = IDLE_SECONDS,
         hub_allowed: Callable[[], bool] = lambda: True,
         gpus: EngineGpus | None = None,
         failed: Reporter | None = None,
     ) -> None:
         self.settings = settings
-        self.main_url = main_url
+        self.coordinator_url = coordinator_url
         self.idle_seconds = idle_seconds
         self.hub_allowed = hub_allowed
         self.gpus = gpus
@@ -92,8 +92,8 @@ class EngineManager:
             json.dumps(spec.as_dict()),
             "--port",
             str(port),
-            "--main-url",
-            self.main_url,
+            "--coordinator-url",
+            self.coordinator_url,
             "--parent",
             str(os.getpid()),
         ]
@@ -241,7 +241,7 @@ def plain_refused(base: str, replicas: list[dict[str, str]]) -> str:
     urls = ", ".join(sorted(entry["url"] for entry in replicas))
     return (
         f"the engine for {base} in {where_of(replicas)} serves plain HTTP at {urls} while engine TLS is on; it "
-        "restarts with TLS when it next hears from main"
+        "restarts with TLS when it next hears from the coordinator"
     )
 
 
@@ -251,7 +251,7 @@ def distrusted(base: str, replicas: list[dict[str, str]], refused: dict[str, str
     reasons = "; ".join(f"{url}: {refused[url]}" for url in sorted({entry["url"] for entry in replicas}))
     return (
         f"the engine for {base} in {where_of(replicas)} failed this gateway's TLS check ({reasons}); its certificate "
-        "is not one main issued for that address, or main revoked it"
+        "is not one coordinator issued for that address, or the coordinator revoked it"
     )
 
 

@@ -288,8 +288,8 @@ function ModelFiles({ settings }: { settings: StorageSettings }) {
     return (
         <p className="text-sm text-muted-foreground">
             {settings.kind === "s3"
-                ? "Base models downloaded, imported or repaired from now on keep their files in the bucket; each machine that runs one fetches it from there and keeps a working copy. Bases already on main's disk stay there and keep working."
-                : "Base model files stay on main's disk. Remote engines and workers fetch them from main."}
+                ? "Base models downloaded, imported or repaired from now on keep their files in the bucket; each machine that runs one fetches it from there and keeps a working copy. Bases already on the coordinator's disk stay there and keep working."
+                : "Base model files stay on the coordinator's disk. Remote engines and workers fetch them from the coordinator."}
         </p>
     );
 }
@@ -313,7 +313,7 @@ function JobLogsSection() {
             icon={IconFileText}
             anchor={STORAGE.jobLogs.anchor}
             title={STORAGE.jobLogs.title}
-            description="Logs and training checkpoints of finished jobs on main. Queued and running jobs keep theirs, and models, adapters and datasets are never touched."
+            description="Logs and training checkpoints of finished jobs on the coordinator. Queued and running jobs keep theirs, and models, adapters and datasets are never touched."
         >
             <ErrorLine error={settings.error} onRetry={settings.refetch} />
             <SettingsGroup>

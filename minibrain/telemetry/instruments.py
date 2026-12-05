@@ -74,7 +74,7 @@ class Instruments:
 
 
 ProblemCounts = Callable[[], dict[str, int]]
-MainReadings = Callable[[], Readings]
+CoordinatorReadings = Callable[[], Readings]
 
 
 def observed(value: float | None) -> list[Observation]:
@@ -86,49 +86,65 @@ class Gauges:
         self,
         sessions: sessionmaker[Session],
         problems: ProblemCounts | None = None,
-        main: MainReadings | None = None,
+        coordinator: CoordinatorReadings | None = None,
     ) -> None:
         self.sessions = sessions
         self.problems = problems
-        self.main = main
+        self.coordinator = coordinator
 
-    def register_main(self, meter: Meter) -> None:
+    def register_coordinator(self, meter: Meter) -> None:
         for name, unit, description, read in (
-            ("minibrain.main.cpu.utilization", "1", "Share of main's CPU in use", self.main_cpu),
-            ("minibrain.main.memory.utilization", "1", "Share of main's memory in use", self.main_memory),
-            ("minibrain.main.disk.free", "By", "Free space on the disk under main's home folder", self.main_disk),
             (
-                "minibrain.main.api.duration.p95",
+                "minibrain.coordinator.cpu.utilization",
+                "1",
+                "Share of the coordinator's CPU in use",
+                self.coordinator_cpu,
+            ),
+            (
+                "minibrain.coordinator.memory.utilization",
+                "1",
+                "Share of the coordinator's memory in use",
+                self.coordinator_memory,
+            ),
+            (
+                "minibrain.coordinator.disk.free",
+                "By",
+                "Free space on the disk under the coordinator's home folder",
+                self.coordinator_disk,
+            ),
+            (
+                "minibrain.coordinator.api.duration.p95",
                 "s",
-                "95th percentile of the time main takes to start answering GET /api requests, over the resource "
+                "95th percentile of the time the coordinator takes to start answering GET /api requests, over "
+                "the resource "
                 "alert window",
-                self.main_api,
+                self.coordinator_api,
             ),
         ):
             meter.create_observable_gauge(name, callbacks=[read], unit=unit, description=description)
 
     def readings(self) -> Readings | None:
-        return self.main() if self.main is not None else None
+        return self.coordinator() if self.coordinator is not None else None
 
-    def main_cpu(self, _options: CallbackOptions) -> Iterable[Observation]:
+    def coordinator_cpu(self, _options: CallbackOptions) -> Iterable[Observation]:
         found = self.readings()
         return observed(found.cpu / 100 if found is not None and found.cpu is not None else None)
 
-    def main_memory(self, _options: CallbackOptions) -> Iterable[Observation]:
+    def coordinator_memory(self, _options: CallbackOptions) -> Iterable[Observation]:
         found = self.readings()
         return observed(found.memory / 100 if found is not None and found.memory is not None else None)
 
-    def main_disk(self, _options: CallbackOptions) -> Iterable[Observation]:
+    def coordinator_disk(self, _options: CallbackOptions) -> Iterable[Observation]:
         found = self.readings()
         return observed(found.disk_free if found is not None else None)
 
-    def main_api(self, _options: CallbackOptions) -> Iterable[Observation]:
+    def coordinator_api(self, _options: CallbackOptions) -> Iterable[Observation]:
         found = self.readings()
         return observed(found.api_p95 if found is not None else None)
 
     def register(self, meter: Meter) -> None:
-        if self.main is not None:
-            self.register_main(meter)
+        if self.coordinator is not None:
+            self.register_coordinator(meter)
         if self.problems is not None:
             meter.create_observable_gauge(
                 "minibrain.problems",

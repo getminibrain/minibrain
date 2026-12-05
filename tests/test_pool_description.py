@@ -6,7 +6,7 @@ from minibrain.auth.roles import Role
 from minibrain.registry.models import AuditEvent, PoolSetting
 from minibrain.registry.pool_settings import DESCRIPTION_LIMIT
 from tests.conftest import Harness
-from tests.test_deploy_pools import LAPTOP, join, on_main
+from tests.test_deploy_pools import LAPTOP, join, on_coordinator
 from tests.test_flow import SLUG, create_model, create_with_dataset
 from tests.test_pool_workloads import pool_of, use
 from tests.test_training_plan import register, worker_hardware
@@ -89,7 +89,7 @@ def test_changing_the_description_is_audited_once(harness: Harness) -> None:
 
 
 def test_pool_pickers_carry_the_description(harness: Harness) -> None:
-    on_main(harness, LAPTOP)
+    on_coordinator(harness, LAPTOP)
     join(harness, "rack")
     create_model(harness)
     describe(harness, "rack", RACK)

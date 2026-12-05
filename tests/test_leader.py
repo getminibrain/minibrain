@@ -58,7 +58,7 @@ def test_background_loops_run_only_on_the_leader(monkeypatch: pytest.MonkeyPatch
 
 
 @needs_postgres
-def test_one_main_leads_and_another_takes_over(postgres: str) -> None:
+def test_one_coordinator_leads_and_another_takes_over(postgres: str) -> None:
     first, second = AdvisoryLeader(postgres, key=42), AdvisoryLeader(postgres, key=42)
     assert first.held() and not second.held()
     first.release()
@@ -73,13 +73,13 @@ def test_one_main_leads_and_another_takes_over(postgres: str) -> None:
 
 
 @needs_postgres
-def test_two_mains_share_postgres_and_one_runs_the_loops(postgres: str, tmp_path: Path) -> None:
-    def main(name: str) -> FastAPI:
+def test_two_coordinators_share_postgres_and_one_runs_the_loops(postgres: str, tmp_path: Path) -> None:
+    def coordinator(name: str) -> FastAPI:
         settings = Settings(home=tmp_path / name, web_dist=tmp_path / "web", database=postgres)
         settings.home.mkdir(parents=True)
         return create_app(settings=settings, backend=FakeBackend(), background=False)
 
-    first, second = main("a"), main("b")
+    first, second = coordinator("a"), coordinator("b")
     with TestClient(first) as a, TestClient(second) as b:
         sign_in(first, a)
         sign_in(second, b)

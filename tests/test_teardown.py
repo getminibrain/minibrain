@@ -480,7 +480,12 @@ def test_who_can_delete_and_undeploy(harness: Harness) -> None:
 def test_engines_finish_requests_in_flight_before_unloading_an_adapter(tmp_path: Path) -> None:
     backend = BlockingBackend(adapters={"foo-v1"})
     app = create_engine_app(
-        base_model("qwen3-0.6b"), "http://main", "t", tmp_path / "engine", backend=backend, call_token=ENGINE_CALL_TOKEN
+        base_model("qwen3-0.6b"),
+        "http://coordinator",
+        "t",
+        tmp_path / "engine",
+        backend=backend,
+        call_token=ENGINE_CALL_TOKEN,
     )
     body = {"messages": CHAT["messages"], "route": "foo", "adapter": {"name": "foo-v1", "artifact": {}}}
     with TestClient(app, headers=ENGINE_CALLS) as engine:
@@ -503,7 +508,7 @@ def test_teardowns_drain_engines_with_the_call_token_of_their_pool(harness: Harn
     backend = BlockingBackend(adapters={adapter})
     expected = call_token(harness.settings.secret("gateway_token"), LOCAL_POOL)
     app = create_engine_app(
-        base_model("qwen3-0.6b"), "http://main", "t", tmp_path, backend=backend, call_token=expected
+        base_model("qwen3-0.6b"), "http://coordinator", "t", tmp_path, backend=backend, call_token=expected
     )
     body = ENGINE | {"url": "https://testserver", "base_model": "qwen3-0.6b"}
     assert (
@@ -522,7 +527,7 @@ def test_teardowns_drain_engines_with_the_call_token_of_their_pool(harness: Harn
 def test_standalone_gateways_report_what_they_route(harness: Harness, tmp_path: Path) -> None:
     trained_and_live(harness)
     token = harness.settings.secret("gateway_token")
-    app = create_gateway_app("http://main", token, tmp_path / "gateway", http=harness.client, background=False)
+    app = create_gateway_app("http://coordinator", token, tmp_path / "gateway", http=harness.client, background=False)
     source = app.state.gateway_config
     assert source.poll(0)
     source.report(source.current())

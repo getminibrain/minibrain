@@ -10,7 +10,7 @@ from minibrain.models.hardware import GIB
 from minibrain.registry.models import Job, Worker, now
 from tests.conftest import Harness
 from tests.test_compute import RACK
-from tests.test_deploy_pools import deploy, join, on_main
+from tests.test_deploy_pools import deploy, join, on_coordinator
 from tests.test_flow import SLUG, add_version, create_with_dataset
 from tests.test_gpu_sharing import MAC, SMALL_GPU, claim_on
 
@@ -54,7 +54,7 @@ def test_a_job_with_no_worker_online_says_so_for_every_training_pool(harness: Ha
 
 
 def test_a_live_model_holding_the_gpu_is_named_with_what_the_run_needs(harness: Harness) -> None:
-    on_main(harness, SMALL_GPU)
+    on_coordinator(harness, SMALL_GPU)
     create_with_dataset(harness)
     assert deploy(harness).status_code == 200
     add_version(harness, "lora")

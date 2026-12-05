@@ -7474,7 +7474,7 @@
           "Infrastructure"
         ],
         "summary": "Read an engine's log",
-        "description": "What the engine printed, oldest first: its whole log when main holds it, else its last lines.",
+        "description": "What the engine printed, oldest first: its whole log when the coordinator holds it, else its last lines.",
         "operationId": "engine_log_api_compute_engines__engine_id__log_get",
         "parameters": [
           {
@@ -7895,7 +7895,7 @@
           "Accounts"
         ],
         "summary": "Send a feature request or a problem report",
-        "description": "Main sends exactly the typed fields and the minibrain version to the minibrain team over HTTPS: your email only when `reply` is true. Refused with 409, sending nothing, when the network policy does not allow the destination.",
+        "description": "The coordinator sends exactly the typed fields and the minibrain version to the minibrain team over HTTPS: your email only when `reply` is true. Refused with 409, sending nothing, when the network policy does not allow the destination.",
         "operationId": "send_product_feedback_api_product_feedback_post",
         "requestBody": {
           "content": {
@@ -16497,7 +16497,7 @@
           "text": {
             "type": "string",
             "title": "Text",
-            "description": "What the check found on main, worded for when nothing is wrong."
+            "description": "What the check found on the coordinator, worded for when nothing is wrong."
           },
           "others": {
             "anyOf": [
@@ -17506,7 +17506,7 @@
           "store_label": {
             "type": "string",
             "title": "Store Label",
-            "default": "Main server disk"
+            "default": "Coordinator disk"
           },
           "files": {
             "items": {
@@ -20094,7 +20094,7 @@
           "store_label": {
             "type": "string",
             "title": "Store Label",
-            "default": "Main server disk"
+            "default": "Coordinator disk"
           },
           "staging_free_bytes": {
             "anyOf": [
@@ -25367,7 +25367,7 @@
           "complete": {
             "type": "boolean",
             "title": "Complete",
-            "description": "False when only the last lines reached main; the rest stays on its machine."
+            "description": "False when only the last lines reached the coordinator; the rest stays on its machine."
           },
           "lines": {
             "items": {
@@ -36933,13 +36933,13 @@
           "joined": {
             "type": "string",
             "enum": [
-              "main",
+              "coordinator",
               "local",
               "token",
               "approval"
             ],
             "title": "Joined",
-            "description": "How it joined: main itself, the local token, a pool token or approval."
+            "description": "How it joined: the coordinator itself, the local token, a pool token or approval."
           },
           "approval": {
             "anyOf": [
@@ -37245,7 +37245,7 @@
           "kind": {
             "type": "string",
             "title": "Kind",
-            "description": "What happened, such as main_short, model_down or training_finished."
+            "description": "What happened, such as coordinator_short, model_down or training_finished."
           },
           "category": {
             "type": "string",
@@ -39232,7 +39232,7 @@
               "training_failed",
               "machine_offline",
               "live_score_gap",
-              "main_short"
+              "coordinator_short"
             ],
             "title": "Kind"
           },
@@ -39385,7 +39385,7 @@
           "can_send": {
             "type": "boolean",
             "title": "Can Send",
-            "description": "Whether the network policy lets main send it."
+            "description": "Whether the network policy lets the coordinator send it."
           },
           "reason": {
             "anyOf": [
@@ -42285,7 +42285,7 @@
               }
             ],
             "title": "Trace Id",
-            "description": "The trace id in the JSON logs of main, the gateway and the engine for this request."
+            "description": "The trace id in the JSON logs of the coordinator, the gateway and the engine for this request."
           },
           "feedback_up": {
             "type": "integer",
@@ -42769,7 +42769,7 @@
               }
             ],
             "title": "Trace Id",
-            "description": "The trace id in the JSON logs of main, the gateway and the engine for this request."
+            "description": "The trace id in the JSON logs of the coordinator, the gateway and the engine for this request."
           },
           "feedback_up": {
             "type": "integer",

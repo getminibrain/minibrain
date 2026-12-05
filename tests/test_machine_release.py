@@ -12,7 +12,7 @@ from minibrain.gateway.config import EMPTY, GatewayConfig, RemoteConfig
 from minibrain.gateway.standalone import create_gateway_app
 from minibrain.releases import UPGRADE_DOCS, VERSION_HEADER, VERSION_REFUSED, mismatch, release
 from minibrain.versions import running
-from minibrain.worker import MainClient
+from minibrain.worker import CoordinatorClient
 from tests.conftest import Harness
 from tests.test_compute import RACK
 from tests.test_teardown import ENGINE
@@ -23,9 +23,10 @@ OLD = "0.0.1"
 
 
 def told(role: str, theirs: str = OLD) -> str:
-    main = running()
+    coordinator = running()
     return (
-        f"this {role} runs minibrain {theirs} and main runs {main}: install minibrain {release(main)} on this machine "
+        f"this {role} runs minibrain {theirs} and the coordinator runs {coordinator}: install minibrain "
+        f"{release(coordinator)} on this machine "
         f"and start the {role} again ({UPGRADE_DOCS})"
     )
 
@@ -53,11 +54,11 @@ def test_a_worker_on_another_release_stops_at_join_naming_both_versions(
         started(harness, monkeypatch, rack_config(harness), RealHttpx(harness.client))
     assert refused.value.response.status_code == VERSION_REFUSED
     assert stopped_text(refused.value, "http://testserver", approved=False) == (
-        f"main refused this machine: {told('worker')}"
+        f"the coordinator refused this machine: {told('worker')}"
     )
 
 
-def test_main_checks_the_release_on_every_call_a_worker_makes(harness: Harness) -> None:
+def test_coordinator_checks_the_release_on_every_call_a_worker_makes(harness: Harness) -> None:
     queued_training(harness)
     token = {"Authorization": f"Bearer {harness.join_token('rack')}"}
     register, claim = "/internal/worker/register", "/internal/worker/claim"
@@ -98,16 +99,16 @@ class Recorder:
 
     def request(self, method: str, url: str, **kwargs: Any) -> httpx.Response:
         self.headers.append(dict(kwargs.get("headers") or {}))
-        return httpx.Response(304, request=httpx.Request(method, f"http://main{url}"))
+        return httpx.Response(304, request=httpx.Request(method, f"http://coordinator{url}"))
 
     def stream(self, *args: Any, **kwargs: Any) -> Any:
         raise NotImplementedError
 
 
 def test_workers_gateways_and_engines_say_their_release(harness: Harness, tmp_path: Path) -> None:
-    assert MainClient(harness.worker_config()).headers[VERSION_HEADER] == running()
+    assert CoordinatorClient(harness.worker_config()).headers[VERSION_HEADER] == running()
     recorder = Recorder()
-    app = create_gateway_app("http://main", "token", tmp_path, http=recorder, background=False)
+    app = create_gateway_app("http://coordinator", "token", tmp_path, http=recorder, background=False)
     app.state.gateway_config.poll(0)
     assert recorder.headers[0][VERSION_HEADER] == running()
 
@@ -115,7 +116,7 @@ def test_workers_gateways_and_engines_say_their_release(harness: Harness, tmp_pa
 def refused_fetch(stop: threading.Event) -> Any:
     def fetch(version: str, wait: float) -> GatewayConfig | None:
         stop.set()
-        request = httpx.Request("GET", "http://main/internal/gateway/config")
+        request = httpx.Request("GET", "http://coordinator/internal/gateway/config")
         response = httpx.Response(VERSION_REFUSED, request=request, json={"detail": told("gateway")})
         raise httpx.HTTPStatusError("refused", request=request, response=response)
 
@@ -132,4 +133,4 @@ def test_a_refused_gateway_keeps_serving_its_saved_config_and_logs_why(
     with caplog.at_level(logging.ERROR, logger="minibrain.gateway"):
         source.follow(stop)
     assert source.current() == EMPTY
-    assert f"main refused this gateway: {told('gateway')}" in caplog.text
+    assert f"the coordinator refused this gateway: {told('gateway')}" in caplog.text

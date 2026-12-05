@@ -409,14 +409,14 @@ function PoolBand({
     );
 }
 
-function MainBadge({ node }: { node: NodeInfo }) {
-    if (!node.roles.includes("main")) {
+function CoordinatorBadge({ node }: { node: NodeInfo }) {
+    if (!node.roles.includes("coordinator")) {
         return null;
     }
     return (
-        <Tip tip="Runs main: the UI, the API and the job queue">
+        <Tip tip="Runs the coordinator: the UI, the API and the job queue">
             <Badge variant="outline" className="shrink-0 cursor-default">
-                Main
+                Coordinator
             </Badge>
         </Tip>
     );
@@ -458,7 +458,7 @@ function MachineLine({
                                 text={node.host}
                                 className={cn("font-mono", node.online && "text-foreground")}
                             />
-                            <MainBadge node={node} />
+                            <CoordinatorBadge node={node} />
                         </span>
                         <span className={SUBLINE}>{machineFacts(node)}</span>
                     </span>

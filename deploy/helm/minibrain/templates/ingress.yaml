@@ -1,5 +1,5 @@
 {{- $fullname := include "minibrain.fullname" . -}}
-{{- range $component := list "main" "gateway" }}
+{{- range $component := list "coordinator" "gateway" }}
 {{- $values := index $.Values $component }}
 {{- with $values.ingress }}
 {{- if .enabled }}

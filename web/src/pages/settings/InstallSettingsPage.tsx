@@ -257,7 +257,9 @@ function Locations({ info }: { info: InstallInfo }) {
                 <Row
                     text={LOCATIONS.artifactStorage}
                     description={
-                        s3 ? "S3-compatible bucket" : "Folder on main's disk, in pool local"
+                        s3
+                            ? "S3-compatible bucket"
+                            : "Folder on the coordinator's disk, in pool local"
                     }
                 >
                     <Path
@@ -536,7 +538,7 @@ function usageText(usage: Usage, mode: Network["mode"]): string {
 function lastSentText(usage: Usage): string {
     if (!usage.sent_at) {
         return usage.on
-            ? `The first send goes to ${usage.destination} about a minute after main starts, then once a day.`
+            ? `The first send goes to ${usage.destination} about a minute after the coordinator starts, then once a day.`
             : `Sent to ${usage.destination} once a day while on.`;
     }
     return usage.delivered

@@ -11,11 +11,11 @@ import { type InfrastructureInfo, OnlineCount, type PoolInfo, type StoreInfo } f
 const SETUPS: Record<InfrastructureInfo["setup"], { title: string; body: string }> = {
     one_machine: {
         title: "One machine",
-        body: "main, the gateway, the worker and engines all run here, with SQLite and local folders.",
+        body: "The coordinator, the gateway, the worker and engines all run here, with SQLite and local folders.",
     },
     remote_gpus: {
-        title: "Local main, remote GPUs",
-        body: "main and its gateway run here; workers and engines on other machines join pools and pull work from main.",
+        title: "Local coordinator, remote GPUs",
+        body: "The coordinator and its gateway run here; workers and engines on other machines join pools and pull work from it.",
     },
     distributed: {
         title: "Distributed",
@@ -61,7 +61,7 @@ function filesOf(info: InfrastructureInfo): string {
         ? "S3 bucket"
         : files.some((store) => store.kind === "s3")
           ? "Folders and S3"
-          : "Folders on main";
+          : "Folders on the coordinator";
 }
 
 function workloadsOf(pool: PoolInfo): string {
@@ -135,7 +135,7 @@ function MainCard({
         <SkeletonBar small className="w-36" />
     );
     return (
-        <Card title="main" detail={host}>
+        <Card title="coordinator" detail={host}>
             {info ? (
                 <Facts
                     rows={[
@@ -158,7 +158,7 @@ function GatewayCard({ separate }: { separate: boolean }) {
     return (
         <Card title="gateway">
             <span className="text-sm text-muted-foreground">
-                {separate ? "Runs on its own" : "Runs inside main"}
+                {separate ? "Runs on its own" : "Runs inside the coordinator"}
             </span>
         </Card>
     );

@@ -2,7 +2,7 @@ from dataclasses import replace
 
 from tests.conftest import Harness
 from tests.test_compute import RACK
-from tests.test_deploy_pools import BASE, BIG_LAPTOP, deploy, deployment, join, on_main
+from tests.test_deploy_pools import BASE, BIG_LAPTOP, deploy, deployment, join, on_coordinator
 from tests.test_flow import SLUG, create_model, create_on_data, finish
 
 
@@ -12,7 +12,7 @@ def rooms(harness: Harness) -> dict[str, int]:
 
 
 def two_machines(harness: Harness) -> None:
-    on_main(harness, BIG_LAPTOP)
+    on_coordinator(harness, BIG_LAPTOP)
     join(harness, "rack")
     join(harness, "rack", replace(RACK, host="gpu-02"))
 

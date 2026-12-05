@@ -34,7 +34,7 @@ spec:
         - name: gateway
           image: {{ include "minibrain.image" . }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}
-          args: ["gateway", "--main-url", {{ include "minibrain.mainUrl" . | quote }}, "--host", "0.0.0.0", "--port", "8100"]
+          args: ["gateway", "--coordinator-url", {{ include "minibrain.coordinatorUrl" . | quote }}, "--host", "0.0.0.0", "--port", "8100"]
           ports:
             - name: http
               containerPort: 8100

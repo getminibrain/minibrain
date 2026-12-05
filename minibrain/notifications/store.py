@@ -26,7 +26,9 @@ class CategoryInfo:
 
 CATEGORIES: dict[Category, CategoryInfo] = {
     "health": CategoryInfo(
-        "Platform health", "Main short of resources, disks nearly full, machines offline, the audit log.", Role.ADMIN
+        "Platform health",
+        "The coordinator short of resources, disks nearly full, machines offline, the audit log.",
+        Role.ADMIN,
     ),
     "models": CategoryInfo(
         "Model problems", "A live model not serving, a failed engine, a version its deploy rule blocks.", Role.VIEWER

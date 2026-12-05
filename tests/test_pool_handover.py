@@ -15,7 +15,7 @@ from tests.test_deploy_pools import (
     deployment,
     host,
     join,
-    on_main,
+    on_coordinator,
     request,
 )
 from tests.test_flow import SLUG, create_model
@@ -39,7 +39,7 @@ def moves(harness: Harness) -> list[dict[str, Any]]:
 
 
 def moving_to_rack(harness: Harness) -> tuple[Any, list[str]]:
-    on_main(harness, BIG_LAPTOP)
+    on_coordinator(harness, BIG_LAPTOP)
     rack = join(harness, "rack")
     create_model(harness)
     assert deploy(harness).status_code == 200

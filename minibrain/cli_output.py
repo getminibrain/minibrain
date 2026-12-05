@@ -37,10 +37,10 @@ SPEED_AFTER_SECONDS = 1.0
 
 GROUPS: dict[str, dict[str, str]] = {
     "Run": {
-        "serve": "Run main: the UI, the API, the gateway and a local worker",
-        "worker": "Join a pool from another machine to run jobs and serve models",
-        "gateway": "Answer /v1 on its own machine, even while main restarts",
-        "engine": "Serve one model on a machine without a worker",
+        "serve": "Run everything on one machine: coordinator, gateway and worker",
+        "coordinator": "Run the coordinator alone, on a machine with no GPU",
+        "gateway": "Answer /v1 on its own, even while the coordinator restarts",
+        "worker": "Join a pool from a GPU machine to run jobs and serve models",
     },
     "Set up": {
         "admin": "Create an admin account, reset a password or print a setup link",
@@ -51,7 +51,7 @@ GROUPS: dict[str, dict[str, str]] = {
     "Automate": {
         "run": "Match a model to its minibrain.yaml, score it, train if needed",
         "mcp": "Serve MCP over stdio to agents such as Claude and Cursor",
-        "openapi": "Print the OpenAPI schema of main's API",
+        "openapi": "Print the OpenAPI schema of the coordinator's API",
     },
     "Operate": {
         "backup": "Write the database, data and settings to one archive",

@@ -18,7 +18,7 @@ to the page with the detail.
 - An engine that failed keeps its reason and its log: the model's header says why, and **View engine log** opens what it
   printed ([When an engine fails](how-serving-works.md#when-an-engine-fails)).
 - A part of a page that fails to load says so in place, with **Retry**, and the rest of the page keeps working.
-  **Details** beside it shows the HTTP status, the API path and the request ID, with **Copy details**; search main's
+  **Details** beside it shows the HTTP status, the API path and the request ID, with **Copy details**; search the coordinator's
   log for that request ID ([Logs](../observability/logs.md#fields)).
 - A process that stops prints why. Read the terminal that ran it, or `docker logs minibrain`.
 - **Settings** › **This install** (admins) puts the whole install on one page: **Software** (minibrain, its libraries
@@ -35,24 +35,24 @@ to the page with the detail.
 | `minibrain install: PyTorch has no builds for Intel Macs: use Docker instead (install.sh --docker)` | A native install needs PyTorch, which has no Intel Mac build | Run the installer with `--docker` ([Installer](../install/installer.md#pull-the-docker-image)) |
 | `minibrain install: PyTorch has no builds for musl (Alpine): use Docker or a glibc distribution` | The same, on Alpine and other musl distributions | Use the Docker image or a glibc distribution |
 | The shell does not find `minibrain` after the installer | uv's tool folder is not on your `PATH` yet | Run `uv tool update-shell`, then open a new shell ([Installer](../install/installer.md#what-it-does)) |
-| main stops with `minibrain.yaml:` and a key, such as `data.row_limit: Input should be greater than or equal to 100` | A value in `minibrain.yaml` is not valid, or the file holds a secret | Fix the key the message names. Secrets go in a file or a variable the file names ([Configuration](../install/configuration.md#keep-secrets-out-of-it)) |
-| main stops on its first start with a reason about the admin email or password | `MINIBRAIN_ADMIN_PASSWORD_FILE` is missing or unreadable, the password is under 12 characters, or the email is malformed | Fix it and start again ([First admin](../install/first-admin.md#create-the-admin-from-the-environment)) |
+| The coordinator stops with `minibrain.yaml:` and a key, such as `data.row_limit: Input should be greater than or equal to 100` | A value in `minibrain.yaml` is not valid, or the file holds a secret | Fix the key the message names. Secrets go in a file or a variable the file names ([Configuration](../install/configuration.md#keep-secrets-out-of-it)) |
+| The coordinator stops on its first start with a reason about the admin email or password | `MINIBRAIN_ADMIN_PASSWORD_FILE` is missing or unreadable, the password is under 12 characters, or the email is malformed | Fix it and start again ([First admin](../install/first-admin.md#create-the-admin-from-the-environment)) |
 | The setup link is lost, or the page says `This setup link was used or replaced. Run minibrain admin setup-link on the server for a new one.` | The link works once, and a new link voids the old one | `minibrain admin setup-link`; in Docker, `docker exec minibrain minibrain admin setup-link` ([First admin](../install/first-admin.md#use-the-setup-link)) |
 | `This install already has an admin. Sign in, or run minibrain admin reset-password.` | `setup-link` only creates the first admin | Sign in, or [recover access](../install/first-admin.md#recover-access) |
 | In Docker, minibrain cannot write to `/data` | A bind mount there must be writable by uid 1000, the container's user | `sudo chown -R 1000:1000` on the host folder ([Docker](../install/docker.md#how-the-container-runs)) |
 | `Can't locate revision identified by '…'` | An older release was started on a database a newer release migrated | Install the newer release, or restore the backup taken before the upgrade ([Roll back](../install/upgrades.md#roll-back)) |
 | A database made by 0.1.0 does not upgrade | It predates the current migrations | Start 0.1.1 or later on a new home folder and database ([Upgrades](../install/upgrades.md)) |
-| `this install already encrypts with a local master key that is not on this server: …` | Another main made the key file, and every main needs the same one | Copy the key file from the main that made it, or mount it and set `MINIBRAIN_MASTER_KEY_FILE` ([Local key file](../security/key-providers.md#local-key-file)) |
+| `this install already encrypts with a local master key that is not on this server: …` | Another coordinator made the key file, and every coordinator needs the same one | Copy the key file from the coordinator that made it, or mount it and set `MINIBRAIN_MASTER_KEY_FILE` ([Local key file](../security/key-providers.md#local-key-file)) |
 | `The DuckDB … extension is not installed on this server, …` when adding a data source | A native install does not carry the DuckDB extensions, and minibrain never downloads them while it runs | `minibrain extensions install` ([Python and uv](../install/python.md#install-the-duckdb-extensions)) |
 
 ## Sign-in
 
 | You see | Why | What to do |
 |---|---|---|
-| "This page is not served over HTTPS, so your browser will not keep you signed in." | On plain HTTP anywhere but `localhost`, the browser drops the session cookie | Put a TLS proxy in front of main, or open it at `localhost` on the machine ([Sessions](../security/accounts.md#sessions), [TLS](../security/network.md#tls)) |
+| "This page is not served over HTTPS, so your browser will not keep you signed in." | On plain HTTP anywhere but `localhost`, the browser drops the session cookie | Put a TLS proxy in front of the coordinator, or open it at `localhost` on the machine ([Sessions](../security/accounts.md#sessions), [TLS](../security/network.md#tls)) |
 | "Wrong email or password" | The message does not say which of the two is wrong | An admin sends a **New password link** from **Settings** › **Accounts**, or runs `minibrain admin reset-password --email …` on the server |
 | "Too many failed sign-ins. Try again in N minutes." | 10 wrong passwords for one account from one address lock it for 15 minutes, from that address only | Wait, or reset the password, which clears the lockout ([Passwords](../security/accounts.md#passwords)) |
-| "Too many sign-in attempts from this address. Try again in N minutes." | One client address gets 30 sign-in attempts in 5 minutes. Behind a reverse proxy main does not trust, everyone shares the proxy's address | Wait. To count people apart, see [Sign in through a reverse proxy](../security/accounts.md#sign-in-through-a-reverse-proxy) |
+| "Too many sign-in attempts from this address. Try again in N minutes." | One client address gets 30 sign-in attempts in 5 minutes. Behind a reverse proxy the coordinator does not trust, everyone shares the proxy's address | Wait. To count people apart, see [Sign in through a reverse proxy](../security/accounts.md#sign-in-through-a-reverse-proxy) |
 | "This link has expired or was already used. Ask an admin for a new one." | An invite or password link works once and expires after 24 hours | An admin sends a new one ([Invite people](../security/accounts.md#invite-people)) |
 | **Ask an admin for access** | You are signed in, through single sign-on or a proxy, but have no role | An admin gives you a role under **Settings** › **Accounts**, or maps your group ([Roles](../security/accounts.md#roles)) |
 | "This account is turned off. Ask an admin to turn it back on." | An admin turned the account off | An admin turns it on again. The API keys it created were deleted and do not come back |
@@ -63,13 +63,13 @@ to the page with the detail.
 
 | You see | Why | What to do |
 |---|---|---|
-| `minibrain worker` stops with a line that starts `minibrain worker:` | The line says why; `main refused this machine:` comes first for a refused credential | Each message and its fix: [Machine health](../install/machine-health.md#troubleshooting) |
-| `main is unreachable (…); trying again in N s` | The worker cannot reach main. It keeps running and carries on when main is back | Check `--main` and the [network](../install/machines.md#network) |
+| `minibrain worker` stops with a line that starts `minibrain worker:` | The line says why; `the coordinator refused this machine:` comes first for a refused credential | Each message and its fix: [Machine health](../install/machine-health.md#troubleshooting) |
+| `the coordinator is unreachable (…); trying again in N s` | The worker cannot reach the coordinator. It keeps running and carries on when the coordinator is back | Check `--coordinator` and the [network](../install/machines.md#network) |
 | `This machine's name gpu-01 resolves to 127.0.1.1, …` | Gateways on other machines cannot reach the engines at that address | Pass `--advertise` with an address other machines reach ([Add machines](../install/machines.md#what-runs-on-the-machine)) |
-| A machine reads **Offline** | It has not checked in for 2 minutes | Check that the worker runs and reaches main. The machine's sheet gives the command under **How to fix** ([Heartbeats and offline](../install/machine-health.md#heartbeats-and-offline)) |
-| `main refused this machine: this worker runs minibrain 0.2.0 and main runs 0.2.1: …` | The machine runs another minibrain release than main | Install main's release on it and start it again ([Machines on another release](../install/upgrades.md#machines-on-another-release)) |
-| main stops at start with `the backup before migrating the database … failed, so nothing was migrated` | main could not copy the SQLite database before migrating it, such as on a full disk | Fix the cause and start again, or copy the database yourself and start once with `MINIBRAIN_UPGRADE_BACKUP=0` ([Upgrades](../install/upgrades.md#the-backup-before-migrating)) |
-| A machine reads **Version drift** | Its torch, transformers or peft differ from main's | Install main's versions on it ([Version drift](../install/machine-health.md#version-drift)) |
+| A machine reads **Offline** | It has not checked in for 2 minutes | Check that the worker runs and reaches the coordinator. The machine's sheet gives the command under **How to fix** ([Heartbeats and offline](../install/machine-health.md#heartbeats-and-offline)) |
+| `the coordinator refused this machine: this worker runs minibrain 0.2.0 and the coordinator runs 0.2.1: …` | The machine runs another minibrain release than the coordinator | Install the coordinator's release on it and start it again ([Machines on another release](../install/upgrades.md#machines-on-another-release)) |
+| The coordinator stops at start with `the backup before migrating the database … failed, so nothing was migrated` | The coordinator could not copy the SQLite database before migrating it, such as on a full disk | Fix the cause and start again, or copy the database yourself and start once with `MINIBRAIN_UPGRADE_BACKUP=0` ([Upgrades](../install/upgrades.md#the-backup-before-migrating)) |
+| A machine reads **Version drift** | Its torch, transformers or peft differ from the coordinator's | Install the coordinator's versions on it ([Version drift](../install/machine-health.md#version-drift)) |
 | A machine reads **Disk low** | Under 10 GB or 10% free on the disk under `MINIBRAIN_HOME` | Free space: **Infrastructure** › **Storage** shows what uses it |
 | A machine has a GPU but trains and serves on the CPU | The PyTorch build decides the device. Windows gets the CPU build from PyPI, Docker on macOS has no GPU access, and uv's `auto` falls back to the CPU build when it finds no driver | **Infrastructure** › **Machines** shows each machine's device. Install the build for your GPU ([GPUs](../install/gpus.md#choose-another-build)) |
 | The CUDA image does not see the GPU | The host needs an NVIDIA driver that supports CUDA 13.2, the NVIDIA Container Toolkit and `--gpus all` | `nvidia-smi` on the host must show CUDA Version 13.2 or higher ([Docker](../install/docker.md#run-on-nvidia-gpus)) |
@@ -126,7 +126,7 @@ Every status the API answers with, and its body: [Errors](../api/overview.md#err
 | 503 with `code: overloaded` and `Retry-After: 5` | The gateway already answers as many calls as it takes at once, 64 by default | Retry as the header says. Raise `MINIBRAIN_GATEWAY_CONCURRENCY`, or add gateways and replicas ([Busy and starting models](../api/overview.md#busy-and-starting-models)) |
 | 503 with `Retry-After: 10` | The model's engine is still starting or fetching weights | Retry. Raise the SDK's `max_retries` for models that take long to start |
 | The model's header says "Waiting for a machine in gpu-a10" | No machine of its pool is online | Start a worker in that pool, or deploy to another pool ([Deploy a version](../guides/deployments.md#deploy-a-version)) |
-| "Fetching weights" stays for a long time | A machine is copying the base weights from the bucket or from main; its engine logs the progress every 30 seconds | Wait, and read the engine's log on that machine ([Weights on other machines](../reference/how-serving-works.md#weights-on-other-machines)) |
+| "Fetching weights" stays for a long time | A machine is copying the base weights from the bucket or from the coordinator; its engine logs the progress every 30 seconds | Wait, and read the engine's log on that machine ([Weights on other machines](../reference/how-serving-works.md#weights-on-other-machines)) |
 | "Moving to gpu-a10 failed: its engine in pool gpu-a10 failed to start. It stays on local." | The new pool's engine did not start, or none of its machines was online for 5 minutes | The model keeps serving where it was. Fix the pool, then move again ([Move to another pool](../guides/deployments.md#move-to-another-pool)) |
 | A pool reads "Too small", "No machine online" or "Not used for serving" in the Deploy dialog | The model does not fit its machines, none is online, or the pool is used for training only | Pick another pool, add a machine, or change **Used for** ([Pool use](../guides/deployments.md#pool-use)) |
 | The model's header says "Down · Out of memory", or Health says "Support triage v3 · Out of memory" | Its engine could not load the model or its process exited; the part after the dot says why, and the line under it what happened | Follow the advice beside it, read **View engine log**, then **Retry** ([When an engine fails](how-serving-works.md#when-an-engine-fails)) |
@@ -137,7 +137,7 @@ Every status the API answers with, and its body: [Errors](../api/overview.md#err
 ## Request a feature or report a problem
 
 Open the menu under your name and pick **Send feedback**. Say what you are trying to do, pick
-**Feature request** or **Problem**, and add your role or company if you like. Main sends exactly that and the minibrain
+**Feature request** or **Problem**, and add your role or company if you like. The coordinator sends exactly that and the minibrain
 version to `https://getminibrain.com/feedback`, which emails it to the people who build minibrain; nothing is stored
 there. Your email goes with it only when you tick **Reply to me at …**.
 

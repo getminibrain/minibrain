@@ -336,14 +336,14 @@ def test_routes_show_under_this_install_network(harness: Harness, provider: Fake
     ]
 
 
-def test_a_standalone_gateway_forwards_route_calls_through_main(
+def test_a_standalone_gateway_forwards_route_calls_through_coordinator(
     harness: Harness, provider: FakeProvider, tmp_path: Path
 ) -> None:
     route = routed(harness, provider)
     headers = route_key(harness)
     token = harness.settings.secret("gateway_token")
     app = create_gateway_app(
-        "http://main", token, tmp_path / "gw", http=harness.client, backend=FakeBackend(), background=False
+        "http://coordinator", token, tmp_path / "gw", http=harness.client, backend=FakeBackend(), background=False
     )
     assert app.state.gateway_config.poll(0)
     with TestClient(app) as gateway:

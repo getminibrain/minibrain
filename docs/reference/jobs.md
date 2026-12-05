@@ -5,7 +5,7 @@ sidebar:
   order: 3
 ---
 
-Every long task in minibrain is a job: training, scoring, downloads, imports, exports and the rest. main keeps each
+Every long task in minibrain is a job: training, scoring, downloads, imports, exports and the rest. The coordinator keeps each
 job in its database and workers run them. A job is stored before it runs, so the API answers with its ID at once, and
 **Jobs** in the sidebar lists every one ([Jobs](../guides/monitoring.md#jobs)).
 
@@ -14,7 +14,7 @@ job in its database and workers run them. A job is stored before it runs, so the
 | Kind | Shown as | Does | Attempts | An attempt stops after |
 |---|---|---|---|---|
 | `train` | Train | Trains a new version of a model | 3 | 24 hours |
-| `eval` | Score | Answers a version's held-out rows and times them; main grades the answers | 3 | 4 hours |
+| `eval` | Score | Answers a version's held-out rows and times them; the coordinator grades the answers | 3 | 4 hours |
 | `judge` | Judge | Scores answers with the judge model and keeps each score | 3 | 4 hours |
 | `general` | General ability | Runs the general ability suite on a version | 3 | 4 hours |
 | `sql` | Run SQL | Runs a text-to-SQL model's answers read-only, for the execution grader | 2 | 4 hours |
@@ -53,12 +53,12 @@ stateDiagram-v2
     cancelled --> [*]
 ```
 
-- A worker asks main for work and waits up to 25 seconds for a job it can run. It gets the job with a lease of 60
+- A worker asks the coordinator for work and waits up to 25 seconds for a job it can run. It gets the job with a lease of 60
   seconds and renews it every 15 seconds; each renewal carries the job's progress and brings back a cancel or a pause.
-- A lease that runs out, because the worker stopped or lost main, puts the job back in the queue while it has
+- A lease that runs out, because the worker stopped or lost the coordinator, puts the job back in the queue while it has
   attempts left. A worker that reports after its lease ran out is turned away, so two workers never finish the same
   job.
-- Results count only when main records them, all at once. Training continues from its last checkpoint on the machine
+- Results count only when the coordinator records them, all at once. Training continues from its last checkpoint on the machine
   that saved it. A retry of a run with a checkpoint waits up to 5 minutes for that machine, when it is online in a
   pool still used for training, then runs on any machine from step 1. Pausing and resuming a run:
   [Pause, cancel and retry](../guides/training.md#pause-cancel-and-retry).

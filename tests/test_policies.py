@@ -193,7 +193,7 @@ def test_numbers_carry_their_unit_beside_the_field_not_in_the_label(harness: Har
     found = policies(harness)
     assert (found["session_hours"]["label"], found["session_hours"]["unit"]) == ("Session lifetime", "hours")
     assert (found["log_retention_days"]["label"], found["log_retention_days"]["unit"]) == ("Log retention", "days")
-    assert found["main_busy_percent"]["unit"] == "%" and found["siem_port"]["unit"] == ""
+    assert found["coordinator_busy_percent"]["unit"] == "%" and found["siem_port"]["unit"] == ""
     assert not [item["label"] for item in found.values() if "(" in item["label"]]
     refused = harness.client.put("/api/policies/session_hours", json={"value": 5000})
     assert refused.json()["detail"] == "Session lifetime cannot be more than 2160 hours"

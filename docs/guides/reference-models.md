@@ -65,7 +65,7 @@ Each reference model then answers, in a background job:
   `output_config.format`; Google `responseJsonSchema`), and free text is sent as is.
 
 The answers go through the model's graders, judge included, exactly as a version's do. A job runs on the worker on
-main's own machine, four requests at a time; GPU machines never call a provider. A run is refused, before anything is
+The coordinator's own machine, four requests at a time; GPU machines never call a provider. A run is refused, before anything is
 sent, when the policy is off, the address is blocked, or the reference model changed after the run was queued.
 
 ### Errors and limits
@@ -150,7 +150,7 @@ reply = client.chat.completions.create(
   `top_p`, `n` and other settings the Messages API does not take are left out.
 - Only `/v1/chat/completions` is forwarded. `/v1/completions` on a route answers 400, and `/v1/feedback` takes
   feedback for your own models only.
-- Calls go out from main. A standalone gateway passes a route's calls to main with the app's key, so main checks the
+- Calls go out from the coordinator. A standalone gateway passes a route's calls to the coordinator with the app's key, so the coordinator checks the
   policy, holds the provider key and writes the log.
 - Concurrency limits apply as for any model. The gateway does not retry a failed call: your app's own retries see
   the provider's answer.

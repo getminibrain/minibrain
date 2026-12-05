@@ -126,7 +126,7 @@ def secret_reference(found: provision.Provided) -> str | None:
 
 def model_store(session: Session, settings: Settings, store: ArtifactStore) -> StoreInfo:
     if not writes_bucket(store) or store.remote is None:
-        used = session.scalar(select(func.sum(BaseModel.size_bytes)).where(*on_main()))
+        used = session.scalar(select(func.sum(BaseModel.size_bytes)).where(*on_coordinator()))
         return folder_store("Model files", models_dir(settings), int(used or 0))
     used = session.scalar(select(func.sum(BaseModel.size_bytes)).where(*available(), BaseModel.store == BUCKET))
     location = store.remote.describe()
@@ -139,7 +139,7 @@ def available() -> tuple[ColumnElement[bool], ...]:
     return (BaseModel.status == BaseModelStatus.AVAILABLE,)
 
 
-def on_main() -> tuple[ColumnElement[bool], ...]:
+def on_coordinator() -> tuple[ColumnElement[bool], ...]:
     return (*available(), BaseModel.store != BUCKET)
 
 
@@ -243,7 +243,7 @@ def dataset_version_bytes(session: Session) -> int:
     return sum(stored.values())
 
 
-def main_stores(session: Session, settings: Settings, store: ArtifactStore) -> list[StoreInfo]:
+def coordinator_stores(session: Session, settings: Settings, store: ArtifactStore) -> list[StoreInfo]:
     kept = (ArtifactKind.DATASET_VERSION, WEIGHTS)
     artifacts = session.scalar(select(func.sum(Artifact.size)).where(Artifact.kind.not_in(kept)))
     return [
@@ -258,7 +258,7 @@ def main_stores(session: Session, settings: Settings, store: ArtifactStore) -> l
 def infrastructure(
     session: SessionDep, settings: SettingsDep, node: LocalNodeDep, store: StoreDep
 ) -> InfrastructureInfo:
-    stores = main_stores(session, settings, store)
+    stores = coordinator_stores(session, settings, store)
     return InfrastructureInfo(
         setup=setup_of(session, node, stores[0]),
         host=node.host,

@@ -4,7 +4,7 @@ import hmac
 from minibrain.auth.join_tokens import bearer
 
 PURPOSE = "minibrain engine calls"
-REFUSED = "this engine answers only gateways that hold main's gateway token"
+REFUSED = "this engine answers only gateways that hold the coordinator's gateway token"
 
 
 def call_token(gateway_token: str, pool: str) -> str:

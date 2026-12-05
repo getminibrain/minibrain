@@ -33,7 +33,7 @@ def register(harness: Harness, pool: str, report: NodeReport, worker: str | None
 
 
 @pytest.fixture
-def mac_main(harness: Harness) -> NodeReport:
+def mac_coordinator(harness: Harness) -> NodeReport:
     harness.app.state.node = MAC
     return MAC
 
@@ -42,8 +42,8 @@ def shared(harness: Harness) -> list[dict[str, Any]]:
     return [problem for problem in problems(harness.client) if problem["kind"] == "shared_machine"]
 
 
-def test_a_second_pool_on_mains_mac_is_a_warning_that_says_how_to_fix_it(
-    harness: Harness, mac_main: NodeReport
+def test_a_second_pool_on_coordinators_mac_is_a_warning_that_says_how_to_fix_it(
+    harness: Harness, mac_coordinator: NodeReport
 ) -> None:
     assert register(harness, "local-2", MAC) == {"warning": ON_THE_MAC}
     found = {problem["pool"]: problem for problem in shared(harness)}
@@ -60,7 +60,7 @@ def test_a_second_pool_on_mains_mac_is_a_warning_that_says_how_to_fix_it(
     assert second["href"] == "/infrastructure/machines?machine=local-2%2Fstudio"
 
 
-def test_one_pool_per_machine_shares_nothing(harness: Harness, mac_main: NodeReport) -> None:
+def test_one_pool_per_machine_shares_nothing(harness: Harness, mac_coordinator: NodeReport) -> None:
     assert register(harness, "rack", RACK) == {"warning": None}
     assert register(harness, "rack-2", replace(RACK, host="gpu-02")) == {"warning": None}
     assert shared(harness) == []
@@ -89,7 +89,7 @@ def test_three_pools_on_one_cpu_machine_name_each_other() -> None:
     )
 
 
-def test_a_shared_machine_reaches_admins_as_a_notification(harness: Harness, mac_main: NodeReport) -> None:
+def test_a_shared_machine_reaches_admins_as_a_notification(harness: Harness, mac_coordinator: NodeReport) -> None:
     register(harness, "local-2", MAC)
     sync(harness)
     found = {item["text"]: item for item in inbox(harness.client)["items"] if item["kind"] == "shared_machine"}

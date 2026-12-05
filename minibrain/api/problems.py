@@ -14,7 +14,7 @@ from minibrain.api.engine_failures import failure_info, failure_of
 from minibrain.api.live_scoring import RECENT_DAYS, live_report
 from minibrain.api.schemas import EngineFailureInfo, StoreInfo
 from minibrain.api.served import served_models
-from minibrain.api.system import main_stores
+from minibrain.api.system import coordinator_stores
 from minibrain.auth.identity import current_role
 from minibrain.auth.roles import Role, allows
 from minibrain.ml.planner import gigabytes
@@ -61,7 +61,7 @@ Kind = Literal[
     "training_failed",
     "machine_offline",
     "live_score_gap",
-    "main_short",
+    "coordinator_short",
 ]
 View = Literal["infrastructure", "model"]
 Area = Literal["serving", "machines", "memory", "storage", "training", "audit"]
@@ -73,7 +73,7 @@ KIND_ORDER: dict[Kind, int] = {
     "model_down": 1,
     "engine_failed": 2,
     "siem_behind": 3,
-    "main_short": 4,
+    "coordinator_short": 4,
     "disk_low": 5,
     "version_mismatch": 6,
     "shared_machine": 7,
@@ -124,7 +124,7 @@ class Problem(BaseModel):
 class AreaCheck(BaseModel):
     area: Area
     label: str
-    text: str = Field(description="What the check found on main, worded for when nothing is wrong.")
+    text: str = Field(description="What the check found on the coordinator, worded for when nothing is wrong.")
     others: str | None = Field(default=None, description="The fullest of the other machines, when there are any.")
     tone: Tone = Field(default="success", description="Warning or destructive when the check is close to a limit.")
     href: str | None = Field(default=None, description="Where to look closer, for admins.")
@@ -144,11 +144,11 @@ def model_href(key: str) -> str:
     return f"/models/{quote(key, safe='')}"
 
 
-def differences(versions: dict[str, str], main: dict[str, str]) -> list[str]:
+def differences(versions: dict[str, str], coordinator: dict[str, str]) -> list[str]:
     return [
-        f"{name} {versions[name]} (main has {main[name]})"
+        f"{name} {versions[name]} (the coordinator has {coordinator[name]})"
         for name in COMPARED
-        if versions.get(name) and main.get(name) and release(versions[name]) != release(main[name])
+        if versions.get(name) and coordinator.get(name) and release(versions[name]) != release(coordinator[name])
     ]
 
 
@@ -158,16 +158,16 @@ def low_space(free: int | None, total: int | None) -> bool:
     return free < LOW_FREE_BYTES or free / total < LOW_FREE_SHARE
 
 
-def is_main(item: PoolNode) -> bool:
-    return "main" in item.roles
+def is_coordinator(item: PoolNode) -> bool:
+    return "coordinator" in item.roles
 
 
 def remote_nodes(found: list[Pool]) -> Iterable[tuple[Pool, PoolNode]]:
-    return ((pool, item) for pool in found for item in pool.nodes if not is_main(item))
+    return ((pool, item) for pool in found for item in pool.nodes if not is_coordinator(item))
 
 
-def main_id(found: list[Pool]) -> str | None:
-    return next((item.id for pool in found for item in pool.nodes if is_main(item)), None)
+def coordinator_id(found: list[Pool]) -> str | None:
+    return next((item.id for pool in found for item in pool.nodes if is_coordinator(item)), None)
 
 
 def offline(found: list[Pool], admin: bool, moment: datetime) -> list[Problem]:
@@ -195,10 +195,10 @@ def offline(found: list[Pool], admin: bool, moment: datetime) -> list[Problem]:
     return problems
 
 
-def mismatched(found: list[Pool], main: dict[str, str]) -> list[Problem]:
+def mismatched(found: list[Pool], coordinator: dict[str, str]) -> list[Problem]:
     problems = []
     for pool, item in remote_nodes(found):
-        drift = differences(item.report.versions, main)
+        drift = differences(item.report.versions, coordinator)
         if drift:
             problems.append(
                 Problem(
@@ -207,7 +207,7 @@ def mismatched(found: list[Pool], main: dict[str, str]) -> list[Problem]:
                     severity="warning",
                     scope="machine",
                     subject=item.host,
-                    text=f"{item.host} runs other library versions than main: {'; '.join(drift)}",
+                    text=f"{item.host} runs other library versions than the coordinator: {'; '.join(drift)}",
                     href=machine_href(item.id),
                     since=None,
                     pool=pool.name,
@@ -319,16 +319,16 @@ def disk_problem(key: str, where: str, free: int, href: str, pool: str, machine:
 def low_stores(stores: list[StoreInfo], found: list[Pool]) -> list[Problem]:
     seen: set[str] = set()
     problems = []
-    machine = main_id(found)
+    machine = coordinator_id(found)
     pool = found[0].name
     for store in stores:
         disk = store.disk or store.name
         if disk in seen or not low_space(store.free_bytes, store.total_bytes):
             continue
         seen.add(disk)
-        where = f"Main's disk ({store.mount})" if store.mount else f"Main's disk for {store.name}"
+        where = f"The coordinator's disk ({store.mount})" if store.mount else f"The coordinator's disk for {store.name}"
         problems.append(
-            disk_problem(f"main:{disk}", where, store.free_bytes or 0, "/infrastructure/storage", pool, machine)
+            disk_problem(f"coordinator:{disk}", where, store.free_bytes or 0, "/infrastructure/storage", pool, machine)
         )
     return problems
 
@@ -524,8 +524,8 @@ def short_of_resources(shortage: Shortage | None) -> list[Problem]:
     causes = listed(cause.text for cause in shortage.causes)
     return [
         Problem(
-            id=f"main_short:{shortage.node}",
-            kind="main_short",
+            id=f"coordinator_short:{shortage.node}",
+            kind="coordinator_short",
             severity="warning",
             scope="machine",
             subject=shortage.host,
@@ -582,7 +582,7 @@ def open_problems(app: FastAPI) -> Callable[[], dict[str, int]]:
     def counts() -> dict[str, int]:
         state = app.state
         with state.sessions() as session:
-            stores = main_stores(session, state.settings, state.store)
+            stores = coordinator_stores(session, state.settings, state.store)
             found = collect(session, local_node(app), state.machine_metrics, stores, True, state.pressure.current)
             return tally(found)
 
@@ -608,9 +608,9 @@ def serving_text(session: Session) -> str:
     return f"{models}, {replicas} {'starting' if starting else 'running'}"
 
 
-def machines_text(found: list[Pool], main: dict[str, str]) -> str:
-    online = sum(1 for pool in found for item in pool.nodes if item.online or is_main(item))
-    release_part = f", minibrain {release(main['minibrain'])}" if main.get("minibrain") else ""
+def machines_text(found: list[Pool], coordinator: dict[str, str]) -> str:
+    online = sum(1 for pool in found for item in pool.nodes if item.online or is_coordinator(item))
+    release_part = f", minibrain {release(coordinator['minibrain'])}" if coordinator.get("minibrain") else ""
     return f"{plural(online, 'machine')} online{release_part}"
 
 
@@ -670,28 +670,28 @@ def memory_tone(item: PoolNode, usage: Usage) -> Tone:
 
 
 def memory_check(session: Session, found: list[Pool], metrics: MetricsHistory, admin: bool) -> AreaCheck:
-    main = next((item for pool in found for item in pool.nodes if is_main(item)), None)
-    usage = memory_of(main, metrics) if main is not None else None
+    coordinator = next((item for pool in found for item in pool.nodes if is_coordinator(item)), None)
+    usage = memory_of(coordinator, metrics) if coordinator is not None else None
     others = [found_usage for _, item in remote_nodes(found) if (found_usage := memory_of(item, metrics)) is not None]
-    if main is None or usage is None:
+    if coordinator is None or usage is None:
         return AreaCheck(
             area="memory", label="Memory", text="Not measured on this machine yet", others=fullest_other(others)
         )
     return AreaCheck(
         area="memory",
         label="Memory",
-        text=f"{round(100 * share_used(usage))}% used · {holders_text(session, found, main)}",
+        text=f"{round(100 * share_used(usage))}% used · {holders_text(session, found, coordinator)}",
         others=fullest_other(others),
-        tone=memory_tone(main, usage),
-        href=machine_href(main.id) if admin else None,
+        tone=memory_tone(coordinator, usage),
+        href=machine_href(coordinator.id) if admin else None,
     )
 
 
-def main_disks(stores: list[StoreInfo]) -> dict[str, Usage]:
+def coordinator_disks(stores: list[StoreInfo]) -> dict[str, Usage]:
     disks: dict[str, Usage] = {}
     for store in stores:
         if store.free_bytes is not None and store.total_bytes:
-            disks.setdefault(store.disk or store.name, ("main", store.free_bytes, store.total_bytes))
+            disks.setdefault(store.disk or store.name, ("coordinator", store.free_bytes, store.total_bytes))
     return disks
 
 
@@ -713,13 +713,13 @@ def ours_on(stores: list[StoreInfo], disk: str) -> int:
 
 def storage_check(stores: list[StoreInfo], found: list[Pool], metrics: MetricsHistory, admin: bool) -> AreaCheck:
     others = fullest_other(other_disks(found, metrics))
-    disks = main_disks(stores)
+    disks = coordinator_disks(stores)
     if not disks:
         return AreaCheck(
             area="storage", label="Storage", text="No local disk to measure on this machine", others=others
         )
     disk, (_, free, total) = max(disks.items(), key=lambda entry: share_used(entry[1]))
-    used = round(100 * share_used(("main", free, total)))
+    used = round(100 * share_used(("coordinator", free, total)))
     text = f"{used}% used · {gigabytes(free)} free · minibrain {gigabytes(ours_on(stores, disk))}"
     href = "/infrastructure/storage" if admin else None
     return AreaCheck(area="storage", label="Storage", text=text, others=others, href=href)
@@ -779,7 +779,7 @@ def list_problems(
     scope: View | None = None,
     model: str | None = None,
 ) -> list[Problem]:
-    stores = main_stores(session, settings, store)
+    stores = coordinator_stores(session, settings, store)
     admin = allows(current_role(), Role.ADMIN)
     return narrowed(collect(session, node, metrics, stores, admin, pressure.current), scope, model)
 
@@ -798,7 +798,7 @@ def health_checks(
     metrics: MetricsDep,
     pressure: PressureDep,
 ) -> Checks:
-    stores = main_stores(session, settings, store)
+    stores = coordinator_stores(session, settings, store)
     admin = allows(current_role(), Role.ADMIN)
     return Checks(
         checked_at=now(),

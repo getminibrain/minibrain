@@ -79,6 +79,7 @@ def staging_room(folder: Path, files: list[dict[str, Any]]) -> str | None:
     if space is None or needed + RESERVE_BYTES <= space.free:
         return None
     return (
-        f"Needs {size_text(needed)} on main's disk to pass the largest file to the bucket; {size_text(space.free)} "
-        f"free ({folder}). Free up space on main."
+        f"Needs {size_text(needed)} on the coordinator's disk to pass the largest file to the bucket; "
+        f"{size_text(space.free)} "
+        f"free ({folder}). Free up space on the coordinator."
     )

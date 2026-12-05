@@ -163,13 +163,15 @@ def test_the_playground_searches_as_the_signed_in_person(harness: Harness, embed
     assert grouped["citations"][0]["title"] == "Salary bands"
 
 
-def test_a_standalone_gateway_asks_main_for_chunks(harness: Harness, embedder: FakeEmbedder, tmp_path: Path) -> None:
+def test_a_standalone_gateway_asks_coordinator_for_chunks(
+    harness: Harness, embedder: FakeEmbedder, tmp_path: Path
+) -> None:
     indexed(harness)
     headers = key(harness)
     token = harness.settings.secret("gateway_token")
     backend = FakeBackend(output="25 days [1].")
     app = create_gateway_app(
-        "http://main", token, tmp_path / "gw", http=harness.client, backend=backend, background=False
+        "http://coordinator", token, tmp_path / "gw", http=harness.client, backend=backend, background=False
     )
     assert app.state.gateway_config.poll(0)
     body = {"model": MODEL, "messages": [{"role": "user", "content": LEAVE}]}
@@ -177,13 +179,17 @@ def test_a_standalone_gateway_asks_main_for_chunks(harness: Harness, embedder: F
         found = gateway.post("/v1/chat/completions", headers=headers, json=body).json()
     assert found["citations"][0]["title"] == "Leave policy"
     assert "[1] Leave policy" in str(backend.requests[-1].messages[0]["content"])
-    offline = create_gateway_app("http://main", token, tmp_path / "gw", http=Down(), backend=backend, background=False)
+    offline = create_gateway_app(
+        "http://coordinator", token, tmp_path / "gw", http=Down(), backend=backend, background=False
+    )
     with TestClient(offline) as gateway:
         answered = gateway.post("/v1/chat/completions", headers=headers, json=body)
         assert answered.status_code == 200 and answered.json()["citations"] == []
     assert harness.client.put(f"/api/models/{SLUG}/index", json={"retrieval": "required"}).status_code == 200
     assert app.state.gateway_config.poll(0)
-    required = create_gateway_app("http://main", token, tmp_path / "gw", http=Down(), backend=backend, background=False)
+    required = create_gateway_app(
+        "http://coordinator", token, tmp_path / "gw", http=Down(), backend=backend, background=False
+    )
     with TestClient(required) as gateway:
         refused = gateway.post("/v1/chat/completions", headers=headers, json=body)
     assert refused.status_code == 503 and "cannot be searched" in refused.text

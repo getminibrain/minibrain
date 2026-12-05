@@ -103,7 +103,8 @@ def refusal(settings: Settings, revision: str, error: Exception) -> str:
     return (
         f"minibrain: the backup before migrating the database from revision {revision} to v{running()} "
         f"failed, so nothing was migrated: {error}. Fix that and start again; or copy "
-        f"{sqlite_path(settings.database_url)} somewhere safe with main stopped and start once with {SKIP_ENV}=0"
+        f"{sqlite_path(settings.database_url)} somewhere safe with the coordinator stopped and start once "
+        f"with {SKIP_ENV}=0"
     )
 
 

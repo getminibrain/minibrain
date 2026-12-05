@@ -80,7 +80,7 @@ class LogBuffer:
             try:
                 self.flush()
             except Exception:
-                log.warning("request logs kept in memory; main unreachable")
+                log.warning("request logs kept in memory; coordinator unreachable")
         self.flush()
 
 

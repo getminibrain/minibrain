@@ -33,10 +33,10 @@ def config(harness: Harness, query: str = ""):
 
 class Down:
     def request(self, method: str, url: str, *, content: Any = None, json: Any = None, headers: Any = None) -> Any:
-        raise ConnectionError(f"main is down: {method} {url}")
+        raise ConnectionError(f"the coordinator is down: {method} {url}")
 
     def stream(self, method: str, url: str, *, headers: Any = None, json: Any = None) -> AbstractContextManager[Any]:
-        raise ConnectionError(f"main is down: {method} {url}")
+        raise ConnectionError(f"the coordinator is down: {method} {url}")
 
 
 def test_config_snapshot_lists_routes_and_key_hashes(harness: Harness) -> None:
@@ -84,19 +84,19 @@ def test_request_logs_are_written_in_batches(harness: Harness) -> None:
         assert session.query(ApiKey).one().last_used_at is not None
 
 
-def test_standalone_gateway_keeps_serving_while_main_is_down(harness: Harness, tmp_path: Path) -> None:
+def test_standalone_gateway_keeps_serving_while_coordinator_is_down(harness: Harness, tmp_path: Path) -> None:
     headers = servable(harness)
     token = harness.settings.secret("gateway_token")
     backend = FakeBackend()
     home = tmp_path / "gateway"
-    app = create_gateway_app("http://main", token, home, http=harness.client, backend=backend, background=False)
+    app = create_gateway_app("http://coordinator", token, home, http=harness.client, backend=backend, background=False)
     assert app.state.gateway_config.poll(0)
     with TestClient(app) as gateway:
         assert gateway.post("/v1/chat/completions", headers=headers, json=CHAT).status_code == 200
         assert app.state.request_logs.flush() == 1
     with harness.sessions() as session:
         assert session.query(RequestLog).count() == 1
-    offline = create_gateway_app("http://main", token, home, http=Down(), backend=backend, background=False)
+    offline = create_gateway_app("http://coordinator", token, home, http=Down(), backend=backend, background=False)
     with pytest.raises(ConnectionError):
         offline.state.gateway_config.poll(0)
     with TestClient(offline) as gateway:
@@ -113,7 +113,7 @@ def test_engine_serves_generate_and_health(harness: Harness, tmp_path: Path) -> 
     fake = FakeBackend(output="bug")
     app = create_engine_app(
         base_model("qwen3-0.6b"),
-        "http://main",
+        "http://coordinator",
         "t",
         tmp_path / "engine",
         backend=fake,

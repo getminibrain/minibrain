@@ -163,7 +163,7 @@ class LocalKeys:
         if self.source.mounted:
             raise KeyUnavailableError(
                 f"{self.source.path} is mounted from outside minibrain: add a new key as its last line "
-                "(openssl rand -base64 32) on every main, restart them, then rotate again"
+                "(openssl rand -base64 32) on every coordinator, restart them, then rotate again"
             )
         with self.lock:
             ring = [*parse_ring(self.source.path, self.source.path.read_text()), new_key()]

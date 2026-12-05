@@ -43,10 +43,10 @@ class Limits:
 
 def limits_of(values: Any) -> Limits:
     return Limits(
-        busy_percent=int(values["main_busy_percent"]),
-        busy_minutes=int(values["main_busy_minutes"]),
-        disk_free_gb=int(values["main_disk_free_gb"]),
-        api_p95_ms=int(values["main_api_p95_ms"]),
+        busy_percent=int(values["coordinator_busy_percent"]),
+        busy_minutes=int(values["coordinator_busy_minutes"]),
+        disk_free_gb=int(values["coordinator_disk_free_gb"]),
+        api_p95_ms=int(values["coordinator_api_p95_ms"]),
     )
 
 
@@ -141,7 +141,7 @@ def shortage_text(shortage: Shortage, work: str | None) -> str:
     return f"{text} Using it: {work}." if work else text
 
 
-class MainPressure:
+class CoordinatorPressure:
     def __init__(self, history: MetricsHistory, times: ApiTimes, node: str, host: str, free_disk: FreeDisk) -> None:
         self.history = history
         self.times = times

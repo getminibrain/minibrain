@@ -19,7 +19,7 @@ from minibrain.serve.engines import EngineBackend, EngineManager, ManagedEngineB
 from minibrain.serve.host import EngineHost
 from minibrain.settings import Settings
 from minibrain.supervise import Supervisor
-from minibrain.worker import MainClient, WorkerConfig
+from minibrain.worker import CoordinatorClient, WorkerConfig
 from tests.conftest import GATEWAY_TOKEN, FakeBackend, Harness, fake_adapter
 from tests.test_compute import RACK
 from tests.test_engines import wait_until
@@ -44,7 +44,7 @@ def deploy(harness: Harness, pool: str | None = None, name: str = SLUG, **extra:
     return harness.client.post(f"/api/models/{name}/deploy", json=body)
 
 
-def on_main(harness: Harness, node: NodeReport) -> None:
+def on_coordinator(harness: Harness, node: NodeReport) -> None:
     harness.app.state.node = node
 
 
@@ -66,7 +66,9 @@ def host(harness: Harness, body: dict[str, Any]) -> tuple[EngineHost, list[str]]
         def shutdown(self) -> None:
             started.remove(self.key)
 
-    found = EngineHost(config, MainClient(config, http=harness.client), launch=lambda key, _token, _env: Child(key))
+    found = EngineHost(
+        config, CoordinatorClient(config, http=harness.client), launch=lambda key, _token, _env: Child(key)
+    )
     return found, started
 
 
@@ -81,7 +83,7 @@ def audits(harness: Harness) -> list[dict[str, Any]]:
 
 
 def test_deploy_runs_on_the_pool_asked_for_and_says_so(harness: Harness) -> None:
-    on_main(harness, BIG_LAPTOP)
+    on_coordinator(harness, BIG_LAPTOP)
     join(harness, "rack")
     create_model(harness)
     response = deploy(harness, "rack")
@@ -111,15 +113,15 @@ def test_automatic_prefers_this_machine_then_the_roomiest_pool(harness: Harness)
     join(harness, "rack")
     join(harness, "pi", SMALL)
     create_model(harness)
-    on_main(harness, BIG_LAPTOP)
+    on_coordinator(harness, BIG_LAPTOP)
     assert harness.client.get(f"/api/models/{SLUG}/placement").json()["automatic"] == "local"
-    on_main(harness, LAPTOP)
+    on_coordinator(harness, LAPTOP)
     assert harness.client.get(f"/api/models/{SLUG}/placement").json()["automatic"] == "rack"
     assert deploy(harness, "auto").json()["deployed"] and deployment(harness)["pool"] == "rack"
 
 
 def test_nothing_fits_anywhere_is_refused(harness: Harness) -> None:
-    on_main(harness, LAPTOP)
+    on_coordinator(harness, LAPTOP)
     join(harness, "pi", SMALL)
     create_model(harness)
     refused = deploy(harness)
@@ -127,7 +129,7 @@ def test_nothing_fits_anywhere_is_refused(harness: Harness) -> None:
 
 
 def test_a_new_pool_moves_a_deployed_model_and_keeps_it_when_left_out(harness: Harness) -> None:
-    on_main(harness, BIG_LAPTOP)
+    on_coordinator(harness, BIG_LAPTOP)
     rack = join(harness, "rack")
     create_model(harness)
     assert deploy(harness).status_code == 200 and deployment(harness)["pool"] == "local"
@@ -146,7 +148,7 @@ def test_a_new_pool_moves_a_deployed_model_and_keeps_it_when_left_out(harness: H
 
 
 def test_promote_keeps_the_pool_or_takes_a_new_one(harness: Harness) -> None:
-    on_main(harness, BIG_LAPTOP)
+    on_coordinator(harness, BIG_LAPTOP)
     join(harness, "rack")
     create_on_data(harness)
     finish(harness, "eval", accuracy=0.4)
@@ -160,7 +162,7 @@ def test_promote_keeps_the_pool_or_takes_a_new_one(harness: Harness) -> None:
 
 @pytest.mark.usefixtures("clock")
 def test_workers_in_the_pool_start_and_stop_its_engines(harness: Harness) -> None:
-    on_main(harness, BIG_LAPTOP)
+    on_coordinator(harness, BIG_LAPTOP)
     first = join(harness, "rack")
     second = join(harness, "rack", replace(RACK, host="gpu-02"))
     twin = join(harness, "rack", worker="w-zz-twin")
@@ -241,7 +243,7 @@ def test_engine_token_reaches_only_what_engines_need(harness: Harness) -> None:
 
 
 @pytest.mark.parametrize("pool", ["local", "rack"])
-def test_engines_learn_their_call_token_from_main_and_gateways_reach_them(
+def test_engines_learn_their_call_token_from_coordinator_and_gateways_reach_them(
     harness: Harness, tmp_path: Path, pool: str
 ) -> None:
     gateway = harness.settings.secret("gateway_token")
@@ -250,7 +252,7 @@ def test_engines_learn_their_call_token_from_main_and_gateways_reach_them(
     url = "http://testserver"
     app = create_engine_app(
         QWEN3_0_6B,
-        "http://main",
+        "http://coordinator",
         credential,
         tmp_path,
         backend=fake,
@@ -274,13 +276,15 @@ def test_engines_learn_their_call_token_from_main_and_gateways_reach_them(
         wrong = EngineBackend(
             lambda: {BASE: [{"url": url, "state": "ready", "pool": pool}]}, GATEWAY_TOKEN, http=engine
         )
-        with pytest.raises(EngineUnavailableError, match="answers only gateways that hold main's gateway token"):
+        with pytest.raises(
+            EngineUnavailableError, match="answers only gateways that hold the coordinator's gateway token"
+        ):
             wrong.complete(request(pool))
         assert len(fake.requests) == 1
 
 
 def test_pool_credentials_get_only_the_weights_placed_in_their_pool(harness: Harness) -> None:
-    on_main(harness, BIG_LAPTOP)
+    on_coordinator(harness, BIG_LAPTOP)
     join(harness, "rack")
     create_model(harness)
     assert deploy(harness, "rack").status_code == 200
@@ -305,7 +309,7 @@ def announce(harness: Harness, state: str, pool: str = "rack") -> None:
 
 @pytest.mark.usefixtures("clock")
 def test_status_says_where_it_runs_and_waits_for_a_machine(harness: Harness) -> None:
-    on_main(harness, BIG_LAPTOP)
+    on_coordinator(harness, BIG_LAPTOP)
     join(harness, "rack")
     create_model(harness)
     deploy(harness, "rack")
@@ -323,8 +327,8 @@ def test_status_says_where_it_runs_and_waits_for_a_machine(harness: Harness) -> 
     assert row["deployment"]["pool"] == "rack" and [item["pool"] for item in row["replicas"]] == ["rack"]
 
 
-def test_main_starts_no_local_engine_for_a_model_placed_elsewhere(harness: Harness) -> None:
-    on_main(harness, BIG_LAPTOP)
+def test_coordinator_starts_no_local_engine_for_a_model_placed_elsewhere(harness: Harness) -> None:
+    on_coordinator(harness, BIG_LAPTOP)
     join(harness, "rack")
     create_model(harness)
     deploy(harness, "rack")
@@ -362,10 +366,10 @@ def test_gateway_routes_a_deployment_only_to_healthy_engines_in_its_pool() -> No
         backend.complete(request("gpu"))
 
 
-def test_main_never_starts_a_local_engine_for_a_remote_pool(
+def test_coordinator_never_starts_a_local_engine_for_a_remote_pool(
     settings: Settings, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    manager = EngineManager(settings, "http://main")
+    manager = EngineManager(settings, "http://coordinator")
     started: list[str] = []
 
     def ensure_one(spec: BaseModelSpec) -> str:
@@ -383,7 +387,7 @@ def test_main_never_starts_a_local_engine_for_a_remote_pool(
     assert started == [BASE]
 
 
-def test_main_keeps_an_engine_running_only_for_a_live_model(harness: Harness) -> None:
+def test_coordinator_keeps_an_engine_running_only_for_a_live_model(harness: Harness) -> None:
     create_with_dataset(harness)
     add_version(harness, "lora")
     finish(harness, "train")
@@ -404,7 +408,7 @@ def test_main_keeps_an_engine_running_only_for_a_live_model(harness: Harness) ->
 
 
 def test_an_engine_no_live_model_needs_stops_once_idle(settings: Settings) -> None:
-    manager = EngineManager(settings, "http://main", idle_seconds=60)
+    manager = EngineManager(settings, "http://coordinator", idle_seconds=60)
     supervisor = Supervisor(f"engine {BASE}", ["true"], {})
     manager.engines[BASE] = ("http://127.0.0.1:9", supervisor)
     manager.used[BASE] = time.monotonic()

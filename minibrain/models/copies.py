@@ -172,7 +172,7 @@ def bucket_opener(http: httpx.Client) -> Opener:
     return lambda entry: bucket_chunks(http, entry)
 
 
-def main_opener(client: Any, files_url: str, headers: dict[str, str]) -> Opener:
+def coordinator_opener(client: Any, files_url: str, headers: dict[str, str]) -> Opener:
     @contextmanager
     def opened(entry: dict[str, Any]) -> Iterator[Iterator[bytes]]:
         with client.stream("GET", f"{files_url}/{entry['path']}", headers=headers) as response:
@@ -200,4 +200,4 @@ def opener_for(
 ) -> Opener:
     if listing.get("store") == BUCKET:
         return bucket_opener(bucket) if relist is None else relisted_opener(bucket, relist)
-    return main_opener(client, files_url, headers)
+    return coordinator_opener(client, files_url, headers)

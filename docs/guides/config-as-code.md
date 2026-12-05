@@ -9,7 +9,7 @@ A model can live in one file, `minibrain.yaml`, next to the code that calls it. 
 which rows it learns from, how it is scored and the score it must reach. `minibrain run` makes the model match the
 file, scores it, trains it when it falls short, and exits with a code a CI job can act on.
 
-This is a model's file. The install's own settings file has the same name and lives in main's home folder
+This is a model's file. The install's own settings file has the same name and lives in the coordinator's home folder
 ([Configuration](../install/configuration.md)); `minibrain run` refuses it.
 
 ## A model file
@@ -160,9 +160,9 @@ goes unnoticed. A model with no data yet does not export: a file needs its `sour
 
 ## Run it
 
-`minibrain run` calls main's API with an API key on **All models** whose **MCP access** is **Builder**: an admin
+`minibrain run` calls the coordinator's API with an API key on **All models** whose **MCP access** is **Builder**: an admin
 creates one on the API keys page ([MCP server](../api/mcp.md#create-a-key-with-mcp-access)). A file can add a model
-and pick any dataset, so a key with picked models is refused. It runs on any machine that reaches main.
+and pick any dataset, so a key with picked models is refused. It runs on any machine that reaches the coordinator.
 
 ```sh
 export MINIBRAIN_URL=https://minibrain.example.com
@@ -190,13 +190,13 @@ Each run:
 5. Exits with a code.
 
 The first line is the run's trace ID: every call the run makes and every job it starts carries it, so it leads to
-main's log lines and the jobs on the Jobs page ([Logs](../observability/logs.md#jobs)).
+The coordinator's log lines and the jobs on the Jobs page ([Logs](../observability/logs.md#jobs)).
 
 | Exit code | Means |
 |---|---|
 | `0` | The target is met, or the file sets no target and the baseline is scored |
 | `1` | The trained version misses the target |
-| `2` | The file or main refused it: the reason is printed |
+| `2` | The file or the coordinator refused it: the reason is printed |
 | `3` | A job failed, or `--timeout` passed while the jobs were still running |
 
 Running it again with no changes changes nothing: it finds the versions it scored and trained before and reports the
@@ -228,7 +228,7 @@ jobs:
 ```
 
 The job fails when the model misses its target, so a change to the data or the instructions that makes the model worse
-does not merge. Training runs on your infrastructure, on main's workers; the CI machine only waits.
+does not merge. Training runs on your infrastructure, on the coordinator's workers; the CI machine only waits.
 
 ## Export a model
 

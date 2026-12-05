@@ -22,7 +22,7 @@ from minibrain.telemetry.prometheus import (
     metric_name,
     networks_of,
 )
-from minibrain.telemetry.setup import main_telemetry
+from minibrain.telemetry.setup import coordinator_telemetry
 from tests.conftest import Harness
 from tests.test_flow import SLUG, add_version
 from tests.test_gateway import CHAT, servable
@@ -35,8 +35,10 @@ SERIES_SUFFIX = re.compile(r"_(bucket|sum|count)$")
 def scraped(harness: Harness, access: MetricsAccess) -> None:
     harness.app.state.metrics_access = access
     problems = open_problems(harness.app)
-    main = harness.app.state.pressure.readings
-    harness.app.state.telemetry = main_telemetry(harness.sessions, harness.settings, access, problems, main)
+    coordinator = harness.app.state.pressure.readings
+    harness.app.state.telemetry = coordinator_telemetry(
+        harness.sessions, harness.settings, access, problems, coordinator
+    )
 
 
 def test_metrics_is_off_by_default(harness: Harness) -> None:

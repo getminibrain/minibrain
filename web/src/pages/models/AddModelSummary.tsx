@@ -315,7 +315,7 @@ export function AddModelSummary({
                     onDisk={storage}
                     store={{
                         kind: catalog?.store_kind ?? "folder",
-                        label: catalog?.store_label ?? "Main server disk",
+                        label: catalog?.store_label ?? "Coordinator disk",
                         stagingFree: catalog?.staging_free_bytes,
                     }}
                 />

@@ -140,7 +140,7 @@ def test_mlx_masks_every_token_outside_the_choices() -> None:
     assert mx.isfinite(process(mx.array([9, 1]), logits)).tolist() == [[False, False, True, False, False]]
 
 
-def test_remote_engines_pull_weights_from_main_not_the_hub(harness: Harness, hub: Path, tmp_path: Path) -> None:
+def test_remote_engines_pull_weights_from_coordinator_not_the_hub(harness: Harness, hub: Path, tmp_path: Path) -> None:
     add_tiny(harness)
     download_tiny(harness)
     assert harness.worker(kinds=["download"]).run_once()
@@ -237,14 +237,14 @@ def test_an_engine_fetches_its_weights_before_it_loads_and_says_so(
     gateway = harness.settings.secret("gateway_token")
     expected = call_token(gateway, LOCAL_POOL)
     app = create_engine_app(
-        QWEN3_0_6B, "http://main", "t", tmp_path / "engine", node=node, fetch=fetch, call_token=expected
+        QWEN3_0_6B, "http://coordinator", "t", tmp_path / "engine", node=node, fetch=fetch, call_token=expected
     )
     with TestClient(app, headers=call_headers(gateway, LOCAL_POOL)) as engine:
         waiting = engine.get("/health")
         assert waiting.status_code == 503 and waiting.json()["detail"]["state"] == FETCHING
         assert "fetching its weights in pool local (cpu-01): 1.0 of 4.0 GB" in waiting.json()["detail"]["message"]
         assert engine.post("/generate", json={"messages": []}).json()["detail"]["state"] == FETCHING
-        manager = EngineManager(harness.settings, "http://main")
+        manager = EngineManager(harness.settings, "http://coordinator")
         manager.engines[QWEN3_0_6B.key] = ("http://testserver", Supervisor("engine", [], {}))
         assert manager.health(QWEN3_0_6B.key, engine) == FETCHING
         backend = EngineBackend(
@@ -277,7 +277,7 @@ class Unloading(FakeBackend):
 def test_engines_answer_only_calls_carrying_the_call_token(tmp_path: Path) -> None:
     backend = Unloading()
     app = create_engine_app(
-        QWEN3_0_6B, "http://main", "t", tmp_path / "engine", backend=backend, call_token=ENGINE_CALL_TOKEN
+        QWEN3_0_6B, "http://coordinator", "t", tmp_path / "engine", backend=backend, call_token=ENGINE_CALL_TOKEN
     )
     generate = {"messages": [{"role": "user", "content": "hi"}]}
     drain = {"routes": [], "adapters": ["support-v1"]}
@@ -293,16 +293,19 @@ def test_engines_answer_only_calls_carrying_the_call_token(tmp_path: Path) -> No
             ]:
                 refused = engine.request(method, path, json=body, headers=headers)
                 assert refused.status_code == 401, (path, headers)
-                assert refused.json()["detail"] == "this engine answers only gateways that hold main's gateway token"
+                assert (
+                    refused.json()["detail"]
+                    == "this engine answers only gateways that hold the coordinator's gateway token"
+                )
         assert backend.requests == [] and backend.unloaded == []
         assert engine.post("/generate", json=generate, headers=ENGINE_CALLS).json()["text"] == "billing"
         assert engine.post("/drain", json=drain, headers=ENGINE_CALLS).json()["loaded"] == ["support-v1"]
         assert backend.unloaded == ["support-v1"]
 
 
-def test_an_engine_that_has_not_heard_from_main_answers_nobody(tmp_path: Path) -> None:
+def test_an_engine_that_has_not_heard_from_coordinator_answers_nobody(tmp_path: Path) -> None:
     backend = Unloading()
-    app = create_engine_app(QWEN3_0_6B, "http://main", "t", tmp_path / "engine", backend=backend)
+    app = create_engine_app(QWEN3_0_6B, "http://coordinator", "t", tmp_path / "engine", backend=backend)
     with TestClient(app, headers=ENGINE_CALLS) as engine:
         assert engine.post("/generate", json={"messages": []}).status_code == 503
         assert engine.post("/drain", json={"adapters": ["support-v1"]}).status_code == 503
@@ -316,7 +319,7 @@ def test_a_failed_fetch_is_reported_and_nothing_loads(tmp_path: Path, monkeypatc
     monkeypatch.setattr(engine_module, "make_backend", lambda _engine, _materialize: Broken())
     node = with_engines(CPU, "transformers")
     app = create_engine_app(
-        QWEN3_0_6B, "http://main", "t", tmp_path / "engine", node=node, fetch=fetch, call_token=ENGINE_CALL_TOKEN
+        QWEN3_0_6B, "http://coordinator", "t", tmp_path / "engine", node=node, fetch=fetch, call_token=ENGINE_CALL_TOKEN
     )
     with TestClient(app, headers=ENGINE_CALLS) as engine:
         assert wait_until(lambda: engine.get("/health").status_code == 500)
@@ -342,13 +345,13 @@ def test_signed_links_are_fetched_fresh_for_each_file(
         return listing(client, token, key) | {"store": BUCKET}
 
     monkeypatch.setattr(engine_module, "listing_of", counted)
-    monkeypatch.setattr(copies, "bucket_chunks", lambda _http, entry: copies_main(harness, entry))
+    monkeypatch.setattr(copies, "bucket_chunks", lambda _http, entry: copies_coordinator(harness, entry))
     pull_base(harness.client, harness.settings.secret("gateway_token"), "tiny", tmp_path / "weights")
     assert calls == ["tiny"] * (1 + len(FILES))
     assert all((tmp_path / "weights" / name).read_bytes() == data for name, data in FILES.items())
 
 
 @contextmanager
-def copies_main(harness: Harness, entry: dict[str, Any]) -> Iterator[Iterator[bytes]]:
+def copies_coordinator(harness: Harness, entry: dict[str, Any]) -> Iterator[Iterator[bytes]]:
     url = f"/internal/gateway/bases/tiny/files/{entry['path']}"
     yield iter([harness.client.get(url, headers=harness.gateway_headers).content])

@@ -155,7 +155,11 @@ def obtain(serving: ServingCertificate, sleep: Callable[[float], None] = time.sl
         except CertificateRefusedError:
             raise
         except (httpx.HTTPError, OSError) as error:
-            log.warning("could not get this engine's certificate from main (%s); trying again in %.0f s", error, delay)
+            log.warning(
+                "could not get this engine's certificate from the coordinator (%s); trying again in %.0f s",
+                error,
+                delay,
+            )
         sleep(delay)
         delay = min(delay * 2, MAX_WAIT_SECONDS)
 

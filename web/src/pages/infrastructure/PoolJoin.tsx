@@ -30,7 +30,7 @@ function poolProblem(name: string, taken: string[]): string | null {
         return "Name the new pool.";
     }
     if (name === LOCAL_POOL) {
-        return "The local pool is main's own machine; no other machine joins it.";
+        return "The local pool is the coordinator's machine; no other machine joins it.";
     }
     if (!POOL_PATTERN.test(name)) {
         return "Up to 63 lowercase letters, digits, dots, dashes or underscores.";

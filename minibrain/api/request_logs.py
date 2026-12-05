@@ -62,7 +62,8 @@ class RequestRow(pydantic.BaseModel):
     blocked_for: list[str] = []
     response_id: str | None
     trace_id: str | None = pydantic.Field(
-        default=None, description="The trace id in the JSON logs of main, the gateway and the engine for this request."
+        default=None,
+        description="The trace id in the JSON logs of the coordinator, the gateway and the engine for this request.",
     )
     feedback_up: int
     feedback_down: int

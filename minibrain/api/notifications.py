@@ -20,7 +20,7 @@ Show = Literal["all", "action"]
 
 class NotificationInfo(BaseModel):
     id: int
-    kind: str = Field(description="What happened, such as main_short, model_down or training_finished.")
+    kind: str = Field(description="What happened, such as coordinator_short, model_down or training_finished.")
     category: Category
     needs_action: bool = Field(description="Stays until what it is about is fixed; outcomes are only news.")
     tone: Tone

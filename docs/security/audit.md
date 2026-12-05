@@ -46,7 +46,7 @@ does the same.
 
 ## The hash chain
 
-The leader main seals new events into the chain about once a second. Each event gets the next sequence number
+The leader the coordinator seals new events into the chain about once a second. Each event gets the next sequence number
 (`seq`), the previous event's hash (`prev_hash`) and its own `hash`, a SHA-256 over its fields and that previous hash.
 The chain follows the order events were committed, and nothing is skipped.
 

@@ -216,7 +216,7 @@ def engine_certificate(
         raise HTTPException(status_code=error.status, detail=str(error)) from error
     except IntegrityError as error:
         session.rollback()
-        raise HTTPException(status_code=503, detail="main was making its engine CA; ask again") from error
+        raise HTTPException(status_code=503, detail="the coordinator was making its engine CA; ask again") from error
     return CertificateIssued(certificate=issued)
 
 

@@ -58,7 +58,7 @@ From `docs/models.md` › Catalogue:
 
 ## Base model sources
 
-- Add from Hugging Face (`POST /api/catalog/hub`): `main` reads that one repository's metadata, on request, from the
+- Add from Hugging Face (`POST /api/catalog/hub`): `coordinator` reads that one repository's metadata, on request, from the
   configured endpoint (Hugging Face or a mirror), reads `config.json` and adds the model to Discover. Only when the
   Model sources policy is Any.
 - Weights are pinned by repository and revision and fetched by a `download` or `import` job (`docs/reference/jobs.md`).
@@ -168,42 +168,42 @@ From `docs/serving.md` › Deployments on a pool (verbatim where quoted):
 
 | Pool | Who starts the engine |
 |---|---|
-| `local` (this machine) | `main`, as a supervised child, as before |
+| `local` (this machine) | `coordinator`, as a supervised child, as before |
 | Any other | A worker in that pool (`minibrain worker --pool NAME`) runs `minibrain engine` as its child |
 
-- Each worker in a pool other than `local` asks `main` every 10 s which engines to run (`POST
+- Each worker in a pool other than `local` asks `coordinator` every 10 s which engines to run (`POST
   /internal/worker/engines`, with its pool token or approval) and starts or stops children to match. The answer carries
   an engine token for that pool (`engine.<t|m><id>.<pool>.<HMAC-SHA256 of both>`, `t` for a pool token and `m` for an
-  approval, keyed by the shared engine token key on main), handed to the engines as `MINIBRAIN_ENGINE_TOKEN`, so a
+  approval, keyed by the shared engine token key on the coordinator), handed to the engines as `MINIBRAIN_ENGINE_TOKEN`, so a
   worker needs only its own credential and never sees the gateway token. The engine token lives as long as that
   credential: once the pool token is rotated or the approved machine removed, its engines get 401. An engine token
   reaches only what an engine needs: announcing engines in its own pool, base weights and the adapters of versions on
   a base model deployed or running in its pool. The gateway config (routes and API key digests), request logs,
   feedback, gateway reports and other adapters answer it with 403, an announcement for another pool too, and a worker
   in `local` gets no engine token at all.
-- `main` places replicas on the pool's machines with a worker seen in the last 30 s, one worker per machine, skipping
+- `coordinator` places replicas on the pool's machines with a worker seen in the last 30 s, one worker per machine, skipping
   machines too small for the model, by rendezvous hashing on the model and machine name.
 - Replicas: `room` on each pool in `GET /api/models/{name}/placement`. Asking for more is a 422 ("Pool gpu-a10 has
   room for 2 replicas of Support triage: one per online machine where it fits"). Overview shows "1 of 2 replicas"
   while they start.
 - The engine binds and announces the worker's `--advertise` address (the machine's name by default; `--engine-bind`
-  sets another interface) on a free port. It pulls weights and adapters from `main` like any remote engine and dies
+  sets another interface) on a free port. It pulls weights and adapters from `coordinator` like any remote engine and dies
   with the worker.
 - A name that resolves only to loopback (common on Linux, where `/etc/hosts` maps the hostname to `127.0.1.1`) would
   announce an address no gateway can reach. Without `--advertise`, the worker then takes the address its own traffic
-  to `main` leaves from, and logs it. When that is loopback too, or `main` is unreachable, it refuses to start:
+  to `coordinator` leaves from, and logs it. When that is loopback too, or `coordinator` is unreachable, it refuses to start:
 
   ```text
   minibrain worker: This machine's name gpu-01 resolves to 127.0.1.1, which gateways on other machines cannot
-  reach, and no other address of this machine reaches main at http://main.corp:8000. Pass the address or name other
+  reach, and no other address of this machine reaches the coordinator at http://coordinator.corp:8000. Pass the address or name other
   machines reach it at: minibrain worker --pool rack --advertise <address> (add --engine-bind 0.0.0.0 to listen on
   every interface), or --no-serve to run jobs only.
   ```
 
-  With `main` on the same machine (`--api-url http://127.0.0.1:8000`) a loopback name is kept: `main`'s gateway
+  With `coordinator` on the same machine (`--api-url http://127.0.0.1:8000`) a loopback name is kept: `coordinator`'s gateway
   reaches it, gateways on other machines do not.
 - Gateways route a deployed name only to that deployment's pool (`pool` on the route in the config snapshot).
-- Moves: `placements` lists both pools during a move. Main checks moves every time it rebuilds the gateway config
+- Moves: `placements` lists both pools during a move. The coordinator checks moves every time it rebuilds the gateway config
   (every second); each move that ends writes a `model.move` audit event (`outcome` `moved` or `rolled_back`, with
   `from_pool`, `pool` and the error).
 - Status "Deployed · v2 on gpu-a10" shows in the header, Overview, Models list and Monitoring.

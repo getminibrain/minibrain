@@ -44,7 +44,7 @@ from minibrain.settings import Settings
 from minibrain.storage import missing_room, staging_room
 
 ACTIVE_STATUSES = (BaseModelStatus.DOWNLOADING, BaseModelStatus.IMPORTING)
-MAIN_DISK = "Main server disk"
+COORDINATOR_DISK = "Coordinator disk"
 CONFIG_FILE = "config.json"
 TRANSFER_KINDS = (JobKind.DOWNLOAD, JobKind.IMPORT, JobKind.REPAIR)
 
@@ -225,11 +225,11 @@ def weights_space(session: Session, settings: Settings) -> WeightsSpace:
         label = f"S3 · {load_config(session).bucket}"
         return WeightsSpace(BUCKET, label, None, None, staging.free if staging else None)
     space = storage.disk_space(models_dir(settings))
-    return WeightsSpace(FOLDER, MAIN_DISK, space.free if space else None, space.total if space else None, None)
+    return WeightsSpace(FOLDER, COORDINATOR_DISK, space.free if space else None, space.total if space else None, None)
 
 
 def store_label(session: Session, model: BaseModel) -> str:
-    return f"S3 · {load_config(session).bucket}" if model.store == BUCKET else MAIN_DISK
+    return f"S3 · {load_config(session).bucket}" if model.store == BUCKET else COORDINATOR_DISK
 
 
 def ensure_room(settings: Settings, base_model_id: str, files: list[dict[str, Any]], size: int) -> None:

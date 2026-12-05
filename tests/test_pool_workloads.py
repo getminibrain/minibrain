@@ -8,7 +8,7 @@ from minibrain.registry.models import AuditEvent, JobKind
 from minibrain.registry.pool_settings import WorkloadError
 from minibrain.registry.service import get_model
 from tests.conftest import Harness
-from tests.test_deploy_pools import BIG_LAPTOP, LAPTOP, deploy, deployment, join, on_main
+from tests.test_deploy_pools import BIG_LAPTOP, LAPTOP, deploy, deployment, join, on_coordinator
 from tests.test_flow import SLUG, create_model, create_with_dataset
 from tests.test_training_plan import register, worker_hardware
 
@@ -60,7 +60,7 @@ def test_changing_the_use_is_audited_once(harness: Harness) -> None:
 
 
 def test_deploying_skips_and_refuses_pools_not_used_for_serving(harness: Harness) -> None:
-    on_main(harness, LAPTOP)
+    on_coordinator(harness, LAPTOP)
     join(harness, "rack")
     create_model(harness)
     assert harness.client.get(f"/api/models/{SLUG}/placement").json()["automatic"] == "rack"
@@ -75,7 +75,7 @@ def test_deploying_skips_and_refuses_pools_not_used_for_serving(harness: Harness
 
 
 def test_a_deployment_stays_on_a_pool_that_stops_serving(harness: Harness) -> None:
-    on_main(harness, BIG_LAPTOP)
+    on_coordinator(harness, BIG_LAPTOP)
     join(harness, "rack")
     create_model(harness)
     assert deploy(harness, "rack").status_code == 200

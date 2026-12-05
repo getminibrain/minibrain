@@ -240,7 +240,7 @@ def test_adapter_refuses_a_base_whose_files_changed(harness: Harness, hub: Path,
     assert harness.client.post(f"/api/models/{SLUG}/versions/1/promote").status_code == 409
     spec = BaseModelSpec(key="tiny", repo=REPO, revision=REVISION, license="apache-2.0", content_hash="b" * 64)
     engine = create_engine_app(
-        spec, "http://main", "t", tmp_path / "engine", backend=FakeBackend(), call_token=ENGINE_CALL_TOKEN
+        spec, "http://coordinator", "t", tmp_path / "engine", backend=FakeBackend(), call_token=ENGINE_CALL_TOKEN
     )
     with TestClient(engine, headers=ENGINE_CALLS) as client:
         adapter = {"name": f"{SLUG}-v0", "artifact": {}, "base_hash": "a" * 64}

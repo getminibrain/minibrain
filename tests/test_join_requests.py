@@ -29,7 +29,7 @@ HARDWARE = {
     "gpus": [{"name": "NVIDIA A10", "memory_bytes": 24 * 1024**3}],
     "versions": {"torch": "2.9"},
 }
-MAIN = "http://testserver"
+COORDINATOR = "http://testserver"
 
 
 def asked(harness: Harness, pool: str | None = "gpu", host: str = HOST) -> Asked:
@@ -53,7 +53,7 @@ def approve(harness: Harness, request_id: int, pool: str = "gpu") -> Any:
 def approved(harness: Harness, pool: str = "gpu", approve_in: str | None = None) -> Approval:
     request = asked(harness, pool)
     assert approve(harness, waiting(harness)[0]["id"], approve_in or pool).status_code == 204
-    found = wait(harness.client, MAIN, request, threading.Event(), poll=0)
+    found = wait(harness.client, COORDINATOR, request, threading.Event(), poll=0)
     assert found is not None
     return found
 
@@ -76,7 +76,7 @@ def test_an_approved_machine_joins_the_pool_the_admin_picked(harness: Harness) -
     assert register(harness, request.key, "gpu", HOST).status_code == 401
     assert approve(harness, listed[0]["id"], "rack").status_code == 204
     assert waiting(harness) == []
-    found = wait(harness.client, MAIN, request, threading.Event(), poll=0)
+    found = wait(harness.client, COORDINATOR, request, threading.Event(), poll=0)
     assert found is not None and found.pool == "rack" and found.credential.startswith("mbm_")
     again = state(harness, request)
     assert again.status_code == 410
@@ -101,7 +101,7 @@ def test_a_denied_machine_gets_nothing(harness: Harness) -> None:
     assert harness.client.post(f"{REQUESTS}/{request_id}/deny").status_code == 404
     assert approve(harness, request_id).status_code == 404
     with pytest.raises(JoinRefused, match="denied"):
-        wait(harness.client, MAIN, request, threading.Event(), poll=0)
+        wait(harness.client, COORDINATOR, request, threading.Event(), poll=0)
     assert waiting(harness) == []
     assert actions(harness, request.code) == ["join_request.create", "join_request.deny"]
 
@@ -117,7 +117,7 @@ def test_requests_expire_after_an_hour(harness: Harness) -> None:
     assert waiting(harness) == []
     assert approve(harness, request_id).status_code == 409
     with pytest.raises(JoinRefused, match="within an hour"):
-        wait(harness.client, MAIN, request, threading.Event(), poll=0)
+        wait(harness.client, COORDINATOR, request, threading.Event(), poll=0)
 
 
 def test_removing_an_approved_machine_revokes_it(harness: Harness) -> None:
@@ -204,7 +204,7 @@ def test_requests_are_rate_limited_by_address_and_superseded_by_host(harness: Ha
     asked(harness, host="box-0")
     assert [item["host"] for item in waiting(harness)] == ["box-0"]
     with pytest.raises(JoinRefused, match="no such join request"):
-        wait(harness.client, MAIN, first, threading.Event(), poll=0)
+        wait(harness.client, COORDINATOR, first, threading.Event(), poll=0)
     for number in range(1, PER_ADDRESS):
         asked(harness, host=f"box-{number}")
     for _ in range(3):
@@ -225,8 +225,8 @@ def test_join_requests_check_their_input(harness: Harness) -> None:
 
 
 def test_the_approval_is_kept_for_the_next_start(tmp_path: Path) -> None:
-    held = Approval("http://main:8000/", "gpu", "mbm_secret")
+    held = Approval("http://coordinator:8000/", "gpu", "mbm_secret")
     save(tmp_path, held)
     assert stat.S_IMODE(approval_path(tmp_path).stat().st_mode) == 0o600
-    assert saved(tmp_path, "http://main:8000") == held
+    assert saved(tmp_path, "http://coordinator:8000") == held
     assert saved(tmp_path, "http://other:8000") is None

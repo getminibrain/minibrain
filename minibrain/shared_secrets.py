@@ -122,7 +122,7 @@ def adopt(settings: Settings, sessions: sessionmaker[Session]) -> bool:
         found, moved = load(settings, sessions)
     except UNREADABLE as error:
         log.error(
-            "could not read the shared tokens from the database, so this main uses the copies in %s: %s",
+            "could not read the shared tokens from the database, so this coordinator uses the copies in %s: %s",
             settings.secrets_dir(),
             error,
         )

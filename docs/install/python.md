@@ -118,7 +118,9 @@ minibrain's release workflow: [Verify a release](verify-release.md).
 |---|---|
 | `--host`, `--port` | The address to listen on, `127.0.0.1` and `8000` by default |
 | `--no-browser` | Does not open the setup link in a browser on the first start |
-| `--no-worker` | Starts main without its local worker, so no job runs on this machine ([CLI](../reference/cli.md#minibrain-serve)) |
+
+On a machine without GPUs, `minibrain coordinator` runs the coordinator alone and leaves jobs to workers on other
+machines ([CLI](../reference/cli.md#minibrain-coordinator)).
 
 It keeps its data in `~/.minibrain`, or the folder `MINIBRAIN_HOME` names ([Where data lives](data-folder.md)).
 Before you listen on another address than loopback, read [Network and ports](../security/network.md).

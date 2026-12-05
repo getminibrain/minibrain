@@ -462,7 +462,7 @@ class LocalConfig:
         self.config = EMPTY
         self.built_at = 0.0
         self.lock = threading.Lock()
-        self.id = gateway_id("main")
+        self.id = gateway_id("coordinator")
         self.host = socket.gethostname()
         self.reported: tuple[str, float] = ("", 0.0)
 
@@ -491,7 +491,9 @@ class LocalConfig:
         version, at = self.reported
         if version == config.version and time.monotonic() - at < REPORT_SECONDS:
             return
-        report = GatewayReport(self.id, self.host, "main", config.version, list(config.routes), served_bases(config))
+        report = GatewayReport(
+            self.id, self.host, "coordinator", config.version, list(config.routes), served_bases(config)
+        )
         record_gateway(session, report)
         session.commit()
         self.reported = (config.version, time.monotonic())
@@ -558,9 +560,11 @@ class RemoteConfig:
                 refused = refusal_of(error)
                 if refused is not None:
                     log.error(
-                        "main refused this gateway: %s; serving config %s from cache", refused, self.config.version
+                        "the coordinator refused this gateway: %s; serving config %s from cache",
+                        refused,
+                        self.config.version,
                     )
                 else:
-                    log.warning("main unreachable; serving config %s from cache", self.config.version)
+                    log.warning("coordinator unreachable; serving config %s from cache", self.config.version)
                 stop.wait(delay)
                 delay = min(delay * 2, 30.0)

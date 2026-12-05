@@ -73,7 +73,7 @@ function MainDisksSection({ info }: { info: InfrastructureInfo | undefined }) {
         <PanelSection
             flush
             icon={IconCylinder}
-            title="Disks on main"
+            title="Disks on the coordinator"
             description="What minibrain keeps on each disk, and what is left."
         >
             {!info ? (
@@ -111,7 +111,7 @@ type MachineDisk = {
 function machineDisks(pools: PoolInfo[]): MachineDisk[] {
     return pools.flatMap((pool) =>
         pool.nodes
-            .filter((node) => !node.roles.includes("main"))
+            .filter((node) => !node.roles.includes("coordinator"))
             .flatMap((node) =>
                 (node.disks ?? []).flatMap((disk) =>
                     disk.total_bytes && disk.free_bytes !== null && disk.free_bytes !== undefined

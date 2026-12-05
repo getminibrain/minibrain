@@ -61,8 +61,8 @@ app.kubernetes.io/managed-by: {{ .Release.Service }}
 {{- if or .Values.database.url .Values.database.existingSecret -}}true{{- end -}}
 {{- end -}}
 
-{{- define "minibrain.mainUrl" -}}
-{{- printf "http://%s-main:%v" (include "minibrain.fullname" .) .Values.main.service.port -}}
+{{- define "minibrain.coordinatorUrl" -}}
+{{- printf "http://%s-coordinator:%v" (include "minibrain.fullname" .) .Values.coordinator.service.port -}}
 {{- end -}}
 
 {{- define "minibrain.poolResource" -}}
@@ -78,12 +78,12 @@ app.kubernetes.io/managed-by: {{ .Release.Service }}
 {{- end -}}
 
 {{- define "minibrain.validate" -}}
-{{- $replicas := int .Values.main.replicas -}}
+{{- $replicas := int .Values.coordinator.replicas -}}
 {{- if and (gt $replicas 1) (not (include "minibrain.hasDatabase" .)) -}}
-{{- fail "main.replicas above 1 needs Postgres: set database.url or database.existingSecret" -}}
+{{- fail "coordinator.replicas above 1 needs Postgres: set database.url or database.existingSecret" -}}
 {{- end -}}
 {{- if and (gt $replicas 1) (not .Values.storage.s3.enabled) (not (hasKey .Values.config "storage")) -}}
-{{- fail "main.replicas above 1 needs artifacts in a bucket: set storage.s3 or config.storage" -}}
+{{- fail "coordinator.replicas above 1 needs artifacts in a bucket: set storage.s3 or config.storage" -}}
 {{- end -}}
 {{- if and .Values.storage.s3.enabled (hasKey .Values.config "storage") -}}
 {{- fail "set the bucket in storage.s3 or in config.storage, not both" -}}
@@ -97,7 +97,7 @@ app.kubernetes.io/managed-by: {{ .Release.Service }}
 {{- fail (printf "pool %s: pool names are up to 63 lowercase letters, digits, dots, dashes or underscores" .name) -}}
 {{- end -}}
 {{- if eq .name "local" -}}
-{{- fail "pool local is main's own machine: name the pool something else" -}}
+{{- fail "pool local is the coordinator's own machine: name the pool something else" -}}
 {{- end -}}
 {{- if hasKey $seen .name -}}
 {{- fail (printf "pool %s is listed twice" .name) -}}

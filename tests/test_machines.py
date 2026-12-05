@@ -8,7 +8,7 @@ from minibrain.models.hardware import GIB
 from minibrain.models.placement import kept_while_draining
 from minibrain.models.room import size_label
 from minibrain.registry.models import AuditEvent, CatalogModel, EngineReplica, Job, JobStatus, Node, Worker, now
-from minibrain.worker import MachineRemovedError, MainClient
+from minibrain.worker import CoordinatorClient, MachineRemovedError
 from tests.conftest import Harness
 from tests.test_compute import RACK, announce, by_name
 from tests.test_machine_metrics import busy_rack
@@ -59,7 +59,7 @@ def test_a_draining_machine_takes_no_new_job_until_undrained(harness: Harness) -
     assert actions(harness) == [("machine.drain", "rack/gpu-01"), ("machine.undrain", "rack/gpu-01")]
 
 
-def test_main_and_unknown_machines_cannot_be_drained(harness: Harness) -> None:
+def test_coordinator_and_unknown_machines_cannot_be_drained(harness: Harness) -> None:
     host = by_name(harness)["local"]["nodes"][0]["host"]
     assert harness.client.post(f"/api/compute/pools/local/machines/{host}/drain").status_code == 409
     assert harness.client.delete(f"/api/compute/pools/local/machines/{host}").status_code == 409
@@ -116,7 +116,7 @@ def test_a_removed_worker_stops_asking_for_work(harness: Harness) -> None:
     harness.client.delete(MACHINE)
     config = harness.worker_config()
     config.host, config.pool, config.token = RACK.host, "rack", harness.join_token("rack")
-    client = MainClient(config, http=harness.client)
+    client = CoordinatorClient(config, http=harness.client)
     try:
         client.claim(0)
     except MachineRemovedError as error:

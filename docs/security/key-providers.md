@@ -23,7 +23,7 @@ does not apply to Vault or KMS: an admin chose them, as with artifact storage.
 ## Local key file
 
 The file holds one base64 256-bit key per line; the last line is the current key, and the others stay readable.
-main makes it on first start in `<home>/keys` (folder mode 0700, file mode 0600). The same key encrypts files and
+The coordinator makes it on first start in `<home>/keys` (folder mode 0700, file mode 0600). The same key encrypts files and
 connection secrets, so there is one key for everything.
 
 :::caution
@@ -32,8 +32,8 @@ be read. `minibrain backup` leaves the local key file out of its archive unless 
 ([Where data lives](../install/data-folder.md#what-the-archive-holds)).
 :::
 
-With more than one main, every main needs the same key file: mount it from your secret store and set
-`MINIBRAIN_MASTER_KEY_FILE`. A main that finds the install already encrypting under a local key it does not have
+With more than one coordinator, every coordinator needs the same key file: mount it from your secret store and set
+`MINIBRAIN_MASTER_KEY_FILE`. A coordinator that finds the install already encrypting under a local key it does not have
 refuses to make its own and says so.
 
 ```sh title="Make a key for a secret store"
@@ -128,13 +128,13 @@ policy:
 
 - Re-wrapping rewrites only each file's header; file contents are never re-encrypted. Connection secrets are
   re-encrypted under the new key in the same pass. A bucket object is rewritten inside the bucket, so only its first
-  5 MiB leave main however large it is.
+  5 MiB leave the coordinator however large it is.
 - Older local key versions stay readable until a pass finds nothing uses them and the new key is at least an hour
-  old; the leader main then drops them from the key file on its own. `--retire-now` skips the wait when no server is
+  old; the leader the coordinator then drops them from the key file on its own. `--retire-now` skips the wait when no server is
   running. Vault, HSM and KMS keep their versions: retire them there.
 - Encrypting an older file writes an encrypted copy beside it, reads it back and checks its SHA-256 against the file's
   ID, then swaps the two atomically. A file whose content does not match its ID is left alone and reported. The same
-  pass deletes leftover plaintext staging files and main's old decrypted cache.
+  pass deletes leftover plaintext staging files and the coordinator's old decrypted cache.
 - In the UI these run as one background pass on the leader, with progress. Each is audited: `encryption.rotate`,
   `encryption.rewrap`, `encryption.encrypt_existing`, `encryption.check`, `encryption.retire`, `encryption.key`.
 

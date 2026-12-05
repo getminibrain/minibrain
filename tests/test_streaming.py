@@ -146,7 +146,7 @@ def test_engines_stream_events_over_their_api(harness: Harness, tmp_path: Path) 
         spec = base_model("qwen3-0.6b")
         app = create_engine_app(
             spec,
-            "http://main",
+            "http://coordinator",
             "t",
             tmp_path / type(fake).__name__,
             backend=fake,

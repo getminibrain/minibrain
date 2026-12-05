@@ -44,7 +44,7 @@ class Answering:
 def main(spec: JobSpec) -> None:
     wanted = str(spec.raw.get("suite") or "")
     if wanted != suite_digest():
-        raise FinalError("this worker carries another release's general set; update it to the main's release")
+        raise FinalError("this worker carries another release's general set; update it to the coordinator's release")
     take_metal_turn(pick_device())
     runtime = Runtime(scored_spec(spec))
     answering = Answering(spec, runtime)

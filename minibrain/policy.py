@@ -77,7 +77,8 @@ FIELDS: tuple[Field, ...] = (
         "bool",
         True,
         detail=(
-            "On by default: main issues each engine on another machine a certificate, and gateways check it before "
+            "On by default: the coordinator issues each engine on another machine a certificate, and "
+            "gateways check it before "
             "they send a prompt. Turn it off only where the network already encrypts traffic, such as a service "
             "mesh. Engines that listen on localhost use plain HTTP either way. Changing it restarts the engines on "
             "other machines."
@@ -239,23 +240,23 @@ FIELDS: tuple[Field, ...] = (
         ),
     ),
     Field(
-        "main_busy_percent",
+        "coordinator_busy_percent",
         "CPU or memory busy at",
-        "Main's CPU or memory at or above this share counts as busy.",
+        "Coordinator CPU or memory at or above this share counts as busy.",
         "int",
         90,
         maximum=100,
         minimum=50,
         detail=(
-            "Only main's own machine raises a resource alert: it serves the UI and the API. Machines in training "
-            "and serving pools are meant to be busy and never raise one."
+            "Only the coordinator's own machine raises a resource alert: it serves the UI and the API. Machines "
+            "in training and serving pools are meant to be busy and never raise one."
         ),
         unit="%",
     ),
     Field(
-        "main_busy_minutes",
+        "coordinator_busy_minutes",
         "Busy or slow for",
-        "How long main stays busy or slow before admins are told.",
+        "Minutes the coordinator is busy or slow before admins are told.",
         "int",
         5,
         maximum=60,
@@ -264,9 +265,9 @@ FIELDS: tuple[Field, ...] = (
         unit="minutes",
     ),
     Field(
-        "main_disk_free_gb",
+        "coordinator_disk_free_gb",
         "Free disk below",
-        "Free space under main's home folder. 0 turns it off.",
+        "Free space under the coordinator's home folder. 0 turns it off.",
         "int",
         10,
         maximum=100_000,
@@ -274,13 +275,13 @@ FIELDS: tuple[Field, ...] = (
         unit="GB",
     ),
     Field(
-        "main_api_p95_ms",
+        "coordinator_api_p95_ms",
         "API p95 above",
-        "Main's API answer time at p95. 0 turns it off.",
+        "The coordinator's API answer time at p95. 0 turns it off.",
         "int",
         1000,
         maximum=600_000,
-        detail="Measured on main's own GET requests to /api, from arrival to the first byte of the answer.",
+        detail="Measured on the coordinator's own GET requests to /api, from arrival to the first byte of the answer.",
         unit="ms",
     ),
     Field(

@@ -25,21 +25,21 @@ Unpublished. Details from the old `docs/security.md` that are true but too inter
 
 ## Machine credentials (trust zones)
 
-- Approval request key: 256 bits, `mbr_…`; main keeps its SHA-256. The 6-character code has no 0, O, 1 or I. A request
+- Approval request key: 256 bits, `mbr_…`; the coordinator keeps its SHA-256. The 6-character code has no 0, O, 1 or I. A request
   key reaches nothing but its own request's state.
 - Machine credential: `mbm_…`, stored as SHA-256, handed out once.
 - Either credential reaches `/internal/worker/*` and what engines need on `/internal/gateway/*`, for its pool only.
 - Refusals are `join_token.refused` events, one per target, pool and address in 10 minutes (downloads: one per
   credential, reason and address; the first asked id is in the event).
-- The worker main starts on its own machine uses the worker token (`secret.worker_token` in the database, copied to
+- The worker the coordinator starts on its own machine uses the worker token (`secret.worker_token` in the database, copied to
   `<home>/secrets/worker_token`).
-- Engine tokens are signed with the engine token key (`secret.engine_token`, shared by every main) over the pool and the pool token or approval that
-  admitted the worker; main checks that credential on every use. Each refusal is a `join_token.refused` event on the
+- Engine tokens are signed with the engine token key (`secret.engine_token`, shared by every coordinator) over the pool and the pool token or approval that
+  admitted the worker; the coordinator checks that credential on every use. Each refusal is a `join_token.refused` event on the
   credential, rate-limited like the others.
 - Lease-bound downloads: `/internal/worker/artifacts/<id>`, `/internal/worker/bases/<key>`, its files and `/stored`
-  carry the job's lease in `X-Job-Lease`; main answers only for an artifact or base model named in the params of that
+  carry the job's lease in `X-Job-Lease`; the coordinator answers only for an artifact or base model named in the params of that
   running job, leased to a worker of the credential's pool. The local worker token is unaffected: that worker shares
-  main's machine.
+  the coordinator's machine.
 
 ## TLS in DuckDB extensions: evidence
 
@@ -130,18 +130,18 @@ Connection secrets, sealed settings (OpenTelemetry headers) and Playground chats
 value (`envelope1:` then base64 JSON with the wrap and the ciphertext), with the row's id in the associated data.
 With encryption Off they are wrapped by the local provider.
 
-### Reads on main
+### Reads on the coordinator
 
 DuckDB reads dataset versions, uploads and staging databases through a filesystem that decrypts on the fly, a chunk at
 a time.
 
 ### Base weights on other machines
 
-1. A worker or engine asks main over its authenticated channel (`GET /internal/worker/bases/<key>` with the worker's
+1. A worker or engine asks the coordinator over its authenticated channel (`GET /internal/worker/bases/<key>` with the worker's
    token, `/internal/gateway/bases/<key>` with the gateway token, a pool's engine token, a pool token or an approved
    machine's credential).
-2. Main answers, with `Cache-Control: no-store`, each file's path, size and SHA-256, a presigned GET link (SigV4,
-   valid 15 minutes, for the configured endpoint and nothing else) and the file's data key: main reads the object's
+2. The coordinator answers, with `Cache-Control: no-store`, each file's path, size and SHA-256, a presigned GET link (SigV4,
+   valid 15 minutes, for the configured endpoint and nothing else) and the file's data key: the coordinator reads the object's
    4 KiB header with its own bucket credentials and unwraps the data key with the master key, through the same
    provider as every other unwrap (`cryptography`, Vault Transit, the HSM or KMS).
 3. The machine downloads the object, decrypts the STREAM format chunk by chunk with AES-256-GCM through

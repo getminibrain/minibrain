@@ -173,10 +173,10 @@ function RemoveRow({ row, run }: { row: MachineRow; run: () => Promise<unknown> 
 export function MachineActions({ row }: { row: MachineRow }) {
     const can = useCan();
     const action = useMachineAction(row.pool.name, row.node.host);
-    if (row.node.roles.includes("main")) {
+    if (row.node.roles.includes("coordinator")) {
         return (
             <p className="text-muted-foreground">
-                Main runs minibrain itself; it stays in its pool.
+                The coordinator runs minibrain itself; it stays in its pool.
             </p>
         );
     }

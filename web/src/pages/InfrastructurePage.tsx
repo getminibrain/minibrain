@@ -52,9 +52,10 @@ export function InfrastructurePage() {
     const { data, error } = system;
     const pools = usePools();
     const infrastructure = useInfrastructure();
-    const main =
-        (pools.data ?? []).flatMap((pool) => pool.nodes).find((node) => node.roles.includes("main"))
-            ?.versions ?? {};
+    const coordinator =
+        (pools.data ?? [])
+            .flatMap((pool) => pool.nodes)
+            .find((node) => node.roles.includes("coordinator"))?.versions ?? {};
     const active = sectionOf(pathname);
     const can = useCan();
     const adds = can.admin && active === MACHINES;
@@ -81,7 +82,7 @@ export function InfrastructurePage() {
                     {can.admin && <JoinRequests pools={pools.data ?? []} />}
                     <MachinesTab
                         pools={pools.data ?? []}
-                        main={main}
+                        coordinator={coordinator}
                         info={infrastructure.data}
                         loading={pools.isLoading}
                         error={pools.data ? null : pools.error}

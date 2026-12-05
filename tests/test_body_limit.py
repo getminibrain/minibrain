@@ -60,7 +60,7 @@ def test_gateway_logs_ship_in_parts_and_keep_only_what_did_not_arrive(monkeypatc
     def sink(batch: list[logs.LogEntry]) -> None:
         if len(shipped) == 1:
             shipped.append([])
-            raise ConnectionError("main went away")
+            raise ConnectionError("the coordinator went away")
         shipped.append([entry.model for entry in batch])
 
     buffer = logs.LogBuffer(sink)

@@ -14,7 +14,7 @@ from minibrain.models.machine_metrics import MachineSample
 from minibrain.notifications import needs
 from minibrain.notifications.needs import problem_raises
 from minibrain.notifications.outcomes import MINUS
-from minibrain.notifications.pressure import ApiTimes, Limits, MainPressure
+from minibrain.notifications.pressure import ApiTimes, CoordinatorPressure, Limits
 from minibrain.notifications.store import Raise, prune, raise_one
 from minibrain.registry.models import BaseModel, EngineReplica, Job, JobKind, JobStatus, Model, Notification, User, now
 from tests.conftest import ADMIN_EMAIL, QUIET_DISK, Harness
@@ -83,43 +83,45 @@ def model_problem(key: str = "problem:model_down:support-triage") -> Raise:
     )
 
 
-def test_main_must_stay_busy_before_admins_hear_and_the_alert_clears_itself(
-    harness: Harness, pressure: MainPressure
+def test_coordinator_must_stay_busy_before_admins_hear_and_the_alert_clears_itself(
+    harness: Harness, pressure: CoordinatorPressure
 ) -> None:
     start = now() - timedelta(minutes=30)
     load(harness, pressure.node, start, start + timedelta(minutes=4), cpu=98)
     sync(harness, start + timedelta(minutes=4))
-    assert of_kind(harness.client, "main_short") == []
+    assert of_kind(harness.client, "coordinator_short") == []
     load(harness, pressure.node, start + timedelta(minutes=4, seconds=15), start + timedelta(minutes=7), cpu=98)
     sync(harness, start + timedelta(minutes=7))
-    [alert] = of_kind(harness.client, "main_short")
+    [alert] = of_kind(harness.client, "coordinator_short")
     assert alert["text"] == (
         f"minibrain is short of resources: CPU 98% for 7 min on {pressure.host}. The UI and API may be slow."
     )
     assert (alert["needs_action"], alert["tone"], alert["category"]) == (True, "warning", "health")
     problems = harness.client.get("/api/problems").json()
-    assert [item["text"] for item in problems if item["kind"] == "main_short"] == [
+    assert [item["text"] for item in problems if item["kind"] == "coordinator_short"] == [
         f"{pressure.host} is short of resources: CPU 98% for 7 min; the UI and API may be slow"
     ]
     load(harness, pressure.node, start + timedelta(minutes=7, seconds=15), start + timedelta(minutes=8), cpu=20)
     sync(harness, start + timedelta(minutes=8))
-    assert of_kind(harness.client, "main_short") == []
-    assert [row.resolved_at is not None for row in rows(harness, "main_short")] == [True]
-    assert not [item for item in harness.client.get("/api/problems").json() if item["kind"] == "main_short"]
+    assert of_kind(harness.client, "coordinator_short") == []
+    assert [row.resolved_at is not None for row in rows(harness, "coordinator_short")] == [True]
+    assert not [item for item in harness.client.get("/api/problems").json() if item["kind"] == "coordinator_short"]
 
 
-def test_the_alert_names_every_cause_and_what_runs_on_main(harness: Harness, pressure: MainPressure) -> None:
+def test_the_alert_names_every_cause_and_what_runs_on_coordinator(
+    harness: Harness, pressure: CoordinatorPressure
+) -> None:
     start = now() - timedelta(minutes=30)
     load(harness, pressure.node, start, start + timedelta(minutes=12), cpu=95, memory=0.93)
     pressure.free_disk = lambda: 6 * GIB
     sync(harness, start + timedelta(minutes=12))
-    [alert] = of_kind(harness.client, "main_short")
+    [alert] = of_kind(harness.client, "coordinator_short")
     assert alert["text"].startswith(
         "minibrain is short of resources: CPU 95% for 12 min, memory 93% for 12 min and 6.0 GB free disk on "
     )
 
 
-def test_a_slow_api_counts_once_its_p95_stays_over_the_limit(harness: Harness, pressure: MainPressure) -> None:
+def test_a_slow_api_counts_once_its_p95_stays_over_the_limit(harness: Harness, pressure: CoordinatorPressure) -> None:
     clock = FakeClock()
     pressure.times = ApiTimes(clock=clock)
     clock.moment += 600
@@ -135,7 +137,7 @@ def test_a_slow_api_counts_once_its_p95_stays_over_the_limit(harness: Harness, p
     assert pressure.check(limits) is None
 
 
-def test_main_times_its_own_get_requests_to_the_api(harness: Harness) -> None:
+def test_coordinator_times_its_own_get_requests_to_the_api(harness: Harness) -> None:
     times: ApiTimes = harness.app.state.api_times
     before = len(times.within(timedelta(hours=1)))
     harness.client.get("/api/notifications")
@@ -143,16 +145,16 @@ def test_main_times_its_own_get_requests_to_the_api(harness: Harness) -> None:
     assert len(times.within(timedelta(hours=1))) == before + 1
 
 
-def test_a_busy_worker_machine_never_notifies(harness: Harness, pressure: MainPressure) -> None:
+def test_a_busy_worker_machine_never_notifies(harness: Harness, pressure: CoordinatorPressure) -> None:
     start = now() - timedelta(minutes=30)
     load(harness, "gpu/gpu-01", start, start + timedelta(minutes=20), cpu=100, memory=0.99)
     sync(harness, start + timedelta(minutes=20))
     assert pressure.current is None
-    assert of_kind(harness.client, "main_short") == []
+    assert of_kind(harness.client, "coordinator_short") == []
     assert not [item for item in inbox(harness.client)["items"] if "gpu-01" in item["text"]]
 
 
-def test_outcomes_go_only_to_the_person_who_started_the_run(harness: Harness, pressure: MainPressure) -> None:
+def test_outcomes_go_only_to_the_person_who_started_the_run(harness: Harness, pressure: CoordinatorPressure) -> None:
     create_with_dataset(harness)
     add_version(harness, "prompt")
     finish(harness, "eval", accuracy=0.8)
@@ -179,7 +181,7 @@ def test_outcomes_go_only_to_the_person_who_started_the_run(harness: Harness, pr
     assert len(rows(harness, "training_finished")) == 1
 
 
-def test_a_finished_run_says_whether_it_meets_the_target(harness: Harness, pressure: MainPressure) -> None:
+def test_a_finished_run_says_whether_it_meets_the_target(harness: Harness, pressure: CoordinatorPressure) -> None:
     create_with_dataset(harness)
     add_version(harness, "prompt")
     finish(harness, "eval", accuracy=0.8)
@@ -199,7 +201,7 @@ def test_a_finished_run_says_whether_it_meets_the_target(harness: Harness, press
     ]
 
 
-def test_a_failed_run_tells_its_starter_why(harness: Harness, pressure: MainPressure) -> None:
+def test_a_failed_run_tells_its_starter_why(harness: Harness, pressure: CoordinatorPressure) -> None:
     create_with_dataset(harness)
     builder = harness.person(Role.BUILDER, "bea@example.com")
     assert builder.post(f"/api/models/{SLUG}/versions", json={"kind": "lora", "max_rows": 100}).status_code == 201
@@ -217,7 +219,7 @@ def test_a_failed_run_tells_its_starter_why(harness: Harness, pressure: MainPres
     assert of_kind(harness.client, "training_failed") == []
 
 
-def test_a_deploy_tells_who_made_it_once_the_version_serves(harness: Harness, pressure: MainPressure) -> None:
+def test_a_deploy_tells_who_made_it_once_the_version_serves(harness: Harness, pressure: CoordinatorPressure) -> None:
     create_with_dataset(harness)
     add_version(harness, "prompt")
     finish(harness, "eval", accuracy=0.8)
@@ -246,7 +248,7 @@ def test_a_deploy_tells_who_made_it_once_the_version_serves(harness: Harness, pr
     assert of_kind(harness.person(Role.BUILDER, "bea@example.com"), "deployed") == []
 
 
-def test_an_expiring_key_tells_the_person_who_made_it(harness: Harness, pressure: MainPressure) -> None:
+def test_an_expiring_key_tells_the_person_who_made_it(harness: Harness, pressure: CoordinatorPressure) -> None:
     create_with_dataset(harness)
     made = harness.client.post(
         "/api/keys", json={"name": "billing", "models": [{"kind": "custom", "key": SLUG}], "expires_in_days": 3}
@@ -279,13 +281,13 @@ def test_read_state_and_mutes_are_per_person(harness: Harness) -> None:
     assert len(inbox(builder)["items"]) == 1
 
 
-def test_a_viewer_never_sees_platform_health(harness: Harness, pressure: MainPressure) -> None:
+def test_a_viewer_never_sees_platform_health(harness: Harness, pressure: CoordinatorPressure) -> None:
     viewer = harness.person(Role.VIEWER, "vic@example.com")
     builder = harness.person(Role.BUILDER, "bea@example.com")
     pressure.free_disk = lambda: 2 * GIB
     sync(harness)
     notify(harness, model_problem())
-    assert [item["kind"] for item in inbox(harness.client)["items"]] == ["model_down", "main_short"]
+    assert [item["kind"] for item in inbox(harness.client)["items"]] == ["model_down", "coordinator_short"]
     assert [item["kind"] for item in inbox(viewer)["items"]] == ["model_down"]
     assert [item["kind"] for item in inbox(builder)["items"]] == ["model_down"]
     assert inbox(viewer, "action")["needs_action"] == 1
@@ -295,23 +297,23 @@ def test_a_viewer_never_sees_platform_health(harness: Harness, pressure: MainPre
     assert "health" in [row["category"] for row in harness.client.get("/api/notifications/categories").json()]
 
 
-def test_a_repeat_updates_the_open_notification(harness: Harness, pressure: MainPressure) -> None:
+def test_a_repeat_updates_the_open_notification(harness: Harness, pressure: CoordinatorPressure) -> None:
     pressure.free_disk = lambda: 2 * GIB
     sync(harness)
     harness.client.post("/api/notifications/read", json={})
     pressure.free_disk = lambda: 1 * GIB
     sync(harness)
-    [alert] = of_kind(harness.client, "main_short")
+    [alert] = of_kind(harness.client, "coordinator_short")
     assert "1.0 GB free disk" in alert["text"]
     assert alert["read"] is True
     pressure.free_disk = lambda: QUIET_DISK
     sync(harness)
-    assert of_kind(harness.client, "main_short") == []
+    assert of_kind(harness.client, "coordinator_short") == []
     pressure.free_disk = lambda: 2 * GIB
     sync(harness)
-    [again] = of_kind(harness.client, "main_short")
+    [again] = of_kind(harness.client, "coordinator_short")
     assert (again["id"], again["read"]) == (alert["id"], False)
-    [row] = rows(harness, "main_short")
+    [row] = rows(harness, "coordinator_short")
     assert row.repeats == 1
 
 
@@ -360,7 +362,7 @@ def problem(kind: Kind, scope: Scope, text: str, machine: str | None = None) -> 
 
 
 def test_health_problems_reach_admins_and_model_problems_reach_everyone(
-    harness: Harness, pressure: MainPressure
+    harness: Harness, pressure: CoordinatorPressure
 ) -> None:
     found = [
         problem("disk_low", "storage", "gpu-01's disk (/data) has only 6.2 GB free", "rack/gpu-01"),
@@ -386,18 +388,20 @@ def test_health_problems_reach_admins_and_model_problems_reach_everyone(
     assert {item["kind"] for item in inbox(builder)["items"]} == {"engine_failed", "model_down"}
 
 
-def test_mains_own_low_disk_shows_once_as_the_resource_alert(harness: Harness, pressure: MainPressure) -> None:
+def test_coordinators_own_low_disk_shows_once_as_the_resource_alert(
+    harness: Harness, pressure: CoordinatorPressure
+) -> None:
     pressure.free_disk = lambda: 2 * GIB
     sync(harness)
     shortage = pressure.current
     assert shortage is not None
-    own = problem("disk_low", "storage", "main has only 2.0 GB free", shortage.node)
+    own = problem("disk_low", "storage", "the coordinator has only 2.0 GB free", shortage.node)
     other = problem("disk_low", "storage", "gpu-01's disk (/data) has only 6.2 GB free", "rack/gpu-01")
     assert [item.text for item in problem_raises([own, other], shortage)] == [other.text]
 
 
 def test_a_better_version_its_deploy_rule_blocks_asks_builders(
-    harness: Harness, pressure: MainPressure, monkeypatch: pytest.MonkeyPatch
+    harness: Harness, pressure: CoordinatorPressure, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     create_with_dataset(harness)
     add_version(harness, "prompt")
@@ -426,7 +430,9 @@ def test_a_better_version_its_deploy_rule_blocks_asks_builders(
     assert of_kind(harness.client, "deploy_blocked") == []
 
 
-def test_answers_waiting_for_review_ask_builders_until_reviewed(harness: Harness, pressure: MainPressure) -> None:
+def test_answers_waiting_for_review_ask_builders_until_reviewed(
+    harness: Harness, pressure: CoordinatorPressure
+) -> None:
     create_with_dataset(harness)
     add_version(harness, "prompt")
     finish(harness, "eval", accuracy=0.8)
@@ -447,7 +453,7 @@ def test_answers_waiting_for_review_ask_builders_until_reviewed(harness: Harness
     assert of_kind(harness.client, "review_waiting") == []
 
 
-def test_a_failed_scoring_tells_its_starter_why(harness: Harness, pressure: MainPressure) -> None:
+def test_a_failed_scoring_tells_its_starter_why(harness: Harness, pressure: CoordinatorPressure) -> None:
     create_with_dataset(harness)
     add_version(harness, "prompt")
     claim = harness.claim(["eval"])
@@ -460,7 +466,7 @@ def test_a_failed_scoring_tells_its_starter_why(harness: Harness, pressure: Main
     assert of_kind(harness.person(Role.BUILDER, "bea@example.com"), "evaluation_failed") == []
 
 
-def test_a_worse_version_finishes_without_a_deploy_button(harness: Harness, pressure: MainPressure) -> None:
+def test_a_worse_version_finishes_without_a_deploy_button(harness: Harness, pressure: CoordinatorPressure) -> None:
     create_with_dataset(harness)
     add_version(harness, "prompt")
     finish(harness, "eval", accuracy=0.8)
@@ -494,7 +500,7 @@ def serve_current(harness: Harness, node: str) -> None:
         session.commit()
 
 
-def test_a_rollback_tells_who_made_it(harness: Harness, pressure: MainPressure) -> None:
+def test_a_rollback_tells_who_made_it(harness: Harness, pressure: CoordinatorPressure) -> None:
     create_with_dataset(harness)
     add_version(harness, "prompt")
     finish(harness, "eval", accuracy=0.8)
@@ -531,7 +537,7 @@ def finished_job(harness: Harness, kind: str, failed: bool, **fields: Any) -> in
         return job.id
 
 
-def test_exports_and_downloads_tell_who_started_them(harness: Harness, pressure: MainPressure) -> None:
+def test_exports_and_downloads_tell_who_started_them(harness: Harness, pressure: CoordinatorPressure) -> None:
     create_with_dataset(harness)
     add_version(harness, "prompt")
     base_id, base_name = "qwen3-4b", "Qwen3 4B"

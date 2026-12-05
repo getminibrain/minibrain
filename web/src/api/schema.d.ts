@@ -2444,7 +2444,7 @@ export interface paths {
         };
         /**
          * Read an engine's log
-         * @description What the engine printed, oldest first: its whole log when main holds it, else its last lines.
+         * @description What the engine printed, oldest first: its whole log when the coordinator holds it, else its last lines.
          */
         get: operations["engine_log_api_compute_engines__engine_id__log_get"];
         put?: never;
@@ -2609,7 +2609,7 @@ export interface paths {
         put?: never;
         /**
          * Send a feature request or a problem report
-         * @description Main sends exactly the typed fields and the minibrain version to the minibrain team over HTTPS: your email only when `reply` is true. Refused with 409, sending nothing, when the network policy does not allow the destination.
+         * @description The coordinator sends exactly the typed fields and the minibrain version to the minibrain team over HTTPS: your email only when `reply` is true. Refused with 409, sending nothing, when the network policy does not allow the destination.
          */
         post: operations["send_product_feedback_api_product_feedback_post"];
         delete?: never;
@@ -5075,7 +5075,7 @@ export interface components {
             label: string;
             /**
              * Text
-             * @description What the check found on main, worded for when nothing is wrong.
+             * @description What the check found on the coordinator, worded for when nothing is wrong.
              */
             text: string;
             /**
@@ -5396,7 +5396,7 @@ export interface components {
             store?: "folder" | "s3";
             /**
              * Store Label
-             * @default Main server disk
+             * @default Coordinator disk
              */
             store_label?: string;
             /** Files */
@@ -6151,7 +6151,7 @@ export interface components {
             store_kind?: "folder" | "s3";
             /**
              * Store Label
-             * @default Main server disk
+             * @default Coordinator disk
              */
             store_label?: string;
             /** Staging Free Bytes */
@@ -8178,7 +8178,7 @@ export interface components {
             state: string;
             /**
              * Complete
-             * @description False when only the last lines reached main; the rest stays on its machine.
+             * @description False when only the last lines reached the coordinator; the rest stays on its machine.
              */
             complete: boolean;
             /** Lines */
@@ -12261,10 +12261,10 @@ export interface components {
             recent?: components["schemas"]["RecentJob"][];
             /**
              * Joined
-             * @description How it joined: main itself, the local token, a pool token or approval.
+             * @description How it joined: the coordinator itself, the local token, a pool token or approval.
              * @enum {string}
              */
-            joined: "main" | "local" | "token" | "approval";
+            joined: "coordinator" | "local" | "token" | "approval";
             /** @description Who approved it and when, read from the audit log, for a machine that joined so. */
             approval?: components["schemas"]["MachineApproval"] | null;
         };
@@ -12364,7 +12364,7 @@ export interface components {
             id: number;
             /**
              * Kind
-             * @description What happened, such as main_short, model_down or training_finished.
+             * @description What happened, such as coordinator_short, model_down or training_finished.
              */
             kind: string;
             /**
@@ -13129,7 +13129,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "audit_chain_broken" | "model_down" | "engine_failed" | "siem_behind" | "disk_low" | "version_mismatch" | "shared_machine" | "training_failed" | "machine_offline" | "live_score_gap" | "main_short";
+            kind: "audit_chain_broken" | "model_down" | "engine_failed" | "siem_behind" | "disk_low" | "version_mismatch" | "shared_machine" | "training_failed" | "machine_offline" | "live_score_gap" | "coordinator_short";
             /**
              * Severity
              * @enum {string}
@@ -13199,7 +13199,7 @@ export interface components {
         ProductFeedbackInfo: {
             /**
              * Can Send
-             * @description Whether the network policy lets main send it.
+             * @description Whether the network policy lets the coordinator send it.
              */
             can_send: boolean;
             /**
@@ -14283,7 +14283,7 @@ export interface components {
             response_id: string | null;
             /**
              * Trace Id
-             * @description The trace id in the JSON logs of main, the gateway and the engine for this request.
+             * @description The trace id in the JSON logs of the coordinator, the gateway and the engine for this request.
              */
             trace_id?: string | null;
             /** Feedback Up */
@@ -14454,7 +14454,7 @@ export interface components {
             response_id: string | null;
             /**
              * Trace Id
-             * @description The trace id in the JSON logs of main, the gateway and the engine for this request.
+             * @description The trace id in the JSON logs of the coordinator, the gateway and the engine for this request.
              */
             trace_id?: string | null;
             /** Feedback Up */

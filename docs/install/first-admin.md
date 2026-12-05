@@ -39,7 +39,7 @@ https://github.com/getminibrain/minibrain/discussions". Later starts stay quiet.
 | Native | The terminal that runs `minibrain serve` | `minibrain admin setup-link` |
 | Docker | `docker logs minibrain \| grep setup` | `docker exec minibrain minibrain admin setup-link` |
 | Compose | `docker compose logs minibrain \| grep setup` | `docker compose exec minibrain minibrain admin setup-link` |
-| Compose, main apart | `docker compose logs main \| grep setup` | `docker compose exec main minibrain admin setup-link` |
+| Compose, the coordinator apart | `docker compose logs coordinator \| grep setup` | `docker compose exec coordinator minibrain admin setup-link` |
 
 - On a desktop terminal, minibrain also opens the link in the browser; not in Docker, CI, over SSH or without a
   terminal, and never with `--no-browser`.

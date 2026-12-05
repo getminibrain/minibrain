@@ -77,7 +77,7 @@ def node_id(pool: str, host: str) -> str:
     return f"{pool}/{host}"
 
 
-def main_node_id() -> str:
+def coordinator_node_id() -> str:
     return node_id(LOCAL_POOL, platform.node() or "localhost")
 
 
@@ -180,11 +180,11 @@ def forget_stale(session: Session) -> None:
 def pools(session: Session, local: NodeReport) -> list[Pool]:
     moment = now()
     nodes: dict[str, list[PoolNode]] = {LOCAL_POOL: []}
-    main_id = node_id(LOCAL_POOL, local.host)
-    main_roles = ["main"]
+    coordinator_id = node_id(LOCAL_POOL, local.host)
+    coordinator_roles = ["coordinator"]
     for node in session.scalars(select(Node).order_by(Node.pool, Node.host)):
-        if node.id == main_id:
-            main_roles += [role for role in node.roles if role not in main_roles]
+        if node.id == coordinator_id:
+            coordinator_roles += [role for role in node.roles if role not in coordinator_roles]
             continue
         if node.state == REMOVED:
             continue
@@ -193,7 +193,7 @@ def pools(session: Session, local: NodeReport) -> list[Pool]:
         nodes.setdefault(node.pool, []).append(
             PoolNode(node.id, node.host, list(node.roles), report, node.seen_at, online, node.state)
         )
-    nodes[LOCAL_POOL].insert(0, PoolNode(main_id, local.host, main_roles, local, None, True))
+    nodes[LOCAL_POOL].insert(0, PoolNode(coordinator_id, local.host, coordinator_roles, local, None, True))
     engines: dict[str, list[EngineReplica]] = {}
     for replica in live_engines(session):
         engines.setdefault(replica.pool, []).append(replica)

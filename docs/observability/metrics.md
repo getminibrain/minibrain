@@ -35,12 +35,12 @@ Or set them in the environment, which wins over the file:
 | `MINIBRAIN_METRICS_ADDRESSES` | `metrics.addresses`, comma separated addresses or networks |
 | `MINIBRAIN_METRICS_TOKEN` | `metrics.token_file` |
 
-Restart main for the change to apply. **Settings › This install** then reads Prometheus **On**.
+Restart the coordinator for the change to apply. **Settings › This install** then reads Prometheus **On**.
 
 - With neither set, `/metrics` answers 404. With both, a scrape needs the token and an allowed address.
 - The scraper sends the token as `Authorization: Bearer <token>`. A wrong or missing token gets a 401; another address
   gets a 403. `/metrics` needs no user session.
-- The token needs at least 16 characters. A token written in `minibrain.yaml` itself (`metrics.token`) stops main at
+- The token needs at least 16 characters. A token written in `minibrain.yaml` itself (`metrics.token`) stops the coordinator at
   start: keep it in a file or the environment.
 - The address checked is the connection's, or the forwarded one when the request comes through a trusted proxy
   (`auth.proxy.addresses`).
@@ -85,24 +85,24 @@ The same metrics go out through OpenTelemetry export. On `/metrics`, dots in nam
 | `minibrain_jobs_queued_oldest_age_seconds` | `minibrain.jobs.queued.oldest_age` | Gauge | None |
 | `minibrain_workers_online` | `minibrain.workers.online` | Gauge | `minibrain_pool` |
 | `minibrain_problems` | `minibrain.problems` | Gauge | `minibrain_problem_kind`; every kind, 0 when there is none |
-| `minibrain_main_cpu_utilization_ratio` | `minibrain.main.cpu.utilization` | Gauge | None; share of main's CPU in use, 0 to 1 |
-| `minibrain_main_memory_utilization_ratio` | `minibrain.main.memory.utilization` | Gauge | None; share of main's memory in use, 0 to 1 |
-| `minibrain_main_disk_free_bytes` | `minibrain.main.disk.free` | Gauge | None; free space on the disk under main's home folder |
-| `minibrain_main_api_duration_p95_seconds` | `minibrain.main.api.duration.p95` | Gauge | None; p95 of main's `GET /api` answers over the resource alert window |
+| `minibrain_coordinator_cpu_utilization_ratio` | `minibrain.coordinator.cpu.utilization` | Gauge | None; share of the coordinator's CPU in use, 0 to 1 |
+| `minibrain_coordinator_memory_utilization_ratio` | `minibrain.coordinator.memory.utilization` | Gauge | None; share of the coordinator's memory in use, 0 to 1 |
+| `minibrain_coordinator_disk_free_bytes` | `minibrain.coordinator.disk.free` | Gauge | None; free space on the disk under the coordinator's home folder |
+| `minibrain_coordinator_api_duration_p95_seconds` | `minibrain.coordinator.api.duration.p95` | Gauge | None; p95 of the coordinator's `GET /api` answers over the resource alert window |
 
 - `minibrain_problems` counts what **Home** › **Health** lists, by kind: `model_down` (a live model with no replica
   running), `engine_failed`, `disk_low`, `machine_offline`, `version_mismatch`, `training_failed`, `live_score_gap`,
-  `main_short`, `audit_chain_broken` and `siem_behind` ([Health](../guides/monitoring.md#health)).
-- The `minibrain_main_*` gauges are what main's resource alert reads: CPU and memory from main's own machine every 15
-  seconds, the free disk under its home folder, and how long main took to start answering `GET /api` requests, kept in
-  memory ([Resource alerts](../guides/monitoring.md#resource-alerts)). Each main reports its own machine; a gauge is left
+  `coordinator_short`, `audit_chain_broken` and `siem_behind` ([Health](../guides/monitoring.md#health)).
+- The `minibrain_coordinator_*` gauges are what the coordinator's resource alert reads: CPU and memory from the coordinator's own machine every 15
+  seconds, the free disk under its home folder, and how long the coordinator took to start answering `GET /api` requests, kept in
+  memory ([Resource alerts](../guides/monitoring.md#resource-alerts)). Each coordinator reports its own machine; a gauge is left
   out until it has a reading.
 - Histogram buckets follow the OpenTelemetry GenAI conventions: 0.01 to 81.92 seconds, doubling, and 1 to 67,108,864
   tokens, by powers of four.
 - The requested model reads `_unknown` when the model does not exist or the key was refused, so random model names
   cannot grow the number of series.
-- Each process reports its own `/v1` traffic. The job, worker and problem gauges come from main's database; with
-  several mains, each reports them, so take the `max` across instances.
+- Each process reports its own `/v1` traffic. The job, worker and problem gauges come from the coordinator's database; with
+  several coordinators, each reports them, so take the `max` across instances.
 
 ## Import the Grafana dashboard
 

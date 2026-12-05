@@ -305,7 +305,7 @@ export function BaseDetails({ row, base }: { row: ModelRow; base: BaseModelDetai
                                 ) : (
                                     <span className="flex min-w-0 items-baseline gap-1">
                                         <span className="shrink-0">
-                                            {base.store_label ?? "Main server disk"} in
+                                            {base.store_label ?? "Coordinator disk"} in
                                         </span>
                                         <PoolLink name="local" />
                                     </span>

@@ -1,14 +1,14 @@
 {{- $fullname := include "minibrain.fullname" . -}}
 minibrain {{ .Chart.AppVersion }} is starting in namespace {{ .Release.Namespace }}.
 
-1. Wait for main:
-   kubectl -n {{ .Release.Namespace }} rollout status statefulset/{{ $fullname }}-main
+1. Wait for the coordinator:
+   kubectl -n {{ .Release.Namespace }} rollout status statefulset/{{ $fullname }}-coordinator
 {{- if not .Values.admin.email }}
 
 2. Print the one-time setup link and open it to create the first admin:
-   kubectl -n {{ .Release.Namespace }} exec {{ $fullname }}-main-0 -- minibrain admin setup-link{{ if .Values.main.ingress.enabled }} --url https://{{ .Values.main.ingress.host }}{{ end }}
-{{- if not .Values.main.ingress.enabled }}
-   kubectl -n {{ .Release.Namespace }} port-forward service/{{ $fullname }}-main 8000:{{ .Values.main.service.port }}
+   kubectl -n {{ .Release.Namespace }} exec {{ $fullname }}-coordinator-0 -- minibrain admin setup-link{{ if .Values.coordinator.ingress.enabled }} --url https://{{ .Values.coordinator.ingress.host }}{{ end }}
+{{- if not .Values.coordinator.ingress.enabled }}
+   kubectl -n {{ .Release.Namespace }} port-forward service/{{ $fullname }}-coordinator 8000:{{ .Values.coordinator.service.port }}
 {{- end }}
 {{- end }}
 

@@ -83,7 +83,7 @@ function machineDiskFacts(node: NodeInfo): [string, ReactNode][] {
 }
 
 function diskFacts(row: MachineRow, info: InfrastructureInfo | undefined): [string, ReactNode][] {
-    if (!row.node.roles.includes("main")) {
+    if (!row.node.roles.includes("coordinator")) {
         return machineDiskFacts(row.node);
     }
     const disks = new Map<string, NonNullable<InfrastructureInfo["stores"]>[number]>();
@@ -315,11 +315,16 @@ function RunningBlock({ row }: { row: MachineRow }) {
     );
 }
 
-function VersionsBlock({ node, main }: { node: NodeInfo; main: Record<string, string> }) {
-    const isMain = node.roles.includes("main");
+function VersionsBlock({
+    node,
+    coordinator,
+}: { node: NodeInfo; coordinator: Record<string, string> }) {
+    const isCoordinator = node.roles.includes("coordinator");
     const versions = node.versions ?? {};
-    const drift = new Set(versionDrift(node, main).map((line) => line.split(" ")[0]));
-    const names = [...new Set([...Object.keys(versions), ...(isMain ? [] : Object.keys(main))])];
+    const drift = new Set(versionDrift(node, coordinator).map((line) => line.split(" ")[0]));
+    const names = [
+        ...new Set([...Object.keys(versions), ...(isCoordinator ? [] : Object.keys(coordinator))]),
+    ];
     if (names.length === 0) {
         return (
             <Block title="Versions">
@@ -335,7 +340,7 @@ function VersionsBlock({ node, main }: { node: NodeInfo; main: Record<string, st
                         <TableRow className="hover:bg-transparent">
                             <TableHead>Library</TableHead>
                             <TableHead>This machine</TableHead>
-                            {!isMain && <TableHead>Main</TableHead>}
+                            {!isCoordinator && <TableHead>Coordinator</TableHead>}
                         </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -356,9 +361,9 @@ function VersionsBlock({ node, main }: { node: NodeInfo; main: Record<string, st
                                         (versions[name] ?? "–")
                                     )}
                                 </TableCell>
-                                {!isMain && (
+                                {!isCoordinator && (
                                     <TableCell className="font-mono text-muted-foreground">
-                                        {main[name] ?? "–"}
+                                        {coordinator[name] ?? "–"}
                                     </TableCell>
                                 )}
                             </TableRow>
@@ -399,14 +404,14 @@ function Approval({ node, auditable }: { node: NodeInfo; auditable: boolean }) {
 }
 
 function joinedFacts(node: NodeInfo, auditable: boolean): [string, ReactNode][] {
-    if (node.joined === "main") {
+    if (node.joined === "coordinator") {
         return [];
     }
     if (node.joined === "approval") {
         return [["Joined", <Approval key="joined" node={node} auditable={auditable} />]];
     }
     if (node.joined === "local") {
-        return [["Joined", "With main's local worker token"]];
+        return [["Joined", "With the coordinator's local worker token"]];
     }
     return [["Joined", "With the pool's join token"]];
 }
@@ -414,9 +419,9 @@ function joinedFacts(node: NodeInfo, auditable: boolean): [string, ReactNode][] 
 function ConnectionBlock({ row }: { row: MachineRow }) {
     const { node, pool, engines } = row;
     const can = useCan();
-    const isMain = node.roles.includes("main");
-    const heartbeat = isMain
-        ? "This is the main process"
+    const isCoordinator = node.roles.includes("coordinator");
+    const heartbeat = isCoordinator
+        ? "This is the coordinator"
         : node.seen_at
           ? `${relativeTime(node.seen_at)} · ${exactTime(node.seen_at)}`
           : "Never";
@@ -452,7 +457,7 @@ const TONES: Record<Problem["severity"], Tone> = {
 };
 
 function DiskFix({ problem, node }: { problem: Problem; node: NodeInfo }) {
-    if (node.roles.includes("main")) {
+    if (node.roles.includes("coordinator")) {
         return (
             <span>
                 {"See what takes the space and remove what you no longer need: "}
@@ -495,7 +500,7 @@ function Fix({ problem, row }: { problem: Problem; row: MachineRow }) {
     if (problem.kind === "version_mismatch") {
         return (
             <>
-                <span>{`Install the versions main runs on ${row.node.host}, then restart it.`}</span>
+                <span>{`Install the versions the coordinator runs on ${row.node.host}, then restart it.`}</span>
                 <RestartFix node={row.node} pool={row.pool.name} />
             </>
         );
@@ -561,13 +566,13 @@ function ProblemsBlock({ row, problems }: { row: MachineRow; problems: Problem[]
 
 export function MachineSheet({
     row,
-    main,
+    coordinator,
     info,
     problems,
     onClose,
 }: {
     row: MachineRow | null;
-    main: Record<string, string>;
+    coordinator: Record<string, string>;
     info: InfrastructureInfo | undefined;
     problems: Problem[];
     onClose: () => void;
@@ -595,7 +600,7 @@ export function MachineSheet({
                         <Block title="Live">
                             <LiveMetrics row={row} />
                         </Block>
-                        <VersionsBlock node={row.node} main={main} />
+                        <VersionsBlock node={row.node} coordinator={coordinator} />
                         <ConnectionBlock row={row} />
                         <Block title="Actions">
                             <MachineActions row={row} />

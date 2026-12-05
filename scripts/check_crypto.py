@@ -10,7 +10,17 @@ from itertools import pairwise
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SKIPPED_DIRS = {".git", ".venv", "node_modules", "dist", "__pycache__", ".minibrain", ".pytest_cache", ".ruff_cache"}
+SKIPPED_DIRS = {
+    ".git",
+    ".claude",
+    ".venv",
+    "node_modules",
+    "dist",
+    "__pycache__",
+    ".minibrain",
+    ".pytest_cache",
+    ".ruff_cache",
+}
 WEB_SUFFIXES = {".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".mts", ".cts"}
 
 NON_APPROVED_HASHES = {"md4", "md5", "md5sha1", "sha", "sha1", "ripemd160", "blake2b", "blake2s", "sm3", "whirlpool"}

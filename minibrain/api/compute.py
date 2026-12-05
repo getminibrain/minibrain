@@ -61,7 +61,7 @@ router = APIRouter(prefix="/api/compute")
 MAX_HOURLY_PRICE = 1_000_000
 RECENT_PER_NODE = 5
 RECENT_SCAN = 500
-Joined = Literal["main", "local", "token", "approval"]
+Joined = Literal["coordinator", "local", "token", "approval"]
 PoolName = Annotated[str, StringConstraints(min_length=1, max_length=200)]
 HourlyPrice = Annotated[float, Field(ge=0, le=MAX_HOURLY_PRICE)]
 
@@ -156,7 +156,9 @@ class NodeInfo(BaseModel):
     versions: dict[str, str] = {}
     jobs: list[NodeJob]
     recent: list[RecentJob] = Field(default=[], description="The last jobs this machine finished, newest first.")
-    joined: Joined = Field(description="How it joined: main itself, the local token, a pool token or approval.")
+    joined: Joined = Field(
+        description="How it joined: the coordinator itself, the local token, a pool token or approval."
+    )
     approval: MachineApproval | None = Field(
         default=None, description="Who approved it and when, read from the audit log, for a machine that joined so."
     )
@@ -370,8 +372,8 @@ def node_disks(metrics: MetricsHistory, item: PoolNode) -> list[NodeDisk]:
 
 
 def joined_by(item: PoolNode, pool: str, approved: set[tuple[str, str]]) -> Joined:
-    if "main" in item.roles:
-        return "main"
+    if "coordinator" in item.roles:
+        return "coordinator"
     if pool == LOCAL_POOL:
         return "local"
     return "approval" if (pool, item.host) in approved else "token"
@@ -520,7 +522,9 @@ def update_pool_settings(pool: PoolName, body: PoolSettingsUpdate, session: Sess
 
 def machine_of(session: Session, local: str, pool: str, host: str) -> Node:
     if pool == LOCAL_POOL and host == local:
-        raise HTTPException(status_code=409, detail=f"{host} is main: it runs minibrain itself and stays in its pool")
+        raise HTTPException(
+            status_code=409, detail=f"{host} is the coordinator: it runs minibrain itself and stays in its pool"
+        )
     found = session.get(Node, node_id(pool, host))
     if found is None or found.state == REMOVED:
         raise HTTPException(status_code=404, detail=f"No machine {host} in pool {pool}")
@@ -681,7 +685,8 @@ def replica_of(session: Session, engine_id: str) -> EngineReplica:
     "/engines/{engine_id}/log",
     dependencies=[Depends(viewer)],
     summary="Read an engine's log",
-    description="What the engine printed, oldest first: its whole log when main holds it, else its last lines.",
+    description="What the engine printed, oldest first: its whole log when the coordinator holds it, else "
+    "its last lines.",
 )
 def engine_log(engine_id: str, session: SessionDep, settings: SettingsDep, store: StoreDep) -> EngineLog:
     replica = replica_of(session, engine_id)

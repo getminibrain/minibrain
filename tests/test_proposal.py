@@ -186,7 +186,7 @@ def test_weak_guesses_are_shown_but_not_confident() -> None:
     assert proposal.mapping is not None and not proposal.confident
 
 
-def test_every_preset_on_main_has_a_proposal() -> None:
+def test_every_preset_on_coordinator_has_a_proposal() -> None:
     for key in presets():
         proposal = propose(TICKETS, key)
         assert proposal.preset == key

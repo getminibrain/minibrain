@@ -57,7 +57,7 @@ const GROUPS: Record<ProblemKind, { many: (n: number) => string; href: string }>
     engine_failed: { many: (n) => `${count(n)} engines failed`, href: "/infrastructure/machines" },
     disk_low: { many: (n) => `${count(n)} disks nearly full`, href: "/infrastructure/storage" },
     version_mismatch: {
-        many: (n) => `${count(n)} machines run other library versions than main`,
+        many: (n) => `${count(n)} machines run other library versions than the coordinator`,
         href: "/infrastructure/machines",
     },
     shared_machine: {
@@ -76,7 +76,7 @@ const GROUPS: Record<ProblemKind, { many: (n: number) => string; href: string }>
         many: (n) => `${count(n)} models score lower live than held out`,
         href: "/models",
     },
-    main_short: {
+    coordinator_short: {
         many: (n) => `${count(n)} mains are short of resources`,
         href: "/infrastructure/machines",
     },
@@ -93,7 +93,7 @@ const AREA_OF: Record<ProblemKind, Area> = {
     training_failed: "training",
     machine_offline: "machines",
     live_score_gap: "serving",
-    main_short: "machines",
+    coordinator_short: "machines",
 };
 
 const PAGES: [string, string][] = [

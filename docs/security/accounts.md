@@ -142,7 +142,7 @@ auth:
 minibrain uses the authorisation code flow with PKCE (S256). State, nonce and verifier sit in a signed, HttpOnly
 cookie for 10 minutes. The ID token's issuer, audience, expiry, nonce and signature are checked against the provider's
 published keys, with RSA, RSA-PSS or ECDSA signatures only, and the issuer must match the provider's discovery
-document. main calls the provider directly; the network policy does not apply to it, since an admin configured it.
+document. The coordinator calls the provider directly; the network policy does not apply to it, since an admin configured it.
 
 ### Keycloak
 

@@ -171,7 +171,9 @@ def test_the_standalone_gateway_follows_each_model(harness: Harness, tmp_path: P
     headers = servable(harness)
     token = harness.settings.secret("gateway_token")
     home = tmp_path / "gateway"
-    app = create_gateway_app("http://main", token, home, http=harness.client, backend=FakeBackend(), background=False)
+    app = create_gateway_app(
+        "http://coordinator", token, home, http=harness.client, backend=FakeBackend(), background=False
+    )
     source = app.state.gateway_config
     assert source.poll(0)
     with TestClient(app) as gateway:

@@ -11,10 +11,10 @@ and score versions, compare them, deploy or roll back, follow, pause and resume 
 
 | Transport | Where | For |
 |---|---|---|
-| Streamable HTTP | `/mcp` on main, such as `http://127.0.0.1:8000/mcp` | Claude Code, Cursor and any client that sends a bearer header |
+| Streamable HTTP | `/mcp` on the coordinator, such as `http://127.0.0.1:8000/mcp` | Claude Code, Cursor and any client that sends a bearer header |
 | stdio | `minibrain mcp`, on a machine with minibrain installed | Claude Desktop and clients that start a command |
 
-Both run every tool through main's `/api` routes with the key, so an agent can do what the key can do through the
+Both run every tool through the coordinator's `/api` routes with the key, so an agent can do what the key can do through the
 API, and nothing more.
 
 ## Create a key with MCP access
@@ -80,9 +80,9 @@ Claude Desktop does not find it. Edit `claude_desktop_config.json` (**Settings â
 }
 ```
 
-`minibrain mcp` reads the key from `MINIBRAIN_API_KEY` and main's address from `MINIBRAIN_URL` or `--url`
-(`http://127.0.0.1:8000` when neither is set). It calls main's `/api` over HTTP, so it can run on any machine that
-reaches main. Any other client that starts a command works the same way:
+`minibrain mcp` reads the key from `MINIBRAIN_API_KEY` and the coordinator's address from `MINIBRAIN_URL` or `--url`
+(`http://127.0.0.1:8000` when neither is set). It calls the coordinator's `/api` over HTTP, so it can run on any machine that
+reaches the coordinator. Any other client that starts a command works the same way:
 
 ```sh
 MINIBRAIN_URL=https://minibrain.example.com MINIBRAIN_API_KEY=mb_â€¦ minibrain mcp

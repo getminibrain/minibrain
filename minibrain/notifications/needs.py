@@ -23,7 +23,7 @@ from minibrain.registry.models import (
 )
 from minibrain.tasks.service import decision, held_out_score
 
-MAIN_SHORT = "main_short"
+COORDINATOR_SHORT = "coordinator_short"
 DEPLOY_BLOCKED = "deploy_blocked"
 KEY_EXPIRING = "key_expiring"
 REVIEW_WAITING = "review_waiting"
@@ -65,7 +65,7 @@ def engine_names(session: Session, node: str) -> list[str]:
     return [names.get(base, base) for base in bases]
 
 
-def main_work(session: Session, node: str) -> str | None:
+def coordinator_work(session: Session, node: str) -> str | None:
     jobs = running_jobs(session).get(node, [])
     if jobs:
         first = job_text(jobs[0])
@@ -78,11 +78,11 @@ def main_work(session: Session, node: str) -> str | None:
 
 def shortage_raise(session: Session, shortage: Shortage) -> Raise:
     return Raise(
-        key=f"{MAIN_SHORT}:{shortage.node}",
-        kind=MAIN_SHORT,
+        key=f"{COORDINATOR_SHORT}:{shortage.node}",
+        kind=COORDINATOR_SHORT,
         category="health",
         tone="warning",
-        text=shortage_text(shortage, main_work(session, shortage.node)),
+        text=shortage_text(shortage, coordinator_work(session, shortage.node)),
         href=machine_href(shortage.node),
         action="Open machine",
         needs_action=True,

@@ -27,7 +27,7 @@ from minibrain.serve import engines as engines_module
 from minibrain.serve import sglang_backend, vllm_backend
 from minibrain.serve.backend import EngineUnavailableError
 from minibrain.serve.engines import EngineManager
-from minibrain.worker import MainClient, job_env
+from minibrain.worker import CoordinatorClient, job_env
 from tests.conftest import Harness
 from tests.test_compute import RACK
 from tests.test_deploy_pools import deploy, host, join
@@ -63,7 +63,7 @@ def recorded(monkeypatch: pytest.MonkeyPatch) -> list[Recorded]:
 
 def manager_on(harness: Harness, node: NodeReport) -> tuple[EngineManager, GpuBook]:
     book = GpuBook(harness.sessions, harness.settings)
-    return EngineManager(harness.settings, "http://main", gpus=LocalEngineGpus(book, lambda: node)), book
+    return EngineManager(harness.settings, "http://coordinator", gpus=LocalEngineGpus(book, lambda: node)), book
 
 
 def test_an_engine_takes_its_whole_gpu_but_leaves_room_to_train_on_the_last_idle_one() -> None:
@@ -208,12 +208,12 @@ def test_a_joined_machine_reports_its_engine_gpus_and_jobs_wait_for_them(harness
         f"/api/models/{SLUG}/versions", json={"kind": "lora", "max_rows": 100, "pool": "rack"}
     )
     assert response.status_code == 201, response.text
-    assert MainClient(engine_host.config, http=harness.client).claim(0) is None
+    assert CoordinatorClient(engine_host.config, http=harness.client).claim(0) is None
     wait = harness.client.get(f"/api/jobs/{train_job(harness).id}").json()["wait"]
     assert [row["pool"] for row in wait["pools"]] == ["rack"]
     assert "(live model Support Triage" in wait["pools"][0]["reason"]
     engine_host.stop_all()
-    claim = MainClient(engine_host.config, http=harness.client).claim(0)
+    claim = CoordinatorClient(engine_host.config, http=harness.client).claim(0)
     assert claim is not None and claim["gpu"]["device"] == 0
 
 

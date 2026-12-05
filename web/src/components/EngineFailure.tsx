@@ -64,7 +64,7 @@ function EngineLogDialog({
                         {" on "}
                         <PoolLink name={failure.pool} machine={failure.host} />
                         {partial &&
-                            `. Only its last lines reached main; the whole log stays on ${failure.host}.`}
+                            `. Only its last lines reached the coordinator; the whole log stays on ${failure.host}.`}
                     </DialogDescription>
                 </DialogHeader>
                 <ErrorLine error={log.error} onRetry={log.refetch} />

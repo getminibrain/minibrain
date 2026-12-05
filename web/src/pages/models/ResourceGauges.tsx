@@ -64,7 +64,7 @@ export function DiskGauge({
         const staging =
             store.stagingFree === null || store.stagingFree === undefined
                 ? null
-                : `${bytes(store.stagingFree)} free on main's disk to pass through`;
+                : `${bytes(store.stagingFree)} free on the coordinator's disk to pass through`;
         return (
             <>
                 <Figures icon={IconCylinder}>

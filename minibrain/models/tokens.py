@@ -17,9 +17,9 @@ CONFIG_FILE = "tokenizer_config.json"
 SENTENCEPIECE_FILE = "tokenizer.model"
 TOKENIZER_FILES = (JSON_FILE, CONFIG_FILE, SENTENCEPIECE_FILE)
 DETAIL_CHARACTERS = 200
-IN_BUCKET = "The base model's files are in object storage, not on main"
+IN_BUCKET = "The base model's files are in object storage, not on the coordinator"
 NO_BASE = "The base model is not on this install"
-NO_TOKENIZER = "No tokenizer in the base model's files on main"
+NO_TOKENIZER = "No tokenizer in the base model's files on the coordinator"
 
 Counter = Callable[[str], int]
 Stamp = tuple[tuple[str, int, int], ...]
@@ -43,7 +43,7 @@ class Loaded:
 
 def requires(module: str, package: str) -> None:
     if find_spec(module) is None:
-        raise Unreadable(f"Counting needs the {package} package on main")
+        raise Unreadable(f"Counting needs the {package} package on the coordinator")
 
 
 def with_transformers(folder: Path) -> Counter:

@@ -57,7 +57,7 @@
 {{- end }}
 {{- end -}}
 
-{{- define "minibrain.mainEnv" -}}
+{{- define "minibrain.coordinatorEnv" -}}
 {{ include "minibrain.gatewayTokenEnv" . }}
 - name: MINIBRAIN_WORKER_TOKEN
   valueFrom:
@@ -84,7 +84,7 @@
 {{- end }}
 {{- include "minibrain.sharedEnv" . }}
 {{- include "minibrain.offlineEnv" . }}
-{{- with .Values.main.extraEnv }}
+{{- with .Values.coordinator.extraEnv }}
 {{ toYaml . }}
 {{- end }}
 {{- end -}}
@@ -120,7 +120,7 @@
 {{- end }}
 {{- end -}}
 
-{{- define "minibrain.mainMounts" -}}
+{{- define "minibrain.coordinatorMounts" -}}
 - name: data
   mountPath: /data
 {{- if .Values.config }}
@@ -138,15 +138,15 @@
   mountPath: /run/secrets/minibrain/admin
   readOnly: true
 {{- end }}
-{{- if .Values.main.models.existingClaim }}
+{{- if .Values.coordinator.models.existingClaim }}
 - name: models
   mountPath: /models
   readOnly: true
 {{- end }}
 {{- end -}}
 
-{{- define "minibrain.mainVolumes" -}}
-{{- if not .Values.main.persistence.enabled }}
+{{- define "minibrain.coordinatorVolumes" -}}
+{{- if not .Values.coordinator.persistence.enabled }}
 - name: data
   emptyDir: {}
 {{- end }}
@@ -173,10 +173,10 @@
       - key: {{ .Values.admin.existingSecretKey }}
         path: password
 {{- end }}
-{{- if .Values.main.models.existingClaim }}
+{{- if .Values.coordinator.models.existingClaim }}
 - name: models
   persistentVolumeClaim:
-    claimName: {{ .Values.main.models.existingClaim }}
+    claimName: {{ .Values.coordinator.models.existingClaim }}
     readOnly: true
 {{- end }}
 {{- end -}}

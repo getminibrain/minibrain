@@ -43,7 +43,7 @@ Apps send the same ratings and corrections with `POST /v1/feedback`, using the `
   ([Request logs](../security/policies.md#request-logs)).
 - **Monitoring** › **Requests** marks rated requests in its **Feedback** column, and a request's details list its
   feedback, with **Open review** for Builders.
-- Through a standalone gateway, feedback sent while main is down gets a 503 and is not stored: send it again.
+- Through a standalone gateway, feedback sent while the coordinator is down gets a 503 and is not stored: send it again.
 
 ## Review feedback
 

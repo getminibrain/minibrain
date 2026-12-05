@@ -78,7 +78,7 @@ Training needs the Builder role.
    ([Recipes and memory](training-recipes.md)).
 6. **Instructions**: the system prompt. The new version keeps its own copy, and later versions start from it.
    Below it, its length in the base model's tokens and the base's context window, such as "312 of 40,960 tokens";
-   "–" when main cannot count them, with the reason on hover.
+   "–" when the coordinator cannot count them, with the reason on hover.
 7. Check the **Run summary**: time, pool, GPU-hours, queue ("Starts now" or "N ahead") and the memory the run needs
    against what the machine has.
 8. Click **Train vN**.

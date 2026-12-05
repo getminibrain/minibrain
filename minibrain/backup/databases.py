@@ -24,7 +24,7 @@ CLIENT_TOOLS = (
     "(postgresql-client on Debian and Ubuntu, postgresql-client-<version> from apt.postgresql.org for a newer "
     "server, libpq on Homebrew)"
 )
-NO_SCHEMA = "holds no minibrain tables: start main on it once, or check MINIBRAIN_DATABASE_URL"
+NO_SCHEMA = "holds no minibrain tables: start the coordinator on it once, or check MINIBRAIN_DATABASE_URL"
 
 type Reader[T] = Callable[[Session], T]
 
@@ -149,7 +149,7 @@ def postgres_tables(url: str) -> list[str]:
         engine.dispose()
 
 
-def postgres_main_running(url: str) -> bool:
+def postgres_coordinator_running(url: str) -> bool:
     engine = create_engine(url, poolclass=NullPool, isolation_level="AUTOCOMMIT")
     try:
         with engine.connect() as connection:

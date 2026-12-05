@@ -149,7 +149,7 @@ function RunElsewhere({
     }
     const origin = window.location.origin;
     const others = catalog.pools.filter((pool) => pool.name !== catalog.pool);
-    const commands = `minibrain worker --main ${origin} --pool gpu`;
+    const commands = `minibrain worker --coordinator ${origin} --pool gpu`;
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="sm:max-w-xl">

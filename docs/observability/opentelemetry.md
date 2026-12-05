@@ -31,7 +31,7 @@ The same settings in `minibrain.yaml` or the standard OpenTelemetry variables lo
   (`Authorization=Bearer%20<token>`). Values are encrypted at rest and never shown again; the UI and the audit log
   show header names only.
 - `minibrain.yaml` never holds header values: `otel_headers` names the variable or file that does. A value written in
-  the file, or a variable or file that is missing, stops main at start with the reason.
+  the file, or a variable or file that is missing, stops the coordinator at start with the reason.
 - The exporter ignores `HTTP_PROXY`, `HTTPS_PROXY`, `NO_PROXY` and `.netrc`, and does not follow redirects. Like the
   SIEM, the collector is reached even when the network policy is Offline. **Settings › This install** lists both URLs.
 - The last batch is flushed when minibrain stops.

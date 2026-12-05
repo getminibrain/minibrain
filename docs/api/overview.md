@@ -152,7 +152,7 @@ and so on), with `param` and `code` set when the body has them. Keys are not rat
 
 - Each gateway answers up to 64 chat and text completions at once, streams included (`MINIBRAIN_GATEWAY_CONCURRENCY`,
   [Configuration](../install/configuration.md#environment-variables)). One more is refused at once with a 503 and
-  `Retry-After: 5`, so model traffic never slows the UI, workers or jobs on main.
+  `Retry-After: 5`, so model traffic never slows the UI, workers or jobs on the coordinator.
 - A call to a model whose engine is still starting or fetching weights waits up to 5 seconds, then gets a 503 with
   `Retry-After: 10`; the engine keeps starting.
 - A pinned version of a model that is not live, such as `support-triage@2`, has no engine running until it is

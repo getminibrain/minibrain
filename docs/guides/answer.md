@@ -150,7 +150,7 @@ with them in `citations` ([Chat completions](../api/chat-completions.md#citation
 document and page, the question's words marked in its text, and how well it matched (hover it for the meaning and
 word scores; 1.00 is first on both).
 
-A gateway on another machine asks main for the chunks. While main is unreachable, a model with retrieval **On** answers
+A gateway on another machine asks the coordinator for the chunks. While the coordinator is unreachable, a model with retrieval **On** answers
 without them and one with retrieval **Required** answers 503.
 
 ## Who sees which documents
@@ -181,8 +181,8 @@ job, so a later sync does not change a version's score. Score the version again 
 
 | Grader | Scores |
 |---|---|
-| Judge model | Once a judge model is set: 1 to 5 against the groundedness rubric, seeing the chunks the answer had, with a one-sentence reason; the main score |
-| Text similarity | Word overlap with the expected answer (token F1); the main score while there is no judge |
+| Judge model | Once a judge model is set: 1 to 5 against the groundedness rubric, seeing the chunks the answer had, with a one-sentence reason; the coordinator score |
+| Text similarity | Word overlap with the expected answer (token F1); the coordinator score while there is no judge |
 | Citations | `cited`: share of answers that cite at least one chunk they were given. `citation_support`: share of cited chunks that hold at least half of the words of the sentences citing them |
 
 The rubric asks three things of each answer, equally:

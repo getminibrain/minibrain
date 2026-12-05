@@ -223,7 +223,13 @@ def test_engines_carry_the_prompt_over_their_api(harness: Harness, tmp_path: Pat
     fake = FakeBackend(output="    return n")
     spec = base_model("qwen3-0.6b")
     app = create_engine_app(
-        spec, "http://main", "t", tmp_path / "engine", backend=fake, http=harness.client, call_token=ENGINE_CALL_TOKEN
+        spec,
+        "http://coordinator",
+        "t",
+        tmp_path / "engine",
+        backend=fake,
+        http=harness.client,
+        call_token=ENGINE_CALL_TOKEN,
     )
     with TestClient(app, headers=ENGINE_CALLS) as engine:
         backend = EngineBackend(

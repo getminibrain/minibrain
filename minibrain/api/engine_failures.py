@@ -23,7 +23,9 @@ class EngineLog(BaseModel):
     pool: str
     host: str
     state: str
-    complete: bool = Field(description="False when only the last lines reached main; the rest stays on its machine.")
+    complete: bool = Field(
+        description="False when only the last lines reached the coordinator; the rest stays on its machine."
+    )
     lines: list[EngineLogLine]
     failure: EngineFailureInfo | None = None
 

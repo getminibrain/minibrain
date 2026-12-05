@@ -44,9 +44,9 @@ class Run:
         try:
             response = self.http.request(method, path, **options)
         except httpx.HTTPError as error:
-            raise Refused(f"cannot reach main: {error}") from error
+            raise Refused(f"cannot reach the coordinator: {error}") from error
         if response.status_code >= 400:
-            raise Refused(f"main refused it ({response.status_code}): {detail_of(response)}")
+            raise Refused(f"the coordinator refused it ({response.status_code}): {detail_of(response)}")
         return response.json()
 
     def once(self, text: str) -> None:

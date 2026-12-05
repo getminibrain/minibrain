@@ -250,7 +250,7 @@ export const GENERAL = {
     resourceAlerts: section(
         "Resource alerts",
         {
-            busyPercent: policy("main_busy_percent", [
+            busyPercent: policy("coordinator_busy_percent", [
                 "cpu",
                 "memory",
                 "ram",
@@ -260,25 +260,26 @@ export const GENERAL = {
                 "slow",
                 "short of resources",
             ]),
-            busyMinutes: policy("main_busy_minutes", [
+            busyMinutes: policy("coordinator_busy_minutes", [
                 "duration",
                 "sustained",
                 "minutes",
                 "how long",
             ]),
-            diskFree: policy("main_disk_free_gb", [
+            diskFree: policy("coordinator_disk_free_gb", [
                 "disk",
                 "free space",
                 "storage",
                 "full",
                 "home folder",
             ]),
-            apiP95: policy("main_api_p95_ms", ["latency", "p95", "slow", "response time", "api"]),
+            apiP95: policy("coordinator_api_p95_ms", ["latency", "p95", "slow", "response time", "api"]),
         },
         {
             role: "admin",
-            description: "When main's machine is short of resources, admins get a notification.",
-            keywords: ["notification", "alert", "bell", "inbox", "resources", "main"],
+            description:
+                "When the coordinator's machine is short of resources, admins get a notification.",
+            keywords: ["notification", "alert", "bell", "inbox", "resources", "coordinator"],
         },
     ),
     judge: section(
@@ -777,7 +778,7 @@ export const STORAGE = {
         place: onSection(
             setting(
                 "Where base model files live",
-                "Bases downloaded, imported or repaired follow Storage; bases already on main's disk stay there.",
+                "Bases downloaded, imported or repaired follow Storage; bases already on the coordinator's disk stay there.",
                 [...S3_WORDS, "weights", "working copy"],
             ),
         ),
@@ -959,7 +960,7 @@ export const INSTALL = {
         ]),
     }),
     locations: section("Locations", {
-        server: setting("Server", "The pool and host name of the main server.", [
+        server: setting("Server", "The pool and host name of the coordinator's machine.", [
             "hostname",
             "host",
             "machine",

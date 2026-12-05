@@ -18,7 +18,7 @@ from minibrain.serve.engine import create_engine_app
 from minibrain.serve.engines import ManagedEngineBackend
 from minibrain.teardown import custom_targets
 from tests.conftest import FakeBackend, Harness
-from tests.test_deploy_pools import BIG_LAPTOP, host, join, on_main, worker_body
+from tests.test_deploy_pools import BIG_LAPTOP, host, join, on_coordinator, worker_body
 from tests.test_engines import CPU, wait_until, with_engines
 from tests.test_flow import SLUG, bearer
 from tests.test_training_methods import VERSIONS, complete_training, ready_baseline, score, train
@@ -97,7 +97,7 @@ def test_rolling_back_between_a_full_and_a_lora_version_moves_the_engine(harness
 
 
 def test_a_full_version_is_placed_by_the_weights_of_its_base_and_started_by_its_pool(harness: Harness) -> None:
-    on_main(harness, BIG_LAPTOP)
+    on_coordinator(harness, BIG_LAPTOP)
     worker = join(harness, "rack")
     ready_baseline(harness)
     full = full_version_ready(harness)
@@ -124,7 +124,7 @@ def test_a_full_version_is_placed_by_the_weights_of_its_base_and_started_by_its_
     assert harness.client.get(f"/internal/gateway/bases/{key}", headers=lab).status_code == 403
 
 
-def test_main_starts_a_full_version_engine_on_the_first_call(harness: Harness) -> None:
+def test_coordinator_starts_a_full_version_engine_on_the_first_call(harness: Harness) -> None:
     ready_baseline(harness)
     full = full_version_ready(harness)
     started: list[BaseModelSpec] = []
@@ -151,7 +151,7 @@ def test_main_starts_a_full_version_engine_on_the_first_call(harness: Harness) -
     assert [item.key for item in started] == [f"{SLUG}@{full}"] and started[0].artifact == spec.artifact
 
 
-def test_an_engine_fetches_full_weights_from_main_before_it_loads(
+def test_an_engine_fetches_full_weights_from_coordinator_before_it_loads(
     harness: Harness, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     ready_baseline(harness)

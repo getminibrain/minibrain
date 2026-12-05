@@ -6,7 +6,7 @@ from minibrain.versions import running
 
 VERSION_HEADER = "X-Minibrain-Version"
 VERSION_REFUSED = 426
-UPGRADE_DOCS = "https://getminibrain.com/docs/install/upgrades#upgrade-machines-that-joined-main"
+UPGRADE_DOCS = "https://getminibrain.com/docs/install/upgrades#upgrade-machines-that-joined-the-coordinator"
 
 
 def release(value: str) -> str:
@@ -18,11 +18,12 @@ def version_headers() -> dict[str, str]:
 
 
 def mismatch(role: str, theirs: str, ours: str | None = None) -> str | None:
-    main = ours or running()
-    if release(theirs) == release(main):
+    coordinator = ours or running()
+    if release(theirs) == release(coordinator):
         return None
     return (
-        f"this {role} runs minibrain {theirs} and main runs {main}: install minibrain {release(main)} on this "
+        f"this {role} runs minibrain {theirs} and the coordinator runs {coordinator}: install minibrain "
+        f"{release(coordinator)} on this "
         f"machine and start the {role} again ({UPGRADE_DOCS})"
     )
 

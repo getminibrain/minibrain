@@ -13,7 +13,7 @@ from minibrain.models.gpus import Grant
 from minibrain.serve.engine_output import LOG_FOLDER, FailureReport, engine_runs, exits_of
 from minibrain.serve.engines import free_port
 from minibrain.supervise import Supervisor
-from minibrain.worker import MainClient, WorkerConfig, WorkerStoppedError
+from minibrain.worker import CoordinatorClient, WorkerConfig, WorkerStoppedError
 
 RECONCILE_SECONDS = 10.0
 ENGINE_KEY_ENV = "MINIBRAIN_ENGINE_TOKEN"
@@ -59,11 +59,12 @@ def loopback(address: str) -> bool:
         return address == "localhost"
 
 
-def unreachable(name: str, found: list[str], main_url: str, pool: str) -> str:
+def unreachable(name: str, found: list[str], coordinator_url: str, pool: str) -> str:
     resolved = ", ".join(found) if found else "no address"
     return (
         f"This machine's name {name} resolves to {resolved}, which gateways on other machines cannot reach, and no "
-        f"other address of this machine reaches main at {main_url}. Pass the address or name other machines reach "
+        f"other address of this machine reaches the coordinator at {coordinator_url}. Pass the address or name "
+        f"other machines reach "
         f"it at: minibrain worker --pool {pool} --advertise <address> (add --engine-bind 0.0.0.0 to listen on every "
         "interface), or --no-serve to run jobs only."
     )
@@ -71,7 +72,7 @@ def unreachable(name: str, found: list[str], main_url: str, pool: str) -> str:
 
 def advertise_address(
     explicit: str | None,
-    main_url: str,
+    coordinator_url: str,
     pool: str,
     name: str | None = None,
     resolve: Resolve = addresses_of,
@@ -83,15 +84,17 @@ def advertise_address(
     found = resolve(name)
     if found and not all(loopback(address) for address in found):
         return name
-    parts = urlsplit(main_url)
-    main_host = parts.hostname or ""
-    if loopback(main_host):
+    parts = urlsplit(coordinator_url)
+    coordinator_host = parts.hostname or ""
+    if loopback(coordinator_host):
         log.warning("%s resolves to %s: only gateways on this machine reach its engines", name, found or "nothing")
         return name if found else "127.0.0.1"
-    source = route(main_host, parts.port or DEFAULT_PORTS.get(parts.scheme, 80))
+    source = route(coordinator_host, parts.port or DEFAULT_PORTS.get(parts.scheme, 80))
     if source is None or loopback(source):
-        raise AdvertiseError(unreachable(name, found, main_url, pool))
-    log.warning("%s resolves to %s; engines advertise %s, the address that reaches main", name, found, source)
+        raise AdvertiseError(unreachable(name, found, coordinator_url, pool))
+    log.warning(
+        "%s resolves to %s; engines advertise %s, the address that reaches the coordinator", name, found, source
+    )
     return source
 
 
@@ -112,7 +115,7 @@ def engine_command(config: WorkerConfig, key: str, port: int, advertise: str, bi
         key,
         "--pool",
         config.pool,
-        "--main-url",
+        "--coordinator-url",
         config.api_url,
         "--host",
         bind,
@@ -138,7 +141,7 @@ class EngineHost:
     def __init__(
         self,
         config: WorkerConfig,
-        client: MainClient,
+        client: CoordinatorClient,
         advertise: str | None = None,
         bind: str | None = None,
         launch: Launch | None = None,
@@ -215,7 +218,7 @@ class EngineHost:
             except WorkerStoppedError:
                 break
             except Exception:
-                log.warning("could not ask main which engines to run here")
+                log.warning("could not ask the coordinator which engines to run here")
             if stop.wait(RECONCILE_SECONDS):
                 break
         self.stop_all()

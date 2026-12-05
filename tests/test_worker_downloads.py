@@ -3,7 +3,7 @@ from typing import Any
 from sqlalchemy import select
 
 from minibrain.registry.models import AuditEvent, JoinToken
-from minibrain.worker import LEASE_HEADER, MainClient, Worker
+from minibrain.worker import LEASE_HEADER, CoordinatorClient, Worker
 from tests.conftest import Harness, give_data, tickets_csv
 from tests.test_flow import SLUG, add_version, create_model, create_with_dataset
 from tests.test_worker import FAKE, train_job
@@ -66,7 +66,7 @@ def test_a_joined_worker_fetches_its_job_inputs_with_the_lease(harness: Harness)
     add_version(harness, "lora")
     config = harness.worker_config(["train"])
     config.token, config.pool = harness.join_token("gpu"), "gpu"
-    client = MainClient(config, http=harness.client)
+    client = CoordinatorClient(config, http=harness.client)
     assert Worker(config, client=client, modules=FAKE).run_once()
     assert train_job(harness)["status"] == "succeeded"
     assert LEASE_HEADER not in client.headers

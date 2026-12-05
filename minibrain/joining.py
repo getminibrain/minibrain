@@ -32,7 +32,7 @@ class JoinRefused(Exception):
 
 @dataclass(frozen=True)
 class Approval:
-    main: str
+    coordinator: str
     pool: str
     credential: str
 
@@ -43,7 +43,7 @@ class Asked:
     code: str
 
 
-def same_main(left: str, right: str) -> bool:
+def same_coordinator(left: str, right: str) -> bool:
     return left.rstrip("/") == right.rstrip("/")
 
 
@@ -51,13 +51,13 @@ def approval_path(home: Path) -> Path:
     return home / "worker" / APPROVAL_FILE
 
 
-def saved(home: Path, main: str) -> Approval | None:
+def saved(home: Path, coordinator: str) -> Approval | None:
     path = approval_path(home)
     try:
         found = Approval(**json.loads(path.read_text()))
     except (OSError, ValueError, TypeError):
         return None
-    return found if same_main(found.main, main) else None
+    return found if same_coordinator(found.coordinator, coordinator) else None
 
 
 def save(home: Path, approval: Approval) -> None:
@@ -85,7 +85,7 @@ def ask(client: Http, host: str, hardware: dict[str, Any], pool: str | None) -> 
     body = {"host": host, "pool": pool, "hardware": hardware_summary(hardware)}
     response = client.request("POST", "/internal/join/requests", json=body, headers=headers(key))
     if response.status_code != 201:
-        raise JoinRefused(f"main refused the join request: {refusal(response)}")
+        raise JoinRefused(f"the coordinator refused the join request: {refusal(response)}")
     return Asked(key, str(response.json()["code"]))
 
 
@@ -99,12 +99,14 @@ def answer(client: Http, asked: Asked) -> dict[str, Any] | None:
     return dict(response.json())
 
 
-def wait(client: Http, main: str, asked: Asked, stop: threading.Event, poll: float = POLL_SECONDS) -> Approval | None:
+def wait(
+    client: Http, coordinator: str, asked: Asked, stop: threading.Event, poll: float = POLL_SECONDS
+) -> Approval | None:
     while True:
         found = answer(client, asked)
         state = found["state"] if found is not None else PENDING
         if found is not None and state == APPROVED:
-            return Approval(main, str(found["pool"]), str(found["credential"]))
+            return Approval(coordinator, str(found["pool"]), str(found["credential"]))
         if state != PENDING:
             raise JoinRefused(ENDINGS.get(state, f"the join request ended: {state}"))
         if stop.wait(poll):
@@ -118,14 +120,14 @@ def say_now(text: str) -> None:
 def waiting_text(asked: Asked, pool: str | None) -> str:
     where = f" pool {pool}" if pool else ""
     return (
-        f"This machine asked main to join{where}. Code {asked.code}: "
+        f"This machine asked the coordinator to join{where}. Code {asked.code}: "
         "waiting for approval in Infrastructure, Machines (the request lasts an hour)."
     )
 
 
 def approval(
     client: Http,
-    main: str,
+    coordinator: str,
     host: str,
     hardware: dict[str, Any],
     pool: str | None,
@@ -134,7 +136,7 @@ def approval(
 ) -> Approval | None:
     asked = ask(client, host, hardware, pool)
     say(waiting_text(asked, pool))
-    found = wait(client, main, asked, stop)
+    found = wait(client, coordinator, asked, stop)
     if found is not None:
         say(f"Approved: this machine joins pool {found.pool}.")
     return found

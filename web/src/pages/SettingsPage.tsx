@@ -34,10 +34,10 @@ const PRICES = GENERAL.prices;
 const JUDGE = GENERAL.judge;
 const ALERTS = GENERAL.resourceAlerts;
 const ALERT_ROWS = [
-    "main_busy_percent",
-    "main_busy_minutes",
-    "main_disk_free_gb",
-    "main_api_p95_ms",
+    "coordinator_busy_percent",
+    "coordinator_busy_minutes",
+    "coordinator_disk_free_gb",
+    "coordinator_api_p95_ms",
 ];
 const OWN_BASE = "own-base";
 
@@ -292,7 +292,7 @@ function ResourceAlerts() {
             icon={IconBell}
             anchor={ALERTS.anchor}
             title={ALERTS.title}
-            description="When main's own machine is short of resources, admins get a notification in the bell. Machines in training and serving pools are meant to be busy and never raise one."
+            description="When the coordinator's machine is short of resources, admins get a notification in the bell. Machines in training and serving pools are meant to be busy and never raise one."
         >
             <ErrorLine error={policies.error} onRetry={policies.refetch} />
             <SettingsGroup>

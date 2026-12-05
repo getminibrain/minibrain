@@ -147,7 +147,7 @@ class WorkerConfig:
         return self.models or self.home / "models"
 
 
-class MainClient:
+class CoordinatorClient:
     def __init__(self, config: WorkerConfig, http: HttpClient | None = None) -> None:
         self.config = config
         self.http: HttpClient = http or httpx.Client(base_url=config.api_url, timeout=httpx.Timeout(60.0, connect=10.0))
@@ -181,7 +181,7 @@ class MainClient:
                 if last:
                     raise
                 if attempt == limit - 1:
-                    log.warning("main is unreachable (%s); waiting for it to come back", error)
+                    log.warning("the coordinator is unreachable (%s); waiting for it to come back", error)
             else:
                 if response.status_code == 409:
                     raise LeaseLostError(response.text)
@@ -306,7 +306,10 @@ def reason_of(error: httpx.HTTPError) -> str:
 
 
 def unreachable_text(url: str, error: httpx.HTTPError) -> str:
-    return f"cannot reach main at {url} ({reason_of(error)}); check that main is running and that --main is its address"
+    return (
+        f"cannot reach the coordinator at {url} ({reason_of(error)}); check that the coordinator is running "
+        f"and that --coordinator is its address"
+    )
 
 
 def gpus_text(report: NodeReport) -> str:
@@ -340,7 +343,7 @@ def file_chunks(stream: BinaryIO) -> Iterator[bytes]:
 
 
 class Publisher:
-    def __init__(self, client: MainClient, out: Path, replace: bool) -> None:
+    def __init__(self, client: CoordinatorClient, out: Path, replace: bool) -> None:
         self.client = client
         self.out = out
         self.replace = replace
@@ -408,7 +411,7 @@ class LineCollector:
 
 
 class Lease:
-    def __init__(self, client: MainClient, job_id: int, token: str) -> None:
+    def __init__(self, client: CoordinatorClient, job_id: int, token: str) -> None:
         self.client = client
         self.job_id = job_id
         self.token = token
@@ -495,13 +498,13 @@ class Worker:
     def __init__(
         self,
         config: WorkerConfig,
-        client: MainClient | None = None,
+        client: CoordinatorClient | None = None,
         modules: dict[str, str] | None = None,
         say: Say = quiet,
         on_join: Callable[[], None] | None = None,
     ):
         self.config = config
-        self.client = client or MainClient(config)
+        self.client = client or CoordinatorClient(config)
         self.modules = modules or MODULES
         self.store = ArtifactStore(config.home / "artifacts", config.home / "cache")
         self.say = say
@@ -538,9 +541,9 @@ class Worker:
                 if not transient(error):
                     raise
                 if not registered and not told:
-                    self.say(f"Waiting for main: {unreachable_text(self.config.api_url, error)}")
+                    self.say(f"Waiting for the coordinator: {unreachable_text(self.config.api_url, error)}")
                     told = True
-                log.warning("main is unreachable (%s); trying again in %.0f s", reason_of(error), delay)
+                log.warning("the coordinator is unreachable (%s); trying again in %.0f s", reason_of(error), delay)
                 stop.wait(delay)
                 delay = min(delay * 2, MAX_BACKOFF_SECONDS)
 
@@ -575,7 +578,7 @@ class Worker:
         try:
             jobs, needed = self.client.kept(sorted(folders), sorted(artifacts))
         except Exception:
-            log.warning("could not check this worker's job files against main")
+            log.warning("could not check this worker's job files against the coordinator")
             return
         for job_id in folders.keys() - jobs:
             shutil.rmtree(folders[job_id], ignore_errors=True)
@@ -588,10 +591,10 @@ class Worker:
         try:
             removed = prune(self.config.models_dir, self.client.live_bases(), lambda entry: entry)
         except Exception:
-            log.warning("could not check this worker's model copies against main")
+            log.warning("could not check this worker's model copies against the coordinator")
             return
         for key in removed:
-            log.info("removed the working copy of %s; main no longer has that model", key)
+            log.info("removed the working copy of %s; the coordinator no longer has that model", key)
 
     def base_copy(self, spec: dict[str, Any]) -> dict[str, Any]:
         if not spec.get("content_hash"):
@@ -838,7 +841,11 @@ class Worker:
             except httpx.HTTPError as error:
                 if not transient(error):
                     raise
-                log.warning("main is unreachable; keeping %d events of job %s to send later", len(lines.unsent), job_id)
+                log.warning(
+                    "the coordinator is unreachable; keeping %d events of job %s to send later",
+                    len(lines.unsent),
+                    job_id,
+                )
                 return False
             del lines.unsent[:EVENT_BATCH]
         return True

@@ -48,10 +48,10 @@ policy:                               # Settings > Security
   install_name: Acme · production     # shown at sign-in; empty for none
   encryption: vault                   # local, vault, hsm, kms or off
   vault_address: https://vault.internal:8200
-  main_busy_percent: 90               # Settings > General > Resource alerts: main's CPU or memory share
-  main_busy_minutes: 5                # for this long before admins get a notification
-  main_disk_free_gb: 10               # free space under the home folder; 0 turns it off
-  main_api_p95_ms: 1000               # main's own GET /api p95; 0 turns it off
+  coordinator_busy_percent: 90               # Settings > General > Resource alerts: the coordinator's CPU or memory share
+  coordinator_busy_minutes: 5                # for this long before admins get a notification
+  coordinator_disk_free_gb: 10               # free space under the home folder; 0 turns it off
+  coordinator_api_p95_ms: 1000               # the coordinator's own GET /api p95; 0 turns it off
 
 auth:                                 # Settings > Accounts
   default_role: none                  # role for people whose groups map to none
@@ -131,16 +131,16 @@ sign-in](../security/accounts.md).
 
 ## Resource alerts
 
-Main tells admins under the bell when its own machine is short of resources
+The coordinator tells admins under the bell when its own machine is short of resources
 ([Resource alerts](../guides/monitoring.md#resource-alerts)). The four thresholds are policies, under **Settings** ›
 **General** › **Resource alerts**:
 
 | Policy | Default | Environment variable |
 |---|---|---|
-| `main_busy_percent`: CPU or memory share that counts as busy, 50 to 100 | 90 | `MINIBRAIN_POLICY_MAIN_BUSY_PERCENT` |
-| `main_busy_minutes`: how long main stays busy or slow before the alert, 1 to 60 | 5 | `MINIBRAIN_POLICY_MAIN_BUSY_MINUTES` |
-| `main_disk_free_gb`: free space under the home folder below which it alerts at once; 0 turns it off | 10 | `MINIBRAIN_POLICY_MAIN_DISK_FREE_GB` |
-| `main_api_p95_ms`: p95 of main's own `GET /api` answers above which it alerts; 0 turns it off | 1000 | `MINIBRAIN_POLICY_MAIN_API_P95_MS` |
+| `coordinator_busy_percent`: CPU or memory share that counts as busy, 50 to 100 | 90 | `MINIBRAIN_POLICY_COORDINATOR_BUSY_PERCENT` |
+| `coordinator_busy_minutes`: how long the coordinator stays busy or slow before the alert, 1 to 60 | 5 | `MINIBRAIN_POLICY_COORDINATOR_BUSY_MINUTES` |
+| `coordinator_disk_free_gb`: free space under the home folder below which it alerts at once; 0 turns it off | 10 | `MINIBRAIN_POLICY_COORDINATOR_DISK_FREE_GB` |
+| `coordinator_api_p95_ms`: p95 of the coordinator's own `GET /api` answers above which it alerts; 0 turns it off | 1000 | `MINIBRAIN_POLICY_COORDINATOR_API_P95_MS` |
 
 ## Export the current settings
 
@@ -155,7 +155,7 @@ listing what to provide on the new server. Starting on the exported file gives t
 
 `MINIBRAIN_<SECTION>_<KEY>` sets a key of `storage`, `data`, `catalogue` or `compute.currency`, such as
 `MINIBRAIN_DATA_ROW_LIMIT=500000` or `MINIBRAIN_STORAGE_BUCKET=ml-artifacts`. Policies use `MINIBRAIN_POLICY_<NAME>`,
-such as `MINIBRAIN_POLICY_LOG_RETENTION_DAYS=30` or `MINIBRAIN_POLICY_MAIN_BUSY_PERCENT=85`. The UI shows
+such as `MINIBRAIN_POLICY_LOG_RETENTION_DAYS=30` or `MINIBRAIN_POLICY_COORDINATOR_BUSY_PERCENT=85`. The UI shows
 **Set by environment** for these.
 
 | Variable | For |
@@ -169,13 +169,13 @@ such as `MINIBRAIN_POLICY_LOG_RETENTION_DAYS=30` or `MINIBRAIN_POLICY_MAIN_BUSY_
 | `MINIBRAIN_MODELS_S3_URL`, `AWS_*` | Base models from an S3-compatible bucket ([Base models](../guides/models.md)) |
 | `MINIBRAIN_TRAIN_DEVICE` | Force `cuda`, `xpu`, `mps` or `cpu` for training ([GPUs](gpus.md)) |
 | `MINIBRAIN_SGLANG_PYTHON`, `MINIBRAIN_VLLM_PYTHON` | The Python of a separate SGLang or vLLM environment ([GPUs](gpus.md)) |
-| `MINIBRAIN_GATEWAY_CONCURRENCY` | How many `/v1` calls main, and each standalone gateway, answer at once: 64 by default. One more gets a 503 with `Retry-After` ([Errors](../api/overview.md#errors)) |
+| `MINIBRAIN_GATEWAY_CONCURRENCY` | How many `/v1` calls the coordinator, and each standalone gateway, answer at once: 64 by default. One more gets a 503 with `Retry-After` ([Errors](../api/overview.md#errors)) |
 | `MINIBRAIN_ADMIN_EMAIL`, `MINIBRAIN_ADMIN_PASSWORD_FILE` | Create the first admin on the first start ([First admin](first-admin.md)) |
 | `MINIBRAIN_OIDC_CLIENT_SECRET` | The single sign-on client secret ([Accounts and sign-in](../security/accounts.md)) |
 | `MINIBRAIN_LOG_FORMAT` | `json` for one JSON object per log line ([Logs](../observability/logs.md)) |
 | `MINIBRAIN_METRICS_TOKEN`, `MINIBRAIN_METRICS_ADDRESSES` | Turn on `/metrics` for Prometheus ([Metrics](../observability/metrics.md)) |
 | `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_HEADERS`, `OTEL_SERVICE_NAME` | Export to your OpenTelemetry collector ([OpenTelemetry](../observability/opentelemetry.md)) |
-| `MINIBRAIN_UPGRADE_BACKUP` | `0` lets main migrate a SQLite database without copying it first, for a start after you copied it yourself ([Upgrades](upgrades.md#the-backup-before-migrating)) |
+| `MINIBRAIN_UPGRADE_BACKUP` | `0` lets the coordinator migrate a SQLite database without copying it first, for a start after you copied it yourself ([Upgrades](upgrades.md#the-backup-before-migrating)) |
 | `MINIBRAIN_DEMO_DATA` | `0` on the first start leaves out the demo datasets and demo documents a new install adds; for installs that must start empty ([Demo data](../guides/data.md#demo-data)) |
 | `MINIBRAIN_PII_MODEL` | The spaCy model Presidio finds names and places with, such as `en_core_web_sm`; `none` turns names off ([Personal data](../guides/data.md#personal-data)) |
 | `MINIBRAIN_OFFLINE`, `HF_HUB_OFFLINE`, `HF_DATASETS_OFFLINE` | `1` turns off every outbound call ([Air-gapped installs](air-gapped.md)) |

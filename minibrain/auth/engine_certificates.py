@@ -199,7 +199,8 @@ def holder(session: Session, name: str, pool: str) -> EngineCertificate | None:
 
 def taken_text(name: str, held: EngineCertificate) -> str:
     return (
-        f"main certified {name} for a live engine on {held.host} in pool {held.pool}, and an address serves one pool "
+        f"the coordinator certified {name} for a live engine on {held.host} in pool {held.pool}, and an "
+        f"address serves one pool "
         "at a time; stop that engine or advertise another address for this machine"
     )
 

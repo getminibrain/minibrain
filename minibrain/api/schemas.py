@@ -2539,7 +2539,7 @@ class BaseModelDetail(ModelFacts):
     source_path: str | None
     storage_path: str
     store: Literal["folder", "s3"] = "folder"
-    store_label: str = "Main server disk"
+    store_label: str = "Coordinator disk"
     files: list[ModelFile]
     license: str | None
     license_name: str | None
@@ -2775,7 +2775,7 @@ class CatalogResponse(BaseModel):
     store_free_bytes: int | None
     store_total_bytes: int | None = None
     store_kind: Literal["folder", "s3"] = "folder"
-    store_label: str = "Main server disk"
+    store_label: str = "Coordinator disk"
     staging_free_bytes: int | None = None
     endpoint: str
     token_configured: bool

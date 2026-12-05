@@ -12,8 +12,8 @@ when someone sends one.
 
 ## When and where
 
-- Main sends them at most once a day: the first time about a minute after it starts, then a day after the last send.
-  Workers, engines and standalone gateways never send them. With several mains, only the one running the background
+- The coordinator sends them at most once a day: the first time about a minute after it starts, then a day after the last send.
+  Workers, engines and standalone gateways never send them. With several coordinators, only the one running the background
   jobs sends.
 - They go over HTTPS to `https://getminibrain.com/usage`, which runs on Cloudflare. It checks each payload and passes
   the counts on to our analytics software, OpenPanel, on servers we run, where they are kept. No analytics company
@@ -30,9 +30,9 @@ Every field, and nothing else:
 | Field | What it holds |
 |---|---|
 | `schema` | The payload format, `1`. |
-| `install_id` | A random id (UUID) made the first time main sends, tied to nothing else. |
+| `install_id` | A random id (UUID) made the first time the coordinator sends, tied to nothing else. |
 | `version` | The minibrain version. |
-| `os` | Main's operating system: `linux`, `macos`, `windows` or `other`. No version or host name. |
+| `os` | The coordinator's operating system: `linux`, `macos`, `windows` or `other`. No version or host name. |
 | `engines` | The serving engines running now: `sglang`, `vllm`, `mlx`, `transformers` or `llamacpp`. |
 | `accelerators` | The kinds of accelerator on machines that are online: `cuda`, `rocm`, `xpu`, `mps` or `cpu`. No GPU model or count. |
 | `counts.models`, `counts.versions`, `counts.datasets`, `counts.machines` | How many there are, as a range. |
@@ -82,7 +82,7 @@ Prompts, answers, data, the names of models, datasets, machines or people, host 
 - **Settings › This install › Usage statistics** shows the same line, the switch, when they last went out and the last
   payload sent, in full. **Settings › This install › Network** lists the destination and whether the network policy
   allows it.
-- Main keeps the install id, the time of the last send and the last payload in `usage.json` in its home folder.
+- The coordinator keeps the install id, the time of the last send and the last payload in `usage.json` in its home folder.
 
 ## Turn them off
 

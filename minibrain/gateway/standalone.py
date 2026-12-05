@@ -37,7 +37,7 @@ log = logging.getLogger("minibrain.gateway")
 
 
 def create_gateway_app(
-    main_url: str,
+    coordinator_url: str,
     token: str,
     home: Path,
     http: HttpClient | None = None,
@@ -45,7 +45,7 @@ def create_gateway_app(
     background: bool = True,
     concurrency: int = GATEWAY_CONCURRENCY,
 ) -> FastAPI:
-    client: HttpClient = http or httpx.Client(base_url=main_url, timeout=httpx.Timeout(60.0, connect=10.0))
+    client: HttpClient = http or httpx.Client(base_url=coordinator_url, timeout=httpx.Timeout(60.0, connect=10.0))
     headers = {"Authorization": f"Bearer {token}"} | version_headers()
 
     def fetch(version: str, wait: float) -> GatewayConfig | None:
@@ -69,7 +69,7 @@ def create_gateway_app(
             sent = headers | forwarded()
             response = client.request("POST", "/internal/gateway/feedback", json=asdict(submission), headers=sent)
         except Exception as error:
-            detail = "main is unreachable, so the feedback was not stored; send it again"
+            detail = "the coordinator is unreachable, so the feedback was not stored; send it again"
             raise HTTPException(status_code=503, detail=detail) from error
         if response.status_code in (404, 422):
             raise HTTPException(status_code=response.status_code, detail=response.json().get("detail"))
@@ -86,7 +86,7 @@ def create_gateway_app(
         try:
             client.request("POST", "/internal/gateway/gateways", json=body, headers=headers).raise_for_status()
         except Exception:
-            log.warning("could not tell main which config this gateway serves")
+            log.warning("could not tell the coordinator which config this gateway serves")
             return
         reported.update(version=config.version, at=time.monotonic())
 

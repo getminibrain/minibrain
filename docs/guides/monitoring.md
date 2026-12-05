@@ -109,7 +109,7 @@ answer, or none.
 - The live version's graders that need no expected answer score them: the judge with the model's rubric, JSON valid
   for a JSON schema, or in the label set for labels. A free-text model needs a judge
   ([How it's scored](evaluation.md#how-its-scored)).
-- Scoring runs in the background on main, and the judge as its own job on a worker, a batch of at most 50 answers at a
+- Scoring runs in the background on the coordinator, and the judge as its own job on a worker, a batch of at most 50 answers at a
   time. Nothing is added to the `/v1` path. The judge's job keeps the answers only until it ends.
 - The section shows the live score over the last 7 days, the live version's held-out score on the same metric, the
   gap between them and the answers waiting, then the live score by day against a line at the held-out score.
@@ -177,8 +177,8 @@ Improve with feedback and new data."
 |---|---|
 | **Serving** | Live models and their replicas, running or starting |
 | **Machines** | Machines online and the minibrain release |
-| **Memory** | Memory in use on main and what holds it, and the fullest other machine |
-| **Storage** | Disk in use and free on main, and the fullest other machine |
+| **Memory** | Memory in use on the coordinator and what holds it, and the fullest other machine |
+| **Storage** | Disk in use and free on the coordinator, and the fullest other machine |
 | **Training** | Runs running, and finished in the last 24 hours |
 | **Audit log** | For admins: the audit chain, and the SIEM when one is set |
 
@@ -194,11 +194,11 @@ problem.
 | "Audit log integrity broken at #…" | Critical, admins | [When the chain breaks](../security/audit.md#when-the-chain-breaks) |
 | "Audit events are not reaching the SIEM: …" | Warning, admins | [Send events to a SIEM](../security/audit.md#send-events-to-a-siem) |
 | "gpu-01's disk (/data) has only 6.2 GB free" | Warning | Under 10 GB or 10% free: free space under **Infrastructure** › **Storage** |
-| "gpu-01 runs other library versions than main: …" | Warning | [Version drift](../install/machine-health.md#version-drift) |
+| "gpu-01 runs other library versions than the coordinator: …" | Warning | [Version drift](../install/machine-health.md#version-drift) |
 | "Training Support triage v3 failed" | Warning | Open the run, read its logs and retry; shown for 24 hours unless a later run started |
 | "gpu-01 is offline" | Warning | Check its worker; after a day admins get **Remove** |
 | "Pool local-2 shares studio with pool local: …" | Warning | Two workers run on one machine: [Shared machines](../install/machine-health.md#shared-machines) |
-| "main-01 is short of resources: CPU 98% for 7 min; the UI and API may be slow" | Warning | Main's own machine: see [Resource alerts](#resource-alerts) |
+| "coordinator-01 is short of resources: CPU 98% for 7 min; the UI and API may be slow" | Warning | The coordinator's own machine: see [Resource alerts](#resource-alerts) |
 | "Support triage scores 18 points lower live than v4 held out" | Warning | Open its **Failure modes** and send them to review ([Live scoring](#live-scoring)) |
 
 Fixes for the machine problems: [Machine health](../install/machine-health.md#troubleshooting). A model's
@@ -226,7 +226,7 @@ as [Health](#health):
 
 | Notification | Who gets it |
 |---|---|
-| "minibrain is short of resources: CPU 98% for 7 min on main-01. The UI and API may be slow. Using it: training Fast Orchid v6." | Admins ([Resource alerts](#resource-alerts)) |
+| "minibrain is short of resources: CPU 98% for 7 min on coordinator-01. The UI and API may be slow. Using it: training Fast Orchid v6." | Admins ([Resource alerts](#resource-alerts)) |
 | "gpu-01's disk (/data) has only 6.2 GB free" | Admins |
 | "gpu-01 is offline" | Admins |
 | "Pool local-2 shares studio with pool local: …" | Admins |
@@ -249,7 +249,7 @@ when a run starts, waits in the queue or makes progress: the pages show that.
 
 Re-scoring every version after the graders change does not send one per version.
 
-**Updates**: the first time main starts on a newer release, admins get "minibrain is updated to v0.1.3: see what's
+**Updates**: the first time the coordinator starts on a newer release, admins get "minibrain is updated to v0.1.3: see what's
 new", once per release, which opens **What's new** ([See what's new](../install/upgrades.md#see-whats-new)).
 
 - Read and unread are yours alone: what you read stays unread for others.
@@ -259,27 +259,27 @@ new", once per release, which opens **What's new** ([See what's new](../install/
 
 ### Resource alerts
 
-Only main's own machine raises a resource alert: it serves the UI and the API, so it is the one that makes minibrain
+Only the coordinator's own machine raises a resource alert: it serves the UI and the API, so it is the one that makes minibrain
 slow. Machines in training and serving pools are meant to run full and never raise one; their load shows on the job
 page, under **Infrastructure** and on **Training**.
 
-Main is short of resources when, on main's machine:
+The coordinator is short of resources when, on the coordinator's machine:
 
 | Signal | Default | Policy |
 |---|---|---|
-| CPU or memory stays at or above a share | 90% for 5 minutes | `main_busy_percent`, `main_busy_minutes` |
-| The disk under main's home folder has less free space | 10 GB, at once | `main_disk_free_gb`; 0 turns it off |
-| Main's own `GET /api` requests take longer at p95 | 1 second over the same 5 minutes | `main_api_p95_ms`; 0 turns it off |
+| CPU or memory stays at or above a share | 90% for 5 minutes | `coordinator_busy_percent`, `coordinator_busy_minutes` |
+| The disk under the coordinator's home folder has less free space | 10 GB, at once | `coordinator_disk_free_gb`; 0 turns it off |
+| The coordinator's own `GET /api` requests take longer at p95 | 1 second over the same 5 minutes | `coordinator_api_p95_ms`; 0 turns it off |
 
 Admins change them under **Settings** › **General** › **Resource alerts**, or lock them in `minibrain.yaml` and the
-environment ([Configuration](../install/configuration.md)). The alert names every cause and what runs on main. It
-clears itself once main recovers; while it lasts it updates the same notification, and if it comes back within an
-hour it reopens that one as unread rather than adding another. With several mains, each watches its own machine.
+environment ([Configuration](../install/configuration.md)). The alert names every cause and what runs on the coordinator. It
+clears itself once the coordinator recovers; while it lasts it updates the same notification, and if it comes back within an
+hour it reopens that one as unread rather than adding another. With several coordinators, each watches its own machine.
 
 To alert from your own monitoring instead, the same readings are Prometheus gauges
 ([What is exported](../observability/metrics.md#what-is-exported)) with example rules
-([MinibrainMainBusy](../observability/alerts.md#minibrainmainbusy),
-[MinibrainMainSlow](../observability/alerts.md#minibrainmainslow)).
+([MinibrainCoordinatorBusy](../observability/alerts.md#minibraincoordinatorbusy),
+[MinibrainCoordinatorSlow](../observability/alerts.md#minibraincoordinatorslow)).
 
 ## Jobs
 
@@ -318,7 +318,7 @@ A job's page says what it does, such as "Trains Support triage → v3". Builders
 page without the actions or the result.
 
 - The summary gives **Kind**, **Status**, **Attempt**, the pool and machine, the **Device**, the **Duration** and the
-  **Trace ID**, which finds the job's lines in main's and the worker's logs
+  **Trace ID**, which finds the job's lines in the coordinator's and the worker's logs
   ([Follow a request](../observability/logs.md#follow-a-request)). A failure shows "Failed:" with the error.
 - Then **Progress**, **Inputs** (what it ran with), **Where it can start** while queued
   ([Why a queued job waits](training.md#why-a-queued-job-waits)), **Loss** for training, **Result** for training and
@@ -337,7 +337,7 @@ your own tools:
 - [Alerts](../observability/alerts.md): Prometheus alert rules for the same problems Health shows, and more.
 - [OpenTelemetry](../observability/opentelemetry.md): a span per `/v1` request and the same metrics, pushed to your
   collector.
-- [Logs](../observability/logs.md): JSON lines with a request ID and a trace ID carried across main, gateways and
+- [Logs](../observability/logs.md): JSON lines with a request ID and a trace ID carried across the coordinator, gateways and
   engines, and the response ID that ties a log line to a request in **Monitoring** › **Requests**.
 
 None of the three carries a prompt, an answer or an API key.

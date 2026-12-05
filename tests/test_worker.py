@@ -12,7 +12,7 @@ from minibrain.jobs import queue as queue_module
 from minibrain.jobs.effects import DomainEffects
 from minibrain.registry.files import MissingArtifactError
 from minibrain.registry.models import Job
-from minibrain.worker import MainClient, Worker
+from minibrain.worker import CoordinatorClient, Worker
 from tests.conftest import Harness
 from tests.test_flow import SLUG, add_version, create_with_dataset
 
@@ -117,15 +117,15 @@ def test_lease_is_kept_while_the_worker_uploads_the_adapter(harness: Harness, mo
 
 class Unreachable:
     def request(self, method: str, url: str, **kwargs: Any) -> Any:
-        raise worker_module.httpx.ConnectError("main is gone")
+        raise worker_module.httpx.ConnectError("the coordinator is gone")
 
     def stream(self, method: str, url: str, **kwargs: Any) -> Any:
-        raise worker_module.httpx.ConnectError("main is gone")
+        raise worker_module.httpx.ConnectError("the coordinator is gone")
 
 
 def test_orphaned_worker_stops_without_waiting_out_retries(harness: Harness) -> None:
     config = harness.worker_config()
-    worker = worker_module.Worker(config, client=worker_module.MainClient(config, http=Unreachable()))
+    worker = worker_module.Worker(config, client=worker_module.CoordinatorClient(config, http=Unreachable()))
     stop = threading.Event()
     thread = threading.Thread(target=worker.run_forever, args=(stop,))
     started = time.monotonic()
@@ -146,7 +146,7 @@ class Outage:
     def request(self, method: str, url: str, **kwargs: Any) -> Any:
         if self.down.is_set():
             self.refused += 1
-            raise httpx.ConnectError("main is restarting")
+            raise httpx.ConnectError("the coordinator is restarting")
         response = self.inner.request(method, url, **kwargs)
         if self.after_claim and url.endswith("/claim") and response.status_code == 200:
             self.after_claim = False
@@ -162,10 +162,12 @@ class Outage:
 
 def outage_worker(harness: Harness, outage: Outage) -> Worker:
     config = harness.worker_config(["train"])
-    return Worker(config, client=MainClient(config, http=outage), modules=FAKE)
+    return Worker(config, client=CoordinatorClient(config, http=outage), modules=FAKE)
 
 
-def test_a_job_keeps_running_while_main_is_unreachable(harness: Harness, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_a_job_keeps_running_while_coordinator_is_unreachable(
+    harness: Harness, monkeypatch: pytest.MonkeyPatch
+) -> None:
     queued_training(harness)
     monkeypatch.setattr(worker_module, "RETRIES", 2)
     monkeypatch.setattr(worker_module, "MAX_BACKOFF_SECONDS", 1.0)
@@ -179,7 +181,7 @@ def test_a_job_keeps_running_while_main_is_unreachable(harness: Harness, monkeyp
     assert "half way" in harness.client.get(f"/api/jobs/{job['id']}/events").text
 
 
-def test_the_worker_waits_for_main_instead_of_exiting(harness: Harness, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_the_worker_waits_for_coordinator_instead_of_exiting(harness: Harness, monkeypatch: pytest.MonkeyPatch) -> None:
     queued_training(harness)
     monkeypatch.setattr(worker_module, "RETRIES", 2)
     monkeypatch.setattr(worker_module, "MAX_BACKOFF_SECONDS", 1.0)

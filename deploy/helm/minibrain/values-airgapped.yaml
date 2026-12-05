@@ -9,7 +9,7 @@ imagePullSecrets:
 
 offline: true
 
-main:
+coordinator:
   models:
     existingClaim: minibrain-models
 

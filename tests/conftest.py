@@ -34,7 +34,7 @@ from minibrain.data.personal import MODEL_ENV, installed_model, name_finder
 from minibrain.jobs.queue import SqlJobQueue
 from minibrain.ml.completion import Completion
 from minibrain.models.hardware import GIB, LOCAL_POOL
-from minibrain.notifications.pressure import MainPressure
+from minibrain.notifications.pressure import CoordinatorPressure
 from minibrain.policy import PREFIX as POLICY_PREFIX
 from minibrain.registry import models as registry_models
 from minibrain.registry.db import migrate
@@ -46,7 +46,7 @@ from minibrain.settings import DATABASE_FILE, Settings
 from minibrain.tasks.examples import Example
 from minibrain.tasks.rescore import GOLDEN_SET
 from minibrain.tasks.service import version_contract
-from minibrain.worker import MainClient, Worker, WorkerConfig
+from minibrain.worker import CoordinatorClient, Worker, WorkerConfig
 from tests.fake_embedder import FakeEmbedder, fake_embedder
 from tests.fake_hub import serve_hub
 from tests.fake_provider import FakeProvider, fake_provider
@@ -165,7 +165,7 @@ class Harness:
 
     def worker(self, kinds: list[str] | None = None, modules: dict[str, str] | None = None) -> Worker:
         config = self.worker_config(kinds)
-        return Worker(config, client=MainClient(config, http=self.client), modules=modules)
+        return Worker(config, client=CoordinatorClient(config, http=self.client), modules=modules)
 
     def join_token(self, pool: str) -> str:
         if pool == "local":
@@ -189,7 +189,7 @@ class Harness:
         return None if response.status_code == 204 else response.json()
 
     def upload(self, data: bytes, kind: str, packing: str, name: str) -> str:
-        client = MainClient(self.worker_config(), http=self.client)
+        client = CoordinatorClient(self.worker_config(), http=self.client)
         worker = Worker(self.worker_config(), client=client)
         stored = worker.store.put_stream(io.BytesIO(data))
         return client.upload(worker.store, stored.id, kind, packing, name)
@@ -438,7 +438,7 @@ def clock(harness: Harness, monkeypatch: pytest.MonkeyPatch) -> FrozenClock:
 
 
 @pytest.fixture
-def pressure(harness: Harness) -> Iterator[MainPressure]:
-    found: MainPressure = harness.app.state.pressure
+def pressure(harness: Harness) -> Iterator[CoordinatorPressure]:
+    found: CoordinatorPressure = harness.app.state.pressure
     found.free_disk = lambda: QUIET_DISK
     yield found

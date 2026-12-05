@@ -93,7 +93,7 @@ function storageFacts(model: BaseModelDetail): [string, ReactNode][] {
     ];
     if (model.store === "s3") {
         facts.push([
-            "Main's working copy",
+            "The coordinator's working copy",
             <span key="copy" className="font-mono">
                 {model.storage_path}
             </span>,

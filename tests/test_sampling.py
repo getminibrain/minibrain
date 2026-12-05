@@ -105,7 +105,7 @@ def test_an_engine_that_cannot_honour_a_parameter_says_which(harness: Harness, t
     auth = servable(harness)
     app = create_engine_app(
         base_model("qwen3-0.6b"),
-        "http://main",
+        "http://coordinator",
         "t",
         tmp_path / "engine",
         backend=Refusing(),
@@ -128,7 +128,7 @@ def test_the_engine_protocol_carries_sampling_and_an_open_budget(harness: Harnes
     fake = FakeBackend()
     app = create_engine_app(
         base_model("qwen3-0.6b"),
-        "http://main",
+        "http://coordinator",
         "t",
         tmp_path / "e",
         backend=fake,

@@ -93,7 +93,7 @@ def test_the_environment_wins_and_seeds_the_database(tmp_path: Path, monkeypatch
     assert again.secret("gateway_token") == "from-the-environment"
 
 
-def test_a_second_main_reads_the_first_mains_tokens_and_bucket_key(
+def test_a_second_coordinator_reads_the_first_coordinators_tokens_and_bucket_key(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     shared_key(tmp_path, monkeypatch)
@@ -105,7 +105,7 @@ def test_a_second_main_reads_the_first_mains_tokens_and_bucket_key(
         object_store.write_secret(session, first, "saved-in-the-ui")
         session.commit()
     second.secrets_dir().mkdir(parents=True)
-    (second.secrets_dir() / "gateway_token").write_text("made-by-the-second-main")
+    (second.secrets_dir() / "gateway_token").write_text("made-by-the-second-coordinator")
     two = main(second)
     for name in shared_secrets.TOKENS:
         assert second.secret(name) == first.secret(name)
@@ -119,7 +119,9 @@ def test_a_second_main_reads_the_first_mains_tokens_and_bucket_key(
         assert client.get("/api/settings/storage").json()["secret_set"] is True
 
 
-def test_two_mains_starting_together_keep_one_set_of_tokens(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_two_coordinators_starting_together_keep_one_set_of_tokens(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     settings = Settings(home=tmp_path / "home", web_dist=tmp_path / "web")
     app = main(settings)
     with app.state.sessions() as session:
@@ -142,7 +144,7 @@ def test_two_mains_starting_together_keep_one_set_of_tokens(tmp_path: Path, monk
     assert fresh.secret(raced[0]) == "won-the-race" == stored(app, raced[0])
 
 
-def test_a_main_without_the_master_key_uses_its_own_files(
+def test_a_coordinator_without_the_master_key_uses_its_own_files(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
     database = f"sqlite:///{tmp_path / 'shared.db'}"
@@ -169,7 +171,9 @@ def test_diagnostics_and_export_never_show_the_stored_bucket_key(harness: Harnes
 
 
 @needs_postgres
-def test_mains_on_postgres_share_their_tokens(postgres: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_coordinators_on_postgres_share_their_tokens(
+    postgres: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     shared_key(tmp_path, monkeypatch)
     first = Settings(home=tmp_path / "a", web_dist=tmp_path / "web", database=postgres)
     second = Settings(home=tmp_path / "b", web_dist=tmp_path / "web", database=postgres)

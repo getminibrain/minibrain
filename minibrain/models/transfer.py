@@ -82,7 +82,7 @@ def check_room(out: Path, pending: list[dict[str, Any]], bucket: bool = False) -
     space = disk_space(out)
     if space is None or needed == 0 or needed + RESERVE_BYTES <= space.free:
         return
-    where = "on main's disk to pass each file to the bucket" if bucket else "on the disk that holds models"
+    where = "on the coordinator's disk to pass each file to the bucket" if bucket else "on the disk that holds models"
     raise FinalError(
         f"Needs {size_text(needed)}; {size_text(space.free)} free {where} ({out}). "
         "Free up space, then resume; files already written are kept.",

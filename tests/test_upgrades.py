@@ -43,7 +43,7 @@ from minibrain.settings import DATABASE_SIDE_FILES, Settings
 from minibrain.tasks.contracts import label_set
 from minibrain.tasks.examples import USER, Turn, encode_turns
 from minibrain.versions import running
-from minibrain.worker import MainClient, Worker, WorkerConfig
+from minibrain.worker import CoordinatorClient, Worker, WorkerConfig
 from tests.conftest import POSTGRES, FakeBackend, fake_adapter, needs_postgres, sign_in
 from tests.test_worker import FAKE
 
@@ -341,7 +341,7 @@ def test_an_install_of_the_previous_release_upgrades_keeps_its_data_serves_and_t
         trained = client.post(f"/api/models/{SLUG}/versions", json={"kind": "lora", "max_rows": 100, "rank": 8})
         assert trained.status_code == 201, trained.text
         config = WorkerConfig(api_url="http://testserver", token=previous.secret("worker_token"), home=previous.home)
-        assert Worker(config, client=MainClient(config, http=client), modules=FAKE).run_once()
+        assert Worker(config, client=CoordinatorClient(config, http=client), modules=FAKE).run_once()
         job = client.get("/api/jobs", params={"kind": "train"}).json()["items"][0]
         assert (job["version"], job["status"]) == (3, "succeeded")
     copy = Settings(home=previous.home, web_dist=previous.web_dist, database=f"sqlite:///{archive}")

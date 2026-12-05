@@ -9,7 +9,7 @@ from minibrain.api import system
 from minibrain.auth.roles import Role
 from minibrain.models.hardware import GIB
 from minibrain.models.machine_metrics import MachineSample
-from minibrain.registry.compute import main_node_id
+from minibrain.registry.compute import coordinator_node_id
 from minibrain.registry.models import Deployment, Job, JobKind, JobStatus, JoinRequest, Model, Node, now
 from minibrain.storage import Space
 from minibrain.telemetry.prometheus import load_metrics_access
@@ -115,14 +115,14 @@ def test_viewers_see_problems_but_never_admin_actions(harness: Harness) -> None:
     assert harness.person(None).get(PROBLEMS).status_code == 403
 
 
-def test_library_versions_that_differ_from_main_are_flagged(harness: Harness) -> None:
-    main = by_name(harness)["local"]["nodes"][0]["versions"]["torch"]
-    join(harness, versions={"torch": f"{main}+cu132"})
+def test_library_versions_that_differ_from_coordinator_are_flagged(harness: Harness) -> None:
+    coordinator = by_name(harness)["local"]["nodes"][0]["versions"]["torch"]
+    join(harness, versions={"torch": f"{coordinator}+cu132"})
     assert problems(harness.client) == []
     join(harness, versions={"torch": "2.0.0"})
     [found] = problems(harness.client)
     assert found["kind"] == "version_mismatch" and found["machine"] == "rack/gpu-01"
-    assert f"torch 2.0.0 (main has {main})" in found["text"]
+    assert f"torch 2.0.0 (the coordinator has {coordinator})" in found["text"]
 
 
 OUT_OF_MEMORY = "Ran out of memory loading qwen3-0.6b in pool rack (gpu-01): CUDA out of memory."
@@ -176,11 +176,11 @@ def test_a_live_model_without_a_running_replica_is_critical(harness: Harness) ->
     assert problems(harness.client) == []
 
 
-def test_low_disk_on_main_counts_each_disk_once(harness: Harness, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_low_disk_on_coordinator_counts_each_disk_once(harness: Harness, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(system, "disk_space", roomy(4 * GIB))
     [found] = problems(harness.client)
     assert (found["kind"], found["scope"], found["href"]) == ("disk_low", "storage", "/infrastructure/storage")
-    assert found["text"] == "Main's disk (/data) has only 4.0 GB free"
+    assert found["text"] == "The coordinator's disk (/data) has only 4.0 GB free"
 
 
 def test_low_disk_on_a_machine_points_at_the_machine(harness: Harness) -> None:
@@ -262,7 +262,7 @@ def test_scopes_narrow_to_infrastructure_or_one_model(harness: Harness) -> None:
 def test_machines_say_how_they_joined(harness: Harness) -> None:
     join(harness)
     rack = by_name(harness)
-    assert rack["local"]["nodes"][0]["joined"] == "main" and rack["rack"]["nodes"][0]["joined"] == "token"
+    assert rack["local"]["nodes"][0]["joined"] == "coordinator" and rack["rack"]["nodes"][0]["joined"] == "token"
     with harness.sessions() as session:
         session.add(
             JoinRequest(
@@ -314,8 +314,8 @@ def test_viewers_see_every_check_but_the_audit_log(harness: Harness) -> None:
 
 
 def test_memory_and_disks_name_this_machine_then_the_fullest_other(harness: Harness) -> None:
-    main = harness.app.state.machine_metrics
-    main.record(main_node_id(), MachineSample(ram_used_bytes=24 * GIB, ram_total_bytes=32 * GIB))
+    coordinator = harness.app.state.machine_metrics
+    coordinator.record(coordinator_node_id(), MachineSample(ram_used_bytes=24 * GIB, ram_total_bytes=32 * GIB))
     gpu = {"index": 0, "memory_used_bytes": 72 * GIB, "memory_total_bytes": 80 * GIB}
     body = {"id": "w-gpu-01", "host": RACK.host, "kinds": ["train"], "pool": "rack", "hardware": RACK.as_dict()}
     assert harness.internal("/register", body | {"metrics": {"gpus": [gpu]}}).status_code == 200
@@ -323,12 +323,12 @@ def test_memory_and_disks_name_this_machine_then_the_fullest_other(harness: Harn
     found = {area["area"]: area for area in checks(harness.client)["areas"]}
     assert found["memory"]["text"] == "75% used · no models loaded"
     assert found["memory"]["tone"] == "success"
-    assert found["memory"]["href"] == f"/infrastructure/machines?machine={quote(main_node_id(), safe='')}"
+    assert found["memory"]["href"] == f"/infrastructure/machines?machine={quote(coordinator_node_id(), safe='')}"
     assert found["memory"]["others"] == "1 other machine, fullest gpu-01 at 90%"
     assert found["storage"]["others"] == "1 other machine, fullest gpu-01 at 90%"
     assert found["storage"]["text"].startswith("50% used · 500 GB free · minibrain ")
     full_sample = MachineSample(ram_used_bytes=31 * GIB, ram_total_bytes=32 * GIB)
-    assert main.record(main_node_id(), full_sample, now() + timedelta(minutes=1))
+    assert coordinator.record(coordinator_node_id(), full_sample, now() + timedelta(minutes=1))
     full = {area["area"]: area for area in checks(harness.client)["areas"]}["memory"]
     assert full["tone"] == "destructive" and full["text"].startswith("97% used")
     viewer = {area["area"]: area for area in checks(harness.person(Role.VIEWER))["areas"]}

@@ -48,11 +48,11 @@ class AdvisoryLeader:
                 acquired = self.connection.execute(text("select pg_try_advisory_lock(:key)"), {"key": self.key})
                 self.leading = bool(acquired.scalar())
                 if self.leading:
-                    log.info("this main now runs the background loops")
+                    log.info("this coordinator now runs the background loops")
                 return self.leading
             except Exception:
                 if self.leading:
-                    log.warning("lost the leader lock; another main takes over the background loops")
+                    log.warning("lost the leader lock; another coordinator takes over the background loops")
                 self.drop()
                 return False
 

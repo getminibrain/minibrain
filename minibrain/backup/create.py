@@ -176,7 +176,7 @@ def master_key_record(settings: Settings, taken: Snapshot, found: dict[str, Path
     if location.mounted:
         return record, f"the master key: {location.path}, named by {KEY_ENV}, is not in the home folder"
     if not included:
-        return record, f"the master key: keep a copy of {location.path} and put it back before main starts"
+        return record, f"the master key: keep a copy of {location.path} and put it back before the coordinator starts"
     return record, ""
 
 

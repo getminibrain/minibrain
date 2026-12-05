@@ -31,7 +31,7 @@ shared default limiter (about 40 threads) that the UI, worker check-ins, lease r
 - A call takes a slot for its whole life, stream included (`GenerationStream` gives it back after closing the stream,
   so an abandoned stream is still logged as 499). No slot free: 503 at once, OpenAI `error` with `code: overloaded`,
   `Retry-After: 5` (`BUSY_RETRY_SECONDS`), logged like any call. Slots: `MINIBRAIN_GATEWAY_CONCURRENCY`, default 64
-  (`Settings.gateway_concurrency`), the same on main and standalone gateways.
+  (`Settings.gateway_concurrency`), the same on the coordinator and standalone gateways.
 - Engine start: the call sets `START_WAIT` (a context variable in `serve/engines.py`) to 5 s, so `EngineBackend.opened`
   stops waiting for a loading or fetching replica after 5 s and raises `EngineUnavailableError` with `retry_after` 10;
   the gateway answers 503 `detail` plus `Retry-After`. A replica that reports ready but cannot be reached still gets

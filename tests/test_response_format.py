@@ -270,7 +270,7 @@ def test_engines_carry_the_constraint_and_its_refusal(harness: Harness, tmp_path
     fake = FakeBackend(output='{"label": "bug"}')
     app = create_engine_app(
         base_model("qwen3-0.6b"),
-        "http://main",
+        "http://coordinator",
         "t",
         tmp_path / "engine",
         backend=fake,
@@ -290,7 +290,7 @@ def test_engines_carry_the_constraint_and_its_refusal(harness: Harness, tmp_path
         assert fake.requests[-1].constraint == Constraint(choices=LABELS)
     refusing = create_engine_app(
         base_model("qwen3-0.6b"),
-        "http://main",
+        "http://coordinator",
         "t",
         tmp_path / "engine2",
         backend=Refusing(),
@@ -310,7 +310,9 @@ def test_standalone_gateway_returns_openai_errors(harness: Harness, tmp_path: Pa
     free = free_text(harness)
     token = harness.settings.secret("gateway_token")
     home = tmp_path / "gw"
-    app = create_gateway_app("http://main", token, home, http=harness.client, backend=FakeBackend(), background=False)
+    app = create_gateway_app(
+        "http://coordinator", token, home, http=harness.client, backend=FakeBackend(), background=False
+    )
     assert app.state.gateway_config.poll(0)
     with TestClient(app) as gateway:
         reply = gateway.post("/v1/chat/completions", headers=headers, json=CHAT | {"response_format": {"type": "x"}})

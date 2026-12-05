@@ -125,7 +125,9 @@ def names(monkeypatch: pytest.MonkeyPatch) -> None:
 def engine_app(harness: Harness, backend: FakeBackend, pool: str = POOL) -> FastAPI:
     expected = call_token(harness.settings.secret("gateway_token"), pool)
     home = harness.settings.home / "engine"
-    return create_engine_app(QWEN3_0_6B, "http://main", "t", home, backend=backend, call_token=expected, node=CPU)
+    return create_engine_app(
+        QWEN3_0_6B, "http://coordinator", "t", home, backend=backend, call_token=expected, node=CPU
+    )
 
 
 @contextmanager
@@ -170,7 +172,7 @@ def actions(harness: Harness, prefix: str) -> list[AuditEvent]:
         return list(session.scalars(found))
 
 
-def test_an_engine_on_another_machine_gets_a_certificate_from_main(harness: Harness) -> None:
+def test_an_engine_on_another_machine_gets_a_certificate_from_coordinator(harness: Harness) -> None:
     token = engine_token(harness)
     issued = asked(harness, token, f"https://{NAME}:8443")
     assert issued.status_code == 200, issued.text
@@ -206,7 +208,7 @@ def test_an_engine_on_another_machine_gets_a_certificate_from_main(harness: Harn
     assert info == info | {"on": True, "locked": False, "authority": fingerprint(authority), "certificates": 2}
 
 
-def test_main_certifies_only_what_an_engine_may_claim(harness: Harness) -> None:
+def test_coordinator_certifies_only_what_an_engine_may_claim(harness: Harness) -> None:
     token = engine_token(harness)
     for url, problem in [
         (f"http://{NAME}:8443", "https:// address"),
@@ -231,7 +233,8 @@ def test_a_live_engine_keeps_its_address_from_other_pools(harness: Harness) -> N
     taken = asked(harness, lab, f"https://{NAME}:3", pool="lab", host="gpu-02")
     assert taken.status_code == 409
     assert taken.json()["detail"] == (
-        f"main certified {NAME} for a live engine on gpu-01 in pool rack, and an address serves one pool at a time; "
+        f"the coordinator certified {NAME} for a live engine on gpu-01 in pool rack, and an address serves one "
+        f"pool at a time; "
         "stop that engine or advertise another address for this machine"
     )
     assert actions(harness, "engine_certificate.refused")[0].detail["pool"] == "lab"
@@ -257,7 +260,7 @@ def test_a_gateway_reaches_an_engine_over_tls_and_checks_its_certificate(harness
 
 
 @pytest.mark.usefixtures("names")
-def test_a_gateway_refuses_an_engine_whose_certificate_main_did_not_issue(harness: Harness) -> None:
+def test_a_gateway_refuses_an_engine_whose_certificate_coordinator_did_not_issue(harness: Harness) -> None:
     assert asked(harness, engine_token(harness), f"https://{OTHER}:1").status_code == 200
     backend = FakeBackend()
     impostor = ServingCertificate(rogue(NAME))
@@ -397,7 +400,7 @@ def test_engine_tls_can_be_locked_from_the_environment(harness: Harness, monkeyp
     assert (info["on"], info["locked"], info["source"]) == (False, True, "environment")
 
 
-class Main:
+class Coordinator:
     def __init__(self, reply: dict[str, Any], status: int = 200) -> None:
         self.reply = reply
         self.status = status
@@ -412,11 +415,11 @@ def restarts(home: Path, url: str, reply: dict[str, Any], serving: ServingCertif
     restarted = threading.Event()
     app = create_engine_app(
         QWEN3_0_6B,
-        "http://main",
+        "http://coordinator",
         "t",
         home,
         backend=FakeBackend(),
-        http=cast(Any, Main(reply)),
+        http=cast(Any, Coordinator(reply)),
         url=url,
         pool=POOL,
         node=CPU,
@@ -438,20 +441,20 @@ def test_an_engine_restarts_when_engine_tls_is_switched(harness: Harness, tmp_pa
 
 
 def test_a_refused_certificate_shows_on_the_engine_and_nothing_is_served(tmp_path: Path) -> None:
-    detail = "main already certified gpu-01 for gpu-02 in pool lab until 2027-01-01"
-    refused = Main({"detail": detail}, status=409)
+    detail = "the coordinator already certified gpu-01 for gpu-02 in pool lab until 2027-01-01"
+    refused = Coordinator({"detail": detail}, status=409)
     secured = engine_tls(cast(Any, refused), "t", "http://gpu-01:9000", POOL, "gpu-01", "e-1", QWEN3_0_6B.key)
     assert secured.serving is None and secured.url == "http://gpu-01:9000"
     assert secured.refused is not None
     assert secured.refused["error"] == f"Cannot serve qwen3-0.6b in pool rack (gpu-01) over TLS: {detail}."
-    main = Main({"call_token": "c", "tls": True})
+    coordinator = Coordinator({"call_token": "c", "tls": True})
     app = create_engine_app(
         QWEN3_0_6B,
-        "http://main",
+        "http://coordinator",
         "t",
         tmp_path,
         backend=FakeBackend(),
-        http=cast(Any, main),
+        http=cast(Any, coordinator),
         url=secured.url,
         pool=POOL,
         node=CPU,
@@ -459,14 +462,14 @@ def test_a_refused_certificate_shows_on_the_engine_and_nothing_is_served(tmp_pat
         call_token="c",
     )
     with TestClient(app, headers=bearer("c")) as engine:
-        assert wait_until(lambda: any(body.get("state") == "failed" for body in main.bodies))
+        assert wait_until(lambda: any(body.get("state") == "failed" for body in coordinator.bodies))
         answer = engine.get("/health")
         assert answer.status_code == 500 and answer.json()["detail"] == secured.refused["error"]
-    failed = next(body for body in main.bodies if body.get("state") == "failed")
+    failed = next(body for body in coordinator.bodies if body.get("state") == "failed")
     assert failed["error"] == secured.refused["error"] and failed["url"] == "http://gpu-01:9000"
 
 
-def test_the_engine_url_switches_to_https_once_main_issues_a_certificate(harness: Harness) -> None:
+def test_the_engine_url_switches_to_https_once_coordinator_issues_a_certificate(harness: Harness) -> None:
     token = engine_token(harness)
     url = f"http://{NAME}:8443"
     secured = engine_tls(harness.client, token, url, POOL, "gpu-01", "e-1", QWEN3_0_6B.key)
@@ -475,7 +478,7 @@ def test_the_engine_url_switches_to_https_once_main_issues_a_certificate(harness
         assert session.scalars(select(EngineCertificate)).one().engine_id == "e-1"
 
 
-def test_an_engine_waits_for_main_before_it_serves_tls(harness: Harness) -> None:
+def test_an_engine_waits_for_coordinator_before_it_serves_tls(harness: Harness) -> None:
     token = engine_token(harness)
     real = asker(harness.client, token, ask_body(f"https://{NAME}:1"))
     answers: list[str] = []
@@ -483,7 +486,7 @@ def test_an_engine_waits_for_main_before_it_serves_tls(harness: Harness) -> None
     def flaky(request: str) -> str | None:
         answers.append(request)
         if len(answers) < 3:
-            raise httpx.ConnectError("main is restarting")
+            raise httpx.ConnectError("the coordinator is restarting")
         return real(request)
 
     slept: list[float] = []

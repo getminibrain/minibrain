@@ -37,7 +37,7 @@ from minibrain.backup.databases import (
     head_revision,
     kind_of,
     known_revision,
-    postgres_main_running,
+    postgres_coordinator_running,
     postgres_tables,
     restore_postgres,
     sqlite_path,
@@ -88,8 +88,10 @@ def database_in_use(settings: Settings, kind: str) -> str | None:
 def preflight(settings: Settings, kind: str, replace: bool) -> None:
     if kind == POSTGRES:
         tool(PG_RESTORE)
-        if postgres_main_running(settings.database_url):
-            raise BackupError("a main is running on this Postgres database: stop every main, then restore")
+        if postgres_coordinator_running(settings.database_url):
+            raise BackupError(
+                "a coordinator is running on this Postgres database: stop every coordinator, then restore"
+            )
     found = database_in_use(settings, kind)
     if found is not None and not replace:
         raise BackupError(f"{found} already holds data. Restore into an empty one, or pass --force to replace it")

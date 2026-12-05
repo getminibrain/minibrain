@@ -23,7 +23,7 @@ pools** at the bottom adds them up, counting a machine in two pools once. Each m
 
 | Column | Shows |
 |---|---|
-| **Machine** | Its name, **Main** on main's own machine, and its cores and RAM; hover the icon for the operating system |
+| **Machine** | Its name, **The coordinator** on the coordinator's own machine, and its cores and RAM; hover the icon for the operating system |
 | **Status** | Online, Offline, Draining or Drained, with its problems such as **Version drift** |
 | **GPU** and **GPU memory** | The accelerator, and each GPU's memory in use against its size |
 | **CPU** and **RAM** | The latest load and memory in use |
@@ -36,13 +36,13 @@ Bars turn amber at 85% and red at 95%. Click a machine's row for its details.
   puts the widths back.
 - **Group by** › **Model** lists each deployed model with the machines that serve it, and the search then also finds
   models. **Group by** › **Pool** is the default.
-- Machines in training and serving pools are meant to run full, so their load raises nothing. When main's own machine
+- Machines in training and serving pools are meant to run full, so their load raises nothing. When the coordinator's own machine
   stays busy, admins get a notification under the bell instead
   ([Resource alerts](../guides/monitoring.md#resource-alerts)).
 
 ## Heartbeats and offline
 
-Workers check in with main every 10 to 25 seconds and engines every 10 seconds. Each check-in carries the machine's
+Workers check in with the coordinator every 10 to 25 seconds and engines every 10 seconds. Each check-in carries the machine's
 hardware and a usage sample. A machine that goes quiet is taken out of use in steps:
 
 | Silent for | Effect |
@@ -53,8 +53,8 @@ hardware and a usage sample. A machine that goes quiet is taken out of use in st
 | 24 hours | The warning offers admins **Remove** |
 | 7 days | Forgotten, except machines that joined by approval: they stay listed until removed |
 
-A drained machine raises no offline warning. When main is down, a worker logs
-`main is unreachable (…); trying again in N s`, backs off to 30 seconds and carries on when main is back; it needs no
+A drained machine raises no offline warning. When the coordinator is down, a worker logs
+`the coordinator is unreachable (…); trying again in N s`, backs off to 30 seconds and carries on when the coordinator is back; it needs no
 restart.
 
 ## Usage
@@ -69,28 +69,28 @@ may use from `CUDA_VISIBLE_DEVICES` or `--gpus device=…`, or All. Each GPU is 
   GPU is comes from `ioreg`, which needs no administrator rights.
 - Apple silicon and CPU machines report no GPU entry; their model memory is host RAM.
 - A value the machine cannot read shows as "Not reported" rather than a guess.
-- main keeps the hour of history in memory: restarting main starts it again.
+- The coordinator keeps the hour of history in memory: restarting the coordinator starts it again.
 
 ## Version drift
 
 Each machine reports its minibrain, torch, transformers and peft versions, the engine libraries it has, and CUDA and
-the NVIDIA driver, or ROCm. Its sheet lists them under **Versions** beside main's. minibrain, torch, transformers and
-peft are compared with main, ignoring a build tag such as `+cu132`.
+the NVIDIA driver, or ROCm. Its sheet lists them under **Versions** beside the coordinator's. minibrain, torch, transformers and
+peft are compared with the coordinator, ignoring a build tag such as `+cu132`.
 
-Another minibrain release is refused, not flagged: main turns the worker away when it joins and on every call after
+Another minibrain release is refused, not flagged: the coordinator turns the worker away when it joins and on every call after
 ([Machines on another release](upgrades.md#machines-on-another-release)). A difference in torch, transformers or peft
 does not stop the machine, but its Status reads **Version drift**, its row under **Versions** is highlighted, and
-Health warns "gpu-01 runs other library versions than main: torch 2.8.0 (main has 2.9.0)".
+Health warns "gpu-01 runs other library versions than the coordinator: torch 2.8.0 (the coordinator has 2.9.0)".
 
-To fix it, install main's versions on the machine, then restart the worker with the command under **How to fix**. In
-Docker, run main's image tag. A native install resolves torch, transformers and peft when it installs, so pin them:
+To fix it, install the coordinator's versions on the machine, then restart the worker with the command under **How to fix**. In
+Docker, run the coordinator's image tag. A native install resolves torch, transformers and peft when it installs, so pin them:
 
 ```sh
 uv tool install --python 3.12 minibrain==<version> \
   --with torch==<version> --with transformers==<version> --with peft==<version>
 ```
 
-Upgrading main and its machines: [Upgrades](upgrades.md).
+Upgrading the coordinator and its machines: [Upgrades](upgrades.md).
 
 ## Drain and remove a machine
 
@@ -104,7 +104,7 @@ Open the machine's sheet; **Actions** (admins only, audited):
 
 A token-joined worker stops with "An admin removed gpu-01 from pool gpu-a10. Restart minibrain worker on gpu-01 to join
 the pool again." To keep it out, stop the worker there, and rotate the pool's join token if it may have been copied. A
-machine that joined by approval must be approved again. Main cannot be drained or removed.
+machine that joined by approval must be approved again. The coordinator cannot be drained or removed.
 
 ## Troubleshooting
 
@@ -112,8 +112,8 @@ Problems show in a machine's Status and its sheet, as a badge on the pool's row,
 
 | Problem | Shown as | Fix |
 |---|---|---|
-| gpu-01 is offline | Offline 3h | Check the worker runs and reaches main; **How to fix** gives the command that restarts it. After a day, **Remove** |
-| gpu-01 runs other library versions than main: … | Version drift | [Version drift](#version-drift) |
+| gpu-01 is offline | Offline 3h | Check the worker runs and reaches the coordinator; **How to fix** gives the command that restarts it. After a day, **Remove** |
+| gpu-01 runs other library versions than the coordinator: … | Version drift | [Version drift](#version-drift) |
 | gpu-01's disk (/data) has only 6.2 GB free | Disk low | Under 10 GB or 10% free on the disk under `MINIBRAIN_HOME`. The sheet says how much minibrain keeps there; **Infrastructure › Storage** lists the disks of other machines |
 | The engine for Qwen3-8B on gpu-01 failed: out of memory | Engine failed | Critical. The sheet shows the reason, the advice, the engine's last lines, **View engine log** and **Retry** ([When an engine fails](../reference/how-serving-works.md#when-an-engine-fails)) |
 | Support triage v3 is down: out of memory | Badge on the pool's row | Critical. The words after the colon are the reason its engine failed: as above. "No engine is running it" there means none started: the model reads "Waiting for a machine in gpu-a10" while no worker of its pool is online: start one, or deploy to another pool |
@@ -138,7 +138,7 @@ going offline, or at once when you remove it.
 
 ## When the worker stops
 
-When `minibrain worker` stops, it prints why after `minibrain worker:`, with `main refused this machine:` first for a
+When `minibrain worker` stops, it prints why after `minibrain worker:`, with `the coordinator refused this machine:` first for a
 refused credential:
 
 | Message | Fix |
@@ -147,21 +147,21 @@ refused credential:
 | `invalid worker token; check MINIBRAIN_JOIN_TOKEN: …` | Copy the token again, or rotate it |
 | `…; this machine's approval is forgotten: run minibrain worker again to ask for a new one` | Run it again and approve the new code |
 | `this join token joins pool gpu-a10 only, not local` | Add `--pool gpu-a10` |
-| `the local pool is main's own machine; name another pool with --pool` | Name another pool |
+| `the local pool is the coordinator's own machine; name another pool with --pool` | Name another pool |
 | `an admin denied this machine`, `nobody approved this machine within an hour; …` | Run it again and approve the new code |
 | `this approval is for gpu-01 only, not gpu-02` | The machine was renamed: delete `worker/approval.json` under `MINIBRAIN_HOME` and ask again |
 | `5 machines from this address already wait for approval` | Approve or deny the waiting requests |
 | `This machine's name gpu-01 resolves to 127.0.1.1, …` | Pass `--advertise` with an address other machines reach |
 | `another worker named gpu-01 joined pool gpu-a10 at the same moment; …` | Two workers with one name joined one pool at once. Run one worker per machine, and give machines in a pool different names |
-| `cannot reach main at https://minibrain.corp (…); …` | Only while asking for approval: check `--main`, that main runs and the [network](machines.md#network) |
-| `main at https://minibrain.corp answered 404 to POST /internal/worker/register: Not Found; check that --main is main's address` | `--main` points at another server: give main's address |
+| `cannot reach the coordinator at https://minibrain.corp (…); …` | Only while asking for approval: check `--coordinator`, that the coordinator runs and the [network](machines.md#network) |
+| `the coordinator at https://minibrain.corp answered 404 to POST /internal/worker/register: Not Found; check that --coordinator is the coordinator's address` | `--coordinator` points at another server: give the coordinator's address |
 | `--gpus device=0,1 found 1 of 2 NVIDIA GPUs on this machine (…); check the ids with nvidia-smi` | Use the GPU ids `nvidia-smi` lists |
 | `CUDA_VISIBLE_DEVICES=4,5 already picks this worker's GPUs; drop it or --gpus device=0,1` | Pick the GPUs one way only |
 
 Two things keep it running instead of stopping it:
 
-- `Waiting for main: cannot reach main at … (…); check that main is running and that --main is its address`, said
-  once at start, then `main is unreachable (…); trying again in N s` in its log: check `--main` and the
-  [network](machines.md#network). It joins as soon as main answers.
-- `main is unreachable (…); trying again in N s` after it joined: main restarted or the network dropped; it carries
-  on when main is back.
+- `Waiting for the coordinator: cannot reach the coordinator at … (…); check that the coordinator is running and that --coordinator is its address`, said
+  once at start, then `the coordinator is unreachable (…); trying again in N s` in its log: check `--coordinator` and the
+  [network](machines.md#network). It joins as soon as the coordinator answers.
+- `the coordinator is unreachable (…); trying again in N s` after it joined: the coordinator restarted or the network dropped; it carries
+  on when the coordinator is back.

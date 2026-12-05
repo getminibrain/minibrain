@@ -122,7 +122,9 @@ def open_request(
 def collect(session: Session, raw: str) -> Answer:
     row = by_key(session, raw)
     if row is None:
-        raise HTTPException(status_code=404, detail="main has no such join request; run minibrain worker to ask again")
+        raise HTTPException(
+            status_code=404, detail="the coordinator has no such join request; run minibrain worker to ask again"
+        )
     state = state_of(row)
     if state != APPROVED:
         return Answer(state, row.code)

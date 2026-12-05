@@ -1,27 +1,27 @@
 ---
 title: How serving works
-description: How gateways and engines answer requests, how they get their configuration from main, and what keeps serving when main is down.
+description: How gateways and engines answer requests, how they get their configuration from the coordinator, and what keeps serving when the coordinator is down.
 sidebar:
   order: 2
 ---
 
-Inference runs on the serving plane: gateways check API keys and route each request, and engines run the models. main
+Inference runs on the serving plane: gateways check API keys and route each request, and engines run the models. The coordinator
 publishes the configuration they use but is not on the request path, so a request never touches the database and
-serving carries on while main restarts.
+serving carries on while the coordinator restarts.
 
 ## Control and serving planes
 
 ```mermaid
 flowchart LR
     lb["Load balancer"] --> gw["Gateways"] --> en["Engines"]
-    main["main + database"] -- "config snapshot" --> gw
-    gw -- "request logs" --> main
-    en -- "announce every 10 s" --> main
+    the coordinator["the coordinator + database"] -- "config snapshot" --> gw
+    gw -- "request logs" --> the coordinator
+    en -- "announce every 10 s" --> the coordinator
 ```
 
-- main publishes a versioned configuration snapshot: routes, current versions, API key hashes and expiry, the engine
+- The coordinator publishes a versioned configuration snapshot: routes, current versions, API key hashes and expiry, the engine
   replicas of each model, and which models keep request inputs.
-- Gateways keep the last good snapshot on disk and serve from it. A main outage or upgrade pauses the UI and new jobs,
+- Gateways keep the last good snapshot on disk and serve from it. A coordinator outage or upgrade pauses the UI and new jobs,
   not inference.
 - Promoting or rolling back a version publishes a new snapshot; gateways pick it up within about a second.
 
@@ -38,8 +38,8 @@ flowchart LR
 - Configuration is up to about a second stale: a revoked key stays valid for at most a second.
 - Chat and text completions run on their own threads, at most `MINIBRAIN_GATEWAY_CONCURRENCY` at once (64 by
   default), apart from the threads of the UI, workers and jobs. One more gets a 503 with `Retry-After` at once rather
-  than waiting, so model traffic never slows the rest of main ([Errors](../api/overview.md#busy-and-starting-models)).
-- The Playground and the **Test** buttons run on 8 threads of their own on main, apart from both `/v1` and the UI. A
+  than waiting, so model traffic never slows the rest of the coordinator ([Errors](../api/overview.md#busy-and-starting-models)).
+- The Playground and the **Test** buttons run on 8 threads of their own on the coordinator, apart from both `/v1` and the UI. A
   Playground chat past the 8 gets a 503 with `Retry-After` at once, and a Test waits for a thread. Unlike `/v1`,
   they wait for an engine that is starting rather than answering 503 after 5 seconds.
 - To scale out, add gateways behind HAProxy, Envoy or a cloud load balancer, then add engines. GPUs are the bottleneck
@@ -64,25 +64,25 @@ machine's hardware and the model's weight format:
 - A full fine-tuned version has weights of its own rather than an adapter, so it runs as its own engine, named after
   the version (`support-triage@3`), on SGLang, vLLM, MLX or `transformers` like any base. It is placed on a pool by the
   memory its base needs, takes its GPU by the same rules, and starts on the first call when it is not deployed. Its
-  engine fetches the version's weights from main and checks them against their SHA-256 before it loads. Deploying a
+  engine fetches the version's weights from the coordinator and checks them against their SHA-256 before it loads. Deploying a
   LoRA version, or rolling back to one, moves the model back to its base's engine; the full version's engine stops
-  on the pool's machines and, on main, after 15 idle minutes ([Train a version](../guides/training.md)).
+  on the pool's machines and, on the coordinator, after 15 idle minutes ([Train a version](../guides/training.md)).
 - Engines of different kinds serve side by side: an engine on MLX on a Mac and one on SGLang on a rack can be replicas
   of the same model.
 - SGLang and vLLM pin their own torch and CUDA, so each runs from its own environment: point
   `MINIBRAIN_SGLANG_PYTHON` or `MINIBRAIN_VLLM_PYTHON` at its Python. The vLLM engine has not been run on a GPU yet.
-- main starts an engine on its own machine for a model deployed on the `local` pool when no live replica there serves
+- The coordinator starts an engine on its own machine for a model deployed on the `local` pool when no live replica there serves
   it. A model with versions but no deployment, or a safety model, gets one when no replica serves it anywhere. A model
-  deployed on another pool never starts on main.
+  deployed on another pool never starts on the coordinator.
 - Workers start and stop engines for the models deployed to their pool. To serve one model on a machine without a
   worker, run [`minibrain engine`](cli.md#minibrain-engine).
 
 ### Weights on other machines
 
-An engine on another machine pulls adapters from main and base weights from wherever Storage keeps them, never from
-Hugging Face. With a bucket, main hands out a signed link per file and the engine reads the bucket directly; with a
-folder, it reads the files from main. It keeps a working copy under `engines/` in `MINIBRAIN_HOME`, checks every file's
-size and SHA-256, and removes copies of models main no longer has.
+An engine on another machine pulls adapters from the coordinator and base weights from wherever Storage keeps them, never from
+Hugging Face. With a bucket, the coordinator hands out a signed link per file and the engine reads the bucket directly; with a
+folder, it reads the files from the coordinator. It keeps a working copy under `engines/` in `MINIBRAIN_HOME`, checks every file's
+size and SHA-256, and removes copies of models the coordinator no longer has.
 
 While it fetches, Infrastructure and the Models list say "Fetching weights" and the engine logs its progress every 30
 seconds. A `/v1` call to a model that is still fetching or loading waits up to 5 seconds, then gets a 503 with
@@ -101,18 +101,18 @@ engine still runs: it restarts within about 10 seconds and loads the model again
 | Out of memory | The engine printed that it ran out of memory while it loaded or answered | Deploy a smaller base or a quantized variant, stop other models on that machine, or deploy to a pool with more memory |
 | Stopped by the system | The operating system ended the process with SIGKILL, most often because the machine ran out of memory | As for out of memory |
 | Weights missing | A weight file is missing or unreadable on that machine | Repair or download the base model again on its model page, then **Retry** |
-| Could not fetch weights | The machine could not copy the weights from main or the bucket | Check that it reaches them and has disk space, then **Retry** |
+| Could not fetch weights | The machine could not copy the weights from the coordinator or the bucket | Check that it reaches them and has disk space, then **Retry** |
 | Port in use | Another process listens on the engine's port | Stop that process or restart minibrain on that machine, then **Retry** |
-| Can't run here | The machine lacks a package or engine the model needs, or main refused the engine's certificate; the message names it | Install it there, or deploy to another pool |
+| Can't run here | The machine lacks a package or engine the model needs, or the coordinator refused the engine's certificate; the message names it | Install it there, or deploy to another pool |
 | Did not start in time | It was still loading after 30 minutes | A slow disk or a model too large for the machine: deploy a smaller base, or to a faster pool |
 | Stopped responding | The process was running but froze: it gave no sign of life for 2 minutes, so minibrain stopped it | Nothing: it starts again by itself. If it keeps happening, read the log for the last thing it printed |
 | Crashed | The process exited with another code or signal | Read the log, fix the cause, then **Retry** |
 
 - minibrain keeps the exit code or the signal that stopped the process, one line that says what happened, and the last
   50 lines the engine printed. The reason comes from those lines: the last line that names a cause wins.
-- The engine's whole output is its log, up to 1 MB plus the 1 MB before it. Main's own engines write theirs under
+- The engine's whole output is its log, up to 1 MB plus the 1 MB before it. The coordinator's own engines write theirs under
   `engine-logs/` in `MINIBRAIN_HOME`; an engine on another machine writes under `worker/engine-logs/` there and sends
-  its log to main when it fails. `GET /api/compute/engines/{engine_id}/log` reads it.
+  its log to the coordinator when it fails. `GET /api/compute/engines/{engine_id}/log` reads it.
 - An engine whose process exits starts again on its own after 1 to 30 seconds; while the new one loads, the model reads
   "Restarting after a failure" with the last reason. An engine that cannot load its model stays up and failed until
   **Retry**, so a model that does not fit is not loaded again and again.
@@ -123,16 +123,16 @@ engine still runs: it restarts within about 10 seconds and loads the model again
 - A model whose engines all failed reads "v3 is down" with the reason ("Support triage v3 is down: out of memory"),
   as one problem under **Health**; its **Monitoring** link opens the reason, the log and **Retry**. minibrain keeps the last 5 failures per model and pool, for 7 days.
 
-## When main is down
+## When the coordinator is down
 
 | Part | Does |
 |---|---|
-| UI, `/api`, new jobs, deploys, API key changes | Wait for main |
-| Gateway and engines inside `minibrain serve` | Stop with main |
-| Standalone gateways (`minibrain gateway`) | Serve from the last configuration they saved; keep up to 10,000 request log entries and send them when main is back |
-| Engines on other machines | Keep serving; an adapter they have not loaded yet waits for main |
-| Workers on other machines | Keep running their jobs, retry main every 30 seconds at most, and send the jobs' events later |
-| Jobs on main's own worker | Stop with main and are retried; training resumes from its last checkpoint |
+| UI, `/api`, new jobs, deploys, API key changes | Wait for the coordinator |
+| Gateway and engines inside `minibrain serve` | Stop with the coordinator |
+| Standalone gateways (`minibrain gateway`) | Serve from the last configuration they saved; keep up to 10,000 request log entries and send them when the coordinator is back |
+| Engines on other machines | Keep serving; an adapter they have not loaded yet waits for the coordinator |
+| Workers on other machines | Keep running their jobs, retry the coordinator every 30 seconds at most, and send the jobs' events later |
+| Jobs on the coordinator's own worker | Stop with the coordinator and are retried; training resumes from its last checkpoint |
 
 ## Flows
 
@@ -143,7 +143,7 @@ sequenceDiagram
     participant App
     participant GW as Gateway
     participant EN as Engine
-    participant MA as main
+    participant MA as the coordinator
     App->>GW: POST /v1/chat/completions (API key)
     GW->>GW: Check key, pick engine (fewest in flight, sticky by adapter)
     GW->>EN: Generate (model, adapter, call token for the engine's pool)
@@ -160,7 +160,7 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
     participant UI as Browser
-    participant MA as main
+    participant MA as the coordinator
     participant GW as Gateway
     participant EN as Engine
     UI->>MA: Promote v2
@@ -176,7 +176,7 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
     participant WO as Worker (new machine)
-    participant MA as main
+    participant MA as the coordinator
     participant AD as Admin
     WO->>MA: Ask to join (host, hardware, pool)
     MA-->>WO: Code K7QM2P
@@ -194,31 +194,31 @@ With the pool's join token the worker skips the approval. Steps: [Add machines](
 ```mermaid
 sequenceDiagram
     participant EN as Engine
-    participant MA as main
+    participant MA as the coordinator
     participant GW as Gateway
     opt On another machine
         EN->>MA: Signing request for its address (key stays on the engine)
-        MA-->>EN: Certificate from main's engine CA, valid 90 days
+        MA-->>EN: Certificate from the coordinator's engine CA, valid 90 days
     end
     EN->>MA: Announce pool, hardware, engine, models, https:// address
     MA-->>EN: Call token for its pool
     MA-->>GW: Snapshot with the new engine
-    EN->>EN: Fetch base weights from the bucket or main, check SHA-256
+    EN->>EN: Fetch base weights from the bucket or the coordinator, check SHA-256
     loop Every 10 s
         EN->>MA: Announce: alive, loaded adapters, load
     end
     Note over MA,GW: No announcement for 30 s: out of routing
 ```
 
-Engines answer only main and gateways. Every call to an engine, its health check included, carries a call token for the
-engine's pool: an HMAC-SHA256 of the pool name keyed with the gateway token, so main and gateways work it out
-themselves and an engine learns it from main's answer to its announcement. A call without it, or with another
-pool's, gets 401 and runs nothing; an engine that has not heard from main yet answers 503. The token is not the
-gateway token, so a machine that holds it can call the engines of its own pool but cannot read main's configuration
+Engines answer only the coordinator and gateways. Every call to an engine, its health check included, carries a call token for the
+engine's pool: an HMAC-SHA256 of the pool name keyed with the gateway token, so the coordinator and gateways work it out
+themselves and an engine learns it from the coordinator's answer to its announcement. A call without it, or with another
+pool's, gets 401 and runs nothing; an engine that has not heard from the coordinator yet answers 503. The token is not the
+gateway token, so a machine that holds it can call the engines of its own pool but cannot read the coordinator's configuration
 or another pool's engines.
 
 Engines on other machines answer over TLS. Each one makes its own key, gets a certificate for the address it
-advertises from main's engine CA, and renews it 30 days before it expires. Gateways hold the CA certificate and the
+advertises from the coordinator's engine CA, and renews it 30 days before it expires. Gateways hold the CA certificate and the
 revoked list from their configuration, and send a prompt only to an engine whose certificate checks out for the address
 they connect to. Removing a machine or rotating its pool's join token revokes its engines' certificates. Engines that
-listen on localhost, as on main's own machine, stay on plain HTTP. Details: [Engine TLS](../security/network.md#engine-tls).
+listen on localhost, as on the coordinator's own machine, stay on plain HTTP. Details: [Engine TLS](../security/network.md#engine-tls).

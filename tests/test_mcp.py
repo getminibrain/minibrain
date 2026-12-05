@@ -407,7 +407,7 @@ def served(harness: Harness) -> Iterator[str]:
         sock.close()
 
 
-def test_minibrain_mcp_speaks_stdio_to_main(harness: Harness) -> None:
+def test_minibrain_mcp_speaks_stdio_to_coordinator(harness: Harness) -> None:
     secret = management_key(harness)["secret"]
     slug = dataset_slug(harness)
     with served(harness) as url:

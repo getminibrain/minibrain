@@ -5,24 +5,24 @@ sidebar:
   order: 3
 ---
 
-main, gateways, workers and engines talk to each other over HTTP, and gateways reach engines on other machines over
+The coordinator, gateways, workers and engines talk to each other over HTTP, and gateways reach engines on other machines over
 TLS. This page shows which zone each belongs in, which ports to open, how other machines prove who they are, where to
 add TLS, and what minibrain sends outside your network.
 
 ## Trust zones
 
-<img class="dark:sl-hidden" src="../diagrams/production.svg" alt="Production: load balancers, gateways, two mains, GPU pools, Postgres and S3, in trust zones">
-<img class="light:sl-hidden" src="../diagrams/production-dark.svg" alt="Production: load balancers, gateways, two mains, GPU pools, Postgres and S3, in trust zones">
+<img class="dark:sl-hidden" src="../diagrams/production.svg" alt="Production: load balancers, gateways, two coordinators, GPU pools, Postgres and S3, in trust zones">
+<img class="light:sl-hidden" src="../diagrams/production-dark.svg" alt="Production: load balancers, gateways, two coordinators, GPU pools, Postgres and S3, in trust zones">
 
 | Zone | Holds | Accepts connections from | Ports |
 |---|---|---|---|
 | Corporate network | Apps, browsers | | |
 | Edge | Load balancers | The corporate network | 443 |
-| Internal network | Gateways, mains, Postgres, S3 | The edge; the GPU network reaches main only, and the bucket when Storage is S3 | Gateway 8100, main 8000, Postgres 5432, S3 443 |
-| GPU network | Workers, engines | Engines: gateways only. Workers: nothing | Outbound HTTPS to main, and to the bucket when Storage is S3 |
+| Internal network | Gateways, coordinators, Postgres, S3 | The edge; the GPU network reaches the coordinator only, and the bucket when Storage is S3 | Gateway 8100, the coordinator 8000, Postgres 5432, S3 443 |
+| GPU network | Workers, engines | Engines: gateways only. Workers: nothing | Outbound HTTPS to the coordinator, and to the bucket when Storage is S3 |
 
 - GPU machines need no internet access. Workers and engines pull dataset versions, adapters and base weights from
-  main or, when Storage is S3, from the bucket on short-lived links main signs. They never hold bucket keys.
+  the coordinator or, when Storage is S3, from the bucket on short-lived links the coordinator signs. They never hold bucket keys.
 - Gateways reach engines over TLS on a free port per engine at the worker's `--advertise` address, or 8200 for
   `minibrain engine` ([Engine TLS](#engine-tls)).
 - `minibrain serve` listens on `127.0.0.1:8000` unless `--host` or `--port` change it, and serves `/v1` on the same
@@ -30,13 +30,13 @@ add TLS, and what minibrain sends outside your network.
 
 ## TLS
 
-main and gateways serve plain HTTP: put TLS in front of them. Engines on other machines serve TLS themselves, with
-certificates main issues.
+The coordinator and gateways serve plain HTTP: put TLS in front of them. Engines on other machines serve TLS themselves, with
+certificates the coordinator issues.
 
-- A TLS reverse proxy or load balancer in front of main and gateways. Give workers main's `https://` address: that
+- A TLS reverse proxy or load balancer in front of the coordinator and gateways. Give workers the coordinator's `https://` address: that
   channel carries tokens, data, adapters and data keys, and the certificates below.
 - Gateways reach engines on other machines over TLS 1.2 or later and check each engine's certificate before they send
-  a prompt ([Engine TLS](#engine-tls)). Engines that listen on localhost, such as those main starts on its own
+  a prompt ([Engine TLS](#engine-tls)). Engines that listen on localhost, such as those the coordinator starts on its own
   machine, use plain HTTP.
 - Sign-in needs HTTPS anywhere but localhost ([Sessions](accounts.md#sessions)).
 
@@ -48,30 +48,30 @@ For the TLS connections minibrain makes itself, these settings trust an internal
 | SIEM | `siem_ca_bundle` |
 | OpenTelemetry collector | `otel_ca_bundle` |
 | HashiCorp Vault | `vault_ca_bundle` |
-| Engines on other machines | None: gateways trust only main's own engine CA ([Engine TLS](#engine-tls)) |
+| Engines on other machines | None: gateways trust only the coordinator's own engine CA ([Engine TLS](#engine-tls)) |
 
 Content hashes and signatures use SHA-256 through OpenSSL or the `cryptography` library, never MD5 or SHA-1.
 
 ### Engine TLS
 
-main is a small certificate authority for engines: there are no certificates for you to make, copy or renew.
+The coordinator is a small certificate authority for engines: there are no certificates for you to make, copy or renew.
 
-1. The first time an engine on another machine starts, main makes its engine CA: a P-256 key, kept in the database
+1. The first time an engine on another machine starts, the coordinator makes its engine CA: a P-256 key, kept in the database
    encrypted under the master key like the other shared secrets, and a certificate valid for 10 years.
 2. Each engine makes its own P-256 key when it starts and keeps it in memory: it never leaves the engine's process and
-   is never written to disk unencrypted. It sends main a signing request over its authenticated channel, with the
+   is never written to disk unencrypted. It sends the coordinator a signing request over its authenticated channel, with the
    address gateways reach it at (`--advertise` on the worker, `--url` on `minibrain engine`).
-3. main checks the engine's token or approval, as for every other engine call, and issues a certificate for that one
+3. The coordinator checks the engine's token or approval, as for every other engine call, and issues a certificate for that one
    address, a host name or an IP address, valid for 90 days and signed with SHA-256. The engine then serves HTTPS and
    announces its `https://` address.
-4. Gateways get the CA certificate and the list of revoked certificates with their configuration from main. They check
+4. Gateways get the CA certificate and the list of revoked certificates with their configuration from the coordinator. They check
    that the engine's certificate chains to the CA, names the address they connect to, has not expired and has not
    been revoked. A gateway that cannot check an engine sends it nothing and says why: "the engine for qwen3-8b in pool
    gpu-a10 failed this gateway's TLS check (https://gpu-01:41234: certificate revoked)".
 5. An engine renews its certificate 30 days before it expires, while it keeps serving.
 
-An address serves one pool at a time. While an engine in one pool is live at an address, main refuses (409) a
-certificate for that address to a machine in any other pool, and that engine reports why on its model: "main
+An address serves one pool at a time. While an engine in one pool is live at an address, the coordinator refuses (409) a
+certificate for that address to a machine in any other pool, and that engine reports why on its model: "the coordinator
 certified gpu-01 for a live engine on gpu-01 in pool gpu-a10, and an address serves one pool at a time; stop that
 engine or advertise another address for this machine". So a machine in one pool cannot obtain a certificate to pose as
 another pool's live engine. Machines in the same pool share its call token already, so the address can move between
@@ -109,12 +109,12 @@ A worker or engine on another machine joins a pool with a pool token or with an 
 database credentials, and there is no switch that lets machines join unchecked. Steps: [Add machines](../install/machines.md).
 
 - Pool token (`MINIBRAIN_JOIN_TOKEN`): 256 random bits after `mbj_`, shown once when an admin makes or rotates it.
-  main keeps only its SHA-256 and first 12 characters. Rotating revokes the old token at once: its workers get 401
+  the coordinator keeps only its SHA-256 and first 12 characters. Rotating revokes the old token at once: its workers get 401
   and stop with the reason, and the engine tokens minted from it end too.
 - Approval: a worker started without a token asks to join with its host name, a hardware summary and the pool it
   wants, and prints a 6-character code. The request waits under Infrastructure › Machines › **Waiting for approval**
   for an hour, then expires. An admin checks the code and approves it into a pool, or denies it. The worker then gets
-  a machine credential bound to that pool and host, handed out once, kept by main only as a SHA-256, and saved by the
+  a machine credential bound to that pool and host, handed out once, kept by the coordinator only as a SHA-256, and saved by the
   worker in `<home>/worker/approval.json` (mode 0600). Removing the machine revokes it; rotating the pool token does
   not.
 - Join requests are limited to 5 waiting per address and 50 in all (429). A new request from the same host and
@@ -125,18 +125,18 @@ database credentials, and there is no switch that lets machines join unchecked. 
   read adapters of models served in that pool. They never get the gateway token, whose configuration carries routes
   and API key digests. Rotating the pool token or removing the approved machine ends its engines' tokens at once
   (401), in that pool only.
-- Engines answer only main and gateways. Every call, health checks included, carries a call token for the engine's
-  pool: an HMAC-SHA256 of the pool name keyed with the gateway token, so main and gateways work it out themselves and
-  an engine learns it from main when it announces. Without it, or with another pool's, an engine answers 401 and runs
+- Engines answer only the coordinator and gateways. Every call, health checks included, carries a call token for the engine's
+  pool: an HMAC-SHA256 of the pool name keyed with the gateway token, so the coordinator and gateways work it out themselves and
+  an engine learns it from the coordinator when it announces. Without it, or with another pool's, an engine answers 401 and runs
   nothing: no generation, drain, adapter unload or health detail. So nobody on the GPU network can skip API keys,
   safety models and request logs by calling an engine directly, and a machine in one pool cannot call another pool's
   engines. The token is checked in constant time. With [engine TLS](#engine-tls), the token and every prompt travel
-  encrypted, to an engine whose certificate main issued for that address.
-- A worker downloads only what the jobs it holds need: main serves only the dataset version, adapter and base model
+  encrypted, to an engine whose certificate the coordinator issued for that address.
+- A worker downloads only what the jobs it holds need: the coordinator serves only the dataset version, adapter and base model
   named in a running job leased to a worker of the same pool. Anything else, including another pool's dataset or the
   same job's inputs after its lease ends, answers 403. An engine gets an adapter only when a version on a base model
   deployed, or running, in its pool uses it.
-- The worker main starts on its own machine joins only the `local` pool, which takes no other machine. Its engines
+- The worker the coordinator starts on its own machine joins only the `local` pool, which takes no other machine. Its engines
   use the gateway token, and the pool token rules above do not apply to them.
 - Making and rotating tokens, first joins, requests, approvals, denials, revocations and every refusal (wrong pool or
   host, revoked, too many requests) are audit events (`join_token.*`, `join_request.*`), refusals at most one per
@@ -153,24 +153,24 @@ database credentials, and there is no switch that lets machines join unchecked. 
   `getminibrain.com` once a day, which their own switch also turns off, and the feature requests and problem reports
   people send with **Send feedback** to `getminibrain.com/feedback`
   ([Request a feature or report a problem](../reference/troubleshooting.md#request-a-feature-or-report-a-problem)).
-- HTTPS JSON sources ([Data](../guides/data.md#https-json)) send one `GET` from main to the source's URL each time it is
+- HTTPS JSON sources ([Data](../guides/data.md#https-json)) send one `GET` from the coordinator to the source's URL each time it is
   read, with the source's header when it has one, and receive rows; the request carries no rows of yours. The host is
   checked against the Network policy when the source is added and on every read, so moving to Allowlist or Offline
-  stops a source that is no longer allowed. Redirects are not followed. A host that resolves to main's own machine
+  stops a source that is no longer allowed. Redirects are not followed. A host that resolves to the coordinator's own machine
   (loopback), a link-local address such as a cloud metadata service (169.254.169.254), or an unspecified, multicast or
   reserved address is always refused; private network addresses are allowed, since internal APIs are what these
-  sources are for. Builders add these sources: with Open, main reaches any other HTTPS host it can, internal ones
+  sources are for. Builders add these sources: with Open, the coordinator reaches any other HTTPS host it can, internal ones
   included, so use Allowlist to limit them to the hosts you name. The
   header value is encrypted under the master key, like a connection's secret, and never returned by the API.
 - Reference models also need the Reference models policy, off by default and off with `MINIBRAIN_OFFLINE=1`. Three
   things send data to the provider (OpenAI, Anthropic, Google, Amazon Bedrock at `bedrock-mantle.<region>.api.aws`
   or the VPC or on-premises endpoint an admin set, or the OpenAI-compatible URL an admin set):
   - Scoring: a model's test set and held-out rows, with v0's instructions and few-shot examples, from the worker on
-    main's machine only, when a Builder scores one ([Reference models](../guides/reference-models.md)).
+    the coordinator's machine only, when a Builder scores one ([Reference models](../guides/reference-models.md)).
   - Labelling: the rows of a model's dataset without an answer, with its instructions and answer format, from the
-    worker on main's machine only, when a Builder starts a run ([Labelling](../guides/labelling.md)).
-  - Upstream routes: each call an app sends to a route's name, as the app sent it, from main only; a standalone
-    gateway passes those calls to main ([Upstream routes](../guides/reference-models.md#upstream-routes)).
+    worker on the coordinator's machine only, when a Builder starts a run ([Labelling](../guides/labelling.md)).
+  - Upstream routes: each call an app sends to a route's name, as the app sent it, from the coordinator only; a standalone
+    gateway passes those calls to the coordinator ([Upstream routes](../guides/reference-models.md#upstream-routes)).
 
   Scoring and labelling runs and every change to a route are audited, and every call through a route is in the
   request log. Test sends one short message and no data.

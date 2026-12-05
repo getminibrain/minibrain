@@ -36,7 +36,7 @@ def is_join_token(raw: str) -> bool:
 
 def pool_problem(pool: str) -> str | None:
     if pool == LOCAL_POOL:
-        return "The local pool is main's own machine; no other machine joins it."
+        return "The local pool is the coordinator's own machine; no other machine joins it."
     if not re.fullmatch(POOL_PATTERN, pool):
         return "A pool name is up to 63 lowercase letters, digits, dots, dashes or underscores."
     return None

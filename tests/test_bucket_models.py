@@ -58,7 +58,9 @@ def gateway_token(harness: Harness) -> str:
 
 @pytest.mark.parametrize("store_kind", [BUCKET])
 @pytest.mark.usefixtures("hub")
-def test_a_download_goes_to_the_bucket_encrypted_and_leaves_nothing_on_main(harness: Harness, moto: FakeS3) -> None:
+def test_a_download_goes_to_the_bucket_encrypted_and_leaves_nothing_on_coordinator(
+    harness: Harness, moto: FakeS3
+) -> None:
     detail = installed(harness)
     assert (detail["store"], detail["store_label"]) == ("s3", f"S3 · {bucket_of(harness)}")
     assert {entry["state"] for entry in detail["files"]} == {"ok"}
@@ -90,8 +92,10 @@ def test_machines_fetch_from_the_bucket_with_signed_links_and_check_every_file(
     assert response.headers["cache-control"] == "no-store" and found["store"] == "s3"
     assert all(entry["url"].startswith(f"{moto.endpoint}/") and entry["key"] for entry in found["files"])
     assert all("X-Amz-Algorithm=AWS4-HMAC-SHA256" in entry["url"] for entry in found["files"])
-    via_main = harness.client.get("/internal/gateway/bases/tiny/files/config.json", headers=harness.gateway_headers)
-    assert via_main.status_code == 404
+    via_coordinator = harness.client.get(
+        "/internal/gateway/bases/tiny/files/config.json", headers=harness.gateway_headers
+    )
+    assert via_coordinator.status_code == 404
     spec = pull_base(harness.client, gateway_token(harness), "tiny", tmp_path / "engine" / "weights")
     assert all((tmp_path / "engine" / "weights" / name).read_bytes() == data for name, data in FILES.items())
     copy = read_manifest(tmp_path / "engine" / "weights")
@@ -158,7 +162,7 @@ def test_verify_reads_the_bucket_and_repair_replaces_a_damaged_object(harness: H
 
 @pytest.mark.parametrize("store_kind", [FOLDER])
 @pytest.mark.usefixtures("hub")
-def test_models_on_main_stay_usable_after_storage_switches_to_the_bucket(harness: Harness, moto: FakeS3) -> None:
+def test_models_on_coordinator_stay_usable_after_storage_switches_to_the_bucket(harness: Harness, moto: FakeS3) -> None:
     detail = installed(harness)
     folder = Path(detail["storage_path"])
     assert detail["store"] == "folder" and (folder / WEIGHTS_FILE).is_file()
@@ -174,7 +178,7 @@ def test_models_on_main_stay_usable_after_storage_switches_to_the_bucket(harness
 
 @pytest.mark.parametrize("store_kind", [BUCKET])
 @pytest.mark.usefixtures("hub")
-def test_an_import_goes_to_the_bucket_and_main_needs_room_for_one_file(
+def test_an_import_goes_to_the_bucket_and_coordinator_needs_room_for_one_file(
     harness: Harness, tmp_path: Path, moto: FakeS3, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     folder = tmp_path / "corp"

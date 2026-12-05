@@ -98,7 +98,7 @@ def serving(app: FastAPI) -> Iterator[str]:
 def engine(harness: Harness, tmp_path: Path) -> Iterator[EngineBackend]:
     app = create_engine_app(
         base_model(BASE),
-        "http://main",
+        "http://coordinator",
         "t",
         tmp_path / "engine",
         backend=FakeBackend(output="billing"),
@@ -140,7 +140,7 @@ def test_each_hop_keeps_the_trace_and_takes_a_new_span() -> None:
     assert len(fresh.trace_id) == 32 and len(fresh.span_id) == 16 and fresh.trace_id != hop(None).trace_id
 
 
-def test_a_v1_request_carries_its_trace_from_main_to_the_engine(
+def test_a_v1_request_carries_its_trace_from_coordinator_to_the_engine(
     harness: Harness, tmp_path: Path, captured: Captured
 ) -> None:
     headers = servable(harness)
@@ -151,12 +151,12 @@ def test_a_v1_request_carries_its_trace_from_main_to_the_engine(
     assert reply.status_code == 200, reply.text
     assert reply.headers["x-trace-id"] == TRACE
     request_id = reply.headers["x-request-id"]
-    main = [line for line in captured.of("uvicorn.access") if line.get("path") == "/v1/chat/completions"]
-    assert [(line["trace_id"], line["request_id"]) for line in main] == [(TRACE, request_id)]
-    assert main[0]["span_id"] != PARENT_SPAN
+    coordinator = [line for line in captured.of("uvicorn.access") if line.get("path") == "/v1/chat/completions"]
+    assert [(line["trace_id"], line["request_id"]) for line in coordinator] == [(TRACE, request_id)]
+    assert coordinator[0]["span_id"] != PARENT_SPAN
     lines = answered_lines(captured)
     assert [(line["trace_id"], line["request_id"]) for line in lines] == [(TRACE, request_id)]
-    assert lines[0]["span_id"] not in (PARENT_SPAN, main[0]["span_id"])
+    assert lines[0]["span_id"] not in (PARENT_SPAN, coordinator[0]["span_id"])
     assert "I was charged twice" not in json.dumps(captured.lines)
     harness.flush_logs()
     with harness.sessions() as session:
@@ -188,13 +188,15 @@ def test_a_request_without_a_traceparent_starts_its_own_trace(
     assert [line["trace_id"] for line in answered_lines(captured)] == traces
 
 
-def test_the_standalone_gateway_passes_its_trace_to_the_engine_and_to_main(
+def test_the_standalone_gateway_passes_its_trace_to_the_engine_and_to_coordinator(
     harness: Harness, tmp_path: Path, captured: Captured
 ) -> None:
     headers = servable(harness)
     token = harness.settings.secret("gateway_token")
     with engine(harness, tmp_path) as backend:
-        app = create_gateway_app("http://main", token, tmp_path / "gateway", http=harness.client, background=False)
+        app = create_gateway_app(
+            "http://coordinator", token, tmp_path / "gateway", http=harness.client, background=False
+        )
         app.state.backend = backend
         assert app.state.gateway_config.poll(0)
         with serving(app) as url:

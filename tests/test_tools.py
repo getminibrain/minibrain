@@ -360,7 +360,7 @@ def test_engines_carry_tools_and_return_calls(harness: Harness, tmp_path: Path) 
     fake = Calling()
     key = base_model("qwen3-0.6b")
     app = create_engine_app(
-        key, "http://main", "t", tmp_path / "e", backend=fake, http=harness.client, call_token=ENGINE_CALL_TOKEN
+        key, "http://coordinator", "t", tmp_path / "e", backend=fake, http=harness.client, call_token=ENGINE_CALL_TOKEN
     )
     with TestClient(app, headers=ENGINE_CALLS) as engine:
         backend = EngineBackend(

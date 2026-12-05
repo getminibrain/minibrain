@@ -291,16 +291,17 @@ def test_refusals_exit_two(harness: Harness, tmp_path: Path) -> None:
     missing = write(tmp_path, model_text(source={"sql": "SELECT text AS input, category AS label FROM nowhere"}))
     said.clear()
     assert runner(harness, said, {}).file(missing) == REFUSED
-    assert said[0].startswith(f"{SLUG}: main refused it (422)")
+    assert said[0].startswith(f"{SLUG}: the coordinator refused it (422)")
     viewer = TestClient(harness.app, headers=bearer(management_key(harness, "viewer", "watcher")["secret"]))
     said.clear()
     assert Run(viewer, said.append, poll=0).file(write(tmp_path, model_text())) == REFUSED
-    assert said == [f"{SLUG}: main refused it (403): This needs the Builder role"]
+    assert said == [f"{SLUG}: the coordinator refused it (403): This needs the Builder role"]
     latency = write(tmp_path, model_text(target={"min_score": 0.85, "thresholds": ["latency_p95_ms <= 300"]}))
     said.clear()
     assert runner(harness, said, {}).file(latency) == REFUSED
     assert said == [
-        f"{SLUG}: main refused it (409): target: latency_p95_ms is not a metric this model's graders produce, so no "
+        f"{SLUG}: the coordinator refused it (409): target: latency_p95_ms is not a metric this model's graders "
+        f"produce, so no "
         "version could meet it; pick one of label_accuracy, macro_f1"
     ]
     assert harness.client.get(f"/api/models/{SLUG}").status_code == 404

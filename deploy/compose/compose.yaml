@@ -4,7 +4,7 @@ x-minibrain: &minibrain
   stop_grace_period: 30s
 
 services:
-  main:
+  coordinator:
     <<: *minibrain
     command: ["serve", "--host", "0.0.0.0", "--port", "8000", "--no-browser"]
     ports:
@@ -35,7 +35,7 @@ services:
 
   gateway:
     <<: *minibrain
-    command: ["gateway", "--main-url", "http://main:8000", "--host", "0.0.0.0", "--port", "8100"]
+    command: ["gateway", "--coordinator-url", "http://coordinator:8000", "--host", "0.0.0.0", "--port", "8100"]
     ports:
       - "127.0.0.1:8100:8100"
     volumes:
@@ -44,7 +44,7 @@ services:
       MINIBRAIN_GATEWAY_TOKEN: ${MINIBRAIN_GATEWAY_TOKEN:?set MINIBRAIN_GATEWAY_TOKEN in .env}
       MINIBRAIN_METRICS_TOKEN: ${MINIBRAIN_METRICS_TOKEN:-}
     depends_on:
-      main:
+      coordinator:
         condition: service_healthy
     healthcheck:
       test:
@@ -62,8 +62,8 @@ services:
     hostname: ${MINIBRAIN_WORKER_NAME:-gpu-01}
     command:
       - worker
-      - --main
-      - http://main:8000
+      - --coordinator
+      - http://coordinator:8000
       - --pool
       - ${MINIBRAIN_POOL:-gpu}
       - --advertise
@@ -79,7 +79,7 @@ services:
       MINIBRAIN_OFFLINE: ${MINIBRAIN_OFFLINE:-0}
       HF_HUB_OFFLINE: ${HF_HUB_OFFLINE:-0}
     depends_on:
-      main:
+      coordinator:
         condition: service_healthy
     healthcheck:
       disable: true

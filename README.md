@@ -103,7 +103,7 @@ air-gapped installs, upgrades and signature checks are in the
 | [Evaluation](https://getminibrain.com/docs/guides/evaluation) | A scored baseline, every version on the same held-out rows, built-in graders and a judge model, reference models side by side, and a model card for each version |
 | [Serving](https://getminibrain.com/docs/guides/deployments) | SGLang, vLLM, MLX, transformers or llama.cpp behind one OpenAI-compatible API, with replicas across pools of machines and rollback to any version |
 | [Feedback](https://getminibrain.com/docs/guides/feedback) | Ratings and corrections from the Playground or your app, and rows [labelled by a reference model](https://getminibrain.com/docs/guides/labelling), reviewed, then trained into the next version |
-| [Operations](https://getminibrain.com/docs/guides/monitoring) | A request log, Prometheus metrics, OpenTelemetry and JSON logs, Docker Compose and Helm, and several main servers on Postgres |
+| [Operations](https://getminibrain.com/docs/guides/monitoring) | A request log, Prometheus metrics, OpenTelemetry and JSON logs, Docker Compose and Helm, and several coordinators on Postgres |
 | [Security](https://getminibrain.com/security) | Single sign-on, roles, encryption at rest with your own key manager, a tamper-evident audit log, network policies and signed releases |
 
 ## The API
@@ -126,9 +126,10 @@ One command runs everything on one machine. The same package adds machines as yo
 
 | Command | Runs |
 |---|---|
-| `minibrain serve` | Main: UI, API, gateway, a job worker and one engine per base model |
-| `minibrain worker --main http://main:8000 --pool gpu` | A GPU worker on another machine, pulling jobs from main |
-| `minibrain gateway --main-url http://main:8000 --port 8100` | A standalone `/v1` gateway that keeps answering while main restarts |
+| `minibrain serve` | Everything on one machine: the coordinator (UI, API, gateway), a job worker and one engine per base model |
+| `minibrain coordinator` | The coordinator alone, on a machine with no GPU |
+| `minibrain worker --coordinator http://coordinator:8000 --pool gpu` | A GPU worker on another machine, pulling jobs from the coordinator |
+| `minibrain gateway --coordinator-url http://coordinator:8000 --port 8100` | A standalone `/v1` gateway that keeps answering while the coordinator restarts |
 
 Base models come from Hugging Face or a mirror, an S3 bucket, or a local folder; `MINIBRAIN_OFFLINE=1` turns off
 every outbound call. The steps for a production layout are in

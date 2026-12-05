@@ -305,11 +305,11 @@ def test_serve_says_so_in_one_line_while_they_are_on(harness: Harness, capsys: p
     notice = cli.usage_notice(harness.settings)
     assert notice == NOTICE and "MINIBRAIN_TELEMETRY=0" in notice and "\n" not in notice
     server = cast(uvicorn.Server, SimpleNamespace(started=True))
-    cli.announce(server, FirstRun(), "http://127.0.0.1:8000", False, "minibrain 0.1.2 · main on x", notice)
-    assert capsys.readouterr().err == f"minibrain 0.1.2 · main on x\n{NOTICE}\n"
+    cli.announce(server, FirstRun(), "http://127.0.0.1:8000", False, "minibrain 0.1.2 · coordinator on x", notice)
+    assert capsys.readouterr().err == f"minibrain 0.1.2 · coordinator on x\n{NOTICE}\n"
 
 
-def test_only_the_leading_main_sends(
+def test_only_the_leading_coordinator_sends(
     harness: Harness, sender: Sender, clock: Clock, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(usage, "FIRST_DELAY_SECONDS", 0.0)

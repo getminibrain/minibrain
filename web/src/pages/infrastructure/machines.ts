@@ -46,7 +46,7 @@ export function machineStatus(node: NodeInfo, engines: ReplicaInfo[]): MachineSt
 }
 
 export const ROLES = [
-    { value: "main", label: "Main" },
+    { value: "coordinator", label: "Coordinator" },
     { value: "worker", label: "Worker" },
     { value: "engine", label: "Engine" },
 ];
@@ -117,12 +117,18 @@ function release(value: string): string {
     return value.split("+")[0];
 }
 
-function differences(versions: Record<string, string>, main: Record<string, string>): string[] {
+function differences(
+    versions: Record<string, string>,
+    coordinator: Record<string, string>,
+): string[] {
     return COMPARED.filter(
-        (name) => versions[name] && main[name] && release(versions[name]) !== release(main[name]),
-    ).map((name) => `${name} ${versions[name]} (main has ${main[name]})`);
+        (name) =>
+            versions[name] &&
+            coordinator[name] &&
+            release(versions[name]) !== release(coordinator[name]),
+    ).map((name) => `${name} ${versions[name]} (the coordinator has ${coordinator[name]})`);
 }
 
-export function versionDrift(node: NodeInfo, main: Record<string, string>): string[] {
-    return node.roles.includes("main") ? [] : differences(node.versions ?? {}, main);
+export function versionDrift(node: NodeInfo, coordinator: Record<string, string>): string[] {
+    return node.roles.includes("coordinator") ? [] : differences(node.versions ?? {}, coordinator);
 }

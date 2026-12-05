@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 
 from minibrain import worker as worker_module
 from minibrain.auth.roles import Role
-from minibrain.notifications.pressure import MainPressure
+from minibrain.notifications.pressure import CoordinatorPressure
 from minibrain.registry.models import JobKind
 from minibrain.tasks.sources import Source, with_sources
 from tests.conftest import LABELS, Harness, listed_dataset, tickets_csv
@@ -79,7 +79,7 @@ def ask(harness: Harness, headers: dict[str, str], model: str, text: str) -> Any
 
 @pytest.mark.both_stores
 def test_core_journey_from_a_csv_to_a_live_model_that_learns_from_feedback(
-    harness: Harness, pressure: MainPressure
+    harness: Harness, pressure: CoordinatorPressure
 ) -> None:
     bea = harness.person(Role.BUILDER, TRAINER)
 
@@ -146,7 +146,7 @@ def test_core_journey_from_a_csv_to_a_live_model_that_learns_from_feedback(
 
 
 def test_test_examples_added_later_set_the_bar_and_a_version_that_meets_its_target_goes_live(
-    harness: Harness, pressure: MainPressure
+    harness: Harness, pressure: CoordinatorPressure
 ) -> None:
     bea = harness.person(Role.BUILDER, TRAINER)
     body = {"name": "Returns", "preset": "classify", "labels": list(LABELS), "instructions": "Name the team."}
@@ -365,7 +365,7 @@ def test_a_training_run_waits_in_line_pauses_resumes_and_finishes(
 
 
 def test_deploy_rules_refuse_a_worse_version_and_a_rollback_is_reported(
-    harness: Harness, pressure: MainPressure
+    harness: Harness, pressure: CoordinatorPressure
 ) -> None:
     bea = harness.person(Role.BUILDER, TRAINER)
     create_with_dataset(harness)
@@ -400,7 +400,7 @@ def test_deploy_rules_refuse_a_worse_version_and_a_rollback_is_reported(
     assert of_kind(harness.client, "rolled_back") == of_kind(harness.client, "deployed") == []
 
 
-def test_each_role_sees_and_does_only_what_it_allows(harness: Harness, pressure: MainPressure) -> None:
+def test_each_role_sees_and_does_only_what_it_allows(harness: Harness, pressure: CoordinatorPressure) -> None:
     admin = harness.client
     bea = harness.person(Role.BUILDER, TRAINER)
     vic = harness.person(Role.VIEWER, "vic@example.com")

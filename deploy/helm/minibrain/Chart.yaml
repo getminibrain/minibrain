@@ -1,6 +1,6 @@
 apiVersion: v2
 name: minibrain
-description: Train, evaluate and serve your own AI models on Kubernetes, with main, gateways and GPU workers by pool.
+description: Train, evaluate and serve your own AI models on Kubernetes, with the coordinator, gateways and GPU workers by pool.
 type: application
 version: 0.2.0-rc1
 appVersion: "0.2.0rc1"

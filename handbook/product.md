@@ -433,7 +433,7 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   UI: Models › model › Train › Method › Reinforcement fine-tuning (GRPO) · API: GET /api/models/{name}/training-plan, POST /api/models/{name}/versions · Docs: guides/training.md#pick-a-method · Tests: tests/test_training_methods.py::test_grpo_rewards_with_the_model_graders_and_records_them, tests/test_training_runs.py::test_grpo_trains_an_adapter_with_the_graders_as_rewards, tests/test_rewards.py::test_the_model_graders_become_one_reward_each · Roadmap: GPU day
 - **Serve full fine-tuned versions** · partial · ml, admin
   Each full version serves from its own engine, SGLang and vLLM included.
-  UI: Playground, Models › model › Deploy · API: POST /v1/chat/completions · Docs: guides/training.md#what-a-version-keeps · Tests: tests/test_full_weights.py::test_each_full_version_runs_as_its_own_engine_on_its_own_weights, tests/test_full_weights.py::test_rolling_back_between_a_full_and_a_lora_version_moves_the_engine, tests/test_full_weights.py::test_main_starts_a_full_version_engine_on_the_first_call · Roadmap: GPU day
+  UI: Playground, Models › model › Deploy · API: POST /v1/chat/completions · Docs: guides/training.md#what-a-version-keeps · Tests: tests/test_full_weights.py::test_each_full_version_runs_as_its_own_engine_on_its_own_weights, tests/test_full_weights.py::test_rolling_back_between_a_full_and_a_lora_version_moves_the_engine, tests/test_full_weights.py::test_coordinator_starts_a_full_version_engine_on_the_first_call · Roadmap: GPU day
 - **Rebase** · shipped · product, ml
   Rebuild models on a new base, compare with live, promote winners.
   UI: Models › Rebase, Models › model › Rebase models, Models › model › Overview › Rebases, Models › Rebases › rebase · API: GET /api/rebases, GET /api/rebases/plan, POST /api/rebases, GET /api/rebases/{rebase_id}, POST /api/rebases/{rebase_id}/cancel, POST /api/models/{name}/versions/{number}/promote · Docs: guides/models.md#rebase-onto-a-newer-base · Tests: tests/test_rebases.py::test_a_rebase_rebuilds_every_model_compares_it_and_promotes_only_on_request, tests/test_rebases.py::test_cancelling_stops_the_rebuild_and_is_audited, tests/test_rebases.py::test_models_that_cannot_be_rebuilt_say_why
@@ -614,7 +614,7 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   UI: Models › model › Use › API Connect · API: POST /api/keys, GET /api/requests, POST /v1/chat/completions · Docs: get-started/first-model.md#8-create-an-api-key · Tests: tests/test_connect_request.py::test_a_key_made_for_the_model_answers_the_test_request, tests/test_connect_request.py::test_an_undeployed_model_says_so_and_names_a_version_to_call
 - **MCP server** · shipped · engineer, ml
   Let Claude, Cursor and other agents run minibrain with a key.
-  UI: API keys › Create key › Connect an agent · API: GET /api/auth/session, POST /api/jobs/{job_id}/pause, POST /api/jobs/{job_id}/resume · CLI: minibrain mcp · Docs: api/mcp.md#tools · Tests: tests/test_mcp.py::test_minibrain_mcp_speaks_stdio_to_main, tests/test_mcp.py::test_tools_follow_the_key_role_in_both_protocol_eras, tests/test_mcp.py::test_the_core_journey_through_mcp_is_audited_under_the_key, tests/test_mcp.py::test_add_model_needs_no_dataset_and_version_0_is_not_scored, tests/test_key_scope.py::test_mcp_tools_see_only_the_keys_models
+  UI: API keys › Create key › Connect an agent · API: GET /api/auth/session, POST /api/jobs/{job_id}/pause, POST /api/jobs/{job_id}/resume · CLI: minibrain mcp · Docs: api/mcp.md#tools · Tests: tests/test_mcp.py::test_minibrain_mcp_speaks_stdio_to_coordinator, tests/test_mcp.py::test_tools_follow_the_key_role_in_both_protocol_eras, tests/test_mcp.py::test_the_core_journey_through_mcp_is_audited_under_the_key, tests/test_mcp.py::test_add_model_needs_no_dataset_and_version_0_is_not_scored, tests/test_key_scope.py::test_mcp_tools_see_only_the_keys_models
 - **Keys with MCP access** · shipped · admin, engineer
   Keys reach MCP as their creator, within their models and documents.
   UI: API keys › Create key › MCP access · API: POST /api/keys, GET /api/keys · Docs: api/mcp.md#create-a-key-with-mcp-access · Tests: tests/test_mcp.py::test_a_key_with_mcp_access_reaches_the_api_as_its_creator, tests/test_mcp.py::test_only_admins_create_keys_with_mcp_access, tests/test_key_scope.py::test_mcp_tools_see_only_the_keys_models, tests/test_access.py::test_a_key_never_reaches_past_its_own_role_or_its_owners
@@ -643,8 +643,8 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   Balance replicas by load, stickiness and overflow, with failover.
   Docs: guides/deployments.md#routing · Tests: tests/test_routing.py::test_new_work_goes_to_the_replica_with_fewest_requests_in_flight, tests/test_routing.py::test_busy_sticky_replica_overflows_and_the_binding_survives, tests/test_routing.py::test_gateway_fails_over_when_a_replica_dies
 - **Standalone gateways** · shipped · admin
-  Keep serving from the last good config while main is down.
-  CLI: minibrain gateway · Config: MINIBRAIN_GATEWAY_TOKEN · Docs: reference/how-serving-works.md#when-main-is-down · Tests: tests/test_gateway.py::test_standalone_gateway_keeps_serving_while_main_is_down, tests/test_gateway.py::test_config_snapshot_lists_routes_and_key_hashes, tests/test_gateway.py::test_config_version_changes_when_routes_change
+  Keep serving from the last good config while the coordinator is down.
+  CLI: minibrain gateway · Config: MINIBRAIN_GATEWAY_TOKEN · Docs: reference/how-serving-works.md#when-the-coordinator-is-down · Tests: tests/test_gateway.py::test_standalone_gateway_keeps_serving_while_coordinator_is_down, tests/test_gateway.py::test_config_snapshot_lists_routes_and_key_hashes, tests/test_gateway.py::test_config_version_changes_when_routes_change
 - **Gateway call limit** · shipped · engineer, admin
   Busy models answer 503 with Retry-After; the app stays fast.
   API: POST /v1/chat/completions, POST /v1/completions · CLI: minibrain gateway · Config: MINIBRAIN_GATEWAY_CONCURRENCY · Docs: api/overview.md#busy-and-starting-models · Tests: tests/test_generation_limits.py::test_a_full_v1_limit_answers_503_at_once_while_the_ui_and_workers_still_answer, tests/test_generation_limits.py::test_the_limit_is_read_from_the_environment, tests/test_generation_limits.py::test_the_standalone_gateway_has_the_same_limit
@@ -740,8 +740,8 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   Each area's check and what it found; problems replace it, worst first.
   UI: Home › Health, Models › model › Overview › Health · API: GET /api/problems, GET /api/problems/checks · Docs: guides/monitoring.md#health · Tests: tests/test_problems.py::test_health_says_what_each_check_found_even_when_nothing_is_wrong, tests/test_problems.py::test_live_models_come_first_then_disk_versions_and_offline_machines, tests/test_problems.py::test_scopes_narrow_to_infrastructure_or_one_model
 - **Resource alerts** · shipped · admin
-  Admins hear when main's own machine is short of resources.
-  UI: Sidebar › Notifications, Settings › General › Resource alerts, Home › Health · API: GET /api/notifications, GET /api/problems · Policy: main_busy_percent, main_busy_minutes, main_disk_free_gb, main_api_p95_ms · Docs: guides/monitoring.md#resource-alerts · Tests: tests/test_notifications.py::test_main_must_stay_busy_before_admins_hear_and_the_alert_clears_itself, tests/test_notifications.py::test_a_slow_api_counts_once_its_p95_stays_over_the_limit, tests/test_notifications.py::test_mains_own_low_disk_shows_once_as_the_resource_alert
+  Admins hear when the coordinator's own machine is short of resources.
+  UI: Sidebar › Notifications, Settings › General › Resource alerts, Home › Health · API: GET /api/notifications, GET /api/problems · Policy: coordinator_busy_percent, coordinator_busy_minutes, coordinator_disk_free_gb, coordinator_api_p95_ms · Docs: guides/monitoring.md#resource-alerts · Tests: tests/test_notifications.py::test_coordinator_must_stay_busy_before_admins_hear_and_the_alert_clears_itself, tests/test_notifications.py::test_a_slow_api_counts_once_its_p95_stays_over_the_limit, tests/test_notifications.py::test_coordinators_own_low_disk_shows_once_as_the_resource_alert
 - **Machine list** · shipped · admin
   Pools and machines with GPU memory, CPU, RAM, running work and totals.
   UI: Infrastructure › Machines · API: GET /api/compute/pools · Docs: install/machine-health.md#the-machine-list · Tests: tests/test_compute.py::test_workers_and_engines_report_hardware_into_their_pool, tests/test_compute.py::test_pools_say_what_each_machine_is_doing, tests/test_compute.py::test_machines_list_the_jobs_they_finished_last
@@ -749,8 +749,8 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   Group machines by pool, or by the models they serve.
   UI: Infrastructure › Machines › Group by · API: GET /api/compute/pools · Docs: install/machine-health.md#the-machine-list · Tests: tests/test_compute.py::test_pools_say_what_each_machine_is_doing, tests/test_compute.py::test_pools_list_deployed_models_without_an_engine
 - **Machine versions** · shipped · admin
-  Compare each machine's libraries, CUDA and NVIDIA driver with main.
-  UI: Infrastructure › Machines · API: GET /api/compute/pools · Docs: install/machine-health.md#version-drift · Tests: tests/test_compute.py::test_machines_report_versions, tests/test_compute.py::test_cuda_machines_report_cuda_and_the_nvidia_driver, tests/test_problems.py::test_library_versions_that_differ_from_main_are_flagged
+  Compare each machine's libraries, CUDA and NVIDIA driver with the coordinator.
+  UI: Infrastructure › Machines · API: GET /api/compute/pools · Docs: install/machine-health.md#version-drift · Tests: tests/test_compute.py::test_machines_report_versions, tests/test_compute.py::test_cuda_machines_report_cuda_and_the_nvidia_driver, tests/test_problems.py::test_library_versions_that_differ_from_coordinator_are_flagged
 - **Live machine metrics** · shipped · admin
   Charts of CPU, GPU and memory over the last hour, per machine.
   UI: Infrastructure › Machines · API: GET /api/compute/pools, GET /api/compute/pools/{pool}/machines/{host}/metrics · Docs: install/machine-health.md#usage · Tests: tests/test_machine_metrics.py::test_workers_report_measured_memory_with_each_heartbeat, tests/test_machine_metrics.py::test_history_keeps_one_hour_at_the_heartbeat_spacing, tests/test_machine_metrics.py::test_engines_report_metrics_too_and_unreported_values_stay_null
@@ -771,13 +771,13 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   UI: Jobs › job, Models › model › Versions › version · Docs: install/gpus.md#engines-and-jobs-on-one-machine · Tests: tests/test_gpu_sharing.py::test_an_engine_takes_its_whole_gpu_but_leaves_room_to_train_on_the_last_idle_one, tests/test_gpu_sharing.py::test_training_runs_beside_a_live_model_in_the_room_its_engine_leaves, tests/test_gpu_sharing.py::test_two_engines_on_a_two_gpu_machine_get_different_devices
 - **Remote workers** · shipped · admin
   Join GPU machines that run training and scoring jobs.
-  CLI: minibrain worker · Config: MINIBRAIN_MAIN_URL, MINIBRAIN_JOIN_TOKEN · Docs: install/machines.md#add-a-machine · Tests: tests/test_worker_downloads.py::test_a_joined_worker_fetches_its_job_inputs_with_the_lease, tests/test_worker.py::test_worker_runs_training_and_hands_over_to_eval, tests/test_worker.py::test_the_worker_waits_for_main_instead_of_exiting
+  CLI: minibrain worker · Config: MINIBRAIN_COORDINATOR_URL, MINIBRAIN_JOIN_TOKEN · Docs: install/machines.md#add-a-machine · Tests: tests/test_worker_downloads.py::test_a_joined_worker_fetches_its_job_inputs_with_the_lease, tests/test_worker.py::test_worker_runs_training_and_hands_over_to_eval, tests/test_worker.py::test_the_worker_waits_for_coordinator_instead_of_exiting
 - **Worker start-up lines** · shipped · admin
   Each start-up step, job and engine on one line; clear errors.
-  CLI: minibrain worker · Docs: install/machines.md#add-a-machine · Tests: tests/test_worker_start.py::test_minibrain_worker_prints_every_step_on_stderr, tests/test_worker_start.py::test_a_worker_that_cannot_reach_main_says_so_once_and_joins_when_it_answers, tests/test_worker_start.py::test_minibrain_worker_exits_with_the_refusal
+  CLI: minibrain worker · Docs: install/machines.md#add-a-machine · Tests: tests/test_worker_start.py::test_minibrain_worker_prints_every_step_on_stderr, tests/test_worker_start.py::test_a_worker_that_cannot_reach_coordinator_says_so_once_and_joins_when_it_answers, tests/test_worker_start.py::test_minibrain_worker_exits_with_the_refusal
 - **Shared machine warning** · shipped · admin
   Warn when two pools' workers count one machine twice.
-  UI: Home › Health, Infrastructure › Machines, Sidebar › Notifications · API: GET /api/problems · CLI: minibrain worker · Docs: install/machine-health.md#shared-machines · Tests: tests/test_shared_machines.py::test_a_second_pool_on_mains_mac_is_a_warning_that_says_how_to_fix_it, tests/test_shared_machines.py::test_a_shared_machine_reaches_admins_as_a_notification, tests/test_shared_machines.py::test_workers_on_their_own_gpus_share_nothing_but_overlapping_ones_do
+  UI: Home › Health, Infrastructure › Machines, Sidebar › Notifications · API: GET /api/problems · CLI: minibrain worker · Docs: install/machine-health.md#shared-machines · Tests: tests/test_shared_machines.py::test_a_second_pool_on_coordinators_mac_is_a_warning_that_says_how_to_fix_it, tests/test_shared_machines.py::test_a_shared_machine_reaches_admins_as_a_notification, tests/test_shared_machines.py::test_workers_on_their_own_gpus_share_nothing_but_overlapping_ones_do
 - **Split a machine's GPUs** · shipped · admin
   Run a worker on chosen NVIDIA GPUs and see which it uses.
   UI: Infrastructure › Machines · API: GET /api/compute/pools · CLI: minibrain worker --gpus · Docs: install/machines.md#one-worker-per-machine · Tests: tests/test_shared_machines.py::test_the_hardware_report_names_the_visible_cuda_devices, tests/test_shared_machines.py::test_the_machine_list_shows_the_gpus_a_worker_may_use, tests/test_worker_start.py::test_gpus_devices_must_agree_with_cuda_visible_devices_and_exist
@@ -789,13 +789,13 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   UI: Infrastructure › Machines · API: GET /api/compute/join-tokens, POST /api/compute/join-tokens · Config: MINIBRAIN_JOIN_TOKEN · Docs: install/machines.md#join-tokens · Tests: tests/test_join_tokens.py::test_a_pool_has_one_token_and_rotating_cuts_off_the_old_one, tests/test_join_tokens.py::test_the_secret_is_shown_once_and_stored_as_a_digest, tests/test_join_tokens.py::test_only_admins_manage_join_tokens
 - **Approve machines** · shipped · admin
   Admins approve tokenless machines; each sheet shows who approved and when.
-  UI: Infrastructure › Machines › Waiting for approval, Infrastructure › Machines › machine › Connection › Joined · API: GET /api/compute/join-requests, POST /api/compute/join-requests/{request_id}/approve, POST /api/compute/join-requests/{request_id}/deny, GET /api/compute/pools · CLI: minibrain worker --main · Docs: install/machines.md#join-by-approval · Tests: tests/test_join_requests.py::test_an_approved_machine_joins_the_pool_the_admin_picked, tests/test_join_requests.py::test_a_denied_machine_gets_nothing, tests/test_join_requests.py::test_requests_expire_after_an_hour, tests/test_join_requests.py::test_a_machine_shows_who_approved_it_from_the_audit_log, tests/test_join_requests.py::test_a_new_approval_replaces_the_old_and_a_pruned_one_leaves_only_the_join
+  UI: Infrastructure › Machines › Waiting for approval, Infrastructure › Machines › machine › Connection › Joined · API: GET /api/compute/join-requests, POST /api/compute/join-requests/{request_id}/approve, POST /api/compute/join-requests/{request_id}/deny, GET /api/compute/pools · CLI: minibrain worker --coordinator · Docs: install/machines.md#join-by-approval · Tests: tests/test_join_requests.py::test_an_approved_machine_joins_the_pool_the_admin_picked, tests/test_join_requests.py::test_a_denied_machine_gets_nothing, tests/test_join_requests.py::test_requests_expire_after_an_hour, tests/test_join_requests.py::test_a_machine_shows_who_approved_it_from_the_audit_log, tests/test_join_requests.py::test_a_new_approval_replaces_the_old_and_a_pruned_one_leaves_only_the_join
 - **Artifact storage** · shipped · admin
   Keep artifacts in a local folder or an S3-compatible bucket.
   UI: Settings › Storage · API: GET /api/settings/storage, PUT /api/settings/storage, POST /api/settings/storage/test · Config: storage, MINIBRAIN_STORAGE_S3_SECRET · Docs: install/data-folder.md#keep-artifacts-in-a-bucket · Tests: tests/test_storage.py::test_artifacts_go_to_the_bucket_and_the_secret_never_comes_back, tests/test_storage.py::test_connection_check_writes_reads_and_removes_a_probe, tests/test_storage.py::test_storage_starts_local_and_refuses_an_incomplete_bucket
 - **Base weights in the bucket** · shipped · admin
   Keep base weights in the bucket; machines fetch them by signed links.
-  UI: Settings › Storage › Base model files · Docs: reference/how-serving-works.md#weights-on-other-machines · Tests: tests/test_bucket_models.py::test_machines_fetch_from_the_bucket_with_signed_links_and_check_every_file, tests/test_bucket_models.py::test_a_download_goes_to_the_bucket_encrypted_and_leaves_nothing_on_main, tests/test_engines.py::test_signed_links_are_fetched_fresh_for_each_file
+  UI: Settings › Storage › Base model files · Docs: reference/how-serving-works.md#weights-on-other-machines · Tests: tests/test_bucket_models.py::test_machines_fetch_from_the_bucket_with_signed_links_and_check_every_file, tests/test_bucket_models.py::test_a_download_goes_to_the_bucket_encrypted_and_leaves_nothing_on_coordinator, tests/test_engines.py::test_signed_links_are_fetched_fresh_for_each_file
 - **Storage usage** · shipped · admin
   Disks and space per group; open a group for its items.
   UI: Infrastructure › Storage › What's using it · API: GET /api/system/infrastructure, GET /api/compute/pools · Docs: install/data-folder.md#see-what-uses-space · Tests: tests/test_storage_usage.py::test_usage_groups_space_by_base_model_adapter_dataset_upload_job_and_database, tests/test_compute.py::test_storage_groups_stores_by_disk
@@ -812,11 +812,11 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   See each machine's cache of model copies and downloads.
   UI: Infrastructure › Storage › Disks on other machines · API: GET /api/compute/pools · Docs: install/data-folder.md#see-what-uses-space · Tests: tests/test_machine_metrics.py::test_the_sampler_reports_model_copies_and_downloads_as_cache, tests/test_machines.py::test_workers_report_their_disk_and_it_stays_after_they_go_offline · Roadmap: Later
 - **Compose for one GPU host** · partial · admin
-  Run main, a gateway and a GPU worker apart on one host.
-  Config: MINIBRAIN_GATEWAY_TOKEN, MINIBRAIN_JOIN_TOKEN · Docs: install/compose.md#main-gateway-and-worker · Tests: tests/test_release.py::test_the_repository_versions_agree · Roadmap: Before release
-- **Highly available main** · shipped · admin
-  Run several mains on Postgres, sharing tokens, with one leader.
-  Config: MINIBRAIN_DATABASE_URL, MINIBRAIN_GATEWAY_TOKEN, MINIBRAIN_WORKER_TOKEN · Docs: install/production.md#more-than-one-main · Tests: tests/test_leader.py::test_two_mains_share_postgres_and_one_runs_the_loops, tests/test_leader.py::test_one_main_leads_and_another_takes_over, tests/test_shared_secrets.py::test_mains_on_postgres_share_their_tokens
+  Run the coordinator, gateway and GPU worker apart on one host.
+  Config: MINIBRAIN_GATEWAY_TOKEN, MINIBRAIN_JOIN_TOKEN · Docs: install/compose.md#coordinator-gateway-and-worker · Tests: tests/test_release.py::test_the_repository_versions_agree · Roadmap: Before release
+- **Highly available coordinator** · shipped · admin
+  Run several coordinators on Postgres, sharing tokens, with one leader.
+  CLI: minibrain coordinator · Config: MINIBRAIN_DATABASE_URL, MINIBRAIN_GATEWAY_TOKEN, MINIBRAIN_WORKER_TOKEN · Docs: install/production.md#more-than-one-coordinator · Tests: tests/test_leader.py::test_two_coordinators_share_postgres_and_one_runs_the_loops, tests/test_leader.py::test_one_coordinator_leads_and_another_takes_over, tests/test_shared_secrets.py::test_coordinators_on_postgres_share_their_tokens
 - **Slurm and cloud launchers** · planned · admin
   Run jobs on Slurm or on cloud VMs started for the run.
   Roadmap: v2
@@ -824,7 +824,7 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   Run training as Jobs and engines as autoscaled Deployments.
   Roadmap: v2
 - **Helm chart** · partial · admin
-  Run main, gateways and GPU workers by pool on Kubernetes.
+  Run the coordinator, gateways and GPU workers by pool on Kubernetes.
   Config: MINIBRAIN_GATEWAY_TOKEN, MINIBRAIN_WORKER_TOKEN, MINIBRAIN_MASTER_KEY_FILE · Docs: install/kubernetes.md · Tests: tests/test_release.py::test_the_repository_versions_agree, tests/test_deploy.py::test_the_chart_ships_the_same_alert_rules · Roadmap: Before release
 - **OpenShift** · planned · admin
   Install on OpenShift with its security constraints.
@@ -917,10 +917,10 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   UI: Settings › Security › Encryption at rest · Policy: vault_address, vault_mount, vault_key, vault_namespace, vault_auth, vault_role_id, vault_auth_mount, vault_ca_bundle, hsm_library, hsm_token, hsm_key, kms_key, kms_region, kms_endpoint, kms_fips · Config: MINIBRAIN_VAULT_TOKEN, MINIBRAIN_VAULT_TOKEN_FILE, MINIBRAIN_VAULT_SECRET_ID, MINIBRAIN_VAULT_SECRET_ID_FILE, MINIBRAIN_HSM_PIN, MINIBRAIN_HSM_PIN_FILE, MINIBRAIN_POLICY_HSM_LIBRARY · Docs: security/key-providers.md · Tests: tests/test_vault_keys.py::test_files_are_wrapped_by_vault_transit_after_a_tested_switch, tests/test_hsm_keys.py::test_the_hsm_wraps_new_files_and_rotates_to_a_new_key_object, tests/test_kms_keys.py::test_kms_wraps_files_and_a_new_key_arn_moves_them
 - **Gateway-only engines** · shipped · admin
   Engines refuse any call without their pool's call token.
-  CLI: minibrain engine, minibrain gateway · Config: MINIBRAIN_GATEWAY_TOKEN · Docs: security/network.md#how-machines-join · Tests: tests/test_engines.py::test_engines_answer_only_calls_carrying_the_call_token, tests/test_deploy_pools.py::test_engines_learn_their_call_token_from_main_and_gateways_reach_them, tests/test_engines.py::test_an_engine_that_has_not_heard_from_main_answers_nobody
+  CLI: minibrain engine, minibrain gateway · Config: MINIBRAIN_GATEWAY_TOKEN · Docs: security/network.md#how-machines-join · Tests: tests/test_engines.py::test_engines_answer_only_calls_carrying_the_call_token, tests/test_deploy_pools.py::test_engines_learn_their_call_token_from_coordinator_and_gateways_reach_them, tests/test_engines.py::test_an_engine_that_has_not_heard_from_coordinator_answers_nobody
 - **Engine TLS** · shipped · admin
   Encrypted, certificate-checked gateway calls to engines on other machines.
-  UI: Settings › Security › Network, Settings › This install › Network · API: GET /api/system/install · CLI: minibrain engine, minibrain worker · Policy: engine_tls · Config: policy.engine_tls, MINIBRAIN_POLICY_ENGINE_TLS · Docs: security/network.md#engine-tls · Tests: tests/test_engine_tls.py::test_a_gateway_reaches_an_engine_over_tls_and_checks_its_certificate, tests/test_engine_tls.py::test_an_engine_on_another_machine_gets_a_certificate_from_main, tests/test_engine_tls.py::test_turning_engine_tls_off_is_audited_and_engines_serve_plain
+  UI: Settings › Security › Network, Settings › This install › Network · API: GET /api/system/install · CLI: minibrain engine, minibrain worker · Policy: engine_tls · Config: policy.engine_tls, MINIBRAIN_POLICY_ENGINE_TLS · Docs: security/network.md#engine-tls · Tests: tests/test_engine_tls.py::test_a_gateway_reaches_an_engine_over_tls_and_checks_its_certificate, tests/test_engine_tls.py::test_an_engine_on_another_machine_gets_a_certificate_from_coordinator, tests/test_engine_tls.py::test_turning_engine_tls_off_is_audited_and_engines_serve_plain
 - **AI bill of materials** · shipped · admin
   Download a CycloneDX ML-BOM for each version.
   UI: Models › model › Versions › Model card · API: GET /api/models/{name}/versions/{number}/aibom.json · Docs: security/supply-chain.md#ai-bill-of-materials · Tests: tests/test_aibom.py::test_trained_version_is_a_valid_cyclonedx_ml_bom, tests/test_aibom.py::test_aibom_is_deterministic_and_carries_its_sha256
@@ -991,7 +991,7 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   UI: Settings › Security › OpenTelemetry export · Policy: otel_protocol, otel_endpoint, otel_headers, otel_service_name, otel_ca_bundle · Config: OTEL_EXPORTER_OTLP_ENDPOINT · Docs: observability/opentelemetry.md · Tests: tests/test_telemetry.py::test_a_v1_request_is_one_genai_span_without_prompt_or_answer, tests/test_telemetry.py::test_metrics_cover_duration_tokens_requests_queue_and_workers, tests/test_telemetry.py::test_export_is_off_by_default_and_sends_nothing
 - **Feature requests and problem reports** · shipped · product, ml, engineer, admin
   Tell the minibrain team what you need, from the user menu.
-  UI: User menu › Send feedback, Settings › This install › Network · API: GET /api/product-feedback, POST /api/product-feedback · Config: MINIBRAIN_FEEDBACK_URL · Docs: reference/troubleshooting.md#request-a-feature-or-report-a-problem · Tests: tests/test_product_feedback.py::test_the_payload_holds_only_the_typed_fields_and_the_version, tests/test_product_feedback.py::test_main_posts_the_json_to_the_overridden_url, tests/test_product_feedback.py::test_a_closed_network_shows_the_fallback_and_sends_nothing
+  UI: User menu › Send feedback, Settings › This install › Network · API: GET /api/product-feedback, POST /api/product-feedback · Config: MINIBRAIN_FEEDBACK_URL · Docs: reference/troubleshooting.md#request-a-feature-or-report-a-problem · Tests: tests/test_product_feedback.py::test_the_payload_holds_only_the_typed_fields_and_the_version, tests/test_product_feedback.py::test_coordinator_posts_the_json_to_the_overridden_url, tests/test_product_feedback.py::test_a_closed_network_shows_the_fallback_and_sends_nothing
 - **GitHub issue forms** · shipped · product, ml, engineer, admin
   Report bugs and request features on GitHub through short forms.
   Docs: reference/troubleshooting.md#on-github · Tests: tests/test_issue_forms.py::test_bug_and_feature_forms_are_short_and_ask_for_the_version_first, tests/test_issue_forms.py::test_blank_issues_are_off_and_questions_go_to_discussions
@@ -1008,10 +1008,10 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   Log JSON lines with request and response ids.
   Config: logging, MINIBRAIN_LOG_FORMAT · Docs: observability/logs.md#turn-on-json-logs · Tests: tests/test_observability.py::test_json_lines_carry_the_request_and_response_ids, tests/test_observability.py::test_log_format_is_text_unless_asked
 - **Trace IDs** · shipped · admin, engineer
-  Follow one request through main, gateway, engine and its jobs.
-  UI: Monitoring › Requests › request › Trace ID, Jobs › job › Trace ID · API: GET /api/requests, GET /api/jobs/{job_id} · Config: MINIBRAIN_LOG_FORMAT · Docs: observability/logs.md#follow-a-request · Tests: tests/test_trace_ids.py::test_a_v1_request_carries_its_trace_from_main_to_the_engine, tests/test_trace_ids.py::test_jobs_carry_the_trace_of_the_request_that_started_them, tests/test_trace_ids.py::test_the_standalone_gateway_passes_its_trace_to_the_engine_and_to_main
+  Follow one request through the coordinator, gateway, engine and its jobs.
+  UI: Monitoring › Requests › request › Trace ID, Jobs › job › Trace ID · API: GET /api/requests, GET /api/jobs/{job_id} · Config: MINIBRAIN_LOG_FORMAT · Docs: observability/logs.md#follow-a-request · Tests: tests/test_trace_ids.py::test_a_v1_request_carries_its_trace_from_coordinator_to_the_engine, tests/test_trace_ids.py::test_jobs_carry_the_trace_of_the_request_that_started_them, tests/test_trace_ids.py::test_the_standalone_gateway_passes_its_trace_to_the_engine_and_to_coordinator
 - **Prometheus alert rules** · shipped · admin
-  Alert on outages, busy main, errors, latency, disks, machines, jobs, audit.
+  Alert on outages, busy the coordinator, errors, latency, disks, machines, jobs, audit.
   API: GET /metrics · Docs: observability/alerts.md · Tests: tests/test_deploy.py::test_alerts_use_only_metrics_minibrain_exports, tests/test_deploy.py::test_alerts_use_only_problem_kinds_health_reports, tests/test_deploy.py::test_every_alert_has_a_runbook_section
 - **Grafana dashboard** · partial · admin
   Import a ready dashboard over the Prometheus metrics.
@@ -1021,7 +1021,7 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   UI: Home, Models, Jobs, Settings › Accounts · Docs: reference/troubleshooting.md#where-to-look-first · Tests: tests/test_observability.py::test_api_errors_carry_a_request_id, tests/test_observability.py::test_a_crash_answers_500_with_its_request_id, tests/test_observability.py::test_every_response_carries_a_request_id
 - **Health checks** · shipped · admin
   Probe liveness and readiness from a load balancer.
-  API: GET /healthz, GET /readyz · Docs: install/production.md#check-the-result · Tests: tests/test_flow.py::test_system_settings_and_ops, tests/test_gateway.py::test_standalone_gateway_keeps_serving_while_main_is_down
+  API: GET /healthz, GET /readyz · Docs: install/production.md#check-the-result · Tests: tests/test_flow.py::test_system_settings_and_ops, tests/test_gateway.py::test_standalone_gateway_keeps_serving_while_coordinator_is_down
 - **This install** · shipped · admin
   See versions, locations, pools and outbound access on one page.
   UI: Settings › This install · API: GET /api/system/install · Docs: reference/troubleshooting.md#where-to-look-first · Tests: tests/test_install.py::test_install_overview_reports_versions_places_and_network, tests/test_install.py::test_offline_blocks_every_governed_endpoint, tests/test_install.py::test_git_commit_reads_loose_and_packed_refs
@@ -1038,7 +1038,7 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   Read the running release's highlights, offline, from the user menu.
   UI: User menu › What's new, User menu › What's new › Read all release notes, Sidebar › Notifications · API: GET /api/system/whats-new · Docs: install/upgrades.md#see-whats-new · Tests: tests/test_whats_new.py::test_whats_new_reads_the_changelog_that_ships_with_the_running_version, tests/test_whats_new.py::test_the_highlights_come_from_the_running_versions_entry, tests/test_whats_new.py::test_the_bundled_changelog_has_highlights_for_this_version, tests/test_whats_new.py::test_a_prerelease_without_its_own_entry_shows_what_is_unreleased
 - **Update notice** · shipped · admin
-  Admins hear once when main starts on a newer release.
+  Admins hear once when the coordinator starts on a newer release.
   UI: Sidebar › Notifications, Settings › Your account › Notifications · API: GET /api/notifications, POST /api/notifications/clear · Docs: install/upgrades.md#see-whats-new · Tests: tests/test_whats_new.py::test_admins_hear_once_per_new_version_and_can_clear_it, tests/test_whats_new.py::test_only_admins_hear_about_an_update, tests/test_whats_new.py::test_only_a_newer_release_counts_as_an_update
 - **Backup before upgrading** · shipped · admin
   Copy the SQLite database before each migration; Postgres uses its own.
@@ -1046,9 +1046,9 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 - **Tested upgrades** · shipped · admin
   Upgrade the previous release's data, then sign in, serve and train.
   Docs: install/upgrades.md#what-happens-on-start · Tests: tests/test_upgrades.py::test_an_install_of_the_previous_release_upgrades_keeps_its_data_serves_and_trains
-- **Machines on main's release** · shipped · admin
+- **Machines on the coordinator's release** · shipped · admin
   Refuse workers, gateways and engines on another release, naming both.
-  Docs: install/upgrades.md#machines-on-another-release · Tests: tests/test_machine_release.py::test_a_worker_on_another_release_stops_at_join_naming_both_versions, tests/test_machine_release.py::test_main_checks_the_release_on_every_call_a_worker_makes, tests/test_machine_release.py::test_gateways_and_engines_on_another_release_are_refused, tests/test_machine_release.py::test_a_refused_gateway_keeps_serving_its_saved_config_and_logs_why
+  Docs: install/upgrades.md#machines-on-another-release · Tests: tests/test_machine_release.py::test_a_worker_on_another_release_stops_at_join_naming_both_versions, tests/test_machine_release.py::test_coordinator_checks_the_release_on_every_call_a_worker_makes, tests/test_machine_release.py::test_gateways_and_engines_on_another_release_are_refused, tests/test_machine_release.py::test_a_refused_gateway_keeps_serving_its_saved_config_and_logs_why
 - **Roll back an upgrade** · shipped · admin
   Put the pre-migration database copy back, with the release you had.
   Docs: install/upgrades.md#roll-back · Tests: tests/test_upgrades.py::test_rolling_back_puts_the_database_back_at_the_previous_releases_schema

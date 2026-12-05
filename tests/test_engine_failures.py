@@ -235,7 +235,7 @@ def written(path: Path, *lines: str) -> Path:
     return path
 
 
-def engine_on_main(harness: Harness, tmp_path: Path, log_file: Path, restarted: threading.Event) -> Any:
+def engine_on_coordinator(harness: Harness, tmp_path: Path, log_file: Path, restarted: threading.Event) -> Any:
     return create_engine_app(
         QWEN3_0_6B,
         "http://testserver",
@@ -266,7 +266,7 @@ def test_an_engine_that_cannot_load_sends_its_last_lines_and_log_and_restarts_wh
     log_file = written(tmp_path / "e-oom.log", "Loading checkpoint shards: 100%", "RuntimeError: out of memory")
     restarted = threading.Event()
     calls = call_headers(harness.settings.secret("gateway_token"), LOCAL_POOL)
-    with TestClient(engine_on_main(harness, tmp_path, log_file, restarted), headers=calls) as engine:
+    with TestClient(engine_on_coordinator(harness, tmp_path, log_file, restarted), headers=calls) as engine:
         assert wait_until(lambda: failed_row(harness) is not None)
         assert engine.get("/health").status_code == 500
         replica = failed_row(harness)
@@ -311,7 +311,7 @@ def test_an_engine_that_loads_too_slowly_fails_then_recovers_when_it_finishes(
     monkeypatch.setattr(engine_module, "make_backend", lambda _engine, _materialize: Slow())
     app = create_engine_app(
         QWEN3_0_6B,
-        "http://main",
+        "http://coordinator",
         "t",
         tmp_path / "engine",
         node=with_engines(CPU, "transformers"),
@@ -377,7 +377,7 @@ def test_an_engine_log_keeps_its_newest_lines_within_its_cap(tmp_path: Path) -> 
     assert len((read_log(path, 100) or "").encode()) <= 100
 
 
-def test_an_engine_main_runs_writes_its_log_into_main_home_and_its_exit_into_the_database(
+def test_an_engine_coordinator_runs_writes_its_log_into_coordinator_home_and_its_exit_into_the_database(
     harness: Harness,
 ) -> None:
     folder = harness.settings.home / LOG_FOLDER

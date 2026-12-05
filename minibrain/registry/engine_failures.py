@@ -55,7 +55,8 @@ ADVICE = {
         "model page, then retry."
     ),
     FETCH_FAILED: (
-        "The machine could not copy the weights from main or the bucket. Check that it reaches them and has disk "
+        "The machine could not copy the weights from the coordinator or the bucket. Check that it reaches them "
+        "and has disk "
         "space, then retry."
     ),
     PORT_IN_USE: (

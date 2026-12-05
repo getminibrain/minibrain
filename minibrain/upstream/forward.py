@@ -35,7 +35,7 @@ CHAT_PATH = "/chat/completions"
 MINIBRAIN_FIELDS = ("safety",)
 UPSTREAM_KIND = "upstream_error"
 FATAL_CODES = {401: "upstream_key_refused", 403: "upstream_key_refused", 404: "upstream_not_found"}
-UNREACHABLE_MAIN = "main is unreachable, so this upstream route could not be called; try again"
+UNREACHABLE_COORDINATOR = "the coordinator is unreachable, so this upstream route could not be called; try again"
 
 
 @dataclass
@@ -222,11 +222,11 @@ class LocalForwarder:
         return Relayed(tally=tally, events=relayed_events(events, tally, usage, response.close))
 
 
-class MainClient(Protocol):
+class CoordinatorClient(Protocol):
     def stream(self, method: str, url: str, *, headers: Any = ..., json: Any = ...) -> AbstractContextManager[Any]: ...
 
 
-def main_error(response: Any) -> OpenAIError:
+def coordinator_error(response: Any) -> OpenAIError:
     error = mapping(mapping(json_of(response)).get("error"))
     message = str(error.get("message") or mapping(json_of(response)).get("detail") or response.text)
     retry = waited(response)
@@ -242,7 +242,7 @@ def main_error(response: Any) -> OpenAIError:
 class RemoteForwarder:
     logs = False
 
-    def __init__(self, client: MainClient) -> None:
+    def __init__(self, client: CoordinatorClient) -> None:
         self.client = client
 
     def send(self, upstream: Upstream, body: dict[str, Any], headers: dict[str, str]) -> Relayed:
@@ -250,13 +250,13 @@ class RemoteForwarder:
         try:
             response = manager.__enter__()
         except Exception as error:
-            raise OpenAIError(502, UNREACHABLE_MAIN, None, "upstream_unreachable", UPSTREAM_KIND) from error
+            raise OpenAIError(502, UNREACHABLE_COORDINATOR, None, "upstream_unreachable", UPSTREAM_KIND) from error
         stream = bool(body.get("stream"))
         data: dict[str, Any] = {}
         try:
             if response.status_code >= 300:
                 response.read()
-                raise main_error(response)
+                raise coordinator_error(response)
             if not stream:
                 response.read()
                 data = mapping(json_of(response))

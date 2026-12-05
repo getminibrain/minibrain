@@ -122,14 +122,14 @@ from minibrain.models.machine_metrics import MetricsHistory, Sampler, sample_for
 from minibrain.models.placement import PlacementError
 from minibrain.models.registry import missing_files
 from minibrain.notifications.notifier import Notifier
-from minibrain.notifications.pressure import ApiTimer, ApiTimes, MainPressure
+from minibrain.notifications.pressure import ApiTimer, ApiTimes, CoordinatorPressure
 from minibrain.object_store import apply as apply_storage
 from minibrain.policy import LockedError, PolicyError
 from minibrain.policy import load as load_policy
 from minibrain.provision import check_config
 from minibrain.recent_logs import capture
 from minibrain.references.store import ReferenceProblem
-from minibrain.registry.compute import MachineRemovedError, forget_gateway, main_node_id
+from minibrain.registry.compute import MachineRemovedError, coordinator_node_id, forget_gateway
 from minibrain.registry.db import close_sessions, make_sessions
 from minibrain.registry.engine_failures import saver
 from minibrain.registry.files import MissingArtifactError, store_for
@@ -150,7 +150,7 @@ from minibrain.teardown import JobsRunningError, Teardowns
 from minibrain.telemetry.context import RequestContext
 from minibrain.telemetry.logs import configure_logging, quiet_reads
 from minibrain.telemetry.prometheus import load_metrics_access
-from minibrain.telemetry.setup import main_telemetry
+from minibrain.telemetry.setup import coordinator_telemetry
 from minibrain.telemetry.usage import UsageReporter
 from minibrain.upstream.forward import LocalForwarder
 from minibrain.versions import running
@@ -272,7 +272,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             (LocalConfig.refresh_forever, (app.state.gateway_config, stop)),
             (LogBuffer.flush_forever, (app.state.request_logs, stop)),
             (app.state.telemetry.refresh_forever, (stop,)),
-            (sample_forever, (app.state.machine_metrics, main_node_id(), Sampler(), stop)),
+            (sample_forever, (app.state.machine_metrics, coordinator_node_id(), Sampler(), stop)),
             (app.state.indexer.forever, (stop,)),
             (app.state.notifier.forever, (stop,)),
         ):
@@ -343,10 +343,10 @@ def create_app(
     app.state.queue.grace()
     engines = None
     if backend is None:
-        main_url = os.environ.get("MINIBRAIN_MAIN_URL", "http://127.0.0.1:8000")
+        coordinator_url = os.environ.get("MINIBRAIN_COORDINATOR_URL", "http://127.0.0.1:8000")
         engines = EngineManager(
             settings,
-            main_url,
+            coordinator_url,
             hub_allowed=lambda: hub_allowed(sessions),
             gpus=LocalEngineGpus(app.state.gpus, lambda: local_node(app)),
             failed=saver(sessions, app.state.store),
@@ -375,12 +375,12 @@ def create_app(
     app.state.background = background
     app.state.machine_metrics = MetricsHistory()
     app.state.api_times = ApiTimes()
-    main_node = main_node_id()
-    app.state.pressure = MainPressure(
+    coordinator_node = coordinator_node_id()
+    app.state.pressure = CoordinatorPressure(
         app.state.machine_metrics,
         app.state.api_times,
-        main_node,
-        main_node.partition("/")[2],
+        coordinator_node,
+        coordinator_node.partition("/")[2],
         lambda: free_bytes(settings.home),
     )
     app.state.notifier = Notifier(
@@ -393,7 +393,7 @@ def create_app(
         app.state.leader,
     )
     app.state.metrics_access = load_metrics_access()
-    app.state.telemetry = main_telemetry(
+    app.state.telemetry = coordinator_telemetry(
         sessions, settings, app.state.metrics_access, open_problems(app), app.state.pressure.readings
     )
     app.state.telemetry.refresh()

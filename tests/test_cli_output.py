@@ -33,7 +33,7 @@ def plain_terminal(monkeypatch: pytest.MonkeyPatch) -> None:
 def parser_commands() -> set[str]:
     parser = cli.build_parser()
     found = next(action for action in parser._actions if isinstance(action, argparse._SubParsersAction))
-    return set(found.choices) - {"help"}
+    return set(found.choices) - {"help", "engine"}
 
 
 def listed(text: str) -> list[str]:
@@ -113,15 +113,15 @@ def test_piped_help_is_plain_text_and_exits_zero() -> None:
 
 def test_start_line_format(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(cli_output, "running", lambda: "0.1.2")
-    line = cli_output.start_line("main on http://localhost:8000", Path("/data/minibrain"))
-    assert line == "minibrain v0.1.2 · main on http://localhost:8000 · home /data/minibrain"
+    line = cli_output.start_line("coordinator on http://localhost:8000", Path("/data/minibrain"))
+    assert line == "minibrain v0.1.2 · coordinator on http://localhost:8000 · home /data/minibrain"
 
 
 def test_serve_says_one_start_line_on_stderr(capsys: pytest.CaptureFixture[str]) -> None:
     server = cast(uvicorn.Server, SimpleNamespace(started=True))
-    cli.announce(server, FirstRun(token="abc"), "http://127.0.0.1:8000", False, "minibrain 0.1.2 · main on x")
+    cli.announce(server, FirstRun(token="abc"), "http://127.0.0.1:8000", False, "minibrain 0.1.2 · coordinator on x")
     captured = capsys.readouterr()
-    assert captured.err == "minibrain 0.1.2 · main on x\n"
+    assert captured.err == "minibrain 0.1.2 · coordinator on x\n"
     assert "setup?token=abc" in captured.out
 
 

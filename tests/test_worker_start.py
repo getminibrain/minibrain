@@ -17,7 +17,7 @@ from minibrain.serve.host import serving_text
 from minibrain.settings import load_settings
 from minibrain.worker import (
     PAUSED,
-    MainClient,
+    CoordinatorClient,
     Worker,
     WorkerConfig,
     WorkerStoppedError,
@@ -46,8 +46,8 @@ MAC = NodeReport(
 )
 CPU = replace(MAC, accelerator="cpu", accelerator_name="arm, 12 cores", gpus=[], engines=["transformers"])
 UNREACHABLE = (
-    "Waiting for main: cannot reach main at http://testserver (main is restarting); "
-    "check that main is running and that --main is its address"
+    "Waiting for the coordinator: cannot reach the coordinator at http://testserver (the coordinator is restarting); "
+    "check that the coordinator is running and that --coordinator is its address"
 )
 
 
@@ -75,7 +75,7 @@ def rack_config(harness: Harness, report: NodeReport = CUDA, token: str | None =
 def started(harness: Harness, monkeypatch: pytest.MonkeyPatch, config: WorkerConfig, http: Any = None) -> list[str]:
     monkeypatch.setattr(worker_module, "configure_logging", lambda: None)
     lines: list[str] = []
-    client = MainClient(config, http=http or harness.client)
+    client = CoordinatorClient(config, http=http or harness.client)
     worker = Worker(config, client=client, say=lines.append, on_join=lambda: lines.append("<engines start>"))
     stop = threading.Event()
 
@@ -117,7 +117,7 @@ def test_the_gpu_and_engine_lines_name_what_the_machine_has(report: NodeReport, 
     assert (gpus_text(report), engines_text(report)) == (gpus, engines)
 
 
-def test_a_worker_that_cannot_reach_main_says_so_once_and_joins_when_it_answers(
+def test_a_worker_that_cannot_reach_coordinator_says_so_once_and_joins_when_it_answers(
     harness: Harness, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(worker_module, "MAX_BACKOFF_SECONDS", 0.2)
@@ -137,7 +137,8 @@ def test_a_refused_join_token_stops_the_worker_and_says_what_to_check(
     with pytest.raises(httpx.HTTPStatusError) as refused:
         started(harness, monkeypatch, rack_config(harness, token="mbj_wrong"), RealHttpx(harness.client))
     assert stopped_text(refused.value, "http://testserver", approved=False) == (
-        "main refused this machine: invalid worker token; check MINIBRAIN_JOIN_TOKEN: copy the pool's join token "
+        "the coordinator refused this machine: invalid worker token; check MINIBRAIN_JOIN_TOKEN: copy the "
+        "pool's join token "
         "again, or rotate it in Infrastructure, Machines"
     )
 
@@ -147,23 +148,23 @@ def test_a_withdrawn_approval_says_to_ask_again() -> None:
     response = httpx.Response(401, request=request, json={"detail": "this approval was revoked"})
     error = httpx.HTTPStatusError("refused", request=request, response=response)
     assert stopped_text(error, "http://gpu-main", approved=True) == (
-        "main refused this machine: this approval was revoked; this machine's approval is forgotten: "
+        "the coordinator refused this machine: this approval was revoked; this machine's approval is forgotten: "
         "run minibrain worker again to ask for a new one"
     )
 
 
-def test_an_address_that_is_not_main_says_to_check_main() -> None:
+def test_an_address_that_is_not_coordinator_says_to_check_coordinator() -> None:
     request = httpx.Request("POST", "http://intranet/internal/worker/register")
     response = httpx.Response(404, request=request, json={"detail": "Not Found"})
     error = httpx.HTTPStatusError("not found", request=request, response=response)
     assert stopped_text(error, "http://intranet", approved=False) == (
-        "main at http://intranet answered 404 to POST /internal/worker/register: Not Found; "
-        "check that --main is main's address"
+        "the coordinator at http://intranet answered 404 to POST /internal/worker/register: Not Found; "
+        "check that --coordinator is the coordinator's address"
     )
 
 
 def worker_args(*extra: str) -> argparse.Namespace:
-    return cli.build_parser().parse_args(["worker", "--main", "http://testserver", *extra])
+    return cli.build_parser().parse_args(["worker", "--coordinator", "http://testserver", *extra])
 
 
 @pytest.fixture
@@ -173,7 +174,9 @@ def cli_worker(harness: Harness, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
     monkeypatch.setattr(cli.signal, "signal", lambda *_args: None)
     monkeypatch.setattr(cli_output, "running", lambda: "0.1.2")
     monkeypatch.setattr(worker_module, "configure_logging", lambda: None)
-    monkeypatch.setattr(worker_module, "MainClient", lambda config: MainClient(config, http=RealHttpx(harness.client)))
+    monkeypatch.setattr(
+        worker_module, "CoordinatorClient", lambda config: CoordinatorClient(config, http=RealHttpx(harness.client))
+    )
     monkeypatch.setattr(hardware, "report", lambda: CUDA)
 
     def stop(self: Worker, wait: float = 0.0) -> bool:
@@ -193,7 +196,7 @@ def test_minibrain_worker_prints_every_step_on_stderr(
     assert hardware.visible_list(dict(cli.os.environ)) == ["2", "3"]
     assert capsys.readouterr().err.splitlines() == [
         f"minibrain v0.1.2 · worker · home {cli_worker}",
-        "Connecting to main at http://testserver…",
+        "Connecting to the coordinator at http://testserver…",
         "Joined pool rack as host gpu-01",
         "GPUs 2, 3 (CUDA_VISIBLE_DEVICES): 2 x NVIDIA H100 80GB HBM3, 80 GB each",
         "Engines: vLLM",
@@ -201,7 +204,7 @@ def test_minibrain_worker_prints_every_step_on_stderr(
     ]
 
 
-def test_a_worker_main_starts_prints_nothing(
+def test_a_worker_coordinator_starts_prints_nothing(
     harness: Harness, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], cli_worker: Path
 ) -> None:
     monkeypatch.setenv(cli.JOIN_KEY_ENV, harness.token)
@@ -215,19 +218,23 @@ def test_minibrain_worker_exits_with_the_refusal(
     monkeypatch.setenv(cli.JOIN_KEY_ENV, "mbj_wrong")
     with pytest.raises(SystemExit) as stopped:
         cli.worker(worker_args("--pool", "rack", "--no-serve"))
-    assert str(stopped.value).startswith("minibrain worker: main refused this machine: invalid worker token; check")
-    assert capsys.readouterr().err.splitlines()[1:] == ["Connecting to main at http://testserver…"]
+    assert str(stopped.value).startswith(
+        "minibrain worker: the coordinator refused this machine: invalid worker token; check"
+    )
+    assert capsys.readouterr().err.splitlines()[1:] == ["Connecting to the coordinator at http://testserver…"]
 
 
-def test_approval_without_main_says_main_cannot_be_reached(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+def test_approval_without_coordinator_says_coordinator_cannot_be_reached(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
     monkeypatch.setenv("MINIBRAIN_HOME", str(tmp_path / "home"))
     monkeypatch.delenv(cli.JOIN_KEY_ENV, raising=False)
     monkeypatch.setattr(hardware, "report", lambda: CUDA)
-    args = cli.build_parser().parse_args(["worker", "--main", "http://127.0.0.1:9", "--pool", "rack"])
+    args = cli.build_parser().parse_args(["worker", "--coordinator", "http://127.0.0.1:9", "--pool", "rack"])
     with pytest.raises(SystemExit) as stopped:
         cli.credentials(args, load_settings(), threading.Event())
-    assert str(stopped.value).startswith("minibrain worker: cannot reach main at http://127.0.0.1:9 (")
-    assert str(stopped.value).endswith("); check that main is running and that --main is its address")
+    assert str(stopped.value).startswith("minibrain worker: cannot reach the coordinator at http://127.0.0.1:9 (")
+    assert str(stopped.value).endswith("); check that the coordinator is running and that --coordinator is its address")
 
 
 def test_gpus_takes_a_number_of_jobs_or_a_device_list() -> None:
@@ -255,7 +262,9 @@ def test_a_worker_says_when_each_job_starts_and_ends(harness: Harness) -> None:
     queued_training(harness)
     config = harness.worker_config(["train"])
     lines: list[str] = []
-    assert Worker(config, client=MainClient(config, http=harness.client), modules=FAKE, say=lines.append).run_once()
+    assert Worker(
+        config, client=CoordinatorClient(config, http=harness.client), modules=FAKE, say=lines.append
+    ).run_once()
     job = train_job(harness)
     assert lines[0] == f"Job {job['id']} started: train, model {SLUG} v1"
     assert re.fullmatch(rf"Job {job['id']} finished after \d+ s", lines[1])

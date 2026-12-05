@@ -275,7 +275,7 @@ def test_the_standalone_gateway_reads_its_own_config(
     monkeypatch.setenv("MINIBRAIN_CONFIG", str(tmp_path / "minibrain.yaml"))
     token = harness.settings.secret("gateway_token")
     app = create_gateway_app(
-        "http://main", token, tmp_path / "gateway", http=harness.client, backend=FakeBackend(), background=False
+        "http://coordinator", token, tmp_path / "gateway", http=harness.client, backend=FakeBackend(), background=False
     )
     assert app.state.gateway_config.poll(0)
     with TestClient(app) as gateway:

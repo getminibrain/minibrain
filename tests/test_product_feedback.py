@@ -151,7 +151,7 @@ def site(monkeypatch: pytest.MonkeyPatch) -> Iterator[Received]:
     server.server_close()
 
 
-def test_main_posts_the_json_to_the_overridden_url(harness: Harness, site: Received) -> None:
+def test_coordinator_posts_the_json_to_the_overridden_url(harness: Harness, site: Received) -> None:
     assert send(harness, kind="problem", reply=True).status_code == 204
     assert site.bodies == [
         ("application/json", {"kind": "problem", "text": TEXT, "email": ADMIN_EMAIL, "version": VERSION})

@@ -81,7 +81,7 @@ def test_a_sentencepiece_tokenizer_without_its_package_says_so(
     (folder / "tokenizer.model").write_bytes(b"\x0a\x00")
     (folder / "tokenizer_config.json").write_text(json.dumps({"tokenizer_class": "LlamaTokenizer"}))
     without_module(monkeypatch, "sentencepiece")
-    assert counted(harness, "hello")["reason"] == "Counting needs the sentencepiece package on main"
+    assert counted(harness, "hello")["reason"] == "Counting needs the sentencepiece package on the coordinator"
 
 
 def fake_llama_cpp() -> ModuleType:
@@ -107,7 +107,7 @@ def test_a_gguf_base_counts_with_llama_cpp_or_says_what_it_needs(
     base_in(harness, folder, [{"path": "base-Q8_0.gguf", "size": 4}])
     (folder / "base-Q8_0.gguf").write_bytes(b"GGUF")
     without_module(monkeypatch, "llama_cpp")
-    assert counted(harness, "one two")["reason"] == "Counting needs the llama-cpp-python package on main"
+    assert counted(harness, "one two")["reason"] == "Counting needs the llama-cpp-python package on the coordinator"
     monkeypatch.undo()
     tokens.loaded.cache_clear()
     monkeypatch.setitem(sys.modules, "llama_cpp", fake_llama_cpp())

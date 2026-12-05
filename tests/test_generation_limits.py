@@ -257,7 +257,7 @@ class Refused:
 
 class Starting(EngineManager):
     def __init__(self, settings: Settings) -> None:
-        super().__init__(settings, "http://main")
+        super().__init__(settings, "http://coordinator")
         self.starts: list[str] = []
 
     def start(self, spec: BaseModelSpec) -> str:
@@ -299,7 +299,9 @@ def test_a_pinned_version_of_a_model_that_is_not_live_answers_503_with_retry_aft
 def test_the_standalone_gateway_has_the_same_limit(harness: Harness, tmp_path: Path) -> None:
     key = servable(harness)
     token = harness.settings.secret("gateway_token")
-    gateway_app = partial(create_gateway_app, "http://main", token, tmp_path, http=harness.client, background=False)
+    gateway_app = partial(
+        create_gateway_app, "http://coordinator", token, tmp_path, http=harness.client, background=False
+    )
     app = gateway_app(backend=FakeBackend(), concurrency=1)
     assert app.state.gateway_config.poll(0)
     generations: Generations = app.state.generations

@@ -46,7 +46,8 @@ JOIN_KEY_ENV = "MINIBRAIN_JOIN_TOKEN"
 REFUSED_STATUSES = (401, 403, VERSION_REFUSED)
 LISTEN_HELP = "interface to listen on (default %(default)s)"
 PORT_HELP = "port to listen on (default %(default)s)"
-MAIN_HELP = "main's address (default %(default)s)"
+ENGINE_DESCRIPTION = "Serve one model; the worker starts this for each engine it runs"
+COORDINATOR_HELP = "the coordinator's address (default %(default)s)"
 DEVICE_PREFIX = "device="
 
 if TYPE_CHECKING:
@@ -180,7 +181,7 @@ def serve(host: str, port: int, with_worker: bool, browser: bool) -> None:
     checked_config()
     settings = load_settings()
     api_url = local_url(host, port)
-    os.environ["MINIBRAIN_MAIN_URL"] = api_url
+    os.environ["MINIBRAIN_COORDINATOR_URL"] = api_url
     found = first_start(settings)
     env = os.environ | {JOIN_KEY_ENV: settings.secret("worker_token")}
     command = [sys.executable, "-m", "minibrain.cli", "worker", "--api-url", api_url, "--parent", str(os.getpid())]
@@ -200,7 +201,7 @@ def serve(host: str, port: int, with_worker: bool, browser: bool) -> None:
     server = QuietServer(config, partial(begin_stop, worker))
     opens = browser and desktop_session()
     base = settings.ui_url or api_url
-    line = start_line(f"main on {base}", settings.home)
+    line = start_line(f"coordinator on {base}", settings.home)
     notice = usage_notice(settings)
     threading.Thread(target=announce, args=(server, found, base, opens, line, notice), daemon=True).start()
     try:
@@ -283,11 +284,13 @@ def engine(args: argparse.Namespace) -> None:
     from minibrain.settings import load_settings
 
     settings = load_settings()
-    held = saved(settings.home, args.main_url)
+    held = saved(settings.home, args.coordinator_url)
     given = os.environ.get("MINIBRAIN_ENGINE_TOKEN") or os.environ.get(JOIN_KEY_ENV)
     given = given or (held.credential if held is not None else None) or os.environ.get("MINIBRAIN_GATEWAY_TOKEN")
     token = given or settings.secret("gateway_token")
-    client = httpx.Client(base_url=args.main_url, timeout=httpx.Timeout(120.0, connect=10.0), headers=version_headers())
+    client = httpx.Client(
+        base_url=args.coordinator_url, timeout=httpx.Timeout(120.0, connect=10.0), headers=version_headers()
+    )
     threading.Thread(target=watch_parent, args=(args.parent, threading.Event(), terminate_self), daemon=True).start()
     if args.spec:
         spec = BaseModelSpec.from_dict(json.loads(args.spec))
@@ -296,7 +299,7 @@ def engine(args: argparse.Namespace) -> None:
         try:
             prune_engines(client, token, settings.home / "engines")
         except httpx.HTTPError:
-            print("could not check this machine's model copies against main", flush=True)
+            print("could not check this machine's model copies against the coordinator", flush=True)
         spec, fetch = remote_base(client, token, args.model, settings.home / "engines" / args.model / "weights")
     else:
         raise SystemExit("minibrain engine needs --model")
@@ -306,7 +309,7 @@ def engine(args: argparse.Namespace) -> None:
     secured = engine_tls(client, token, url, args.pool, hardware.host, identity, spec.key)
     app = create_engine_app(
         spec,
-        args.main_url,
+        args.coordinator_url,
         token,
         settings.home / "engines" / spec.key,
         http=client,
@@ -326,16 +329,18 @@ def engine(args: argparse.Namespace) -> None:
     engine_server(app, args.host, args.port, secured.serving).run()
 
 
-def gateway(main_url: str, host: str, port: int) -> None:
+def gateway(coordinator_url: str, host: str, port: int) -> None:
     from minibrain.gateway.standalone import create_gateway_app
     from minibrain.settings import load_settings
 
     settings = load_settings()
     token = os.environ.get("MINIBRAIN_GATEWAY_TOKEN") or settings.secret("gateway_token")
-    app = create_gateway_app(main_url, token, settings.home / "gateway", concurrency=settings.gateway_concurrency)
+    app = create_gateway_app(
+        coordinator_url, token, settings.home / "gateway", concurrency=settings.gateway_concurrency
+    )
     server = uvicorn.Server(uvicorn.Config(app, host=host, port=port))
     quiet_lifecycle()
-    line = start_line(f"gateway on {local_url(host, port)} · main {main_url}", settings.home)
+    line = start_line(f"gateway on {local_url(host, port)} · coordinator {coordinator_url}", settings.home)
     threading.Thread(target=say_started, args=(server, line), daemon=True).start()
     with contextlib.suppress(KeyboardInterrupt):
         server.run()
@@ -363,7 +368,9 @@ def credentials(args: argparse.Namespace, settings: "Settings", stop: threading.
     if args.pool in (None, LOCAL_POOL) and local:
         return settings.secret("worker_token"), LOCAL_POOL, False
     if args.pool == LOCAL_POOL:
-        raise SystemExit("minibrain worker: the local pool is main's own machine; name another pool with --pool")
+        raise SystemExit(
+            "minibrain worker: the local pool is the coordinator's own machine; name another pool with --pool"
+        )
     hardware = report().as_dict()
     with httpx.Client(base_url=args.api_url, timeout=httpx.Timeout(30.0, connect=10.0)) as client:
         try:
@@ -438,10 +445,12 @@ def refused_hint(status: int, approved: bool) -> str:
 def stopped_text(error: "httpx.HTTPStatusError", api_url: str, approved: bool) -> str:
     response = error.response
     if response.status_code in REFUSED_STATUSES:
-        return f"main refused this machine: {refusal(response)}{refused_hint(response.status_code, approved)}"
+        return (
+            f"the coordinator refused this machine: {refusal(response)}{refused_hint(response.status_code, approved)}"
+        )
     asked = f"{response.request.method} {response.request.url.path}"
-    check = "; check that --main is main's address" if response.status_code == 404 else ""
-    return f"main at {api_url} answered {response.status_code} to {asked}: {refusal(response)}{check}"
+    check = "; check that --coordinator is the coordinator's address" if response.status_code == 404 else ""
+    return f"the coordinator at {api_url} answered {response.status_code} to {asked}: {refusal(response)}{check}"
 
 
 def serve_engines(host: "EngineHost", stop: threading.Event) -> None:
@@ -457,7 +466,7 @@ def worker(args: argparse.Namespace) -> None:
     from minibrain.models.machine_metrics import Sampler
     from minibrain.serve.host import AdvertiseError, EngineHost, advertise_address
     from minibrain.settings import load_settings
-    from minibrain.worker import REMOTE_KINDS, MainClient, Worker, WorkerConfig
+    from minibrain.worker import REMOTE_KINDS, CoordinatorClient, Worker, WorkerConfig
 
     api_url, kinds, gpus, parent = args.api_url, args.kinds, args.gpus, args.parent
     tell = say if parent is None else quiet
@@ -468,7 +477,7 @@ def worker(args: argparse.Namespace) -> None:
     signal.signal(signal.SIGTERM, exit_quietly)
     signal.signal(signal.SIGINT, exit_quietly)
     tell(start_line("worker", settings.home))
-    tell(f"Connecting to main at {api_url}…")
+    tell(f"Connecting to the coordinator at {api_url}…")
     token, pool, approved = credentials(args, settings, stop)
     hardware = report()
     chosen_devices_found(gpus, hardware)
@@ -487,7 +496,7 @@ def worker(args: argparse.Namespace) -> None:
     )
     host = None
     if pool != LOCAL_POOL and not args.no_serve:
-        client = MainClient(config)
+        client = CoordinatorClient(config)
         client.stop = stop
         try:
             advertise = advertise_address(args.advertise, api_url, pool)
@@ -716,7 +725,7 @@ def restore(args: argparse.Namespace) -> None:
         print(line)
     if not checked.chain.verified or tally.problems:
         raise SystemExit(1)
-    print("Start main with minibrain serve; minibrain keys status checks every file.")
+    print("Start the coordinator with minibrain serve; minibrain keys status checks every file.")
 
 
 def encryption_keys(args: argparse.Namespace) -> None:
@@ -902,18 +911,24 @@ def build_parser() -> argparse.ArgumentParser:
         help="interface to listen on; 0.0.0.0 lets other machines in (default %(default)s)",
     )
     serve_command.add_argument("--port", type=int, default=8000, help=PORT_HELP)
-    serve_command.add_argument("--no-worker", action="store_true", help="start without the local worker")
     serve_command.add_argument(
         "--no-browser", action="store_true", help="do not open the setup link in a browser on first start"
     )
+    coordinator_command = commands.add_parser("coordinator", **about("coordinator"))
+    coordinator_command.add_argument(
+        "--host",
+        default="127.0.0.1",
+        help="interface to listen on; 0.0.0.0 lets other machines in (default %(default)s)",
+    )
+    coordinator_command.add_argument("--port", type=int, default=8000, help=PORT_HELP)
     worker_command = commands.add_parser("worker", **about("worker"))
     worker_command.add_argument(
-        "--main",
+        "--coordinator",
         "--api-url",
         dest="api_url",
         metavar="URL",
         default=DEFAULT_URL,
-        help="address of main (default %(default)s)",
+        help="address of the coordinator (default %(default)s)",
     )
     worker_command.add_argument(
         "--kinds", nargs="*", default=None, help=f"job kinds to claim (default: {WORKER_KINDS_HELP})"
@@ -933,7 +948,8 @@ def build_parser() -> argparse.ArgumentParser:
     worker_command.add_argument(
         "--advertise",
         default=None,
-        help="address gateways reach this machine's engines at (default: its name, or the address that reaches main "
+        help="address gateways reach this machine's engines at (default: its name, or the address that "
+        "reaches the coordinator "
         "when the name resolves to loopback)",
     )
     worker_command.add_argument(
@@ -944,12 +960,12 @@ def build_parser() -> argparse.ArgumentParser:
     )
     worker_command.add_argument("--parent", type=int, default=None, help=argparse.SUPPRESS)
     gateway_command = commands.add_parser("gateway", **about("gateway"))
-    gateway_command.add_argument("--main-url", default=DEFAULT_URL, help=MAIN_HELP)
+    gateway_command.add_argument("--coordinator-url", default=DEFAULT_URL, help=COORDINATOR_HELP)
     gateway_command.add_argument("--host", default="127.0.0.1", help=LISTEN_HELP)
     gateway_command.add_argument("--port", type=int, default=8100, help=PORT_HELP)
-    engine_command = commands.add_parser("engine", **about("engine"))
+    engine_command = commands.add_parser("engine", description=ENGINE_DESCRIPTION)
     engine_command.add_argument("--model", default=None, help="model key, as shown on the Models page")
-    engine_command.add_argument("--main-url", default=DEFAULT_URL, help=MAIN_HELP)
+    engine_command.add_argument("--coordinator-url", default=DEFAULT_URL, help=COORDINATOR_HELP)
     engine_command.add_argument("--pool", default="local", help="compute pool this machine joins")
     engine_command.add_argument("--host", default="127.0.0.1", help=LISTEN_HELP)
     engine_command.add_argument("--port", type=int, default=8200, help=PORT_HELP)
@@ -1019,7 +1035,9 @@ def build_parser() -> argparse.ArgumentParser:
     export_command.add_argument("--output", type=Path, default=None)
     run_command = commands.add_parser("run", **about("run"))
     run_command.add_argument("file", type=Path, help="the model's file, such as models/support-triage/minibrain.yaml")
-    run_command.add_argument("--url", default=None, help="main's address; MINIBRAIN_URL or http://127.0.0.1:8000")
+    run_command.add_argument(
+        "--url", default=None, help="the coordinator's address; MINIBRAIN_URL or http://127.0.0.1:8000"
+    )
     run_command.add_argument(
         "--breaking", action="store_true", help="confirm an answer format that removes what apps rely on"
     )
@@ -1047,7 +1065,9 @@ def build_parser() -> argparse.ArgumentParser:
     openapi_command = commands.add_parser("openapi", **about("openapi"))
     openapi_command.add_argument("--output", type=Path, default=None)
     mcp_command = commands.add_parser("mcp", **about("mcp"))
-    mcp_command.add_argument("--url", default=None, help="main's address; MINIBRAIN_URL or http://127.0.0.1:8000")
+    mcp_command.add_argument(
+        "--url", default=None, help="the coordinator's address; MINIBRAIN_URL or http://127.0.0.1:8000"
+    )
     return parser
 
 
@@ -1069,11 +1089,13 @@ def dispatch(parser: argparse.ArgumentParser, args: argparse.Namespace) -> None:
     elif args.command == "help":
         parser.parse_args([args.topic, "--help"])
     elif args.command == "serve":
-        serve(args.host, args.port, not args.no_worker, not args.no_browser)
+        serve(args.host, args.port, True, not args.no_browser)
+    elif args.command == "coordinator":
+        serve(args.host, args.port, False, False)
     elif args.command == "worker":
         worker(args)
     elif args.command == "gateway":
-        gateway(args.main_url, args.host, args.port)
+        gateway(args.coordinator_url, args.host, args.port)
     elif args.command == "engine":
         engine(args)
     elif args.command == "extensions":

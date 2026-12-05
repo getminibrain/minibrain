@@ -37,8 +37,8 @@ spec:
           imagePullPolicy: {{ $.Values.image.pullPolicy }}
           args:
             - worker
-            - --main
-            - {{ include "minibrain.mainUrl" $ | quote }}
+            - --coordinator
+            - {{ include "minibrain.coordinatorUrl" $ | quote }}
             - --pool
             - {{ $pool.name | quote }}
             - --advertise

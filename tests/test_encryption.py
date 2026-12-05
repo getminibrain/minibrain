@@ -247,7 +247,7 @@ def test_connection_secrets_use_the_install_key(settings: Settings) -> None:
     assert not (settings.home / "secrets").exists()
 
 
-def test_a_second_main_never_makes_its_own_key(harness: Harness) -> None:
+def test_a_second_coordinator_never_makes_its_own_key(harness: Harness) -> None:
     key = harness.settings.home / "keys" / "master.key"
     assert key.is_file()
     key.rename(key.with_name("elsewhere.key"))

@@ -62,7 +62,10 @@ class IndexRunner:
         self.queue = queue
         self.embedders = embedders or shared()
         self.worker = WorkerInfo(
-            id=f"main-index-{uuid.uuid4().hex[:8]}", host=socket.gethostname(), kinds=[JobKind.INDEX_SYNC], gpus=0
+            id=f"coordinator-index-{uuid.uuid4().hex[:8]}",
+            host=socket.gethostname(),
+            kinds=[JobKind.INDEX_SYNC],
+            gpus=0,
         )
 
     def run_once(self) -> bool:

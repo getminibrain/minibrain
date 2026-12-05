@@ -1,24 +1,24 @@
 groups:
   - name: minibrain
     rules:
-      - alert: MinibrainMainDown
+      - alert: MinibrainCoordinatorDown
         expr: max(up{job="minibrain"}) == 0 or absent(up{job="minibrain"})
         for: 3m
         labels:
           severity: critical
         annotations:
-          summary: No minibrain main answers
-          description: Prometheus has reached no main for 3 minutes. The UI, the API and new jobs wait; gateways keep answering from their last configuration.
-          runbook_url: https://getminibrain.com/docs/observability/alerts#minibrainmaindown
-      - alert: MinibrainMainDown
+          summary: No minibrain coordinator answers
+          description: Prometheus has reached no coordinator for 3 minutes. The UI, the API and new jobs wait; gateways keep answering from their last configuration.
+          runbook_url: https://getminibrain.com/docs/observability/alerts#minibraincoordinatordown
+      - alert: MinibrainCoordinatorDown
         expr: up{job="minibrain"} == 0 and on () (max(up{job="minibrain"}) == 1)
         for: 3m
         labels:
           severity: warning
         annotations:
-          summary: A minibrain main is down
-          description: Main {{ $labels.instance }} has not answered for 3 minutes; the other mains carry on.
-          runbook_url: https://getminibrain.com/docs/observability/alerts#minibrainmaindown
+          summary: A minibrain coordinator is down
+          description: The coordinator {{ $labels.instance }} has not answered for 3 minutes; the other coordinators carry on.
+          runbook_url: https://getminibrain.com/docs/observability/alerts#minibraincoordinatordown
       - alert: MinibrainGatewayDown
         expr: max(up{job="minibrain-gateways"}) == 0
         for: 3m
@@ -83,29 +83,29 @@ groups:
           severity: warning
         annotations:
           summary: A disk minibrain uses is nearly full
-          description: "{{ $value }} disk(s) on main or on joined machines have under 10 GB or 10% free."
+          description: "{{ $value }} disk(s) on the coordinator or on joined machines have under 10 GB or 10% free."
           runbook_url: https://getminibrain.com/docs/observability/alerts#minibraindisknearlyfull
-      - alert: MinibrainMainBusy
+      - alert: MinibrainCoordinatorBusy
         expr: |
-          max by (instance) (minibrain_main_cpu_utilization_ratio) >= 0.9
+          max by (instance) (minibrain_coordinator_cpu_utilization_ratio) >= 0.9
           or
-          max by (instance) (minibrain_main_memory_utilization_ratio) >= 0.9
+          max by (instance) (minibrain_coordinator_memory_utilization_ratio) >= 0.9
         for: 5m
         labels:
           severity: warning
         annotations:
-          summary: Main's machine is short of CPU or memory
-          description: "Main {{ $labels.instance }} has used {{ $value | humanizePercentage }} of its CPU or memory for 5 minutes, so the UI and the API may be slow."
-          runbook_url: https://getminibrain.com/docs/observability/alerts#minibrainmainbusy
-      - alert: MinibrainMainSlow
-        expr: max by (instance) (minibrain_main_api_duration_p95_seconds) > 1
+          summary: The coordinator's machine is short of CPU or memory
+          description: "The coordinator {{ $labels.instance }} has used {{ $value | humanizePercentage }} of its CPU or memory for 5 minutes, so the UI and the API may be slow."
+          runbook_url: https://getminibrain.com/docs/observability/alerts#minibraincoordinatorbusy
+      - alert: MinibrainCoordinatorSlow
+        expr: max by (instance) (minibrain_coordinator_api_duration_p95_seconds) > 1
         for: 5m
         labels:
           severity: warning
         annotations:
-          summary: Main's API answers slowly
-          description: "Main {{ $labels.instance }} took {{ $value | humanizeDuration }} at p95 to start answering GET /api requests, for 5 minutes."
-          runbook_url: https://getminibrain.com/docs/observability/alerts#minibrainmainslow
+          summary: The coordinator's API answers slowly
+          description: "The coordinator {{ $labels.instance }} took {{ $value | humanizeDuration }} at p95 to start answering GET /api requests, for 5 minutes."
+          runbook_url: https://getminibrain.com/docs/observability/alerts#minibraincoordinatorslow
       - alert: MinibrainMachineOffline
         expr: max(minibrain_problems{minibrain_problem_kind="machine_offline"}) > 0
         for: 5m
@@ -113,7 +113,7 @@ groups:
           severity: warning
         annotations:
           summary: A joined machine is offline
-          description: "{{ $value }} machine(s) have not checked in with main for over 7 minutes and are not drained."
+          description: "{{ $value }} machine(s) have not checked in with the coordinator for over 7 minutes and are not drained."
           runbook_url: https://getminibrain.com/docs/observability/alerts#minibrainmachineoffline
       - alert: MinibrainJobQueueBacklog
         expr: max(minibrain_jobs_queued_oldest_age_seconds) > 1800

@@ -63,8 +63,10 @@ def by_name(harness: Harness) -> dict[str, dict[str, Any]]:
 def test_local_install_is_one_pool_with_this_machine(harness: Harness) -> None:
     pools = harness.client.get("/api/compute/pools").json()
     assert [(pool["name"], pool["label"]) for pool in pools] == [("local", "This machine")]
-    main = pools[0]["nodes"][0]
-    assert main["roles"] == ["main"] and main["online"] and "transformers" in main["engines"]
+    coordinator = pools[0]["nodes"][0]
+    assert (
+        coordinator["roles"] == ["coordinator"] and coordinator["online"] and "transformers" in coordinator["engines"]
+    )
 
 
 def test_workers_and_engines_report_hardware_into_their_pool(harness: Harness) -> None:
