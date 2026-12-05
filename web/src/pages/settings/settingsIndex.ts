@@ -288,6 +288,25 @@ export const GENERAL = {
             keywords: ["notification", "alert", "bell", "inbox", "resources", "coordinator"],
         },
     ),
+    gpus: section(
+        "GPUs",
+        {
+            gpuSharing: policy("gpu_sharing", [
+                "gpu",
+                "share",
+                "sharing",
+                "nvidia",
+                "memory",
+                "train beside",
+                "same gpu",
+            ]),
+        },
+        {
+            role: "admin",
+            description: "Whether engines and jobs share an NVIDIA GPU or each take a whole one.",
+            keywords: ["gpu", "cuda", "engines", "jobs", "training"],
+        },
+    ),
     judge: section(
         "Judge model",
         {

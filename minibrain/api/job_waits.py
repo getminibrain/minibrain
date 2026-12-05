@@ -10,7 +10,7 @@ from minibrain.api.served import served_models
 from minibrain.jobs.checkpoints import place_of
 from minibrain.ml.planner import gigabytes
 from minibrain.models.gpu_book import GpuBook, engine_holder, job_holds, job_least, roomiest
-from minibrain.models.gpus import Hold, choose, holders_of, room_bytes, shared
+from minibrain.models.gpus import Hold, choose, holders_of, room_bytes, shared, taken_bytes
 from minibrain.models.hardware import LOCAL_POOL, NodeReport
 from minibrain.models.train_facts import TRAINER_ROLE
 from minibrain.registry.compute import NODE_FRESH, REMOVED, held_hosts, node_id
@@ -96,9 +96,11 @@ def machine_room(asked: Asked, pool: str, host: str) -> Room:
     node = node_id(pool, host)
     holds = named_holds(asked, pool, node)
     least = job_least(asked.session, asked.job, report)
-    room = room_bytes(report, holds)
+    sharing = asked.book.sharing(asked.session)
+    taken = taken_bytes(report, holds)
+    room = [free if sharing or taken[index] == 0 else 0 for index, free in enumerate(room_bytes(report, holds))]
     device = roomiest(room)
-    fits = choose(report, holds, least) is not None
+    fits = choose(report, holds, least, sharing) is not None
     return Room(fits, max(0, room[device]), least, "" if fits else holders_of(device, holds))
 
 

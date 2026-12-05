@@ -240,6 +240,18 @@ FIELDS: tuple[Field, ...] = (
         ),
     ),
     Field(
+        "gpu_sharing",
+        "GPU sharing",
+        "Let engines and jobs share an NVIDIA GPU.",
+        "bool",
+        False,
+        detail=(
+            "Off by default: every engine and every training, scoring, judging or export job takes a whole idle GPU "
+            "and waits for one when none is idle. On, an engine or job shares the GPU with the most room when its "
+            "model fits in what is left, so you can train the next version beside the live one on one GPU."
+        ),
+    ),
+    Field(
         "coordinator_busy_percent",
         "CPU or memory busy at",
         "Coordinator CPU or memory at or above this share counts as busy.",

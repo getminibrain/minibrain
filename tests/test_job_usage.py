@@ -13,6 +13,7 @@ from tests.test_flow import SLUG, add_version, create_with_dataset
 from tests.test_gpu_sharing import L4, claim_on
 from tests.test_job_facts import training_job
 from tests.test_job_rows import listed
+from tests.test_policies import set_policy
 
 PLANNED_PEAK = 20 * GIB
 
@@ -64,6 +65,7 @@ def test_memory_is_measured_on_the_held_gpu_less_a_live_model_and_compared_with_
     with harness.sessions() as session:
         job_id = session.scalars(select(Job.id).where(Job.kind == JobKind.TRAIN)).one()
     plan_peak(harness, job_id, PLANNED_PEAK)
+    assert set_policy(harness, "gpu_sharing", True) == 200
     engine = HeldEngines(harness.app.state.gpus, L4).grant(QWEN3_0_6B.key)
     assert engine is not None
     claim = claim_on(harness, L4)

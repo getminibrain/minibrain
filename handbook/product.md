@@ -776,8 +776,11 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   Where things run or are stored is named by pool, with details.
   UI: Models › Add model, Models › model › Train, Models › model › Deploy, Models › model › Overview, Models, Jobs › job · API: GET /api/compute/pools · Docs: install/machines.md#pools · Tests: tests/test_jobs.py::test_job_lists_name_the_pool_a_job_ran_in, tests/test_deploy_pools.py::test_status_says_where_it_runs_and_waits_for_a_machine, tests/test_pool_description.py::test_pool_pickers_carry_the_description
 - **GPU sharing** · shipped · admin, ml
-  Engines and GPU jobs get their own GPU or a fitting share.
-  UI: Jobs › job, Models › model › Versions › version · Docs: install/gpus.md#engines-and-jobs-on-one-machine · Tests: tests/test_gpu_sharing.py::test_an_engine_takes_its_whole_gpu_but_leaves_room_to_train_on_the_last_idle_one, tests/test_gpu_sharing.py::test_training_runs_beside_a_live_model_in_the_room_its_engine_leaves, tests/test_gpu_sharing.py::test_two_engines_on_a_two_gpu_machine_get_different_devices
+  Engines and GPU jobs take whole GPUs; sharing is a setting.
+  UI: Jobs › job, Models › model › Versions › version, Settings › General › GPUs · Policy: gpu_sharing · Docs: install/gpus.md#engines-and-jobs-on-one-machine · Tests: tests/test_gpu_sharing.py::test_engines_and_jobs_take_whole_idle_gpus_by_default, tests/test_gpu_sharing.py::test_with_sharing_on_an_engine_leaves_room_to_train_on_the_last_idle_gpu, tests/test_gpu_sharing.py::test_a_second_engine_shares_a_gpu_only_when_sharing_is_on, tests/test_gpu_sharing.py::test_training_runs_beside_a_live_model_in_the_room_its_engine_leaves, tests/test_gpu_sharing.py::test_two_engines_on_a_two_gpu_machine_get_different_devices
+- **Slow engines skipped** · shipped · admin
+  Gateways skip engines slow to answer and end stalled answers.
+  Docs: reference/how-serving-works.md#when-an-engine-fails · Tests: tests/test_slow_engines.py::test_the_gateway_stops_sending_to_an_engine_slow_to_start_answering, tests/test_slow_engines.py::test_the_gateway_ends_an_answer_that_stalls
 - **Remote workers** · shipped · admin
   Join GPU machines that run training and scoring jobs.
   CLI: minibrain worker · Config: MINIBRAIN_COORDINATOR_URL, MINIBRAIN_JOIN_TOKEN · Docs: install/machines.md#add-a-machine · Tests: tests/test_worker_downloads.py::test_a_joined_worker_fetches_its_job_inputs_with_the_lease, tests/test_worker.py::test_worker_runs_training_and_hands_over_to_eval, tests/test_worker.py::test_the_worker_waits_for_coordinator_instead_of_exiting

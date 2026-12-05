@@ -73,7 +73,7 @@ to the page with the detail.
 | A machine reads **Disk low** | Under 10 GB or 10% free on the disk under `MINIBRAIN_HOME` | Free space: **Infrastructure** › **Storage** shows what uses it |
 | A machine has a GPU but trains and serves on the CPU | The PyTorch build decides the device. Windows gets the CPU build from PyPI, Docker on macOS has no GPU access, and uv's `auto` falls back to the CPU build when it finds no driver | **Infrastructure** › **Machines** shows each machine's device. Install the build for your GPU ([GPUs](../install/gpus.md#choose-another-build)) |
 | The CUDA image does not see the GPU | The host needs an NVIDIA driver that supports CUDA 13.2, the NVIDIA Container Toolkit and `--gpus all` | `nvidia-smi` on the host must show CUDA Version 13.2 or higher ([Docker](../install/docker.md#run-on-nvidia-gpus)) |
-| `Waiting for a GPU on gpu-01 with 38 GB free for training job 12: …` | Every GPU on the machine is in use, and none has that much room | The job or engine starts when a GPU frees up ([Engines and jobs on one machine](../install/gpus.md#engines-and-jobs-on-one-machine)) |
+| `Waiting for an idle GPU on gpu-01 for training job 12: …` or `Waiting for a GPU on gpu-01 with 38 GB free …` | Every GPU on the machine is in use; with GPU sharing on, none has that much room | The job or engine starts when a GPU frees up ([Engines and jobs on one machine](../install/gpus.md#engines-and-jobs-on-one-machine)) |
 
 ## Model downloads
 

@@ -48,6 +48,7 @@ policy:                               # Settings > Security
   install_name: Acme · production     # shown at sign-in; empty for none
   encryption: vault                   # local, vault, hsm, kms or off
   vault_address: https://vault.internal:8200
+  gpu_sharing: false                  # Settings > General > GPUs: engines and jobs share NVIDIA GPUs
   coordinator_busy_percent: 90               # Settings > General > Resource alerts: the coordinator's CPU or memory share
   coordinator_busy_minutes: 5                # for this long before admins get a notification
   coordinator_disk_free_gb: 10               # free space under the home folder; 0 turns it off

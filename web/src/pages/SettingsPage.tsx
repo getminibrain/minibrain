@@ -1,4 +1,4 @@
-import { IconBell, IconBook2, IconCoins, IconScale } from "@tabler/icons-react";
+import { IconBell, IconBook2, IconCoins, IconCpu, IconScale } from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
     Button,
@@ -18,7 +18,7 @@ import type { components } from "~/api/schema";
 import { ConfigText } from "~/components/ConfigText";
 import { JudgeItems, judgeBases, useJudgePick } from "~/components/JudgeOptions";
 import { NumberSettingRow } from "~/components/NumberSettingRow";
-import { PolicyNumberRow, usePolicies } from "~/components/PolicyNumberRow";
+import { PolicyNumberRow, PolicySwitchRow, usePolicies } from "~/components/PolicyNumberRow";
 import { PoolLink } from "~/components/PoolLink";
 import { ErrorLine, errorMessage } from "~/components/Section";
 import { SettingsLayout } from "~/components/SettingsLayout";
@@ -33,6 +33,7 @@ const CATALOGUE = GENERAL.catalogue;
 const PRICES = GENERAL.prices;
 const JUDGE = GENERAL.judge;
 const ALERTS = GENERAL.resourceAlerts;
+const GPUS = GENERAL.gpus;
 const ALERT_ROWS = [
     "coordinator_busy_percent",
     "coordinator_busy_minutes",
@@ -305,6 +306,22 @@ function ResourceAlerts() {
     );
 }
 
+function GpuSharing() {
+    const policies = usePolicies();
+    const policy = (policies.data ?? []).find((item) => item.name === "gpu_sharing");
+    return (
+        <SettingsSection
+            icon={IconCpu}
+            anchor={GPUS.anchor}
+            title={GPUS.title}
+            description="On machines with NVIDIA GPUs, every engine and every training, scoring, judging or export job takes a whole idle GPU unless sharing is on. Apple silicon and the CPU are not affected."
+        >
+            <ErrorLine error={policies.error} onRetry={policies.refetch} />
+            <SettingsGroup>{policy && <PolicySwitchRow policy={policy} />}</SettingsGroup>
+        </SettingsSection>
+    );
+}
+
 function JudgeModel() {
     const client = useQueryClient();
     const setting = useJudgeSetting();
@@ -366,12 +383,13 @@ export function SettingsPage() {
     return (
         <SettingsLayout
             title="General"
-            caption="The model catalogue, compute prices, resource alerts and the judge that scores free-text answers."
+            caption="The model catalogue, compute prices, resource alerts, GPU sharing and the judge that scores free-text answers."
         >
             <SettingsSections>
                 <ModelCatalogue />
                 <ComputePrices />
                 <ResourceAlerts />
+                <GpuSharing />
                 <JudgeModel />
             </SettingsSections>
         </SettingsLayout>

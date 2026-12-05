@@ -104,18 +104,18 @@ def room_bytes(report: NodeReport, holds: list[Hold]) -> list[int]:
     return [usable(gpu.memory_bytes) - taken[index] for index, gpu in enumerate(report.gpus)]
 
 
-def device_for(taken: list[int], room: list[int], least: int) -> int | None:
+def device_for(taken: list[int], room: list[int], least: int, sharing: bool) -> int | None:
     fitting = [index for index, free in enumerate(room) if free >= least]
-    if not fitting:
-        return None
     idle = [index for index in fitting if taken[index] == 0]
-    return idle[0] if idle else max(fitting, key=lambda index: (room[index], -index))
+    if idle or not sharing:
+        return idle[0] if idle else None
+    return max(fitting, key=lambda index: (room[index], -index)) if fitting else None
 
 
-def choose(report: NodeReport, holds: list[Hold], least: int) -> Grant | None:
+def choose(report: NodeReport, holds: list[Hold], least: int, sharing: bool) -> Grant | None:
     taken = taken_bytes(report, holds)
     room = room_bytes(report, holds)
-    device = device_for(taken, room, least)
+    device = device_for(taken, room, least, sharing)
     if device is None:
         return None
     total = report.gpus[device].memory_bytes
@@ -129,14 +129,18 @@ def engine_amount(total: int, taken: int, room: int, serving: int, reserve: int,
     return whole if spare or whole - reserve < serving else whole - reserve
 
 
-def choose_engine(report: NodeReport, holds: list[Hold], least: int, serving: int, reserve: int) -> Grant | None:
+def choose_engine(
+    report: NodeReport, holds: list[Hold], least: int, serving: int, reserve: int, sharing: bool
+) -> Grant | None:
     taken = taken_bytes(report, holds)
     room = room_bytes(report, holds)
-    device = device_for(taken, room, least)
+    device = device_for(taken, room, least, sharing)
     if device is None:
         return None
-    spare = any(amount == 0 for index, amount in enumerate(taken) if index != device)
     total = report.gpus[device].memory_bytes
+    if not sharing:
+        return Grant(device, usable(total), total)
+    spare = any(amount == 0 for index, amount in enumerate(taken) if index != device)
     amount = engine_amount(total, taken[device], room[device], serving, reserve, spare)
     return Grant(device, amount, total, taken[device])
 
@@ -146,11 +150,13 @@ def holders_of(device: int, holds: list[Hold]) -> str:
     return f" ({', '.join(found)})" if found else ""
 
 
-def waiting_text(what: str, least: int, report: NodeReport, holds: list[Hold]) -> str:
+def waiting_text(what: str, least: int, report: NodeReport, holds: list[Hold], sharing: bool = True) -> str:
     room = room_bytes(report, holds)
     states = [
         f"GPU {index} has {gigabytes(max(0, free))} free{holders_of(index, holds)}" for index, free in enumerate(room)
     ]
+    if not sharing:
+        return f"Waiting for an idle GPU on {report.host} for {what}: {'; '.join(states)}. GPU sharing is off."
     return f"Waiting for a GPU on {report.host} with {gigabytes(least)} free for {what}: {'; '.join(states)}."
 
 

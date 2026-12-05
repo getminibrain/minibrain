@@ -26,6 +26,7 @@ from minibrain.models.gpus import (
 from minibrain.models.hardware import FIXED_OVERHEAD, NodeReport, needed_bytes
 from minibrain.models.placement import weights_of
 from minibrain.models.train_facts import base_facts
+from minibrain.policy import load as load_policy
 from minibrain.registry.models import Job, JobKind, JobStatus
 from minibrain.registry.service import NotFoundError
 from minibrain.settings import Settings
@@ -160,6 +161,9 @@ class GpuBook:
             waiting = self.pending.get(node, {})
             self.pending[node] = {key: entry for key, entry in waiting.items() if key not in running}
 
+    def sharing(self, session: Session) -> bool:
+        return bool(load_policy(session)["gpu_sharing"])
+
     def engine_grant(self, session: Session, report: NodeReport, node: str, key: str) -> Grant | None:
         if not shared(report):
             return None
@@ -167,10 +171,11 @@ class GpuBook:
             weights = weights_of(session, key)[0]
             holds = self.holds(session, node)
             least = needed_bytes(weights)
-            reserve = training_reserve(session, self.settings, key, weights, report)
-            grant = choose_engine(report, holds, least, serving_bytes(weights), reserve)
+            sharing = self.sharing(session)
+            reserve = training_reserve(session, self.settings, key, weights, report) if sharing else 0
+            grant = choose_engine(report, holds, least, serving_bytes(weights), reserve, sharing)
             if grant is None:
-                raise NoGpuError(waiting_text(engine_holder(key), least, report, holds))
+                raise NoGpuError(waiting_text(engine_holder(key), least, report, holds, sharing))
             return grant
 
     def hosted(self, session: Session, report: NodeReport, node: str, wanted: list[str]) -> dict[str, Placed]:
@@ -197,10 +202,12 @@ class GpuBook:
     def engine_room(self, report: NodeReport, node: str, least: int) -> EngineRoom | None:
         if not shared(report):
             return None
+        with self.sessions() as session:
+            sharing = self.sharing(session)
         with self.lock:
             grants = self.engine_grants(node)
         holds = [grant.hold(engine_holder(key)) for key, grant in grants.items()]
-        grant = choose(report, holds, least)
+        grant = choose(report, holds, least, sharing)
         room = room_bytes(report, holds)
         device = grant.device if grant is not None else roomiest(room)
         held = {key: found.bytes for key, found in sorted(grants.items()) if found.device == device}
@@ -210,4 +217,5 @@ class GpuBook:
 
     def job_grant(self, session: Session, job: Job, report: NodeReport, node: str) -> Grant | None:
         with self.lock:
-            return choose(report, self.holds(session, node), job_least(session, job, report))
+            least = job_least(session, job, report)
+            return choose(report, self.holds(session, node), least, self.sharing(session))

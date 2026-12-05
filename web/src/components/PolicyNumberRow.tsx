@@ -1,9 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { SettingsRow, Switch } from "obp-ui";
 import { api, unwrap } from "~/api/client";
 import type { components } from "~/api/schema";
 import { ConfigText } from "~/components/ConfigText";
 import { NumberSettingRow } from "~/components/NumberSettingRow";
 import { PolicyLabel } from "~/components/PolicyLabel";
+import { errorMessage } from "~/components/Section";
 import { policyAnchor } from "~/pages/settings/settingsIndex";
 
 type PolicyInfo = components["schemas"]["PolicyInfo"];
@@ -59,6 +61,29 @@ export function PolicyNumberRow({
             pending={change.isPending}
             error={change.error}
             onSave={(next, saved) => change.mutate(next, { onSuccess: saved })}
+        />
+    );
+}
+
+export function PolicySwitchRow({ policy }: { policy: PolicyInfo }) {
+    const change = usePolicyChange(policy.name);
+    const id = policyId(policy);
+    return (
+        <SettingsRow
+            id={id}
+            anchor={policyAnchor(policy.name)}
+            toggle
+            label={<PolicyLabel policy={policy} />}
+            description={<ConfigText text={policy.description} />}
+            error={errorMessage(change.error)}
+            control={
+                <Switch
+                    id={id}
+                    checked={policy.value === true}
+                    readOnly={change.isPending || policy.locked}
+                    onCheckedChange={(checked) => change.mutate(checked)}
+                />
+            }
         />
     );
 }

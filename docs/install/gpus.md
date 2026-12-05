@@ -67,29 +67,37 @@ no fallback.
 
 ## Engines and jobs on one machine
 
-On a machine with NVIDIA GPUs, minibrain gives every engine and every training, scoring, judging or export job its
-own GPU, or its own share of one, so they never load onto the same memory:
+On a machine with NVIDIA GPUs, every engine and every training, scoring, judging or export job takes a whole idle
+GPU, so they never load onto the same memory:
+
+- An engine or job takes the first idle GPU its model fits on. minibrain counts 90% of each GPU's memory as usable.
+- With no idle GPU, a job stays queued and its page says why, for example "Needs 38 GB, 0.0 GB free (the engine for
+  qwen3-8b holds 72 GB)". An engine waits the same way and starts when a GPU frees up.
+- Each one sees only its GPU through `CUDA_VISIBLE_DEVICES`. If the worker already runs with
+  `CUDA_VISIBLE_DEVICES` set, such as a container given some of the host's GPUs, or with `--gpus device=0,1`,
+  minibrain hands out only those ([One worker per machine](machines.md#one-worker-per-machine)).
+
+One engine uses one GPU. Apple silicon, the CPU, AMD and Intel GPUs run engines and jobs as before, without this
+split.
+
+### Share GPUs
+
+Turn on **GPU sharing** under **Settings** › **General** › **GPUs** (admin), or set `policy.gpu_sharing: true` in
+`minibrain.yaml` or `MINIBRAIN_POLICY_GPU_SHARING=true`, which lock it in the UI. With it on, engines and jobs share
+a GPU when their model fits, so you can train the next version beside the live one on a single GPU:
 
 - An engine or job takes an idle GPU first. When none is idle it shares the GPU with the most room, if its model
-  fits in what is left. minibrain counts 90% of each GPU's memory as usable.
+  fits in what is left.
 - An engine alone on a GPU takes all of it for its KV cache, except on the last idle GPU of the machine, where it
   leaves room for the smallest training run of its own model (QLoRA where bitsandbytes is installed, else LoRA,
-  one 512-token row at a time), so you can train the next version beside the live one. On a GPU another engine
-  or job already uses, it takes what its model needs to serve plus a KV cache of a quarter of its weights (at
-  least 2 GB). SGLang starts with `--mem-fraction-static` and vLLM with `--gpu-memory-utilization` sized to that
-  share.
+  one 512-token row at a time). On a GPU another engine or job already uses, it takes what its model needs to serve
+  plus a KV cache of a quarter of its weights (at least 2 GB). SGLang starts with `--mem-fraction-static` and vLLM
+  with `--gpu-memory-utilization` sized to that share.
 - A job takes what is left of its GPU and plans its training within it. It waits only until its smallest workable
   plan fits, not the fastest one, and PyTorch holds it to that memory (`set_per_process_memory_fraction`), so a
   job that runs over fails itself, not the live model beside it.
-- Each one sees only its GPU through `CUDA_VISIBLE_DEVICES`. If the worker already runs with
-  `CUDA_VISIBLE_DEVICES` set, such as a container given some of the host's GPUs, or with `--gpus device=0,1`,
-  minibrain shares out only those ([One worker per machine](machines.md#one-worker-per-machine)).
-- A job with no GPU left stays queued and its page says why, for example "Waiting for a GPU on gpu-01 with 38 GB
-  free for training job 12: GPU 0 has 12 GB free (the engine for qwen3-8b holds 24 GB)". An engine with no GPU
-  left waits the same way and starts when one frees up.
 
-One engine uses one GPU. Apple silicon, the CPU, AMD and Intel GPUs run engines and jobs as before, without this
-split. GPU sharing has not been run on an NVIDIA GPU yet.
+Sharing has not been run on an NVIDIA GPU yet.
 
 ## Apple silicon
 

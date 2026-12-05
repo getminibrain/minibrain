@@ -23,6 +23,7 @@ from minibrain.telemetry.trace import forwarded
 from minibrain.worker import HttpClient
 
 GENERATE_TIMEOUT = httpx.Timeout(300.0, connect=5.0)
+STALL_SECONDS = 60.0
 PROBE_TIMEOUT = httpx.Timeout(1.0)
 STARTUP_SECONDS = 600.0
 START_RETRY_SECONDS = 10
@@ -98,6 +99,21 @@ def distrusted(base: str, replicas: list[dict[str, str]], refused: dict[str, str
     )
 
 
+def too_slow(base: str, replicas: list[dict[str, str]], slow: set[str]) -> str | None:
+    if not replicas or any(entry["url"] not in slow for entry in replicas):
+        return None
+    return (
+        f"the engine for {base} in {where_of(replicas)} did not start answering within {STALL_SECONDS:.0f} s; "
+        "this gateway sends it nothing until its health check passes again"
+    )
+
+
+def stalled(base: str) -> EngineUnavailableError:
+    return EngineUnavailableError(
+        f"the engine for {base} sent nothing for {STALL_SECONDS:.0f} s, so this gateway ended the answer"
+    )
+
+
 def starting(base: str, waiting: str | None) -> EngineUnavailableError:
     message = waiting or f"the engine for {base} is starting; try again in {START_RETRY_SECONDS} s"
     return EngineUnavailableError(message, START_RETRY_SECONDS)
@@ -159,8 +175,10 @@ class EngineBackend:
         self.trust_source = trust
         self.trust = EngineTrust()
         self.calls = TrustedClient(GENERATE_TIMEOUT)
+        self.streams = TrustedClient(httpx.Timeout(STALL_SECONDS, connect=5.0))
         self.checks = TrustedClient(PROBE_TIMEOUT)
         self.http: HttpClient = http or self.calls.client
+        self.streaming: HttpClient = http or self.streams.client
         self.probe: HttpClient = self.checks.client
         self.balancer = balancer or Balancer()
 
@@ -168,6 +186,8 @@ class EngineBackend:
         trust = EngineTrust.from_dict(self.trust_source())
         if self.http is self.calls.client:
             self.http = self.calls.follow(trust)
+        if self.streaming is self.streams.client:
+            self.streaming = self.streams.follow(trust)
         if self.probe is self.checks.client:
             self.probe = self.checks.follow(trust)
         self.trust = trust
@@ -219,7 +239,7 @@ class EngineBackend:
         if not stream:
             return self.http.request("POST", f"{url}/generate", json=body, headers=headers), stack
         try:
-            streamed = self.http.stream("POST", f"{url}/generate", json=body | {"stream": True}, headers=headers)
+            streamed = self.streaming.stream("POST", f"{url}/generate", json=body | {"stream": True}, headers=headers)
             response = stack.enter_context(streamed)
             if response.status_code != 200:
                 response.read()
@@ -239,6 +259,7 @@ class EngineBackend:
         patience = START_WAIT.get()
         tried: set[str] = set()
         unreached: set[str] = set()
+        slow: set[str] = set()
         refused: dict[str, str] = {}
         waiting: str | None = None
         while True:
@@ -248,6 +269,9 @@ class EngineBackend:
                 untrusted = distrusted(base, replicas, refused)
                 if untrusted is not None:
                     raise EngineUnavailableError(untrusted)
+                late = too_slow(base, replicas, slow)
+                if late is not None:
+                    raise EngineUnavailableError(late)
                 if waiting is not None and self.clock() - started > FETCH_WAIT_SECONDS:
                     raise EngineUnavailableError(waiting)
                 stranded = unreachable(base, replicas, unreached)
@@ -271,6 +295,9 @@ class EngineBackend:
                 reason = untrusted_reason(error)
                 if reason is not None:
                     refused[url] = reason
+                elif isinstance(error, httpx.ReadTimeout):
+                    log.warning("the engine at %s did not start answering within %.0f s", url, STALL_SECONDS)
+                    slow.add(url)
                 elif isinstance(error, UNREACHED):
                     unreached.add(url)
                 continue
@@ -300,7 +327,7 @@ class EngineBackend:
     def stream(self, request: CompletionRequest) -> Iterator[Event]:
         response, stack = self.opened(request, True)
         with stack:
-            for line in response.iter_lines():
+            for line in self.lines_of(response, request.base.key):
                 if not line.strip():
                     continue
                 found = json.loads(line)
@@ -310,6 +337,15 @@ class EngineBackend:
                     yield Completion.from_dict(found["completion"])
                 else:
                     yield Piece.from_dict(found["piece"])
+
+    def lines_of(self, response: Any, base: str) -> Iterator[str]:
+        try:
+            yield from response.iter_lines()
+        except httpx.ReadTimeout as error:
+            url = str(response.request.url).removesuffix("/generate")
+            self.balancer.mark(url, "down")
+            log.warning("the engine at %s stalled for %.0f s; ended its answer", url, STALL_SECONDS)
+            raise stalled(base) from error
 
     def check(self, url: str, pool: str) -> str:
         try:

@@ -110,9 +110,8 @@ engine still runs: it restarts within about 10 seconds and loads the model again
 
 - minibrain keeps the exit code or the signal that stopped the process, one line that says what happened, and the last
   50 lines the engine printed. The reason comes from those lines: the last line that names a cause wins.
-- The engine's whole output is its log, up to 1 MB plus the 1 MB before it. The coordinator's own engines write theirs under
-  `engine-logs/` in `MINIBRAIN_HOME`; an engine on another machine writes under `worker/engine-logs/` there and sends
-  its log to the coordinator when it fails. `GET /api/compute/engines/{engine_id}/log` reads it.
+- The engine's whole output is its log, up to 1 MB plus the 1 MB before it. Each engine writes it under
+  `worker/engine-logs/` in its machine's `MINIBRAIN_HOME` and sends it to the coordinator when it fails. `GET /api/compute/engines/{engine_id}/log` reads it.
 - An engine whose process exits starts again on its own after 1 to 30 seconds; while the new one loads, the model reads
   "Restarting after a failure" with the last reason. An engine that cannot load its model stays up and failed until
   **Retry**, so a model that does not fit is not loaded again and again.
@@ -120,6 +119,9 @@ engine still runs: it restarts within about 10 seconds and loads the model again
 - Every engine marks a file beside its log every 5 seconds, from the moment its process starts. The machine that
   started it watches that file: after 2 minutes without a mark the process is frozen, whether it was loading or
   answering, so it is stopped, fails as "Stopped responding" and starts again like any engine that exits.
+- A gateway stops sending to an engine that refuses its connection, or that has not started a streamed answer
+  within 60 seconds, and tries another replica; the engine gets calls again once its health check passes. A streamed
+  answer that sends nothing for 60 seconds ends with an error, so a stuck engine never holds a caller.
 - A model whose engines all failed reads "v3 is down" with the reason ("Support triage v3 is down: out of memory"),
   as one problem under **Health**; its **Monitoring** link opens the reason, the log and **Retry**. minibrain keeps the last 5 failures per model and pool, for 7 days.
 

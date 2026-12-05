@@ -62,7 +62,7 @@ Intel GPUs, into the GPU-usable unified memory on Apple silicon, and into RAM on
 - A training run is planned to stay under 85% of the memory of the machine that trains it: the largest single GPU,
   the GPU-usable unified memory on Apple silicon, or RAM on a CPU. When no plan fits, the Train page says what the
   smallest plan needs and what the machine has ([Recipes and memory](../guides/training-recipes.md#memory-planning)).
-- On a machine with NVIDIA GPUs, each engine and each job gets its own GPU, or its own share of one, and minibrain
+- On a machine with NVIDIA GPUs, each engine and each job takes a whole GPU unless GPU sharing is on, and minibrain
   counts 90% of each GPU's memory as usable. One engine uses one GPU
   ([GPUs](gpus.md#engines-and-jobs-on-one-machine)).
 - Quantized formats are smaller and serve only; training needs the full-precision format
