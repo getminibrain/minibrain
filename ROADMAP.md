@@ -101,7 +101,9 @@ Rent one 80 GB NVIDIA box and run for real what has only run against fakes or on
   paid penetration test is not a v1 gate). With it, the rest of our own abuse tests in CI: the SQL sandbox,
   connections and imports pointed at internal addresses, path traversal on artifacts and server folders, join and
   call tokens.
-- Documentation pass: install, first model, joining machines, training, serving, API, security, upgrades.
+- Documentation pass: install, first model, joining machines, training, serving, API, security, upgrades. On 5 Dec
+  install, serving, the CLI, network and upgrades were checked against the code after the rework and fixed; left:
+  first model, training, API and security read end to end.
 - Release process: versioning, the changelog and signed releases (keyless Sigstore signatures on every release file,
   image and PyPI upload, checked offline). The scripts, checks and checklist are in place (2026-12-04,
   `handbook/releasing.md`); left: a tagged pre-release run through the whole checklist, with the GHCR package made
@@ -254,6 +256,9 @@ the owner to place them.
 
 ## Known defects
 
+- A DuckDB connection crashed the test process with a segmentation fault while closing, once in CI
+  (`test_model_card.py`, 4 Dec, `minibrain/data/sources.py` `sandbox`). A cancel could interrupt a connection as it
+  closed (fixed 5 Dec); that test cancels nothing, so the crash may have another cause.
 - `test_long_polls_leave_threads_for_other_requests` is flaky in CI: `/api/jobs` took 2.98 s and 3.87 s (limit 1 s) in
   2 of its first 4 runs, finishing only when the 3 s long polls did. It always passes locally, even with every CPU
   busy. Ruled out by slowing each step in turn: the gateway config rebuild and its lock, worker check-in, claims and
