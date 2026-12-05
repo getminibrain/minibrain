@@ -576,7 +576,7 @@ const NODES = {
     one: [
         proc("apps", "apps", "client", 90, 50, 140, "Apps", "OpenAI SDK"),
         proc("browsers", "browsers", "client", 260, 50, 140, "Browsers", "UI users"),
-        { id: "supervisor", role: "supervisor", plane: "supervisor", x: 380, y: 355, w: 732, h: 490, container: true, machine: true, title: "One machine", sub: "" },
+        { id: "supervisor", role: "supervisor", plane: "supervisor", x: 380, y: 355, w: 732, h: 490, container: true, machine: true, dashed: true, title: "One machine", sub: "" },
         { id: "worker", role: "worker", plane: "control", x: 300, y: 465, w: 500, h: 220, container: true, title: "worker", sub: "" },
         { id: "coordinator", role: "coordinator", plane: "control", x: 420, y: 245, w: 180, h: 140, container: true, title: "coordinator", sub: "" },
         { ...proc("gateway", "gateway", "serving", 130, 245, 140, "gateway", "front door"), h: 84 },
@@ -1020,7 +1020,7 @@ function render(shape, stopped, colors, interactive, withKey = false) {
                     parts.push(`<rect x="${x + step}" y="${y + step}" width="${width}" height="${height}" rx="8" fill="${fill}" stroke="${stroke}" stroke-width="1.2"/>`);
                 }
             }
-            parts.push(`<rect class="main" x="${x}" y="${y}" width="${width}" height="${height}" rx="8" fill="${fillColor}" stroke="${strokeColor}" stroke-width="1.5" stroke-dasharray="${isPartial ? "5 3" : ""}"/>`);
+            parts.push(`<rect class="main" x="${x}" y="${y}" width="${width}" height="${height}" rx="8" fill="${fillColor}" stroke="${strokeColor}" stroke-width="1.5" stroke-dasharray="${isPartial ? "5 3" : node.dashed ? "7 5" : ""}"/>`);
         }
         const single = !subText && !node.container;
         const tall = Boolean(node.gpus);
