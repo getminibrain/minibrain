@@ -1020,7 +1020,7 @@ function render(shape, stopped, colors, interactive, withKey = false) {
                     parts.push(`<rect x="${x + step}" y="${y + step}" width="${width}" height="${height}" rx="8" fill="${fill}" stroke="${stroke}" stroke-width="1.2"/>`);
                 }
             }
-            parts.push(`<rect class="main" x="${x}" y="${y}" width="${width}" height="${height}" rx="8" fill="${fillColor}" stroke="${strokeColor}" stroke-width="1.5" stroke-dasharray="${isPartial ? "5 3" : node.dashed ? "7 5" : ""}"/>`);
+            parts.push(`<rect class="main" x="${x}" y="${y}" width="${width}" height="${height}" rx="8" fill="${fillColor}" stroke="${strokeColor}" stroke-width="${node.dashed ? 1 : 1.5}" stroke-opacity="${node.dashed && !isDown ? 0.45 : 1}" stroke-dasharray="${isPartial ? "5 3" : node.dashed ? "6 5" : ""}"/>`);
         }
         const single = !subText && !node.container;
         const tall = Boolean(node.gpus);
