@@ -24,7 +24,6 @@
     --client-fill: #eceded;
     --down: #b42318;
     --down-fill: #fbe9e7;
-    --zone: #eceff0;
     --display: "Space Grotesk", "Inter", system-ui, sans-serif;
     --body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
     --mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
@@ -55,7 +54,6 @@
         --client-fill: #1e2026;
         --down: #ff7b6e;
         --down-fill: #2a0e0b;
-        --zone: #1a1d23;
     }
 }
 
@@ -79,7 +77,6 @@
     --client-fill: #1e2026;
     --down: #ff7b6e;
     --down-fill: #2a0e0b;
-    --zone: #1a1d23;
 }
 
 body {
@@ -570,31 +567,10 @@ const H = 52;
 const SIZES = { one: [760, 620], distributed: [760, 830] };
 const KEY_HEIGHT = 58;
 
-const COORDINATOR_LINES = ["UI and /api", "hands out work", "owns the database and files"];
-
 const proc = (id, role, plane, x, y, w, title, sub) => ({ id, role, plane, x, y, w, title, sub });
 const store = (id, x, y, w, title, sub) => ({ ...proc(id, id, "control", x, y, w, title, sub), h: 60, store: true });
-const chips = (prefix, subs, xs, y, w, h) => subs.map((sub, index) => ({ id: `${prefix}gpu${index}`, role: "gpu", plane: "gpu", x: xs[index], y, w, h, title: `GPU ${index}`, sub }));
-const attach = (from, to, x, top, bottom) => ({ id: `${from}-${to}`, from, to, kind: "attach", path: [[x, top], [x, bottom]] });
-
-const BOX = { x: 305, w: 470, h: 44, right: 540 };
-const CHIP = { x: 635, w: 110, h: 32, left: 580 };
-
-const unit = (id, role, plane, y, title, sub, rows = 1) => ({ id, role, plane, x: BOX.x, y, w: BOX.w, h: BOX.h + (rows - 1) * 52, title, sub });
-const gpu = (id, number, y, state = "") => ({ id, role: "gpu", plane: "gpu", x: CHIP.x, y, w: CHIP.w, h: CHIP.h, title: `GPU ${number}${state}`, sub: "" });
-const link = (from, to, fromY, toY = fromY) => ({ id: `${from}-${to}`, from, to, kind: "attach", path: [[BOX.right, fromY], [CHIP.left, toY]] });
-const startsEdge = (from, to, x, top, bottom, label = "starts") => ({ id: `starts-${from}`, from, to, kind: "starts", path: [[x, top], [x, bottom]], label, at: [x + 8, bottom - 6], anchor: "start" });
 
 const box = (id, role, plane, x, y, title, sub, gpus) => ({ id, role, plane, x, y, w: 190, h: 120, title, sub, gpus });
-const fork = (from, top, middle, bottom, targets, label) =>
-    targets.map(([to, x], index) => ({
-        id: `starts-${to}`,
-        from,
-        to,
-        kind: "starts",
-        path: x === 380 ? [[380, top], [380, bottom]] : [[380, top], [380, middle], [x, middle], [x, bottom]],
-        ...(index === 0 ? { label, at: [388, middle - 6], anchor: "start" } : {}),
-    }));
 
 const NODES = {
     one: [
@@ -681,10 +657,6 @@ const EDGE_INFO = {
         name: "Check-in",
         text: "Every few seconds the worker connects to the coordinator: it reports its GPUs, memory and disks and the state of its engines and jobs, gets the list of engines that should run on its machine, and asks for a job, which the coordinator picks for it. It is the machine's only connection to the coordinator; nothing ever connects to a worker.",
     },
-    starts: {
-        name: "Starts",
-        text: "Starts these as child processes, fetches their files, gets their certificates and stops them when they are no longer wanted. If the parent stops, they stop too.",
-    },
     data: {
         name: "Database and files",
         text: "Only the coordinator reads and writes the database. Each worker fetches the files its engines and jobs need: straight from the bucket on links the coordinator signs, or, on one machine, through the coordinator.",
@@ -769,7 +741,6 @@ const ROLES = {
         runs: { one: "A folder.", distributed: "An S3 bucket." },
         stops: "New jobs and models not yet loaded wait.",
     },
-    gpu: { name: "GPU", does: "An engine or a job holds one or more whole GPUs; small models share one only if you turn that on. A free GPU takes the next engine or job." },
 };
 
 const SUMMARIES = {
@@ -812,7 +783,6 @@ function token(name) {
 function palette() {
     return {
         page: token("--page"), surface: token("--surface"), ink: token("--ink"), muted: token("--muted"),
-        line: token("--line"), lineSoft: token("--line-soft"), zone: token("--zone"),
         control: token("--control"), controlFill: token("--control-fill"),
         serving: token("--serving"), servingFill: token("--serving-fill"),
         batch: token("--batch"), batchFill: token("--batch-fill"),
@@ -828,8 +798,6 @@ function planeColors(plane, colors) {
         serving: [colors.serving, colors.servingFill],
         batch: [colors.batch, colors.batchFill],
         client: [colors.client, colors.clientFill],
-        gpu: [colors.ink, colors.surface],
-        neutral: [colors.muted, colors.surface],
         supervisor: [colors.ink, colors.surface],
     };
     return map[plane];
@@ -840,10 +808,7 @@ const EDGE_STYLE = {
     ui: { width: 1.8, dash: "", plane: "control" },
     config: { width: 1.5, dash: "6 4", plane: "control" },
     jobs: { width: 1.6, dash: "2 4", plane: "control" },
-    starts: { width: 1.4, dash: "", plane: "neutral" },
     data: { width: 1.4, dash: "", plane: "control" },
-    local: { width: 1.4, dash: "2 3", plane: "control" },
-    attach: { width: 1.2, dash: "", plane: "gpu", plain: true },
 };
 
 function escapeText(text) {
@@ -984,12 +949,11 @@ function splitAtGaps(points, gaps = [], half = 7) {
     return lines;
 }
 
-function render(shape, stopped, focus, colors, interactive, withKey = false, armed = null) {
+function render(shape, stopped, colors, interactive, withKey = false) {
     const downSet = new Set(stopped ? stopped.down : []);
     const partialSet = new Set(stopped ? stopped.partial : []);
     const nodes = NODES[shape];
     const edges = EDGES[shape];
-    const linked = linkedTo(shape, focus);
     const parts = [];
     const [canvasWidth, drawingHeight] = SIZES[shape];
     const canvasHeight = drawingHeight + (withKey ? KEY_HEIGHT : 0);
@@ -997,59 +961,28 @@ function render(shape, stopped, focus, colors, interactive, withKey = false, arm
     if (colors.background) {
         parts.push(`<rect width="${canvasWidth}" height="${canvasHeight}" fill="${colors.background}"/>`);
     }
-    parts.push(`<defs>${["inference", "ui", "config", "jobs", "starts", "data", "local", "down", "key"].map((kind) => {
+    parts.push(`<defs>${["inference", "ui", "config", "jobs", "data", "down", "key"].map((kind) => {
         const color = kind === "down" ? colors.down : kind === "key" ? colors.muted : planeColors(EDGE_STYLE[kind].plane, colors)[0];
         return `<marker id="arrow-${kind}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="${color}"/></marker>`;
     }).join("")}</defs>`);
-    for (const box of BOUNDARIES[shape]) {
-        if (box.kind === "zone") {
-            parts.push(`<rect x="${box.x}" y="${box.y}" width="${box.w}" height="${box.h}" rx="10" fill="${colors.zone}" stroke="${colors.lineSoft}"/>`);
-        } else if (box.kind === "group") {
-            parts.push(`<rect x="${box.x}" y="${box.y}" width="${box.w}" height="${box.h}" rx="8" fill="none" stroke="${colors.muted}" stroke-width="1" stroke-dasharray="2 3" opacity="0.6"/>`);
-        } else {
-            parts.push(`<rect x="${box.x}" y="${box.y}" width="${box.w}" height="${box.h}" rx="12" fill="none" stroke="${colors.muted}" stroke-width="1.2" stroke-dasharray="7 5"/>`);
-        }
-        if (box.label) {
-            const at = box.labelAt ?? "start";
-            let labelX = at === "end" ? box.x + box.w - 12 : at === "middle" ? box.x + box.w / 2 : box.x + (box.inset ?? 12);
-            if (box.kind === "machine") {
-                const measure = document.createElement("canvas").getContext("2d");
-                measure.font = `600 13px ${colors.body}`;
-                const width = measure.measureText(box.label).width;
-                const iconX = at === "end" ? labelX - width - 20 : labelX;
-                parts.push(`<g transform="translate(${iconX} ${box.y + 8}) scale(0.62)" fill="none" stroke="${colors.muted}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS.server}</g>`);
-                if (at !== "end") {
-                    labelX += 20;
-                }
-            }
-            parts.push(`<text x="${labelX}" y="${box.y + 20}" font-size="13" font-weight="600" text-anchor="${at}" fill="${colors.muted}">${escapeText(box.label)}</text>`);
-        }
-        if (box.caption) {
-            parts.push(`<text x="${box.x + (box.inset ?? 12) + 20}" y="${box.y + 38}" font-size="12.5" fill="${colors.muted}">${escapeText(box.caption)}</text>`);
-        }
-        if (box.note) {
-            parts.push(`<text x="${box.x + box.w - 12}" y="${box.y + 20}" font-size="13" text-anchor="end" fill="${colors.muted}">${escapeText(box.note)}</text>`);
-        }
-    }
     const ordered = [...nodes].sort((a, b) => Number(Boolean(b.container)) - Number(Boolean(a.container)));
     const drawEdges = () => {
         for (const edge of edges) {
             const cut = downSet.has(edge.from) || downSet.has(edge.to) || Boolean(edge.via?.every((id) => downSet.has(id)));
-            const dim = focus && !touches(edge, focus);
             const style = EDGE_STYLE[edge.kind];
             const color = cut ? colors.down : planeColors(style.plane, colors)[0];
-            const arrow = !(style.plain || edge.join);
+            const arrow = !edge.join;
             const lines = splitAtGaps(arrow ? tipAt(edge.path, style.width) : edge.path, edge.gaps);
             const tag = interactive ? ` data-edge="${edge.id}"` : "";
             for (const [index, line] of lines.entries()) {
                 const points = line.map(([x, y]) => `${Math.round(x * 10) / 10},${Math.round(y * 10) / 10}`).join(" ");
                 const marker = arrow && index === lines.length - 1 ? ` marker-end="url(#arrow-${cut ? "down" : edge.kind})"` : "";
-                parts.push(`<polyline class="fade"${tag} points="${points}" fill="none" stroke="${color}" stroke-width="${style.width}" stroke-dasharray="${cut ? "3 5" : style.dash}" stroke-linejoin="round"${marker} opacity="${dim ? 0.15 : cut ? 0.7 : style.plain ? 0.55 : 1}"/>`);
+                parts.push(`<polyline class="fade"${tag} points="${points}" fill="none" stroke="${color}" stroke-width="${style.width}" stroke-dasharray="${cut ? "3 5" : style.dash}" stroke-linejoin="round"${marker} opacity="${cut ? 0.7 : 1}"/>`);
             }
             if (edge.label) {
                 const [lx, ly] = edge.at;
                 const hint = interactive && EDGE_INFO[edge.kind] ? ` edge-label" data-kind="${edge.kind}` : "";
-                parts.push(`<text class="fade${hint}"${tag} x="${lx}" y="${ly}" font-size="12.5" font-family="${escapeText(colors.mono)}" text-anchor="${edge.anchor || "middle"}" fill="${cut ? colors.down : colors.muted}" opacity="${dim ? 0.2 : 1}">${escapeText(edge.label)}</text>`);
+                parts.push(`<text class="fade${hint}"${tag} x="${lx}" y="${ly}" font-size="12.5" font-family="${escapeText(colors.mono)}" text-anchor="${edge.anchor || "middle"}" fill="${cut ? colors.down : colors.muted}">${escapeText(edge.label)}</text>`);
             }
         }
     };
@@ -1066,13 +999,12 @@ function render(shape, stopped, focus, colors, interactive, withKey = false, arm
         const isDown = downSet.has(node.id);
         const isPartial = partialSet.has(node.id);
         const [stroke, fill] = planeColors(node.plane, colors);
-        const dim = focus && !linked.has(node.id);
         const strokeColor = isDown || isPartial ? colors.down : stroke;
         const fillColor = isDown ? colors.downFill : fill;
         const label = node.title;
         const subText = isDown ? "down" : isPartial ? "one copy down" : node.sub;
         const attrs = interactive ? ` class="node fade" tabindex="0" role="button" data-id="${node.id}" aria-label="${escapeText(node.title)}: ${escapeText(node.sub)}"` : "";
-        parts.push(`<g${attrs} opacity="${dim ? 0.25 : 1}">`);
+        parts.push(`<g${attrs}>`);
         if (node.store) {
             const rim = 7;
             const half = width / 2;
@@ -1083,15 +1015,12 @@ function render(shape, stopped, focus, colors, interactive, withKey = false, arm
             parts.push(`<ellipse cx="${node.x}" cy="${y + rim}" rx="${half}" ry="${rim}" fill="${fillColor}" stroke="none"/>`);
             parts.push(`<ellipse cx="${node.x}" cy="${y + rim}" rx="${half}" ry="${rim}" fill="${strokeColor}" fill-opacity="0.16" stroke="${strokeColor}" stroke-width="1.5"/>`);
         } else {
-            if (node.plane === "gpu") {
-                parts.push(chipPins(x, y, width, height, strokeColor));
-            }
             if (node.stack) {
                 for (const step of [10, 5]) {
                     parts.push(`<rect x="${x + step}" y="${y + step}" width="${width}" height="${height}" rx="8" fill="${fill}" stroke="${stroke}" stroke-width="1.2"/>`);
                 }
             }
-            parts.push(`<rect class="main" x="${x}" y="${y}" width="${width}" height="${height}" rx="${node.plane === "gpu" ? 4 : 8}" fill="${fillColor}" stroke="${strokeColor}" stroke-width="${focus === node.id ? 2.4 : 1.5}" stroke-dasharray="${isPartial ? "5 3" : ""}"/>`);
+            parts.push(`<rect class="main" x="${x}" y="${y}" width="${width}" height="${height}" rx="8" fill="${fillColor}" stroke="${strokeColor}" stroke-width="1.5" stroke-dasharray="${isPartial ? "5 3" : ""}"/>`);
         }
         const single = !subText && !node.container;
         const tall = Boolean(node.gpus);
@@ -1122,9 +1051,6 @@ function render(shape, stopped, focus, colors, interactive, withKey = false, arm
                 parts.push(`<text x="${chipX + chipW / 2}" y="${top + 15.5}" text-anchor="middle" font-size="12" font-weight="600" fill="${colors.ink}" fill-opacity="0.75">GPU</text>`);
             }
         }
-        for (const [index, line] of (node.lines || []).entries()) {
-            parts.push(`<text x="${node.linesX ?? node.x}" y="${y + height - 64 + index * 20}" text-anchor="middle" font-size="13" fill="${colors.muted}">${escapeText(line)}</text>`);
-        }
         parts.push("</g>");
         const isStopped = Boolean(stopped) && stopped.id === node.id;
         if (interactive && ROLES[node.role].stops) {
@@ -1132,7 +1058,7 @@ function render(shape, stopped, focus, colors, interactive, withKey = false, arm
             const cy = y + 5;
             const tone = isStopped ? colors.down : colors.ink;
             const action = isStopped ? "Bring it back" : "Take it down";
-            parts.push(`<g class="power"${isStopped || armed === node.id ? "" : " hidden"} tabindex="0" role="button" data-id="${node.id}" aria-label="${action}: ${escapeText(node.title)}"><title>${action}</title><circle cx="${cx}" cy="${cy}" r="11" fill="${isStopped ? colors.downFill : colors.surface}" stroke="${tone}" stroke-width="1.4"/><g transform="translate(${cx - 7.5} ${cy - 7.5}) scale(0.625)" fill="none" stroke="${tone}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${ICONS.power}</g></g>`);
+            parts.push(`<g class="power"${isStopped ? "" : " hidden"} tabindex="0" role="button" data-id="${node.id}" aria-label="${action}: ${escapeText(node.title)}"><title>${action}</title><circle cx="${cx}" cy="${cy}" r="11" fill="${isStopped ? colors.downFill : colors.surface}" stroke="${tone}" stroke-width="1.4"/><g transform="translate(${cx - 7.5} ${cy - 7.5}) scale(0.625)" fill="none" stroke="${tone}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${ICONS.power}</g></g>`);
         }
     }
     if (!edgesDrawn) drawEdges();
@@ -1216,7 +1142,7 @@ const DRILL_TITLES = {
 };
 
 function pictureHtml(shape, stopped, withKey, alt, colors) {
-    const svg = render(shape, stopped, null, colors, false, withKey);
+    const svg = render(shape, stopped, colors, false, withKey);
     const [width, height] = SIZES[shape];
     return `<img width="${width}" height="${height + (withKey ? KEY_HEIGHT : 0)}" alt="${escapeText(alt)}" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}">`;
 }
@@ -1372,7 +1298,7 @@ function applyFocus() {
 function redrawCanvas() {
     const colors = palette();
     const active = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.id : null;
-    document.getElementById("canvas").innerHTML = render(state.shape, stoppedBy(state.shape, state.down), null, colors, true, false, null);
+    document.getElementById("canvas").innerHTML = render(state.shape, stoppedBy(state.shape, state.down), colors, true);
     document.getElementById("outage").innerHTML = outageHtml();
     writeAddress();
     applyFocus();
