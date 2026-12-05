@@ -622,7 +622,7 @@ const EDGES = {
         { id: "uiLb", from: "browsers", to: "lb", kind: "ui", path: [[570, 78], [570, 104], [415, 104], [415, 130]] },
         { id: "lbGw", from: "lb", to: "gateway", kind: "inference", path: [[345, 182], [345, 210], [190, 210], [190, 240]], label: "/v1", at: [268, 203] },
         { id: "lbCoordinator", from: "lb", to: "coordinator", kind: "ui", path: [[415, 182], [415, 210], [570, 210], [570, 240]], label: "UI and /api", at: [492, 203] },
-        { id: "config", from: "gateway", to: "coordinator", kind: "config", path: [[305, 300], [445, 300]], label: "config and logs", at: [375, 290] },
+        { id: "config", from: "gateway", to: "coordinator", kind: "config", path: [[305, 300], [445, 300]], label: "config", at: [375, 290] },
         { id: "coordinatorDb", from: "coordinator", to: "db", kind: "data", path: [[650, 370], [650, 395]] },
         { id: "coordinatorStore", from: "coordinator", to: "store", kind: "data", path: [[490, 370], [490, 395]] },
         { id: "gwTrunk", from: "gateway", to: "gateway", via: ["engineA1", "engineB1", "engineB2"], kind: "inference", join: true, path: [[120, 370], [120, 470], [52, 470], [52, 625], [155, 625]], label: "inference requests", at: [128, 430], anchor: "start" },
@@ -650,7 +650,7 @@ const EDGE_INFO = {
     },
     ui: { name: "UI and API", text: "People using the UI, and scripts calling /api. They reach the coordinator through the load balancer, or on one machine through the gateway, which is the front door there." },
     config: {
-        name: "Config and logs",
+        name: "Config",
         text: "About every second the gateway fetches API keys, routes and engine addresses from the coordinator, and keeps the last copy so it answers while the coordinator restarts. Every 2 seconds it sends back its request logs.",
     },
     jobs: {
