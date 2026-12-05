@@ -81,8 +81,21 @@ hand on its published files; the stable version follows once it passes. A fix on
    Without the `SITE_DEPLOY_HOOK` secret it only warns: rebuild by hand in Cloudflare (Workers & Pages ›
    `getminibrain-com` › Deployments).
 
-9. **After a pre-release:** test it by hand on the published files (the GPU box, Compose, the Helm chart). Fix on
-   `main`, keep the changelog under `## Unreleased`, and go back to step 1 for `rc2` or the stable version.
+9. **After a pre-release:** run the release smoke on the published release, then test by hand on the published files
+   (the GPU box, Compose, the Helm chart). Fix on `main`, keep the changelog under `## Unreleased`, and go back to
+   step 1 for `rc2` or the stable version.
+
+   ```sh
+   uv tool install --python 3.12 'minibrain==X.Y.ZrcN'
+   uv run --no-project --with httpx python scripts/release_smoke.py
+   ```
+
+   It starts `minibrain serve` on a throwaway home with usage statistics off, creates the admin from the setup link,
+   downloads the demo base, scores version 0 of a demo model, trains a LoRA and scores it, deploys it, answers
+   `/v1`, backs up, restores into a second home and signs in there, and checks that serve stops within 15 seconds.
+   Each step prints its time. `--command "uv run --project . minibrain"` runs the working tree instead, `--no-train`
+   deploys version 0 (on a Mac the base's general-ability run holds the GPU for hours first, see ROADMAP.md › Known
+   defects), and `--keep` keeps the homes and logs. On 5 Dec it passed on an M1 Pro with `--no-train` in 80 s.
 
    **After a stable release:**
 

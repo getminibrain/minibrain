@@ -118,9 +118,9 @@ Rent one 80 GB NVIDIA box and run for real what has only run against fakes or on
     panel); feedback to training (accept thumbs-down corrections, DPO counts the pairs, train, the version shows its
     method); the deploy rule and rollback; roles and keys (a Viewer sees no build actions, an MCP key shows "Connect an
     agent"); backup and restore into a fresh home. A bug found by hand adds its case here or as a backend test.
-  - A scripted release smoke on a rented NVIDIA box: install the published release with the installer, then through
-    the API download a small model, score version 0, train a LoRA, deploy and answer `/v1`; back up and restore;
-    start Compose with Postgres. It runs before every stable release, so the gate is one command.
+  - The release smoke on a rented NVIDIA box before every stable release: `scripts/release_smoke.py` (built 6 Dec)
+    downloads a small model, scores version 0, trains a LoRA, deploys, answers `/v1`, backs up and restores through
+    the API; it passes on a Mac without training. Left: a run with training on the GPU box, and Compose with Postgres.
   - The time from install to the first scored and trained model, measured on a Mac and on a GPU box.
 - An independent final check, the last step: a fresh agent that built none of it reviews the whole product end to end
   (every feature in the inventory against the running platform, the docs against the UI, the core journey on a clean
