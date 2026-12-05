@@ -37,8 +37,10 @@ docker exec minibrain minibrain admin setup-link
 minibrain serve [--host HOST] [--port PORT] [--no-browser]
 ```
 
-Runs everything on one machine: the coordinator (the UI, the API, `/v1` and the jobs that need no GPU), a local worker
-for training and scoring, and an engine per model served on this machine.
+Runs everything on one machine: a small supervisor starts the coordinator (the UI, the API and the jobs that need no
+GPU), the gateway and a worker for training, scoring and engines, side by side, and restarts any that stops. The
+gateway listens on `--port` and is the one address: it answers `/v1` and passes everything else to the coordinator,
+which listens on a free port on 127.0.0.1.
 
 | Option | Default | Does |
 |---|---|---|
@@ -52,9 +54,10 @@ for training and scoring, and an engine per model served on this machine.
 minibrain coordinator [--host HOST] [--port PORT]
 ```
 
-Runs the coordinator alone, on a machine that needs no GPU: the UI, the API, `/v1`, and the jobs that need the internet or
+Runs the coordinator alone, on a machine that needs no GPU: the UI, the API, and the jobs that need the internet or
 your credentials (downloads, imports, SQL and calls to reference models). Workers on other machines run training,
-scoring and the engines ([Add machines](../install/machines.md)).
+scoring and the engines ([Add machines](../install/machines.md)), and gateways answer `/v1`. The Playground and
+**Test** reach models through the gateway that `MINIBRAIN_GATEWAY_URL` names, such as `http://gateway:8100`.
 
 | Option | Default | Does |
 |---|---|---|

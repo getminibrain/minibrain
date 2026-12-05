@@ -371,7 +371,7 @@ def test_coordinator_never_asks_for_a_local_engine_for_a_remote_pool() -> None:
     backend = DemandBackend(
         dict,
         GATEWAY_TOKEN,
-        asked.append,
+        lambda key: asked.append(key) or True,
         placements=lambda: {BASE: {"rack": 1}},
         http=FakeEngines(set()),
         clock=lambda: 30.0 * next(ticks),

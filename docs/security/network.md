@@ -25,8 +25,8 @@ add TLS, and what minibrain sends outside your network.
   the coordinator or, when Storage is S3, from the bucket on short-lived links the coordinator signs. They never hold bucket keys.
 - Gateways reach engines over TLS on a free port per engine at the worker's `--advertise` address, or 8200 for
   `minibrain engine` ([Engine TLS](#engine-tls)).
-- `minibrain serve` listens on `127.0.0.1:8000` unless `--host` or `--port` change it, and serves `/v1` on the same
-  port.
+- `minibrain serve` listens on `127.0.0.1:8000` unless `--host` or `--port` change it. Its gateway answers there: `/v1`
+  itself, everything else passed to the coordinator, which listens on a free port on `127.0.0.1` only.
 
 ## TLS
 
@@ -36,7 +36,7 @@ certificates the coordinator issues.
 - A TLS reverse proxy or load balancer in front of the coordinator and gateways. Give workers the coordinator's `https://` address: that
   channel carries tokens, data, adapters and data keys, and the certificates below.
 - Gateways reach engines on other machines over TLS 1.2 or later and check each engine's certificate before they send
-  a prompt ([Engine TLS](#engine-tls)). Engines that listen on localhost, such as those the coordinator starts on its own
+  a prompt ([Engine TLS](#engine-tls)). Engines that listen on localhost, such as those on the coordinator's own
   machine, use plain HTTP.
 - Sign-in needs HTTPS anywhere but localhost ([Sessions](accounts.md#sessions)).
 

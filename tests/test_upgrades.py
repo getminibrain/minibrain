@@ -45,7 +45,7 @@ from minibrain.tasks.contracts import label_set
 from minibrain.tasks.examples import USER, Turn, encode_turns
 from minibrain.versions import running
 from minibrain.worker import CoordinatorClient, Worker, WorkerConfig
-from tests.conftest import POSTGRES, FakeBackend, fake_adapter, needs_postgres, sign_in
+from tests.conftest import POSTGRES, FakeBackend, fake_adapter, gateway_of, needs_postgres, sign_in
 from tests.test_worker import FAKE
 
 
@@ -347,7 +347,9 @@ def test_an_install_of_the_previous_release_upgrades_keeps_its_data_serves_and_t
         assert client.get("/api/feedback").json()["total"] == 1
         assert "model.promote" in {event["action"] for event in client.get("/api/audit").json()["events"]}
         assert client.get("/api/jobs").json()["items"][0]["status"] == "succeeded"
-        answer = client.post("/v1/chat/completions", json=CHAT, headers={"Authorization": f"Bearer {KEY}"})
+        answer = gateway_of(client, previous).post(
+            "/v1/chat/completions", json=CHAT, headers={"Authorization": f"Bearer {KEY}"}
+        )
         assert answer.status_code == 200, answer.text
         trained = client.post(f"/api/models/{SLUG}/versions", json={"kind": "lora", "max_rows": 100, "rank": 8})
         assert trained.status_code == 201, trained.text

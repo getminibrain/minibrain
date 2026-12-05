@@ -61,6 +61,10 @@ app.kubernetes.io/managed-by: {{ .Release.Service }}
 {{- if or .Values.database.url .Values.database.existingSecret -}}true{{- end -}}
 {{- end -}}
 
+{{- define "minibrain.gatewayUrl" -}}
+{{- printf "http://%s-gateway:%v" (include "minibrain.fullname" .) .Values.gateway.service.port -}}
+{{- end -}}
+
 {{- define "minibrain.coordinatorUrl" -}}
 {{- printf "http://%s-coordinator:%v" (include "minibrain.fullname" .) .Values.coordinator.service.port -}}
 {{- end -}}

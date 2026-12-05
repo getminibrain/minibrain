@@ -72,7 +72,7 @@ def guarded(harness: Harness, tmp_path: Path, answers: bool = False) -> tuple[di
     assert saved.status_code == 200, saved.text
     backend = Guarded()
     harness.backend = backend
-    harness.app.state.backend = backend
+    harness.use_backend(backend)
     return headers(add_key(harness, ("base", "chat-base"))), backend
 
 

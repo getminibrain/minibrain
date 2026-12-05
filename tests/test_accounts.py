@@ -4,11 +4,9 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import timedelta
 from pathlib import Path
-from types import SimpleNamespace
-from typing import Any, cast
+from typing import Any
 
 import pytest
-import uvicorn
 from fastapi.testclient import TestClient
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session, sessionmaker
@@ -642,8 +640,7 @@ def test_a_wrong_admin_environment_stops_the_first_start(home: Settings, environ
 
 
 def announced(found: FirstRun, base: str, capsys: pytest.CaptureFixture[str]) -> str:
-    server = cast(uvicorn.Server, SimpleNamespace(started=True))
-    cli.announce(server, found, base, False, "start")
+    cli.announce(lambda: True, found, base, False, "start")
     return capsys.readouterr().out
 
 

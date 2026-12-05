@@ -112,7 +112,9 @@ minibrain's release workflow: [Verify a release](verify-release.md).
 
 ## Start options
 
-`minibrain serve` runs everything on one machine: the UI, the API, the `/v1` gateway, a job worker and the engines.
+`minibrain serve` runs everything on one machine: a small supervisor starts the coordinator (the UI and the API), the
+gateway and a worker side by side, and restarts any that stops. The gateway is the one address: it answers `/v1` and
+passes everything else to the coordinator, so the UI, the API and `/v1` share one port.
 
 | Flag | Does |
 |---|---|

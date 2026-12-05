@@ -19,11 +19,13 @@ from minibrain.gateway import routes
 from minibrain.gateway.capacity import Generations
 from minibrain.gateway.config import REPORT_SECONDS, GatewayConfig, RemoteConfig, gateway_id, served_bases
 from minibrain.gateway.errors import OpenAIError, invalid_body, openai_error
+from minibrain.gateway.front_door import open_front_door
 from minibrain.gateway.logs import LogBuffer, LogEntry
+from minibrain.gateway.relay import relay_router
 from minibrain.releases import version_headers
 from minibrain.retrieval.service import RemoteRetriever
 from minibrain.serve.backend import ServingBackend
-from minibrain.serve.engines import EngineBackend
+from minibrain.serve.engines import DemandBackend, EngineBackend
 from minibrain.settings import GATEWAY_CONCURRENCY
 from minibrain.telemetry.context import RequestContext
 from minibrain.telemetry.logs import configure_logging
@@ -44,6 +46,7 @@ def create_gateway_app(
     backend: ServingBackend | None = None,
     background: bool = True,
     concurrency: int = GATEWAY_CONCURRENCY,
+    front_door: str | None = None,
 ) -> FastAPI:
     client: HttpClient = http or httpx.Client(base_url=coordinator_url, timeout=httpx.Timeout(60.0, connect=10.0))
     headers = {"Authorization": f"Bearer {token}"} | version_headers()
@@ -76,6 +79,13 @@ def create_gateway_app(
         response.raise_for_status()
         return int(response.json()["id"])
 
+    def ask(base: str) -> bool:
+        try:
+            response = client.request("POST", "/internal/gateway/demand", json={"base": base}, headers=headers)
+        except Exception:
+            return False
+        return response.status_code == 200 and bool(response.json().get("starts"))
+
     identity = {"id": gateway_id("gateway"), "host": socket.gethostname()}
     reported: dict[str, Any] = {"version": "", "at": 0.0}
 
@@ -100,6 +110,7 @@ def create_gateway_app(
         if background:
             threading.Thread(target=source.follow, args=(stop,), daemon=True).start()
             threading.Thread(target=logs.flush_forever, args=(stop,), daemon=True).start()
+            threading.Thread(target=app.state.telemetry.refresh_forever, args=(stop,), daemon=True).start()
             if isinstance(serving, EngineBackend):
                 threading.Thread(target=serving.probe_forever, args=(stop,), daemon=True).start()
         yield
@@ -113,31 +124,39 @@ def create_gateway_app(
     app.state.feedback = send_feedback
     app.state.upstream = RemoteForwarder(client)
     app.state.retriever = RemoteRetriever(retrieve)
-    serving = backend or EngineBackend(
-        lambda: source.current().engines, token, trust=lambda: source.current().engine_tls
+    serving = backend or DemandBackend(
+        lambda: source.current().engines,
+        token,
+        ask,
+        placements=lambda: source.current().placements,
+        trust=lambda: source.current().engine_tls,
     )
     app.state.backend = serving
     app.state.metrics_access = load_metrics_access()
-    app.state.telemetry = gateway_telemetry(app.state.metrics_access)
+    app.state.telemetry = gateway_telemetry(app.state.metrics_access, lambda: source.current().telemetry)
     app.state.telemetry.refresh()
     app.add_exception_handler(OpenAIError, openai_error)
     app.add_exception_handler(RequestValidationError, invalid_body)
     limit_bodies(app)
     app.add_middleware(RequestContext)
     app.include_router(routes.router)
+    app.include_router(relay_router(token, lambda: app.state.backend))
+    own = "/gateway" if front_door is not None else ""
 
-    @app.get("/healthz")
+    @app.get(f"{own}/healthz")
     def healthz() -> dict[str, str]:
         return {"status": "ok"}
 
-    @app.get("/readyz")
+    @app.get(f"{own}/readyz")
     def readyz() -> dict[str, str]:
         if source.current().version == "empty":
             raise HTTPException(status_code=503, detail="no config yet")
         return {"status": "ready", "config": source.current().version}
 
-    @app.get("/metrics", response_class=PlainTextResponse)
+    @app.get(f"{own}/metrics", response_class=PlainTextResponse)
     def metrics(request: Request) -> Response:
         return metrics_response(request)
 
+    if front_door is not None:
+        open_front_door(app, coordinator_url, front_door)
     return app

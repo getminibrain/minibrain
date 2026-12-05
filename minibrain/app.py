@@ -1,12 +1,15 @@
 import logging
+import os
 import threading
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from functools import partial
 from pathlib import Path
 from typing import Any
 
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
+from fastapi.openapi.utils import get_openapi
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -102,11 +105,13 @@ from minibrain.encryption.envelope import EnvelopeError
 from minibrain.encryption.keys import EncryptionError, ensure_master_key, keys_for
 from minibrain.encryption.providers import KeyUnavailableError
 from minibrain.encryption.rekey import rekey_forever
-from minibrain.gateway import routes as gateway
+from minibrain.gateway import routes as gateway_routes
 from minibrain.gateway.capacity import PLAYGROUND, PLAYGROUND_CONCURRENCY, Generations
 from minibrain.gateway.config import LocalConfig
 from minibrain.gateway.errors import OpenAIError, invalid_body, openai_error
+from minibrain.gateway.front_door import FRONT_DOOR_KEY_ENV
 from minibrain.gateway.logs import LogBuffer, database_sink
+from minibrain.gateway.relay import NoGateway, RelayBackend
 from minibrain.jobs.coordinator import CoordinatorJobs
 from minibrain.jobs.effects import DomainEffects
 from minibrain.jobs.queue import JobStateError, LeaseError, SqlJobQueue
@@ -139,7 +144,7 @@ from minibrain.retrieval.index import IndexProblem
 from minibrain.retrieval.runner import IndexRunner
 from minibrain.retrieval.service import LocalRetriever
 from minibrain.serve.backend import EngineUnavailableError, ServingBackend
-from minibrain.serve.engines import Demand, DemandBackend, EngineBackend
+from minibrain.serve.engines import Demand, EngineBackend
 from minibrain.settings import Settings, load_settings
 from minibrain.shared_secrets import adopt as adopt_secrets
 from minibrain.siem import Forwarder
@@ -233,6 +238,12 @@ def mount_web(app: FastAPI, dist: Path, ui_url: str | None = None) -> None:
 def hub_allowed(sessions: sessionmaker[Session]) -> bool:
     with sessions() as session:
         return load_policy(session).outbound_allowed(hub.endpoint())
+
+
+def relay_for(settings: Settings, demand: Demand) -> ServingBackend:
+    if settings.gateway_url is None:
+        return NoGateway()
+    return RelayBackend(settings.gateway_url, settings.secret("gateway_token"), demand.ask)
 
 
 def no_engines(
@@ -340,14 +351,9 @@ def create_app(
     app.state.queue = SqlJobQueue(sessions, DomainEffects(settings), gpus=app.state.gpus)
     app.state.queue.grace()
     app.state.demand = Demand()
+    app.state.front_door_key = os.environ.get(FRONT_DOOR_KEY_ENV) or None
     if backend is None:
-        backend = DemandBackend(
-            lambda: app.state.gateway_config.current().engines,
-            settings.secret("gateway_token"),
-            app.state.demand.ask,
-            placements=lambda: app.state.gateway_config.current().placements,
-            trust=lambda: app.state.gateway_config.current().engine_tls,
-        )
+        backend = relay_for(settings, app.state.demand)
     app.state.backend = backend
     app.state.gateway_config = LocalConfig(sessions, app.state.store, settings, no_engines, max_age=config_max_age)
     app.state.teardowns = Teardowns(sessions, settings, app.state.gateway_config)
@@ -453,14 +459,32 @@ def create_app(
         labelling,
         install,
         system,
-        gateway,
         internal,
         internal_gateway,
         ops,
     ):
         app.include_router(module.router)
     app.include_router(join_requests.machines)
+    app.include_router(gateway_routes.upstream_router)
     app.router.routes.append(mcp_route())
     tag_sections(app.routes)
+    app.openapi = partial(documented, app, gateway_routes.router.routes)
     mount_web(app, settings.web_dist, settings.ui_url)
     return app
+
+
+def documented(app: FastAPI, extra: list[Any]) -> dict[str, Any]:
+    if not app.openapi_schema:
+        tag_sections(extra)
+        app.openapi_schema = get_openapi(
+            title=app.title,
+            version=app.version,
+            openapi_version=app.openapi_version,
+            summary=app.summary,
+            description=app.description,
+            routes=[*app.routes, *extra],
+            tags=app.openapi_tags,
+            servers=app.servers,
+            separate_input_output_schemas=app.separate_input_output_schemas,
+        )
+    return app.openapi_schema

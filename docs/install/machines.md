@@ -185,7 +185,7 @@ Every machine must reach the coordinator. Nothing connects to a worker; gateways
 |---|---|---|
 | Workers, engines | The coordinator | 8000, or 443 through a TLS proxy |
 | Workers, engines | The bucket endpoint, when Storage is S3 | 443 |
-| Gateways (inside the coordinator, or `minibrain gateway`) | Engines on other machines, over TLS | A free port per engine on the `--advertise` address; 8200 for `minibrain engine` |
+| Gateways (`minibrain serve` or `minibrain gateway`) | Engines on other machines, over TLS | A free port per engine on the `--advertise` address; 8200 for `minibrain engine` |
 
 - `minibrain serve` listens on `127.0.0.1` by default. Start it with `--host 0.0.0.0`, publish the Docker port on an
   address other machines reach, or put a proxy in front.

@@ -35,8 +35,10 @@ The same settings in `minibrain.yaml` or the standard OpenTelemetry variables lo
 - The exporter ignores `HTTP_PROXY`, `HTTPS_PROXY`, `NO_PROXY` and `.netrc`, and does not follow redirects. Like the
   SIEM, the collector is reached even when the network policy is Offline. **Settings › This install** lists both URLs.
 - The last batch is flushed when minibrain stops.
-- A standalone gateway (`minibrain gateway`) has no database: it reads the same settings from its own `minibrain.yaml`
-  and environment.
+- Gateways send the `/v1` spans and request metrics; the coordinator sends queued jobs, workers online and problems.
+  Every gateway takes these settings from the coordinator within a few seconds, so one collector set in the UI covers
+  `minibrain serve` and every gateway machine. A gateway's own `minibrain.yaml` or variables win over what the
+  coordinator sends. Gateways keep the collector headers in their config cache, readable by their own user only.
 
 ### Other variables
 

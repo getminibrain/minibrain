@@ -32,6 +32,7 @@ from minibrain.settings import Settings
 from minibrain.upstream.store import NO_REFERENCE
 
 CHAT_PATH = "/chat/completions"
+UPSTREAM_PREFIX = "/internal/upstream"
 MINIBRAIN_FIELDS = ("safety",)
 UPSTREAM_KIND = "upstream_error"
 FATAL_CODES = {401: "upstream_key_refused", 403: "upstream_key_refused", 404: "upstream_not_found"}
@@ -246,7 +247,7 @@ class RemoteForwarder:
         self.client = client
 
     def send(self, upstream: Upstream, body: dict[str, Any], headers: dict[str, str]) -> Relayed:
-        manager = self.client.stream("POST", f"/v1{CHAT_PATH}", headers=headers, json=body)
+        manager = self.client.stream("POST", f"{UPSTREAM_PREFIX}/v1{CHAT_PATH}", headers=headers, json=body)
         try:
             response = manager.__enter__()
         except Exception as error:

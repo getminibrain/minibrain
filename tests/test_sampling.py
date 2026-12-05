@@ -113,8 +113,10 @@ def test_an_engine_that_cannot_honour_a_parameter_says_which(harness: Harness, t
         call_token=ENGINE_CALL_TOKEN,
     )
     with TestClient(app, headers=ENGINE_CALLS) as engine:
-        harness.app.state.backend = EngineBackend(
-            lambda: {"qwen3-0.6b": [{"url": "http://testserver", "state": "ready"}]}, GATEWAY_TOKEN, http=engine
+        harness.use_backend(
+            EngineBackend(
+                lambda: {"qwen3-0.6b": [{"url": "http://testserver", "state": "ready"}]}, GATEWAY_TOKEN, http=engine
+            )
         )
         assert chat(harness, auth, top_k=5).status_code == 200
         refused = chat(harness, auth, min_p=0.1)

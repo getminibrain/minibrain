@@ -4,6 +4,7 @@ import ipaddress
 import json
 import os
 import platform
+import secrets
 import signal
 import socket
 import sys
@@ -43,6 +44,8 @@ RULE = "-" * 78
 RULE_TEXT = len(RULE) - 4
 LOCAL_ADMIN = "No way in through single sign-on? minibrain admin create adds a local admin."
 JOIN_KEY_ENV = "MINIBRAIN_JOIN_TOKEN"
+GATEWAY_KEY_ENV = "MINIBRAIN_GATEWAY_TOKEN"
+CLI = [sys.executable, "-m", "minibrain.cli"]
 REFUSED_STATUSES = (401, 403, VERSION_REFUSED)
 LISTEN_HELP = "interface to listen on (default %(default)s)"
 PORT_HELP = "port to listen on (default %(default)s)"
@@ -119,9 +122,10 @@ def first_start(settings: "Settings") -> "FirstRun":
         close_sessions(sessions)
 
 
-def wait_started(server: uvicorn.Server) -> None:
+def wait_started(server: uvicorn.Server) -> bool:
     while not server.started:
         time.sleep(0.1)
+    return True
 
 
 def say_started(server: uvicorn.Server, line: str) -> None:
@@ -141,12 +145,14 @@ def usage_notice(settings: "Settings") -> str | None:
 
 
 def announce(
-    server: uvicorn.Server, found: "FirstRun", base: str, browser: bool, line: str, notice: str | None = None
+    ready: Callable[[], bool], found: "FirstRun", base: str, browser: bool, line: str, notice: str | None = None
 ) -> None:
     from minibrain.auth.first_run import ADMIN_EMAIL_ENV, setup_link
     from minibrain.product_feedback import THANKS
 
-    say_started(server, line)
+    if not ready():
+        return
+    say(line)
     if notice:
         say(notice)
     if found.token is not None:
@@ -174,19 +180,73 @@ def checked_config() -> None:
         raise SystemExit(f"minibrain.yaml: {error}") from error
 
 
-def serve(host: str, port: int, with_worker: bool, browser: bool) -> None:
+def serve(host: str, port: int, browser: bool) -> None:
+    from minibrain.serve.engines import free_port
     from minibrain.settings import load_settings
 
     checked_config()
     settings = load_settings()
-    api_url = local_url(host, port)
-    os.environ["MINIBRAIN_COORDINATOR_URL"] = api_url
     found = first_start(settings)
-    env = os.environ | {JOIN_KEY_ENV: settings.secret("worker_token")}
-    command = [sys.executable, "-m", "minibrain.cli", "worker", "--api-url", api_url, "--parent", str(os.getpid())]
-    worker = Supervisor("worker", command, env) if with_worker else None
-    if worker is not None:
-        worker.start()
+    front = local_url(host, port)
+    inner = free_port()
+    first, *rest = serve_children(settings, host, port, inner)
+    stop = threading.Event()
+    signal.signal(signal.SIGTERM, lambda *_: stop.set())
+    signal.signal(signal.SIGINT, lambda *_: stop.set())
+    first.start()
+    if answers(f"http://127.0.0.1:{inner}/readyz", stop):
+        for child in rest:
+            child.start()
+    base = settings.ui_url or front
+    line = start_line(f"serve on {base}", settings.home)
+    opens = browser and desktop_session()
+    ready = partial(answers, f"{front}/readyz", stop)
+    notice = usage_notice(settings)
+    threading.Thread(target=announce, args=(ready, found, base, opens, line, notice), daemon=True).start()
+    stop.wait()
+    say("minibrain: stopping…")
+    for child in reversed([first, *rest]):
+        child.shutdown()
+    say("minibrain: stopped")
+
+
+def serve_children(settings: "Settings", host: str, port: int, inner: int) -> list[Supervisor]:
+    from minibrain.gateway.front_door import FRONT_DOOR_KEY_ENV
+    from minibrain.settings import GATEWAY_URL_ENV
+
+    coordinator_url = f"http://127.0.0.1:{inner}"
+    env = os.environ | {FRONT_DOOR_KEY_ENV: secrets.token_urlsafe(32), GATEWAY_URL_ENV: local_url(host, port)}
+    parent = ["--parent", str(os.getpid())]
+    gateway = [*CLI, "gateway", "--coordinator-url", coordinator_url, "--host", host, "--port", str(port)]
+    return [
+        Supervisor("coordinator", [*CLI, "coordinator", "--host", "127.0.0.1", "--port", str(inner), *parent], env),
+        Supervisor(
+            "gateway", [*gateway, "--front-door", *parent], env | {GATEWAY_KEY_ENV: settings.secret("gateway_token")}
+        ),
+        Supervisor(
+            "worker",
+            [*CLI, "worker", "--api-url", coordinator_url, *parent],
+            env | {JOIN_KEY_ENV: settings.secret("worker_token")},
+        ),
+    ]
+
+
+def answers(url: str, stop: threading.Event) -> bool:
+    import httpx
+
+    while not stop.is_set():
+        with contextlib.suppress(httpx.HTTPError):
+            if httpx.get(url, timeout=2.0).status_code == 200:
+                return True
+        stop.wait(0.5)
+    return False
+
+
+def coordinator(host: str, port: int, parent: int | None) -> None:
+    from minibrain.settings import load_settings
+
+    checked_config()
+    settings = load_settings()
     config = uvicorn.Config(
         "minibrain.app:create_app",
         factory=True,
@@ -196,22 +256,23 @@ def serve(host: str, port: int, with_worker: bool, browser: bool) -> None:
         timeout_graceful_shutdown=10,
     )
     quiet_lifecycle()
-    server = QuietServer(config, partial(begin_stop, worker))
-    opens = browser and desktop_session()
-    base = settings.ui_url or api_url
-    line = start_line(f"coordinator on {base}", settings.home)
-    notice = usage_notice(settings)
-    threading.Thread(target=announce, args=(server, found, base, opens, line, notice), daemon=True).start()
-    try:
+    server = QuietServer(config, partial(begin_stop, None))
+    if parent is None:
+        found = first_start(settings)
+        base = settings.ui_url or local_url(host, port)
+        line = start_line(f"coordinator on {base}", settings.home)
+        notice = usage_notice(settings)
+        ready = partial(wait_started, server)
+        threading.Thread(target=announce, args=(ready, found, base, False, line, notice), daemon=True).start()
+    else:
+        watched = threading.Event()
+        threading.Thread(target=watch_parent, args=(parent, watched, terminate_self), daemon=True).start()
+    with contextlib.suppress(KeyboardInterrupt):
         server.run()
-    except KeyboardInterrupt:
-        pass
-    finally:
-        if worker is not None:
-            worker.shutdown()
     if not server.started:
         raise SystemExit(STARTUP_FAILURE)
-    print("minibrain: stopped", file=sys.stderr, flush=True)
+    if parent is None:
+        print("minibrain: stopped", file=sys.stderr, flush=True)
 
 
 class QuietServer(uvicorn.Server):
@@ -327,24 +388,33 @@ def engine(args: argparse.Namespace) -> None:
     engine_server(app, args.host, args.port, secured.serving).run()
 
 
-def gateway(coordinator_url: str, host: str, port: int) -> None:
+def gateway(coordinator_url: str, host: str, port: int, front_door: bool, parent: int | None) -> None:
+    from minibrain.gateway.front_door import FRONT_DOOR_KEY_ENV
     from minibrain.gateway.standalone import create_gateway_app
     from minibrain.settings import load_settings
 
     settings = load_settings()
-    token = os.environ.get("MINIBRAIN_GATEWAY_TOKEN") or settings.secret("gateway_token")
+    token = os.environ.get(GATEWAY_KEY_ENV) or settings.secret("gateway_token")
+    key = os.environ.get(FRONT_DOOR_KEY_ENV) if front_door else None
+    if front_door and not key:
+        raise SystemExit(f"minibrain gateway: --front-door needs {FRONT_DOOR_KEY_ENV}; minibrain serve sets it")
     app = create_gateway_app(
-        coordinator_url, token, settings.home / "gateway", concurrency=settings.gateway_concurrency
+        coordinator_url, token, settings.home / "gateway", concurrency=settings.gateway_concurrency, front_door=key
     )
-    server = uvicorn.Server(uvicorn.Config(app, host=host, port=port))
+    server = uvicorn.Server(uvicorn.Config(app, host=host, port=port, access_log=parent is None))
     quiet_lifecycle()
-    line = start_line(f"gateway on {local_url(host, port)} · coordinator {coordinator_url}", settings.home)
-    threading.Thread(target=say_started, args=(server, line), daemon=True).start()
+    if parent is None:
+        line = start_line(f"gateway on {local_url(host, port)} · coordinator {coordinator_url}", settings.home)
+        threading.Thread(target=say_started, args=(server, line), daemon=True).start()
+    else:
+        watched = threading.Event()
+        threading.Thread(target=watch_parent, args=(parent, watched, terminate_self), daemon=True).start()
     with contextlib.suppress(KeyboardInterrupt):
         server.run()
     if not server.started:
         raise SystemExit(STARTUP_FAILURE)
-    say("minibrain: stopped")
+    if parent is None:
+        say("minibrain: stopped")
 
 
 def credentials(args: argparse.Namespace, settings: "Settings", stop: threading.Event) -> tuple[str, str, bool]:
@@ -919,6 +989,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="interface to listen on; 0.0.0.0 lets other machines in (default %(default)s)",
     )
     coordinator_command.add_argument("--port", type=int, default=8000, help=PORT_HELP)
+    coordinator_command.add_argument("--parent", type=int, default=None, help=argparse.SUPPRESS)
     worker_command = commands.add_parser("worker", **about("worker"))
     worker_command.add_argument(
         "--coordinator",
@@ -961,6 +1032,8 @@ def build_parser() -> argparse.ArgumentParser:
     gateway_command.add_argument("--coordinator-url", default=DEFAULT_URL, help=COORDINATOR_HELP)
     gateway_command.add_argument("--host", default="127.0.0.1", help=LISTEN_HELP)
     gateway_command.add_argument("--port", type=int, default=8100, help=PORT_HELP)
+    gateway_command.add_argument("--front-door", action="store_true", help=argparse.SUPPRESS)
+    gateway_command.add_argument("--parent", type=int, default=None, help=argparse.SUPPRESS)
     engine_command = commands.add_parser("engine", description=ENGINE_DESCRIPTION)
     engine_command.add_argument("--model", default=None, help="model key, as shown on the Models page")
     engine_command.add_argument("--coordinator-url", default=DEFAULT_URL, help=COORDINATOR_HELP)
@@ -1087,13 +1160,13 @@ def dispatch(parser: argparse.ArgumentParser, args: argparse.Namespace) -> None:
     elif args.command == "help":
         parser.parse_args([args.topic, "--help"])
     elif args.command == "serve":
-        serve(args.host, args.port, True, not args.no_browser)
+        serve(args.host, args.port, not args.no_browser)
     elif args.command == "coordinator":
-        serve(args.host, args.port, False, False)
+        coordinator(args.host, args.port, args.parent)
     elif args.command == "worker":
         worker(args)
     elif args.command == "gateway":
-        gateway(args.coordinator_url, args.host, args.port)
+        gateway(args.coordinator_url, args.host, args.port, args.front_door, args.parent)
     elif args.command == "engine":
         engine(args)
     elif args.command == "extensions":

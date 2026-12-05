@@ -35,7 +35,7 @@ def test_oversized_bodies_are_refused_before_sign_in(harness: Harness) -> None:
 
 
 def test_oversized_gateway_bodies_get_an_openai_error(harness: Harness) -> None:
-    anonymous = TestClient(harness.app, raise_server_exceptions=False)
+    anonymous = TestClient(harness.gateway, raise_server_exceptions=False)
     json = {"content-type": "application/json"}
     for content in (b"a" * 9 * KIB, chunks(10 * KIB)):
         refused = anonymous.post("/v1/chat/completions", content=content, headers=json)

@@ -44,7 +44,9 @@ Restart the coordinator for the change to apply. **Settings › This install** t
   start: keep it in a file or the environment.
 - The address checked is the connection's, or the forwarded one when the request comes through a trusted proxy
   (`auth.proxy.addresses`).
-- Standalone gateways (`minibrain gateway`) serve the same endpoint with their own `/v1` metrics.
+- Gateways serve the `/v1` metrics (requests, errors, latency and tokens); the coordinator serves queued jobs, workers
+  online and problems. Scrape both. With `minibrain serve`, both answer on the one address: the coordinator on
+  `/metrics` and the gateway on `/gateway/metrics`. A gateway machine serves its own on `/metrics`.
 
 ## Scrape it with Prometheus
 
@@ -67,7 +69,8 @@ scrape_configs:
       - targets: ["gateway-1.internal:8100", "gateway-2.internal:8100"]
 ```
 
-The endpoint answers in the Prometheus text format, version 0.0.4.
+With `minibrain serve`, point the `minibrain-gateways` job at the same address as `minibrain`, with
+`metrics_path: /gateway/metrics`. The endpoint answers in the Prometheus text format, version 0.0.4.
 
 Alert rules over these metrics, with a runbook for each alert: [Alerts](alerts.md).
 

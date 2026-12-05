@@ -140,23 +140,24 @@ def test_each_hop_keeps_the_trace_and_takes_a_new_span() -> None:
     assert len(fresh.trace_id) == 32 and len(fresh.span_id) == 16 and fresh.trace_id != hop(None).trace_id
 
 
-def test_a_v1_request_carries_its_trace_from_coordinator_to_the_engine(
+def test_a_v1_request_carries_its_trace_from_gateway_to_the_engine(
     harness: Harness, tmp_path: Path, captured: Captured
 ) -> None:
     headers = servable(harness)
     with engine(harness, tmp_path) as backend:
-        harness.app.state.backend = backend
-        with serving(harness.app) as url:
+        harness.use_backend(backend)
+        harness.gateway.state.gateway_config.poll(0)
+        with serving(harness.gateway) as url:
             reply = httpx.post(f"{url}/v1/chat/completions", headers=headers | {"traceparent": TRACEPARENT}, json=CHAT)
     assert reply.status_code == 200, reply.text
     assert reply.headers["x-trace-id"] == TRACE
     request_id = reply.headers["x-request-id"]
-    coordinator = [line for line in captured.of("uvicorn.access") if line.get("path") == "/v1/chat/completions"]
-    assert [(line["trace_id"], line["request_id"]) for line in coordinator] == [(TRACE, request_id)]
-    assert coordinator[0]["span_id"] != PARENT_SPAN
+    gateway = [line for line in captured.of("uvicorn.access") if line.get("path") == "/v1/chat/completions"]
+    assert [(line["trace_id"], line["request_id"]) for line in gateway] == [(TRACE, request_id)]
+    assert gateway[0]["span_id"] != PARENT_SPAN
     lines = answered_lines(captured)
     assert [(line["trace_id"], line["request_id"]) for line in lines] == [(TRACE, request_id)]
-    assert lines[0]["span_id"] not in (PARENT_SPAN, coordinator[0]["span_id"])
+    assert lines[0]["span_id"] not in (PARENT_SPAN, gateway[0]["span_id"])
     assert "I was charged twice" not in json.dumps(captured.lines)
     harness.flush_logs()
     with harness.sessions() as session:
@@ -168,7 +169,7 @@ def test_a_v1_request_carries_its_trace_from_coordinator_to_the_engine(
 def test_a_streamed_answer_logs_the_trace_on_the_engine(harness: Harness, tmp_path: Path, captured: Captured) -> None:
     headers = servable(harness)
     with engine(harness, tmp_path) as backend:
-        harness.app.state.backend = backend
+        harness.use_backend(backend)
         body = CHAT | {"stream": True}
         reply = harness.client.post("/v1/chat/completions", headers=headers | {"traceparent": TRACEPARENT}, json=body)
     assert reply.status_code == 200 and reply.headers["x-trace-id"] == TRACE
@@ -180,7 +181,7 @@ def test_a_request_without_a_traceparent_starts_its_own_trace(
 ) -> None:
     headers = servable(harness)
     with engine(harness, tmp_path) as backend:
-        harness.app.state.backend = backend
+        harness.use_backend(backend)
         first = harness.client.post("/v1/chat/completions", headers=headers, json=CHAT)
         second = harness.client.post("/v1/chat/completions", headers=headers | {"traceparent": "garbage"}, json=CHAT)
     traces = [first.headers["x-trace-id"], second.headers["x-trace-id"]]

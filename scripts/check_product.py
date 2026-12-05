@@ -315,13 +315,15 @@ def app_routes() -> frozenset[str]:
     from fastapi.routing import APIRoute
 
     from minibrain.app import create_app
+    from minibrain.gateway import routes as gateway
     from minibrain.settings import Settings
 
     with tempfile.TemporaryDirectory() as home:
         scratch = {"MINIBRAIN_HOME": home, "MINIBRAIN_CONFIG": str(Path(home) / "minibrain.yaml")}
         with mock.patch.dict(os.environ, scratch):
             app = create_app(Settings(home=Path(home), web_dist=Path(home)), background=False)
-        routes = [route for route in walk(app.routes) if isinstance(route, APIRoute)]
+        served = [*app.routes, *gateway.router.routes]
+        routes = [route for route in walk(served) if isinstance(route, APIRoute)]
         return frozenset(f"{method} {route.path}" for route in routes for method in (route.methods or set()) - {"HEAD"})
 
 

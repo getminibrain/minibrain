@@ -53,8 +53,10 @@ from minibrain.registry.models import now
 from minibrain.registry.service import KEY_PREFIX, token_digest
 from minibrain.telemetry.call import current_call
 from minibrain.telemetry.trace import current_trace_id
+from minibrain.upstream.forward import UPSTREAM_PREFIX
 
 router = APIRouter(prefix="/v1")
+upstream_router = APIRouter(prefix=f"{UPSTREAM_PREFIX}/v1", include_in_schema=False)
 
 TEXT_MAX = 50_000
 CLIENT_CLOSED = 499
@@ -264,6 +266,16 @@ async def chat_completions(
     if upstream is not None:
         return await forwarded(upstream, grant, request)
     return await generated(CHAT, body, grant, config, request)
+
+
+@upstream_router.post("/chat/completions", response_model=None)
+async def upstream_chat_completions(
+    body: ChatCompletionRequest, grant: GrantDep, config: ConfigDep, request: Request
+) -> dict[str, Any] | StreamingResponse:
+    upstream = config.upstream.get(body.model)
+    if upstream is None:
+        raise OpenAIError(404, f"{body.model} is not a reference model route", "model", "model_not_found")
+    return await forwarded(upstream, grant, request)
 
 
 @router.post(

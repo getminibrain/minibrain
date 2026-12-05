@@ -13,12 +13,16 @@ GATEWAY_CONCURRENCY = 64
 GATEWAY_CONCURRENCY_ENV = "MINIBRAIN_GATEWAY_CONCURRENCY"
 
 
+GATEWAY_URL_ENV = "MINIBRAIN_GATEWAY_URL"
+
+
 @dataclass(frozen=True)
 class Settings:
     home: Path
     web_dist: Path
     database: str | None = None
     ui_url: str | None = None
+    gateway_url: str | None = None
     gateway_concurrency: int = GATEWAY_CONCURRENCY
     shared: dict[str, str] = field(default_factory=dict, compare=False, repr=False)
 
@@ -154,5 +158,6 @@ def load_settings() -> Settings:
         web_dist=web_dist,
         database=database,
         ui_url=os.environ.get("MINIBRAIN_UI_URL", "").rstrip("/") or None,
+        gateway_url=os.environ.get(GATEWAY_URL_ENV, "").rstrip("/") or None,
         gateway_concurrency=gateway_concurrency(),
     )

@@ -13,8 +13,7 @@ for (const theme of ["light", "dark"]) {
     await page.evaluate((name) => document.documentElement.setAttribute("data-theme", name), theme);
     for (const [shape, name] of Object.entries(FILES)) {
         const svg = await page.evaluate(
-            ([id, font]) =>
-                render(id, null, { ...palette(), body: font, mono: font }, false, true),
+            ([id, font]) => render(id, null, { ...palette(), body: font, mono: font }, false, true),
             [shape, FONT],
         );
         const file = new URL(`${name}${theme === "dark" ? "-dark" : ""}.svg`, FOLDER);

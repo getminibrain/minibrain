@@ -27,7 +27,7 @@ from minibrain.models.deployments import engine_key
 from minibrain.models.hardware import LOCAL_POOL
 from minibrain.models.health import record_load_failure, record_loaded
 from minibrain.models.machine_metrics import MachineSample
-from minibrain.models.placement import deployments
+from minibrain.models.placement import deployments, engine_hosts
 from minibrain.models.usage import touch
 from minibrain.policy import load as load_policy
 from minibrain.registry.compute import (
@@ -264,7 +264,27 @@ async def config(request: Request, version: str = "", wait: float = 0.0) -> Resp
 
 @router.post("/logs", status_code=204, dependencies=GatewayOnly)
 def logs(body: LogsBody, request: Request) -> None:
-    database_sink(request.app.state.sessions)([LogEntry(**entry.model_dump()) for entry in body.entries])
+    entries = [LogEntry(**entry.model_dump()) for entry in body.entries]
+    routes = request.app.state.gateway_config.current().routes
+    for entry in entries:
+        route = routes.get(entry.model)
+        if route is not None:
+            request.app.state.demand.ask(route.base_model)
+    database_sink(request.app.state.sessions)(entries)
+
+
+class DemandBody(BaseModel):
+    base: str = Field(max_length=200)
+
+
+class DemandAnswer(BaseModel):
+    starts: bool
+
+
+@router.post("/demand", dependencies=GatewayOnly)
+def demand(body: DemandBody, request: Request, session: SessionDep) -> DemandAnswer:
+    request.app.state.demand.ask(body.base)
+    return DemandAnswer(starts=bool(engine_hosts(session, LOCAL_POOL)))
 
 
 @router.post("/feedback", status_code=201, dependencies=GatewayOnly)

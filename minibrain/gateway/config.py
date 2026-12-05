@@ -20,6 +20,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from minibrain.artifacts import ArtifactStore
 from minibrain.auth.engine_certificates import engine_trust
 from minibrain.base_models import BaseModelSpec
+from minibrain.connections.vault import unseal
 from minibrain.models.deployments import (
     deployed_base,
     deployed_bases,
@@ -57,8 +58,9 @@ from minibrain.registry.models import (
 from minibrain.registry.service import NotFoundError, adapter_name, deleted_on
 from minibrain.releases import refusal_of
 from minibrain.retrieval.service import model_plan
-from minibrain.settings import Settings
+from minibrain.settings import Settings, place
 from minibrain.tasks.service import prompting_of
+from minibrain.telemetry.target import shared_values
 from minibrain.upstream.store import owner_of as route_owner
 
 log = logging.getLogger("minibrain.gateway")
@@ -166,8 +168,12 @@ class GatewayConfig:
     stopping: dict[str, str] = field(default_factory=dict)
     engine_tls: dict[str, Any] = field(default_factory=dict)
     upstream: dict[str, Upstream] = field(default_factory=dict)
+    telemetry: dict[str, Any] = field(default_factory=dict)
 
     def to_json(self) -> str:
+        return json.dumps(asdict(self))
+
+    def stable_json(self) -> str:
         return json.dumps(asdict(self), sort_keys=True)
 
     @staticmethod
@@ -187,6 +193,7 @@ class GatewayConfig:
             stopping=dict(data.get("stopping", {})),
             engine_tls=dict(data.get("engine_tls", {})),
             upstream={name: Upstream(**found) for name, found in data.get("upstream", {}).items()},
+            telemetry=dict(data.get("telemetry", {})),
         )
 
 
@@ -347,8 +354,9 @@ def build_config(session: Session, store: ArtifactStore, settings: Settings, eng
         stopping=stopping,
         engine_tls=engine_trust(session, policy).as_dict(),
         upstream=upstream,
+        telemetry=shared_values(policy.values, lambda token, context: unseal(settings, token, context)),
     )
-    return replace(config, version=hash_of(config.to_json()))
+    return replace(config, version=hash_of(config.stable_json()))
 
 
 def upstream_routes(session: Session, policy: Policy, taken: set[str]) -> dict[str, Upstream]:
@@ -548,10 +556,7 @@ class RemoteConfig:
         if fresh is None or fresh.version == self.config.version:
             return False
         self.config = fresh
-        self.cache.parent.mkdir(parents=True, exist_ok=True)
-        temporary = self.cache.with_suffix(".tmp")
-        temporary.write_text(fresh.to_json())
-        temporary.replace(self.cache)
+        place(self.cache, fresh.to_json())
         return True
 
     def follow(self, stop: threading.Event, wait: float = 25.0) -> None:

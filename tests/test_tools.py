@@ -235,7 +235,7 @@ def tool_base(harness: Harness, tmp_path: Path, template: str, key: str = "tool-
     harness.worker(kinds=["import"]).run_once()
     assert harness.client.post(f"/api/models/{key}/deploy", json={"deployed": True}).status_code == 200
     harness.backend = Scripted()
-    harness.app.state.backend = harness.backend
+    harness.use_backend(harness.backend)
     return headers(add_key(harness, ("base", key)))
 
 

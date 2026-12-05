@@ -108,7 +108,7 @@ def test_a_list_of_prompts_is_refused_clearly(harness: Harness, tmp_path: Path) 
 def test_completions_stream_text_chunks_and_usage(harness: Harness, tmp_path: Path) -> None:
     auth = served_base(harness, tmp_path)
     harness.backend = Streaming(chunks=["\n    ", "return", " n"])
-    harness.app.state.backend = harness.backend
+    harness.use_backend(harness.backend)
     reply = complete(harness, auth, stream=True)
     assert reply.headers["content-type"].startswith("text/event-stream")
     events = events_of(reply.text)

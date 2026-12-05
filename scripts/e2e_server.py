@@ -4,6 +4,7 @@ import math
 import os
 import platform
 import re
+import secrets
 import shutil
 import socket
 import threading
@@ -21,6 +22,8 @@ from sqlalchemy.orm import Session, sessionmaker
 from minibrain.app import create_app
 from minibrain.auth.first_run import setup_link
 from minibrain.cli import first_start
+from minibrain.gateway.front_door import FRONT_DOOR_KEY_ENV
+from minibrain.gateway.standalone import create_gateway_app
 from minibrain.jobs.device_time import device_time
 from minibrain.ml.completion import Completion
 from minibrain.models.deployments import deployed_rows, served_base, serving_pool
@@ -31,9 +34,10 @@ from minibrain.registry.models import Job, JobKind, JobStatus, Node, RequestLog,
 from minibrain.retrieval.embedders import SHARED, EmbedderSpec
 from minibrain.retrieval.search import query_terms
 from minibrain.serve.backend import CompletionRequest
+from minibrain.serve.engines import free_port
 from minibrain.settings import load_settings
 from minibrain.tasks.sources import SENTENCE, Source, passages_in
-from minibrain.worker import Worker, WorkerConfig
+from minibrain.worker import MODULES, Worker, WorkerConfig
 from tests.fake_embedder import FakeEmbedder
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -228,9 +232,10 @@ def stretch_training(session: Session) -> None:
             job.version.device_time = device_time(summary, took)
 
 
-def backdate(app: FastAPI) -> None:
+def backdate(app: FastAPI, gateway: FastAPI) -> None:
     @app.post("/e2e/backdate", status_code=204, include_in_schema=False)
     def backdated(body: Backdate) -> None:
+        gateway.state.request_logs.flush()
         app.state.request_logs.flush()
         with app.state.sessions() as session:
             spread_requests(session, timedelta(hours=body.hours))
@@ -264,15 +269,26 @@ def main() -> None:
     if found.token is None:
         raise SystemExit("the fresh install has no setup link")
     (args.state / LINK_FILE).write_text(setup_link(base, found.token))
+    key = secrets.token_urlsafe(32)
+    os.environ[FRONT_DOOR_KEY_ENV] = key
+    inner_port = free_port()
+    inner = f"http://127.0.0.1:{inner_port}"
     app = create_app(settings=settings, backend=FakeServing())
     app.state.node = node
-    backdate(app)
+    app.state.jobs.worker.modules = MODULES | {str(kind): FAKE_JOBS for kind in FAKE_KINDS}
+    gateway = create_gateway_app(
+        inner, settings.secret("gateway_token"), home / "gateway", backend=FakeServing(), front_door=key
+    )
+    backdate(app, gateway)
     stop = threading.Event()
-    start_worker(base, home, settings.secret("worker_token"), node, stop)
+    start_worker(inner, home, settings.secret("worker_token"), node, stop)
     threading.Thread(target=serve_deployed, args=(app.state.sessions, node.host, stop), daemon=True).start()
+    coordinator = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=inner_port, log_level="warning"))
+    threading.Thread(target=coordinator.run, daemon=True).start()
     try:
-        uvicorn.run(app, host="127.0.0.1", port=args.port, log_level="warning")
+        uvicorn.run(gateway, host="127.0.0.1", port=args.port, log_level="warning")
     finally:
+        coordinator.should_exit = True
         stop.set()
 
 

@@ -16,6 +16,7 @@ os.environ["MINIBRAIN_HOME"] = tempfile.mkdtemp(prefix="minibrain-tests-")
 os.environ["MINIBRAIN_PII_MODEL"] = "none"
 os.environ["MINIBRAIN_DEMO_DATA"] = "0"
 
+import httpx2
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -31,6 +32,7 @@ from minibrain.auth.roles import Role
 from minibrain.data.golden import golden_location
 from minibrain.data.golden_rows import scoring_splits
 from minibrain.data.personal import MODEL_ENV, installed_model, name_finder
+from minibrain.gateway.standalone import create_gateway_app
 from minibrain.jobs.queue import SqlJobQueue
 from minibrain.ml.completion import Completion
 from minibrain.models.gpu_book import GpuBook
@@ -49,6 +51,8 @@ from minibrain.settings import DATABASE_FILE, Settings
 from minibrain.tasks.examples import Example
 from minibrain.tasks.rescore import GOLDEN_SET
 from minibrain.tasks.service import version_contract
+from minibrain.telemetry.prometheus import load_metrics_access
+from minibrain.telemetry.setup import gateway_telemetry
 from minibrain.worker import COORDINATOR_KINDS, MODULES, CoordinatorClient, Worker, WorkerConfig
 from tests.fake_embedder import FakeEmbedder, fake_embedder
 from tests.fake_hub import serve_hub
@@ -126,6 +130,17 @@ class FrozenClock:
         self.ticks += step.total_seconds()
 
 
+class RoutedClient(TestClient):
+    gateway: tuple[FastAPI, TestClient] | None = None
+
+    def send(self, request: httpx2.Request, **kwargs: Any) -> httpx2.Response:
+        if self.gateway is not None and request.url.path.startswith("/v1"):
+            app, client = self.gateway
+            app.state.gateway_config.poll(0)
+            return client.send(request, **kwargs)
+        return super().send(request, **kwargs)
+
+
 @dataclass
 class Harness:
     app: FastAPI
@@ -133,6 +148,7 @@ class Harness:
     settings: Settings
     backend: FakeBackend
     sessions: sessionmaker[Session]
+    gateway: FastAPI
     store_kind: str = FOLDER
     joins: dict[str, str] = field(default_factory=dict)
 
@@ -152,13 +168,25 @@ class Harness:
         name = email or f"{role.value if role is not None else 'nobody'}@example.com"
         return sign_in(self.app, TestClient(self.app), name, role)
 
+    def watch_gateway(self) -> TestClient:
+        state = self.gateway.state
+        state.metrics_access = load_metrics_access()
+        state.telemetry = gateway_telemetry(state.metrics_access, lambda: state.gateway_config.current().telemetry)
+        state.gateway_config.poll(0)
+        state.telemetry.refresh()
+        return TestClient(self.gateway)
+
     def engine_ready(self, base: str, pool: str = "local") -> None:
         body = {"id": f"engine-{base}", "host": "coordinator-box", "url": f"http://127.0.0.1:9{len(base):03d}"}
         body |= {"engine": "transformers", "state": "ready", "base_model": base, "pool": pool}
         self.client.post("/internal/gateway/engines", json=body, headers=self.gateway_headers).raise_for_status()
 
+    def use_backend(self, backend: Any) -> None:
+        self.app.state.backend = backend
+        self.gateway.state.backend = backend
+
     def flush_logs(self) -> int:
-        return self.app.state.request_logs.flush()
+        return self.gateway.state.request_logs.flush() + self.app.state.request_logs.flush()
 
     def settle(self, rounds: int = 10) -> None:
         for _ in range(rounds):
@@ -232,6 +260,19 @@ class HeldEngines:
         self.held.remove(key)
         with self.book.sessions() as session:
             self.book.hosted(session, self.report, self.node, list(self.held))
+
+
+def gateway_of(client: TestClient, settings: Settings) -> TestClient:
+    gateway = create_gateway_app(
+        "http://testserver",
+        settings.secret("gateway_token"),
+        settings.home / "gateway",
+        http=client,
+        backend=FakeBackend(),
+        background=False,
+    )
+    gateway.state.gateway_config.poll(0)
+    return TestClient(gateway)
 
 
 def wrong_label(expected: str, labels: tuple[str, ...]) -> str:
@@ -447,19 +488,26 @@ def harness(
     seed_database(settings, migrated_database)
     backend = FakeBackend()
     app = create_app(settings=settings, backend=backend, background=False, config_max_age=0)
-    with TestClient(app) as client:
+    with RoutedClient(app) as client:
         sign_in(app, client)
-        found = Harness(
-            app=app,
-            client=client,
-            settings=settings,
-            backend=backend,
-            sessions=app.state.sessions,
-            store_kind=store_kind,
+        token = settings.secret("gateway_token")
+        gateway = create_gateway_app(
+            "http://testserver", token, settings.home / "gateway", http=client, backend=backend, background=False
         )
-        if store_kind == BUCKET:
-            use_bucket(found, request.getfixturevalue("moto"))
-        yield found
+        with TestClient(gateway) as routed:
+            client.gateway = (gateway, routed)
+            found = Harness(
+                app=app,
+                client=client,
+                settings=settings,
+                backend=backend,
+                sessions=app.state.sessions,
+                gateway=gateway,
+                store_kind=store_kind,
+            )
+            if store_kind == BUCKET:
+                use_bucket(found, request.getfixturevalue("moto"))
+            yield found
 
 
 @pytest.fixture

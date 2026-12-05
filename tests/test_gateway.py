@@ -132,7 +132,7 @@ def test_engine_serves_generate_and_health(harness: Harness, tmp_path: Path) -> 
 
 def test_unknown_engine_is_a_503(harness: Harness) -> None:
     headers = servable(harness)
-    harness.app.state.backend = EngineBackend(dict, GATEWAY_TOKEN)
+    harness.use_backend(EngineBackend(dict, GATEWAY_TOKEN))
     assert harness.client.post("/v1/chat/completions", headers=headers, json=CHAT).status_code == 503
 
 
@@ -148,7 +148,7 @@ def test_an_engine_that_reports_ready_but_cannot_be_reached_fails_fast_naming_it
     headers = servable(harness)
     monkeypatch.setattr(engines_module, "UNREACHABLE_SECONDS", 0.5)
     replica = {"url": f"http://127.0.0.1:{closed_port()}", "state": "ready", "pool": "local"}
-    harness.app.state.backend = EngineBackend(lambda: {"qwen3-0.6b": [replica]}, GATEWAY_TOKEN)
+    harness.use_backend(EngineBackend(lambda: {"qwen3-0.6b": [replica]}, GATEWAY_TOKEN))
     started = time.monotonic()
     reply = harness.client.post("/v1/chat/completions", headers=headers, json=CHAT)
     assert reply.status_code == 503

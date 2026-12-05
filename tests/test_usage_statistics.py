@@ -7,11 +7,10 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Any, NoReturn, cast
+from typing import Any, NoReturn
 
 import httpx
 import pytest
-import uvicorn
 import yaml
 
 from minibrain import cli
@@ -304,8 +303,7 @@ def test_this_install_shows_the_line_the_switch_and_the_last_payload(
 def test_serve_says_so_in_one_line_while_they_are_on(harness: Harness, capsys: pytest.CaptureFixture[str]) -> None:
     notice = cli.usage_notice(harness.settings)
     assert notice == NOTICE and "MINIBRAIN_TELEMETRY=0" in notice and "\n" not in notice
-    server = cast(uvicorn.Server, SimpleNamespace(started=True))
-    cli.announce(server, FirstRun(), "http://127.0.0.1:8000", False, "minibrain 0.1.2 · coordinator on x", notice)
+    cli.announce(lambda: True, FirstRun(), "http://127.0.0.1:8000", False, "minibrain 0.1.2 · coordinator on x", notice)
     assert capsys.readouterr().err == f"minibrain 0.1.2 · coordinator on x\n{NOTICE}\n"
 
 

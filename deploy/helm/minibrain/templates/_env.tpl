@@ -59,6 +59,8 @@
 
 {{- define "minibrain.coordinatorEnv" -}}
 {{ include "minibrain.gatewayTokenEnv" . }}
+- name: MINIBRAIN_GATEWAY_URL
+  value: {{ include "minibrain.gatewayUrl" . | quote }}
 - name: MINIBRAIN_WORKER_TOKEN
   valueFrom:
     secretKeyRef:

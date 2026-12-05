@@ -259,7 +259,7 @@ def test_malformed_response_formats_are_openai_400s(
 def test_an_engine_that_refuses_a_grammar(harness: Harness) -> None:
     headers = servable(harness)
     refusing = Refusing()
-    harness.app.state.backend = refusing
+    harness.use_backend(refusing)
     assert chat(harness, headers).json()["choices"][0]["message"]["content"] == "billing"
     assert [request.constraint is None for request in refusing.requests] == [False, True]
     reply = ask(harness, free_text(harness), response_format=TICKET_FORMAT)

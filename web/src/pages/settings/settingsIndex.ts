@@ -273,7 +273,13 @@ export const GENERAL = {
                 "full",
                 "home folder",
             ]),
-            apiP95: policy("coordinator_api_p95_ms", ["latency", "p95", "slow", "response time", "api"]),
+            apiP95: policy("coordinator_api_p95_ms", [
+                "latency",
+                "p95",
+                "slow",
+                "response time",
+                "api",
+            ]),
         },
         {
             role: "admin",

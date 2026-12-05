@@ -11,6 +11,7 @@ TRACES_PATH = "/v1/traces"
 METRICS_PATH = "/v1/metrics"
 TRACES_ENV = "OTEL_EXPORTER_OTLP_TRACES_ENDPOINT"
 METRICS_ENV = "OTEL_EXPORTER_OTLP_METRICS_ENDPOINT"
+OTEL_NAMES = ("otel_protocol", "otel_endpoint", "otel_headers", "otel_service_name", "otel_ca_bundle")
 
 log = logging.getLogger("minibrain.telemetry")
 
@@ -74,14 +75,21 @@ def target_of(values: dict[str, Any], unseal: Unseal | None = None) -> OtlpTarge
     )
 
 
-def configured_values() -> dict[str, Any]:
-    names = ("otel_protocol", "otel_endpoint", "otel_headers", "otel_service_name", "otel_ca_bundle")
-    values = {name: BY_NAME[name].default for name in names}
+def shared_values(values: dict[str, Any], unseal: Unseal) -> dict[str, Any]:
+    try:
+        headers = header_text(values.get("otel_headers"), unseal)
+    except VaultError:
+        return {}
+    return {name: values.get(name) for name in OTEL_NAMES} | {"otel_headers": {"plain": headers}}
+
+
+def configured_values(shared: dict[str, Any] | None = None) -> dict[str, Any]:
+    values = {name: BY_NAME[name].default for name in OTEL_NAMES} | (shared or {})
     try:
         locked = locked_sources()
     except PolicyError as error:
         raise TargetError(str(error)) from error
-    return values | {name: value for name, (_, value) in locked.items() if name in values}
+    return values | {name: value for name, (_, value) in locked.items() if name in OTEL_NAMES}
 
 
 def warn_once(resolve: Callable[[], OtlpTarget | None]) -> Callable[[], OtlpTarget | None]:

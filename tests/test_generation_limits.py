@@ -69,16 +69,18 @@ def busy_body(reply: Any) -> dict[str, Any]:
 async def while_the_limit_is_full(harness: Harness, key: dict[str, str], claim: dict[str, Any]) -> Measured:
     to_thread.current_default_thread_limiter().total_tokens = SHARED_THREADS
     held: Held = harness.app.state.backend
-    generations: Generations = harness.app.state.generations
+    generations: Generations = harness.gateway.state.generations
     worker = {"Authorization": f"Bearer {harness.token}"}
     machine = {"id": "w2", "host": "h2", "kinds": ["train"], "gpus": 1, "pool": "local"}
     measured = Measured()
+    harness.gateway.state.gateway_config.poll(0)
+    gateway = httpx.AsyncClient(transport=httpx.ASGITransport(app=harness.gateway), base_url="http://testserver")
     transport = httpx.ASGITransport(app=harness.app)
-    async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as client:
+    async with gateway, httpx.AsyncClient(transport=transport, base_url="http://testserver") as client:
         client.cookies.update(dict(harness.client.cookies.items()))
 
         async def call() -> None:
-            measured.calls.append((await client.post("/v1/chat/completions", headers=key, json=CHAT)).status_code)
+            measured.calls.append((await gateway.post("/v1/chat/completions", headers=key, json=CHAT)).status_code)
 
         async with anyio.create_task_group() as group:
             for _ in range(LIMIT):
@@ -88,7 +90,7 @@ async def while_the_limit_is_full(harness: Harness, key: dict[str, str], claim: 
                     await anyio.sleep(0.05)
             await anyio.sleep(0.2)
             with anyio.fail_after(30):
-                measured.refused = await client.post("/v1/chat/completions", headers=key, json=CHAT)
+                measured.refused = await gateway.post("/v1/chat/completions", headers=key, json=CHAT)
                 measured.others["/api/jobs"] = (await client.get("/api/jobs")).status_code
                 beat = {"token": claim["token"]}
                 renewed = await client.post(
@@ -108,15 +110,15 @@ def test_a_full_v1_limit_answers_503_at_once_while_the_ui_and_workers_still_answ
     add_version(harness, "lora")
     claim = harness.claim(["train"])
     assert claim is not None
-    harness.app.state.backend = Held()
-    harness.app.state.generations = Generations(LIMIT)
+    harness.use_backend(Held())
+    harness.gateway.state.generations = Generations(LIMIT)
     measured = anyio.run(while_the_limit_is_full, harness, key, claim)
     error = busy_body(measured.refused)
     assert (error["type"], error["code"], error["param"]) == ("server_error", "overloaded", None)
     assert f"try again in {BUSY_RETRY_SECONDS} s" in error["message"]
     assert measured.others == {"/api/jobs": 200, "heartbeat": 200, "claim": 204}
     assert measured.calls == [200] * LIMIT
-    assert harness.app.state.generations.in_use == 0
+    assert harness.gateway.state.generations.in_use == 0
     harness.flush_logs()
     with harness.sessions() as session:
         statuses = sorted(log.status for log in session.query(RequestLog).filter(RequestLog.model == SLUG))
@@ -143,8 +145,10 @@ async def while_the_playground_is_full(harness: Harness, key: dict[str, str]) ->
     playground: Generations = harness.app.state.playground
     asked = {"model": SLUG, "messages": [{"role": "user", "content": HOLD}]}
     measured = Measured()
+    harness.gateway.state.gateway_config.poll(0)
+    gateway = httpx.AsyncClient(transport=httpx.ASGITransport(app=harness.gateway), base_url="http://testserver")
     transport = httpx.ASGITransport(app=harness.app)
-    async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as client:
+    async with gateway, httpx.AsyncClient(transport=transport, base_url="http://testserver") as client:
         client.cookies.update(dict(harness.client.cookies.items()))
         client.headers[CSRF_HEADER] = harness.client.headers[CSRF_HEADER]
 
@@ -160,7 +164,7 @@ async def while_the_playground_is_full(harness: Harness, key: dict[str, str]) ->
                 measured.refused = await client.post(PLAYGROUND_CHAT, json=asked)
                 measured.others["/api/jobs"] = (await client.get("/api/jobs")).status_code
                 measured.others["/api/models"] = (await client.get("/api/models")).status_code
-                answered = await client.post("/v1/chat/completions", headers=key, json=CHAT)
+                answered = await gateway.post("/v1/chat/completions", headers=key, json=CHAT)
                 measured.others["/v1"] = answered.status_code
             held.gate.set()
     return measured
@@ -168,7 +172,7 @@ async def while_the_playground_is_full(harness: Harness, key: dict[str, str]) ->
 
 def test_a_busy_playground_has_its_own_threads_and_stalls_neither_the_ui_nor_v1(harness: Harness) -> None:
     key = servable(harness)
-    harness.app.state.backend = HeldPlayground()
+    harness.use_backend(HeldPlayground())
     harness.app.state.playground = Generations(LIMIT, PLAYGROUND, waits_for_engines=True)
     measured = anyio.run(while_the_playground_is_full, harness, key)
     assert measured.others == {"/api/jobs": 200, "/api/models": 200, "/v1": 200}
@@ -176,7 +180,7 @@ def test_a_busy_playground_has_its_own_threads_and_stalls_neither_the_ui_nor_v1(
     assert (error["type"], error["code"]) == ("server_error", "overloaded")
     assert error["message"].startswith(f"The Playground is answering {LIMIT} calls")
     assert measured.calls == [200] * LIMIT
-    assert harness.app.state.playground.in_use == 0 and harness.app.state.generations.in_use == 0
+    assert harness.app.state.playground.in_use == 0 and harness.gateway.state.generations.in_use == 0
 
 
 def test_the_playground_waits_for_a_starting_engine_where_v1_answers_503(harness: Harness) -> None:
@@ -188,7 +192,7 @@ def test_the_playground_waits_for_a_starting_engine_where_v1_answers_503(harness
             seen.append(START_WAIT.get())
             return super().complete(request)
 
-    harness.app.state.backend = Watching()
+    harness.use_backend(Watching())
     assert harness.client.post(PLAYGROUND_CHAT, json=CHAT).status_code == 200
     assert harness.client.post("/v1/chat/completions", headers=bearer(harness), json=CHAT).status_code == 200
     assert seen == [None, capacity.START_WAIT_SECONDS]
@@ -196,7 +200,7 @@ def test_the_playground_waits_for_a_starting_engine_where_v1_answers_503(harness
 
 def test_streams_and_errors_give_their_slot_back(harness: Harness) -> None:
     key = servable(harness)
-    generations: Generations = harness.app.state.generations
+    generations: Generations = harness.gateway.state.generations
     streamed = harness.client.post("/v1/chat/completions", headers=key, json=CHAT | {"stream": True})
     assert streamed.status_code == 200 and streamed.text.endswith("data: [DONE]\n\n")
     missing = harness.client.post("/v1/chat/completions", headers=key, json=CHAT | {"model": "nope"})
@@ -227,12 +231,14 @@ def test_a_call_to_an_engine_still_starting_answers_503_with_retry_after(harness
     key = servable(harness)
     replica = {"url": "http://127.0.0.1:9", "state": "loading", "pool": "local"}
     fake = FakeTime()
-    harness.app.state.backend = EngineBackend(
-        lambda: {"qwen3-0.6b": [replica]},
-        harness.settings.secret("gateway_token"),
-        http=Loading(),
-        clock=fake.clock,
-        sleep=fake.sleep,
+    harness.use_backend(
+        EngineBackend(
+            lambda: {"qwen3-0.6b": [replica]},
+            harness.settings.secret("gateway_token"),
+            http=Loading(),
+            clock=fake.clock,
+            sleep=fake.sleep,
+        )
     )
     for body in (CHAT, CHAT | {"stream": True}):
         reply = harness.client.post("/v1/chat/completions", headers=key, json=body)
@@ -240,7 +246,7 @@ def test_a_call_to_an_engine_still_starting_answers_503_with_retry_after(harness
         assert reply.headers["Retry-After"] == str(START_RETRY_SECONDS)
         assert "qwen3-0.6b is starting" in reply.json()["detail"]
         assert capacity.START_WAIT_SECONDS < waited_once(fake) <= capacity.START_WAIT_SECONDS + 1
-    assert harness.app.state.generations.in_use == 0
+    assert harness.gateway.state.generations.in_use == 0
 
 
 class Refused:
@@ -267,13 +273,13 @@ def test_a_pinned_version_of_a_model_that_is_not_live_answers_503_with_retry_aft
     backend = DemandBackend(
         lambda: config.current().engines,
         "t",
-        asked.append,
+        lambda key: asked.append(key) or True,
         placements=lambda: config.current().placements,
         http=engine(),
     )
     fake = FakeTime()
     backend.clock, backend.sleep = fake.clock, fake.sleep
-    harness.app.state.backend = backend
+    harness.use_backend(backend)
     pinned = CHAT | {"model": f"{SLUG}@1"}
     for body in (pinned, pinned | {"stream": True}):
         reply = harness.client.post("/v1/chat/completions", headers=key, json=body)
@@ -282,7 +288,7 @@ def test_a_pinned_version_of_a_model_that_is_not_live_answers_503_with_retry_aft
         assert "qwen3-0.6b is starting" in reply.json()["detail"]
         assert capacity.START_WAIT_SECONDS < waited_once(fake) <= capacity.START_WAIT_SECONDS + 1
     assert set(asked) == {"qwen3-0.6b"}
-    assert harness.app.state.generations.in_use == 0
+    assert harness.gateway.state.generations.in_use == 0
 
 
 def test_the_standalone_gateway_has_the_same_limit(harness: Harness, tmp_path: Path) -> None:

@@ -77,7 +77,7 @@ def test_raw_chunks_become_reasoning_content_and_calls_as_they_arrive() -> None:
 def test_the_sdk_streams_tokens_reasoning_and_usage(harness: Harness, tmp_path: Path) -> None:
     auth = tool_base(harness, tmp_path, THINKING_TEMPLATE, key="streamer")
     harness.backend = Streaming()
-    harness.app.state.backend = harness.backend
+    harness.use_backend(harness.backend)
     client = sdk(harness, auth)
     stream = client.chat.completions.create(
         model="streamer", messages=loose(ASK), stream=True, stream_options={"include_usage": True}
@@ -100,7 +100,7 @@ def test_the_sdk_streams_tokens_reasoning_and_usage(harness: Harness, tmp_path: 
 def test_a_failure_in_the_middle_of_a_stream_ends_it_with_an_error(harness: Harness, tmp_path: Path) -> None:
     auth = tool_base(harness, tmp_path, THINKING_TEMPLATE, key="flaky")
     harness.backend = Streaming(fail_after=2)
-    harness.app.state.backend = harness.backend
+    harness.use_backend(harness.backend)
     body = {"model": "flaky", "messages": ASK, "stream": True}
     reply = harness.client.post("/v1/chat/completions", headers=auth, json=body)
     assert reply.status_code == 200
@@ -131,7 +131,7 @@ def test_a_stream_the_caller_closes_is_logged_as_closed_not_as_a_server_error() 
 def test_formats_and_contracts_are_checked_before_they_stream(harness: Harness, tmp_path: Path) -> None:
     auth = tool_base(harness, tmp_path, THINKING_TEMPLATE, key="checked")
     harness.backend = Streaming(chunks=['{"a": ', "1}"])
-    harness.app.state.backend = harness.backend
+    harness.use_backend(harness.backend)
     body = {"model": "checked", "messages": ASK, "stream": True, "response_format": {"type": "json_object"}}
     reply = harness.client.post("/v1/chat/completions", headers=auth, json=body)
     first = json.loads(reply.text.split("\n\n")[0].removeprefix("data: "))

@@ -1,4 +1,5 @@
 import json
+import stat
 import threading
 from collections.abc import Iterator
 from dataclasses import dataclass, field
@@ -112,12 +113,23 @@ def collector() -> Iterator[Collector]:
     found.server.server_close()
 
 
+def refresh(harness: Harness) -> bool:
+    harness.gateway.state.gateway_config.poll(0)
+    harness.gateway.state.telemetry.refresh()
+    return harness.app.state.telemetry.refresh()
+
+
+def flush(harness: Harness) -> None:
+    harness.gateway.state.telemetry.flush()
+    harness.app.state.telemetry.flush()
+
+
 def export_to(harness: Harness, collector: Collector, headers: str = "") -> None:
     assert set_policy(harness, "otel_endpoint", collector.url) == 200
     if headers:
         assert set_policy(harness, "otel_headers", headers) == 200
     assert set_policy(harness, "otel_protocol", "http/protobuf") == 200
-    assert harness.app.state.telemetry.refresh()
+    assert refresh(harness)
 
 
 def test_export_is_off_by_default_and_sends_nothing(collector: Collector, harness: Harness) -> None:
@@ -126,7 +138,7 @@ def test_export_is_off_by_default_and_sends_nothing(collector: Collector, harnes
     assert found["otel_protocol"]["value"] == "off" and found["otel_endpoint"]["value"] == ""
     assert harness.client.post("/v1/chat/completions", headers=headers, json=CHAT).status_code == 200
     assert harness.app.state.telemetry.exporting is None and harness.app.state.telemetry.refresh() is False
-    harness.app.state.telemetry.flush()
+    flush(harness)
     assert collector.received == []
     assert harness.client.get("/api/system/install").json()["observability"]["otlp"] is False
 
@@ -139,7 +151,7 @@ def test_a_v1_request_is_one_genai_span_without_prompt_or_answer(collector: Coll
     assert reply.status_code == 200
     missing = harness.client.post("/v1/chat/completions", headers=headers, json=CHAT | {"model": "nope"})
     assert missing.status_code == 404
-    harness.app.state.telemetry.flush()
+    flush(harness)
     served, failed = sorted(collector.spans(), key=lambda span: span.start_time_unix_nano)
     found = attributes(served.attributes)
     assert served.name == f"chat {SLUG}" and served.kind == served.SPAN_KIND_SERVER
@@ -164,12 +176,23 @@ def test_a_v1_request_is_one_genai_span_without_prompt_or_answer(collector: Coll
     assert {item.path for item in collector.received} <= {"/v1/traces", "/v1/metrics"}
 
 
+def test_gateways_take_the_collector_from_the_coordinator_and_keep_its_headers_private(
+    collector: Collector, harness: Harness
+) -> None:
+    export_to(harness, collector, f"Authorization={SECRET}")
+    shared = harness.gateway.state.gateway_config.current().telemetry
+    assert shared["otel_endpoint"] == collector.url and shared["otel_headers"] == {"plain": f"Authorization={SECRET}"}
+    assert harness.gateway.state.telemetry.exporting is not None
+    cache = harness.settings.home / "gateway" / "gateway-config.json"
+    assert stat.S_IMODE(cache.stat().st_mode) == 0o600
+
+
 def test_metrics_cover_duration_tokens_requests_queue_and_workers(collector: Collector, harness: Harness) -> None:
     headers = servable(harness)
     export_to(harness, collector)
     assert harness.client.post("/v1/chat/completions", headers=headers, json=CHAT).status_code == 200
     assert harness.client.post("/v1/chat/completions", json=CHAT).status_code == 401
-    harness.app.state.telemetry.flush()
+    flush(harness)
     found = collector.metrics()
     duration = found["gen_ai.client.operation.duration"]
     assert duration.unit == "s" and duration.histogram.data_points[0].count == 1
@@ -231,7 +254,7 @@ def test_redirects_from_the_collector_are_not_followed(collector: Collector, har
         headers = servable(harness)
         export_to(harness, collector)
         assert harness.client.post("/v1/chat/completions", headers=headers, json=CHAT).status_code == 200
-        harness.app.state.telemetry.flush()
+        flush(harness)
         assert collector.received and elsewhere.received == []
     finally:
         elsewhere.server.shutdown()
@@ -251,9 +274,9 @@ def test_standard_otel_variables_lock_the_settings(
     assert found["otel_protocol"]["value"] == "http/protobuf" and found["otel_protocol"]["source"] == "environment"
     assert found["otel_headers"]["value"] == ["X-Tenant"] and found["otel_headers"]["locked"] is True
     assert set_policy(harness, "otel_endpoint", "https://elsewhere:4318") == 409
-    assert harness.app.state.telemetry.refresh()
+    assert refresh(harness)
     assert harness.client.post("/v1/chat/completions", headers=headers, json=CHAT).status_code == 200
-    harness.app.state.telemetry.flush()
+    flush(harness)
     assert collector.received[0].headers["x-tenant"] == "acme corp"
     assert collector.resources()[0]["service.name"] == "minibrain-eu"
     monkeypatch.setenv("OTEL_SDK_DISABLED", "true")

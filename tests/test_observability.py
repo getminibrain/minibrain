@@ -51,16 +51,18 @@ def test_metrics_is_off_by_default(harness: Harness) -> None:
 def test_a_scrape_needs_the_token_and_no_session(harness: Harness, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("MINIBRAIN_METRICS_TOKEN", TOKEN)
     scraped(harness, load_metrics_access())
+    gateway = harness.watch_gateway()
     headers = servable(harness)
     assert harness.client.post("/v1/chat/completions", headers=headers, json=CHAT).status_code == 200
     assert harness.client.post("/v1/chat/completions", json=CHAT).status_code == 401
-    anonymous = TestClient(harness.app)
-    refused = anonymous.get("/metrics")
-    assert refused.status_code == 401 and refused.headers["www-authenticate"] == "Bearer"
-    assert anonymous.get("/metrics", headers={"Authorization": "Bearer wrong"}).status_code == 401
-    reply = anonymous.get("/metrics", headers={"Authorization": f"Bearer {TOKEN}"})
-    assert reply.status_code == 200 and reply.headers["content-type"].startswith("text/plain; version=0.0.4")
-    text = reply.text
+    bearer = {"Authorization": f"Bearer {TOKEN}"}
+    for anonymous in (TestClient(harness.app), gateway):
+        refused = anonymous.get("/metrics")
+        assert refused.status_code == 401 and refused.headers["www-authenticate"] == "Bearer"
+        assert anonymous.get("/metrics", headers={"Authorization": "Bearer wrong"}).status_code == 401
+        reply = anonymous.get("/metrics", headers=bearer)
+        assert reply.status_code == 200 and reply.headers["content-type"].startswith("text/plain; version=0.0.4")
+    text = gateway.get("/metrics", headers=bearer).text
     assert "# TYPE gen_ai_client_operation_duration_seconds histogram" in text
     assert "# TYPE gen_ai_client_token_usage histogram" in text
     assert "# TYPE minibrain_gateway_requests_total counter" in text
@@ -68,6 +70,8 @@ def test_a_scrape_needs_the_token_and_no_session(harness: Harness, monkeypatch: 
     assert f'requests_total{{gen_ai_request_model="{SLUG}",http_response_status_code="200",{route}}} 1' in text
     assert f'gen_ai_request_model="_unknown",http_response_status_code="401",{route}}} 1' in text
     assert 'gen_ai_token_type="output",le="+Inf"} 1' in text
+    text = TestClient(harness.app).get("/metrics", headers=bearer).text
+    assert "gen_ai_client" not in text
     assert re.search(r"^minibrain_jobs_queued_oldest_age_seconds \d+(\.\d+)?$", text, re.MULTILINE)
     assert 'minibrain_workers_online{minibrain_pool="local"} 1' in text
     assert "charged twice" not in text
@@ -85,10 +89,12 @@ def test_the_grafana_dashboard_reads_only_metrics_and_labels_a_scrape_returns(
 ) -> None:
     monkeypatch.setenv("MINIBRAIN_METRICS_TOKEN", TOKEN)
     scraped(harness, load_metrics_access())
+    gateway = harness.watch_gateway()
     headers = servable(harness)
     assert harness.client.post("/v1/chat/completions", headers=headers, json=CHAT).status_code == 200
     add_version(harness, "lora")
-    text = TestClient(harness.app).get("/metrics", headers={"Authorization": f"Bearer {TOKEN}"}).text
+    bearer = {"Authorization": f"Bearer {TOKEN}"}
+    text = TestClient(harness.app).get("/metrics", headers=bearer).text + gateway.get("/metrics", headers=bearer).text
     families = set(re.findall(r"^# TYPE (\S+) ", text, re.MULTILINE))
     queries = dashboard_queries()
     assert queries

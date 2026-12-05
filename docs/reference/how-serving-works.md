@@ -128,12 +128,12 @@ engine still runs: it restarts within about 10 seconds and loads the model again
 | Part | Does |
 |---|---|
 | UI, `/api`, new jobs, deploys, API key changes | Wait for the coordinator |
-| Gateway and engines inside `minibrain serve` | Stop with the coordinator |
+| The gateway, worker and engines of `minibrain serve` | Keep running while its supervisor restarts the coordinator; the gateway answers from its last configuration |
 | Standalone gateways (`minibrain gateway`) | Serve from the last configuration they saved; keep up to 10,000 request log entries and send them when the coordinator is back |
 | Engines on other machines | Keep serving; an adapter they have not loaded yet waits for the coordinator |
 | Workers on other machines | Keep running their jobs, retry the coordinator every 30 seconds at most, and send the jobs' events later |
 | Jobs the coordinator runs: downloads, imports, SQL and reference models | Stop with the coordinator and are retried |
-| Jobs on the worker `minibrain serve` starts | Stop with the coordinator and are retried; training resumes from its last checkpoint |
+| Jobs on the worker `minibrain serve` starts | Keep running, and send their events when the coordinator is back |
 
 ## Flows
 

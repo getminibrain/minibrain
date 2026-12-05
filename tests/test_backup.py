@@ -28,7 +28,7 @@ from minibrain.encryption import commands as key_commands
 from minibrain.registry.audit_chain import seal_all, verify
 from minibrain.registry.models import AuditEvent
 from minibrain.settings import Settings
-from tests.conftest import BUCKET, POSTGRES, FakeBackend, Harness, needs_postgres, sign_in
+from tests.conftest import BUCKET, POSTGRES, FakeBackend, Harness, gateway_of, needs_postgres, sign_in
 from tests.test_flow import SLUG, add_key, add_version, create_with_dataset, deploy, finish
 
 WAREHOUSE = {
@@ -154,7 +154,9 @@ def test_a_live_backup_restores_into_a_new_home_with_everything(
         assert client.get(f"/api/models/{SLUG}").json()["current_version"] == 2
         assert client.get(f"/api/models/{SLUG}/versions/2/files").json() == original.adapter
         assert len(client.get(f"/api/models/{SLUG}/golden").json()) == 20
-        reply = client.post("/v1/chat/completions", headers={"Authorization": f"Bearer {original.key}"}, json=CHAT)
+        reply = gateway_of(client, fresh).post(
+            "/v1/chat/completions", headers={"Authorization": f"Bearer {original.key}"}, json=CHAT
+        )
         assert reply.status_code == 200, reply.text
         assert client.get("/internal/gateway/config", headers=gateway(original)).status_code == 200
         with app.state.sessions() as session:
@@ -402,7 +404,9 @@ def test_a_postgres_install_restores_into_another_database(databases: list[str],
     app = create_app(settings=source, backend=FakeBackend(), background=False, config_max_age=0)
     with TestClient(app) as client:
         sign_in(app, client)
-        harness = Harness(app=app, client=client, settings=source, backend=FakeBackend(), sessions=app.state.sessions)
+        harness = Harness(
+            app=app, client=client, settings=source, backend=FakeBackend(), sessions=app.state.sessions, gateway=app
+        )
         original = populate(client, harness)
         archive = backed_up(source, tmp_path / "postgres.tar")
     assert manifest_from(members(archive)[MANIFEST]).database == "postgresql"
@@ -412,7 +416,9 @@ def test_a_postgres_install_restores_into_another_database(databases: list[str],
     with open_restored(target) as (_restored_app, client):
         assert {name: target.secret(name) for name in shared_secrets.TOKENS} == original.tokens
         assert client.get(f"/api/models/{SLUG}/versions/2/files").json() == original.adapter
-        reply = client.post("/v1/chat/completions", headers={"Authorization": f"Bearer {original.key}"}, json=CHAT)
+        reply = gateway_of(client, target).post(
+            "/v1/chat/completions", headers={"Authorization": f"Bearer {original.key}"}, json=CHAT
+        )
         assert reply.status_code == 200, reply.text
     with pytest.raises(BackupError, match="already holds data"):
         restored(target, archive)

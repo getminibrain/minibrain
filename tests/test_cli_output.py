@@ -5,11 +5,9 @@ import os
 import subprocess
 import sys
 from pathlib import Path
-from types import SimpleNamespace
-from typing import Any, cast
+from typing import Any
 
 import pytest
-import uvicorn
 
 from minibrain import cli, cli_output
 from minibrain.auth.first_run import FirstRun
@@ -118,8 +116,9 @@ def test_start_line_format(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_serve_says_one_start_line_on_stderr(capsys: pytest.CaptureFixture[str]) -> None:
-    server = cast(uvicorn.Server, SimpleNamespace(started=True))
-    cli.announce(server, FirstRun(token="abc"), "http://127.0.0.1:8000", False, "minibrain 0.1.2 · coordinator on x")
+    cli.announce(
+        lambda: True, FirstRun(token="abc"), "http://127.0.0.1:8000", False, "minibrain 0.1.2 · coordinator on x"
+    )
     captured = capsys.readouterr()
     assert captured.err == "minibrain 0.1.2 · coordinator on x\n"
     assert "setup?token=abc" in captured.out

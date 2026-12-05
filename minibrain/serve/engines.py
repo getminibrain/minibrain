@@ -358,7 +358,7 @@ class DemandBackend(EngineBackend):
         self,
         engines: Engines,
         gateway_token: str,
-        ask: Callable[[str], None],
+        ask: Callable[[str], bool],
         placements: Placements = dict,
         http: HttpClient | None = None,
         trust: Trust = dict,
@@ -377,8 +377,7 @@ class DemandBackend(EngineBackend):
 
     def opened(self, request: CompletionRequest, stream: bool) -> tuple[Any, ExitStack]:
         base, pool = request.base.key, request.pool
-        if self.serves_here(base, pool):
-            self.ask(base)
+        if not self.replicas(base, pool) and self.serves_here(base, pool) and self.ask(base):
             self.wait_for(base, pool)
         return super().opened(request, stream)
 

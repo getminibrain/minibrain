@@ -53,14 +53,20 @@ def test_alerts_use_only_problem_kinds_health_reports() -> None:
 def test_alerts_use_only_metrics_minibrain_exports(harness: Harness, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("MINIBRAIN_METRICS_TOKEN", TOKEN)
     scraped(harness, load_metrics_access())
+    gateway = harness.watch_gateway()
     harness.app.state.machine_metrics.record(
         harness.app.state.pressure.node, MachineSample(cpu_percent=12.0, ram_used_bytes=1, ram_total_bytes=4)
     )
     assert harness.client.get("/api/notifications").status_code == 200
     assert harness.client.post("/v1/chat/completions", headers=servable(harness), json=CHAT).status_code == 200
-    reply = harness.client.get("/metrics", headers={"Authorization": f"Bearer {TOKEN}"})
-    exported = {line.split()[2] for line in reply.text.splitlines() if line.startswith("# TYPE ")}
+    bearer = {"Authorization": f"Bearer {TOKEN}"}
+    replies = [
+        harness.client.get("/metrics", headers=bearer),
+        gateway.get("/metrics", headers=bearer),
+    ]
+    lines = [line for reply in replies for line in reply.text.splitlines()]
+    exported = {line.split()[2] for line in lines if line.startswith("# TYPE ")}
     for rule in rules():
         for name in METRIC.findall(LABEL_PARTS.sub("", rule["expr"])):
             family = next((name.removesuffix(part) for part in HISTOGRAM_PARTS if name.endswith(part)), name)
-            assert family in exported, f"{rule['alert']} uses {name}, which /metrics does not export"
+            assert family in exported, f"{rule['alert']} uses {name}, which no /metrics exports"

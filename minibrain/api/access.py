@@ -1,3 +1,4 @@
+import hmac
 from dataclasses import dataclass
 from functools import partial
 from typing import Annotated, Any
@@ -17,6 +18,7 @@ from minibrain.auth.gate import Identity, RequestFacts, identify
 from minibrain.auth.identity import CURRENT, Person, current_role
 from minibrain.auth.key_access import CURRENT_KEY, KEY_SIGN_IN, bearer_token, current_key
 from minibrain.auth.roles import LABELS, Role, allows
+from minibrain.gateway.front_door import FRONT_DOOR_HEADER
 from minibrain.registry.models import KEY_IN_USE, SIGNED_IN
 
 API_PREFIX = "/api/"
@@ -53,11 +55,32 @@ def forwarded_client(value: str | None, proxy: ProxyConfig) -> str | None:
     return hops[0] if hops else None
 
 
+def through_front_door(scope: Scope, key: str) -> Scope:
+    headers = Headers(scope=scope)
+    given = headers.get(FRONT_DOOR_HEADER)
+    if given is None or not hmac.compare_digest(given.encode(), key.encode()):
+        return scope
+    hops = [hop.strip() for hop in ",".join(headers.getlist("x-forwarded-for")).split(",") if hop.strip()]
+    peer = hops.pop() if hops else None
+    dropped = {b"x-forwarded-for", FRONT_DOOR_HEADER.encode()}
+    raw = [(name, value) for name, value in scope["headers"] if name.lower() not in dropped]
+    if hops:
+        raw.append((b"x-forwarded-for", ", ".join(hops).encode("latin-1")))
+    found = dict(scope)
+    found["headers"] = raw
+    if peer:
+        found["client"] = (peer, 0)
+    return found
+
+
 class TrustedProxy:
     def __init__(self, app: ASGIApp) -> None:
         self.app = app
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        key = getattr(scope["app"].state, "front_door_key", None) if scope["type"] in ("http", "websocket") else None
+        if key:
+            scope = through_front_door(scope, key)
         proxy = scope["app"].state.auth.proxy if scope["type"] in ("http", "websocket") else None
         client = scope.get("client")
         if proxy is not None and client and proxy.trusts(client[0]):

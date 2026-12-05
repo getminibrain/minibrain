@@ -33,11 +33,12 @@ def test_workers_take_gpu_jobs_and_the_coordinator_takes_the_rest(tmp_path: Path
     assert set(GPU_KINDS) | set(COORDINATOR_KINDS) | {JobKind.INDEX_SYNC} == set(JobKind)
 
 
-def test_the_coordinator_command_runs_the_coordinator_with_no_worker(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_the_coordinator_command_runs_the_coordinator_alone(monkeypatch: pytest.MonkeyPatch) -> None:
     calls: list[tuple[Any, ...]] = []
-    monkeypatch.setattr(cli, "serve", lambda *args: calls.append(args))
+    monkeypatch.setattr(cli, "serve", lambda *args: calls.append(("serve", *args)))
+    monkeypatch.setattr(cli, "coordinator", lambda *args: calls.append(("coordinator", *args)))
     monkeypatch.setattr("sys.argv", ["minibrain", "coordinator", "--port", "9000"])
     cli.main()
     monkeypatch.setattr("sys.argv", ["minibrain", "serve"])
     cli.main()
-    assert calls == [("127.0.0.1", 9000, False, False), ("127.0.0.1", 8000, True, True)]
+    assert calls == [("coordinator", "127.0.0.1", 9000, None), ("serve", "127.0.0.1", 8000, True)]

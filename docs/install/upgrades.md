@@ -10,8 +10,8 @@ the database when the coordinator starts. The coordinator copies a SQLite databa
 machine on another release than the coordinator is turned away until it is upgraded too. Going back means putting that copy back
 and running the release you had.
 
-An upgrade stops the coordinator for as long as the restart takes. On one machine (`minibrain serve`) that stops inference too,
-because the gateway and the local engines run inside the coordinator. With standalone gateways and engines on other machines,
+An upgrade stops the coordinator for as long as the restart takes. On one machine it restarts `minibrain serve` and every
+process it runs, so inference stops too. With gateways and engines on other machines,
 inference keeps going from the gateways' saved configuration
 ([How serving works](../reference/how-serving-works.md)). Not built: rolling upgrades of the coordinator without downtime, and a
 downgrade command.
@@ -157,12 +157,12 @@ While the coordinator is down:
 | Part | Does |
 |---|---|
 | UI, `/api`, new jobs, deploys, API key changes | Wait for the coordinator |
-| Gateway and engines inside `minibrain serve` | Stop with the coordinator |
+| The gateway, worker and engines of `minibrain serve` | Keep running while its supervisor restarts the coordinator; the gateway answers from its last configuration |
 | Standalone gateways (`minibrain gateway`) | Serve from the last config they saved; keep up to 10,000 request log entries and send them when the coordinator is back |
 | Engines on other machines | Keep serving; an adapter they have not loaded yet waits for the coordinator |
 | Workers on other machines | Keep running their jobs, retry the coordinator every 30 s at most, and send the jobs' events later |
 | Jobs the coordinator runs: downloads, imports, SQL and reference models | Stop with the coordinator and are retried |
-| Jobs on the worker `minibrain serve` starts | Stop with the coordinator and are retried; training resumes from its last checkpoint |
+| Jobs on the worker `minibrain serve` starts | Keep running, and send their events when the coordinator is back |
 
 ## See what's new
 

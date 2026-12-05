@@ -1,3 +1,4 @@
+from collections.abc import Callable
 from typing import Any
 
 from sqlalchemy.orm import Session, sessionmaker
@@ -32,5 +33,5 @@ def coordinator_telemetry(
     return Telemetry(warn_once(resolve), Gauges(sessions, problems, coordinator), scraped=access.enabled)
 
 
-def gateway_telemetry(access: MetricsAccess) -> Telemetry:
-    return Telemetry(warn_once(lambda: target_of(configured_values())), scraped=access.enabled)
+def gateway_telemetry(access: MetricsAccess, shared: Callable[[], dict[str, Any]]) -> Telemetry:
+    return Telemetry(warn_once(lambda: target_of(configured_values(shared()))), scraped=access.enabled)

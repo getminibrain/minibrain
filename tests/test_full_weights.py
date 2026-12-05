@@ -135,7 +135,9 @@ def test_coordinator_asks_for_a_full_version_engine_on_the_first_call(harness: H
         spec = version_engine_spec(session, harness.settings, version)
     asked: list[str] = []
     ticks = itertools.count()
-    backend = DemandBackend(dict, "t", asked.append, clock=lambda: 30.0 * next(ticks), sleep=lambda _seconds: None)
+    backend = DemandBackend(
+        dict, "t", lambda key: asked.append(key) or True, clock=lambda: 30.0 * next(ticks), sleep=lambda _seconds: None
+    )
     with pytest.raises(EngineUnavailableError):
         backend.complete(CompletionRequest(spec, [{"role": "user", "content": "hi"}], None, 8))
     assert asked == [f"{SLUG}@{full}"]
