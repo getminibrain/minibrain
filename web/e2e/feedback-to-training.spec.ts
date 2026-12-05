@@ -60,7 +60,10 @@ async function liveModel(request: APIRequestContext, headers: Csrf): Promise<[st
     const slug: string = (await made.json()).slug;
     await ready(request, slug, 0);
     await request.post(`/api/models/${slug}/versions/0/promote`, { headers, data: {} });
-    const kept = await request.put(`/api/models/${slug}/request-bodies`, { headers, data: { kept: true } });
+    const kept = await request.put(`/api/models/${slug}/request-bodies`, {
+        headers,
+        data: { kept: true },
+    });
     expect(kept.ok(), await kept.text()).toBeTruthy();
     const key = await request.post("/api/keys", {
         headers,
