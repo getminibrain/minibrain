@@ -14,6 +14,7 @@ GATEWAY_CONCURRENCY_ENV = "MINIBRAIN_GATEWAY_CONCURRENCY"
 
 
 GATEWAY_URL_ENV = "MINIBRAIN_GATEWAY_URL"
+LOCAL_SERVING_ENV = "MINIBRAIN_LOCAL_SERVING"
 
 
 @dataclass(frozen=True)
@@ -23,6 +24,7 @@ class Settings:
     database: str | None = None
     ui_url: str | None = None
     gateway_url: str | None = None
+    local_serving: bool = True
     gateway_concurrency: int = GATEWAY_CONCURRENCY
     shared: dict[str, str] = field(default_factory=dict, compare=False, repr=False)
 
@@ -159,5 +161,6 @@ def load_settings() -> Settings:
         database=database,
         ui_url=os.environ.get("MINIBRAIN_UI_URL", "").rstrip("/") or None,
         gateway_url=os.environ.get(GATEWAY_URL_ENV, "").rstrip("/") or None,
+        local_serving=os.environ.get(LOCAL_SERVING_ENV, "1") != "0",
         gateway_concurrency=gateway_concurrency(),
     )

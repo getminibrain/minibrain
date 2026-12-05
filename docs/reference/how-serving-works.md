@@ -71,8 +71,9 @@ machine's hardware and the model's weight format:
   of the same model.
 - SGLang and vLLM pin their own torch and CUDA, so each runs from its own environment: point
   `MINIBRAIN_SGLANG_PYTHON` or `MINIBRAIN_VLLM_PYTHON` at its Python. The vLLM engine has not been run on a GPU yet.
-- Workers start and stop engines for the models deployed to their pool, the worker on the coordinator's machine
-  included: it runs the engines for models deployed on the `local` pool. A call to a model with versions but no
+- Workers start and stop engines for the models deployed to their pool, the worker `minibrain serve` runs beside the
+  coordinator included: it runs the engines for models deployed on the `local` pool. A coordinator started on its own
+  (`minibrain coordinator`) has no such worker, so it offers no `local` pool for serving. A call to a model with versions but no
   deployment, or to a safety model, asks that worker for an engine when no replica serves it anywhere; the call waits
   up to a minute for it, and the engine stops after 15 idle minutes. A model deployed on another pool never starts on
   the coordinator's machine.

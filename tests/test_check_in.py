@@ -7,12 +7,14 @@ from typing import Any
 import pytest
 
 from minibrain import worker as worker_module
-from minibrain.models.placement import engine_hosts
+from minibrain.models.hardware import LOCAL_POOL
+from minibrain.models.placement import NO_LOCAL_WORKER, engine_hosts
+from minibrain.settings import LOCAL_SERVING_ENV, load_settings
 from minibrain.worker import CoordinatorClient, Worker, WorkerConfig
 from tests.conftest import Harness
 from tests.test_compute import RACK
 from tests.test_deploy_pools import BASE, deploy, join
-from tests.test_flow import create_model
+from tests.test_flow import SLUG, create_model
 
 
 def test_a_worker_that_runs_jobs_only_is_never_given_engines(harness: Harness) -> None:
@@ -85,3 +87,25 @@ def test_a_worker_keeps_checking_in_while_its_job_runs(tmp_path: Path, monkeypat
     loop.join(timeout=5)
     assert client.asked[0] is True and client.asked.count(False) >= 3 and client.asked[-1] is True
     assert len(engines.replies) == len(client.asked)
+
+
+def test_a_coordinator_without_a_worker_beside_it_places_nothing_on_its_own_machine(
+    harness: Harness, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    join(harness, "rack")
+    create_model(harness)
+    monkeypatch.setattr(harness.app.state, "settings", replace(harness.settings, local_serving=False))
+    placement = harness.client.get(f"/api/models/{SLUG}/placement").json()
+    local = next(option for option in placement["pools"] if option["name"] == LOCAL_POOL)
+    assert local["refused"] == NO_LOCAL_WORKER and placement["automatic"] == "rack"
+    refused = deploy(harness, LOCAL_POOL)
+    assert refused.status_code == 422 and "No worker runs on the coordinator's machine" in refused.text
+    assert deploy(harness).status_code == 200
+    assert harness.client.get(f"/api/models/{SLUG}/placement").json()["pool"] == "rack"
+
+
+def test_only_a_standalone_coordinator_turns_local_serving_off(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv(LOCAL_SERVING_ENV, raising=False)
+    assert load_settings().local_serving is True
+    monkeypatch.setenv(LOCAL_SERVING_ENV, "0")
+    assert load_settings().local_serving is False

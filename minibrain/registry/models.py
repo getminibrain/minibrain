@@ -404,6 +404,7 @@ class Worker(Base):
     seen_at: Mapped[datetime] = mapped_column(UtcDateTime, default=now)
     pool: Mapped[str] = mapped_column(default="local", server_default="local")
     serves: Mapped[bool] = mapped_column(default=True, server_default=true())
+    zone: Mapped[str | None] = mapped_column(default=None)
 
 
 class Job(Base):

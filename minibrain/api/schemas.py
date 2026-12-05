@@ -2664,7 +2664,8 @@ class PoolPlacement(BaseModel):
     free_bytes: int | None
     room: int = Field(default=1, description="Replicas it can keep there: one per online machine where it fits.")
     refused: str | None = Field(
-        default=None, description="Why nothing new deploys here: the pool is not used for serving."
+        default=None,
+        description="Why nothing new deploys here: the pool is not used for serving, or no worker serves pool local.",
     )
 
 

@@ -17,6 +17,10 @@ from minibrain.registry.pool_settings import ANY, SERVING, all_workloads, refusa
 AUTO = "auto"
 RUNS = ("fits", "limited")
 HOST_FRESH = timedelta(seconds=30)
+NO_LOCAL_WORKER = (
+    "No worker runs on the coordinator's machine, so pool local serves nothing here; pick another pool, or run "
+    "minibrain serve instead of minibrain coordinator"
+)
 WEIGHT_SUFFIXES = (".safetensors", ".gguf")
 
 
@@ -78,7 +82,9 @@ def option_of(pool: Pool, weights: int, requires: dict[str, Any], placed: int) -
     return PoolOption(pool.name, pool.label, fit, free, len(machines), description=pool.description)
 
 
-def pool_options(session: Session, local: NodeReport, key: str, owner: str) -> list[PoolOption]:
+def pool_options(
+    session: Session, local: NodeReport, key: str, owner: str, local_serving: bool = True
+) -> list[PoolOption]:
     weights, requires = weights_of(session, key)
     placed = placed_bytes(session, owner)
     uses = all_workloads(session)
@@ -86,7 +92,8 @@ def pool_options(session: Session, local: NodeReport, key: str, owner: str) -> l
         replace(
             option_of(pool, weights, requires, placed.get(pool.name, 0)),
             room=replica_room(session, pool.name, key),
-            refused=serving_refusal(pool.name, uses.get(pool.name, ANY)),
+            refused=serving_refusal(pool.name, uses.get(pool.name, ANY))
+            or (NO_LOCAL_WORKER if pool.name == LOCAL_POOL and not local_serving else None),
         )
         for pool in pools(session, local)
     ]
@@ -123,17 +130,25 @@ def choose_pool(options: list[PoolOption], asked: str | None, name: str, current
 
 
 def resolve_pool(
-    session: Session, local: NodeReport, key: str, owner: str, name: str, asked: str | None, current: str | None
+    session: Session,
+    local: NodeReport,
+    key: str,
+    owner: str,
+    name: str,
+    asked: str | None,
+    current: str | None,
+    local_serving: bool = True,
 ) -> str:
     if asked is None and current is not None:
         return current
-    return choose_pool(pool_options(session, local, key, owner), asked, name, current)
+    return choose_pool(pool_options(session, local, key, owner, local_serving), asked, name, current)
 
 
 @dataclass(frozen=True)
 class Asked:
     pool: str | None = None
     replicas: int | None = None
+    local_serving: bool = True
 
 
 def engine_hosts(session: Session, pool: str) -> dict[str, str]:
@@ -163,10 +178,27 @@ def fitting_hosts(session: Session, pool: str, hosts: list[str], key: str) -> li
     return found
 
 
+def host_zones(session: Session, pool: str) -> dict[str, str]:
+    fresh = Worker.seen_at >= now() - HOST_FRESH
+    found = session.execute(select(Worker.host, Worker.zone).where(Worker.pool == pool, fresh).order_by(Worker.id))
+    return {host: zone for host, zone in found if zone}
+
+
+def across_zones(hosts: list[str], zones: dict[str, str], key: str) -> list[str]:
+    by_zone: dict[str, list[str]] = {}
+    for host in sorted(hosts, key=lambda host: rank(key, host)):
+        by_zone.setdefault(zones.get(host, ""), []).append(host)
+    queues = list(by_zone.values())
+    order: list[str] = []
+    while any(queues):
+        order += [queue.pop(0) for queue in queues if queue]
+    return order
+
+
 def assigned(session: Session, pool: str, key: str, replicas: int) -> list[str]:
     hosts = sorted(engine_hosts(session, pool))
     usable = fitting_hosts(session, pool, hosts, key)
-    return sorted(usable, key=lambda host: rank(key, host))[:replicas]
+    return across_zones(usable, host_zones(session, pool), key)[:replicas]
 
 
 def replica_room(session: Session, pool: str, key: str) -> int:

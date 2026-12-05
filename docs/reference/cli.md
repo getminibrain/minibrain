@@ -68,7 +68,8 @@ scoring and the engines ([Add machines](../install/machines.md)), and gateways a
 
 ```text
 minibrain worker [--coordinator URL] [--pool POOL] [--advertise ADDRESS] [--engine-bind ADDRESS]
-                 [--engine-ports FIRST-LAST] [--engine ENGINE] [--no-serve] [--gpus N|device=IDS] [--kinds KIND ...]
+                 [--zone ZONE] [--engine-ports FIRST-LAST] [--engine ENGINE] [--no-serve] [--gpus N|device=IDS]
+                 [--kinds KIND ...]
 ```
 
 Runs a worker on another machine: it joins a pool, runs jobs and starts engines for the models deployed there.
@@ -79,6 +80,7 @@ Runs a worker on another machine: it joins a pool, runs jobs and starts engines 
 | `--pool` | | The pool to join; required with a join token. Without one, an admin approves the machine and may pick another pool |
 | `--advertise` | The machine's name | The address gateways reach this machine's engines at |
 | `--engine-bind` | The `--advertise` address | The interface engines listen on |
+| `--zone` | | The zone this machine is in, such as `eu-west-1a`; a model's replicas spread across zones ([Zones](../install/machines.md#zones)) |
 | `--engine-ports` | `8300-8399` | The ports engines listen on, one per engine; an engine waits, and says so, while every port is taken |
 | `--engine` | `auto` | `auto`, `sglang`, `vllm`, `mlx`, `transformers` or `llamacpp` for every engine this worker starts ([Engines](how-serving-works.md#engines)) |
 | `--no-serve` | | Runs jobs only; the coordinator never places an engine on this machine |
@@ -95,7 +97,7 @@ There is no command to run an engine by hand.
 ## minibrain gateway
 
 ```text
-minibrain gateway [--coordinator-url URL] [--host HOST] [--port PORT]
+minibrain gateway [--coordinator-url URL] [--host HOST] [--port PORT] [--zone ZONE]
 ```
 
 A gateway that answers `/v1` from the last configuration it saved, so it keeps answering while the coordinator restarts.
@@ -105,6 +107,7 @@ A gateway that answers `/v1` from the last configuration it saved, so it keeps a
 | `--coordinator-url` | `http://127.0.0.1:8000` | The coordinator's address |
 | `--host` | `127.0.0.1` | The interface to listen on |
 | `--port` | `8100` | The port to listen on |
+| `--zone` | | The zone this gateway is in; it sends calls to engines in its own zone first ([Zones](../install/machines.md#zones)) |
 
 On another machine, set `MINIBRAIN_GATEWAY_TOKEN` to the contents of `secrets/gateway_token` in the coordinator's `MINIBRAIN_HOME`.
 Every coordinator on one database holds the same token.

@@ -135,6 +135,7 @@ class WorkerBody(pydantic.BaseModel):
     metrics: MachineSample | None = None
     engine_gpus: dict[str, EngineGpu] = Field(default_factory=dict, max_length=MAX_ENGINES)
     serves: bool = True
+    zone: str | None = Field(default=None, max_length=63)
 
     def info(self) -> WorkerInfo:
         return WorkerInfo(
@@ -145,6 +146,7 @@ class WorkerBody(pydantic.BaseModel):
             pool=self.pool,
             hardware=self.hardware,
             serves=self.serves,
+            zone=self.zone,
         )
 
     def report(self) -> NodeReport:

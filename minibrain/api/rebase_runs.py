@@ -67,8 +67,8 @@ def require_target(session: Session, settings: Settings, key: str) -> None:
         raise ConflictError(f"{base.name} is being deleted; pick another base")
 
 
-def serving_refusal(session: Session, node: NodeReport, key: str, name: str) -> str | None:
-    options = pool_options(session, node, key, SERVING_OWNER)
+def serving_refusal(session: Session, node: NodeReport, key: str, name: str, local_serving: bool = True) -> str | None:
+    options = pool_options(session, node, key, SERVING_OWNER, local_serving)
     if not options or any(option.refused is None and option.fit["level"] != "insufficient" for option in options):
         return None
     blocked = next((option for option in options if option.refused is None), None)
@@ -84,7 +84,8 @@ def template_refusal(session: Session, settings: Settings, key: str) -> str | No
 def target_of(session: Session, settings: Settings, node: NodeReport, key: str) -> Target:
     require_target(session, settings, key)
     name = base_name(session, key)
-    return Target(key, name, serving_refusal(session, node, key, name), template_refusal(session, settings, key))
+    refused = serving_refusal(session, node, key, name, settings.local_serving)
+    return Target(key, name, refused, template_refusal(session, settings, key))
 
 
 def first_refusal(session: Session, model: Model, source: Version | None, target: Target) -> str | None:

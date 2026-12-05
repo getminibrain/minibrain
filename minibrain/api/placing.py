@@ -31,7 +31,7 @@ def placed(
     before = current_pool(row)
     found = deployment_for(row)
     key = served_base(row)
-    pool = resolve_pool(session, local, key, owner_key(row), row.name, asked.pool, before)
+    pool = resolve_pool(session, local, key, owner_key(row), row.name, asked.pool, before, asked.local_serving)
     return found, before, pool, chosen_replicas(session, pool, key, row.name, found, asked, before)
 
 

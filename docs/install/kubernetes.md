@@ -52,8 +52,8 @@ kubectl -n minibrain port-forward service/minibrain-coordinator 8000:8000
 4. Deploy a model to the pool `gpu` and call it through the gateways: inside the cluster at
    `http://minibrain-gateway.minibrain:8100/v1`, or through the Ingress below.
 
-The coordinator's pod has no GPU. Pick the GPU pool in the Deploy dialog and on the Train page: **Automatic** places a model
-that fits in the coordinator's memory on the coordinator's CPU.
+The coordinator's pod runs no worker, so the `local` pool serves nothing: **Automatic** places models on your GPU pools,
+and the Deploy dialog says why `local` is not offered.
 
 ## Values
 

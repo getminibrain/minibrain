@@ -51,6 +51,7 @@ PORT_HELP = "port to listen on (default %(default)s)"
 ENGINE_DESCRIPTION = "Serve one model; the worker starts this for each engine it runs"
 ENGINES = ["auto", "sglang", "vllm", "mlx", "transformers", "llamacpp"]
 DEFAULT_ENGINE_PORTS = "8300-8399"
+ZONE_HELP = "the zone this machine is in, such as eu-west-1a: copies spread across zones and gateways prefer their own"
 COORDINATOR_HELP = "the coordinator's address (default %(default)s)"
 DEVICE_PREFIX = "device="
 
@@ -243,9 +244,11 @@ def answers(url: str, stop: threading.Event) -> bool:
 
 
 def coordinator(host: str, port: int, parent: int | None) -> None:
-    from minibrain.settings import load_settings
+    from minibrain.settings import LOCAL_SERVING_ENV, load_settings
 
     checked_config()
+    if parent is None:
+        os.environ.setdefault(LOCAL_SERVING_ENV, "0")
     settings = load_settings()
     config = uvicorn.Config(
         "minibrain.app:create_app",
@@ -378,7 +381,9 @@ def engine(args: argparse.Namespace) -> None:
     engine_server(app, args.host, args.port, secured.serving).run()
 
 
-def gateway(coordinator_url: str, host: str, port: int, front_door: bool, parent: int | None) -> None:
+def gateway(
+    coordinator_url: str, host: str, port: int, front_door: bool, parent: int | None, zone: str | None = None
+) -> None:
     from minibrain.gateway.front_door import FRONT_DOOR_KEY_ENV
     from minibrain.gateway.standalone import create_gateway_app
     from minibrain.settings import load_settings
@@ -389,7 +394,12 @@ def gateway(coordinator_url: str, host: str, port: int, front_door: bool, parent
     if front_door and not key:
         raise SystemExit(f"minibrain gateway: --front-door needs {FRONT_DOOR_KEY_ENV}; minibrain serve sets it")
     app = create_gateway_app(
-        coordinator_url, token, settings.home / "gateway", concurrency=settings.gateway_concurrency, front_door=key
+        coordinator_url,
+        token,
+        settings.home / "gateway",
+        concurrency=settings.gateway_concurrency,
+        front_door=key,
+        zone=zone,
     )
     server = uvicorn.Server(uvicorn.Config(app, host=host, port=port, access_log=parent is None))
     quiet_lifecycle()
@@ -548,6 +558,7 @@ def worker(args: argparse.Namespace) -> None:
         prune=parent is None,
         sampler=Sampler(settings.home),
         serves=not args.no_serve,
+        zone=args.zone,
     )
     host = None
     if not args.no_serve:
@@ -1021,6 +1032,7 @@ def build_parser() -> argparse.ArgumentParser:
     worker_command.add_argument(
         "--no-serve", action="store_true", help="run jobs only; never start engines for models deployed to the pool"
     )
+    worker_command.add_argument("--zone", default=None, help=ZONE_HELP)
     worker_command.add_argument(
         "--engine-ports",
         type=port_range,
@@ -1039,6 +1051,7 @@ def build_parser() -> argparse.ArgumentParser:
     gateway_command.add_argument("--coordinator-url", default=DEFAULT_URL, help=COORDINATOR_HELP)
     gateway_command.add_argument("--host", default="127.0.0.1", help=LISTEN_HELP)
     gateway_command.add_argument("--port", type=int, default=8100, help=PORT_HELP)
+    gateway_command.add_argument("--zone", default=None, help=ZONE_HELP)
     gateway_command.add_argument("--front-door", action="store_true", help=argparse.SUPPRESS)
     gateway_command.add_argument("--parent", type=int, default=None, help=argparse.SUPPRESS)
     engine_command = commands.add_parser("engine", description=ENGINE_DESCRIPTION)
@@ -1167,7 +1180,7 @@ def dispatch(parser: argparse.ArgumentParser, args: argparse.Namespace) -> None:
     elif args.command == "worker":
         worker(args)
     elif args.command == "gateway":
-        gateway(args.coordinator_url, args.host, args.port, args.front_door, args.parent)
+        gateway(args.coordinator_url, args.host, args.port, args.front_door, args.parent, args.zone)
     elif args.command == "engine":
         engine(args)
     elif args.command == "extensions":

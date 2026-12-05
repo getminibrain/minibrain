@@ -133,6 +133,7 @@ Downloads, imports, SQL and calls to reference models run on the coordinator its
 | `--pool NAME` | The pool to join; required with a join token |
 | `--advertise ADDRESS` | The address gateways reach this machine's engines at; default the machine's name, or the address it reaches the coordinator from when the name resolves to loopback |
 | `--engine-bind ADDRESS` | The interface engines listen on; default the `--advertise` address |
+| `--zone ZONE` | The zone this machine is in, such as `eu-west-1a` ([Zones](#zones)) |
 | `--engine-ports FIRST-LAST` | The ports engines listen on, one per engine; default `8300-8399` |
 | `--no-serve` | Run jobs only; the coordinator never places an engine on this machine |
 | `--gpus device=IDS` | Use only these NVIDIA GPUs, such as `device=0,1`; the same as `CUDA_VISIBLE_DEVICES=0,1` |
@@ -199,5 +200,18 @@ Every machine's worker must reach the coordinator. Nothing connects to a worker;
   it. Advertise the name or address gateways connect to: a certificate for `gpu-01` does not cover `10.0.0.5`. Details
   and the setting that turns it off: [Engine TLS](../security/network.md#engine-tls).
 - Machines need no internet access. Trust zones and ports: [Network and ports](../security/network.md).
+
+## Zones
+
+In a cloud region with several availability zones, start each worker and each gateway with the zone it runs in,
+such as `minibrain worker --pool gpu --zone eu-west-1a` and `minibrain gateway --zone eu-west-1a`:
+
+- A model's replicas go to as many zones as the pool has machines in, so losing one zone leaves it running.
+- Each gateway sends calls to ready engines in its own zone first, and to other zones only when its own has none.
+- Machines and gateways without `--zone` count as one zone. On Kubernetes, give each zone its own pool entry with a
+  node selector for that zone and `--zone` in its `extraArgs`.
+
+One install serves one region: the coordinator and its database are in one place. For several regions, run one install
+per region.
 
 Status, drain and remove, and troubleshooting: [Machine health](machine-health.md).

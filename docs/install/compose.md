@@ -116,8 +116,8 @@ Apps call the gateway at `http://127.0.0.1:8100/v1` with an API key ([API overvi
 | `postgres` | Postgres 17, with the `postgres` profile only | The compose network | `postgres-data` |
 
 - Only the worker gets the GPUs. The coordinator runs downloads, imports and SQL itself, which need none.
-- The coordinator's own machine is the `local` pool, here without a GPU. Pick the `gpu` pool in the Deploy dialog and on the
-  Train page: **Automatic** places a model that fits in the coordinator's memory on the coordinator's CPU.
+- The coordinator runs no worker here, so the `local` pool serves nothing: **Automatic** places models on the `gpu`
+  pool, and the Deploy dialog says why `local` is not offered.
 - The worker starts with `--advertise worker --engine-bind 0.0.0.0`: the coordinator and the gateway reach its engines by the
   service name, and no engine port leaves the host.
 - The worker's machine name is `MINIBRAIN_WORKER_NAME`. Keep it the same across restarts: an approval is bound to the

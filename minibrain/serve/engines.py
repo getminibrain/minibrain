@@ -167,6 +167,7 @@ class EngineBackend:
         trust: Trust = dict,
         clock: Callable[[], float] = time.monotonic,
         sleep: Callable[[float], None] = time.sleep,
+        zone: str | None = None,
     ) -> None:
         self.engines = engines
         self.clock = clock
@@ -180,7 +181,7 @@ class EngineBackend:
         self.http: HttpClient = http or self.calls.client
         self.streaming: HttpClient = http or self.streams.client
         self.probe: HttpClient = self.checks.client
-        self.balancer = balancer or Balancer()
+        self.balancer = balancer or Balancer(zone=zone)
 
     def refresh(self) -> EngineTrust:
         trust = EngineTrust.from_dict(self.trust_source())
@@ -409,8 +410,9 @@ class DemandBackend(EngineBackend):
         trust: Trust = dict,
         clock: Callable[[], float] = time.monotonic,
         sleep: Callable[[float], None] = time.sleep,
+        zone: str | None = None,
     ) -> None:
-        super().__init__(engines, gateway_token, http, trust=trust, clock=clock, sleep=sleep)
+        super().__init__(engines, gateway_token, http, trust=trust, clock=clock, sleep=sleep, zone=zone)
         self.ask = ask
         self.placements = placements
 

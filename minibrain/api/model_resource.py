@@ -157,7 +157,7 @@ def deploy_model(
     node: LocalNodeDep,
 ) -> AnyModelDetail:
     model = find(session, name)
-    asked = Asked(body.pool, body.replicas)
+    asked = Asked(body.pool, body.replicas, settings.local_serving)
     if isinstance(model, Model):
         stopping = deploy_custom(session, model, body.deployed, node, asked)
     else:
@@ -177,10 +177,12 @@ def deploy_model(
     description="Each compute pool with how the model fits there, and the pool auto would pick. "
     "base asks how it fits on another base, such as the base of a rebuilt version about to go live. " + NAME_HELP,
 )
-def placement(name: str, session: SessionDep, node: LocalNodeDep, base: str | None = None) -> Placement:
+def placement(
+    name: str, session: SessionDep, settings: SettingsDep, node: LocalNodeDep, base: str | None = None
+) -> Placement:
     model = find(session, name)
     deployment = model.deployment
-    options = pool_options(session, node, base or served_base(model), owner_key(model))
+    options = pool_options(session, node, base or served_base(model), owner_key(model), settings.local_serving)
     chosen = automatic(options)
     return Placement(
         pool=deployment.pool if deployment is not None else None,

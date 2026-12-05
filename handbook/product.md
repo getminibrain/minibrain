@@ -781,12 +781,15 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 - **Slow engines skipped** · shipped · admin
   Gateways skip engines slow to answer and end stalled answers.
   Docs: reference/how-serving-works.md#when-an-engine-fails · Tests: tests/test_slow_engines.py::test_the_gateway_stops_sending_to_an_engine_slow_to_start_answering, tests/test_slow_engines.py::test_the_gateway_ends_an_answer_that_stalls
+- **Zones** · shipped · admin
+  Replicas spread across zones; gateways prefer engines in their zone.
+  CLI: minibrain worker, minibrain gateway · Docs: install/machines.md#zones · Tests: tests/test_zones.py::test_copies_of_a_model_spread_across_zones, tests/test_zones.py::test_engines_carry_their_machines_zone_to_gateways, tests/test_zones.py::test_a_gateway_prefers_engines_in_its_own_zone, tests/test_zones.py::test_workers_and_gateways_take_a_zone
 - **Remote workers** · shipped · admin
   Join GPU machines that run training and scoring jobs.
   CLI: minibrain worker · Config: MINIBRAIN_COORDINATOR_URL, MINIBRAIN_JOIN_TOKEN · Docs: install/machines.md#add-a-machine · Tests: tests/test_worker_downloads.py::test_a_joined_worker_fetches_its_job_inputs_with_the_lease, tests/test_worker.py::test_worker_runs_training_and_hands_over_to_eval, tests/test_worker.py::test_the_worker_waits_for_coordinator_instead_of_exiting
 - **One check-in per worker** · shipped · admin
   Machine state, engines and a job request travel in one call.
-  CLI: minibrain worker · Docs: install/machine-health.md#heartbeats-and-offline · Tests: tests/test_check_in.py::test_a_worker_keeps_checking_in_while_its_job_runs, tests/test_check_in.py::test_a_worker_that_runs_jobs_only_is_never_given_engines, tests/test_worker.py::test_the_worker_waits_for_coordinator_instead_of_exiting
+  CLI: minibrain worker · Docs: install/machine-health.md#heartbeats-and-offline · Tests: tests/test_check_in.py::test_a_worker_keeps_checking_in_while_its_job_runs, tests/test_check_in.py::test_a_worker_that_runs_jobs_only_is_never_given_engines, tests/test_check_in.py::test_a_coordinator_without_a_worker_beside_it_places_nothing_on_its_own_machine, tests/test_check_in.py::test_only_a_standalone_coordinator_turns_local_serving_off, tests/test_worker.py::test_the_worker_waits_for_coordinator_instead_of_exiting
 - **Coordinator's own jobs** · shipped · admin
   Downloads, imports, SQL and reference calls run on the coordinator only.
   CLI: minibrain coordinator · Docs: install/machines.md#what-runs-on-the-machine · Tests: tests/test_coordinator_jobs.py::test_only_the_coordinator_claims_the_jobs_that_need_the_internet_or_credentials, tests/test_coordinator_jobs.py::test_workers_take_gpu_jobs_and_the_coordinator_takes_the_rest, tests/test_coordinator_jobs.py::test_the_coordinator_command_runs_the_coordinator_alone, tests/test_bucket_models.py::test_verify_reads_the_bucket_and_repair_replaces_a_damaged_object

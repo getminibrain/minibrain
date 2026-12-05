@@ -55,6 +55,7 @@ from minibrain.registry.models import (
     VersionKind,
     VersionStatus,
 )
+from minibrain.registry.models import Worker as WorkerRow
 from minibrain.registry.service import NotFoundError, adapter_name, deleted_on
 from minibrain.releases import refusal_of
 from minibrain.retrieval.service import model_plan
@@ -383,12 +384,19 @@ def live_keys() -> Select[ApiKey]:
     return select(ApiKey).where(or_(ApiKey.created_by_id.is_(None), ~creator.exists()))
 
 
+def worker_zones(session: Session) -> dict[str, str]:
+    found = session.execute(select(WorkerRow.pool, WorkerRow.host, WorkerRow.zone).where(WorkerRow.zone.is_not(None)))
+    return {f"{pool}/{host}": zone for pool, host, zone in found if zone}
+
+
 def registered_replicas(session: Session, specs: dict[str, BaseModelSpec]) -> Replicas:
     found: Replicas = {}
+    zones = worker_zones(session)
     for replica in live_engines(session):
         if replica.base_model in specs:
             entry = {"url": replica.url, "engine": replica.engine, "pool": replica.pool, "state": replica.state}
-            found.setdefault(replica.base_model, []).append(entry)
+            zone = zones.get(replica.node_id)
+            found.setdefault(replica.base_model, []).append(entry | ({"zone": zone} if zone else {}))
     return found
 
 

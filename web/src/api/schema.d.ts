@@ -12854,7 +12854,7 @@ export interface components {
             room?: number;
             /**
              * Refused
-             * @description Why nothing new deploys here: the pool is not used for serving.
+             * @description Why nothing new deploys here: the pool is not used for serving, or no worker serves pool local.
              */
             refused?: string | null;
         };

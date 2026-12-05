@@ -74,6 +74,9 @@ Replicas are bounded by the pool: one per online machine of the pool where the m
 asking for more is refused. To change them on a live deployment, use **Replicas** under **Deployment** on the model's **Settings** tab.
 The header shows "· 2 replicas" when there are several.
 
+When the pool's machines are started with `--zone`, the replicas of a model go to as many zones as they can, so one
+zone going down leaves the model running ([Add machines](../install/machines.md#zones)).
+
 ## Move to another pool
 
 Pick another pool in the **Deploy** dialog and click **Move to** that pool. The move is a rolling handover: the old
@@ -113,6 +116,7 @@ Gateways spread each model's requests over its replicas, with no setting to chan
 | Rule | Detail |
 |---|---|
 | Health | Ready replicas first, then loading ones; a failed request or health check takes a replica out for 10 seconds |
+| Zone | Among ready replicas, those in the gateway's own zone first, when machines and gateways are started with `--zone` |
 | Least busy | New work goes to the replica with the fewest requests in flight |
 | Sticky | By adapter, so it stays loaded; by prompt prefix for base models, so the KV cache is reused |
 | Overflow | A sticky replica with 4 requests in flight hands new requests to a less busy one |

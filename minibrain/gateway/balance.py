@@ -27,8 +27,9 @@ def sticky_key(base: str, adapter: str | None, messages: list[dict[str, str]]) -
 
 
 class Balancer:
-    def __init__(self, clock: Callable[[], float] = time.monotonic) -> None:
+    def __init__(self, clock: Callable[[], float] = time.monotonic, zone: str | None = None) -> None:
         self.clock = clock
+        self.zone = zone
         self.lock = threading.Lock()
         self.in_flight: dict[str, int] = {}
         self.sticky: OrderedDict[str, str] = OrderedDict()
@@ -50,7 +51,9 @@ class Balancer:
             if not candidates:
                 return None
             best = min(TIER.get(self.state(replica), 2) for replica in candidates)
-            urls = [replica["url"] for replica in candidates if TIER.get(self.state(replica), 2) == best]
+            tied = [replica for replica in candidates if TIER.get(self.state(replica), 2) == best]
+            near = [replica for replica in tied if self.zone and replica.get("zone") == self.zone]
+            urls = [replica["url"] for replica in near or tied]
             least = min(urls, key=lambda url: (self.busy(url), spread(key, url)))
             bound = self.sticky.get(key)
             if bound in urls:

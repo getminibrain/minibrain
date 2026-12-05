@@ -527,7 +527,8 @@ def promote_version(
     if (previous, was_deployed) != (number, True):
         adopt_rebuilt(session, model, version, current_actor(), previous if was_deployed else None)
     model.current_version = version.number
-    asked = Asked(body.pool, body.replicas) if body is not None else Asked()
+    given = (body.pool, body.replicas) if body is not None else (None, None)
+    asked = Asked(*given, local_serving=settings.local_serving)
     facts = place_custom(session, model, node, asked)
     version.live_at = version.live_at or now()
     model.first_live_at = model.first_live_at or version.live_at
