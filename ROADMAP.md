@@ -115,11 +115,11 @@ Rent one 80 GB NVIDIA box and run for real what has only run against fakes or on
     production HSM and real AWS KMS for the master key; native Windows and WSL; `install.sh` against a tagged release;
     the Grafana dashboard with real traffic.
   - More browser tests: one Playwright spec per v1 area a person walks through, on the core journey's fake server and
-    in its CI job. Done on 5 Dec: data steps (`web/e2e/data-steps.spec.ts`), feedback to training
-    (`web/e2e/feedback-to-training.spec.ts`), presets from demo data to version 0 with each evaluation view
-    (`web/e2e/presets.spec.ts`), roles and keys (`web/e2e/roles-and-keys.spec.ts`), the deploy rule and rollback
-    (`web/e2e/deploy-rule.spec.ts`); backup and restore runs in the release smoke. A bug found by hand adds its case
-    here or as a backend test.
+    in its CI job. Done on 5 Dec: every page opens without an error (`web/e2e/every-page.spec.ts`), data steps
+    (`web/e2e/data-steps.spec.ts`), feedback to training (`web/e2e/feedback-to-training.spec.ts`), presets from demo
+    data to version 0 with each evaluation view (`web/e2e/presets.spec.ts`), roles and keys
+    (`web/e2e/roles-and-keys.spec.ts`), the deploy rule and rollback (`web/e2e/deploy-rule.spec.ts`); backup and
+    restore runs in the release smoke. A bug found by hand adds its case here or as a backend test.
   - The release smoke on a rented NVIDIA box before every stable release: `scripts/release_smoke.py` (built 5 Dec)
     downloads a small model, scores version 0, trains a LoRA, deploys, answers `/v1`, backs up and restores through
     the API; it passes on a Mac without training. Left: a run with training on the GPU box, and Compose with Postgres.

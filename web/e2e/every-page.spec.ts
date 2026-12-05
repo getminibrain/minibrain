@@ -1,0 +1,101 @@
+import { type APIRequestContext, type Page, expect, test } from "@playwright/test";
+import { demoBase, signedInAdmin } from "./admin";
+
+const MODEL = { name: "Every page", preset: "classify", dataset: "demo-travel-intents" };
+const PAGES = [
+    "/",
+    "/models",
+    "/models/new",
+    "/discover",
+    "/discover/compare",
+    "/playground",
+    "/data",
+    "/training",
+    "/jobs",
+    "/evaluations",
+    "/feedback",
+    "/rebases",
+    "/infrastructure",
+    "/infrastructure/machines",
+    "/infrastructure/storage",
+    "/infrastructure/setup",
+    "/api-keys",
+    "/monitor",
+    "/monitor/requests",
+    "/settings/account",
+    "/settings",
+    "/settings/security",
+    "/settings/accounts",
+    "/settings/audit",
+    "/settings/data",
+    "/settings/storage",
+    "/settings/connections",
+    "/settings/reference-models",
+    "/settings/install",
+];
+const MODEL_TABS = [
+    "",
+    "/versions",
+    "/evaluation",
+    "/monitoring",
+    "/api",
+    "/activity",
+    "/settings",
+    "/train",
+];
+
+type Version = { number: number; status: string };
+
+async function scoredModel(request: APIRequestContext): Promise<string> {
+    const headers = await signedInAdmin(request);
+    const base = await demoBase(request, headers);
+    const made = await request.post("/api/models", {
+        headers,
+        data: { base_model: base, ...MODEL },
+    });
+    expect(made.ok(), await made.text()).toBeTruthy();
+    const slug: string = (await made.json()).slug;
+    await expect
+        .poll(
+            async () => {
+                const versions: Version[] = await (
+                    await request.get(`/api/models/${slug}/versions`)
+                ).json();
+                return versions.find((version) => version.number === 0)?.status;
+            },
+            { timeout: 60_000 },
+        )
+        .toBe("ready");
+    return slug;
+}
+
+function watch(page: Page): string[] {
+    const problems: string[] = [];
+    page.on("pageerror", (error) => problems.push(`${page.url()}: ${error.message}`));
+    page.on("response", (response) => {
+        if (response.status() >= 500) {
+            problems.push(`${page.url()}: ${response.status()} from ${response.url()}`);
+        }
+    });
+    return problems;
+}
+
+test("every page opens without an error, for an admin with a scored model", async ({ page }) => {
+    const slug = await scoredModel(page.request);
+    const problems = watch(page);
+    const paths = [
+        ...PAGES,
+        ...MODEL_TABS.map((tab) => `/models/${slug}${tab}`),
+        `/models/${slug}/versions/0`,
+        `/models/${slug}/versions/0/card`,
+    ];
+    for (const path of paths) {
+        await test.step(path, async () => {
+            await page.goto(path);
+            await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+            await expect(page.getByText("This page hit an unexpected error")).toHaveCount(0);
+            await expect(page.getByText("Page not found")).toHaveCount(0);
+        });
+    }
+    expect(problems).toEqual([]);
+});
