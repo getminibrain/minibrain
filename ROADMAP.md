@@ -64,8 +64,8 @@ finishes it.
   process on several GPUs now, a container or a Kubernetes pod later.
 - Several copies of a model on one machine (added 2026-12-04): replicas are placed per GPU or group of GPUs, not one
   per machine, so a machine with 8 GPUs can run 8 copies of a busy model. Built with the item above, since both
-  change placement: the coordinator assigns each engine and job its GPUs (a share of one, one, or several on one
-  machine), and the worker starts it on exactly those.
+  change placement: the coordinator assigns each engine and job its GPUs (one or several whole GPUs on one machine,
+  a share of one only when turned on), and the worker starts it on exactly those.
 
 ### GPU day
 
@@ -86,17 +86,25 @@ Rent one 80 GB NVIDIA box and run for real what has only run against fakes or on
 
 ### Operations
 
-- Coordinator and worker (added 2026-12-04; target picture `docs/diagrams/topology.html`):
-  - Commands: `minibrain serve` runs one machine (the coordinator, which starts a gateway and a worker);
-    `minibrain coordinator`, `minibrain gateway` and `minibrain worker` run one role each. `--no-worker` goes and
-    `minibrain engine` leaves the help. UI and `/api` on 8000, `/v1` on 8100 (`serve --gateway-port`).
-  - The gateway is always its own process, and only gateways talk to engines: the Playground, **Test** and engine
-    health go through a gateway.
-  - The coordinator runs the jobs that need the internet, your credentials or the model store (downloads, imports,
-    file checks, SQL, reference models, labelling) as its own child processes; workers run GPU work only.
-  - The worker owns its engines and jobs on every machine, the coordinator's included: it starts and stops them,
-    reports their state in its check-in, fetches their files and requests engine certificates. Engines and jobs never
-    connect to the coordinator.
+- Coordinator and worker (added 2026-12-04, target agreed 2026-12-05 in `handbook/decisions.md`; target picture
+  `docs/diagrams/topology.html`). Built in this order, each step landing with its tests and docs; a step leaves this
+  list when it lands:
+  1. Rename main to coordinator everywhere: code, CLI output, UI, docs, metrics and alerts, and policy keys through a
+     new migration. Commands `minibrain serve`, `minibrain coordinator`, `minibrain gateway` and `minibrain worker
+     --pool …`; `--no-worker` goes and `minibrain engine` leaves the help. No change in behaviour.
+  2. The coordinator runs the jobs that need the internet, your credentials or the model store (downloads, imports,
+     file checks, SQL, reference models, labelling) as its own child processes; workers take GPU work only.
+  3. The gateway is always its own process and the only one that talks to engines: the Playground, **Test** and
+     engine health go through it. `minibrain serve` is a small supervisor that runs the coordinator, the gateway and
+     the worker side by side and restarts any that stops; on one machine the gateway is the one address.
+  4. Engines talk only to their worker, over a Unix socket: the worker fetches their files, requests their
+     certificates and reports their state. Engines listen on a fixed port range. One check-in carries the machine's
+     state, the engines it should run and a job request; it never waits on a download, and an empty reply keeps the
+     last desired state.
+  5. Engines and jobs hold whole GPUs, and sharing a GPU is a setting. The gateway stops sending to an engine that
+     refuses connections or is slow to start answering, and ends an answer that stalls.
+  6. Docs: the architecture page and pictures (held in the working tree until then), concepts, production, network,
+     and which serving backends are tested.
 - `THIRD_PARTY_NOTICES.md` generated at build time instead of committed.
 
 ### Before release
