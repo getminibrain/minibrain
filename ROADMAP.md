@@ -89,22 +89,20 @@ Rent one 80 GB NVIDIA box and run for real what has only run against fakes or on
 - Coordinator and worker (added 2026-12-04, target agreed 2026-12-05 in `handbook/decisions.md`; target picture
   `docs/diagrams/topology.html`). Built in this order, each step landing with its tests and docs; a step leaves this
   list when it lands:
-  1. The coordinator runs the jobs that need the internet, your credentials or the model store (downloads, imports,
-     file checks, SQL, reference models, labelling) as its own child processes; workers take GPU work only.
-     Downloads go through Hugging Face's own downloader: 20 to 60 MB/s against 7 MB/s today on the same line, so a
-     9 GB base took 22 minutes.
-  2. The gateway is always its own process and the only one that talks to engines: the Playground, **Test** and
+  1. The gateway is always its own process and the only one that talks to engines: the Playground, **Test** and
      engine health go through it. `minibrain serve` is a small supervisor that runs the coordinator, the gateway and
      the worker side by side and restarts any that stops; on one machine the gateway is the one address.
-  3. Engines talk only to their worker, over a Unix socket: the worker fetches their files, requests their
+  2. Engines talk only to their worker, over a Unix socket: the worker fetches their files, requests their
      certificates and reports their state. Engines listen on a fixed port range. One check-in carries the machine's
      state, the engines it should run and a job request; it never waits on a download, and an empty reply keeps the
      last desired state. The worker advertises its machine's name: on a Mac today it advertises the reverse-DNS name
      of `::1` (`1.0.0.0…ip6.arpa`), which resolves to nothing.
-  4. Engines and jobs hold whole GPUs, and sharing a GPU is a setting. The gateway stops sending to an engine that
+  3. Engines and jobs hold whole GPUs, and sharing a GPU is a setting. The gateway stops sending to an engine that
      refuses connections or is slow to start answering, and ends an answer that stalls.
-  5. Docs: the architecture page and pictures (held in the working tree until then), concepts, production, network,
+  4. Docs: the architecture page and pictures (held in the working tree until then), concepts, production, network,
      and which serving backends are tested.
+- Downloads through Hugging Face's own downloader: 20 to 60 MB/s against 7 MB/s today on the same line, so a 9 GB
+  base took 22 minutes. Keep the hash check and resume, and no second copy of the files on disk.
 - `THIRD_PARTY_NOTICES.md` generated at build time instead of committed.
 
 ### Before release

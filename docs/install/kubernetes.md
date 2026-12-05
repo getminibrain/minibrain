@@ -12,7 +12,7 @@ installed on a cluster with GPUs yet.
 
 | Workload | Runs | Scale with |
 |---|---|---|
-| StatefulSet `minibrain-coordinator` | `minibrain serve`: the UI, `/api`, `/v1`, jobs and the coordinator's own worker, each pod with its own volume | `coordinator.replicas`: 1 on SQLite, more on Postgres with a bucket |
+| StatefulSet `minibrain-coordinator` | `minibrain coordinator`: the UI, `/api`, `/v1` and the jobs that need no GPU, each pod with its own volume | `coordinator.replicas`: 1 on SQLite, more on Postgres with a bucket |
 | Deployment `minibrain-gateway` | `minibrain gateway`, behind the Service `minibrain-gateway` and an optional Ingress | `gateway.replicas`, or your own autoscaler |
 | StatefulSet `minibrain-worker-<pool>`, one per pool | `minibrain worker --pool <pool>` with its GPUs. Each pod is one machine of the pool and starts one engine per model deployed there | The pool's `replicas` |
 | Secret `minibrain-tokens` | The gateway, worker and scrape tokens, made on the first install and kept on upgrades and uninstall | |

@@ -108,6 +108,7 @@ from minibrain.gateway.capacity import PLAYGROUND, PLAYGROUND_CONCURRENCY, Gener
 from minibrain.gateway.config import LocalConfig
 from minibrain.gateway.errors import OpenAIError, invalid_body, openai_error
 from minibrain.gateway.logs import LogBuffer, database_sink
+from minibrain.jobs.coordinator import CoordinatorJobs
 from minibrain.jobs.effects import DomainEffects
 from minibrain.jobs.queue import JobStateError, LeaseError, SqlJobQueue
 from minibrain.jobs.removal import DeleteRefused
@@ -274,6 +275,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             (app.state.telemetry.refresh_forever, (stop,)),
             (sample_forever, (app.state.machine_metrics, coordinator_node_id(), Sampler(), stop)),
             (app.state.indexer.forever, (stop,)),
+            (app.state.jobs.forever, (stop,)),
             (app.state.notifier.forever, (stop,)),
         ):
             threading.Thread(target=target, args=args, daemon=True).start()
@@ -370,6 +372,7 @@ def create_app(
     app.state.upstream = LocalForwarder(sessions, settings)
     app.state.retriever = LocalRetriever(sessions, settings)
     app.state.indexer = IndexRunner(sessions, settings, app.state.store, app.state.queue)
+    app.state.jobs = CoordinatorJobs(sessions, settings, app.state.store, app.state.queue)
     app.state.siem = Forwarder(sessions)
     app.state.usage = UsageReporter(sessions, settings, lambda: local_node(app))
     app.state.background = background

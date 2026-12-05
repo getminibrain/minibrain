@@ -165,10 +165,10 @@ database credentials, and there is no switch that lets machines join unchecked. 
 - Reference models also need the Reference models policy, off by default and off with `MINIBRAIN_OFFLINE=1`. Three
   things send data to the provider (OpenAI, Anthropic, Google, Amazon Bedrock at `bedrock-mantle.<region>.api.aws`
   or the VPC or on-premises endpoint an admin set, or the OpenAI-compatible URL an admin set):
-  - Scoring: a model's test set and held-out rows, with v0's instructions and few-shot examples, from the worker on
-    the coordinator's machine only, when a Builder scores one ([Reference models](../guides/reference-models.md)).
+  - Scoring: a model's test set and held-out rows, with v0's instructions and few-shot examples, from the
+    coordinator only, when a Builder scores one ([Reference models](../guides/reference-models.md)).
   - Labelling: the rows of a model's dataset without an answer, with its instructions and answer format, from the
-    worker on the coordinator's machine only, when a Builder starts a run ([Labelling](../guides/labelling.md)).
+    coordinator only, when a Builder starts a run ([Labelling](../guides/labelling.md)).
   - Upstream routes: each call an app sends to a route's name, as the app sent it, from the coordinator only; a standalone
     gateway passes those calls to the coordinator ([Upstream routes](../guides/reference-models.md#upstream-routes)).
 

@@ -120,7 +120,7 @@ command.
 - keeps working copies in `worker/` and `engines/` under `MINIBRAIN_HOME` (`~/.minibrain`), pruned as the coordinator drops
   models.
 
-Downloads and imports of base models stay with the coordinator's own worker.
+Downloads, imports, SQL and calls to reference models run on the coordinator itself; workers take GPU jobs only.
 
 <img class="dark:sl-hidden" src="../assets/screenshots/machine-light.webp" alt="The sheet of the machine a100-01: online with a worker and an engine, its two A100 GPUs, CPU, RAM, disk and installed engines, the GPU memory in use, the SGLang engine serving Invoice fields, and its live CPU and GPU">
 <img class="light:sl-hidden" src="../assets/screenshots/machine-dark.webp" alt="The sheet of the machine a100-01: online with a worker and an engine, its two A100 GPUs, CPU, RAM, disk and installed engines, the GPU memory in use, the SGLang engine serving Invoice fields, and its live CPU and GPU">

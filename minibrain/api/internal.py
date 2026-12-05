@@ -49,7 +49,7 @@ from minibrain.registry.service import ConflictError, NotFoundError
 from minibrain.releases import VERSION_HEADER
 from minibrain.serve.engine_output import LOG_LIMIT, TAIL_LINES, UNKNOWN_ENGINE, FailureReport
 from minibrain.settings import Settings
-from minibrain.worker import LEASE_HEADER
+from minibrain.worker import COORDINATOR_KINDS, LEASE_HEADER
 
 CLAIM_POLL_SECONDS = 0.5
 MAX_CLAIM_WAIT_SECONDS = 30.0
@@ -373,6 +373,7 @@ async def claim(
         await idle_until(deadline)
         return Response(status_code=204)
     worker = body.worker.info()
+    worker.kinds = [kind for kind in worker.kinds if kind not in COORDINATOR_KINDS]
     while True:
         found = await to_thread.run_sync(partial(claim_once, session, queue, settings, worker))
         if found is not None:
@@ -511,12 +512,16 @@ def active_jobs(session: Session, pool: str) -> list[Job]:
     return list(session.scalars(select(Job).where(active, or_(Job.pool.is_(None), Job.pool == pool))))
 
 
+def kept_for(session: Session, pool: str, jobs: list[int], artifacts: list[str]) -> Leftovers:
+    active = active_jobs(session, pool)
+    needs = {value for job in active for value in strings(job.params)}
+    running = sorted(job.id for job in active if job.id in set(jobs))
+    return Leftovers(jobs=running, artifacts=sorted(set(artifacts) & needs))
+
+
 @router.post("/kept")
 def kept(body: Leftovers, session: SessionDep, caller: WorkerCaller) -> Leftovers:
-    jobs = active_jobs(session, caller.pool)
-    needs = {value for job in jobs for value in strings(job.params)}
-    running = sorted(job.id for job in jobs if job.id in set(body.jobs))
-    return Leftovers(jobs=running, artifacts=sorted(set(body.artifacts) & needs))
+    return kept_for(session, caller.pool, body.jobs, body.artifacts)
 
 
 class StoredFiles(pydantic.BaseModel):

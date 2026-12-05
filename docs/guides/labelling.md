@@ -73,7 +73,7 @@ the model's test examples, which stay unseen ([The golden set](evaluation.md#the
 many corrections a run sends, the estimate counts their tokens, and the run's `model.label` audit event records the
 number.
 
-The run is a background job on the worker on the coordinator's machine, four requests at a time and at most 120 a minute. Rate
+The run is a background job on the coordinator, four requests at a time and at most 120 a minute. Rate
 limits (429) and server errors are tried again with backoff, after the wait the provider asks for. A refused key, an
 unknown model or an account out of credit stops the run with the provider's reason. When more rows fail than 10% of
 them, or than three if that is more, the run stops.

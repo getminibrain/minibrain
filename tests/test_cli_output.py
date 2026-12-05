@@ -141,6 +141,6 @@ def test_server_start_and_stop_chatter_is_dropped_but_problems_are_kept() -> Non
 
 def test_the_worker_help_names_the_kinds_it_claims_by_default() -> None:
     from minibrain.cli import WORKER_KINDS_HELP
-    from minibrain.worker import REMOTE_KINDS
+    from minibrain.worker import GPU_KINDS
 
-    assert WORKER_KINDS_HELP.split() == [str(kind) for kind in REMOTE_KINDS]
+    assert WORKER_KINDS_HELP.split() == [str(kind) for kind in GPU_KINDS]

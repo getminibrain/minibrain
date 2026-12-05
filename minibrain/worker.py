@@ -72,8 +72,17 @@ WEIGHTS = "weights"
 EXPORTED = "export"
 TRAINED_OUTPUT = {FULL: "trained_weights"}
 PRUNE_SECONDS = 600.0
-REMOTE_KINDS = [JobKind.TRAIN, JobKind.EVAL, JobKind.JUDGE, JobKind.EXPORT, JobKind.GENERAL]
-LOCAL_KINDS = list(MODULES)
+GPU_KINDS = [JobKind.TRAIN, JobKind.EVAL, JobKind.JUDGE, JobKind.EXPORT, JobKind.GENERAL]
+COORDINATOR_KINDS = [
+    JobKind.DOWNLOAD,
+    JobKind.IMPORT,
+    JobKind.CATALOG_SYNC,
+    JobKind.VERIFY,
+    JobKind.REPAIR,
+    JobKind.REFERENCE,
+    JobKind.SQL,
+    JobKind.LABEL,
+]
 HEARTBEAT_SECONDS = 15.0
 FLUSH_SECONDS = 1.0
 MAX_BACKOFF_SECONDS = 30.0
@@ -131,7 +140,7 @@ class WorkerConfig:
     api_url: str
     token: str
     home: Path
-    kinds: list[str] = field(default_factory=lambda: [str(kind) for kind in REMOTE_KINDS])
+    kinds: list[str] = field(default_factory=lambda: [str(kind) for kind in GPU_KINDS])
     gpus: int = 1
     id: str = field(default_factory=lambda: uuid.uuid4().hex)
     host: str = field(default_factory=platform.node)

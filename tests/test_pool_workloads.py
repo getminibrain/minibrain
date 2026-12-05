@@ -113,7 +113,7 @@ def test_other_jobs_still_run_on_a_serving_pool(harness: Harness) -> None:
     use(harness, "rack", "serving")
     with harness.sessions() as session:
         model = get_model(session, SLUG)
-        job = enqueue(session, JobKind.VERIFY, {}, model.id, pool="rack")
+        job = enqueue(session, JobKind.EXPORT, {}, model.id, pool="rack")
         session.commit()
         job_id = job.id
         try:
@@ -123,7 +123,7 @@ def test_other_jobs_still_run_on_a_serving_pool(harness: Harness) -> None:
         else:
             refused = ""
     assert refused.startswith("Pool rack is used for serving only, not training and scoring.")
-    claim = harness.claim(["verify", "train"], worker_id="w-rack", pool="rack")
+    claim = harness.claim(["export", "train"], worker_id="w-rack", pool="rack")
     assert claim is not None and claim["job_id"] == job_id
 
 

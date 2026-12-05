@@ -176,7 +176,6 @@ def checked_config() -> None:
 
 def serve(host: str, port: int, with_worker: bool, browser: bool) -> None:
     from minibrain.settings import load_settings
-    from minibrain.worker import LOCAL_KINDS
 
     checked_config()
     settings = load_settings()
@@ -185,7 +184,6 @@ def serve(host: str, port: int, with_worker: bool, browser: bool) -> None:
     found = first_start(settings)
     env = os.environ | {JOIN_KEY_ENV: settings.secret("worker_token")}
     command = [sys.executable, "-m", "minibrain.cli", "worker", "--api-url", api_url, "--parent", str(os.getpid())]
-    command += ["--kinds", *LOCAL_KINDS]
     worker = Supervisor("worker", command, env) if with_worker else None
     if worker is not None:
         worker.start()
@@ -466,7 +464,7 @@ def worker(args: argparse.Namespace) -> None:
     from minibrain.models.machine_metrics import Sampler
     from minibrain.serve.host import AdvertiseError, EngineHost, advertise_address
     from minibrain.settings import load_settings
-    from minibrain.worker import REMOTE_KINDS, CoordinatorClient, Worker, WorkerConfig
+    from minibrain.worker import GPU_KINDS, CoordinatorClient, Worker, WorkerConfig
 
     api_url, kinds, gpus, parent = args.api_url, args.kinds, args.gpus, args.parent
     tell = say if parent is None else quiet
@@ -485,7 +483,7 @@ def worker(args: argparse.Namespace) -> None:
         api_url=api_url,
         token=token,
         home=settings.home / "worker",
-        kinds=kinds or [str(kind) for kind in REMOTE_KINDS],
+        kinds=kinds or [str(kind) for kind in GPU_KINDS],
         gpus=gpus.jobs,
         host=hardware.host,
         pool=pool,

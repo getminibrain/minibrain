@@ -37,8 +37,8 @@ docker exec minibrain minibrain admin setup-link
 minibrain serve [--host HOST] [--port PORT] [--no-browser]
 ```
 
-Runs everything on one machine: the coordinator (the UI, the API and `/v1`), a local worker for jobs, and an engine per
-model served on this machine.
+Runs everything on one machine: the coordinator (the UI, the API, `/v1` and the jobs that need no GPU), a local worker
+for training and scoring, and an engine per model served on this machine.
 
 | Option | Default | Does |
 |---|---|---|
@@ -52,8 +52,9 @@ model served on this machine.
 minibrain coordinator [--host HOST] [--port PORT]
 ```
 
-Runs the coordinator alone, on a machine that needs no GPU: the UI, the API, `/v1` and the job queue. Workers on other
-machines run the jobs and the engines ([Add machines](../install/machines.md)).
+Runs the coordinator alone, on a machine that needs no GPU: the UI, the API, `/v1`, and the jobs that need the internet or
+your credentials (downloads, imports, SQL and calls to reference models). Workers on other machines run training,
+scoring and the engines ([Add machines](../install/machines.md)).
 
 | Option | Default | Does |
 |---|---|---|
@@ -77,7 +78,7 @@ Runs a worker on another machine: it joins a pool, runs jobs and starts engines 
 | `--engine-bind` | The `--advertise` address | The interface engines listen on |
 | `--no-serve` | | Runs jobs only; never starts engines |
 | `--gpus` | `1` | How many GPU jobs run at once, or `device=0,1` to use only those NVIDIA GPUs (as `CUDA_VISIBLE_DEVICES` does) |
-| `--kinds` | `train eval judge export general` | The job kinds this worker claims |
+| `--kinds` | `train eval judge export general` | The job kinds this worker claims; downloads, imports, SQL and reference calls always run on the coordinator |
 
 `MINIBRAIN_JOIN_TOKEN` holds the pool's join token. It prints one line per step as it starts (connecting, the pool it
 joined, its GPUs, its engines, ready) on stderr. Steps and messages: [Add machines](../install/machines.md#add-a-machine).

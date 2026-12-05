@@ -46,7 +46,7 @@ from minibrain.settings import DATABASE_FILE, Settings
 from minibrain.tasks.examples import Example
 from minibrain.tasks.rescore import GOLDEN_SET
 from minibrain.tasks.service import version_contract
-from minibrain.worker import CoordinatorClient, Worker, WorkerConfig
+from minibrain.worker import COORDINATOR_KINDS, MODULES, CoordinatorClient, Worker, WorkerConfig
 from tests.fake_embedder import FakeEmbedder, fake_embedder
 from tests.fake_hub import serve_hub
 from tests.fake_provider import FakeProvider, fake_provider
@@ -164,6 +164,10 @@ class Harness:
         return config
 
     def worker(self, kinds: list[str] | None = None, modules: dict[str, str] | None = None) -> Worker:
+        if kinds and all(kind in COORDINATOR_KINDS for kind in kinds):
+            runner = self.app.state.jobs.worker
+            runner.modules = modules or MODULES
+            return runner
         config = self.worker_config(kinds)
         return Worker(config, client=CoordinatorClient(config, http=self.client), modules=modules)
 
@@ -183,10 +187,15 @@ class Harness:
         return self.client.post(f"/internal/worker{path}", json=body, headers=headers)
 
     def claim(self, kinds: list[str], worker_id: str = "test-worker", pool: str = "local") -> dict[str, Any] | None:
-        worker = {"id": worker_id, "host": "test", "kinds": kinds, "gpus": 1, "pool": pool}
-        body = {"worker": worker, "wait": 0}
-        response = self.internal("/claim", body)
-        return None if response.status_code == 204 else response.json()
+        gpu_kinds = [kind for kind in kinds if kind not in COORDINATOR_KINDS]
+        if gpu_kinds:
+            worker = {"id": worker_id, "host": "test", "kinds": gpu_kinds, "gpus": 1, "pool": pool}
+            response = self.internal("/claim", {"worker": worker, "wait": 0})
+            if response.status_code != 204:
+                return response.json()
+        if len(gpu_kinds) == len(kinds):
+            return None
+        return self.app.state.jobs.client.claim(0)
 
     def upload(self, data: bytes, kind: str, packing: str, name: str) -> str:
         client = CoordinatorClient(self.worker_config(), http=self.client)
