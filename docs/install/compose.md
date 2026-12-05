@@ -118,8 +118,8 @@ Apps call the gateway at `http://127.0.0.1:8100/v1` with an API key ([API overvi
 - Only the worker gets the GPUs. The coordinator runs downloads, imports and SQL itself, which need none.
 - The coordinator runs no worker here, so the `local` pool serves nothing: **Automatic** places models on the `gpu`
   pool, and the Deploy dialog says why `local` is not offered.
-- The worker starts with `--advertise worker --engine-bind 0.0.0.0`: the coordinator and the gateway reach its engines by the
-  service name, and no engine port leaves the host.
+- The worker starts with `--advertise worker --engine-bind 0.0.0.0`: the gateway reaches its engines by the service
+  name, and no engine port leaves the host.
 - The worker's machine name is `MINIBRAIN_WORKER_NAME`. Keep it the same across restarts: an approval is bound to the
   pool and the machine name.
 - `coordinator` is healthy once `/readyz` answers, which needs its database; the gateway once it holds a configuration. The
@@ -219,7 +219,7 @@ split layout on SQLite. What it holds and how to restore it: [Where data lives](
 
 ```sh
 docker compose exec -T minibrain minibrain backup --output - > minibrain-backup.tar
-docker compose exec -T the coordinator minibrain backup --output - > minibrain-backup.tar
+docker compose exec -T coordinator minibrain backup --output - > minibrain-backup.tar
 ```
 
 The image has no PostgreSQL client tools, so with the Postgres profile stop the coordinator, copy its volume and dump Postgres
@@ -227,7 +227,7 @@ instead:
 
 ```sh
 docker compose stop coordinator
-docker compose run --rm --no-deps --user 0 --entrypoint tar -v "$PWD":/backup the coordinator \
+docker compose run --rm --no-deps --user 0 --entrypoint tar -v "$PWD":/backup coordinator \
   czf /backup/minibrain-data.tgz -C /data .
 docker compose exec -T postgres pg_dump --username minibrain --format=custom minibrain > minibrain.dump
 docker compose start coordinator

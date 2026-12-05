@@ -132,7 +132,8 @@ Any base on the install can be tried before building on it, deployed or not.
 - On **Models**, a base's row menu has **Try it** and its quick look has **Playground**; the model's page has
   **Use** › **Playground**. Each opens the Playground on that base. Custom models have the same, and a version has
   **Try in Playground** on its page.
-- A base that no engine serves starts one on the coordinator with the first message, which can take a while for a large model,
-  and stops it after 15 minutes without requests. Nothing is deployed.
+- Under `minibrain serve`, a base that no engine serves starts one on the `local` pool with the first message, which can
+  take a while for a large model, and stops it after 15 minutes without requests. Nothing is deployed. A standalone
+  coordinator starts none: the base needs a running replica in some pool.
 - From a script, `POST /api/models/{name}/test` sends one prompt to a base, `{"text": "…", "max_tokens": 128}` (up to
   1,024), and returns the answer, the latency and the tokens. Any role can call it.

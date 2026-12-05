@@ -171,8 +171,9 @@ Postgres example does, or two. Name the TLS Secret under `tls`, and your control
 - The coordinator sees the controller's address as the client of every request. To count sign-in attempts per person, read
   [Sign in through a reverse proxy](../security/accounts.md#sign-in-through-a-reverse-proxy) before you set
   `config.auth.proxy.addresses`.
-- The chart has no NetworkPolicy. If you add one, let the coordinator and gateway pods reach worker pods on any port, and
-  workers reach the coordinator on 8000 ([Network and ports](../security/network.md#trust-zones)).
+- The chart has no NetworkPolicy. If you add one, let gateway pods reach worker pods on 8300 to 8399, gateway and worker
+  pods reach the coordinator on 8000, and the coordinator reach gateway pods on 8100
+  ([Network and ports](../security/network.md#trust-zones)).
 
 ## Air-gapped clusters
 
@@ -209,7 +210,7 @@ The chart's release sets the image tag. Check out the new release's chart, back 
 
 ```sh
 helm upgrade minibrain ./minibrain/deploy/helm/minibrain -n minibrain -f my-values.yaml
-kubectl -n minibrain delete pod -l app.kubernetes.io/component=the coordinator
+kubectl -n minibrain delete pod -l app.kubernetes.io/component=coordinator
 ```
 
 The second line is for several coordinators only: they stop together, and the StatefulSet starts them again one at a time,

@@ -14,9 +14,10 @@ serving carries on while the coordinator restarts.
 ```mermaid
 flowchart LR
     lb["Load balancer"] --> gw["Gateways"] --> en["Engines"]
-    the coordinator["the coordinator + database"] -- "config snapshot" --> gw
-    gw -- "request logs" --> the coordinator
-    en -- "announce every 10 s" --> the coordinator
+    co["The coordinator + database"] -- "config snapshot" --> gw
+    gw -- "request logs" --> co
+    co -- "Playground, Test, drain" --> gw
+    en -- "announce every 10 s, through its worker" --> co
 ```
 
 - The coordinator publishes a versioned configuration snapshot: routes, current versions, API key hashes and expiry, the engine
@@ -36,9 +37,10 @@ flowchart LR
 | Request log and the key's last use | Buffered and written in batches about every 2 seconds |
 
 - Configuration is up to about a second stale: a revoked key stays valid for at most a second.
-- Chat and text completions run on their own threads, at most `MINIBRAIN_GATEWAY_CONCURRENCY` at once (64 by
-  default), apart from the threads of the UI, workers and jobs. One more gets a 503 with `Retry-After` at once rather
-  than waiting, so model traffic never slows the rest of the coordinator ([Errors](../api/overview.md#busy-and-starting-models)).
+- Each gateway, the one `minibrain serve` runs included, answers chat and text completions on threads of their own, at
+  most `MINIBRAIN_GATEWAY_CONCURRENCY` at once (64 by default). One more gets a 503 with `Retry-After` at once rather
+  than waiting ([Errors](../api/overview.md#busy-and-starting-models)). On the coordinator the same limit caps the
+  reference-model calls gateways pass to it.
 - The Playground and the **Test** buttons run on 8 threads of their own on the coordinator, apart from both `/v1` and the UI. A
   Playground chat past the 8 gets a 503 with `Retry-After` at once, and a Test waits for a thread. Unlike `/v1`,
   they wait for an engine that is starting rather than answering 503 after 5 seconds.
@@ -148,6 +150,7 @@ engine still runs: it restarts within about 10 seconds and loads the model again
 | UI, `/api`, new jobs, deploys, API key changes | Wait for the coordinator |
 | The gateway, worker and engines of `minibrain serve` | Keep running while its supervisor restarts the coordinator; the gateway answers from its last configuration |
 | Standalone gateways (`minibrain gateway`) | Serve from the last configuration they saved; keep up to 10,000 request log entries and send them when the coordinator is back |
+| Reference-model routes, `/v1/feedback` and retrieval for models that answer from documents, on every gateway | Need the coordinator: reference-model routes answer 502 and feedback 503; a model that must search its documents answers 503 with `Retry-After`, one that may answer without them does |
 | Engines on other machines | Keep serving; an adapter they have not loaded yet waits for the coordinator |
 | Workers on other machines | Keep running their jobs, retry the coordinator every 30 seconds at most, and send the jobs' events later |
 | Jobs the coordinator runs: downloads, imports, SQL and reference models | Stop with the coordinator and are retried |
@@ -167,7 +170,7 @@ sequenceDiagram
     GW->>GW: Check key, pick engine (fewest in flight, sticky by adapter)
     GW->>EN: Generate (model, adapter, call token for the engine's pool)
     opt Adapter not loaded yet
-        EN->>MA: Pull adapter
+        EN->>MA: Pull adapter, through its worker
     end
     EN-->>GW: Completion
     GW-->>App: Response or stream
@@ -187,7 +190,7 @@ sequenceDiagram
     GW->>MA: Wait for a new snapshot
     MA-->>GW: New snapshot
     GW->>EN: Next request uses the v2 adapter
-    EN->>MA: Pull adapter
+    EN->>MA: Pull adapter, through its worker
 ```
 
 ### A machine joins by approval
@@ -215,6 +218,7 @@ sequenceDiagram
     participant EN as Engine
     participant MA as the coordinator
     participant GW as Gateway
+    Note over EN,MA: Every engine call goes through its worker's Unix socket
     opt On another machine
         EN->>MA: Signing request for its address (key stays on the engine)
         MA-->>EN: Certificate from the coordinator's engine CA, valid 90 days
@@ -229,12 +233,12 @@ sequenceDiagram
     Note over MA,GW: No announcement for 30 s: out of routing
 ```
 
-Engines answer only the coordinator and gateways. Every call to an engine, its health check included, carries a call token for the
-engine's pool: an HMAC-SHA256 of the pool name keyed with the gateway token, so the coordinator and gateways work it out
-themselves and an engine learns it from the coordinator's answer to its announcement. A call without it, or with another
-pool's, gets 401 and runs nothing; an engine that has not heard from the coordinator yet answers 503. The token is not the
-gateway token, so a machine that holds it can call the engines of its own pool but cannot read the coordinator's configuration
-or another pool's engines.
+Engines answer only gateways; the coordinator reaches them through a gateway. Every call to an engine, its health check
+included, carries a call token for the engine's pool: an HMAC-SHA256 of the pool name keyed with the gateway token, so
+the coordinator and gateways work it out themselves and an engine learns it from the coordinator's answer to its
+announcement. A call without it, or with another pool's, gets 401 and runs nothing; an engine that has not heard from
+the coordinator yet answers 503. The token is not the gateway token, so a machine that holds it can call the engines of
+its own pool but cannot read the coordinator's configuration or another pool's engines.
 
 Engines on other machines answer over TLS. Each one makes its own key, gets a certificate for the address it
 advertises from the coordinator's engine CA, and renews it 30 days before it expires. Gateways hold the CA certificate and the

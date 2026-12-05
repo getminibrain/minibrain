@@ -6,20 +6,24 @@ sidebar:
 ---
 
 `minibrain` is the one command for every role and every admin task. `minibrain` on its own, `minibrain help` and
-`minibrain --help` list every command with one line each, grouped as Run (`serve`, `worker`, `gateway`, `engine`),
+`minibrain --help` list every command with one line each, grouped as Run (`serve`, `coordinator`, `gateway`, `worker`),
 Set up (`admin`, `config`, `extensions`, `keys`), Automate (`run`, `mcp`, `openapi`) and Operate (`backup`, `restore`,
 `audit`). `minibrain <command> --help`, or `minibrain help <command>`, lists one command's options, the same as this
 page, with examples for `admin`, `run`, `backup` and `restore`. On a terminal the list is bold and dim; piped, or with
 `NO_COLOR` or `TERM=dumb`, it is plain text.
 
-`serve`, `worker` and `gateway` print one line to standard error when they start, with the version, what runs where,
-and the home folder. A worker started on its own adds one line once the coordinator accepts it:
+`serve`, `coordinator`, `gateway` and `worker` print one line to standard error when they start, with the version,
+what runs where, and the home folder; the gateway and worker that `serve` starts print nothing of their own. A worker
+then says where it connects and what it found
+([Add machines](../install/machines.md#add-a-machine)):
 
 ```text
+minibrain v0.1.2 · serve on http://127.0.0.1:8000 · home /data/minibrain
 minibrain v0.1.2 · coordinator on http://127.0.0.1:8000 · home /data/minibrain
-minibrain v0.1.2 · worker in pool gpu-a10 · the coordinator http://minibrain.internal:8000 · home /data/minibrain
-minibrain worker: connected to the coordinator
-minibrain v0.1.2 · gateway on http://127.0.0.1:8100 · the coordinator http://127.0.0.1:8000 · home /data/minibrain
+minibrain v0.1.2 · gateway on http://127.0.0.1:8100 · coordinator http://127.0.0.1:8000 · home /data/minibrain
+minibrain v0.1.2 · worker · home /data/minibrain
+Connecting to the coordinator at http://minibrain.internal:8000…
+Joined pool gpu-a10 as host gpu-01
 ```
 
 Other commands print no banner, so their output stays fit for scripts.

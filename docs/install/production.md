@@ -33,8 +33,9 @@ You start and supervise each process yourself, with systemd, containers or your 
 - **TLS.** Certificates and a reverse proxy or load balancer for the coordinator's address and for the gateways' address. The coordinator
   and gateways serve plain HTTP themselves. Engines on GPU machines serve TLS with certificates the coordinator issues, so they
   need none from you ([Engine TLS](../security/network.md#engine-tls)).
-- **Network.** Workers reach the coordinator; workers and engines reach the bucket; gateways reach the coordinator and the
-  engines on ports 8300 to 8399; nothing else reaches the GPU machines. Zones and ports: [Network and ports](../security/network.md#trust-zones).
+- **Network.** Workers and gateways reach the coordinator; the coordinator reaches the gateways, for the Playground,
+  **Test** and stopping models; gateways reach the engines on ports 8300 to 8399; workers and engines reach the bucket;
+  nothing else reaches the GPU machines. Zones and ports: [Network and ports](../security/network.md#trust-zones).
 - **Secrets.** A place for the admin password, the bucket's secret key and a copy of the master key: files such as
   Docker or Kubernetes secrets, never `minibrain.yaml` itself.
 
@@ -48,7 +49,7 @@ Point it at the database and start it:
 ```sh
 uv tool install --python 3.12 'minibrain[postgres]==<version>'
 export MINIBRAIN_DATABASE_URL=postgresql+psycopg://minibrain:password@db.internal/minibrain
-export MINIBRAIN_GATEWAY_URL=https://gateway-1.internal:8100
+export MINIBRAIN_GATEWAY_URL=http://gateway-1.internal:8100
 minibrain coordinator
 ```
 
@@ -214,8 +215,8 @@ background work, and the others stand by while they serve the UI and `/api`; if 
 | Rebuilding the gateway configuration | Every coordinator, for the gateways and workers that reach it |
 
 - The leader holds a Postgres advisory lock on its own database session. If it stops, the session ends, Postgres
-  releases the lock and the next the coordinator to ask takes over; TCP keepalives bound how long a cut-off leader keeps it. The
-  leader's work is safe to run twice, so a short overlap does no harm.
+  releases the lock and the next coordinator to ask takes over; TCP keepalives bound how long a cut-off leader keeps it.
+  The leader's work is safe to run twice, so a short overlap does no harm.
 - One coordinator on SQLite has no standby.
 
 - Give every coordinator the same `MINIBRAIN_DATABASE_URL` and the same `minibrain.yaml`, and keep artifacts in the bucket:

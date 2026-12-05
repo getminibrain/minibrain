@@ -170,7 +170,11 @@ such as `MINIBRAIN_POLICY_LOG_RETENTION_DAYS=30` or `MINIBRAIN_POLICY_COORDINATO
 | `MINIBRAIN_MODELS_S3_URL`, `AWS_*` | Base models from an S3-compatible bucket ([Base models](../guides/models.md)) |
 | `MINIBRAIN_TRAIN_DEVICE` | Force `cuda`, `xpu`, `mps` or `cpu` for training ([GPUs](gpus.md)) |
 | `MINIBRAIN_SGLANG_PYTHON`, `MINIBRAIN_VLLM_PYTHON` | The Python of a separate SGLang or vLLM environment ([GPUs](gpus.md)) |
-| `MINIBRAIN_GATEWAY_CONCURRENCY` | How many `/v1` calls the coordinator, and each standalone gateway, answer at once: 64 by default. One more gets a 503 with `Retry-After` ([Errors](../api/overview.md#errors)) |
+| `MINIBRAIN_GATEWAY_CONCURRENCY` | How many `/v1` calls each gateway, `minibrain serve`'s included, answers at once: 64 by default. One more gets a 503 with `Retry-After` ([Errors](../api/overview.md#errors)). On the coordinator it caps the reference-model calls gateways pass to it |
+| `MINIBRAIN_GATEWAY_URL` | On a standalone coordinator, a gateway's address, through which the Playground, **Test** and stopping a model reach engines ([Production](production.md#1-start-the-coordinator-on-postgres)) |
+| `MINIBRAIN_GATEWAY_TOKEN` | The token gateways present to the coordinator: on every coordinator and every standalone gateway, the same ([Production](production.md#6-start-the-gateways)) |
+| `MINIBRAIN_WORKER_TOKEN` | On every coordinator, the token of the worker `minibrain serve` runs, instead of the file in the home folder |
+| `MINIBRAIN_JOIN_TOKEN` | On a worker, its pool's join token ([Add machines](machines.md#join-tokens)) |
 | `MINIBRAIN_ADMIN_EMAIL`, `MINIBRAIN_ADMIN_PASSWORD_FILE` | Create the first admin on the first start ([First admin](first-admin.md)) |
 | `MINIBRAIN_OIDC_CLIENT_SECRET` | The single sign-on client secret ([Accounts and sign-in](../security/accounts.md)) |
 | `MINIBRAIN_LOG_FORMAT` | `json` for one JSON object per log line ([Logs](../observability/logs.md)) |

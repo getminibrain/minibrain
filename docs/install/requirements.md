@@ -117,8 +117,9 @@ Services an admin sets up are reached whatever the policy says: the artifact buc
 collector, Vault or AWS KMS, and the single sign-on provider
 ([What leaves your network](../security/network.md#what-leaves-your-network)).
 
-Between machines, workers and engines reach the coordinator, and the bucket when artifacts live in one; gateways reach the
-engines. Machines that join need no internet access. Ports and zones: [Add machines](machines.md#network) and
+Between machines, workers and gateways reach the coordinator, the coordinator reaches the gateways, and gateways reach
+the engines; workers and engines reach the bucket when artifacts live in one. Engines reach the coordinator only through
+their worker. Machines that join need no internet access. Ports and zones: [Add machines](machines.md#network) and
 [Network and ports](../security/network.md).
 
 People open the UI in a browser. Sign-in needs HTTPS anywhere but `localhost`, so put a TLS proxy in front of the coordinator

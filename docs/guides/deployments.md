@@ -63,9 +63,10 @@ A pool is a named group of machines. The machine running `minibrain serve` is th
 a pool with `minibrain worker --pool NAME` ([Add machines](../install/machines.md)).
 
 - **Automatic** picks `local` when the model fits there, otherwise the pool with the most memory left after the
-  deployments already on it, among the pools used for serving.
-- On `local`, minibrain runs the model's engine itself. On another pool, a worker in that pool runs it; a
-  worker started with `--no-serve` only runs jobs.
+  deployments already on it, among the pools used for serving. A standalone coordinator (`minibrain coordinator`) has
+  no `local` pool to offer.
+- In every pool, `local` included, a worker in that pool runs the model's engine: on `local`, the one `minibrain serve`
+  starts. A worker started with `--no-serve` only runs jobs.
 - A model stays on the same machines as long as they stay up, and moves when one goes away.
 
 ## Replicas

@@ -64,9 +64,9 @@ minibrain: backed up the database before migrating it to v0.2.1: /home/me/.minib
   elsewhere.
 - Nothing is copied when there is nothing to migrate: a new install, a restart on the same release, or a release
   without new migrations.
-- Every command that opens the database does the same before migrating it: `minibrain serve` and the `admin`,
-  `audit`, `config`, `keys` and `extensions` commands. `minibrain restore` migrates what it restored without another
-  copy, as the archive it read is one. Workers, gateways and engines never open the database.
+- Every command that opens the database does the same before migrating it: `minibrain serve`, `minibrain coordinator`
+  and the `admin`, `audit`, `config`, `keys` and `extensions` commands. `minibrain restore` migrates what it restored
+  without another copy, as the archive it read is one. Workers, gateways and engines never open the database.
 
 If the copy fails, the coordinator migrates nothing and stops with the reason and what to do:
 
@@ -159,6 +159,7 @@ While the coordinator is down:
 | UI, `/api`, new jobs, deploys, API key changes | Wait for the coordinator |
 | The gateway, worker and engines of `minibrain serve` | Keep running while its supervisor restarts the coordinator; the gateway answers from its last configuration |
 | Standalone gateways (`minibrain gateway`) | Serve from the last config they saved; keep up to 10,000 request log entries and send them when the coordinator is back |
+| Reference-model routes, `/v1/feedback` and retrieval for models that answer from documents, on every gateway | Need the coordinator: reference-model routes answer 502 and feedback 503; a model that must search its documents answers 503 with `Retry-After`, one that may answer without them does |
 | Engines on other machines | Keep serving; an adapter they have not loaded yet waits for the coordinator |
 | Workers on other machines | Keep running their jobs, retry the coordinator every 30 s at most, and send the jobs' events later |
 | Jobs the coordinator runs: downloads, imports, SQL and reference models | Stop with the coordinator and are retried |
