@@ -1,6 +1,7 @@
 import logging
 import threading
 from datetime import date
+from typing import Any
 
 import httpx
 import pydantic
@@ -43,7 +44,7 @@ from minibrain.models.catalog import (
     upsert,
 )
 from minibrain.models.copies import BUCKET
-from minibrain.models.hardware import LOCAL_POOL, Hardware, NodeReport, pool_fit
+from minibrain.models.hardware import LOCAL_POOL, Hardware, NodeReport, half_precision, pool_fit
 from minibrain.models.hubadd import HubAddError, lookup, parse_repo
 from minibrain.models.registry import start_download, weights_space
 from minibrain.models.rules import licence_use
@@ -114,6 +115,11 @@ def added_for(session: Session, settings: Settings, entry: CatalogModel) -> list
     return added
 
 
+def variant_fit(variant: CatalogVariant, machines: list[Hardware]) -> dict[str, Any]:
+    half = half_precision(variant.format, variant.precision)
+    return pool_fit(variant.weights_bytes, variant.requires, machines, half)
+
+
 def variant_info(
     entry: CatalogModel, variant: CatalogVariant, machines: list[Hardware], trainers: list[Machine]
 ) -> CatalogVariantInfo:
@@ -130,7 +136,7 @@ def variant_info(
         files=len(variant.files),
         runtimes=list(variant.runtimes),
         requires=dict(variant.requires),
-        fit=FitInfo(**pool_fit(variant.weights_bytes, variant.requires, machines)),
+        fit=FitInfo(**variant_fit(variant, machines)),
         train_fit=train_fit(entry, variant, trainers),
     )
 

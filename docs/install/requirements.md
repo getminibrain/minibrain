@@ -56,6 +56,9 @@ Intel GPUs, into the GPU-usable unified memory on Apple silicon, and into RAM on
 
 - To serve a model, minibrain counts the size of its weights times 1.2, plus 0.5 GB. A machine fits the model when it
   has that much memory.
+- On Apple silicon and on a machine without a GPU, minibrain scores a model in 32-bit, so a model whose weights are
+  16-bit (bf16 or fp16) counts twice its weights there. **Discover** and **Add model** say when a model is too large
+  to score on the machine, before anything downloads.
 - **Discover** shows this for every model and format before you download anything: the memory to run it, the memory to
   train it and the pools that fit ([Base models](../guides/models.md#browse-the-catalogue)). The Deploy dialog shows
   each pool's fit, such as "Runs · 2.2 of 24 GB" or "Too small".

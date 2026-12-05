@@ -6,7 +6,7 @@ from typing import Any
 import pytest
 
 from minibrain.models import hardware
-from minibrain.models.hardware import GIB, Gpu, NodeReport, fit
+from minibrain.models.hardware import GIB, Gpu, NodeReport, fit, half_precision
 from minibrain.registry.models import (
     Artifact,
     Deployment,
@@ -117,6 +117,23 @@ def test_a_model_must_fit_one_gpu_whatever_the_machine_has_in_all() -> None:
         "minibrain runs each model on one GPU; gpu-01 has 80.0 GB GPU memory."
     )
     assert NodeReport.from_dict(RACK.as_dict()) == RACK
+
+
+def test_a_mac_counts_16_bit_weights_twice_because_it_scores_in_32_bit() -> None:
+    mac = replace(
+        RACK,
+        host="mac",
+        system="darwin",
+        accelerator="mps",
+        gpus=[Gpu("Apple GPU", int(11.8 * GIB))],
+        usable_bytes=int(11.8 * GIB),
+    ).hardware()
+    weights = int(9.3 * GIB)
+    assert fit(weights, {}, mac)["level"] == "limited"
+    doubled = fit(weights, {}, mac, half=True)
+    assert doubled["level"] == "insufficient" and "load in 32-bit on this machine" in doubled["basis"]
+    assert fit(weights, {}, RACK.hardware(), half=True)["level"] == "fits"
+    assert half_precision("safetensors", "bf16") and not half_precision("gguf", "q4_k_m")
 
 
 def test_infrastructure_reports_the_setup_and_where_data_lives(harness: Harness) -> None:

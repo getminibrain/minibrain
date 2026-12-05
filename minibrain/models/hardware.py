@@ -16,6 +16,8 @@ LOCAL_LABEL = "This machine"
 FIT_RANK = {"fits": 0, "limited": 1, "unknown": 2, "insufficient": 3}
 MEMORY_LABELS = {"cuda": "GPU memory", "rocm": "GPU memory", "xpu": "GPU memory", "mps": "GPU-usable unified memory"}
 DISCRETE_GPUS = ("cuda", "rocm", "xpu")
+RUNS_IN_32_BIT = ("mps", "cpu")
+HALF_PRECISIONS = ("bf16", "fp16")
 VISIBLE_DEVICES = "CUDA_VISIBLE_DEVICES"
 
 MachineIdentity = tuple[str, str, str, int, int | None, str]
@@ -205,10 +207,20 @@ def needed_bytes(weights_bytes: int) -> int:
     return int(weights_bytes * INFERENCE_OVERHEAD) + FIXED_OVERHEAD
 
 
-def fit(weights_bytes: int, requires: dict[str, Any], hardware: Hardware | None) -> dict[str, Any]:
-    need = needed_bytes(weights_bytes)
-    weights = weights_bytes / GIB
+def loaded_bytes(weights_bytes: int, half: bool, hardware: Hardware | None) -> int:
+    return weights_bytes * 2 if half and hardware is not None and hardware.kind in RUNS_IN_32_BIT else weights_bytes
+
+
+def fit(weights_bytes: int, requires: dict[str, Any], hardware: Hardware | None, half: bool = False) -> dict[str, Any]:
+    loaded = loaded_bytes(weights_bytes, half, hardware)
+    need = needed_bytes(loaded)
+    weights = loaded / GIB
     basis = f"Needs about {need / GIB:.1f} GB to serve: {weights:.1f} GB weights x {INFERENCE_OVERHEAD} + 0.5 GB."
+    if loaded != weights_bytes:
+        basis = (
+            f"Needs about {need / GIB:.1f} GB to score and serve here: its {weights_bytes / GIB:.1f} GB of 16-bit "
+            f"weights load in 32-bit on this machine, so {weights:.1f} GB x {INFERENCE_OVERHEAD} + 0.5 GB."
+        )
     available = hardware.model_bytes if hardware is not None else None
     if hardware is None or not hardware.known or available is None:
         return {"level": "unknown", "needed_bytes": need, "available_bytes": None, "basis": basis, "per_gpu": False}
@@ -241,10 +253,17 @@ def room_text(hardware: Hardware, available: int) -> str:
     return f"minibrain runs each model on one GPU; {hardware.place} has {amount} GPU memory."
 
 
-def pool_fit(weights_bytes: int, requires: dict[str, Any], machines: list[Hardware]) -> dict[str, Any]:
+def pool_fit(
+    weights_bytes: int, requires: dict[str, Any], machines: list[Hardware], half: bool = False
+) -> dict[str, Any]:
     if not machines:
         unknown = fit(weights_bytes, requires, None)
         return unknown | {"basis": f"{unknown['basis']} No machine in this pool has reported its hardware yet."}
     return min(
-        (fit(weights_bytes, requires, machine) for machine in machines), key=lambda found: FIT_RANK[found["level"]]
+        (fit(weights_bytes, requires, machine, half) for machine in machines),
+        key=lambda found: FIT_RANK[found["level"]],
     )
+
+
+def half_precision(weights_format: str, precision: str) -> bool:
+    return weights_format == "safetensors" and precision in HALF_PRECISIONS

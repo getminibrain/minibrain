@@ -235,7 +235,7 @@ def test_the_judge_setting_recommends_catalogue_judges_that_are_not_downloaded(
         found = harness.client.get("/api/settings/judge").json()["recommended"]
         return {item["id"]: item for item in found}
 
-    monkeypatch.setattr(presets_api, "pool_fit", lambda weights, requires, machines: {"level": "fits"})
+    monkeypatch.setattr(presets_api, "variant_fit", lambda variant, machines: {"level": "fits"})
     first = recommended()
     assert set(first) == set(RECOMMENDED)
     assert {(item["fit"], item["downloading"]) for item in first.values()} == {("fits", False)}
@@ -254,7 +254,7 @@ def test_the_judge_setting_recommends_catalogue_judges_that_are_not_downloaded(
         session.commit()
     second = recommended()
     assert "qwen3-14b" not in second and second["phi-4"]["downloading"] is True
-    monkeypatch.setattr(presets_api, "pool_fit", lambda weights, requires, machines: {"level": "insufficient"})
+    monkeypatch.setattr(presets_api, "variant_fit", lambda variant, machines: {"level": "insufficient"})
     assert recommended() == {}
 
 

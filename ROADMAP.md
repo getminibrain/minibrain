@@ -254,9 +254,6 @@ the owner to place them.
 
 ## Known defects
 
-- **Add model** lets a base through that leaves too little memory on a Mac: Qwen3.5 4B at full precision (9.3 GB)
-  on a 16 GB Mac downloaded for 22 minutes, then scoring v0 failed with "MPS … Insufficient Memory". Warn before
-  the download.
 - `test_long_polls_leave_threads_for_other_requests` is flaky in CI: `/api/jobs` took 2.98 s and 3.87 s (limit 1 s) in
   2 of its first 4 runs, finishing only when the 3 s long polls did. It always passes locally, even with every CPU
   busy. Ruled out by slowing each step in turn: the gateway config rebuild and its lock, worker check-in, claims and

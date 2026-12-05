@@ -5,6 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from minibrain.api.access import admin, builder, viewer
+from minibrain.api.catalog import variant_fit
 from minibrain.api.deps import LocalNodeDep, SessionDep
 from minibrain.api.schemas import (
     GraderKindInfo,
@@ -18,7 +19,7 @@ from minibrain.api.schemas import (
 )
 from minibrain.api.views import base_name
 from minibrain.auth.identity import current_actor
-from minibrain.models.hardware import FIT_RANK, Hardware, NodeReport, pool_fit
+from minibrain.models.hardware import FIT_RANK, Hardware, NodeReport
 from minibrain.models.registry import base_readiness
 from minibrain.presets import PLANNED, Preset, presets
 from minibrain.registry.compute import pools
@@ -93,7 +94,7 @@ FitLevel = Literal["fits", "limited", "unknown", "insufficient"]
 
 
 def best_fit(entry: CatalogModel, machines: list[Hardware]) -> FitLevel:
-    levels = [pool_fit(variant.weights_bytes, variant.requires, machines)["level"] for variant in entry.variants]
+    levels = [variant_fit(variant, machines)["level"] for variant in entry.variants]
     return min(levels, key=lambda level: FIT_RANK[level], default="unknown")
 
 
