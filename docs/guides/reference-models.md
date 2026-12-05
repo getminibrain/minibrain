@@ -64,9 +64,10 @@ Each reference model then answers, in a background job:
   `response_format` with a JSON schema, strict when the schema allows it; Anthropic and Amazon Bedrock
   `output_config.format`; Google `responseJsonSchema`), and free text is sent as is.
 
-The answers go through the model's graders, judge included, exactly as a version's do. A job runs on the worker on
-The coordinator's own machine, four requests at a time; GPU machines never call a provider. A run is refused, before anything is
-sent, when the policy is off, the address is blocked, or the reference model changed after the run was queued.
+The answers go through the model's graders, judge included, exactly as a version's do. A job runs on the worker on the
+coordinator's own machine, four requests at a time; GPU machines never call a provider. A run is refused, before
+anything is sent, when the policy is off, the address is blocked, or the reference model changed after the run was
+queued.
 
 ### Errors and limits
 

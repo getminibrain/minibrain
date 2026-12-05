@@ -76,7 +76,7 @@ Your own instructions (Train › Instructions) replace version 0's; write `{data
 
 | Grader | Scores |
 |---|---|
-| Execution match | The coordinator score: the expected query and the model's both run on the database, and the row counts as right when they return the same rows |
+| Execution match | The main score: the expected query and the model's both run on the database, and the row counts as right when they return the same rows |
 | SQL match | The model's query is the expected one, apart from whitespace and case |
 
 Execution match compares the results, not the SQL, so a different query that returns the same rows is right:

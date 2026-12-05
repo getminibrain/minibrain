@@ -132,7 +132,8 @@ The Train page calls these endpoints, which a script can call too:
 - `POST /api/models/{name}/versions` with `"kind": "lora"` starts the run and returns the new version with its
   `method` and `method_label`. It also takes `dataset_version_id`, `from_version` (the version the settings started
   from) and `instructions`. When nothing fits, or DPO has too few pairs, it answers 409 with the same sentence the
-  Train page shows.
+  Train page shows. A run that changes the answers apps rely on (the output contract) of a model that has been live
+  answers 409 until it is sent again with `"breaking": true`, as **Train it anyway** does on the Train page.
 - `GET /api/models/{name}/feedback/pairs` counts the preference pairs a DPO run would train on.
 
 Both take `method` (`sft`, the default, `full`, `dpo` or `grpo`), `start_version` (DPO and GRPO: a ready LoRA version

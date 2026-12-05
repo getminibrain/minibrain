@@ -90,6 +90,7 @@ def test_unset_means_the_model_default_and_custom_models_stay_greedy(harness: Ha
         ({"stop": ["a", "b", "c", "d", "e"]}, "stop"),
         ({"stop": [""]}, "stop"),
         ({"logprobs": True}, "logprobs"),
+        ({"best_of": 3}, "best_of"),
     ],
 )
 def test_out_of_range_parameters_are_openai_400s(harness: Harness, extra: dict[str, Any], param: str) -> None:

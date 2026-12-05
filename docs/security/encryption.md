@@ -56,7 +56,7 @@ through the coordinator:
 
 The machine never holds the bucket's keys or the master key. A data key opens one file only, stays in memory and is
 never written to disk; a verify job gets its links and keys on standard input, not in its job file. The channel to
-The coordinator carried these files' plaintext before, so it carries nothing new.
+the coordinator carried these files' plaintext before, so it carries nothing new.
 
 ## How a file is encrypted
 

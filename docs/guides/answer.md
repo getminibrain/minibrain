@@ -181,8 +181,8 @@ job, so a later sync does not change a version's score. Score the version again 
 
 | Grader | Scores |
 |---|---|
-| Judge model | Once a judge model is set: 1 to 5 against the groundedness rubric, seeing the chunks the answer had, with a one-sentence reason; the coordinator score |
-| Text similarity | Word overlap with the expected answer (token F1); the coordinator score while there is no judge |
+| Judge model | Once a judge model is set: 1 to 5 against the groundedness rubric, seeing the chunks the answer had, with a one-sentence reason; the main score |
+| Text similarity | Word overlap with the expected answer (token F1); the main score while there is no judge |
 | Citations | `cited`: share of answers that cite at least one chunk they were given. `citation_support`: share of cited chunks that hold at least half of the words of the sentences citing them |
 
 The rubric asks three things of each answer, equally:

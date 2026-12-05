@@ -19,7 +19,7 @@ as it is. Every trained version
 is compared with it. A model started with **No data yet** has a v0 that is not scored until it gets test examples or a
 dataset ([Start with no data](evaluation.md#start-with-no-data)).
 
-- Try instructions first. On the Train page, the method **Instructions only (no training)** saves new instructions as
+- Try instructions first. On the Train page, the method **Instructions only** saves new instructions as
   a prompt-only version (**Create vN**), scored at once.
 - Train when the best prompt-only version misses the model's [deploy rule](evaluation.md#the-deploy-rule), or breaks
   the contract too often. A trained version on unchanged data is scored on v0's held-out rows, so "+18 vs v0" is what
@@ -179,8 +179,8 @@ A training job's page has two panels once the run starts:
   time, the time left, when it should finish, its GPU-hours and its cost. Elapsed time counts every attempt and leaves
   out the time a run spent paused. Time left comes from the step rate the trainer reports, and the finish time and
   the estimated totals follow from it. A finished, failed or cancelled run shows its total time, GPU-hours and cost.
-- **GPU memory**: what the run uses now against the training planner's estimate, such as "31.2 GB of 34.0 GB
-  planned", with a chart of the last hour. The machine measures it every 10 seconds on the GPUs the run holds; on a GPU
+- **GPU memory**: what the run uses now against the training planner's estimate, such as "31.2 GB of 34.0 GB planned",
+  with a chart of the last hour. The machine measures it about every 15 seconds on the GPUs the run holds; on a GPU
   shared with a live model, the memory that model holds is left out. Above the estimate the figure turns amber and says
   so, as the run may run out of memory. Once the run finishes, the panel shows the trainer's own peak against the
   estimate. Apple GPUs and the CPU report no memory per GPU, so there is no chart there.

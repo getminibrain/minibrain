@@ -172,6 +172,8 @@ def refuse_unsupported(body: ChatCompletionRequest) -> None:
         raise invalid("logprobs", "logprobs are not returned; leave logprobs unset.", "unsupported_parameter")
     if extra.get("logit_bias"):
         raise invalid("logit_bias", "logit_bias is not supported; leave it unset.", "unsupported_parameter")
+    if extra.get("best_of") not in (None, 1):
+        raise invalid("best_of", "best_of belongs to text completions; leave it unset.", "unsupported_parameter")
     if extra.get("functions") or extra.get("function_call"):
         message = "functions and function_call are the old names; send tools and tool_choice instead."
         raise invalid("functions", message, "unsupported_parameter")

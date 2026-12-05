@@ -129,8 +129,8 @@ policy:
 - Re-wrapping rewrites only each file's header; file contents are never re-encrypted. Connection secrets are
   re-encrypted under the new key in the same pass. A bucket object is rewritten inside the bucket, so only its first
   5 MiB leave the coordinator however large it is.
-- Older local key versions stay readable until a pass finds nothing uses them and the new key is at least an hour
-  old; the leader the coordinator then drops them from the key file on its own. `--retire-now` skips the wait when no server is
+- Older local key versions stay readable until a pass finds nothing uses them and the new key is at least an hour old;
+  the leader coordinator then drops them from the key file on its own. `--retire-now` skips the wait when no server is
   running. Vault, HSM and KMS keep their versions: retire them there.
 - Encrypting an older file writes an encrypted copy beside it, reads it back and checks its SHA-256 against the file's
   ID, then swaps the two atomically. A file whose content does not match its ID is left alone and reported. The same

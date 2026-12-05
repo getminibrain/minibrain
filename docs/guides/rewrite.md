@@ -49,8 +49,8 @@ Instructions) replace version 0's; say what the house style is, such as the gree
 
 | Grader | Scores |
 |---|---|
-| Judge model | Once a judge model is set: 1 to 5 against the rewrite rubric, with a one-sentence reason; the coordinator score |
-| Text similarity | Word overlap with the expected rewrite (token F1); the coordinator score while there is no judge |
+| Judge model | Once a judge model is set: 1 to 5 against the rewrite rubric, with a one-sentence reason; the main score |
+| Text similarity | Word overlap with the expected rewrite (token F1); the main score while there is no judge |
 
 The rubric asks three things of each rewrite, equally:
 
@@ -61,7 +61,7 @@ The rubric asks three things of each rewrite, equally:
 The judge sees the original, the expected rewrite and the version's. Set the judge under Settings › General › Judge
 model or on the model, and edit the rubric under **How it's scored › Judge rubric** ([Evaluation](evaluation.md)).
 Text similarity alone rewards wording close to yours, so a judge is worth setting for rewriting. The deploy rule
-starts as "at least as good as the deployed version on the coordinator score".
+starts as "at least as good as the deployed version on the main score".
 
 ## Read the results
 

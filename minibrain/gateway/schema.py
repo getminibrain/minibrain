@@ -304,6 +304,7 @@ class Citation(BaseModel):
         "your message carried."
     )
     title: str
+    page: int | None = Field(default=None, description="The PDF page the chunk is on, from 1; null otherwise.")
     chunk: int = Field(description="The chunk's id in the model's index; 0 for a passage your message carried.")
     score: float = Field(
         description="Its hybrid search rank, 1 when it ranked first by meaning and by words; 0 for a passage your "

@@ -105,15 +105,16 @@ from the data. It is scored on the held-out rows as soon as the base is on the i
 - The model's **Evaluation** tab shows the score under **Scores** and the rows v0 gets wrong under **Where it fails**.
 - **Use › Playground** in the model header lets you try it on your own text ([Playground](../guides/playground.md)).
 - Set **How it's scored › Target score** to the score that is good enough, for example 85%. When v0 already meets it,
-  the page says no training is needed and offers **Deploy v0: no training needed**: skip to step 7. Otherwise it shows
-  the gap a trained version has to close ([The target score](../guides/evaluation.md#the-target-score)).
+  the tab says **No training needed**, and Home and the Models list offer **Deploy v0: no training needed**: skip to
+  step 7. Otherwise it shows the gap a trained version has to close
+  ([The target score](../guides/evaluation.md#the-target-score)).
 - Add test examples you care about under **What it's tested on**: they join the held-out rows of every version and
   no version trains on them ([The golden set](../guides/evaluation.md#the-golden-set)).
 
 ## 5. Train version 1
 
 1. Click **Train** in the model header. The page is titled **Train version v1 of Support triage**.
-2. **Method**: **Supervised fine-tuning (SFT)** trains a LoRA adapter on the base.
+2. **Method**: **Supervised (SFT)** trains a LoRA adapter on the base.
 3. **Data** picks the dataset version, the latest by default. **Pool** picks where it trains; **Automatic** is right
    on one machine.
 4. **Training** starts on **Balanced**. **Fast** and **Best** trade time for quality; **Custom** opens every
@@ -132,7 +133,7 @@ the change **vs live** and whether it passes the **Deploy rule**.
 
 1. Click the model's row to list v0 and v1 under it.
 2. Click v1. The headline sums it up against the target and the baseline, such as
-   `v1 92%, meets the 85% target; v0 64% (+28 pts)`, with cost per 1M tokens and p50 and p95 latency side by side,
+   `v1 92%, meets the 85% target; +28 pts vs v0`, with cost per 1M tokens and p50 and p95 latency side by side,
    above its scores per grader and, under **Mistakes**, up to 20 held-out rows it got wrong.
 
 <img class="dark:sl-hidden" src="../assets/screenshots/version-results-light.webp" alt="Travel desk v1 opened from Evaluations: 90.2%, meets the 85% target, 30.4 points above v0, its cost per 1M tokens and p50 and p95 latency beside v0's, its quality, speed and cost, and each check of the deploy rule, met">

@@ -190,7 +190,7 @@ Each run:
 5. Exits with a code.
 
 The first line is the run's trace ID: every call the run makes and every job it starts carries it, so it leads to
-The coordinator's log lines and the jobs on the Jobs page ([Logs](../observability/logs.md#jobs)).
+the coordinator's log lines and the jobs on the Jobs page ([Logs](../observability/logs.md#jobs)).
 
 | Exit code | Means |
 |---|---|

@@ -57,7 +57,7 @@ Your own instructions (Train › Instructions) replace version 0's; write `{sche
 
 | Grader | Scores |
 |---|---|
-| JSON field match | The coordinator score: per row, the share of the schema's fields whose value is the expected one; the score is the mean over the held-out rows |
+| JSON field match | The main score: per row, the share of the schema's fields whose value is the expected one; the score is the mean over the held-out rows |
 | JSON valid | Share of answers that parse and match the schema |
 
 - Values compare exactly: `"ACME"` and `"Acme"` differ, `120` and `120.0` are the same, and a missing field is the

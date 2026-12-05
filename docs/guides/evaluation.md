@@ -17,7 +17,7 @@ or pick a dataset, and is scored on them as soon as they arrive ([Start with no 
 A version is scored on its model's [golden set](#the-golden-set) and on the rows the dataset version it uses sets
 aside ([Splits](data.md#splits)):
 
-- **Held-out rows**, 15% of the rows and at most 500, plus every example of the golden set, give the coordinator score. Every
+- **Held-out rows**, 15% of the rows and at most 500, plus every example of the golden set, give the main score. Every
   version made from the same dataset version and the same golden set is scored on the same rows.
 - The **test set**, 10% and at most 50, gives a second score, and the latency figures. A model with no data yet has
   no test set, and its latency is measured on the golden set.
@@ -53,7 +53,7 @@ The model's **Evaluation** tab ends with **How it's scored** (Builder role):
 - **Answers**: the contract and its preset: one of a set of labels (Classify), fields held to a JSON schema
   (Extract), the input rewritten in your style (Rewrite), a SQL query on your database (Text-to-SQL, with the
   database and its schema), free text (Chat assistant), or a JSON schema with your own instructions (Custom).
-- **Graders**: tick the graders to run. The judge, when picked, gives the coordinator score; otherwise the first grader does.
+- **Graders**: tick the graders to run. The judge, when picked, gives the main score; otherwise the first grader does.
 - **Judge** and **Judge rubric**: any base on this install. It defaults to the install's judge model (Settings ›
   General › Judge model) or, when none is set, the model's own base. A larger base judges better. Judging runs as
   its own job, and a score is cached per answer, so the same answer is not judged twice. For an admin, both this
@@ -168,7 +168,7 @@ behind your own jobs: a training or scoring queued while a general run holds the
 the general run carries on after it from the rows it already answered
 ([Jobs](../reference/jobs.md#states)).
 
-- A version's page shows **General ability** beside the coordinator score in its summary, with the change against its base,
+- A version's page shows **General ability** beside the main score in its summary, with the change against its base,
   and a **General ability** section with each set, the base's score and the job.
 - A drop of more than 2 points against the base, or more than the deploy rule allows when it includes general
   ability, shows **Dropped over N pts** on the version, in **Compare** and on the model card.
@@ -281,7 +281,7 @@ v3 91.2%, meets the 90% target; +3.1 pts vs live v2; −2.2 pts vs GPT-4.1 at 31
 Costs are per 1M tokens, prompt and output: measured GPU time, priced per pool when an admin sets prices, against the
 reference model's list price. When the version has no price, the reference model's list price is shown on its own.
 
-- On the version page, the line opens **Summary**, with a dot that is green when the target is met. The coordinator score
+- On the version page, the line opens **Summary**, with a dot that is green when the target is met. The main score
   beside it shows the change against the target, live and the baseline, and **Evaluation** adds the reference model
   as a column, so score, p50 and p95 latency and cost per 1M tokens sit side by side with live and v0.
 - On the **Evaluation** tab it heads **Scores** for the latest scored version, and on the **Evaluations** page a table

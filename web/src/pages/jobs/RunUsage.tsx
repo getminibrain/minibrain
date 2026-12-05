@@ -329,7 +329,7 @@ export function UsageSections({
                 icon={IconDeviceDesktopAnalytics}
                 title="GPU memory"
                 description="What the run uses against the training planner's estimate."
-                tip="Measured by the machine every 10 s on the GPUs the run holds. On a GPU shared with a live model, the memory the model holds is left out."
+                tip="Measured by the machine about every 15 s on the GPUs the run holds. On a GPU shared with a live model, the memory the model holds is left out."
             >
                 <MemoryBody usage={usage} job={job} peak={peak} />
             </PanelSection>

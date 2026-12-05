@@ -25,9 +25,12 @@ An API key names the models it may call. Builders and Admins create them.
    where **All models** covers every model and upstream route on the install, including ones added later.
 4. Admins also see **MCP access**: Viewer or Builder lets agents such as Claude and Cursor use the key through the
    [MCP server](mcp.md). Leave it at **None** for an app.
-5. **Expires**: **Install default**, 30, 90 or 180 days, or 1 year. An admin can cap expiry for every new key with
+5. **Documents**: the access labels, such as `hr, finance`, of the documents a model that answers from documents may
+   use for this key. Admins can tick **Every document, whatever its labels** instead
+   ([Answer from documents](../guides/answer.md)).
+6. **Expires**: **Install default**, 30, 90 or 180 days, or 1 year. An admin can cap expiry for every new key with
    the API key expiry policy ([Policies](../security/policies.md)); with no cap, the install default never expires.
-6. Click **Create key**. The key starts with `mb_` and is shown once: copy it now.
+7. Click **Create key**. The key starts with `mb_` and is shown once: copy it now.
 
 <img class="dark:sl-hidden" src="../assets/screenshots/api-keys-light.webp" alt="The API keys page with three keys, each with its key ID, the models in its scope, MCP access, who created it, when, when it was last used, its expiry and its status">
 <img class="light:sl-hidden" src="../assets/screenshots/api-keys-dark.webp" alt="The API keys page with three keys, each with its key ID, the models in its scope, MCP access, who created it, when, when it was last used, its expiry and its status">
@@ -168,7 +171,8 @@ and so on), with `param` and `code` set when the body has them. Keys are not rat
 - A custom model answers after its own instructions and drops your system messages; one that answers with labels or
   a JSON schema keeps to them ([Chat completions](chat-completions.md#messages)).
 - Messages are text only. Image, audio and file parts are a 400.
-- `n` and `best_of` take only 1. `logprobs`, `logit_bias`, and the old `functions` and `function_call` are a 400.
+- `n` and `best_of` take only 1; `best_of` belongs to text completions and is a 400 on chat. `logprobs`,
+  `logit_bias`, and the old `functions` and `function_call` are a 400.
 - Extensions: `top_k`, `min_p`, `repetition_penalty`, `safety` and `retrieval` in requests; `reasoning_content`,
   `safety` and `citations` in answers ([Citations](chat-completions.md#citations)). Other OpenAI fields, such as `user` or `metadata`, are accepted and ignored.
 - Only the four endpoints above exist: there are no embeddings, images, audio, files or Responses API.

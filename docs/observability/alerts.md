@@ -74,7 +74,7 @@ engines on other machines keep answering ([When the coordinator is down](../refe
   `kubectl logs statefulset/<release>-minibrain-coordinator`. A coordinator that stops on start says why, such as a bad key in
   `minibrain.yaml` ([Install and start](../reference/troubleshooting.md#install-and-start)).
 - A scrape refused with 401, 403 or 404 also reads as down: the scrape token or the allowed addresses changed, or
-  `/metrics` is off on that the coordinator ([Turn on /metrics](metrics.md#turn-on-metrics)).
+  `/metrics` is off on that coordinator ([Turn on /metrics](metrics.md#turn-on-metrics)).
 
 **What to do.**
 
