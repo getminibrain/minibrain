@@ -1,4 +1,4 @@
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
     Button,
     Dialog,
@@ -21,7 +21,7 @@ import {
     unwrap,
     uploadFile,
 } from "~/api/client";
-import { useDatasets, useSources } from "~/api/queries";
+import { keys, useDatasets, useSources } from "~/api/queries";
 import { ErrorLine } from "~/components/Section";
 import { DATA_FILE_TYPES } from "~/lib/dataFiles";
 import { plural } from "~/lib/format";
@@ -163,10 +163,15 @@ function NameTakenDialog({
 
 export function useSourceAdder(onAdded: (source: SourceAdded) => void): SourceAdder {
     const refresh = useDataRefresh();
+    const client = useQueryClient();
     const input = useRef<HTMLInputElement>(null);
     const [question, setQuestion] = useState<Question | null>(null);
     const added = async (source: SourceAdded) => {
         await refresh();
+        const listed = client.getQueryData<SourceSummary[]>(keys.sources) ?? [];
+        if (!listed.some((row) => row.id === source.id)) {
+            await client.refetchQueries({ queryKey: keys.sources });
+        }
         onAdded(source);
     };
     const upload = useMutation({
