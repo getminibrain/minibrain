@@ -2,6 +2,7 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
+from minibrain.jobs.make_way import BACKGROUND_PRIORITY
 from minibrain.jobs.queue import active_with_key, enqueue
 from minibrain.jobs.specs import general_params
 from minibrain.models.registry import base_hash, base_readiness
@@ -59,7 +60,8 @@ def ensure_base(
     if chosen is None or not runnable(session, chosen):
         return None
     params = general_params(session, settings, chosen) | {BASE_RUN: True}
-    return enqueue(session, JobKind.GENERAL, params, model.id, chosen.id, base_key(session, base_model))
+    key = base_key(session, base_model)
+    return enqueue(session, JobKind.GENERAL, params, model.id, chosen.id, key, priority=BACKGROUND_PRIORITY)
 
 
 def queue_general(session: Session, settings: Settings, version: Version) -> Job | None:
@@ -72,7 +74,8 @@ def queue_general(session: Session, settings: Settings, version: Version) -> Job
     if running is not None:
         return running
     params = general_params(session, settings, version)
-    return enqueue(session, JobKind.GENERAL, params, version.model_id, version.id, version_key(version))
+    key = version_key(version)
+    return enqueue(session, JobKind.GENERAL, params, version.model_id, version.id, key, priority=BACKGROUND_PRIORITY)
 
 
 def apply_general(session: Session, job: Job) -> None:

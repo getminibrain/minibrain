@@ -106,7 +106,8 @@ torch. On the Apple GPU, training runs one example at a time with gradient accum
 hanging. If a run still fails or stops making steps there, the job starts again on the CPU and stays there, and its
 version and job pages say why. GPU jobs on one Mac take turns: training, scoring, general ability and export each wait
 for the one before to finish ("Waiting for another job to finish on the Metal GPU"), even across workers in different
-pools, so two runs never share the Metal GPU.
+pools, so two runs never share the Metal GPU. A general ability run, which takes over an hour on a Mac, steps aside for
+the others instead of holding them up ([Jobs](../reference/jobs.md#states)).
 `PYTORCH_ENABLE_MPS_FALLBACK=1` is set, so an operation MPS lacks runs on the CPU.
 
 The `mlx` extra adds the MLX engine for serving on Apple silicon: `uv tool install --python 3.12 'minibrain[mlx]'`.

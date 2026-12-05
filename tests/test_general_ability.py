@@ -21,6 +21,7 @@ from minibrain.tasks.general_ability import (
     suite_rows,
 )
 from minibrain.tasks.promotion import General, Rule, decide
+from minibrain.worker import GENERAL_ANSWERS
 from tests.conftest import Harness
 from tests.test_flow import SLUG, add_version, create_with_dataset, finish
 
@@ -273,6 +274,7 @@ def test_the_worker_hands_the_job_its_adapter_and_suite(harness: Harness) -> Non
     assert worker.spec(base, harness.settings.home, harness.settings.home)["version_kind"] == "prompt"
     spec = worker.spec(claim, harness.settings.home, harness.settings.home)
     assert (spec["version_kind"], spec["suite"]) == ("lora", suite_digest())
+    assert spec["answers"] == str(harness.settings.home / GENERAL_ANSWERS)
     assert spec["adapter"] is not None and Path(spec["adapter"]).exists()
 
 
@@ -298,7 +300,7 @@ class FakeRuntime:
         return [FakeCompletion("B" if choices else "Answer: 4") for _ in prompts]
 
 
-def run_job(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, suite: str) -> dict[str, Any]:
+def run_job(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, suite: str, saved: Path | None = None) -> dict[str, Any]:
     made: list[FakeRuntime] = []
 
     def runtime(spec: Any) -> FakeRuntime:
@@ -310,9 +312,11 @@ def run_job(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, suite: str) -> dict
     monkeypatch.setattr(general_job, "answer_text", lambda spec, text, constrained=False: text)
     result = tmp_path / "result.json"
     raw = {"suite": suite, "version_kind": "prompt", "slug": SLUG, "number": 0, "result": str(result)}
-    general_job.main(JobSpec(raw=raw, result_path=result))
+    general_job.main(JobSpec(raw=raw | ({"answers": str(saved)} if saved else {}), result_path=result))
     assert {choices for _, choices in made[0].calls} == {(), ("A", "B", "C", "D")}
-    return json.loads(result.read_text())
+    found = json.loads(result.read_text())
+    found["calls"] = len(made[0].calls)
+    return found
 
 
 def test_the_general_job_answers_every_suite_and_refuses_another_release(
@@ -327,6 +331,21 @@ def test_the_general_job_answers_every_suite_and_refuses_another_release(
     assert graded(found["answers"])["suites"]["knowledge"]["score"] > 0
     with pytest.raises(FinalError):
         general_job.main(JobSpec(raw={"suite": "other"}, result_path=tmp_path / "other.json"))
+
+
+def test_a_general_job_stopped_part_way_carries_on_from_its_saved_answers(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    saved = tmp_path / GENERAL_ANSWERS
+    done = {"instructions": ["kept"] * 200, "maths": ["kept"] * 16}
+    saved.write_text(json.dumps({"suite": suite_digest(), "answers": done}))
+    found = run_job(tmp_path, monkeypatch, suite_digest(), saved)
+    assert found["calls"] == (200 - 16) // 8 + 200 // 8
+    assert found["answers"]["maths"][:16] == ["kept"] * 16
+    assert found["answers"]["maths"][16] == "Answer: 4"
+    assert json.loads(saved.read_text())["answers"] == found["answers"]
+    saved.write_text(json.dumps({"suite": "another release", "answers": done}))
+    assert run_job(tmp_path, monkeypatch, suite_digest(), saved)["calls"] == 3 * 200 // 8
 
 
 def test_a_copied_version_keeps_its_general_ability(harness: Harness) -> None:

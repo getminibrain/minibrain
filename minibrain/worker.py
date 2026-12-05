@@ -89,6 +89,7 @@ MAX_BACKOFF_SECONDS = 30.0
 MAX_LEFTOVERS = 10_000
 EVENT_BATCH = 200
 CHECK_IN_SECONDS = 10.0
+GENERAL_ANSWERS = "general-answers.json"
 STOP_JOB_SECONDS = 30.0
 RETRIES = 6
 STAGED = "file.staged"
@@ -722,6 +723,7 @@ class Worker:
                 "version_kind": params["version_kind"],
                 "adapter": self.material(params.get("adapter")),
                 "suite": params["suite"],
+                "answers": str(workdir / GENERAL_ANSWERS),
             }
         if claim["kind"] == JobKind.EXPORT:
             spec |= {"adapter": self.material(params["adapter"]), "out": str(attempt_dir / "out")}

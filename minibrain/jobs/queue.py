@@ -13,6 +13,7 @@ from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.orm import Session, sessionmaker
 
 from minibrain.jobs.checkpoints import CHECKPOINT_WAIT, checkpoint_node, machine_gone, place_of, retry_node
+from minibrain.jobs.make_way import BACKGROUND_KINDS, gives_way, waiting_behind
 from minibrain.jobs.output import EVENT, STATE
 from minibrain.jobs.policy import LEASE, backoff, policy
 from minibrain.models.gpus import GRANT_NODE, Grant, shared
@@ -300,6 +301,7 @@ class SqlJobQueue:
         self.delay = delay
         self.gpus = gpus
         self.lock = threading.Lock()
+        self.made_way: dict[int, set[int]] = {}
 
     def register(self, worker: WorkerInfo) -> None:
         with self.lock, self.sessions() as session:
@@ -416,8 +418,27 @@ class SqlJobQueue:
             worker = session.get(Worker, job.lease_owner) if job.lease_owner else None
             if worker is not None:
                 worker.seen_at = self.clock()
+            self.make_way(session, job)
             session.commit()
             return Beat(cancel=stopping(job), lease_expires_at=expires, pause=job.pause_requested)
+
+    def make_way(self, session: Session, job: Job) -> None:
+        if not gives_way(job):
+            return
+        passed = self.made_way.setdefault(job.id, set())
+        waiting = waiting_behind(session, job, self.clock(), passed)
+        if waiting is None:
+            return
+        passed.add(waiting.id)
+        job.pause_requested = True
+        add_state(session, job, f"making way for {waiting.kind} job {waiting.id}; it carries on after", "warning")
+
+    def queue_again(self, session: Session, job: Job) -> None:
+        job.status = JobStatus.QUEUED
+        job.run_after = self.clock()
+        job.max_attempts = job.attempt + policy(job.kind).max_attempts
+        self.release(job)
+        add_state(session, job, "queued again; it carries on from its saved answers once the jobs ahead finish")
 
     def record(self, job_id: int, token: str, events: Sequence[EventIn]) -> None:
         with self.lock, self.sessions() as session:
@@ -463,6 +484,7 @@ class SqlJobQueue:
             job.error_code = None
         job.finished_at = self.clock()
         self.release(job)
+        self.made_way.pop(job.id, None)
         if error is None:
             add_state(session, job, status, "warning" if status == JobStatus.CANCELLED else "info")
         else:
@@ -547,6 +569,9 @@ class SqlJobQueue:
                 note_orphan(session, job)
                 self.close_attempt(job, AttemptOutcome.CANCELLED, None, None, log)
                 self.finish(session, job, JobStatus.CANCELLED)
+            elif job.kind in BACKGROUND_KINDS:
+                self.close_attempt(job, AttemptOutcome.PAUSED, None, None, log)
+                self.queue_again(session, job)
             else:
                 self.close_attempt(job, AttemptOutcome.PAUSED, None, None, log)
                 self.hold(session, job, "paused")

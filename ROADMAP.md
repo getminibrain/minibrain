@@ -254,10 +254,6 @@ the owner to place them.
 
 ## Known defects
 
-- On a Mac, the base's general-ability run (instruction following, maths and knowledge, over 1,000 rows) starts as
-  soon as version 0 is scored and holds the Apple GPU for hours with Qwen3 0.6B (192 rows in 25 minutes), so a
-  training queued right after waits behind it (release smoke, 5 Dec). Start it after the user's own jobs, shrink it,
-  or skip it on Apple silicon.
 - `test_long_polls_leave_threads_for_other_requests` is flaky in CI: `/api/jobs` took 2.98 s and 3.87 s (limit 1 s) in
   2 of its first 4 runs, finishing only when the 3 s long polls did. It always passes locally, even with every CPU
   busy. Ruled out by slowing each step in turn: the gateway config rebuild and its lock, worker check-in, claims and

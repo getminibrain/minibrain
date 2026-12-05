@@ -163,7 +163,10 @@ So every version is also scored on a small fixed set that ships with the release
 General ability is the mean of the three. The version answers without the model's instructions, with its adapter or
 weights loaded, so the score shows what training did to the model itself. The base is scored once, on v0 or another
 prompt-only version on it, and shared with every model on the same base; each trained version is scored as its own
-`general` job after its task scores. Both run on any worker that scores, and never change what is live.
+`general` job after its task scores. Both run on any worker that scores, and never change what is live. They run
+behind your own jobs: a training or scoring queued while a general run holds the machine starts within a minute, and
+the general run carries on after it from the rows it already answered
+([Jobs](../reference/jobs.md#states)).
 
 - A version's page shows **General ability** beside the coordinator score in its summary, with the change against its base,
   and a **General ability** section with each set, the base's score and the job.
