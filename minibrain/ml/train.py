@@ -10,9 +10,11 @@ from functools import partial
 from pathlib import Path
 from typing import Any, NoReturn, Protocol
 
+import torch
 from datasets import Dataset
 from peft import PeftModel
 from transformers import (
+    AutoConfig,
     PreTrainedModel,
     PreTrainedTokenizerBase,
     PrinterCallback,
@@ -24,6 +26,7 @@ from transformers import (
 from trl.trainer.sft_config import SFTConfig
 from trl.trainer.sft_trainer import SFTTrainer
 
+from minibrain.base_models import BaseModelSpec
 from minibrain.data.preferences import Pair
 from minibrain.data.splits import read_split
 from minibrain.ml.arguments import lora_config, shared_arguments
@@ -42,6 +45,7 @@ from minibrain.recipes import DEFAULT_RECIPE
 from minibrain.tasks.examples import Example
 from minibrain.tasks.prompting import Prompting
 
+HALF_DTYPES = frozenset({torch.bfloat16, torch.float16})
 DEVICE_MARK = "training-device"
 CHECKPOINT_SECONDS = 600.0
 FIRST_STEP_SECONDS = 900.0
@@ -330,8 +334,19 @@ def method_inputs(spec: JobSpec, method: str, recipe: dict[str, Any], prompting:
     return Inputs(spec, method, prompting, tokenizer, examples, pairs)
 
 
-def save_trained(trainer: Any, method: str, out: Path) -> None:
+def base_dtype(base: BaseModelSpec) -> torch.dtype | None:
+    source, revision = base.source()
+    config = AutoConfig.from_pretrained(source, revision=revision)
+    found = getattr(config, "dtype", None) or getattr(config, "torch_dtype", None)
+    if isinstance(found, str):
+        found = getattr(torch, found, None)
+    return found if found in HALF_DTYPES else None
+
+
+def save_trained(trainer: Any, method: str, out: Path, dtype: torch.dtype | None = None) -> None:
     if method == FULL:
+        if dtype is not None and trainer.model.dtype != dtype:
+            trainer.model.to(dtype)
         trainer.save_model(str(out))
         trainer.processing_class.save_pretrained(str(out))
         return
@@ -389,7 +404,7 @@ def main(spec: JobSpec, pause: PauseWatch | None = None) -> None:
     output = train(trainer, str(resume) if resume is not None else None, stall)
     if pause.stopped_at is not None:
         pause.stop(pause.stopped_at)
-    save_trained(trainer, method, spec.path("adapter_out"))
+    save_trained(trainer, method, spec.path("adapter_out"), base_dtype(spec.base) if method == FULL else None)
     summary = recipe | {
         "method": method,
         "device": device,

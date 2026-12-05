@@ -1,5 +1,6 @@
 from pathlib import Path
 
+import torch
 from tokenizers import Tokenizer, decoders, models, pre_tokenizers, trainers
 from transformers import GenerationConfig, PreTrainedTokenizerFast, Qwen2Config, Qwen2ForCausalLM
 
@@ -46,7 +47,7 @@ def token_id(tokenizer: PreTrainedTokenizerFast, token: str) -> int:
     return found
 
 
-def tiny_model(folder: Path) -> BaseModelSpec:
+def tiny_model(folder: Path, dtype: torch.dtype | None = None) -> BaseModelSpec:
     tokenizer = tiny_tokenizer()
     config = Qwen2Config(
         vocab_size=len(tokenizer),
@@ -65,6 +66,8 @@ def tiny_model(folder: Path) -> BaseModelSpec:
         eos_token_id=config.eos_token_id, pad_token_id=config.pad_token_id, do_sample=False
     )
     folder.mkdir(parents=True, exist_ok=True)
+    if dtype is not None:
+        torch.nn.Module.to(model, dtype)
     model.save_pretrained(str(folder))
     tokenizer.save_pretrained(str(folder))
     return BaseModelSpec(

@@ -3,6 +3,8 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import torch
+from safetensors import safe_open
 
 from minibrain.base_models import BaseModelSpec, trained_spec
 from minibrain.data.preferences import Pair
@@ -80,6 +82,21 @@ def test_sft_trains_a_lora_adapter(tmp_path: Path, base: BaseModelSpec, monkeypa
     out = spec.path("adapter_out")
     assert (out / "adapter_config.json").is_file() and (out / "adapter_model.safetensors").is_file()
     assert summary(spec)["method"] == SFT and summary(spec)["strategy"] == "lora"
+
+
+def test_a_full_fine_tune_is_saved_in_its_bases_half_precision(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    half = tiny_model(tmp_path / "bf16-base", torch.bfloat16)
+    use_splits(monkeypatch, 8, 0)
+    spec = job(tmp_path / "run", half, FULL)
+    train.main(spec)
+    out = spec.path("adapter_out")
+    with safe_open(str(out / "model.safetensors"), "pt") as weights:
+        names = list(weights.keys())
+        assert {weights.get_tensor(name).dtype for name in names} == {torch.bfloat16}
+    saved = json.loads((out / "config.json").read_text())
+    assert (saved.get("dtype") or saved.get("torch_dtype")) == "bfloat16"
+    base_size = (Path(str(half.path)) / "model.safetensors").stat().st_size
+    assert (out / "model.safetensors").stat().st_size < 1.2 * base_size
 
 
 def test_full_fine_tuning_writes_full_weights_that_load_and_answer(

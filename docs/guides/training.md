@@ -109,7 +109,8 @@ and scoring jobs ([Pool use](deployments.md#pool-use)).
    - GRPO (`GRPOTrainer`): each prompt is answered several times at temperature 1, each grader turns every answer into
      a reward, and a judge model, when it is one of the graders, is loaded beside the model to score.
 4. The result is stored with the version: a LoRA adapter on every linear layer, or for full fine-tuning the full
-   weights with the tokenizer, each file hashed with SHA-256. The version moves to scoring: it answers the held-out
+   weights with the tokenizer, in the base's precision (bf16 or fp16) even when training ran in 32-bit on a Mac or a
+   CPU, each file hashed with SHA-256. The version moves to scoring: it answers the held-out
    rows and the test set, an adapter on the full-precision base and full weights on their own, decoding the way
    serving does ([Evaluation](evaluation.md)).
 5. The version is ready. Deploying it is a separate step ([Deployments](deployments.md)).
