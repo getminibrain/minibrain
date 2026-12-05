@@ -16,7 +16,7 @@ from minibrain.registry.settings_store import write
 from minibrain.settings import Settings
 from tests.conftest import FakeBackend, Harness, needs_postgres, sign_in
 
-CLAIM = {"worker": {"id": "w", "host": "h", "kinds": ["eval"], "gpus": 1}, "wait": 0}
+CHECK_IN = {"worker": {"id": "w", "host": "h", "kinds": ["eval"], "gpus": 1}, "job": True}
 
 
 def main(settings: Settings) -> FastAPI:
@@ -76,7 +76,7 @@ def test_an_install_keeps_the_token_files_it_had(tmp_path: Path) -> None:
         assert object_store.read_secret(session, settings) == "bucket-key"
     with TestClient(app) as client:
         headers = {"Authorization": f"Bearer {old['worker_token']}"}
-        assert client.post("/internal/worker/claim", json=CLAIM, headers=headers).status_code == 204
+        assert client.post("/internal/worker/check-in", json=CHECK_IN, headers=headers).json()["job"] is None
 
 
 def test_the_environment_wins_and_seeds_the_database(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -115,7 +115,7 @@ def test_a_second_coordinator_reads_the_first_coordinators_tokens_and_bucket_key
     with TestClient(two) as client:
         sign_in(two, client)
         headers = {"Authorization": f"Bearer {first.secret('worker_token')}"}
-        assert client.post("/internal/worker/claim", json=CLAIM, headers=headers).status_code == 204
+        assert client.post("/internal/worker/check-in", json=CHECK_IN, headers=headers).json()["job"] is None
         assert client.get("/api/settings/storage").json()["secret_set"] is True
 
 

@@ -23,7 +23,7 @@ def join(harness: Harness, metrics: dict[str, Any] | None = None) -> None:
 
 
 def claim(harness: Harness) -> Any:
-    return harness.internal("/claim", {"worker": RACK_WORKER, "wait": 0})
+    return harness.internal("/check-in", {"worker": RACK_WORKER, "job": True})
 
 
 def queue_training(harness: Harness) -> int:
@@ -51,11 +51,11 @@ def test_a_draining_machine_takes_no_new_job_until_undrained(harness: Harness) -
     job_id = queue_training(harness)
     assert harness.client.post(f"{MACHINE}/drain").status_code == 204
     assert by_name(harness)["rack"]["nodes"][0]["state"] == "draining"
-    assert claim(harness).status_code == 204 and status_of(harness, job_id) == JobStatus.QUEUED
+    assert claim(harness).json()["job"] is None and status_of(harness, job_id) == JobStatus.QUEUED
     assert harness.client.post(f"{MACHINE}/drain").status_code == 204
     assert harness.client.post(f"{MACHINE}/undrain").status_code == 204
     assert by_name(harness)["rack"]["nodes"][0]["state"] == "active"
-    assert claim(harness).json()["job_id"] == job_id
+    assert claim(harness).json()["job"]["job_id"] == job_id
     assert actions(harness) == [("machine.drain", "rack/gpu-01"), ("machine.undrain", "rack/gpu-01")]
 
 
@@ -118,7 +118,7 @@ def test_a_removed_worker_stops_asking_for_work(harness: Harness) -> None:
     config.host, config.pool, config.token = RACK.host, "rack", harness.join_token("rack")
     client = CoordinatorClient(config, http=harness.client)
     try:
-        client.claim(0)
+        client.check_in([], job=True, wait=0)
     except MachineRemovedError as error:
         assert "Restart minibrain worker" in str(error)
     else:

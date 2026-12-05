@@ -98,9 +98,9 @@ async def while_the_limit_is_full(harness: Harness, key: dict[str, str], claim: 
                 )
                 measured.others["heartbeat"] = renewed.status_code
                 checked_in = await client.post(
-                    "/internal/worker/claim", json={"worker": machine, "wait": 0}, headers=worker
+                    "/internal/worker/check-in", json={"worker": machine, "job": True}, headers=worker
                 )
-                measured.others["claim"] = checked_in.status_code
+                measured.others["claim"] = checked_in.json()["job"]
             held.gate.set()
     return measured
 
@@ -116,7 +116,7 @@ def test_a_full_v1_limit_answers_503_at_once_while_the_ui_and_workers_still_answ
     error = busy_body(measured.refused)
     assert (error["type"], error["code"], error["param"]) == ("server_error", "overloaded", None)
     assert f"try again in {BUSY_RETRY_SECONDS} s" in error["message"]
-    assert measured.others == {"/api/jobs": 200, "heartbeat": 200, "claim": 204}
+    assert measured.others == {"/api/jobs": 200, "heartbeat": 200, "claim": None}
     assert measured.calls == [200] * LIMIT
     assert harness.gateway.state.generations.in_use == 0
     harness.flush_logs()

@@ -7,7 +7,7 @@ import pytest
 
 from minibrain import cli
 from minibrain.serve.engine_socket import NOT_FOR_ENGINES, EngineSocket, engine_client, for_engines
-from minibrain.serve.host import EngineHost, PortsTakenError, engine_command
+from minibrain.serve.host import EngineHost, PortsTakenError, Running, engine_command
 from minibrain.worker import CoordinatorClient, WorkerConfig
 from tests.conftest import Harness
 from tests.test_trace_ids import serving
@@ -55,7 +55,7 @@ def test_the_worker_starts_engines_on_its_socket_and_a_port_from_its_range(tmp_p
 def test_a_worker_with_every_engine_port_taken_waits_and_says_why(tmp_path: Path) -> None:
     config = worker_config(tmp_path)
 
-    def taken(_key: str, _token: str, _env: dict[str, str]) -> None:
+    def taken(_key: str, _token: str, _env: dict[str, str]) -> Running:
         raise PortsTakenError("every engine port from 8300 to 8301 on 0.0.0.0 is in use")
 
     host = EngineHost(config, CoordinatorClient(config), launch=taken)

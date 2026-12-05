@@ -61,20 +61,20 @@ def test_a_worker_on_another_release_stops_at_join_naming_both_versions(
 def test_coordinator_checks_the_release_on_every_call_a_worker_makes(harness: Harness) -> None:
     queued_training(harness)
     token = {"Authorization": f"Bearer {harness.join_token('rack')}"}
-    register, claim = "/internal/worker/register", "/internal/worker/claim"
+    register, claim = "/internal/worker/register", "/internal/worker/check-in"
     refused = harness.client.post(register, json=worker_body(), headers=as_release(token, OLD))
     assert (refused.status_code, refused.json()["detail"]) == (VERSION_REFUSED, told("worker"))
     built = harness.client.post(register, json=worker_body(), headers=as_release(token, f"{running()}+cu132"))
     assert built.status_code == 200
     unsaid = harness.client.post(register, json=worker_body(versions={"minibrain": OLD}), headers=token)
     assert (unsaid.status_code, unsaid.json()["detail"]) == (VERSION_REFUSED, told("worker"))
-    body = {"worker": worker_body() | {"pool": "local"}, "wait": 0}
+    body = {"worker": worker_body() | {"pool": "local"}, "job": True}
     local = {"Authorization": f"Bearer {harness.token}"}
     assert harness.client.post(claim, json=body, headers=as_release(local, OLD)).status_code == VERSION_REFUSED
     job = harness.client.post(claim, json=body | {"worker": body["worker"] | {"kinds": ["train"]}}, headers=local)
     assert job.status_code == 200, job.text
-    beat = f"/internal/worker/jobs/{job.json()['job_id']}/heartbeat"
-    lease = {"token": job.json()["token"]}
+    beat = f"/internal/worker/jobs/{job.json()['job']['job_id']}/heartbeat"
+    lease = {"token": job.json()["job"]["token"]}
     assert harness.client.post(beat, json=lease, headers=as_release(local, OLD)).status_code == VERSION_REFUSED
     assert harness.client.post(beat, json=lease, headers=as_release(local, running())).status_code == 200
     stranger = harness.client.post(register, json=worker_body(), headers=as_release({}, OLD))

@@ -61,6 +61,9 @@ class LocalClient(CoordinatorClient):
     def register(self) -> str | None:
         return None
 
+    def check_in(self, running: list[str], job: bool, wait: float) -> dict[str, Any]:
+        return {"engines": None, "job": self.claim(wait) if job else None}
+
     def claim(self, wait: float) -> dict[str, Any] | None:
         deadline = time.monotonic() + wait
         while True:
@@ -185,3 +188,6 @@ class CoordinatorJobs:
             return
         except Exception:
             log.exception("the coordinator's job runner stopped")
+        finally:
+            if stop.is_set():
+                self.worker.finish_job()

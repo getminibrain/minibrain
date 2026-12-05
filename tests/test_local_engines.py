@@ -66,10 +66,10 @@ def test_a_worker_that_cannot_reach_the_coordinator_keeps_its_engines(
     harness.app.state.demand.ask(QWEN3_0_6B.key)
     engine_host.reconcile()
 
-    def unreachable(running: list[str] | None = None) -> dict[str, Any]:
-        raise httpx.ConnectError(f"refused while running {running}")
+    def unreachable(running: list[str], job: bool, wait: float) -> dict[str, Any]:
+        raise httpx.ConnectError(f"refused while running {running}, asking for a job: {job}, for {wait} s")
 
-    monkeypatch.setattr(engine_host.client, "engines", unreachable)
+    monkeypatch.setattr(engine_host.client, "check_in", unreachable)
     with pytest.raises(httpx.ConnectError):
         engine_host.reconcile()
     assert started == [QWEN3_0_6B.key] and set(engine_host.running) == {QWEN3_0_6B.key}

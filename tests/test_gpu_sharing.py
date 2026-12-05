@@ -125,9 +125,9 @@ def train_job(harness: Harness) -> Job:
 
 
 def claim_on(harness: Harness, node: NodeReport, pool: str = "local") -> dict[str, Any] | None:
-    worker = {"id": f"w-{node.host}", "host": node.host, "kinds": ["train"], "gpus": 1, "pool": pool}
-    response = harness.internal("/claim", {"worker": worker | {"hardware": node.as_dict()}, "wait": 0})
-    return None if response.status_code == 204 else response.json()
+    worker = {"id": f"w-{node.host}", "host": node.host, "kinds": ["train"], "gpus": 1, "pool": pool, "serves": False}
+    body = {"worker": worker | {"hardware": node.as_dict()}, "job": True}
+    return harness.internal("/check-in", body).json()["job"]
 
 
 def test_training_waits_while_a_live_engine_holds_the_only_gpu(harness: Harness) -> None:
@@ -177,12 +177,13 @@ def test_a_joined_machine_reports_its_engine_gpus_and_jobs_wait_for_them(harness
         f"/api/models/{SLUG}/versions", json={"kind": "lora", "max_rows": 100, "pool": "rack"}
     )
     assert response.status_code == 201, response.text
-    assert CoordinatorClient(engine_host.config, http=harness.client).claim(0) is None
+    assert CoordinatorClient(engine_host.config, http=harness.client).check_in([], job=True, wait=0)["job"] is None
     wait = harness.client.get(f"/api/jobs/{train_job(harness).id}").json()["wait"]
     assert [row["pool"] for row in wait["pools"]] == ["rack"]
     assert "(live model Support Triage" in wait["pools"][0]["reason"]
     engine_host.stop_all()
-    claim = CoordinatorClient(engine_host.config, http=harness.client).claim(0)
+    engine_host.config.serves = False
+    claim = CoordinatorClient(engine_host.config, http=harness.client).check_in([], job=True, wait=0)["job"]
     assert claim is not None and claim["gpu"]["device"] == 0
 
 

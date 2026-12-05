@@ -53,7 +53,7 @@ from minibrain.settings import Settings
 from minibrain.worker import COORDINATOR_KINDS, LEASE_HEADER
 
 CLAIM_POLL_SECONDS = 0.5
-MAX_CLAIM_WAIT_SECONDS = 30.0
+MAX_CHECK_IN_WAIT_SECONDS = 30.0
 MAX_ENGINES = 256
 
 
@@ -134,18 +134,27 @@ class WorkerBody(pydantic.BaseModel):
     hardware: dict[str, Any] = Field(default_factory=dict)
     metrics: MachineSample | None = None
     engine_gpus: dict[str, EngineGpu] = Field(default_factory=dict, max_length=MAX_ENGINES)
+    serves: bool = True
 
     def info(self) -> WorkerInfo:
         return WorkerInfo(
-            id=self.id, host=self.host, kinds=self.kinds, gpus=self.gpus, pool=self.pool, hardware=self.hardware
+            id=self.id,
+            host=self.host,
+            kinds=self.kinds,
+            gpus=self.gpus,
+            pool=self.pool,
+            hardware=self.hardware,
+            serves=self.serves,
         )
 
     def report(self) -> NodeReport:
         return NodeReport.from_dict(self.hardware | {"host": self.host})
 
 
-class ClaimRequest(pydantic.BaseModel):
+class CheckIn(pydantic.BaseModel):
     worker: WorkerBody
+    running: list[str] = Field(default=[], max_length=MAX_ENGINES)
+    job: bool = False
     wait: float = 0.0
 
 
@@ -167,15 +176,11 @@ class HostedEngine(pydantic.BaseModel):
     waiting: str | None = None
 
 
-class EnginesRequest(pydantic.BaseModel):
-    worker: WorkerBody
-    running: list[str] = pydantic.Field(default=[], max_length=MAX_ENGINES)
-
-
-class EnginesResponse(pydantic.BaseModel):
-    engines: list[HostedEngine]
-    engine_token: str | None
+class CheckInReply(pydantic.BaseModel):
+    engines: list[HostedEngine] | None
+    engine_token: str | None = None
     engine_tls: bool = False
+    job: ClaimResponse | None = None
 
 
 class EngineFailureBody(pydantic.BaseModel):
@@ -359,47 +364,12 @@ async def idle_until(deadline: float) -> None:
         await anyio.sleep(min(CLAIM_POLL_SECONDS, left))
 
 
-@router.post("/claim", response_model=None)
-async def claim(
-    body: ClaimRequest,
-    request: Request,
-    caller: WorkerCaller,
-    queue: QueueDep,
-    session: SessionDep,
-    settings: SettingsDep,
-    metrics: MetricsDep,
-) -> ClaimResponse | Response:
-    deadline = time.monotonic() + max(0.0, min(body.wait, MAX_CLAIM_WAIT_SECONDS))
-    state = await to_thread.run_sync(partial(checked_in, session, request, caller, queue, metrics, body.worker))
-    if state == DRAINING:
-        await idle_until(deadline)
-        return Response(status_code=204)
-    worker = body.worker.info()
-    worker.kinds = [kind for kind in worker.kinds if kind not in COORDINATOR_KINDS]
-    while True:
-        found = await to_thread.run_sync(partial(claim_once, session, queue, settings, worker))
-        if found is not None:
-            return found
-        if STOPPING.is_set() or time.monotonic() >= deadline:
-            return Response(status_code=204)
-        await anyio.sleep(CLAIM_POLL_SECONDS)
-
-
-@router.post("/engines")
-def hosted_engines(
-    body: EnginesRequest,
-    request: Request,
-    caller: WorkerCaller,
-    queue: QueueDep,
-    session: SessionDep,
-    settings: SettingsDep,
-    metrics: MetricsDep,
-) -> EnginesResponse:
+def wanted_engines(
+    session: Session, request: Request, caller: Caller, settings: Settings, body: CheckIn
+) -> CheckInReply:
     worker = body.worker
-    admitted(session, request, caller, worker)
-    report_worker(session, metrics, worker)
-    report_engine_gpus(request, worker)
-    queue.register(worker.info())
+    if not worker.serves:
+        return CheckInReply(engines=None)
     config = request.app.state.gateway_config.current()
     placements = {key: found for key, found in config.placements.items() if key not in config.problems}
     if worker.pool == LOCAL_POOL:
@@ -410,7 +380,39 @@ def hosted_engines(
     grants = request.app.state.gpus.hosted(session, worker.report(), machine, wanted)
     engines = [hosted(key, grants.get(key)) for key in wanted]
     tls = bool(load_policy(session)["engine_tls"])
-    return EnginesResponse(engines=engines, engine_token=engine_token(settings, caller), engine_tls=tls)
+    return CheckInReply(engines=engines, engine_token=engine_token(settings, caller), engine_tls=tls)
+
+
+async def job_for(
+    session: Session, queue: SqlJobQueue, settings: Settings, body: CheckIn, state: str
+) -> ClaimResponse | None:
+    deadline = time.monotonic() + max(0.0, min(body.wait, MAX_CHECK_IN_WAIT_SECONDS))
+    if not body.job or state == DRAINING:
+        await idle_until(deadline if body.job else 0.0)
+        return None
+    worker = body.worker.info()
+    worker.kinds = [kind for kind in worker.kinds if kind not in COORDINATOR_KINDS]
+    while True:
+        found = await to_thread.run_sync(partial(claim_once, session, queue, settings, worker))
+        if found is not None or STOPPING.is_set() or time.monotonic() >= deadline:
+            return found
+        await anyio.sleep(CLAIM_POLL_SECONDS)
+
+
+@router.post("/check-in")
+async def check_in(
+    body: CheckIn,
+    request: Request,
+    caller: WorkerCaller,
+    queue: QueueDep,
+    session: SessionDep,
+    settings: SettingsDep,
+    metrics: MetricsDep,
+) -> CheckInReply:
+    state = await to_thread.run_sync(partial(checked_in, session, request, caller, queue, metrics, body.worker))
+    reply = await to_thread.run_sync(partial(wanted_engines, session, request, caller, settings, body))
+    reply.job = await job_for(session, queue, settings, body, state)
+    return reply
 
 
 @router.post("/engines/failed", status_code=204)

@@ -55,7 +55,7 @@ def bearer(token: str) -> dict[str, str]:
 
 
 def engine_token(harness: Harness, worker: dict[str, Any] = RACK_WORKER) -> str:
-    response = harness.internal("/engines", {"worker": worker})
+    response = harness.internal("/check-in", {"worker": worker})
     assert response.status_code == 200, response.text
     return str(response.json()["engine_token"])
 

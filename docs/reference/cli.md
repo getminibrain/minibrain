@@ -81,7 +81,7 @@ Runs a worker on another machine: it joins a pool, runs jobs and starts engines 
 | `--engine-bind` | The `--advertise` address | The interface engines listen on |
 | `--engine-ports` | `8300-8399` | The ports engines listen on, one per engine; an engine waits, and says so, while every port is taken |
 | `--engine` | `auto` | `auto`, `sglang`, `vllm`, `mlx`, `transformers` or `llamacpp` for every engine this worker starts ([Engines](how-serving-works.md#engines)) |
-| `--no-serve` | | Runs jobs only; never starts engines |
+| `--no-serve` | | Runs jobs only; the coordinator never places an engine on this machine |
 | `--gpus` | `1` | How many GPU jobs run at once, or `device=0,1` to use only those NVIDIA GPUs (as `CUDA_VISIBLE_DEVICES` does) |
 | `--kinds` | `train eval judge export general` | The job kinds this worker claims; downloads, imports, SQL and reference calls always run on the coordinator |
 

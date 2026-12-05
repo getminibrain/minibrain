@@ -20,7 +20,7 @@ def queued(harness: Harness, kind: str) -> int:
 def test_only_the_coordinator_claims_the_jobs_that_need_the_internet_or_credentials(harness: Harness) -> None:
     job_id = queued(harness, JobKind.CATALOG_SYNC)
     worker = {"id": "gpu-box", "host": "gpu-box", "kinds": [JobKind.CATALOG_SYNC, JobKind.TRAIN], "gpus": 1}
-    assert harness.internal("/claim", {"worker": worker, "wait": 0}).status_code == 204
+    assert harness.internal("/check-in", {"worker": worker, "job": True}).json()["job"] is None
     claim = harness.app.state.jobs.client.claim(0)
     assert claim is not None
     assert (claim["job_id"], claim["kind"]) == (job_id, JobKind.CATALOG_SYNC)

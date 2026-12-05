@@ -14,9 +14,8 @@ from minibrain.models.hardware import LOCAL_POOL
 from minibrain.serve.engine_output import LOG_FOLDER, FailureReport, engine_runs, exits_of
 from minibrain.serve.engine_socket import EngineSocket
 from minibrain.supervise import Supervisor
-from minibrain.worker import CoordinatorClient, WorkerConfig, WorkerStoppedError
+from minibrain.worker import CoordinatorClient, WorkerConfig
 
-RECONCILE_SECONDS = 10.0
 ENGINE_KEY_ENV = "MINIBRAIN_ENGINE_TOKEN"
 DEFAULT_PORTS_RANGE = range(8300, 8400)
 
@@ -249,8 +248,17 @@ class EngineHost:
             self.announced = True
             self.say(serving_text(self.advertise, self.bind, tls))
 
+    def running_keys(self) -> list[str]:
+        with self.lock:
+            return sorted(self.running)
+
     def reconcile(self) -> set[str]:
-        found = self.client.engines(sorted(self.running))
+        self.apply(self.client.check_in(self.running_keys(), job=False, wait=0.0))
+        return set(self.running)
+
+    def apply(self, found: dict[str, Any]) -> None:
+        if found.get("engines") is None:
+            return
         self.announce(bool(found.get("engine_tls")))
         items = {str(item["model"]): item for item in found["engines"]}
         wanted = set(items)
@@ -268,19 +276,6 @@ class EngineHost:
                 self.say(f"Engine for {key} stopped: it is no longer placed on this machine")
             for key in self.waits.keys() - wanted:
                 self.waits.pop(key)
-        return wanted
-
-    def forever(self, stop: threading.Event) -> None:
-        while not stop.is_set():
-            try:
-                self.reconcile()
-            except WorkerStoppedError:
-                break
-            except Exception:
-                log.warning("could not ask the coordinator which engines to run here")
-            if stop.wait(RECONCILE_SECONDS):
-                break
-        self.stop_all()
 
     def stop_all(self) -> None:
         with self.lock:

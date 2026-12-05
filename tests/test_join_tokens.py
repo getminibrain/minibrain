@@ -43,7 +43,7 @@ def actions(harness: Harness, prefix: str) -> list[str]:
 
 def engine_token_for(harness: Harness, token: str, pool: str, host: str | None = None) -> str:
     body = {"worker": worker(pool, host or f"host-{pool}")}
-    response = harness.client.post("/internal/worker/engines", json=body, headers=bearer(token))
+    response = harness.client.post("/internal/worker/check-in", json=body, headers=bearer(token))
     assert response.status_code == 200, response.text
     return response.json()["engine_token"]
 
@@ -55,10 +55,10 @@ def test_a_pool_token_admits_its_own_pool_only(harness: Harness) -> None:
     assert register(harness, token, "gpu").status_code == 200
     refused = register(harness, token, "rack")
     assert refused.status_code == 403 and "pool gpu only" in refused.json()["detail"]
-    claim = {"worker": worker("rack"), "wait": 0}
-    assert harness.client.post("/internal/worker/claim", json=claim, headers=bearer(token)).status_code == 403
+    claim = {"worker": worker("rack"), "job": True}
+    assert harness.client.post("/internal/worker/check-in", json=claim, headers=bearer(token)).status_code == 403
     engines = {"worker": worker("local")}
-    assert harness.client.post("/internal/worker/engines", json=engines, headers=bearer(token)).status_code == 403
+    assert harness.client.post("/internal/worker/check-in", json=engines, headers=bearer(token)).status_code == 403
     refused_twice = ["join_token.refused", "join_token.refused"]
     assert actions(harness, created["prefix"]) == ["join_token.create", "join_token.joined", *refused_twice]
     listed = harness.client.get(TOKENS).json()
@@ -104,7 +104,7 @@ def test_the_local_worker_token_joins_the_local_pool_only(harness: Harness) -> N
     assert refused.status_code == 403 and "MINIBRAIN_JOIN_TOKEN" in refused.json()["detail"]
     assert actions(harness, "local worker token") == ["join_token.refused"]
     local_body = {"worker": worker("local")}
-    local = harness.client.post("/internal/worker/engines", json=local_body, headers=bearer(harness.token))
+    local = harness.client.post("/internal/worker/check-in", json=local_body, headers=bearer(harness.token))
     assert local.status_code == 200 and local.json()["engine_token"] is None
 
 

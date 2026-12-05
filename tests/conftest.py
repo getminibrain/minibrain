@@ -226,9 +226,9 @@ class Harness:
         gpu_kinds = [kind for kind in kinds if kind not in COORDINATOR_KINDS]
         if gpu_kinds:
             worker = {"id": worker_id, "host": "test", "kinds": gpu_kinds, "gpus": 1, "pool": pool}
-            response = self.internal("/claim", {"worker": worker, "wait": 0})
-            if response.status_code != 204:
-                return response.json()
+            found = self.internal("/check-in", {"worker": worker, "job": True}).json()["job"]
+            if found is not None:
+                return found
         if len(gpu_kinds) == len(kinds):
             return None
         return self.app.state.jobs.client.claim(0)

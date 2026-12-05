@@ -76,14 +76,13 @@ def started(harness: Harness, monkeypatch: pytest.MonkeyPatch, config: WorkerCon
     monkeypatch.setattr(worker_module, "configure_logging", lambda: None)
     lines: list[str] = []
     client = CoordinatorClient(config, http=http or harness.client)
-    worker = Worker(config, client=client, say=lines.append, on_join=lambda: lines.append("<engines start>"))
+    worker = Worker(config, client=client, say=lines.append)
     stop = threading.Event()
 
-    def run_once(wait: float = 0.0) -> bool:
+    def check_in(wait: float = 0.0) -> None:
         stop.set()
-        return False
 
-    monkeypatch.setattr(worker, "run_once", run_once)
+    monkeypatch.setattr(worker, "check_in", check_in)
     monkeypatch.setattr(worker, "prune_copies", lambda: None)
     monkeypatch.setattr(worker, "prune_leftovers", lambda: None)
     worker.run_forever(stop)
@@ -95,7 +94,6 @@ def test_a_worker_says_each_step_as_it_joins(harness: Harness, monkeypatch: pyte
         "Joined pool rack as host gpu-01",
         "GPUs 2, 3 (CUDA_VISIBLE_DEVICES): 2 x NVIDIA H100 80GB HBM3, 80 GB each",
         "Engines: vLLM",
-        "<engines start>",
         "Ready and waiting for jobs",
     ]
 
@@ -179,10 +177,10 @@ def cli_worker(harness: Harness, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
     )
     monkeypatch.setattr(hardware, "report", lambda: CUDA)
 
-    def stop(self: Worker, wait: float = 0.0) -> bool:
+    def stop(self: Worker, wait: float = 0.0) -> None:
         raise WorkerStoppedError("test over")
 
-    monkeypatch.setattr(Worker, "run_once", stop)
+    monkeypatch.setattr(Worker, "check_in", stop)
     return home
 
 

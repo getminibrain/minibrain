@@ -88,7 +88,8 @@ FLUSH_SECONDS = 1.0
 MAX_BACKOFF_SECONDS = 30.0
 MAX_LEFTOVERS = 10_000
 EVENT_BATCH = 200
-CLAIM_WAIT_SECONDS = 25.0
+CHECK_IN_SECONDS = 10.0
+STOP_JOB_SECONDS = 30.0
 RETRIES = 6
 STAGED = "file.staged"
 JOB_ERROR = "job.error"
@@ -150,6 +151,7 @@ class WorkerConfig:
     prune: bool = True
     sampler: Sampler | None = None
     engine_gpus: dict[str, dict[str, int]] = field(default_factory=dict)
+    serves: bool = True
 
     @property
     def models_dir(self) -> Path:
@@ -164,10 +166,8 @@ class CoordinatorClient:
         self.stop = threading.Event()
 
     def hold(self, lease: str | None) -> None:
-        if lease is None:
-            self.headers.pop(LEASE_HEADER, None)
-        else:
-            self.headers[LEASE_HEADER] = lease
+        kept = {name: value for name, value in self.headers.items() if name != LEASE_HEADER}
+        self.headers = kept | ({LEASE_HEADER: lease} if lease is not None else {})
 
     def call(
         self,
@@ -217,6 +217,7 @@ class CoordinatorClient:
             "pool": config.pool,
             "hardware": config.hardware,
             "engine_gpus": dict(config.engine_gpus),
+            "serves": config.serves,
         } | ({"metrics": config.sampler.body()} if config.sampler is not None else {})
 
     def register(self) -> str | None:
@@ -224,13 +225,9 @@ class CoordinatorClient:
         warning = response.json().get("warning")
         return str(warning) if warning else None
 
-    def claim(self, wait: float) -> dict[str, Any] | None:
-        response = self.call("POST", "/internal/worker/claim", json={"worker": self.worker_body(), "wait": wait})
-        return None if response.status_code == 204 else response.json()
-
-    def engines(self, running: list[str] | None = None) -> dict[str, Any]:
-        body = {"worker": self.worker_body(), "running": running or []}
-        return dict(self.call("POST", "/internal/worker/engines", json=body).json())
+    def check_in(self, running: list[str], job: bool, wait: float) -> dict[str, Any]:
+        body = {"worker": self.worker_body(), "running": running, "job": job, "wait": wait}
+        return dict(self.call("POST", "/internal/worker/check-in", json=body).json())
 
     def engine_failed(self, failure: FailureReport) -> None:
         body = {"worker": self.worker_body(), "failure": asdict(failure)}
@@ -504,6 +501,12 @@ def ended_text(job_id: int, seconds: float, failure: str | None) -> str:
     return f"Job {job_id} failed after {took}: {failure}"
 
 
+class Hosting(Protocol):
+    def running_keys(self) -> list[str]: ...
+
+    def apply(self, found: dict[str, Any]) -> None: ...
+
+
 class Worker:
     def __init__(
         self,
@@ -511,14 +514,16 @@ class Worker:
         client: CoordinatorClient | None = None,
         modules: dict[str, str] | None = None,
         say: Say = quiet,
-        on_join: Callable[[], None] | None = None,
+        engines: Hosting | None = None,
     ):
         self.config = config
         self.client = client or CoordinatorClient(config)
         self.modules = modules or MODULES
         self.store = ArtifactStore(config.home / "artifacts", config.home / "cache")
         self.say = say
-        self.on_join = on_join
+        self.engines = engines
+        self.job: threading.Thread | None = None
+        self.ended = threading.Event()
 
     def run_forever(self, stop: threading.Event) -> None:
         configure_logging()
@@ -530,6 +535,38 @@ class Worker:
             stop.set()
         except WorkerStoppedError:
             return
+        finally:
+            stop.set()
+            self.finish_job()
+
+    def busy(self) -> bool:
+        return self.job is not None and self.job.is_alive()
+
+    def finish_job(self) -> None:
+        if self.job is not None:
+            self.job.join(timeout=STOP_JOB_SECONDS)
+
+    def check_in(self, wait: float) -> dict[str, Any] | None:
+        free = not self.busy()
+        running = self.engines.running_keys() if self.engines is not None else []
+        reply = self.client.check_in(running, job=free, wait=wait if free else 0.0)
+        if self.engines is not None:
+            self.engines.apply(reply)
+        return reply.get("job")
+
+    def start(self, claim: dict[str, Any]) -> None:
+        self.ended.clear()
+        self.job = threading.Thread(target=self.run_in_turn, args=(claim,), name=f"job-{claim['job_id']}", daemon=True)
+        self.job.start()
+
+    def run_in_turn(self, claim: dict[str, Any]) -> None:
+        try:
+            self.run(claim)
+            self.prune_leftovers()
+        except WorkerStoppedError:
+            log.info("job %s stopped with the worker; it runs again elsewhere", claim["job_id"])
+        finally:
+            self.ended.set()
 
     def keep_trying(self, stop: threading.Event) -> None:
         registered, told, pruned, delay = False, False, 0.0, 1.0
@@ -539,11 +576,15 @@ class Worker:
                     warning = self.client.register()
                     registered = True
                     self.joined(warning)
-                if time.monotonic() - pruned > PRUNE_SECONDS:
+                if not self.busy() and time.monotonic() - pruned > PRUNE_SECONDS:
                     self.prune_copies()
                     self.prune_leftovers()
                     pruned = time.monotonic()
-                self.run_once(CLAIM_WAIT_SECONDS)
+                claim = self.check_in(CHECK_IN_SECONDS)
+                if claim is not None:
+                    self.start(claim)
+                elif self.busy():
+                    self.ended.wait(CHECK_IN_SECONDS)
                 delay = 1.0
             except LeaseLostError:
                 continue
@@ -564,12 +605,10 @@ class Worker:
         self.say(engines_text(report))
         if warning is not None:
             self.say(f"Warning: {warning}")
-        if self.on_join is not None:
-            self.on_join()
         self.say("Ready and waiting for jobs")
 
     def run_once(self, wait: float = 0.0) -> bool:
-        claim = self.client.claim(wait)
+        claim = self.check_in(wait)
         if claim is None:
             return False
         self.run(claim)
@@ -782,6 +821,8 @@ class Worker:
             return None
         except LeaseLostError:
             return LEASE_LOST
+        except WorkerStoppedError:
+            raise
         except Exception as error:
             reason = f"worker error: {type(error).__name__}: {error}"
             self.client.fail(job_id, token, reason, True, None)
@@ -823,6 +864,8 @@ class Worker:
         try:
             while process.poll() is None:
                 time.sleep(0.2)
+                if self.client.stop.is_set():
+                    raise WorkerStoppedError(f"job {job_id} stopped with the worker")
                 if lease.lost.is_set():
                     raise LeaseLostError(f"job {job_id} is no longer leased to this worker")
                 if lease.cancel.is_set() and not cancelled:

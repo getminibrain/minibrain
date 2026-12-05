@@ -53,8 +53,9 @@ stateDiagram-v2
     cancelled --> [*]
 ```
 
-- A worker asks the coordinator for work and waits up to 25 seconds for a job it can run. It gets the job with a lease of 60
-  seconds and renews it every 15 seconds; each renewal carries the job's progress and brings back a cancel or a pause.
+- A free worker asks for work in its check-in and waits up to 10 seconds for a job it can run. It gets the job with a
+  lease of 60 seconds and renews it every 15 seconds; each renewal carries the job's progress and brings back a cancel
+  or a pause. While the job runs, including while it fetches the base weights and data, the worker keeps checking in.
 - A lease that runs out, because the worker stopped or lost the coordinator, puts the job back in the queue while it has
   attempts left. A worker that reports after its lease ran out is turned away, so two workers never finish the same
   job.

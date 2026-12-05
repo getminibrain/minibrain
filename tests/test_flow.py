@@ -310,10 +310,10 @@ def test_a_custom_model_on_a_dataset_scores_v0_on_its_held_out_rows(harness: Har
 
 
 def test_internal_endpoints_need_the_worker_token(harness: Harness) -> None:
-    body = {"worker": {"id": "w", "host": "h", "kinds": ["eval"], "gpus": 1}, "wait": 0}
-    assert harness.client.post("/internal/worker/claim", json=body).status_code == 401
+    body = {"worker": {"id": "w", "host": "h", "kinds": ["eval"], "gpus": 1}, "job": True}
+    assert harness.client.post("/internal/worker/check-in", json=body).status_code == 401
     bad = {"Authorization": "Bearer nope"}
-    assert harness.client.post("/internal/worker/claim", json=body, headers=bad).status_code == 401
+    assert harness.client.post("/internal/worker/check-in", json=body, headers=bad).status_code == 401
 
 
 def test_a_model_name_needs_a_letter_or_number_and_must_be_free(harness: Harness) -> None:

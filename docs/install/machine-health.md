@@ -42,8 +42,9 @@ Bars turn amber at 85% and red at 95%. Click a machine's row for its details.
 
 ## Heartbeats and offline
 
-Workers check in with the coordinator every 10 to 25 seconds and engines every 10 seconds. Each check-in carries the machine's
-hardware and a usage sample. A machine that goes quiet is taken out of use in steps:
+Workers check in with the coordinator every 10 seconds, and engines report through their worker every 10 seconds. Each
+check-in carries the machine's hardware, a usage sample, the engines it runs and, when the machine is free, a request
+for a job; the answer says which engines to run and may hand over a job. A machine that goes quiet is taken out of use in steps:
 
 | Silent for | Effect |
 |---|---|

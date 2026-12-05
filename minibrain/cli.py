@@ -63,7 +63,6 @@ if TYPE_CHECKING:
     from minibrain.backup.archive import Manifest
     from minibrain.models.hardware import NodeReport
     from minibrain.registry.audit_chain import ChainReport
-    from minibrain.serve.host import EngineHost
     from minibrain.settings import Settings
 
 WORKER_KINDS_HELP = "train eval judge export general"
@@ -512,10 +511,6 @@ def stopped_text(error: "httpx.HTTPStatusError", api_url: str, approved: bool) -
     return f"the coordinator at {api_url} answered {response.status_code} to {asked}: {refusal(response)}{check}"
 
 
-def serve_engines(host: "EngineHost", stop: threading.Event) -> None:
-    threading.Thread(target=host.forever, args=(stop,), daemon=True).start()
-
-
 def worker(args: argparse.Namespace) -> None:
     import httpx
 
@@ -552,6 +547,7 @@ def worker(args: argparse.Namespace) -> None:
         models=settings.home / "models" if parent is not None else None,
         prune=parent is None,
         sampler=Sampler(settings.home),
+        serves=not args.no_serve,
     )
     host = None
     if not args.no_serve:
@@ -570,9 +566,8 @@ def worker(args: argparse.Namespace) -> None:
             engine=args.engine,
             say=tell,
         )
-    on_join = partial(serve_engines, host, stop) if host is not None else None
     try:
-        Worker(config, say=tell, on_join=on_join).run_forever(stop)
+        Worker(config, say=tell, engines=host).run_forever(stop)
     except httpx.HTTPStatusError as error:
         if approved and error.response.status_code == 401:
             forget(settings.home)

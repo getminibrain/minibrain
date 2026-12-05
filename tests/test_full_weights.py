@@ -59,7 +59,7 @@ def promote(harness: Harness, number: int) -> None:
 
 
 def engine_headers(harness: Harness, pool: str) -> dict[str, str]:
-    token = harness.internal("/engines", worker_body(pool)).json()["engine_token"]
+    token = harness.internal("/check-in", worker_body(pool)).json()["engine_token"]
     return {"Authorization": f"Bearer {token}"}
 
 

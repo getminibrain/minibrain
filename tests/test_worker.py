@@ -148,7 +148,7 @@ class Outage:
             self.refused += 1
             raise httpx.ConnectError("the coordinator is restarting")
         response = self.inner.request(method, url, **kwargs)
-        if self.after_claim and url.endswith("/claim") and response.status_code == 200:
+        if self.after_claim and url.endswith("/check-in") and response.json().get("job"):
             self.after_claim = False
             self.down.set()
         return response
@@ -185,7 +185,7 @@ def test_the_worker_waits_for_coordinator_instead_of_exiting(harness: Harness, m
     queued_training(harness)
     monkeypatch.setattr(worker_module, "RETRIES", 2)
     monkeypatch.setattr(worker_module, "MAX_BACKOFF_SECONDS", 1.0)
-    monkeypatch.setattr(worker_module, "CLAIM_WAIT_SECONDS", 0.2)
+    monkeypatch.setattr(worker_module, "CHECK_IN_SECONDS", 0.2)
     monkeypatch.setattr(worker_module, "configure_logging", lambda: None)
     outage = Outage(harness.client, after_claim=False)
     outage.down.set()

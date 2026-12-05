@@ -190,12 +190,12 @@ def worker_body(pool: str) -> dict[str, Any]:
 
 def test_engines_answer_only_with_the_worker_token(harness: Harness) -> None:
     body = worker_body("rack")
-    assert harness.client.post("/internal/worker/engines", json=body).status_code == 401
-    found = harness.internal("/engines", body).json()
+    assert harness.client.post("/internal/worker/check-in", json=body).status_code == 401
+    found = harness.internal("/check-in", body).json()
     assert found["engines"] == [] and signed_claim(harness.settings, found["engine_token"]) is not None
     assert signed_claim(harness.settings, found["engine_token"] + "0") is None
     assert harness.settings.secret("gateway_token") not in str(found)
-    assert harness.internal("/engines", worker_body("local")).json()["engine_token"] is None
+    assert harness.internal("/check-in", worker_body("local")).json()["engine_token"] is None
 
 
 def bearer(token: str) -> dict[str, str]:
@@ -214,7 +214,7 @@ def test_engine_token_reaches_only_what_engines_need(harness: Harness) -> None:
     create_with_dataset(harness)
     add_version(harness, "lora")
     finish(harness, "train")
-    token = harness.internal("/engines", worker_body("rack")).json()["engine_token"]
+    token = harness.internal("/check-in", worker_body("rack")).json()["engine_token"]
     engine = bearer(token)
     announce = {"id": "e", "host": "h", "url": "http://h:1", "base_model": BASE, "engine": "sglang", "state": "ready"}
     announced = harness.client.post("/internal/gateway/engines", json=announce | {"pool": "rack"}, headers=engine)
@@ -232,7 +232,7 @@ def test_engine_token_reaches_only_what_engines_need(harness: Harness) -> None:
     data = harness.upload(b"question,answer\n", "dataset_version", "file", "data.csv")
     assert harness.client.get(f"/internal/gateway/artifacts/{adapter}", headers=engine).status_code == 200
     assert harness.client.get(f"/internal/gateway/artifacts/{data}", headers=engine).status_code == 403
-    idle = bearer(harness.internal("/engines", worker_body("lab")).json()["engine_token"])
+    idle = bearer(harness.internal("/check-in", worker_body("lab")).json()["engine_token"])
     elsewhere_adapter = harness.client.get(f"/internal/gateway/artifacts/{adapter}", headers=idle)
     assert elsewhere_adapter.status_code == 403 and "served in pool lab" in elsewhere_adapter.json()["detail"]
     assert harness.client.get(f"/internal/gateway/artifacts/{data}", headers=harness.gateway_headers).status_code == 200
@@ -246,7 +246,7 @@ def test_engines_learn_their_call_token_from_coordinator_and_gateways_reach_them
     harness: Harness, tmp_path: Path, pool: str
 ) -> None:
     gateway = harness.settings.secret("gateway_token")
-    credential = gateway if pool == "local" else harness.internal("/engines", worker_body(pool)).json()["engine_token"]
+    credential = gateway if pool == "local" else harness.internal("/check-in", worker_body(pool)).json()["engine_token"]
     fake = FakeBackend(output=pool)
     url = "http://testserver"
     app = create_engine_app(
@@ -287,8 +287,8 @@ def test_pool_credentials_get_only_the_weights_placed_in_their_pool(harness: Har
     join(harness, "rack")
     create_model(harness)
     assert deploy(harness, "rack").status_code == 200
-    rack = bearer(harness.internal("/engines", worker_body("rack")).json()["engine_token"])
-    lab = bearer(harness.internal("/engines", worker_body("lab")).json()["engine_token"])
+    rack = bearer(harness.internal("/check-in", worker_body("rack")).json()["engine_token"])
+    lab = bearer(harness.internal("/check-in", worker_body("lab")).json()["engine_token"])
     for path in (f"/internal/gateway/bases/{BASE}", f"/internal/gateway/bases/{BASE}/files/config.json"):
         assert harness.client.get(path, headers=rack).status_code != 403, path
         for other in (lab, bearer(harness.join_token("lab"))):

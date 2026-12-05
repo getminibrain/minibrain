@@ -102,8 +102,8 @@ def test_a_retry_waits_for_the_machine_with_its_checkpoint_then_runs_anywhere(
 
 def lost_after_a_checkpoint(harness: Harness, seen_minutes_ago: int) -> int:
     queued_training(harness)
-    body = {"worker": {"id": "gone", "host": "gpu-gone", "kinds": ["train"], "gpus": 1, "pool": "local"}, "wait": 0}
-    claim = harness.internal("/claim", body).json()
+    body = {"worker": {"id": "gone", "host": "gpu-gone", "kinds": ["train"], "gpus": 1, "pool": "local"}, "job": True}
+    claim = harness.internal("/check-in", body).json()["job"]
     with harness.sessions() as session:
         session.add(
             JobEvent(job_id=claim["job_id"], attempt=1, kind=EVENT, name=SAVED, message="saved", data={"step": 3})
@@ -133,16 +133,16 @@ def test_a_lost_run_whose_machine_is_still_online_waits_for_it(harness: Harness)
     with harness.sessions() as session:
         states = session.scalars(select(JobEvent.message).where(JobEvent.job_id == job_id, JobEvent.kind == STATE))
         assert any("on gpu-gone, where its checkpoint is (any machine after 5 minutes)" in item for item in states)
-    back = {"worker": {"id": "gone", "host": "gpu-gone", "kinds": ["train"], "gpus": 1, "pool": "local"}, "wait": 0}
-    assert harness.internal("/claim", back).json()["job_id"] == job_id
+    back = {"worker": {"id": "gone", "host": "gpu-gone", "kinds": ["train"], "gpus": 1, "pool": "local"}, "job": True}
+    assert harness.internal("/check-in", back).json()["job"]["job_id"] == job_id
 
 
 def test_a_run_whose_worker_stopped_responding_resumes_on_that_machine(harness: Harness) -> None:
     queued_training(harness)
     worker = harness.worker(kinds=["train"], modules=FAKE)
     host = worker.config.host
-    body = {"worker": {"id": "gone", "host": host, "kinds": ["train"], "gpus": 1, "pool": "local"}, "wait": 0}
-    claim = harness.internal("/claim", body).json()
+    body = {"worker": {"id": "gone", "host": host, "kinds": ["train"], "gpus": 1, "pool": "local"}, "job": True}
+    claim = harness.internal("/check-in", body).json()["job"]
     saved = work_folder(harness, claim["job_id"]) / "checkpoints" / "checkpoint-7"
     saved.mkdir(parents=True)
     (saved / STATE_FILE).write_text("{}")

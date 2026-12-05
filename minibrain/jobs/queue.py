@@ -104,6 +104,7 @@ class WorkerInfo:
     gpus: int = 1
     pool: str = LOCAL_POOL
     hardware: dict[str, Any] = field(default_factory=dict)
+    serves: bool = True
 
     def report(self) -> NodeReport:
         return NodeReport.from_dict(self.hardware | {"host": self.host})
@@ -306,6 +307,7 @@ class SqlJobQueue:
             record.kinds = worker.kinds
             record.gpus = worker.gpus
             record.pool = worker.pool
+            record.serves = worker.serves
             record.seen_at = self.clock()
             session.add(record)
             session.commit()

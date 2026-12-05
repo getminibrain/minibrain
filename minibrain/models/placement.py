@@ -140,7 +140,8 @@ def engine_hosts(session: Session, pool: str) -> dict[str, str]:
     fresh = Worker.seen_at >= now() - HOST_FRESH
     held = held_hosts(session, pool)
     hosts: dict[str, str] = {}
-    for worker in session.scalars(select(Worker).where(Worker.pool == pool, fresh).order_by(Worker.id)):
+    serving = select(Worker).where(Worker.pool == pool, Worker.serves.is_(True), fresh).order_by(Worker.id)
+    for worker in session.scalars(serving):
         if worker.host not in held:
             hosts.setdefault(worker.host, worker.id)
     return hosts

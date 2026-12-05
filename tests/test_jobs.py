@@ -434,7 +434,8 @@ async def api_time_while_polling(harness: Harness) -> tuple[int, float]:
                 await client.get("/internal/gateway/config", params=config_poll, headers=harness.gateway_headers)
                 return
             worker = {"id": f"w{index}", "host": f"h{index}", "kinds": ["train"], "gpus": 1, "pool": "local"}
-            await client.post("/internal/worker/claim", json={"worker": worker, "wait": 3}, headers=worker_headers)
+            body = {"worker": worker, "job": True, "wait": 3}
+            await client.post("/internal/worker/check-in", json=body, headers=worker_headers)
 
         measured: list[tuple[int, float]] = []
         async with anyio.create_task_group() as group:
