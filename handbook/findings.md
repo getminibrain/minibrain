@@ -53,3 +53,19 @@ the Metal driver's allocation on MPS and the process's peak resident memory on t
   the same per-token terms as on CUDA, which no NVIDIA GPU has checked yet; QLoRA has not run either.
 - Counting parameters from the shape matters for tied embeddings: Qwen3-0.6B's safetensors hold 0.75B values (the
   tied output layer is stored twice), but training holds 0.6B; weights from the file size were 0.6 GB too high.
+
+## Hugging Face downloads: minibrain's stream against `hf_hub_download` (2026-12-05, Apple M1 Pro, home line)
+
+The same files from huggingface.co, one after the other, nothing cached.
+
+| File | Plain `httpx` stream | minibrain's download path (`install()`) | `hf_hub_download` (with `hf-xet` 1.7.1) |
+|---|---|---|---|
+| SmolLM2 360M `model.safetensors`, 690 MB | 91.5 MB/s | 91.0 MB/s | 79.9 MB/s |
+| Qwen3 1.7B first shard, 3.2 GB | 88.7 MB/s | | 86.4 MB/s |
+
+- **The 7 MB/s seen on 4 Dec did not come back:** minibrain's own path reached the line's speed, hashing included, so
+  the code is not the bottleneck. That slowness came from the line or the Hub's CDN at the time, where Hugging Face's
+  parallel transfers measured 20 to 60 MB/s.
+- **Switching gains nothing on a fast line** and changes resume, progress and the model folder (`local_dir` leaves a
+  `.cache/huggingface` folder in it). It pays only where a single connection is throttled; measure there first.
+
