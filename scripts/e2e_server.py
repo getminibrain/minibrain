@@ -56,6 +56,7 @@ SECONDS_PER_CHARACTER = 0.0015
 ENGINE_SECONDS = 5.0
 ENGINE = "sglang"
 BUSY_HOURS_SWING = 0.12
+COORDINATOR_START_SECONDS = 60.0
 
 
 class DiskUsage(NamedTuple):
@@ -281,10 +282,13 @@ def main() -> None:
     )
     backdate(app, gateway)
     stop = threading.Event()
-    start_worker(inner, home, settings.secret("worker_token"), node, stop)
-    threading.Thread(target=serve_deployed, args=(app.state.sessions, node.host, stop), daemon=True).start()
     coordinator = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=inner_port, log_level="warning"))
     threading.Thread(target=coordinator.run, daemon=True).start()
+    deadline = time.monotonic() + COORDINATOR_START_SECONDS
+    while not coordinator.started and time.monotonic() < deadline:
+        time.sleep(0.05)
+    start_worker(inner, home, settings.secret("worker_token"), node, stop)
+    threading.Thread(target=serve_deployed, args=(app.state.sessions, node.host, stop), daemon=True).start()
     try:
         uvicorn.run(gateway, host="127.0.0.1", port=args.port, log_level="warning")
     finally:
