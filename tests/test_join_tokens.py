@@ -98,14 +98,16 @@ def test_a_pool_has_one_token_and_rotating_cuts_off_the_old_one(harness: Harness
         assert sorted(row.pool for row in live) == ["gpu", "rack"]
 
 
-def test_the_local_worker_token_joins_the_local_pool_only(harness: Harness) -> None:
+def test_the_local_worker_token_joins_the_local_pool_only_and_its_engines_use_the_gateway_token(
+    harness: Harness,
+) -> None:
     assert register(harness, harness.token, "local").status_code == 200
     refused = register(harness, harness.token, "gpu")
     assert refused.status_code == 403 and "MINIBRAIN_JOIN_TOKEN" in refused.json()["detail"]
     assert actions(harness, "local worker token") == ["join_token.refused"]
     local_body = {"worker": worker("local")}
     local = harness.client.post("/internal/worker/check-in", json=local_body, headers=bearer(harness.token))
-    assert local.status_code == 200 and local.json()["engine_token"] is None
+    assert local.status_code == 200 and local.json()["engine_token"] == harness.settings.secret("gateway_token")
 
 
 def test_refusals_are_audited_once_while_a_machine_retries(harness: Harness) -> None:

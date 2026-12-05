@@ -28,10 +28,10 @@ def source_of(caller: Caller) -> str | None:
     return f"{FROM_APPROVAL}{caller.machine.id}" if caller.machine is not None else None
 
 
-def engine_token(settings: Settings, caller: Caller) -> str | None:
+def engine_token(settings: Settings, caller: Caller) -> str:
     source = source_of(caller)
     if source is None:
-        return None
+        return settings.secret("gateway_token")
     return f"{PREFIX}{source}.{caller.pool}.{signature(settings, source, caller.pool)}"
 
 

@@ -195,7 +195,11 @@ def test_engines_answer_only_with_the_worker_token(harness: Harness) -> None:
     assert found["engines"] == [] and signed_claim(harness.settings, found["engine_token"]) is not None
     assert signed_claim(harness.settings, found["engine_token"] + "0") is None
     assert harness.settings.secret("gateway_token") not in str(found)
-    assert harness.internal("/check-in", worker_body("local")).json()["engine_token"] is None
+    local = harness.internal("/check-in", worker_body("local")).json()["engine_token"]
+    assert local == harness.settings.secret("gateway_token")
+    announce = {"id": "e-local", "host": "h", "url": "http://127.0.0.1:8300", "base_model": BASE}
+    announce |= {"engine": "transformers", "state": "loading", "pool": "local"}
+    assert harness.client.post("/internal/gateway/engines", json=announce, headers=bearer(local)).status_code == 200
 
 
 def bearer(token: str) -> dict[str, str]:
