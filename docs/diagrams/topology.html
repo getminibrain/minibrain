@@ -567,7 +567,7 @@ const SHAPES = [
 const W = 150;
 const H = 52;
 
-const SIZES = { one: [760, 620], distributed: [780, 935] };
+const SIZES = { one: [760, 620], distributed: [780, 940] };
 const KEY_HEIGHT = 58;
 
 const COORDINATOR_LINES = ["UI and /api", "hands out work", "owns the database and files"];
@@ -619,7 +619,7 @@ const NODES = {
         { id: "coordinator", role: "coordinator", plane: "control", x: 570, y: 300, w: 250, h: 120, container: true, machine: true, stack: true, title: "Coordinator machine", sub: "" },
         { id: "ownJob", role: "ownJob", plane: "batch", x: 570, y: 310, w: 150, h: 50, title: "job", sub: "downloads, data" },
         store("db", 520, 430, 110, "database", "Postgres"),
-        store("store", 303, 880, 120, "files", "S3 bucket"),
+        store("store", 640, 887, 120, "files", "S3 bucket"),
         { id: "workerA", role: "worker", plane: "control", x: 155, y: 677.5, w: 230, h: 235, container: true, machine: true, stack: true, title: "Worker machine", sub: "pool a · serving" },
         { ...box("engineA1", "engine", "serving", 155, 715, "engine", "model A", 2), w: 180 },
         { id: "workerB", role: "worker", plane: "control", x: 523, y: 677.5, w: 394, h: 235, container: true, machine: true, stack: true, title: "Worker machine", sub: "pool b · serving and training" },
@@ -648,7 +648,7 @@ const EDGES = {
         { id: "lbCoordinator", from: "lb", to: "coordinator", kind: "ui", path: [[415, 182], [415, 210], [640, 210], [640, 240]], label: "UI and /api", at: [528, 203] },
         { id: "config", from: "gateway", to: "coordinator", kind: "config", path: [[305, 300], [445, 300]], label: "config and logs", at: [375, 290] },
         { id: "coordinatorDb", from: "coordinator", to: "db", kind: "data", path: [[520, 370], [520, 400]] },
-        { id: "coordinatorStore", from: "coordinator", to: "store", kind: "data", path: [[705, 300], [752, 300], [752, 880], [363, 880]] },
+        { id: "coordinatorStore", from: "coordinator", to: "store", kind: "data", path: [[705, 300], [752, 300], [752, 887], [700, 887]] },
         { id: "gwTrunk", from: "gateway", to: "gateway", via: ["engineA1", "engineB1", "engineB2"], kind: "inference", join: true, path: [[190, 370], [190, 470], [303, 470], [303, 625]], label: "forwards the request", at: [198, 430], anchor: "start" },
         { id: "gwA", from: "gateway", to: "engineA1", kind: "inference", path: [[303, 625], [155, 625], [155, 655]] },
         { id: "gwPoolB", from: "gateway", to: "gateway", via: ["engineB1", "engineB2"], kind: "inference", join: true, path: [[303, 625], [400, 625]] },
@@ -657,8 +657,9 @@ const EDGES = {
         { id: "workA", from: "workerA", to: "coordinator", kind: "jobs", join: true, path: [[215, 560], [215, 520], [655, 520]], gaps: [[303, 520]] },
         { id: "workB", from: "workerB", to: "coordinator", kind: "jobs", join: true, path: [[655, 560], [655, 520]] },
         { id: "workTrunk", from: "coordinator", to: "coordinator", via: ["workerA", "workerB"], kind: "jobs", path: [[655, 520], [655, 370]], label: "checks in", at: [663, 450], anchor: "start" },
-        { id: "fetchA", from: "workerA", to: "store", kind: "data", path: [[255, 805], [255, 853]] },
-        { id: "fetchB", from: "workerB", to: "store", kind: "data", path: [[345, 805], [345, 853]], label: "fetches files", at: [353, 834], anchor: "start" },
+        { id: "fetchA", from: "workerA", to: "store", kind: "data", join: true, path: [[255, 805], [255, 827], [640, 827]] },
+        { id: "fetchB", from: "workerB", to: "store", kind: "data", join: true, path: [[640, 805], [640, 827]] },
+        { id: "fetchTrunk", from: "store", to: "store", via: ["workerA", "workerB"], kind: "data", path: [[640, 827], [640, 857]], label: "fetches files", at: [648, 847], anchor: "start" },
     ],
 };
 const BOUNDARIES = {
