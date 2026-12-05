@@ -90,7 +90,6 @@ from minibrain.auth.oidc import OidcClient
 from minibrain.auth.passwords import PasswordError
 from minibrain.auth.throttle import TooManyAttempts
 from minibrain.backup.upgrade import migrate_safely
-from minibrain.base_models import BaseModelSpec
 from minibrain.body_limit import limit_bodies
 from minibrain.connections.spec import ConnectionProblem
 from minibrain.connections.store import sync_declared
@@ -111,7 +110,7 @@ from minibrain.gateway.config import LocalConfig
 from minibrain.gateway.errors import OpenAIError, invalid_body, openai_error
 from minibrain.gateway.front_door import FRONT_DOOR_KEY_ENV
 from minibrain.gateway.logs import LogBuffer, database_sink
-from minibrain.gateway.relay import NoGateway, RelayBackend
+from minibrain.gateway.relay import GatewayDrain, NoGateway, RelayBackend, no_gateway_drain
 from minibrain.jobs.coordinator import CoordinatorJobs
 from minibrain.jobs.effects import DomainEffects
 from minibrain.jobs.queue import JobStateError, LeaseError, SqlJobQueue
@@ -134,7 +133,7 @@ from minibrain.policy import load as load_policy
 from minibrain.provision import check_config
 from minibrain.recent_logs import capture
 from minibrain.references.store import ReferenceProblem
-from minibrain.registry.compute import MachineRemovedError, coordinator_node_id, forget_gateway
+from minibrain.registry.compute import MachineRemovedError, coordinator_node_id
 from minibrain.registry.db import close_sessions, make_sessions
 from minibrain.registry.files import MissingArtifactError, store_for
 from minibrain.registry.models import SYSTEM_ACTOR
@@ -144,13 +143,13 @@ from minibrain.retrieval.index import IndexProblem
 from minibrain.retrieval.runner import IndexRunner
 from minibrain.retrieval.service import LocalRetriever
 from minibrain.serve.backend import EngineUnavailableError, ServingBackend
-from minibrain.serve.engines import Demand, EngineBackend
+from minibrain.serve.engines import Demand
 from minibrain.settings import Settings, load_settings
 from minibrain.shared_secrets import adopt as adopt_secrets
 from minibrain.siem import Forwarder
 from minibrain.storage import free_bytes
 from minibrain.tags import TagError
-from minibrain.teardown import JobsRunningError, Teardowns
+from minibrain.teardown import Drain, JobsRunningError, Teardowns
 from minibrain.telemetry.context import RequestContext
 from minibrain.telemetry.logs import configure_logging, quiet_reads
 from minibrain.telemetry.prometheus import load_metrics_access
@@ -240,16 +239,16 @@ def hub_allowed(sessions: sessionmaker[Session]) -> bool:
         return load_policy(session).outbound_allowed(hub.endpoint())
 
 
+def drain_for(settings: Settings) -> Drain:
+    if settings.gateway_url is None:
+        return no_gateway_drain
+    return GatewayDrain(settings.gateway_url, settings.secret("gateway_token"))
+
+
 def relay_for(settings: Settings, demand: Demand) -> ServingBackend:
     if settings.gateway_url is None:
         return NoGateway()
     return RelayBackend(settings.gateway_url, settings.secret("gateway_token"), demand.ask)
-
-
-def no_engines(
-    _bases: dict[str, BaseModelSpec], _registered: dict[str, list[dict[str, str]]], _releasing: frozenset[str]
-) -> dict[str, str]:
-    return {}
 
 
 def expire_forever(queue: SqlJobQueue, stop: threading.Event, leader: Leader) -> None:
@@ -288,13 +287,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             (app.state.notifier.forever, (stop,)),
         ):
             threading.Thread(target=target, args=args, daemon=True).start()
-        if isinstance(app.state.backend, EngineBackend):
-            threading.Thread(target=app.state.backend.probe_forever, args=(stop,), daemon=True).start()
     yield
     stop.set()
-    with app.state.sessions() as session:
-        forget_gateway(session, app.state.gateway_config.id)
-        session.commit()
     app.state.leader.release()
     app.state.request_logs.flush()
     app.state.telemetry.shutdown()
@@ -355,8 +349,8 @@ def create_app(
     if backend is None:
         backend = relay_for(settings, app.state.demand)
     app.state.backend = backend
-    app.state.gateway_config = LocalConfig(sessions, app.state.store, settings, no_engines, max_age=config_max_age)
-    app.state.teardowns = Teardowns(sessions, settings, app.state.gateway_config)
+    app.state.gateway_config = LocalConfig(sessions, app.state.store, settings, max_age=config_max_age)
+    app.state.teardowns = Teardowns(sessions, settings, app.state.gateway_config, drain_for(settings))
     app.state.request_logs = LogBuffer(database_sink(sessions))
     app.state.generations = Generations(settings.gateway_concurrency)
     app.state.playground = Generations(PLAYGROUND_CONCURRENCY, PLAYGROUND, waits_for_engines=True)

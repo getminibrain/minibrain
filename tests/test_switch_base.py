@@ -6,7 +6,7 @@ from sqlalchemy import select
 
 from minibrain.auth.roles import Role
 from minibrain.registry.models import BaseModel, BaseModelStatus, Model
-from tests.conftest import LABELS, Harness, blank_dataset, give_data
+from tests.conftest import LABELS, Harness, blank_dataset, engine_drain, give_data
 from tests.test_flow import SLUG, add_version, bearer, build_dataset, deploy, finish
 from tests.test_model_page import page
 from tests.test_teardown import (
@@ -258,7 +258,7 @@ def live_on_the_old_base(harness: Harness) -> FakeEngines:
     register_engine(harness, FULL)
     report_gateway(harness, [SLUG, f"{SLUG}@1"])
     engines = FakeEngines(drained(loaded=[f"{SLUG}-v1"]))
-    harness.app.state.teardowns.http = engines
+    harness.app.state.teardowns.drain = engine_drain(engines, harness.settings)
     add_base(harness)
     return engines
 

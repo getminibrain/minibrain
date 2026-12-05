@@ -139,5 +139,5 @@ with the model.
 
 Deleting the live version undeploys the model first. The dialog names the model and its API name, which stop answering,
 and the button reads **Undeploy and delete vN**. The version goes once no gateway routes it and every engine has
-unloaded it. Through the API, pass `undeploy=true` to `DELETE /api/models/{name}/versions/{number}`; without it, a live
+unloaded it; the coordinator asks the engines through a gateway. Through the API, pass `undeploy=true` to `DELETE /api/models/{name}/versions/{number}`; without it, a live
 version answers 409.

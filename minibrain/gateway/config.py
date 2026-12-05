@@ -1,7 +1,6 @@
 import hashlib
 import json
 import logging
-import socket
 import threading
 import time
 import uuid
@@ -38,7 +37,7 @@ from minibrain.models.registry import missing_files
 from minibrain.models.safety import guard_specs, install_safety, model_safety
 from minibrain.policy import Policy
 from minibrain.policy import load as load_policy
-from minibrain.registry.compute import GatewayReport, live_engines, record_gateway
+from minibrain.registry.compute import live_engines
 from minibrain.registry.files import ref
 from minibrain.registry.models import (
     ApiKey,
@@ -400,17 +399,6 @@ def registered_replicas(session: Session, specs: dict[str, BaseModelSpec]) -> Re
     return found
 
 
-def merge_replicas(managed: dict[str, str], registered: Replicas) -> Replicas:
-    merged: Replicas = {}
-    for base, url in managed.items():
-        reported = next((entry for entry in registered.get(base, []) if entry["url"] == url), None)
-        merged[base] = [reported or {"url": url, "engine": "", "pool": LOCAL_POOL, "state": "loading"}]
-    for base, entries in registered.items():
-        known = {entry["url"] for entry in merged.get(base, [])}
-        merged.setdefault(base, []).extend(entry for entry in entries if entry["url"] not in known)
-    return merged
-
-
 def remote_only(config: GatewayConfig) -> frozenset[str]:
     return frozenset(key for key, found in config.placements.items() if found and LOCAL_POOL not in found)
 
@@ -424,14 +412,6 @@ def kept_running(config: GatewayConfig) -> frozenset[str]:
 def local_engines(config: GatewayConfig, asked: set[str]) -> list[str]:
     servable = {key for key in config.bases if key not in config.problems}
     return sorted((kept_running(config) | (asked - remote_only(config))) & servable)
-
-
-def local_replicas(config: GatewayConfig, registered: Replicas) -> Replicas:
-    placed = {key for key, found in config.placements.items() if LOCAL_POOL in found}
-    return {
-        key: [entry for entry in entries if key not in placed or entry.get("pool", LOCAL_POOL) == LOCAL_POOL]
-        for key, entries in registered.items()
-    }
 
 
 def hash_of(payload: str) -> str:
@@ -448,18 +428,6 @@ def gateway_id(kind: str) -> str:
 
 REPORT_SECONDS = 10.0
 CHANGE_POLL_SECONDS = 0.5
-EngineStarter = Callable[[dict[str, BaseModelSpec], Replicas, frozenset[str]], dict[str, str]]
-
-
-def released(detail: dict[str, Any]) -> list[str]:
-    found = detail.get("release")
-    if isinstance(found, list):
-        return [str(key) for key in found]
-    return [str(detail["base"])] if found and detail.get("base") else []
-
-
-def releasing_bases(session: Session) -> frozenset[str]:
-    return frozenset(key for item in session.scalars(select(Teardown)) for key in released(item.detail))
 
 
 class ConfigSource(Protocol):
@@ -472,52 +440,30 @@ class LocalConfig:
         sessions: sessionmaker[Session],
         store: ArtifactStore,
         settings: Settings,
-        engines: EngineStarter,
         max_age: float = 1.0,
     ) -> None:
         self.sessions = sessions
         self.store = store
         self.settings = settings
-        self.engines = engines
         self.max_age = max_age
         self.config = EMPTY
         self.built_at = 0.0
         self.lock = threading.Lock()
-        self.id = gateway_id("coordinator")
-        self.host = socket.gethostname()
-        self.reported: tuple[str, float] = ("", 0.0)
 
     def rebuild(self) -> GatewayConfig:
         with self.lock, self.sessions() as session:
             advance_moves(session)
+            session.commit()
             draft = build_config(session, self.store, self.settings, {})
             specs = {
                 key: BaseModelSpec.from_dict(spec) for key, spec in draft.bases.items() if key not in draft.problems
             }
-            registered = registered_replicas(session, specs)
-            elsewhere = remote_only(draft)
-            kept = kept_running(draft)
-            local = {key: spec for key, spec in specs.items() if key not in elsewhere and key in kept}
-            counted = local_replicas(draft, registered)
-            managed = self.engines(local, counted, releasing_bases(session) | elsewhere)
-            replicas = merge_replicas(managed, registered)
+            replicas = registered_replicas(session, specs)
             config = build_config(session, self.store, self.settings, replicas) if replicas else draft
-            self.report(session, config)
         self.built_at = time.monotonic()
         if config.version != self.config.version:
             self.config = config
         return self.config
-
-    def report(self, session: Session, config: GatewayConfig) -> None:
-        version, at = self.reported
-        if version == config.version and time.monotonic() - at < REPORT_SECONDS:
-            return
-        report = GatewayReport(
-            self.id, self.host, "coordinator", config.version, list(config.routes), served_bases(config)
-        )
-        record_gateway(session, report)
-        session.commit()
-        self.reported = (config.version, time.monotonic())
 
     def current(self) -> GatewayConfig:
         if self.max_age <= 0 or time.monotonic() - self.built_at > self.max_age:

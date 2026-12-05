@@ -6,7 +6,7 @@ import socket
 import tarfile
 import tempfile
 import uuid
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta, tzinfo
 from pathlib import Path
@@ -47,6 +47,7 @@ from minibrain.registry.files import dataset_version_location
 from minibrain.registry.models import GoldenSet, Job
 from minibrain.registry.settings_store import write
 from minibrain.serve.backend import CompletionRequest, Event
+from minibrain.serve.engines import drain_engine
 from minibrain.settings import DATABASE_FILE, Settings
 from minibrain.tasks.examples import Example
 from minibrain.tasks.rescore import GOLDEN_SET
@@ -260,6 +261,14 @@ class HeldEngines:
         self.held.remove(key)
         with self.book.sessions() as session:
             self.book.hosted(session, self.report, self.node, list(self.held))
+
+
+def engine_drain(http: Any, settings: Settings) -> Callable[[str, str, list[str], list[str]], dict[str, Any]]:
+    def drain(url: str, pool: str, routes: list[str], adapters: list[str]) -> dict[str, Any]:
+        headers = call_headers(settings.secret("gateway_token"), pool)
+        return drain_engine(http, url, headers, routes, adapters)
+
+    return drain
 
 
 def gateway_of(client: TestClient, settings: Settings) -> TestClient:

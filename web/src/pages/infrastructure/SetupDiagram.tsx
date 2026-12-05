@@ -15,11 +15,11 @@ const SETUPS: Record<InfrastructureInfo["setup"], { title: string; body: string 
     },
     remote_gpus: {
         title: "Local coordinator, remote GPUs",
-        body: "The coordinator and its gateway run here; workers and engines on other machines join pools and pull work from it.",
+        body: "The coordinator, the gateway and a worker run here; workers on other machines join pools and check in with the coordinator.",
     },
     distributed: {
         title: "Distributed",
-        body: "Separate services: mains share a Postgres database, and gateways and GPU pools scale on their own.",
+        body: "Separate services: coordinators share a Postgres database, and gateways and GPU pools scale on their own.",
     },
 };
 

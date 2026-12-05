@@ -10,7 +10,7 @@ from sqlalchemy import select, update
 
 from minibrain.auth.engine_calls import call_headers, call_token
 from minibrain.auth.engine_tokens import signed_claim
-from minibrain.base_models import QWEN3_0_6B, BaseModelSpec
+from minibrain.base_models import QWEN3_0_6B
 from minibrain.gateway.config import local_engines
 from minibrain.models.hardware import GIB, Gpu, NodeReport
 from minibrain.registry.models import AuditEvent, Worker, now
@@ -330,22 +330,15 @@ def test_status_says_where_it_runs_and_waits_for_a_machine(harness: Harness) -> 
     assert row["deployment"]["pool"] == "rack" and [item["pool"] for item in row["replicas"]] == ["rack"]
 
 
-def test_coordinator_starts_no_local_engine_for_a_model_placed_elsewhere(harness: Harness) -> None:
+def test_the_local_worker_starts_no_engine_for_a_model_placed_elsewhere(harness: Harness) -> None:
     on_coordinator(harness, BIG_LAPTOP)
     join(harness, "rack")
     create_model(harness)
     deploy(harness, "rack")
-    seen: list[tuple[set[str], frozenset[str]]] = []
-
-    def spawn(specs: dict[str, BaseModelSpec], registered: Any, releasing: frozenset[str]) -> dict[str, str]:
-        seen.append((set(specs), releasing))
-        return {}
-
-    harness.app.state.gateway_config.engines = spawn
     announce(harness, "ready")
     announce(harness, "ready", pool="local")
     config = harness.app.state.gateway_config.rebuild()
-    assert BASE not in seen[-1][0] and BASE in seen[-1][1]
+    assert local_engines(config, {BASE}) == []
     assert {entry["pool"] for entry in config.engines[BASE]} == {"rack", "local"}
 
 

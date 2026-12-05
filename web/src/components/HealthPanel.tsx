@@ -77,7 +77,7 @@ const GROUPS: Record<ProblemKind, { many: (n: number) => string; href: string }>
         href: "/models",
     },
     coordinator_short: {
-        many: (n) => `${count(n)} mains are short of resources`,
+        many: (n) => `${count(n)} coordinators are short of resources`,
         href: "/infrastructure/machines",
     },
 };

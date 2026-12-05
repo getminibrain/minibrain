@@ -161,7 +161,7 @@ def test_remote_engines_pull_weights_from_coordinator_not_the_hub(harness: Harne
     assert not [path for path in (tmp_path / "weights").iterdir() if path.name.startswith(".")]
 
 
-def test_registered_engines_join_the_config_and_stop_local_spawns(harness: Harness, hub: Path) -> None:
+def test_registered_engines_join_the_config(harness: Harness, hub: Path) -> None:
     add_tiny(harness)
     download_tiny(harness)
     assert harness.worker(kinds=["download"]).run_once()
@@ -170,15 +170,6 @@ def test_registered_engines_join_the_config_and_stop_local_spawns(harness: Harne
         assert model is not None
         model.deployment = Deployment(pool="rack")
         session.commit()
-    seen: list[dict] = []
-
-    def spawn(
-        specs: dict[str, BaseModelSpec], registered: dict[str, list[dict[str, str]]], releasing: frozenset[str]
-    ) -> dict[str, str]:
-        seen.append(registered)
-        return {}
-
-    harness.app.state.gateway_config.engines = spawn
     body = {"id": "e-9", "host": "gpu-09", "url": "http://gpu-09:8200", "base_model": "tiny", "engine": "sglang"}
     body |= {"state": "ready", "pool": "rack"}
     harness.client.post("/internal/gateway/engines", json=body, headers=harness.gateway_headers)
@@ -186,7 +177,6 @@ def test_registered_engines_join_the_config_and_stop_local_spawns(harness: Harne
     assert config.engines["tiny"] == [
         {"url": "http://gpu-09:8200", "engine": "sglang", "pool": "rack", "state": "ready"}
     ]
-    assert seen[-1]["tiny"][0]["url"] == "http://gpu-09:8200"
 
 
 def test_ensure_reports_progress_over_the_files_it_fetches(tmp_path: Path) -> None:

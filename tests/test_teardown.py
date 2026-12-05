@@ -30,7 +30,16 @@ from minibrain.registry.models import (
 from minibrain.registry.service import create_model
 from minibrain.serve.backend import CompletionRequest
 from minibrain.serve.engine import create_engine_app
-from tests.conftest import ADMIN_EMAIL, ENGINE_CALL_TOKEN, ENGINE_CALLS, FakeBackend, Harness, blank_dataset, give_data
+from tests.conftest import (
+    ADMIN_EMAIL,
+    ENGINE_CALL_TOKEN,
+    ENGINE_CALLS,
+    FakeBackend,
+    Harness,
+    blank_dataset,
+    engine_drain,
+    give_data,
+)
 from tests.test_flow import SLUG, add_key, add_version, bearer, create_with_dataset, deploy, finish
 
 pytestmark = pytest.mark.both_stores
@@ -218,7 +227,9 @@ def test_a_live_version_is_deleted_with_undeploy_once_its_engines_stop_serving_i
     trained_and_live(harness)
     register_engine(harness, "qwen3-0.6b")
     report_gateway(harness, [SLUG, f"{SLUG}@1"])
-    harness.app.state.teardowns.http = FakeEngines(drained(loaded=[f"{SLUG}-v1"]), drained())
+    harness.app.state.teardowns.drain = engine_drain(
+        FakeEngines(drained(loaded=[f"{SLUG}-v1"]), drained()), harness.settings
+    )
     refused = harness.client.delete(f"/api/models/{SLUG}/versions/1")
     assert refused.status_code == 409
     assert refused.json()["detail"] == f"{SLUG}@1 is live; pass undeploy=true to undeploy Support Triage and delete it"
@@ -268,7 +279,7 @@ def test_undeploy_shows_stopping_until_every_gateway_and_engine_confirms(harness
     engines = FakeEngines(
         drained(in_flight=2, total=2, loaded=[f"{SLUG}-v1"]), drained(loaded=[f"{SLUG}-v1"]), drained()
     )
-    harness.app.state.teardowns.http = engines
+    harness.app.state.teardowns.drain = engine_drain(engines, harness.settings)
     stopped = harness.client.post(f"/api/models/{SLUG}/deploy", json={"deployed": False})
     assert stopped.status_code == 202 and stopped.json()["teardown"]["label"] == "Stopping"
     harness.app.state.teardowns.run_once()
@@ -442,19 +453,12 @@ def test_released_engines_stop_once_nothing_routes_their_base(harness: Harness) 
     add_base(harness)
     assert harness.client.post(f"/api/models/{BASE}/deploy", json={"deployed": True}).status_code == 200
     register_engine(harness, BASE, managed=True)
-    harness.app.state.teardowns.http = FakeEngines(drained())
-    released: list[frozenset[str]] = []
-
-    def spawn(_specs: Any, _registered: Any, releasing: frozenset[str]) -> dict[str, str]:
-        released.append(releasing)
-        return {}
-
-    harness.app.state.gateway_config.engines = spawn
+    harness.app.state.teardowns.drain = engine_drain(FakeEngines(drained()), harness.settings)
     assert harness.client.post(f"/api/models/{BASE}/deploy", json={"deployed": False}).status_code == 202
     harness.app.state.teardowns.run_once()
     assert shown(harness, BASE, "base")["teardown"]["waiting"] == ["the engine in pool local (gpu-1) to stop"]
     harness.app.state.teardowns.run_once()
-    assert frozenset({BASE}) in released
+    assert BASE not in harness.app.state.gateway_config.rebuild().placements
     register_engine(harness, BASE, managed=True, state="stopped")
     harness.app.state.teardowns.run_once()
     assert shown(harness, BASE, "base")["teardown"] is None
@@ -517,7 +521,7 @@ def test_teardowns_drain_engines_with_the_call_token_of_their_pool(harness: Harn
     with TestClient(app) as engine:
         assert engine.post("/drain", json={"adapters": [adapter]}).status_code == 401
         assert backend.unloaded == []
-        harness.app.state.teardowns.http = engine
+        harness.app.state.teardowns.drain = engine_drain(engine, harness.settings)
         assert harness.client.post(f"/api/models/{SLUG}/deploy", json={"deployed": False}).status_code == 202
         harness.app.state.teardowns.run_once()
     assert backend.unloaded == [adapter]

@@ -348,6 +348,13 @@ class EngineBackend:
             log.warning("the engine at %s stalled for %.0f s; ended its answer", url, STALL_SECONDS)
             raise stalled(base) from error
 
+    def drain(self, url: str, pool: str, routes: list[str], adapters: list[str]) -> dict[str, Any]:
+        known = {entry["url"] for entries in self.engines().values() for entry in entries}
+        if url not in known:
+            raise LookupError(f"no engine of this gateway's configuration listens at {url}")
+        self.refresh()
+        return drain_engine(self.http, url, self.headers_for(pool), routes, adapters)
+
     def check(self, url: str, pool: str) -> str:
         try:
             response = self.probe.request("GET", f"{url}/health", headers=self.headers_for(pool))

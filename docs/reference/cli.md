@@ -57,7 +57,8 @@ minibrain coordinator [--host HOST] [--port PORT]
 Runs the coordinator alone, on a machine that needs no GPU: the UI, the API, and the jobs that need the internet or
 your credentials (downloads, imports, SQL and calls to reference models). Workers on other machines run training,
 scoring and the engines ([Add machines](../install/machines.md)), and gateways answer `/v1`. The Playground and
-**Test** reach models through the gateway that `MINIBRAIN_GATEWAY_URL` names, such as `http://gateway:8100`.
+**Test** reach models, and undeploying or deleting a model drains its engines, through the gateway that
+`MINIBRAIN_GATEWAY_URL` names, such as `http://gateway:8100`.
 
 | Option | Default | Does |
 |---|---|---|

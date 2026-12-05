@@ -11,8 +11,10 @@ from minibrain.api.access import through_front_door
 from minibrain.api.sections import routes_of
 from minibrain.base_models import QWEN3_0_6B
 from minibrain.gateway.front_door import FRONT_DOOR_HEADER, FRONT_DOOR_KEY_ENV, open_front_door
-from minibrain.gateway.relay import NO_GATEWAY, NoGateway, RelayBackend
+from minibrain.gateway.relay import NO_GATEWAY, GatewayDrain, NoGateway, RelayBackend, no_gateway_drain
+from minibrain.gateway.standalone import create_gateway_app
 from minibrain.serve.backend import CompletionRequest, EngineUnavailableError
+from minibrain.serve.engines import EngineBackend
 from minibrain.settings import GATEWAY_URL_ENV, Settings
 from minibrain.upstream.forward import UPSTREAM_PREFIX
 from tests.conftest import Harness
@@ -116,3 +118,38 @@ def test_serve_runs_the_coordinator_the_gateway_and_the_worker_side_by_side(sett
     keys = {child.env[FRONT_DOOR_KEY_ENV] for child in (coordinator, gateway, worker)}
     assert len(keys) == 1 and len(keys.pop()) > 20
     assert coordinator.env[GATEWAY_URL_ENV] == "http://127.0.0.1:8000"
+
+
+class DrainingEngine:
+    def __init__(self) -> None:
+        self.calls: list[tuple[str, dict[str, Any], dict[str, str]]] = []
+
+    def request(self, method: str, url: str, *, json: Any = None, headers: Any = None, **_: Any) -> httpx.Response:
+        self.calls.append((url, json, dict(headers or {})))
+        report = {"in_flight": 0, "total": 0, "loaded": []}
+        return httpx.Response(200, json=report, request=httpx.Request(method, url))
+
+    def stream(self, method: str, url: str, **_: Any) -> Any:
+        raise NotImplementedError(url)
+
+
+def test_the_coordinator_drains_engines_only_through_a_gateway(harness: Harness) -> None:
+    token = harness.settings.secret("gateway_token")
+    engine = DrainingEngine()
+    known = "http://gpu-01:8300"
+    backend = EngineBackend(lambda: {"qwen": [{"url": known, "pool": "rack", "state": "ready"}]}, token, http=engine)
+    app = create_gateway_app(
+        "http://testserver", token, harness.settings.home / "edge", http=harness.client, backend=backend
+    )
+    with TestClient(app) as gateway:
+        drain = GatewayDrain("http://testserver", token, http=gateway)
+        assert drain(known, "rack", ["support"], ["support-v1"]) == {"in_flight": 0, "total": 0, "loaded": []}
+        [(url, body, headers)] = engine.calls
+        assert url == f"{known}/drain" and body == {"routes": ["support"], "adapters": ["support-v1"]}
+        assert "authorization" in {name.lower() for name in headers}
+        with pytest.raises(EngineUnavailableError, match="no engine of this gateway's configuration"):
+            drain("http://169.254.169.254", "rack", [], [])
+        with pytest.raises(EngineUnavailableError, match="only the coordinator relays"):
+            GatewayDrain("http://testserver", "wrong", http=gateway)(known, "rack", [], [])
+    with pytest.raises(EngineUnavailableError, match="MINIBRAIN_GATEWAY_URL"):
+        no_gateway_drain(known, "rack", [], [])

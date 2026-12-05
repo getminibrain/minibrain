@@ -53,7 +53,8 @@ minibrain coordinator
 ```
 
 - The coordinator creates and migrates its tables before it listens.
-- `MINIBRAIN_GATEWAY_URL` names a gateway ([step 6](#6-start-the-gateways)), through which the Playground and **Test** reach models.
+- `MINIBRAIN_GATEWAY_URL` names a gateway ([step 6](#6-start-the-gateways)), through which the Playground and **Test** reach
+  models and an undeploy or delete drains the model's engines. Without it, those wait and say so.
 - It listens on `127.0.0.1:8000`. Keep that when the TLS proxy runs on the same machine; otherwise add
   `--host 0.0.0.0` and let only the proxy and the other machines reach the port.
 - In Docker, pass the variable with `-e` and pin the image tag ([Docker](docker.md#environment)). With Compose, it
