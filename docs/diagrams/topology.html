@@ -503,7 +503,37 @@ a.action, .gallery a {
         transition: opacity 120ms ease;
     }
 }
+
+html.embedded body {
+    margin: 0;
+    background: transparent;
+}
+
+html.embedded header {
+    display: none;
+}
+
+html.embedded .wrap {
+    max-width: none;
+    padding: 0;
+}
 </style>
+<script>
+const host = window.frameElement;
+const parentRoot = host ? window.parent.document.documentElement : null;
+
+function followTheme() {
+    const theme = parentRoot?.dataset.theme;
+    if (theme) {
+        document.documentElement.dataset.theme = theme;
+    }
+}
+
+if (host) {
+    document.documentElement.classList.add("embedded");
+    followTheme();
+}
+</script>
 </head>
 <body>
 
@@ -1367,6 +1397,13 @@ window.addEventListener("hashchange", () => {
 });
 document.getElementById("all").innerHTML = `${iconHtml("layout-list")}All diagrams`;
 window.minibrainTopology = { render, SHAPES };
+if (host) {
+    new MutationObserver(followTheme).observe(parentRoot, { attributes: true, attributeFilter: ["data-theme"] });
+    const fit = () => {
+        host.style.height = `${Math.ceil(document.body.getBoundingClientRect().height)}px`;
+    };
+    new ResizeObserver(fit).observe(document.body);
+}
 readAddress();
 draw();
 </script>

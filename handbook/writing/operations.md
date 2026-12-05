@@ -9,8 +9,9 @@ Architecture, How serving works and CLI. Unpublished; true as of 0.1.2.
 - Tables: `minibrain/registry/migrations/versions/`.
 - Failure modes: `docs/reference/architecture.md` › When a part fails. Several coordinators: `docs/install/production.md` ›
   More than one coordinator. Job kinds, lifecycle, retries: `docs/reference/jobs.md`.
-- `docs/diagrams/topology.html` is the interactive version of the three deployment shapes, with failure drills. It is
-  not linked from the published pages.
+- `docs/diagrams/topology.html` is the interactive version of the deployment shapes, with failure drills. The
+  Architecture page embeds it; inside a frame it hides its own title, follows the docs' light or dark theme and sets
+  the frame's height to its own.
 
 ## Why and what next
 

@@ -40,10 +40,14 @@ socket the worker opens, jobs through the files the worker prepares and the outp
 
 ## Deployment shapes
 
-In each picture a box with a server icon is a machine, drawn as the process you start on it; a box inside a box is its
-child process; a stack of boxes means one or more. Coloured boxes are minibrain, grey ones are yours: your apps,
-browsers and load balancer. An arrow points from the side that opens the connection, which is the direction a firewall
-sees.
+Pick **One machine** or **Distributed**, then click a box to see what it does and what happens if it stops, or press
+its power button to stop it and watch what keeps working. A box with a server icon is a machine, drawn as the process
+you start on it; a box inside a box is its child process; a stack of boxes means one or more. Coloured boxes are
+minibrain, grey ones are yours: your apps, browsers and load balancer. An arrow points from the side that opens the
+connection, which is the direction a firewall sees. **All diagrams** shows both shapes, and each part stopped, on one page
+([open it on its own](../diagrams/topology.html)).
+
+<iframe src="../diagrams/topology.html" title="minibrain architecture: pick a deployment shape, then click a box to see what it does and what happens if it stops" loading="lazy" style="width: 100%; height: 1400px; border: 0;"></iframe>
 
 ### One machine
 
@@ -51,17 +55,11 @@ sees.
 front door: apps and browsers use one address, and the gateway passes the UI and `/api` to the coordinator. For a
 laptop, and for production on one machine with several GPUs.
 
-<img class="dark:sl-hidden" src="../diagrams/one-machine.svg" alt="One machine: apps and browsers reach the gateway, which sends inference requests to the worker's engines and passes the UI to the coordinator; the coordinator runs its own download job and keeps SQLite and a folder of files; the worker checks in with the coordinator and runs two engines and a training job on the machine's GPUs">
-<img class="light:sl-hidden" src="../diagrams/one-machine-dark.svg" alt="One machine: apps and browsers reach the gateway, which sends inference requests to the worker's engines and passes the UI to the coordinator; the coordinator runs its own download job and keeps SQLite and a folder of files; the worker checks in with the coordinator and runs two engines and a training job on the machine's GPUs">
-
 ### Distributed
 
 The same processes on separate machines: gateways and one or more coordinators behind a load balancer, Postgres and an
 S3 bucket for the state, and one worker on each GPU machine. GPU machines join a pool used for serving, for training,
 or for both ([Add machines](../install/machines.md)).
-
-<img class="dark:sl-hidden" src="../diagrams/distributed.svg" alt="Distributed: a load balancer sends /v1 to gateway machines and the UI to coordinator machines with Postgres and an S3 bucket; worker machines in a serving pool and a serving-and-training pool check in with the coordinator, fetch files from the bucket, and run engines that the gateways send inference requests to">
-<img class="light:sl-hidden" src="../diagrams/distributed-dark.svg" alt="Distributed: a load balancer sends /v1 to gateway machines and the UI to coordinator machines with Postgres and an S3 bucket; worker machines in a serving pool and a serving-and-training pool check in with the coordinator, fetch files from the bucket, and run engines that the gateways send inference requests to">
 
 | | One machine | Distributed |
 |---|---|---|
