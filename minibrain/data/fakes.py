@@ -1,11 +1,12 @@
 import hashlib
 import hmac
 import string
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Collection, Iterator
 
 from minibrain.data.patterns import NANP_EXIT, NANP_NUMBER, luhn
 
 KEY_NAME = "pii_fake_key"
+FAKE_DRAWS = 8
 FIRST_NAMES = (
     "Alex",
     "Amira",
@@ -108,8 +109,9 @@ def normal(entity: str, value: str) -> str:
 
 
 class Stream:
-    def __init__(self, key: bytes, entity: str, value: str) -> None:
-        self.seed = hmac.new(key, f"{entity}\0{normal(entity, value)}".encode(), hashlib.sha256).digest()
+    def __init__(self, key: bytes, entity: str, value: str, draw: int = 0) -> None:
+        again = f"\0{draw}" if draw else ""
+        self.seed = hmac.new(key, f"{entity}\0{normal(entity, value)}{again}".encode(), hashlib.sha256).digest()
         self.blocks = self.generate()
 
     def generate(self) -> Iterator[int]:
@@ -226,5 +228,10 @@ class Faker:
     def __init__(self, key: str) -> None:
         self.key = key.encode()
 
-    def fake(self, entity: str, value: str) -> str:
-        return FAKERS.get(entity, shape_only)(value, Stream(self.key, entity, value))
+    def fake(self, entity: str, value: str, real: Collection[str] = ()) -> str:
+        made = value
+        for draw in range(FAKE_DRAWS):
+            made = FAKERS.get(entity, shape_only)(value, Stream(self.key, entity, value, draw))
+            if made not in real:
+                return made
+        return made

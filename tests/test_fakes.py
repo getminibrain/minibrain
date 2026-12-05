@@ -28,6 +28,16 @@ def test_fakes_ignore_case_spacing_and_separators_but_not_the_value() -> None:
     assert len(names) > 10
 
 
+def test_a_fake_is_never_a_real_value_found_in_the_same_data() -> None:
+    faker = Faker("key")
+    for entity, value in [("CUSTOMER_ID", "CUST-004512"), ("PHONE_NUMBER", "+44 20 7946 0958"), ("PERSON", "Jane Doe")]:
+        first = faker.fake(entity, value)
+        assert faker.fake(entity, value, {"unrelated"}) == first
+        other = faker.fake(entity, value, {first, value})
+        assert other not in (first, value)
+        assert faker.fake(entity, value, {first, value}) == other
+
+
 def test_another_install_key_gives_other_fakes() -> None:
     values = [f"Customer {index}" for index in range(10)]
     assert [Faker("one").fake("PERSON", value) for value in values] != [

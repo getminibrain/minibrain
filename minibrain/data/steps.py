@@ -292,11 +292,12 @@ class Scrubbing:
     actions: dict[str, str]
     faker: Faker
     counted: Counter[tuple[str, str]]
+    real: set[str]
 
     def value(self, span: Span, found: str) -> str:
         action = self.actions[span.entity]
         self.counted[(span.entity, action)] += 1
-        return mask_of(span.entity) if action == MASK else self.faker.fake(span.entity, found)
+        return mask_of(span.entity) if action == MASK else self.faker.fake(span.entity, found, self.real)
 
 
 def scrubbed_row(row: Row, spans: list[list[Span]], scrubbing: Scrubbing) -> Row | None:
@@ -342,8 +343,10 @@ def pii_scrub(rows: list[Row], config: Step, context: "Context") -> tuple[list[R
     custom = [item for item in context.recognisers if item.name in actions]
     found = scanner(custom, names=names)
     texts = [texts_of(row) for row in rows]
-    flat = found.spans([text for group in texts for text in group])
-    scrubbing = Scrubbing(actions=actions, faker=context.faker, counted=Counter())
+    every = [text for group in texts for text in group]
+    flat = found.spans(every)
+    real = {text[span.start : span.end] for text, spans in zip(every, flat, strict=True) for span in spans}
+    scrubbing = Scrubbing(actions=actions, faker=context.faker, counted=Counter(), real=real)
     out: list[Row] = []
     position = 0
     for row, group in zip(rows, texts, strict=True):

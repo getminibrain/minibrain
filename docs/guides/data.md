@@ -370,7 +370,8 @@ columns** and **Write SQL**. The tab shows how many are on, and the preview stay
 A fake is consistent: the same value always becomes the same fake (a name, an `example.com` address, or digits in the
 same shape, with valid check digits for card numbers and IBANs), so a model learns the shape of the data and never
 emits placeholder tags. Fakes are keyed by a secret kept in the minibrain home folder, so they cannot be reversed by
-trying likely values.
+trying likely values. A fake is never one of the real values the scrub found in the same data, so no one's real number
+stands in for someone else's.
 
 The **Transcripts** tab shows the effect: what each step did to the first 200 rows, and the first 10 examples after
 the steps, marked with the steps that changed them. Steps that make more rows than the row limit, or leave none, stop
