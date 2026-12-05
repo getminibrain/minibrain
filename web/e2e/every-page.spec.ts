@@ -94,7 +94,9 @@ test("every page opens without an error, for an admin with a scored model", asyn
             await page.goto(path);
             await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
             await expect(page.getByText("This page hit an unexpected error")).toHaveCount(0);
-            await expect(page.getByText("Page not found")).toHaveCount(0);
+            await expect(
+                page.getByText(/^(Page|Model|Version|Model card|Job|Dataset) not found$/),
+            ).toHaveCount(0);
         });
     }
     expect(problems).toEqual([]);
