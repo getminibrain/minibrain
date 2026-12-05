@@ -95,8 +95,7 @@ Rent one 80 GB NVIDIA box and run for real what has only run against fakes or on
   2. Engines talk only to their worker, over a Unix socket: the worker fetches their files, requests their
      certificates and reports their state. Engines listen on a fixed port range. One check-in carries the machine's
      state, the engines it should run and a job request; it never waits on a download, and an empty reply keeps the
-     last desired state. The worker advertises its machine's name: on a Mac today it advertises the reverse-DNS name
-     of `::1` (`1.0.0.0…ip6.arpa`), which resolves to nothing.
+     last desired state.
   3. Engines and jobs hold whole GPUs, and sharing a GPU is a setting. The gateway stops sending to an engine that
      refuses connections or is slow to start answering, and ends an answer that stalls.
   4. Docs: the architecture page and pictures (held in the working tree until then), concepts, production, network,

@@ -4,11 +4,10 @@ from typing import Any
 from sqlalchemy import select, update
 
 from minibrain.base_models import QWEN3_0_6B
-from minibrain.models.gpu_book import LocalEngineGpus
 from minibrain.models.gpus import usable
 from minibrain.models.hardware import GIB
 from minibrain.registry.models import Job, Worker, now
-from tests.conftest import Harness
+from tests.conftest import Harness, HeldEngines
 from tests.test_compute import RACK
 from tests.test_deploy_pools import deploy, join, on_coordinator
 from tests.test_flow import SLUG, add_version, create_with_dataset
@@ -58,7 +57,7 @@ def test_a_live_model_holding_the_gpu_is_named_with_what_the_run_needs(harness: 
     create_with_dataset(harness)
     assert deploy(harness).status_code == 200
     add_version(harness, "lora")
-    engine = LocalEngineGpus(harness.app.state.gpus, lambda: SMALL_GPU)
+    engine = HeldEngines(harness.app.state.gpus, SMALL_GPU)
     held = engine.grant(QWEN3_0_6B.key)
     assert held is not None
     assert claim_on(harness, SMALL_GPU) is None

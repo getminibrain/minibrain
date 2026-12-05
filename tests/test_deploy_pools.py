@@ -1,4 +1,4 @@
-import time
+import itertools
 from dataclasses import replace
 from datetime import timedelta
 from pathlib import Path
@@ -11,14 +11,13 @@ from sqlalchemy import select, update
 from minibrain.auth.engine_calls import call_headers, call_token
 from minibrain.auth.engine_tokens import signed_claim
 from minibrain.base_models import QWEN3_0_6B, BaseModelSpec
+from minibrain.gateway.config import local_engines
 from minibrain.models.hardware import GIB, Gpu, NodeReport
 from minibrain.registry.models import AuditEvent, Worker, now
 from minibrain.serve.backend import CompletionRequest, EngineUnavailableError
 from minibrain.serve.engine import create_engine_app
-from minibrain.serve.engines import EngineBackend, EngineManager, ManagedEngineBackend
+from minibrain.serve.engines import Demand, DemandBackend, EngineBackend
 from minibrain.serve.host import EngineHost
-from minibrain.settings import Settings
-from minibrain.supervise import Supervisor
 from minibrain.worker import CoordinatorClient, WorkerConfig
 from tests.conftest import GATEWAY_TOKEN, FakeBackend, Harness, fake_adapter
 from tests.test_compute import RACK
@@ -366,25 +365,25 @@ def test_gateway_routes_a_deployment_only_to_healthy_engines_in_its_pool() -> No
         backend.complete(request("gpu"))
 
 
-def test_coordinator_never_starts_a_local_engine_for_a_remote_pool(
-    settings: Settings, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    manager = EngineManager(settings, "http://coordinator")
-    started: list[str] = []
-
-    def ensure_one(spec: BaseModelSpec) -> str:
-        started.append(spec.key)
-        raise EngineUnavailableError("started")
-
-    monkeypatch.setattr(manager, "ensure_one", ensure_one)
-    backend = ManagedEngineBackend(manager, dict, http=FakeEngines(set()), placements=lambda: {BASE: {"rack": 1}})
+def test_coordinator_never_asks_for_a_local_engine_for_a_remote_pool() -> None:
+    asked: list[str] = []
+    ticks = itertools.count()
+    backend = DemandBackend(
+        dict,
+        GATEWAY_TOKEN,
+        asked.append,
+        placements=lambda: {BASE: {"rack": 1}},
+        http=FakeEngines(set()),
+        clock=lambda: 30.0 * next(ticks),
+        sleep=lambda _seconds: None,
+    )
     for pool in ("rack", None):
         with pytest.raises(EngineUnavailableError):
             backend.complete(request(pool))
-    assert started == []
-    with pytest.raises(EngineUnavailableError, match="started"):
+    assert asked == []
+    with pytest.raises(EngineUnavailableError, match=f"no engine serves {BASE}"):
         backend.complete(request("local"))
-    assert started == [BASE]
+    assert asked == [BASE]
 
 
 def test_coordinator_keeps_an_engine_running_only_for_a_live_model(harness: Harness) -> None:
@@ -392,28 +391,17 @@ def test_coordinator_keeps_an_engine_running_only_for_a_live_model(harness: Harn
     add_version(harness, "lora")
     finish(harness, "train")
     finish(harness, "eval", accuracy=0.9)
-    seen: list[set[str]] = []
-
-    def spawn(specs: dict[str, BaseModelSpec], registered: Any, releasing: frozenset[str]) -> dict[str, str]:
-        seen.append(set(specs))
-        return {}
-
-    harness.app.state.gateway_config.engines = spawn
     config = harness.app.state.gateway_config.rebuild()
-    assert f"{SLUG}@1" in config.routes and seen[-1] == set()
+    assert f"{SLUG}@1" in config.routes and local_engines(config, set()) == []
     promoted = harness.client.post(f"/api/models/{SLUG}/versions/1/promote")
     assert promoted.status_code == 200, promoted.text
-    harness.app.state.gateway_config.rebuild()
-    assert seen[-1] == {BASE}
+    assert local_engines(harness.app.state.gateway_config.rebuild(), set()) == [BASE]
 
 
-def test_an_engine_no_live_model_needs_stops_once_idle(settings: Settings) -> None:
-    manager = EngineManager(settings, "http://coordinator", idle_seconds=60)
-    supervisor = Supervisor(f"engine {BASE}", ["true"], {})
-    manager.engines[BASE] = ("http://127.0.0.1:9", supervisor)
-    manager.used[BASE] = time.monotonic()
-    manager.ensure({}, {})
-    assert BASE in manager.engines
-    manager.used[BASE] -= 61
-    manager.ensure({}, {})
-    assert BASE not in manager.engines and supervisor.stop.is_set()
+def test_an_engine_no_live_model_needs_stops_once_idle() -> None:
+    moment = [0.0]
+    demand = Demand(idle=60, clock=lambda: moment[0])
+    demand.ask(BASE)
+    assert demand.recent() == {BASE}
+    moment[0] = 61
+    assert demand.recent() == set()

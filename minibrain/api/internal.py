@@ -29,6 +29,7 @@ from minibrain.auth.join_tokens import LOCAL_KEY_FILE, WORKER, Caller, address_o
 from minibrain.connections.s3 import job_env
 from minibrain.connections.spec import ConnectionProblem
 from minibrain.connections.store import get_connection, resolve
+from minibrain.gateway.config import local_engines
 from minibrain.jobs.queue import EventIn, SqlJobQueue, WorkerInfo
 from minibrain.lifecycle import STOPPING
 from minibrain.models.bucket import WEIGHTS, stored_files, writes_bucket
@@ -400,7 +401,8 @@ def hosted_engines(
     queue.register(worker.info())
     config = request.app.state.gateway_config.current()
     placements = {key: found for key, found in config.placements.items() if key not in config.problems}
-    wanted = desired_engines(session, placements, worker.pool, worker.host, worker.id)
+    local = local_engines(config, request.app.state.demand.recent()) if worker.pool == LOCAL_POOL else None
+    wanted = desired_engines(session, placements, worker.pool, worker.host, worker.id, local)
     machine = node_id(worker.pool, worker.host)
     grants = request.app.state.gpus.hosted(session, worker.report(), machine, wanted)
     engines = [hosted(key, grants.get(key)) for key in wanted]

@@ -460,7 +460,7 @@ def worker(args: argparse.Namespace) -> None:
 
     from minibrain.console import quiet
     from minibrain.joining import forget
-    from minibrain.models.hardware import LOCAL_POOL, report
+    from minibrain.models.hardware import report
     from minibrain.models.machine_metrics import Sampler
     from minibrain.serve.host import AdvertiseError, EngineHost, advertise_address
     from minibrain.settings import load_settings
@@ -493,7 +493,7 @@ def worker(args: argparse.Namespace) -> None:
         sampler=Sampler(settings.home),
     )
     host = None
-    if pool != LOCAL_POOL and not args.no_serve:
+    if not args.no_serve:
         client = CoordinatorClient(config)
         client.stop = stop
         try:

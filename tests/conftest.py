@@ -33,10 +33,13 @@ from minibrain.data.golden_rows import scoring_splits
 from minibrain.data.personal import MODEL_ENV, installed_model, name_finder
 from minibrain.jobs.queue import SqlJobQueue
 from minibrain.ml.completion import Completion
-from minibrain.models.hardware import GIB, LOCAL_POOL
+from minibrain.models.gpu_book import GpuBook
+from minibrain.models.gpus import Grant, NoGpuError
+from minibrain.models.hardware import GIB, LOCAL_POOL, NodeReport
 from minibrain.notifications.pressure import CoordinatorPressure
 from minibrain.policy import PREFIX as POLICY_PREFIX
 from minibrain.registry import models as registry_models
+from minibrain.registry.compute import node_id
 from minibrain.registry.db import migrate
 from minibrain.registry.files import dataset_version_location
 from minibrain.registry.models import GoldenSet, Job
@@ -149,6 +152,11 @@ class Harness:
         name = email or f"{role.value if role is not None else 'nobody'}@example.com"
         return sign_in(self.app, TestClient(self.app), name, role)
 
+    def engine_ready(self, base: str, pool: str = "local") -> None:
+        body = {"id": f"engine-{base}", "host": "coordinator-box", "url": f"http://127.0.0.1:9{len(base):03d}"}
+        body |= {"engine": "transformers", "state": "ready", "base_model": base, "pool": pool}
+        self.client.post("/internal/gateway/engines", json=body, headers=self.gateway_headers).raise_for_status()
+
     def flush_logs(self) -> int:
         return self.app.state.request_logs.flush()
 
@@ -202,6 +210,28 @@ class Harness:
         worker = Worker(self.worker_config(), client=client)
         stored = worker.store.put_stream(io.BytesIO(data))
         return client.upload(worker.store, stored.id, kind, packing, name)
+
+
+class HeldEngines:
+    def __init__(self, book: GpuBook, report: NodeReport) -> None:
+        self.book = book
+        self.report = report
+        self.node = node_id(LOCAL_POOL, report.host)
+        self.held: list[str] = []
+
+    def grant(self, key: str) -> Grant | None:
+        self.held.append(key)
+        with self.book.sessions() as session:
+            found = self.book.hosted(session, self.report, self.node, list(self.held))[key]
+        if isinstance(found, str):
+            self.held.remove(key)
+            raise NoGpuError(found)
+        return found
+
+    def release(self, key: str) -> None:
+        self.held.remove(key)
+        with self.book.sessions() as session:
+            self.book.hosted(session, self.report, self.node, list(self.held))
 
 
 def wrong_label(expected: str, labels: tuple[str, ...]) -> str:

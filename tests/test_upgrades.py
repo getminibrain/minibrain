@@ -36,6 +36,7 @@ from minibrain.backup.upgrade import (
     migrate_safely,
     pending,
 )
+from minibrain.base_models import QWEN3_0_6B
 from minibrain.models.health import content_hash
 from minibrain.registry.db import MIGRATIONS, make_engine, migrate
 from minibrain.registry.service import token_digest
@@ -324,6 +325,16 @@ def test_an_install_of_the_previous_release_upgrades_keeps_its_data_serves_and_t
         assert current_revision(previous.database_url) == head_revision()
         assert client.post("/api/auth/login", json={"email": ADMIN, "password": PASSWORD}).status_code == 200
         sign_in(app, client, ADMIN)
+        engine = {
+            "id": "e-1",
+            "host": "box",
+            "url": "http://127.0.0.1:9001",
+            "engine": "transformers",
+            "state": "ready",
+        }
+        engine |= {"base_model": QWEN3_0_6B.key, "pool": "local"}
+        gateway = {"Authorization": f"Bearer {previous.secret('gateway_token')}"}
+        assert client.post("/internal/gateway/engines", json=engine, headers=gateway).status_code == 200
         [model] = [item for item in client.get("/api/models").json() if item["key"] == SLUG]
         assert (model["deployment"]["state"], model["deployment"]["versions"]) == ("running", [2])
         versions = client.get(f"/api/models/{SLUG}/versions").json()

@@ -1,33 +1,24 @@
 import json
 import logging
-import os
-import platform
 import socket
-import sys
 import threading
 import time
 from collections.abc import Callable, Iterator
 from contextlib import ExitStack
 from contextvars import ContextVar
 from dataclasses import asdict
-from pathlib import Path
-from typing import Any, Protocol
+from typing import Any
 
 import httpx
 
 from minibrain.auth.engine_calls import call_headers
-from minibrain.base_models import BaseModelSpec
 from minibrain.gateway.balance import Balancer, sticky_key
 from minibrain.ml.completion import Completion, Piece
-from minibrain.models.gpus import Grant, NoGpuError
 from minibrain.models.hardware import LOCAL_POOL
 from minibrain.releases import refusal
 from minibrain.serve.backend import CompletionRequest, EngineUnavailableError, Event, OutputFormatError
-from minibrain.serve.engine_output import LOG_FOLDER, FailureReport, Reporter, engine_runs, exits_of
 from minibrain.serve.sampling import UnsupportedParameterError
 from minibrain.serve.tls import EngineTrust, TrustedClient, untrusted_reason
-from minibrain.settings import Settings
-from minibrain.supervise import Supervisor
 from minibrain.telemetry.trace import forwarded
 from minibrain.worker import HttpClient
 
@@ -40,6 +31,7 @@ UNREACHABLE_SECONDS = 30.0
 UNREACHED = (httpx.ConnectError, httpx.ConnectTimeout, OSError)
 FETCH_WAIT_SECONDS = 60.0
 FETCHING = "fetching"
+ASKED_SECONDS = 60.0
 IDLE_SECONDS = 900.0
 PROBE_SECONDS = 5.0
 FAILED_STATUS = 500
@@ -51,155 +43,6 @@ def free_port() -> int:
     with socket.socket() as probe:
         probe.bind(("127.0.0.1", 0))
         return probe.getsockname()[1]
-
-
-class EngineGpus(Protocol):
-    def grant(self, key: str) -> Grant | None: ...
-
-    def release(self, key: str) -> None: ...
-
-
-class EngineManager:
-    def __init__(
-        self,
-        settings: Settings,
-        coordinator_url: str,
-        idle_seconds: float = IDLE_SECONDS,
-        hub_allowed: Callable[[], bool] = lambda: True,
-        gpus: EngineGpus | None = None,
-        failed: Reporter | None = None,
-    ) -> None:
-        self.settings = settings
-        self.coordinator_url = coordinator_url
-        self.idle_seconds = idle_seconds
-        self.hub_allowed = hub_allowed
-        self.gpus = gpus
-        self.failed = failed
-        self.engines: dict[str, tuple[str, Supervisor]] = {}
-        self.used: dict[str, float] = {}
-        self.waits: dict[str, str] = {}
-        self.lock = threading.Lock()
-
-    def start(self, spec: BaseModelSpec) -> str:
-        grant = self.gpus.grant(spec.key) if self.gpus is not None else None
-        port = free_port()
-        command = [
-            sys.executable,
-            "-m",
-            "minibrain.cli",
-            "engine",
-            "--spec",
-            json.dumps(spec.as_dict()),
-            "--port",
-            str(port),
-            "--coordinator-url",
-            self.coordinator_url,
-            "--parent",
-            str(os.getpid()),
-        ]
-        env = os.environ | {"MINIBRAIN_GATEWAY_TOKEN": self.settings.secret("gateway_token")}
-        if not self.hub_allowed():
-            env |= {"HF_HUB_OFFLINE": "1"}
-        if grant is not None:
-            env |= grant.engine_env(os.environ)
-        url = f"http://127.0.0.1:{port}"
-        exits = exits_of(spec.key, LOCAL_POOL, platform.node() or "localhost", url, self.report)
-        supervisor = Supervisor(f"engine {spec.key}", command, env, runs=engine_runs(self.logs(), exits))
-        supervisor.start()
-        self.engines[spec.key] = (url, supervisor)
-        self.used[spec.key] = time.monotonic()
-        self.waits.pop(spec.key, None)
-        return url
-
-    def logs(self) -> Path:
-        return self.settings.home / LOG_FOLDER
-
-    def report(self, failure: FailureReport) -> None:
-        if self.failed is not None:
-            self.failed(failure)
-
-    def start_or_wait(self, spec: BaseModelSpec) -> None:
-        try:
-            self.start(spec)
-        except NoGpuError as error:
-            if self.waits.get(spec.key) != str(error):
-                log.warning("%s", error)
-            self.waits[spec.key] = str(error)
-
-    def stopped(self, key: str, supervisor: Supervisor) -> None:
-        supervisor.shutdown()
-        if self.gpus is not None:
-            self.gpus.release(key)
-
-    def ensure(
-        self,
-        specs: dict[str, BaseModelSpec],
-        registered: dict[str, list[dict[str, str]]],
-        releasing: frozenset[str] = frozenset(),
-    ) -> dict[str, str]:
-        with self.lock:
-            own = {key: url for key, (url, _) in self.engines.items()}
-            elsewhere = {
-                key for key, entries in registered.items() if any(entry["url"] != own.get(key) for entry in entries)
-            }
-            for key, spec in specs.items():
-                if key not in self.engines and key not in elsewhere:
-                    self.start_or_wait(spec)
-            self.reap({key for key in specs if key not in elsewhere}, releasing)
-            return {key: url for key, (url, _) in self.engines.items()}
-
-    def reap(self, keep: set[str], releasing: frozenset[str] = frozenset()) -> None:
-        moment = time.monotonic()
-        for key in [key for key in self.engines if key not in keep]:
-            if key in releasing or moment - self.used.get(key, 0.0) > self.idle_seconds:
-                _, supervisor = self.engines.pop(key)
-                log.info("stopping the engine for %s", key)
-                self.stopped(key, supervisor)
-
-    def ensure_one(self, spec: BaseModelSpec) -> str:
-        with self.lock:
-            found = self.engines.get(spec.key)
-            if found:
-                return found[0]
-            try:
-                return self.start(spec)
-            except NoGpuError as error:
-                raise EngineUnavailableError(str(error)) from error
-
-    def touch(self, key: str) -> None:
-        self.used[key] = time.monotonic()
-
-    def stop_one(self, key: str) -> None:
-        with self.lock:
-            found = self.engines.pop(key, None)
-        if found is not None:
-            self.stopped(key, found[1])
-
-    def url(self, base: str) -> str | None:
-        found = self.engines.get(base)
-        return found[0] if found else None
-
-    def health(self, key: str, http: HttpClient) -> str | None:
-        found = self.engines.get(key)
-        if found is None:
-            return None
-        url, supervisor = found
-        headers = call_headers(self.settings.secret("gateway_token"), LOCAL_POOL)
-        try:
-            response = http.request("GET", f"{url}/health", headers=headers)
-        except (httpx.TransportError, OSError):
-            response = None
-        if response is not None and response.status_code == 200:
-            return "running"
-        if response is not None and fetching(response) is not None:
-            return FETCHING
-        failed = response is not None and response.status_code == FAILED_STATUS
-        restarting = response is None and supervisor.restarts > 0
-        return "unhealthy" if failed or restarting else "starting"
-
-    def stop(self) -> None:
-        for key, (_, supervisor) in list(self.engines.items()):
-            self.stopped(key, supervisor)
 
 
 Engines = Callable[[], dict[str, list[dict[str, str]]]]
@@ -492,25 +335,39 @@ class EngineBackend:
         return []
 
 
-class ManagedEngineBackend(EngineBackend):
+class Demand:
+    def __init__(self, idle: float = IDLE_SECONDS, clock: Callable[[], float] = time.monotonic) -> None:
+        self.idle = idle
+        self.clock = clock
+        self.asked: dict[str, float] = {}
+        self.lock = threading.Lock()
+
+    def ask(self, key: str) -> None:
+        with self.lock:
+            self.asked[key] = self.clock()
+
+    def recent(self) -> set[str]:
+        with self.lock:
+            moment = self.clock()
+            self.asked = {key: at for key, at in self.asked.items() if moment - at <= self.idle}
+            return set(self.asked)
+
+
+class DemandBackend(EngineBackend):
     def __init__(
         self,
-        manager: EngineManager,
         engines: Engines,
-        http: HttpClient | None = None,
+        gateway_token: str,
+        ask: Callable[[str], None],
         placements: Placements = dict,
+        http: HttpClient | None = None,
         trust: Trust = dict,
+        clock: Callable[[], float] = time.monotonic,
+        sleep: Callable[[float], None] = time.sleep,
     ) -> None:
-        super().__init__(engines, manager.settings.secret("gateway_token"), http, trust=trust)
-        self.manager = manager
+        super().__init__(engines, gateway_token, http, trust=trust, clock=clock, sleep=sleep)
+        self.ask = ask
         self.placements = placements
-
-    def replicas(self, base: str, pool: str | None = None) -> list[dict[str, str]]:
-        found = super().replicas(base, pool)
-        local = self.manager.url(base)
-        if pool in (None, LOCAL_POOL) and local is not None and all(entry["url"] != local for entry in found):
-            found = [{"url": local, "state": "loading", "pool": LOCAL_POOL}, *found]
-        return found
 
     def serves_here(self, base: str, pool: str | None) -> bool:
         if pool is not None:
@@ -518,35 +375,20 @@ class ManagedEngineBackend(EngineBackend):
         found = self.placements().get(base)
         return not found or LOCAL_POOL in found
 
-    def complete(self, request: CompletionRequest) -> Completion:
-        self.started(request)
-        return super().complete(request)
+    def opened(self, request: CompletionRequest, stream: bool) -> tuple[Any, ExitStack]:
+        base, pool = request.base.key, request.pool
+        if self.serves_here(base, pool):
+            self.ask(base)
+            self.wait_for(base, pool)
+        return super().opened(request, stream)
 
-    def stream(self, request: CompletionRequest) -> Iterator[Event]:
-        self.started(request)
-        return super().stream(request)
-
-    def started(self, request: CompletionRequest) -> None:
-        key = request.base.key
-        if not self.serves_here(key, request.pool):
-            return
-        if not super().replicas(key, request.pool):
-            self.manager.ensure_one(request.base)
-        self.manager.touch(key)
-
-    def health(self, key: str) -> str | None:
-        local = super().replicas(key, LOCAL_POOL)
-        if any(self.balancer.state(entry) == "ready" for entry in local):
-            return "running"
-        return self.manager.health(key, self.probe)
-
-    def status(self) -> list[dict[str, Any]]:
-        loaded: list[dict[str, Any]] = []
-        for base, (url, _) in list(self.manager.engines.items()):
-            try:
-                response = self.http.request("GET", f"{url}/health", headers=self.headers_for(LOCAL_POOL))
-            except (httpx.TransportError, OSError):
-                continue
-            if response.status_code == 200:
-                loaded.append(response.json() | {"base_model": base})
-        return loaded
+    def wait_for(self, base: str, pool: str | None) -> None:
+        started = self.clock()
+        patience = START_WAIT.get()
+        while not self.replicas(base, pool):
+            waited = self.clock() - started
+            if patience is not None and waited > patience:
+                raise starting(base, None)
+            if waited > ASKED_SECONDS:
+                raise EngineUnavailableError(nothing_serves(base, pool))
+            self.sleep(1.0)

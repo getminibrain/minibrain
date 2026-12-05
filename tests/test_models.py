@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from minibrain.base_models import BaseModelSpec
+from minibrain.base_models import QWEN3_0_6B, BaseModelSpec
 from minibrain.ml.context import FinalError
 from minibrain.models.catalog import bundled, seed
 from minibrain.models.copies import Progress
@@ -313,6 +313,7 @@ def test_my_models_shows_training_and_serving_independently(harness: Harness) ->
     add_version(harness, "lora")
     claim = harness.claim(["train"])
     assert claim is not None
+    harness.engine_ready(QWEN3_0_6B.key)
     progress = [{"kind": "event", "name": "train.step", "message": "", "data": {"progress": 0.65}}]
     harness.internal(f"/jobs/{claim['job_id']}/events", {"token": claim["token"], "events": progress})
     row = rows(harness)[SLUG]
@@ -366,6 +367,7 @@ def test_base_models_deploy_through_the_gateway(harness: Harness, tmp_path: Path
     )
     harness.worker(kinds=["import"]).run_once()
     assert harness.client.post("/api/models/base-one/deploy", json={"deployed": True}).status_code == 200
+    harness.engine_ready("base-one")
     headers = bearer(harness, ("base", "base-one"))
     models = harness.client.get("/v1/models", headers=headers).json()
     assert [model["id"] for model in models["data"]] == ["base-one"]

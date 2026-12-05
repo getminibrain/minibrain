@@ -1,0 +1,36 @@
+from dataclasses import replace
+
+from minibrain.base_models import QWEN3_0_6B
+from minibrain.models.hardware import LOCAL_POOL
+from minibrain.serve.host import advertise_address, machine_name
+from tests.conftest import Harness
+from tests.test_compute import RACK
+from tests.test_deploy_pools import deploy, host, join
+from tests.test_flow import create_with_dataset
+
+COORDINATOR_BOX = replace(RACK, host="coordinator-box")
+
+
+def test_the_worker_on_the_coordinators_machine_starts_the_engines_placed_there(harness: Harness) -> None:
+    create_with_dataset(harness)
+    body = join(harness, LOCAL_POOL, COORDINATOR_BOX)
+    engine_host, started = host(harness, body)
+    assert engine_host.reconcile() == set() and started == []
+    assert deploy(harness, LOCAL_POOL).status_code == 200
+    harness.app.state.gateway_config.rebuild()
+    assert engine_host.reconcile() == {QWEN3_0_6B.key} and started == [QWEN3_0_6B.key]
+
+
+def test_a_call_to_a_model_with_no_engine_asks_the_local_worker_for_one(harness: Harness) -> None:
+    create_with_dataset(harness)
+    body = join(harness, LOCAL_POOL, COORDINATOR_BOX)
+    engine_host, started = host(harness, body)
+    harness.app.state.gateway_config.rebuild()
+    assert engine_host.reconcile() == set()
+    harness.app.state.demand.ask(QWEN3_0_6B.key)
+    assert engine_host.reconcile() == {QWEN3_0_6B.key} and started == [QWEN3_0_6B.key]
+
+
+def test_engines_on_the_coordinators_machine_listen_on_loopback() -> None:
+    assert advertise_address(None, "http://127.0.0.1:8000", LOCAL_POOL) == "127.0.0.1"
+    assert not machine_name().endswith(".arpa")

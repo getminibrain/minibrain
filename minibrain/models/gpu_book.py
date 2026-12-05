@@ -23,10 +23,9 @@ from minibrain.models.gpus import (
     shared,
     waiting_text,
 )
-from minibrain.models.hardware import FIXED_OVERHEAD, LOCAL_POOL, NodeReport, needed_bytes
+from minibrain.models.hardware import FIXED_OVERHEAD, NodeReport, needed_bytes
 from minibrain.models.placement import weights_of
 from minibrain.models.train_facts import base_facts
-from minibrain.registry.compute import node_id
 from minibrain.registry.models import Job, JobKind, JobStatus
 from minibrain.registry.service import NotFoundError
 from minibrain.settings import Settings
@@ -135,7 +134,6 @@ class GpuBook:
         self.settings = settings
         self.clock = clock
         self.lock = threading.RLock()
-        self.local: dict[str, dict[str, Grant]] = {}
         self.reports: dict[str, dict[str, tuple[dict[str, Grant], float]]] = {}
         self.pending: dict[str, dict[str, tuple[Grant, float]]] = {}
 
@@ -143,7 +141,7 @@ class GpuBook:
         return self.clock() - stamped < FRESH_SECONDS
 
     def engine_grants(self, node: str) -> dict[str, Grant]:
-        found = dict(self.local.get(node, {}))
+        found: dict[str, Grant] = {}
         for grants, stamped in self.reports.get(node, {}).values():
             if self.fresh(stamped):
                 found |= grants
@@ -213,29 +211,3 @@ class GpuBook:
     def job_grant(self, session: Session, job: Job, report: NodeReport, node: str) -> Grant | None:
         with self.lock:
             return choose(report, self.holds(session, node), job_least(session, job, report))
-
-
-class LocalEngineGpus:
-    def __init__(self, book: GpuBook, node: Callable[[], NodeReport]) -> None:
-        self.book = book
-        self.node = node
-
-    def place(self) -> str:
-        return node_id(LOCAL_POOL, self.node().host)
-
-    def grant(self, key: str) -> Grant | None:
-        report = self.node()
-        if not shared(report):
-            return None
-        place = self.place()
-        with self.book.lock, self.book.sessions() as session:
-            grant = self.book.engine_grant(session, report, place, key)
-            if grant is not None:
-                self.book.local.setdefault(place, {})[key] = grant
-            return grant
-
-    def release(self, key: str) -> None:
-        if not shared(self.node()):
-            return
-        with self.book.lock:
-            self.book.local.get(self.place(), {}).pop(key, None)

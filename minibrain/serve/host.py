@@ -10,6 +10,7 @@ from urllib.parse import urlsplit
 
 from minibrain.console import Say, quiet
 from minibrain.models.gpus import Grant
+from minibrain.models.hardware import LOCAL_POOL
 from minibrain.serve.engine_output import LOG_FOLDER, FailureReport, engine_runs, exits_of
 from minibrain.serve.engines import free_port
 from minibrain.supervise import Supervisor
@@ -28,6 +29,7 @@ class AdvertiseError(RuntimeError):
 Resolve = Callable[[str], list[str]]
 RouteTo = Callable[[str, int], str | None]
 DEFAULT_PORTS = {"https": 443, "http": 80}
+LOOPBACK = "127.0.0.1"
 
 
 def addresses_of(name: str) -> list[str]:
@@ -70,6 +72,11 @@ def unreachable(name: str, found: list[str], coordinator_url: str, pool: str) ->
     )
 
 
+def machine_name() -> str:
+    found = socket.getfqdn()
+    return found if found and not found.endswith(".arpa") else socket.gethostname()
+
+
 def advertise_address(
     explicit: str | None,
     coordinator_url: str,
@@ -80,7 +87,9 @@ def advertise_address(
 ) -> str:
     if explicit:
         return explicit
-    name = name or socket.getfqdn()
+    if pool == LOCAL_POOL:
+        return LOOPBACK
+    name = name or machine_name()
     found = resolve(name)
     if found and not all(loopback(address) for address in found):
         return name
@@ -149,7 +158,7 @@ class EngineHost:
     ) -> None:
         self.config = config
         self.client = client
-        self.advertise = advertise or socket.getfqdn()
+        self.advertise = advertise or machine_name()
         self.bind = bind or self.advertise
         self.launch = launch or self.start
         self.say = say

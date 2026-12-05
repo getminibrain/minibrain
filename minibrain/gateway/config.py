@@ -405,6 +405,11 @@ def kept_running(config: GatewayConfig) -> frozenset[str]:
     return frozenset(placed | {str(safety["model"]) for safety in guarded})
 
 
+def local_engines(config: GatewayConfig, asked: set[str]) -> list[str]:
+    servable = {key for key in config.bases if key not in config.problems}
+    return sorted((kept_running(config) | (asked - remote_only(config))) & servable)
+
+
 def local_replicas(config: GatewayConfig, registered: Replicas) -> Replicas:
     placed = {key for key, found in config.placements.items() if LOCAL_POOL in found}
     return {

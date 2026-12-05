@@ -5,11 +5,10 @@ import pytest
 from sqlalchemy import select, update
 
 from minibrain.base_models import QWEN3_0_6B
-from minibrain.models.gpu_book import LocalEngineGpus
 from minibrain.models.hardware import GIB
 from minibrain.models.machine_metrics import GpuSample, MachineSample
 from minibrain.registry.models import Job, JobAttempt, JobKind, now
-from tests.conftest import Harness, fake_adapter
+from tests.conftest import Harness, HeldEngines, fake_adapter
 from tests.test_flow import SLUG, add_version, create_with_dataset
 from tests.test_gpu_sharing import L4, claim_on
 from tests.test_job_facts import training_job
@@ -65,7 +64,7 @@ def test_memory_is_measured_on_the_held_gpu_less_a_live_model_and_compared_with_
     with harness.sessions() as session:
         job_id = session.scalars(select(Job.id).where(Job.kind == JobKind.TRAIN)).one()
     plan_peak(harness, job_id, PLANNED_PEAK)
-    engine = LocalEngineGpus(harness.app.state.gpus, lambda: L4).grant(QWEN3_0_6B.key)
+    engine = HeldEngines(harness.app.state.gpus, L4).grant(QWEN3_0_6B.key)
     assert engine is not None
     claim = claim_on(harness, L4)
     assert claim is not None and claim["gpu"]["device"] == 0

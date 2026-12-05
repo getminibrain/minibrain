@@ -1,5 +1,4 @@
 import logging
-import os
 import threading
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -117,7 +116,7 @@ from minibrain.maintenance import purge_forever, score_live_forever, seal_foreve
 from minibrain.mcp.http import mcp_route
 from minibrain.models import hub
 from minibrain.models.catalog import seed
-from minibrain.models.gpu_book import GpuBook, LocalEngineGpus
+from minibrain.models.gpu_book import GpuBook
 from minibrain.models.health import report_problems
 from minibrain.models.machine_metrics import MetricsHistory, Sampler, sample_forever
 from minibrain.models.placement import PlacementError
@@ -132,7 +131,6 @@ from minibrain.recent_logs import capture
 from minibrain.references.store import ReferenceProblem
 from minibrain.registry.compute import MachineRemovedError, coordinator_node_id, forget_gateway
 from minibrain.registry.db import close_sessions, make_sessions
-from minibrain.registry.engine_failures import saver
 from minibrain.registry.files import MissingArtifactError, store_for
 from minibrain.registry.models import SYSTEM_ACTOR
 from minibrain.registry.pool_settings import WorkloadError
@@ -141,7 +139,7 @@ from minibrain.retrieval.index import IndexProblem
 from minibrain.retrieval.runner import IndexRunner
 from minibrain.retrieval.service import LocalRetriever
 from minibrain.serve.backend import EngineUnavailableError, ServingBackend
-from minibrain.serve.engines import EngineBackend, EngineManager, ManagedEngineBackend
+from minibrain.serve.engines import Demand, DemandBackend, EngineBackend
 from minibrain.settings import Settings, load_settings
 from minibrain.shared_secrets import adopt as adopt_secrets
 from minibrain.siem import Forwarder
@@ -289,8 +287,6 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.leader.release()
     app.state.request_logs.flush()
     app.state.telemetry.shutdown()
-    if app.state.engines is not None:
-        app.state.engines.stop()
     close_sessions(app.state.sessions)
 
 
@@ -343,27 +339,17 @@ def create_app(
     app.state.gpus = GpuBook(sessions, settings)
     app.state.queue = SqlJobQueue(sessions, DomainEffects(settings), gpus=app.state.gpus)
     app.state.queue.grace()
-    engines = None
+    app.state.demand = Demand()
     if backend is None:
-        coordinator_url = os.environ.get("MINIBRAIN_COORDINATOR_URL", "http://127.0.0.1:8000")
-        engines = EngineManager(
-            settings,
-            coordinator_url,
-            hub_allowed=lambda: hub_allowed(sessions),
-            gpus=LocalEngineGpus(app.state.gpus, lambda: local_node(app)),
-            failed=saver(sessions, app.state.store),
-        )
-        backend = ManagedEngineBackend(
-            engines,
+        backend = DemandBackend(
             lambda: app.state.gateway_config.current().engines,
+            settings.secret("gateway_token"),
+            app.state.demand.ask,
             placements=lambda: app.state.gateway_config.current().placements,
             trust=lambda: app.state.gateway_config.current().engine_tls,
         )
-    app.state.engines = engines
     app.state.backend = backend
-    app.state.gateway_config = LocalConfig(
-        sessions, app.state.store, settings, engines.ensure if engines else no_engines, max_age=config_max_age
-    )
+    app.state.gateway_config = LocalConfig(sessions, app.state.store, settings, no_engines, max_age=config_max_age)
     app.state.teardowns = Teardowns(sessions, settings, app.state.gateway_config)
     app.state.request_logs = LogBuffer(database_sink(sessions))
     app.state.generations = Generations(settings.gateway_concurrency)

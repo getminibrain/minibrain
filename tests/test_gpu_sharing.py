@@ -1,6 +1,6 @@
 from dataclasses import replace
 from types import SimpleNamespace
-from typing import Any, ClassVar
+from typing import Any
 
 import pytest
 import torch
@@ -9,7 +9,7 @@ from sqlalchemy import select, update
 from minibrain.base_models import QWEN3_0_6B
 from minibrain.ml import strategies
 from minibrain.ml.devices import cap_to_grant
-from minibrain.models.gpu_book import GpuBook, LocalEngineGpus
+from minibrain.models.gpu_book import GpuBook
 from minibrain.models.gpus import (
     BUDGET_ENV,
     CEILING_ENV,
@@ -23,12 +23,9 @@ from minibrain.models.gpus import (
 )
 from minibrain.models.hardware import GIB, VISIBLE_DEVICES, Gpu, NodeReport
 from minibrain.registry.models import Job
-from minibrain.serve import engines as engines_module
 from minibrain.serve import sglang_backend, vllm_backend
-from minibrain.serve.backend import EngineUnavailableError
-from minibrain.serve.engines import EngineManager
 from minibrain.worker import CoordinatorClient, job_env
-from tests.conftest import Harness
+from tests.conftest import Harness, HeldEngines
 from tests.test_compute import RACK
 from tests.test_deploy_pools import deploy, host, join
 from tests.test_flow import SLUG, add_version, create_with_dataset, finish
@@ -40,30 +37,9 @@ MAC = replace(RACK, host="mac", system="darwin", arch="arm64", accelerator="mps"
 OTHER = replace(QWEN3_0_6B, key="qwen3-other")
 
 
-class Recorded:
-    started: ClassVar[list["Recorded"]] = []
-
-    def __init__(self, name: str, command: list[str], env: dict[str, str], runs: Any = None) -> None:
-        self.name, self.command, self.env = name, command, env
-        self.down = False
-
-    def start(self) -> None:
-        Recorded.started.append(self)
-
-    def shutdown(self) -> None:
-        self.down = True
-
-
-@pytest.fixture
-def recorded(monkeypatch: pytest.MonkeyPatch) -> list[Recorded]:
-    Recorded.started = []
-    monkeypatch.setattr(engines_module, "Supervisor", Recorded)
-    return Recorded.started
-
-
-def manager_on(harness: Harness, node: NodeReport) -> tuple[EngineManager, GpuBook]:
+def held_on(harness: Harness, node: NodeReport) -> tuple[HeldEngines, GpuBook]:
     book = GpuBook(harness.sessions, harness.settings)
-    return EngineManager(harness.settings, "http://coordinator", gpus=LocalEngineGpus(book, lambda: node)), book
+    return HeldEngines(book, node), book
 
 
 def test_an_engine_takes_its_whole_gpu_but_leaves_room_to_train_on_the_last_idle_one() -> None:
@@ -81,38 +57,31 @@ def test_an_engine_takes_its_whole_gpu_but_leaves_room_to_train_on_the_last_idle
     assert choose(TWO_GPUS, [Hold("a", 0, 70 * GIB), Hold("b", 1, 70 * GIB)], 10 * GIB) is None
 
 
-def test_two_engines_on_a_two_gpu_machine_get_different_devices(harness: Harness, recorded: list[Recorded]) -> None:
-    manager, book = manager_on(harness, TWO_GPUS)
-    manager.start(QWEN3_0_6B)
-    manager.start(OTHER)
-    devices = [found.env[VISIBLE_DEVICES] for found in recorded]
-    assert devices == ["0", "1"]
-    for found in recorded:
-        assert float(found.env[FRACTION_ENV]) > 0 and found.env[CEILING_ENV] == found.env[FRACTION_ENV]
+def test_two_engines_on_a_two_gpu_machine_get_different_devices(harness: Harness) -> None:
+    held, book = held_on(harness, TWO_GPUS)
+    grants = [held.grant(QWEN3_0_6B.key), held.grant(OTHER.key)]
+    assert all(isinstance(grant, Grant) for grant in grants)
+    envs = [grant.engine_env({}) for grant in grants if isinstance(grant, Grant)]
+    assert [env[VISIBLE_DEVICES] for env in envs] == ["0", "1"]
+    for env in envs:
+        assert float(env[FRACTION_ENV]) > 0 and env[CEILING_ENV] == env[FRACTION_ENV]
     machine = f"local/{TWO_GPUS.host}"
     assert sorted(book.engine_grants(machine)) == sorted([QWEN3_0_6B.key, OTHER.key])
-    manager.stop_one(QWEN3_0_6B.key)
-    assert recorded[0].down and list(book.engine_grants(machine)) == [OTHER.key]
+    held.release(QWEN3_0_6B.key)
+    assert list(book.engine_grants(machine)) == [OTHER.key]
 
 
-def test_an_engine_with_no_gpu_left_waits_and_says_why(harness: Harness, recorded: list[Recorded]) -> None:
-    manager, _ = manager_on(harness, SMALL_GPU)
-    manager.start(QWEN3_0_6B)
-    with pytest.raises(
-        EngineUnavailableError, match=f"Waiting for a GPU on gpu-small .* for the engine for {OTHER.key}"
-    ):
-        manager.ensure_one(OTHER)
-    manager.ensure({OTHER.key: OTHER}, {})
-    assert OTHER.key not in manager.engines and "GPU 0 has" in manager.waits[OTHER.key]
-    assert len(recorded) == 1
+def test_an_engine_with_no_gpu_left_waits_and_says_why(harness: Harness) -> None:
+    held, _ = held_on(harness, SMALL_GPU)
+    assert isinstance(held.grant(QWEN3_0_6B.key), Grant)
+    with pytest.raises(NoGpuError, match=f"Waiting for a GPU on gpu-small .* for the engine for {OTHER.key}"):
+        held.grant(OTHER.key)
 
 
-def test_apple_and_cpu_machines_start_engines_as_before(harness: Harness, recorded: list[Recorded]) -> None:
-    manager, book = manager_on(harness, MAC)
-    manager.start(QWEN3_0_6B)
-    manager.start(OTHER)
-    assert all(VISIBLE_DEVICES not in found.env and FRACTION_ENV not in found.env for found in recorded)
-    assert book.local == {}
+def test_apple_and_cpu_machines_start_engines_as_before(harness: Harness) -> None:
+    held, book = held_on(harness, MAC)
+    assert held.grant(QWEN3_0_6B.key) is None and held.grant(OTHER.key) is None
+    assert book.engine_grants(f"local/{MAC.host}") == {}
 
 
 def test_engine_commands_carry_the_memory_fraction(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -165,8 +134,8 @@ def test_training_waits_while_a_live_engine_holds_the_only_gpu(harness: Harness)
     create_with_dataset(harness)
     add_version(harness, "lora")
     job_id = train_job(harness).id
-    engine = LocalEngineGpus(harness.app.state.gpus, lambda: SMALL_GPU)
-    assert engine.grant(QWEN3_0_6B.key) is not None
+    engine = HeldEngines(harness.app.state.gpus, SMALL_GPU)
+    assert isinstance(engine.grant(QWEN3_0_6B.key), Grant)
     assert claim_on(harness, SMALL_GPU) is None
     local = harness.client.get(f"/api/jobs/{job_id}").json()["wait"]["pools"][0]
     assert local["pool"] == "local" and local["reason"].startswith("Needs ")
@@ -225,9 +194,9 @@ def test_training_runs_beside_a_live_model_in_the_room_its_engine_leaves(harness
     with harness.sessions() as session:
         session.execute(update(Job).where(Job.id == job.id).values(params=planned))
         session.commit()
-    engine = LocalEngineGpus(harness.app.state.gpus, lambda: L4)
+    engine = HeldEngines(harness.app.state.gpus, L4)
     grant = engine.grant(QWEN3_0_6B.key)
-    assert grant is not None and 0 < grant.bytes < usable(24 * GIB)
+    assert isinstance(grant, Grant) and 0 < grant.bytes < usable(24 * GIB)
     claim = claim_on(harness, L4)
     assert claim is not None and claim["job_id"] == job.id
     assert claim["gpu"]["beside_bytes"] == grant.bytes

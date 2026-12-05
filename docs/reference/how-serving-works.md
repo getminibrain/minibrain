@@ -66,16 +66,16 @@ machine's hardware and the model's weight format:
   memory its base needs, takes its GPU by the same rules, and starts on the first call when it is not deployed. Its
   engine fetches the version's weights from the coordinator and checks them against their SHA-256 before it loads. Deploying a
   LoRA version, or rolling back to one, moves the model back to its base's engine; the full version's engine stops
-  on the pool's machines and, on the coordinator, after 15 idle minutes ([Train a version](../guides/training.md)).
+  on the pool's machines and, on the coordinator's machine, after 15 idle minutes ([Train a version](../guides/training.md)).
 - Engines of different kinds serve side by side: an engine on MLX on a Mac and one on SGLang on a rack can be replicas
   of the same model.
 - SGLang and vLLM pin their own torch and CUDA, so each runs from its own environment: point
   `MINIBRAIN_SGLANG_PYTHON` or `MINIBRAIN_VLLM_PYTHON` at its Python. The vLLM engine has not been run on a GPU yet.
-- The coordinator starts an engine on its own machine for a model deployed on the `local` pool when no live replica there serves
-  it. A model with versions but no deployment, or a safety model, gets one when no replica serves it anywhere. A model
-  deployed on another pool never starts on the coordinator.
-- Workers start and stop engines for the models deployed to their pool. To serve one model on a machine without a
-  worker, run [`minibrain engine`](cli.md#minibrain-engine).
+- Workers start and stop engines for the models deployed to their pool, the worker on the coordinator's machine
+  included: it runs the engines for models deployed on the `local` pool. A call to a model with versions but no
+  deployment, or to a safety model, asks that worker for an engine when no replica serves it anywhere; the call waits
+  up to a minute for it, and the engine stops after 15 idle minutes. A model deployed on another pool never starts on
+  the coordinator's machine.
 
 ### Weights on other machines
 

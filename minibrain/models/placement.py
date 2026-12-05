@@ -183,10 +183,15 @@ def replica_count(session: Session, pool: str, key: str, name: str, asked: int |
 
 
 def desired_engines(
-    session: Session, placements: dict[str, dict[str, int]], pool: str, host: str, worker: str
+    session: Session,
+    placements: dict[str, dict[str, int]],
+    pool: str,
+    host: str,
+    worker: str,
+    local: list[str] | None = None,
 ) -> list[str]:
     if pool == LOCAL_POOL:
-        return []
+        return list(local or []) if engine_hosts(session, pool).get(host) == worker else []
     if node_state(session, pool, host) == DRAINING:
         return kept_while_draining(session, placements, pool, host)
     if engine_hosts(session, pool).get(host) != worker:

@@ -1,11 +1,13 @@
+import itertools
 from pathlib import Path
-from typing import Any, cast
+from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
 from minibrain.base_models import QWEN3_0_6B, BaseModelSpec, trained_spec
+from minibrain.gateway.config import local_engines
 from minibrain.ml.context import JobSpec
 from minibrain.ml.evaluate import scored_spec
 from minibrain.models.full_versions import base_key_of, full_version, version_engine_spec
@@ -13,9 +15,9 @@ from minibrain.models.hardware import LOCAL_POOL
 from minibrain.models.placement import weights_of
 from minibrain.registry.models import Model
 from minibrain.serve import engine as engine_module
-from minibrain.serve.backend import CompletionRequest
+from minibrain.serve.backend import CompletionRequest, EngineUnavailableError
 from minibrain.serve.engine import create_engine_app
-from minibrain.serve.engines import ManagedEngineBackend
+from minibrain.serve.engines import DemandBackend
 from minibrain.teardown import custom_targets
 from tests.conftest import FakeBackend, Harness
 from tests.test_deploy_pools import BIG_LAPTOP, host, join, on_coordinator, worker_body
@@ -124,31 +126,22 @@ def test_a_full_version_is_placed_by_the_weights_of_its_base_and_started_by_its_
     assert harness.client.get(f"/internal/gateway/bases/{key}", headers=lab).status_code == 403
 
 
-def test_coordinator_starts_a_full_version_engine_on_the_first_call(harness: Harness) -> None:
+def test_coordinator_asks_for_a_full_version_engine_on_the_first_call(harness: Harness) -> None:
     ready_baseline(harness)
     full = full_version_ready(harness)
-    started: list[BaseModelSpec] = []
-
-    class Manager:
-        settings = harness.settings
-
-        def url(self, _key: str) -> None:
-            return None
-
-        def ensure_one(self, spec: BaseModelSpec) -> str:
-            started.append(spec)
-            return "http://127.0.0.1:1"
-
-        def touch(self, _key: str) -> None:
-            return None
-
     with harness.sessions() as session:
         version = full_version(session, f"{SLUG}@{full}")
         assert version is not None
         spec = version_engine_spec(session, harness.settings, version)
-    backend = ManagedEngineBackend(cast(Any, Manager()), dict)
-    backend.started(CompletionRequest(spec, [{"role": "user", "content": "hi"}], None, 8))
-    assert [item.key for item in started] == [f"{SLUG}@{full}"] and started[0].artifact == spec.artifact
+    asked: list[str] = []
+    ticks = itertools.count()
+    backend = DemandBackend(dict, "t", asked.append, clock=lambda: 30.0 * next(ticks), sleep=lambda _seconds: None)
+    with pytest.raises(EngineUnavailableError):
+        backend.complete(CompletionRequest(spec, [{"role": "user", "content": "hi"}], None, 8))
+    assert asked == [f"{SLUG}@{full}"]
+    config = harness.app.state.gateway_config.rebuild()
+    assert local_engines(config, set(asked)) == [f"{SLUG}@{full}"]
+    assert config.bases[f"{SLUG}@{full}"]["artifact"] == spec.artifact
 
 
 def test_an_engine_fetches_full_weights_from_coordinator_before_it_loads(

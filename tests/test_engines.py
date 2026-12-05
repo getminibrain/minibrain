@@ -22,11 +22,10 @@ from minibrain.serve import engines as engines_module
 from minibrain.serve import select
 from minibrain.serve.backend import AdapterRef, CompletionRequest, EngineUnavailableError, TransformersBackend
 from minibrain.serve.engine import create_engine_app, load_backend
-from minibrain.serve.engines import FETCHING, EngineBackend, EngineManager
+from minibrain.serve.engines import FETCHING, EngineBackend
 from minibrain.serve.select import NoEngineError, choose_engine, installed_engines
 from minibrain.serve.sglang_backend import SglangBackend
 from minibrain.serve.structured import TokenTrie
-from minibrain.supervise import Supervisor
 from tests.conftest import ENGINE_CALL_TOKEN, ENGINE_CALLS, GATEWAY_TOKEN, FakeBackend, Harness
 from tests.fake_hub import FILES
 from tests.test_models import add_tiny, download_tiny, pull_base
@@ -244,9 +243,6 @@ def test_an_engine_fetches_its_weights_before_it_loads_and_says_so(
         assert waiting.status_code == 503 and waiting.json()["detail"]["state"] == FETCHING
         assert "fetching its weights in pool local (cpu-01): 1.0 of 4.0 GB" in waiting.json()["detail"]["message"]
         assert engine.post("/generate", json={"messages": []}).json()["detail"]["state"] == FETCHING
-        manager = EngineManager(harness.settings, "http://coordinator")
-        manager.engines[QWEN3_0_6B.key] = ("http://testserver", Supervisor("engine", [], {}))
-        assert manager.health(QWEN3_0_6B.key, engine) == FETCHING
         backend = EngineBackend(
             lambda: {QWEN3_0_6B.key: [{"url": "http://testserver", "state": "loading"}]}, gateway, engine
         )
@@ -258,7 +254,6 @@ def test_an_engine_fetches_its_weights_before_it_loads_and_says_so(
         assert not loaded.is_set()
         release.set()
         assert wait_until(lambda: engine.get("/health").status_code == 200)
-        assert manager.health(QWEN3_0_6B.key, engine) == "running"
         assert backend.complete(request).text == "billing"
 
 

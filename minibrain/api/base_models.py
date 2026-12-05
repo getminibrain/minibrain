@@ -1,5 +1,4 @@
 import time
-from collections.abc import Callable
 from functools import partial
 from typing import Any
 
@@ -39,7 +38,7 @@ from minibrain.base_models import BaseModelSpec
 from minibrain.ml.context import FinalError
 from minibrain.models.copies import BUCKET
 from minibrain.models.deployments import is_deployed
-from minibrain.models.hardware import LOCAL_POOL, NodeReport, pool_fit
+from minibrain.models.hardware import NodeReport, pool_fit
 from minibrain.models.health import CORRUPT, LOAD_PROBLEMS, content_hash, file_states, set_health
 from minibrain.models.inspect import inspect_location, source_type_of
 from minibrain.models.placement import Asked, PoolEngines, pool_engines
@@ -72,25 +71,16 @@ router = APIRouter(prefix="/api")
 
 
 def health_for(request: Request) -> EngineHealth:
-    local = local_health(request)
-    remote: dict[str, PoolEngines] = {}
+    found: dict[str, PoolEngines] = {}
     sessions = request.app.state.sessions
 
     def health(key: str, pool: str) -> str | None:
-        if pool == LOCAL_POOL:
-            return local(key)
-        if pool not in remote:
+        if pool not in found:
             with sessions() as session:
-                remote[pool] = pool_engines(session, pool)
-        return remote[pool].health(key)
+                found[pool] = pool_engines(session, pool)
+        return found[pool].health(key)
 
     return health
-
-
-def local_health(request: Request) -> Callable[[str], str | None]:
-    if request.app.state.engines is None:
-        return lambda _key: "running"
-    return request.app.state.backend.health
 
 
 def get_base_model(session: Session, key: str) -> BaseModel:
@@ -310,8 +300,6 @@ def recheck_base(name: str, request: Request, session: SessionDep, settings: Set
         raise ConflictError(f"{model.name} has no start-up failure to clear")
     set_health(model, None)
     session.commit()
-    if request.app.state.engines is not None:
-        request.app.state.engines.stop_one(model.id)
     return detail_of(session, settings, request, model)
 
 
