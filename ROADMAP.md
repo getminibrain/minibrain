@@ -231,6 +231,9 @@ Not yet placed in a release.
   opens outwards, so a machine joins from any network with no firewall change and no port per engine.
 - Engines and jobs that outlive a worker restart (added 2026-12-04): the worker picks them up again when it starts,
   so it upgrades without a drain. Each must stop itself when it loses the server, or a run is done twice.
+- Scoring a deployed model through a gateway (added 2026-12-05), as an option beside today's scoring job, which loads
+  the version on its own GPUs: for a model too large to load a second time, and to test the live endpoint as apps
+  see it. The scores must say which engine settings answered, and the run must not slow live traffic.
 - Per-model rules instead of scripts: "Train when a new dataset version is saved" and "Deploy when the new version
   passes the rule", each run a job with the rule as its reason.
 - Custom regex recognizers per model for internal IDs (customer numbers, employee IDs) in the personal-data checks.
