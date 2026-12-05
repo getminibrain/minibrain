@@ -3,10 +3,12 @@ import socket
 import stat
 from pathlib import Path
 
+import httpx
 import pytest
+from fastapi.testclient import TestClient
 
 from minibrain import cli
-from minibrain.serve.engine_socket import NOT_FOR_ENGINES, EngineSocket, engine_client, for_engines
+from minibrain.serve.engine_socket import NOT_FOR_ENGINES, EngineSocket, engine_client, engine_socket_app, for_engines
 from minibrain.serve.host import EngineHost, PortsTakenError, Running, engine_command
 from minibrain.worker import CoordinatorClient, WorkerConfig
 from tests.conftest import Harness
@@ -29,6 +31,31 @@ def test_engines_reach_the_coordinator_only_through_their_workers_socket(harness
     assert not opened.folder.exists()
     assert for_engines("/internal/gateway/artifacts/abc") and for_engines("/internal/gateway/engines")
     assert not for_engines("/internal/gateway/config") and not for_engines("/internal/gateway/enginesx")
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/internal/gateway/bases/%2e%2e/config",
+        "/internal/gateway/bases/..%2f..%2fworker/check-in",
+        "/internal/gateway/artifacts/%2E%2E/%2E%2E/worker/kept",
+        "/internal/gateway/bases/%252e%252e/config",
+        "/internal/gateway/bases//config",
+        "/internal/gateway/bases/%2e/tiny",
+    ],
+)
+def test_an_engine_cannot_step_out_of_its_paths_with_dot_segments(path: str) -> None:
+    forwarded: list[str] = []
+
+    def coordinator(request: httpx.Request) -> httpx.Response:
+        forwarded.append(request.url.path)
+        return httpx.Response(200, stream=httpx.ByteStream(b"{}"))
+
+    app = engine_socket_app("http://coordinator", transport=httpx.MockTransport(coordinator))
+    with TestClient(app) as client:
+        refused = client.get(path)
+    assert refused.status_code == 404 and refused.json()["detail"] == NOT_FOR_ENGINES
+    assert forwarded == []
 
 
 def worker_config(tmp_path: Path) -> WorkerConfig:

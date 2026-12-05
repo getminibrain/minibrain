@@ -1,4 +1,5 @@
 import logging
+import posixpath
 import shutil
 import tempfile
 import threading
@@ -30,6 +31,8 @@ log = logging.getLogger("minibrain.host")
 
 
 def for_engines(path: str) -> bool:
+    if "%" in path or posixpath.normpath(path) != path:
+        return False
     return any(path == allowed or path.startswith(f"{allowed}/") for allowed in ENGINE_PATHS)
 
 

@@ -23,7 +23,8 @@ add TLS, and what minibrain sends outside your network.
 
 - GPU machines need no internet access. Workers pull dataset versions, adapters and base weights from the
   coordinator, and engines through their worker's Unix socket; when Storage is S3, both read the bucket on short-lived
-  links the coordinator signs. They never hold bucket keys.
+  links the coordinator signs. They never hold bucket keys. The socket passes an engine only its own state, weights,
+  adapters and certificate; a path with `.` or `..` segments or percent signs is refused, not passed on.
 - Gateways reach engines over TLS at the worker's `--advertise` address, on ports 8300 to 8399, one per engine
   (`--engine-ports`) ([Engine TLS](#engine-tls)).
 - `minibrain serve` listens on `127.0.0.1:8000` unless `--host` or `--port` change it. Its gateway answers there: `/v1`
