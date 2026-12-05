@@ -89,7 +89,6 @@ Rent one 80 GB NVIDIA box and run for real what has only run against fakes or on
 - Downloads through Hugging Face's own downloader: 20 to 60 MB/s against 7 MB/s on 4 Dec on the same line, so a 9 GB
   base took 22 minutes. On 5 Dec both reached the line's 90 MB/s (`handbook/findings.md`), so switch only once a
   throttled line shows the gain. Keep the hash check and resume, and no second copy of the files on disk.
-- `THIRD_PARTY_NOTICES.md` generated at build time instead of committed.
 
 ### Before release
 
