@@ -4,7 +4,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 from sqlalchemy import delete, select
-from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.orm import Session
 
 from minibrain.artifacts import ArtifactStore, Packing
 from minibrain.jobs.removal import referenced
@@ -22,7 +22,6 @@ from minibrain.serve.engine_output import (
     UNRESPONSIVE,
     WEIGHTS_MISSING,
     FailureReport,
-    Reporter,
     log_path,
     read_log,
 )
@@ -184,16 +183,6 @@ def record_failure(session: Session, store: ArtifactStore, report: FailureReport
     session.flush()
     forget_failures(session, store, report.pool, report.base_model)
     return replica
-
-
-def saver(sessions: sessionmaker[Session], store: ArtifactStore) -> Reporter:
-    def save(report: FailureReport) -> None:
-        log.warning("%s", report.error)
-        with sessions() as session:
-            record_failure(session, store, report)
-            session.commit()
-
-    return save
 
 
 def take_restart(replica: EngineReplica) -> bool:

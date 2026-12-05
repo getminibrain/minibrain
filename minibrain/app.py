@@ -11,7 +11,6 @@ from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.openapi.utils import get_openapi
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
-from sqlalchemy.orm import Session, sessionmaker
 
 from minibrain.api import (
     accounts,
@@ -118,7 +117,6 @@ from minibrain.jobs.removal import DeleteRefused
 from minibrain.leader import Leader, leader_for
 from minibrain.maintenance import purge_forever, score_live_forever, seal_forever
 from minibrain.mcp.http import mcp_route
-from minibrain.models import hub
 from minibrain.models.catalog import seed
 from minibrain.models.gpu_book import GpuBook
 from minibrain.models.health import report_problems
@@ -129,7 +127,6 @@ from minibrain.notifications.notifier import Notifier
 from minibrain.notifications.pressure import ApiTimer, ApiTimes, CoordinatorPressure
 from minibrain.object_store import apply as apply_storage
 from minibrain.policy import LockedError, PolicyError
-from minibrain.policy import load as load_policy
 from minibrain.provision import check_config
 from minibrain.recent_logs import capture
 from minibrain.references.store import ReferenceProblem
@@ -232,11 +229,6 @@ def mount_web(app: FastAPI, dist: Path, ui_url: str | None = None) -> None:
         if path and candidate.is_file() and candidate.is_relative_to(root):
             return FileResponse(candidate)
         return FileResponse(root / "index.html")
-
-
-def hub_allowed(sessions: sessionmaker[Session]) -> bool:
-    with sessions() as session:
-        return load_policy(session).outbound_allowed(hub.endpoint())
 
 
 def drain_for(settings: Settings) -> Drain:

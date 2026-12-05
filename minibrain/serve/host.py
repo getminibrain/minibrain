@@ -252,10 +252,6 @@ class EngineHost:
         with self.lock:
             return sorted(self.running)
 
-    def reconcile(self) -> set[str]:
-        self.apply(self.client.check_in(self.running_keys(), job=False, wait=0.0))
-        return set(self.running)
-
     def apply(self, found: dict[str, Any]) -> None:
         if found.get("engines") is None:
             return

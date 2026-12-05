@@ -47,6 +47,11 @@ def on_coordinator(harness: Harness, node: NodeReport) -> None:
     harness.app.state.node = node
 
 
+def reconcile(engine_host: EngineHost) -> set[str]:
+    engine_host.apply(engine_host.client.check_in(engine_host.running_keys(), job=False, wait=0.0))
+    return set(engine_host.running)
+
+
 def host(harness: Harness, body: dict[str, Any]) -> tuple[EngineHost, list[str]]:
     config = WorkerConfig(
         api_url="http://testserver",
@@ -133,16 +138,16 @@ def test_a_new_pool_moves_a_deployed_model_and_keeps_it_when_left_out(harness: H
     create_model(harness)
     assert deploy(harness).status_code == 200 and deployment(harness)["pool"] == "local"
     engine_host, started = host(harness, rack)
-    engine_host.reconcile()
+    reconcile(engine_host)
     assert started == []
     assert deploy(harness, "rack").status_code == 200
     assert (deployment(harness)["pool"], deployment(harness)["moving_to"]) == ("local", "rack")
     assert audits(harness)[-1]["from_pool"] == "local"
-    engine_host.reconcile()
+    reconcile(engine_host)
     assert started == [BASE]
     assert deploy(harness, "local").status_code == 200
     assert (deployment(harness)["pool"], deployment(harness)["moving_to"]) == ("local", None)
-    engine_host.reconcile()
+    reconcile(engine_host)
     assert started == []
 
 
@@ -170,17 +175,17 @@ def test_workers_in_the_pool_start_and_stop_its_engines(harness: Harness) -> Non
     hosts = {name: host(harness, body) for name, body in [("a", first), ("b", second), ("t", twin), ("l", local)]}
     assert deploy(harness, "rack").status_code == 200
     for engine_host, _ in hosts.values():
-        engine_host.reconcile()
+        reconcile(engine_host)
     assert sorted(len(started) for started in [hosts["a"][1], hosts["b"][1]]) == [0, 1]
     assert hosts["t"][1] == [] and hosts["l"][1] == []
     assert deploy(harness, replicas=2).status_code == 200 and deployment(harness)["replicas"] == 2
     for engine_host, _ in hosts.values():
-        engine_host.reconcile()
+        reconcile(engine_host)
     assert hosts["a"][1] == [BASE] and hosts["b"][1] == [BASE]
     stopped = harness.client.post(f"/api/models/{SLUG}/deploy", json={"deployed": False})
     assert stopped.status_code in (200, 202)
     for engine_host, _ in hosts.values():
-        engine_host.reconcile()
+        reconcile(engine_host)
     assert hosts["a"][1] == [] and hosts["b"][1] == []
 
 

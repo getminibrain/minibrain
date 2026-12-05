@@ -27,7 +27,7 @@ from minibrain.serve import sglang_backend, vllm_backend
 from minibrain.worker import CoordinatorClient, job_env
 from tests.conftest import Harness, HeldEngines
 from tests.test_compute import RACK
-from tests.test_deploy_pools import deploy, host, join
+from tests.test_deploy_pools import deploy, host, join, reconcile
 from tests.test_flow import SLUG, add_version, create_with_dataset, finish
 from tests.test_policies import set_policy
 
@@ -201,7 +201,7 @@ def test_a_joined_machine_reports_its_engine_gpus_and_jobs_wait_for_them(harness
 
     engine_host.launch = launch
     assert deploy(harness, "rack").status_code == 200
-    engine_host.reconcile()
+    reconcile(engine_host)
     assert started == [QWEN3_0_6B.key] and launched[0][VISIBLE_DEVICES] == "0" and FRACTION_ENV in launched[0]
     assert engine_host.config.engine_gpus[QWEN3_0_6B.key]["device"] == 0
     response = harness.client.post(
@@ -262,7 +262,7 @@ def serve_live_version(harness: Harness, pool: str, node: NodeReport) -> Any:
         return Stub()
 
     engine_host.launch = launch
-    engine_host.reconcile()
+    reconcile(engine_host)
     assert started == [QWEN3_0_6B.key]
     return engine_host
 
@@ -288,8 +288,8 @@ def test_the_training_plan_names_the_live_model_a_run_would_wait_for(harness: Ha
     ]
     assert harness.client.post(f"/api/models/{SLUG}/deploy", json={"deployed": False}).status_code in (200, 202)
     harness.settle()
-    engine_host.reconcile()
-    assert engine_host.reconcile() == set()
+    reconcile(engine_host)
+    assert reconcile(engine_host) == set()
     assert planned_on(harness, "rack")["live_models"] is None
 
 

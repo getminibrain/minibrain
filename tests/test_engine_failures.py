@@ -15,12 +15,10 @@ from sqlalchemy import select
 from minibrain.auth.engine_calls import call_headers
 from minibrain.base_models import QWEN3_0_6B, BaseModelSpec
 from minibrain.models.hardware import LOCAL_POOL
-from minibrain.registry.engine_failures import saver
 from minibrain.registry.models import AuditEvent, EngineReplica
 from minibrain.serve import engine as engine_module
 from minibrain.serve.engine import create_engine_app
 from minibrain.serve.engine_output import (
-    LOG_FOLDER,
     SILENT_SECONDS,
     Ended,
     EngineRun,
@@ -374,16 +372,3 @@ def test_an_engine_log_keeps_its_newest_lines_within_its_cap(tmp_path: Path) -> 
     assert text.splitlines()[-1].endswith("line 19")
     assert read_tail(path, 2) == ["line 18", "line 19"]
     assert len((read_log(path, 100) or "").encode()) <= 100
-
-
-def test_an_engine_coordinator_runs_writes_its_log_into_coordinator_home_and_its_exit_into_the_database(
-    harness: Harness,
-) -> None:
-    folder = harness.settings.home / LOG_FOLDER
-    failure = crash_once(folder, saver(harness.sessions, harness.app.state.store), LOCAL_POOL, "mac")
-    assert (folder / f"{failure.id}.log").is_file()
-    with harness.sessions() as session:
-        replica = session.get(EngineReplica, failure.id)
-        assert replica is not None and (replica.state, replica.reason, replica.pool) == ("failed", "no_memory", "local")
-    log = harness.client.get(f"/api/compute/engines/{failure.id}/log").json()
-    assert log["complete"] and log["host"] == "mac" and log["lines"][-1]["message"] == OUT_OF_MEMORY

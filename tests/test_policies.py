@@ -3,7 +3,6 @@ from pathlib import Path
 
 import pytest
 
-from minibrain.app import hub_allowed
 from minibrain.maintenance import purge_request_logs
 from minibrain.policy import Policy, PolicyError
 from minibrain.registry.models import ApiKey, AuditEvent, RequestLog, now
@@ -123,12 +122,6 @@ def test_retention_purges_old_request_logs(harness: Harness) -> None:
         session.commit()
         assert purge_request_logs(session) == 1
         assert session.query(RequestLog).count() == 1
-
-
-def test_local_engines_lose_hub_access_with_the_network(harness: Harness) -> None:
-    assert hub_allowed(harness.sessions)
-    set_policy(harness, "network", "offline")
-    assert not hub_allowed(harness.sessions)
 
 
 def test_queued_downloads_are_refused_when_the_policy_changes(harness: Harness, hub: Path) -> None:
