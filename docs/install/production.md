@@ -12,10 +12,10 @@ Each step links to the page with the detail.
 
 | Part | Runs | Listens on |
 |---|---|---|
-| The coordinator | `minibrain serve` | 8000, behind a TLS proxy |
+| The coordinator | `minibrain coordinator` | 8000, behind a TLS proxy |
 | Gateways | `minibrain gateway` on one or more machines | 8100, behind a TLS load balancer |
 | Workers | `minibrain worker` on each GPU machine | Nothing: they connect to the coordinator |
-| Engines | Started by the workers, one per deployed model | A free port each, for gateways only |
+| Engines | Started by the workers, one per deployed model | 8300 to 8399, one each, for gateways only |
 | Database | Your Postgres | 5432 |
 | Files | Your S3-compatible bucket | 443 |
 
@@ -48,10 +48,12 @@ Point it at the database and start it:
 ```sh
 uv tool install --python 3.12 'minibrain[postgres]==<version>'
 export MINIBRAIN_DATABASE_URL=postgresql+psycopg://minibrain:password@db.internal/minibrain
-minibrain serve
+export MINIBRAIN_GATEWAY_URL=https://gateway-1.internal:8100
+minibrain coordinator
 ```
 
 - The coordinator creates and migrates its tables before it listens.
+- `MINIBRAIN_GATEWAY_URL` names a gateway ([step 6](#6-start-the-gateways)), through which the Playground and **Test** reach models.
 - It listens on `127.0.0.1:8000`. Keep that when the TLS proxy runs on the same machine; otherwise add
   `--host 0.0.0.0` and let only the proxy and the other machines reach the port.
 - In Docker, pass the variable with `-e` and pin the image tag ([Docker](docker.md#environment)). With Compose, it

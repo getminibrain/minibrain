@@ -112,7 +112,7 @@ Apps call the gateway at `http://127.0.0.1:8100/v1` with an API key ([API overvi
 |---|---|---|---|
 | `coordinator` | `minibrain coordinator`: the UI, `/api`, and the jobs that need no GPU, such as downloads and imports; it reaches models through the gateway | `127.0.0.1:8000` | `minibrain-data` |
 | `gateway` | `minibrain gateway`: `/v1`, from the last configuration the coordinator sent, kept on its volume | `127.0.0.1:8100` | `gateway-data` |
-| `worker` | `minibrain worker`: training, scoring and export jobs, and one engine per model deployed to its pool, on all the host's GPUs | Nothing published: engines take free ports on the compose network | `worker-data` |
+| `worker` | `minibrain worker`: training, scoring and export jobs, and one engine per model deployed to its pool, on all the host's GPUs | Nothing published: engines take ports 8300 to 8399 on the compose network | `worker-data` |
 | `postgres` | Postgres 17, with the `postgres` profile only | The compose network | `postgres-data` |
 
 - Only the worker gets the GPUs. The coordinator runs downloads, imports and SQL itself, which need none.

@@ -59,7 +59,7 @@ machine's hardware and the model's weight format:
 | Anything else | safetensors | `transformers` with PEFT |
 | Any machine with `minibrain[llamacpp]` | GGUF | llama.cpp (Metal, CUDA or CPU); base models only |
 
-- `minibrain engine --engine` overrides the choice. An automatic choice that fails to load falls back to
+- `minibrain worker --engine` overrides the choice for every engine that worker starts. An automatic choice that fails to load falls back to
   `transformers`.
 - A full fine-tuned version has weights of its own rather than an adapter, so it runs as its own engine, named after
   the version (`support-triage@3`), on SGLang, vLLM, MLX or `transformers` like any base. It is placed on a pool by the

@@ -21,10 +21,11 @@ add TLS, and what minibrain sends outside your network.
 | Internal network | Gateways, coordinators, Postgres, S3 | The edge; the GPU network reaches the coordinator only, and the bucket when Storage is S3 | Gateway 8100, the coordinator 8000, Postgres 5432, S3 443 |
 | GPU network | Workers, engines | Engines: gateways only. Workers: nothing | Outbound HTTPS to the coordinator, and to the bucket when Storage is S3 |
 
-- GPU machines need no internet access. Workers and engines pull dataset versions, adapters and base weights from
-  the coordinator or, when Storage is S3, from the bucket on short-lived links the coordinator signs. They never hold bucket keys.
-- Gateways reach engines over TLS on a free port per engine at the worker's `--advertise` address, or 8200 for
-  `minibrain engine` ([Engine TLS](#engine-tls)).
+- GPU machines need no internet access. Workers pull dataset versions, adapters and base weights from the
+  coordinator, and engines through their worker's Unix socket; when Storage is S3, both read the bucket on short-lived
+  links the coordinator signs. They never hold bucket keys.
+- Gateways reach engines over TLS at the worker's `--advertise` address, on ports 8300 to 8399, one per engine
+  (`--engine-ports`) ([Engine TLS](#engine-tls)).
 - `minibrain serve` listens on `127.0.0.1:8000` unless `--host` or `--port` change it. Its gateway answers there: `/v1`
   itself, everything else passed to the coordinator, which listens on a free port on `127.0.0.1` only.
 
@@ -59,8 +60,8 @@ The coordinator is a small certificate authority for engines: there are no certi
 1. The first time an engine on another machine starts, the coordinator makes its engine CA: a P-256 key, kept in the database
    encrypted under the master key like the other shared secrets, and a certificate valid for 10 years.
 2. Each engine makes its own P-256 key when it starts and keeps it in memory: it never leaves the engine's process and
-   is never written to disk unencrypted. It sends the coordinator a signing request over its authenticated channel, with the
-   address gateways reach it at (`--advertise` on the worker, `--url` on `minibrain engine`).
+   is never written to disk unencrypted. It sends the coordinator a signing request through its worker, with the address
+   gateways reach it at (`--advertise` on the worker).
 3. The coordinator checks the engine's token or approval, as for every other engine call, and issues a certificate for that one
    address, a host name or an IP address, valid for 90 days and signed with SHA-256. The engine then serves HTTPS and
    announces its `https://` address.
@@ -97,8 +98,7 @@ gateways and GPU machines already encrypts traffic, such as a service mesh with 
 HTTP, and prompts, answers and the engine call token cross that network in the clear.
 
 - The change is audited (`policy.update`), and the Security page and This install show it as off.
-- Engines on other machines restart to switch within about 10 seconds, and load their model again. A
-  `minibrain engine` you started yourself stops, so run it under systemd or another supervisor.
+- Engines on other machines restart to switch within about 10 seconds, and load their model again.
 - `policy.engine_tls: false` in `minibrain.yaml` or `MINIBRAIN_POLICY_ENGINE_TLS=false` sets it and locks it in the
   UI ([Policies](policies.md)).
 - While it is on, a gateway sends nothing to an engine on another machine that still serves plain HTTP.

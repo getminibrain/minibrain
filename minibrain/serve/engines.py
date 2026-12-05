@@ -3,7 +3,7 @@ import logging
 import socket
 import threading
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from contextlib import ExitStack
 from contextvars import ContextVar
 from dataclasses import asdict
@@ -340,11 +340,20 @@ class Demand:
         self.idle = idle
         self.clock = clock
         self.asked: dict[str, float] = {}
+        self.seen: set[str] = set()
         self.lock = threading.Lock()
 
     def ask(self, key: str) -> None:
         with self.lock:
             self.asked[key] = self.clock()
+            self.seen.add(key)
+
+    def adopt(self, running: Iterable[str]) -> None:
+        with self.lock:
+            moment = self.clock()
+            for key in set(running) - self.seen:
+                self.asked[key] = moment
+                self.seen.add(key)
 
     def recent(self) -> set[str]:
         with self.lock:

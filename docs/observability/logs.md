@@ -25,8 +25,8 @@ logging:
 
 - The environment wins over the file. Values are `text` (the default) and `json`; any other value stops the coordinator at start
   with the reason.
-- It applies to `minibrain serve`, `minibrain gateway`, `minibrain worker` and `minibrain engine`. Set it on every
-  machine whose logs you collect.
+- It applies to `minibrain serve`, `minibrain coordinator`, `minibrain gateway`, `minibrain worker` and the engines
+  workers start. Set it on every machine whose logs you collect.
 - In Docker, pass `-e MINIBRAIN_LOG_FORMAT=json`; the lines then come out of `docker logs` and your container log
   driver.
 - **Settings › This install** shows the format in use under Observability.
@@ -72,8 +72,8 @@ A `/v1` request keeps one `trace_id` on its way through minibrain:
 
 | Where | Lines with the trace ID |
 |---|---|
-| The coordinator, or a standalone gateway (`minibrain gateway`) | The access line and anything logged while answering |
-| The model's engine (`minibrain engine`, or the engine the coordinator or a worker starts) | One `answered … in … ms` line per answer, with the tokens in and out, and anything logged while answering |
+| The gateway that took the call (`minibrain serve` or `minibrain gateway`) | The access line and anything logged while answering |
+| The model's engine, which a worker starts | One `answered … in … ms` line per answer, with the tokens in and out, and anything logged while answering |
 | The coordinator's request log | **Monitoring › Requests**: search for the trace ID, or copy it from a request's details |
 
 The gateway passes `traceparent` and `X-Request-ID` on to the engine, so an engine's lines carry the same

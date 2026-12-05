@@ -116,7 +116,8 @@ command.
 - registers the machine's hardware: GPUs, memory, CPU, RAM, installed engines and library versions;
 - claims training, scoring and export jobs for its pool, and pulls what each job needs from the coordinator, or from the bucket
   when Storage is S3;
-- every 10 seconds asks the coordinator which models to serve, and starts or stops one `minibrain engine` per deployed model;
+- every 10 seconds asks the coordinator which models to serve, and starts or stops one engine per deployed model, each
+  on a port from `--engine-ports` and reaching the coordinator only through the worker;
 - keeps working copies in `worker/` and `engines/` under `MINIBRAIN_HOME` (`~/.minibrain`), pruned as the coordinator drops
   models.
 
@@ -131,6 +132,7 @@ Downloads, imports, SQL and calls to reference models run on the coordinator its
 | `--pool NAME` | The pool to join; required with a join token |
 | `--advertise ADDRESS` | The address gateways reach this machine's engines at; default the machine's name, or the address it reaches the coordinator from when the name resolves to loopback |
 | `--engine-bind ADDRESS` | The interface engines listen on; default the `--advertise` address |
+| `--engine-ports FIRST-LAST` | The ports engines listen on, one per engine; default `8300-8399` |
 | `--no-serve` | Run jobs only; never start engines |
 | `--gpus device=IDS` | Use only these NVIDIA GPUs, such as `device=0,1`; the same as `CUDA_VISIBLE_DEVICES=0,1` |
 
@@ -170,7 +172,7 @@ docker run -d --name minibrain-worker --restart unless-stopped --no-healthcheck 
   ghcr.io/getminibrain/minibrain:<version>-cuda worker --coordinator https://minibrain.corp --pool gpu-a10
 ```
 
-- `--network host` lets gateways reach the engines the worker starts on free ports, and gives the worker the host's
+- `--network host` lets gateways reach the engines the worker starts on ports 8300 to 8399, and gives the worker the host's
   name.
 - `--no-healthcheck` turns off the image's check of `/healthz` on port 8000, which only the coordinator serves.
 - Without the token, the approval code is in `docker logs minibrain-worker`. The volume keeps the approval and the
@@ -179,13 +181,13 @@ docker run -d --name minibrain-worker --restart unless-stopped --no-healthcheck 
 
 ## Network
 
-Every machine must reach the coordinator. Nothing connects to a worker; gateways connect to the engines it starts.
+Every machine's worker must reach the coordinator. Nothing connects to a worker; gateways connect to the engines it starts.
 
 | From | To | Port |
 |---|---|---|
-| Workers, engines | The coordinator | 8000, or 443 through a TLS proxy |
+| Workers | The coordinator | 8000, or 443 through a TLS proxy |
 | Workers, engines | The bucket endpoint, when Storage is S3 | 443 |
-| Gateways (`minibrain serve` or `minibrain gateway`) | Engines on other machines, over TLS | A free port per engine on the `--advertise` address; 8200 for `minibrain engine` |
+| Gateways (`minibrain serve` or `minibrain gateway`) | Engines on other machines, over TLS | 8300 to 8399 on the `--advertise` address, one port per engine (`--engine-ports`) |
 
 - `minibrain serve` listens on `127.0.0.1` by default. Start it with `--host 0.0.0.0`, publish the Docker port on an
   address other machines reach, or put a proxy in front.

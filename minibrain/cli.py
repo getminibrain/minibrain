@@ -6,7 +6,6 @@ import os
 import platform
 import secrets
 import signal
-import socket
 import sys
 import textwrap
 import threading
@@ -32,7 +31,7 @@ from minibrain.cli_output import (
     size_text,
     start_line,
 )
-from minibrain.releases import VERSION_REFUSED, refusal, version_headers
+from minibrain.releases import VERSION_REFUSED, refusal
 from minibrain.supervise import Supervisor
 
 COMMAND_LINE = "command line"
@@ -50,6 +49,8 @@ REFUSED_STATUSES = (401, 403, VERSION_REFUSED)
 LISTEN_HELP = "interface to listen on (default %(default)s)"
 PORT_HELP = "port to listen on (default %(default)s)"
 ENGINE_DESCRIPTION = "Serve one model; the worker starts this for each engine it runs"
+ENGINES = ["auto", "sglang", "vllm", "mlx", "transformers", "llamacpp"]
+DEFAULT_ENGINE_PORTS = "8300-8399"
 COORDINATOR_HELP = "the coordinator's address (default %(default)s)"
 DEVICE_PREFIX = "device="
 
@@ -316,14 +317,15 @@ def terminate_self() -> None:
     os.kill(os.getpid(), signal.SIGTERM)
 
 
-def advertised_url(host: str, port: int, explicit: str | None) -> str:
-    if explicit:
-        return explicit.rstrip("/")
+def port_range(value: str) -> range:
+    first, _, last = value.partition("-")
     try:
-        unspecified = ipaddress.ip_address(host).is_unspecified
-    except ValueError:
-        unspecified = False
-    return f"http://{socket.getfqdn() if unspecified else host}:{port}"
+        found = range(int(first), int(last or first) + 1)
+    except ValueError as error:
+        raise argparse.ArgumentTypeError(f"{value} is not a port range such as {DEFAULT_ENGINE_PORTS}") from error
+    if not found or found.start < 1 or found.stop > 65536:
+        raise argparse.ArgumentTypeError(f"{value} is not a port range such as {DEFAULT_ENGINE_PORTS}")
+    return found
 
 
 def engine(args: argparse.Namespace) -> None:
@@ -334,41 +336,31 @@ def engine(args: argparse.Namespace) -> None:
 
     import httpx
 
-    from minibrain.base_models import BaseModelSpec
-    from minibrain.joining import saved
     from minibrain.models.hardware import report
     from minibrain.models.machine_metrics import Sampler
-    from minibrain.serve.engine import create_engine_app, engine_tls, local_copy, prune_engines, remote_base
+    from minibrain.serve.engine import create_engine_app, engine_tls, prune_engines, remote_base
+    from minibrain.serve.engine_socket import WORKER_URL, engine_client
+    from minibrain.serve.host import ENGINE_KEY_ENV
     from minibrain.serve.tls import engine_server
     from minibrain.settings import load_settings
 
+    token = os.environ.get(ENGINE_KEY_ENV)
+    if not token:
+        raise SystemExit(f"minibrain engine: workers start engines and set {ENGINE_KEY_ENV}; run minibrain worker")
     settings = load_settings()
-    held = saved(settings.home, args.coordinator_url)
-    given = os.environ.get("MINIBRAIN_ENGINE_TOKEN") or os.environ.get(JOIN_KEY_ENV)
-    given = given or (held.credential if held is not None else None) or os.environ.get("MINIBRAIN_GATEWAY_TOKEN")
-    token = given or settings.secret("gateway_token")
-    client = httpx.Client(
-        base_url=args.coordinator_url, timeout=httpx.Timeout(120.0, connect=10.0), headers=version_headers()
-    )
+    client = engine_client(args.socket)
     threading.Thread(target=watch_parent, args=(args.parent, threading.Event(), terminate_self), daemon=True).start()
-    if args.spec:
-        spec = BaseModelSpec.from_dict(json.loads(args.spec))
-        fetch = partial(local_copy, client, token, spec)
-    elif args.model:
-        try:
-            prune_engines(client, token, settings.home / "engines")
-        except httpx.HTTPError:
-            print("could not check this machine's model copies against the coordinator", flush=True)
-        spec, fetch = remote_base(client, token, args.model, settings.home / "engines" / args.model / "weights")
-    else:
-        raise SystemExit("minibrain engine needs --model")
+    try:
+        prune_engines(client, token, settings.home / "engines")
+    except httpx.HTTPError:
+        print("could not check this machine's model copies against the coordinator", flush=True)
+    spec, fetch = remote_base(client, token, args.model, settings.home / "engines" / args.model / "weights")
     hardware = report()
     identity = args.identity or uuid.uuid4().hex
-    url = advertised_url(args.host, args.port, args.url)
-    secured = engine_tls(client, token, url, args.pool, hardware.host, identity, spec.key)
+    secured = engine_tls(client, token, args.url, args.pool, hardware.host, identity, spec.key)
     app = create_engine_app(
         spec,
-        args.coordinator_url,
+        WORKER_URL,
         token,
         settings.home / "engines" / spec.key,
         http=client,
@@ -376,7 +368,6 @@ def engine(args: argparse.Namespace) -> None:
         pool=args.pool,
         node=hardware,
         requested=args.engine,
-        managed=args.parent is not None,
         fetch=fetch,
         sampler=Sampler(settings.home),
         identity=identity,
@@ -570,7 +561,15 @@ def worker(args: argparse.Namespace) -> None:
             advertise = advertise_address(args.advertise, api_url, pool)
         except AdvertiseError as error:
             raise SystemExit(f"minibrain worker: {error}") from error
-        host = EngineHost(config, client, advertise=advertise, bind=args.engine_bind, say=tell)
+        host = EngineHost(
+            config,
+            client,
+            advertise=advertise,
+            bind=args.engine_bind,
+            ports=args.engine_ports,
+            engine=args.engine,
+            say=tell,
+        )
     on_join = partial(serve_engines, host, stop) if host is not None else None
     try:
         Worker(config, say=tell, on_join=on_join).run_forever(stop)
@@ -1027,6 +1026,19 @@ def build_parser() -> argparse.ArgumentParser:
     worker_command.add_argument(
         "--no-serve", action="store_true", help="run jobs only; never start engines for models deployed to the pool"
     )
+    worker_command.add_argument(
+        "--engine-ports",
+        type=port_range,
+        default=DEFAULT_ENGINE_PORTS,
+        metavar="FIRST-LAST",
+        help="ports engines listen on, one per engine (default %(default)s)",
+    )
+    worker_command.add_argument(
+        "--engine",
+        default="auto",
+        choices=ENGINES,
+        help="serving engine for every engine this worker starts (default %(default)s: from the hardware and weights)",
+    )
     worker_command.add_argument("--parent", type=int, default=None, help=argparse.SUPPRESS)
     gateway_command = commands.add_parser("gateway", **about("gateway"))
     gateway_command.add_argument("--coordinator-url", default=DEFAULT_URL, help=COORDINATOR_HELP)
@@ -1035,20 +1047,14 @@ def build_parser() -> argparse.ArgumentParser:
     gateway_command.add_argument("--front-door", action="store_true", help=argparse.SUPPRESS)
     gateway_command.add_argument("--parent", type=int, default=None, help=argparse.SUPPRESS)
     engine_command = commands.add_parser("engine", description=ENGINE_DESCRIPTION)
-    engine_command.add_argument("--model", default=None, help="model key, as shown on the Models page")
-    engine_command.add_argument("--coordinator-url", default=DEFAULT_URL, help=COORDINATOR_HELP)
+    engine_command.add_argument("--model", required=True, help="model key, as shown on the Models page")
+    engine_command.add_argument("--socket", required=True, help="the worker's engine socket")
     engine_command.add_argument("--pool", default="local", help="compute pool this machine joins")
     engine_command.add_argument("--host", default="127.0.0.1", help=LISTEN_HELP)
-    engine_command.add_argument("--port", type=int, default=8200, help=PORT_HELP)
-    engine_command.add_argument("--url", default=None, help="address gateways use to reach this engine")
-    engine_command.add_argument(
-        "--engine",
-        default="auto",
-        choices=["auto", "sglang", "vllm", "mlx", "transformers", "llamacpp"],
-        help="serving engine (default %(default)s)",
-    )
-    engine_command.add_argument("--spec", default=None, help=argparse.SUPPRESS)
-    engine_command.add_argument("--parent", type=int, default=None, help=argparse.SUPPRESS)
+    engine_command.add_argument("--port", type=int, required=True, help=PORT_HELP)
+    engine_command.add_argument("--url", required=True, help="address gateways use to reach this engine")
+    engine_command.add_argument("--engine", default="auto", choices=ENGINES, help="serving engine")
+    engine_command.add_argument("--parent", type=int, required=True, help=argparse.SUPPRESS)
     engine_command.add_argument("--identity", default=None, help=argparse.SUPPRESS)
     engine_command.add_argument("--log", default=None, help=argparse.SUPPRESS)
     engine_command.add_argument("--alive", default=None, help=argparse.SUPPRESS)

@@ -244,7 +244,6 @@ def engine_on_coordinator(harness: Harness, tmp_path: Path, log_file: Path, rest
         http=harness.client,
         url="http://127.0.0.1:9",
         node=with_engines(CPU, "transformers"),
-        managed=True,
         call_token=ENGINE_CALL_TOKEN,
         identity="e-oom",
         restart=restarted.set,

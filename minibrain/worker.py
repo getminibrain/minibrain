@@ -228,8 +228,9 @@ class CoordinatorClient:
         response = self.call("POST", "/internal/worker/claim", json={"worker": self.worker_body(), "wait": wait})
         return None if response.status_code == 204 else response.json()
 
-    def engines(self) -> dict[str, Any]:
-        return dict(self.call("POST", "/internal/worker/engines", json={"worker": self.worker_body()}).json())
+    def engines(self, running: list[str] | None = None) -> dict[str, Any]:
+        body = {"worker": self.worker_body(), "running": running or []}
+        return dict(self.call("POST", "/internal/worker/engines", json=body).json())
 
     def engine_failed(self, failure: FailureReport) -> None:
         body = {"worker": self.worker_body(), "failure": asdict(failure)}

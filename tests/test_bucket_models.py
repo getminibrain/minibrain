@@ -1,7 +1,6 @@
 import base64
 import hashlib
 import json
-from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -13,7 +12,7 @@ from minibrain.encryption.envelope import HEADER
 from minibrain.models.bucket import WEIGHTS
 from minibrain.models.copies import MANIFEST, bucket_chunks, read_manifest
 from minibrain.registry.models import Artifact, AuditEvent, BaseModel
-from minibrain.serve.engine import local_copy, prune_engines
+from minibrain.serve.engine import prune_engines
 from minibrain.storage import GIB, Space
 from tests.conftest import BUCKET, FOLDER, Harness, blank_dataset, use_bucket
 from tests.fake_hub import FILES, manifest
@@ -105,8 +104,6 @@ def test_machines_fetch_from_the_bucket_with_signed_links_and_check_every_file(
     shaped = worker.base_copy({"key": "tiny", "path": base["storage_path"], "content_hash": spec.content_hash})
     assert Path(shaped["path"]) == harness.settings.home / "worker" / "models" / "tiny"
     assert (Path(shaped["path"]) / WEIGHTS_FILE).read_bytes() == FILES[WEIGHTS_FILE]
-    local_copy(harness.client, gateway_token(harness), replace(spec, path=base["storage_path"]))
-    assert (Path(base["storage_path"]) / WEIGHTS_FILE).read_bytes() == FILES[WEIGHTS_FILE]
     assert harness.client.get("/api/models/tiny").json()["store"] == "s3"
     damaged = found["files"][0] | {"key": base64.b64encode(b"\0" * 32).decode()}
     with httpx.Client() as http, pytest.raises(envelope.EnvelopeError), bucket_chunks(http, damaged) as chunks:

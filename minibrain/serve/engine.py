@@ -19,7 +19,7 @@ from minibrain.artifacts import ArtifactStore, StreamReader
 from minibrain.auth.engine_calls import REFUSED, presents
 from minibrain.base_models import BaseModelSpec
 from minibrain.ml.completion import Completion, Piece
-from minibrain.models.copies import BUCKET, Progress, bucket_client, ensure, opener_for, prune
+from minibrain.models.copies import Progress, bucket_client, ensure, opener_for, prune
 from minibrain.models.gpus import ran_granted
 from minibrain.models.hardware import LOCAL_POOL, NodeReport, report
 from minibrain.models.health import CANT_RUN, NO_MEMORY, base_changed
@@ -426,15 +426,6 @@ def remote_base(client: HttpClient, token: str, key: str, folder: Path) -> tuple
     return spec, lambda progress: copy_base(client, token, found, key, folder, progress)
 
 
-def local_copy(client: HttpClient, token: str, spec: BaseModelSpec, progress: Progress | None = None) -> BaseModelSpec:
-    if not spec.path or not spec.content_hash:
-        return spec
-    found = listing_of(client, token, spec.key)
-    if found.get("store") == BUCKET:
-        copy_base(client, token, found, spec.key, Path(spec.path), progress)
-    return spec
-
-
 def prune_engines(client: HttpClient, token: str, root: Path) -> list[str]:
     response = client.request("GET", "/internal/gateway/bases", headers={"Authorization": f"Bearer {token}"})
     response.raise_for_status()
@@ -473,7 +464,7 @@ def engine_tls(
 
 def create_engine_app(
     spec: BaseModelSpec,
-    coordinator_url: str,
+    base_url: str,
     token: str,
     home: Path,
     backend: ServingBackend | None = None,
@@ -482,7 +473,6 @@ def create_engine_app(
     pool: str = LOCAL_POOL,
     node: NodeReport | None = None,
     requested: str | None = None,
-    managed: bool = False,
     fetch: Fetch | None = None,
     sampler: Sampler | None = None,
     call_token: str | None = None,
@@ -495,7 +485,7 @@ def create_engine_app(
 ) -> FastAPI:
     base = spec.key
     store = ArtifactStore(home / "artifacts", home / "cache")
-    client: HttpClient = http or httpx.Client(base_url=coordinator_url, timeout=httpx.Timeout(120.0, connect=10.0))
+    client: HttpClient = http or httpx.Client(base_url=base_url, timeout=httpx.Timeout(120.0, connect=10.0))
     materialize = artifact_fetcher(store, client, token)
     held = {"spec": spec}
     fetch = weights_first(fetch, materialize, held)
@@ -623,7 +613,7 @@ def create_engine_app(
             fail(refused)
         if url is not None:
             body = {"id": identity or uuid.uuid4().hex, "host": hardware.host, "url": url, "base_model": base}
-            body |= {"pool": pool, "hardware": {} if ran_granted() else hardware.as_dict(), "managed": managed}
+            body |= {"pool": pool, "hardware": {} if ran_granted() else hardware.as_dict(), "managed": True}
             announcer = Announcer(
                 client,
                 token,

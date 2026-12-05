@@ -217,7 +217,7 @@ finish. For each worker machine:
 4. Click **Undrain**. Its **Versions** table shows the coordinator's release.
 
 Restart standalone gateways one at a time behind the load balancer; each reads its saved config at start and answers
-`/readyz` with it. Restart standalone engines (`minibrain engine`) one at a time; gateways fail over to other replicas.
+`/readyz` with it. A worker's engines restart with it; gateways fail over to replicas on other machines.
 
 ## Roll back
 

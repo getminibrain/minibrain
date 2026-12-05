@@ -12,12 +12,13 @@ from minibrain.console import Say, quiet
 from minibrain.models.gpus import Grant
 from minibrain.models.hardware import LOCAL_POOL
 from minibrain.serve.engine_output import LOG_FOLDER, FailureReport, engine_runs, exits_of
-from minibrain.serve.engines import free_port
+from minibrain.serve.engine_socket import EngineSocket
 from minibrain.supervise import Supervisor
 from minibrain.worker import CoordinatorClient, WorkerConfig, WorkerStoppedError
 
 RECONCILE_SECONDS = 10.0
 ENGINE_KEY_ENV = "MINIBRAIN_ENGINE_TOKEN"
+DEFAULT_PORTS_RANGE = range(8300, 8400)
 
 log = logging.getLogger("minibrain.host")
 
@@ -114,7 +115,9 @@ class Running(Protocol):
 Launch = Callable[[str, str, dict[str, str]], Running]
 
 
-def engine_command(config: WorkerConfig, key: str, port: int, advertise: str, bind: str) -> list[str]:
+def engine_command(
+    config: WorkerConfig, key: str, port: int, advertise: str, bind: str, socket_path: str, engine: str
+) -> list[str]:
     return [
         sys.executable,
         "-m",
@@ -124,17 +127,38 @@ def engine_command(config: WorkerConfig, key: str, port: int, advertise: str, bi
         key,
         "--pool",
         config.pool,
-        "--coordinator-url",
-        config.api_url,
+        "--socket",
+        socket_path,
         "--host",
         bind,
         "--port",
         str(port),
         "--url",
         f"http://{advertise}:{port}",
+        "--engine",
+        engine,
         "--parent",
         str(os.getpid()),
     ]
+
+
+def bindable(host: str, port: int) -> bool:
+    try:
+        with socket.create_server((host, port)):
+            return True
+    except OSError:
+        return False
+
+
+class PortsTakenError(RuntimeError):
+    pass
+
+
+def ports_taken(ports: range, bind: str) -> str:
+    return (
+        f"every engine port from {ports.start} to {ports.stop - 1} on {bind} is in use; free one, or give the worker "
+        "more with --engine-ports"
+    )
 
 
 def serving_text(advertise: str, bind: str, tls: bool) -> str:
@@ -154,6 +178,8 @@ class EngineHost:
         advertise: str | None = None,
         bind: str | None = None,
         launch: Launch | None = None,
+        ports: range = DEFAULT_PORTS_RANGE,
+        engine: str = "auto",
         say: Say = quiet,
     ) -> None:
         self.config = config
@@ -161,15 +187,33 @@ class EngineHost:
         self.advertise = advertise or machine_name()
         self.bind = bind or self.advertise
         self.launch = launch or self.start
+        self.ports = ports
+        self.engine = engine
         self.say = say
         self.announced = False
         self.running: dict[str, Running] = {}
+        self.held: dict[str, int] = {}
         self.waits: dict[str, str] = {}
         self.lock = threading.Lock()
+        self.socket: EngineSocket | None = None
+
+    def port_for(self, key: str) -> int:
+        taken = set(self.held.values())
+        for port in self.ports:
+            if port not in taken and bindable(self.bind, port):
+                self.held[key] = port
+                return port
+        raise PortsTakenError(ports_taken(self.ports, self.bind))
+
+    def socket_path(self) -> str:
+        if self.socket is None:
+            self.socket = EngineSocket(self.config.api_url)
+            self.socket.start()
+        return str(self.socket.path)
 
     def start(self, key: str, token: str, env: dict[str, str]) -> Running:
-        port = free_port()
-        command = engine_command(self.config, key, port, self.advertise, self.bind)
+        port = self.port_for(key)
+        command = engine_command(self.config, key, port, self.advertise, self.bind, self.socket_path(), self.engine)
         exits = exits_of(key, self.config.pool, self.config.host, f"http://{self.advertise}:{port}", self.report)
         runs = engine_runs(self.config.home / LOG_FOLDER, exits)
         supervisor = Supervisor(f"engine {key}", command, os.environ | {ENGINE_KEY_ENV: token} | env, runs=runs)
@@ -188,9 +232,14 @@ class EngineHost:
     def begin(self, key: str, item: dict[str, Any], token: str) -> None:
         grant = Grant.from_dict(item["gpu"]) if item.get("gpu") else None
         where = f" on GPU {grant.device}" if grant is not None else ""
-        log.info("starting an engine for %s in pool %s%s", key, self.config.pool, where)
+        try:
+            started = self.launch(key, token, grant.engine_env(os.environ) if grant is not None else {})
+        except PortsTakenError as error:
+            self.wait(key, str(error))
+            return
+        log.info("started an engine for %s in pool %s%s", key, self.config.pool, where)
         self.say(f"Engine for {key} starting{where}")
-        self.running[key] = self.launch(key, token, grant.engine_env(os.environ) if grant is not None else {})
+        self.running[key] = started
         self.waits.pop(key, None)
         if grant is not None:
             self.config.engine_gpus[key] = grant.as_dict()
@@ -201,7 +250,7 @@ class EngineHost:
             self.say(serving_text(self.advertise, self.bind, tls))
 
     def reconcile(self) -> set[str]:
-        found = self.client.engines()
+        found = self.client.engines(sorted(self.running))
         self.announce(bool(found.get("engine_tls")))
         items = {str(item["model"]): item for item in found["engines"]}
         wanted = set(items)
@@ -214,6 +263,7 @@ class EngineHost:
             for key in sorted(self.running.keys() - wanted):
                 log.info("stopping the engine for %s; it is no longer placed here", key)
                 self.running.pop(key).shutdown()
+                self.held.pop(key, None)
                 self.config.engine_gpus.pop(key, None)
                 self.say(f"Engine for {key} stopped: it is no longer placed on this machine")
             for key in self.waits.keys() - wanted:
@@ -234,8 +284,11 @@ class EngineHost:
 
     def stop_all(self) -> None:
         with self.lock:
-            running, self.running = self.running, {}
+            running, self.running, self.held = self.running, {}, {}
         for key, supervisor in running.items():
             supervisor.shutdown()
             self.config.engine_gpus.pop(key, None)
             self.say(f"Engine for {key} stopped")
+        if self.socket is not None:
+            self.socket.stop()
+            self.socket = None

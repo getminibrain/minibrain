@@ -68,7 +68,7 @@ scoring and the engines ([Add machines](../install/machines.md)), and gateways a
 
 ```text
 minibrain worker [--coordinator URL] [--pool POOL] [--advertise ADDRESS] [--engine-bind ADDRESS]
-                 [--no-serve] [--gpus N|device=IDS] [--kinds KIND ...]
+                 [--engine-ports FIRST-LAST] [--engine ENGINE] [--no-serve] [--gpus N|device=IDS] [--kinds KIND ...]
 ```
 
 Runs a worker on another machine: it joins a pool, runs jobs and starts engines for the models deployed there.
@@ -79,6 +79,8 @@ Runs a worker on another machine: it joins a pool, runs jobs and starts engines 
 | `--pool` | | The pool to join; required with a join token. Without one, an admin approves the machine and may pick another pool |
 | `--advertise` | The machine's name | The address gateways reach this machine's engines at |
 | `--engine-bind` | The `--advertise` address | The interface engines listen on |
+| `--engine-ports` | `8300-8399` | The ports engines listen on, one per engine; an engine waits, and says so, while every port is taken |
+| `--engine` | `auto` | `auto`, `sglang`, `vllm`, `mlx`, `transformers` or `llamacpp` for every engine this worker starts ([Engines](how-serving-works.md#engines)) |
 | `--no-serve` | | Runs jobs only; never starts engines |
 | `--gpus` | `1` | How many GPU jobs run at once, or `device=0,1` to use only those NVIDIA GPUs (as `CUDA_VISIBLE_DEVICES` does) |
 | `--kinds` | `train eval judge export general` | The job kinds this worker claims; downloads, imports, SQL and reference calls always run on the coordinator |
@@ -86,24 +88,9 @@ Runs a worker on another machine: it joins a pool, runs jobs and starts engines 
 `MINIBRAIN_JOIN_TOKEN` holds the pool's join token. It prints one line per step as it starts (connecting, the pool it
 joined, its GPUs, its engines, ready) on stderr. Steps and messages: [Add machines](../install/machines.md#add-a-machine).
 
-## minibrain engine
-
-```text
-minibrain engine --model KEY [--coordinator-url URL] [--pool POOL] [--host HOST] [--port PORT] [--url URL] [--engine ENGINE]
-```
-
-Serves one model on a machine without a worker. It needs the pool's join token in `MINIBRAIN_JOIN_TOKEN`, or a machine
-already approved for the same coordinator.
-
-| Option | Default | Does |
-|---|---|---|
-| `--model` | | The model key, as shown on the Models page |
-| `--coordinator-url` | `http://127.0.0.1:8000` | The coordinator's address |
-| `--pool` | `local` | The pool this machine joins |
-| `--host` | `127.0.0.1` | The interface to listen on; `0.0.0.0` for gateways on other machines |
-| `--port` | `8200` | The port to listen on |
-| `--url` | `http://<host>:<port>`, with the machine's name for `0.0.0.0` | The address gateways use to reach this engine. Unless it is on localhost, the engine serves HTTPS on it with a certificate from the coordinator ([Engine TLS](../security/network.md#engine-tls)) |
-| `--engine` | `auto` | `auto`, `sglang`, `vllm`, `mlx`, `transformers` or `llamacpp` ([Engines](how-serving-works.md#engines)) |
+Each engine is a process the worker starts, one per model it serves. Engines reach the coordinator only through their
+worker, over a Unix socket only that user can open, so the worker is the machine's one connection to the coordinator.
+There is no command to run an engine by hand.
 
 ## minibrain gateway
 

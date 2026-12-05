@@ -89,10 +89,8 @@ Rent one 80 GB NVIDIA box and run for real what has only run against fakes or on
 - Coordinator and worker (added 2026-12-04, target agreed 2026-12-05 in `handbook/decisions.md`; target picture
   `docs/diagrams/topology.html`). Built in this order, each step landing with its tests and docs; a step leaves this
   list when it lands:
-  1. Engines talk only to their worker, over a Unix socket: the worker fetches their files, requests their
-     certificates and reports their state. Engines listen on a fixed port range. One check-in carries the machine's
-     state, the engines it should run and a job request; it never waits on a download, and an empty reply keeps the
-     last desired state.
+  1. One check-in carries the machine's state, the engines it should run and a job request, and never waits on a
+     download.
   2. Engines and jobs hold whole GPUs, and sharing a GPU is a setting. The gateway stops sending to an engine that
      refuses connections or is slow to start answering, and ends an answer that stalls.
   3. Docs: the architecture page and pictures (held in the working tree until then), concepts, production, network,

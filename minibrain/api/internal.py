@@ -169,6 +169,7 @@ class HostedEngine(pydantic.BaseModel):
 
 class EnginesRequest(pydantic.BaseModel):
     worker: WorkerBody
+    running: list[str] = pydantic.Field(default=[], max_length=MAX_ENGINES)
 
 
 class EnginesResponse(pydantic.BaseModel):
@@ -401,6 +402,8 @@ def hosted_engines(
     queue.register(worker.info())
     config = request.app.state.gateway_config.current()
     placements = {key: found for key, found in config.placements.items() if key not in config.problems}
+    if worker.pool == LOCAL_POOL:
+        request.app.state.demand.adopt(body.running)
     local = local_engines(config, request.app.state.demand.recent()) if worker.pool == LOCAL_POOL else None
     wanted = desired_engines(session, placements, worker.pool, worker.host, worker.id, local)
     machine = node_id(worker.pool, worker.host)
