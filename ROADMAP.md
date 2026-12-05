@@ -116,8 +116,8 @@ Rent one 80 GB NVIDIA box and run for real what has only run against fakes or on
     in its CI job. Presets (Extract, Rewrite and Text-to-SQL from demo data to version 0 scored, each with its
     evaluation view); data steps (upload a CSV, a new dataset with Strip HTML and Scrub, Transcripts and the Steps
     panel); feedback to training (accept thumbs-down corrections, DPO counts the pairs, train, the version shows its
-    method); the deploy rule and rollback; roles and keys (a Viewer sees no build actions, an MCP key shows "Connect an
-    agent"); backup and restore into a fresh home. A bug found by hand adds its case here or as a backend test.
+    method); the deploy rule and rollback (roles and keys: `web/e2e/roles-and-keys.spec.ts`, 6 Dec; backup and
+    restore: the release smoke). A bug found by hand adds its case here or as a backend test.
   - The release smoke on a rented NVIDIA box before every stable release: `scripts/release_smoke.py` (built 6 Dec)
     downloads a small model, scores version 0, trains a LoRA, deploys, answers `/v1`, backs up and restores through
     the API; it passes on a Mac without training. Left: a run with training on the GPU box, and Compose with Postgres.
