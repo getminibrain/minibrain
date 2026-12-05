@@ -16,6 +16,7 @@ from tests.test_deploy_pools import (
     host,
     join,
     on_coordinator,
+    reconcile,
     request,
 )
 from tests.test_flow import SLUG, create_model
@@ -58,7 +59,7 @@ def test_the_old_pool_serves_until_the_new_one_is_ready(harness: Harness) -> Non
     assert config.routes[SLUG].pool == "local" and config.placements[BASE] == {"local": 1, "rack": 1}
     placement = harness.client.get(f"/api/models/{SLUG}/placement").json()
     assert (placement["pool"], placement["moving_from"]) == ("rack", "local")
-    engine_host.reconcile()
+    reconcile(engine_host)
     assert started == [BASE]
     announce(harness, "loading")
     assert rebuild(harness).routes[SLUG].pool == "local" and deployment(harness)["moving_to"] == "rack"
@@ -68,7 +69,7 @@ def test_the_old_pool_serves_until_the_new_one_is_ready(harness: Harness) -> Non
     found = deployment(harness)
     assert (found["pool"], found["moving_to"], found["move_failure"]) == ("rack", None, None)
     assert moves(harness) == [{"name": "Support Triage", "from_pool": "local", "pool": "rack", "outcome": "moved"}]
-    engine_host.reconcile()
+    reconcile(engine_host)
     assert started == [BASE]
 
 
@@ -84,7 +85,7 @@ def test_requests_keep_reaching_the_old_pool_during_the_move(harness: Harness) -
 
 def test_a_failed_engine_rolls_the_move_back(harness: Harness) -> None:
     engine_host, started = moving_to_rack(harness)
-    engine_host.reconcile()
+    reconcile(engine_host)
     announce(harness, "failed")
     config = rebuild(harness)
     assert config.routes[SLUG].pool == "local" and config.placements[BASE] == {"local": 1}
@@ -94,7 +95,7 @@ def test_a_failed_engine_rolls_the_move_back(harness: Harness) -> None:
     assert status(harness) == {"tone": "warning", "text": failure, "action": status(harness)["action"]}
     assert status(harness)["action"]["kind"] == "deploy"
     assert moves(harness)[-1]["outcome"] == "rolled_back"
-    engine_host.reconcile()
+    reconcile(engine_host)
     assert started == []
     assert deploy(harness, "local").status_code == 200 and deployment(harness)["move_failure"] is None
 
@@ -116,10 +117,10 @@ def test_no_machine_in_the_new_pool_rolls_back_after_a_while(harness: Harness) -
 
 def test_moving_back_before_it_finishes_cancels_the_move(harness: Harness) -> None:
     engine_host, started = moving_to_rack(harness)
-    engine_host.reconcile()
+    reconcile(engine_host)
     assert deploy(harness, "local").status_code == 200
     assert deployment(harness)["moving_to"] is None and rebuild(harness).placements[BASE] == {"local": 1}
-    engine_host.reconcile()
+    reconcile(engine_host)
     assert started == [] and moves(harness) == []
 
 

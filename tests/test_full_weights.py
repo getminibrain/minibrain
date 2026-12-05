@@ -20,7 +20,7 @@ from minibrain.serve.engine import create_engine_app
 from minibrain.serve.engines import DemandBackend
 from minibrain.teardown import custom_targets
 from tests.conftest import FakeBackend, Harness
-from tests.test_deploy_pools import BIG_LAPTOP, host, join, on_coordinator, worker_body
+from tests.test_deploy_pools import BIG_LAPTOP, host, join, on_coordinator, reconcile, worker_body
 from tests.test_engines import CPU, wait_until, with_engines
 from tests.test_flow import SLUG, bearer
 from tests.test_training_methods import VERSIONS, complete_training, ready_baseline, score, train
@@ -112,7 +112,7 @@ def test_a_full_version_is_placed_by_the_weights_of_its_base_and_started_by_its_
     moved = harness.client.post(f"/api/models/{SLUG}/deploy", json={"deployed": True, "pool": "rack"})
     assert moved.status_code == 200, moved.text
     engine_host, started = host(harness, worker)
-    assert engine_host.reconcile() == {key}
+    assert reconcile(engine_host) == {key}
     assert started == [key]
     rack = engine_headers(harness, "rack")
     listing = harness.client.get(f"/internal/gateway/bases/{key}", headers=rack)
