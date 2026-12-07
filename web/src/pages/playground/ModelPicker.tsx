@@ -11,9 +11,6 @@ import { modelPageHref } from "~/lib/modelLinks";
 import type { Target } from "~/lib/playground";
 import { standingText } from "./Standing";
 
-const HINT =
-    "Any version of your models, the live one by name, or any base on this install. One that is not live loads on your first message; nothing is deployed.";
-
 function targetLabel(target: Target): string {
     if (target.kind === "base") {
         return target.model_name;
@@ -73,7 +70,6 @@ export function ModelPicker({
             models={models}
             value={model}
             onValueChange={onModel}
-            hint={HINT}
             linkLabel="Open model page"
             onLink={(picked) => picked.href && router.history.push(picked.href)}
         />
