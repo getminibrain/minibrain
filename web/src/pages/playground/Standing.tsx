@@ -111,9 +111,14 @@ export function EngineWait({
     target,
     standing,
 }: { target: Target; standing: Standing | undefined }) {
-    if (!standing || standing.state === "ready") {
+    const known = standing ?? (target.standing as Standing);
+    if (!known || known.state === "ready") {
         return <ChatPending />;
     }
+    return <EngineWaitLine target={target} standing={known} />;
+}
+
+function EngineWaitLine({ target, standing }: { target: Target; standing: Standing }) {
     if (standing.state === "unavailable") {
         return (
             <div className="flex flex-col gap-2">
@@ -135,7 +140,7 @@ export function EngineWait({
     }
     return (
         <ChatPending>
-            Loading {target.model_name} on {pool}
+            Loading {target.model_name}… on {pool}
             {standing.fetching ? " · fetching weights" : ""}
         </ChatPending>
     );
