@@ -96,6 +96,7 @@ dev = [
     "openai",
     "pyright",
     "pytest",
+    "pytest-timeout>=2.4.0",
     "pytest-xdist>=3.8.0",
     "ruff",
     "watchfiles>=1.3.0",
