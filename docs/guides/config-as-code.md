@@ -115,7 +115,7 @@ target:
   required: true
   thresholds: ["macro_f1 >= 0.8"]
   beats_live: true
-  general_drop: 0.02
+  general_drop: 0.05
 ```
 
 `min_score` is the model's [target score](evaluation.md#the-target-score): the score its main metric must reach on the

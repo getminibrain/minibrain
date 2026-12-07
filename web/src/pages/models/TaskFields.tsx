@@ -363,7 +363,7 @@ export function PromotionEditor({
     );
 }
 
-const GENERAL_DROP = 0.02;
+const GENERAL_DROP = 0.05;
 
 function GeneralDropRow({
     id,

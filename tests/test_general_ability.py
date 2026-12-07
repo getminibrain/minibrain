@@ -11,7 +11,9 @@ from minibrain.ml.context import FinalError, JobSpec
 from minibrain.registry.models import AuditEvent, Job, JobKind, JobStatus
 from minibrain.tasks import instruction_checks
 from minibrain.tasks.general_ability import (
+    DROP_WARNING,
     SUITES,
+    dropped,
     graded,
     letter_in,
     messages_of,
@@ -184,6 +186,11 @@ def test_a_drop_past_the_allowed_points_fails_the_deploy_rule() -> None:
     assert Rule.from_dict(rule.as_dict()) == rule
 
 
+def test_a_drop_within_chance_does_not_warn() -> None:
+    assert not dropped(0.41, 0.44, DROP_WARNING)
+    assert dropped(0.38, 0.44, DROP_WARNING)
+
+
 def test_a_trained_version_and_its_base_each_get_a_general_job_once_scored(harness: Harness) -> None:
     trained(harness)
     with harness.sessions() as session:
@@ -206,8 +213,8 @@ def test_the_version_page_shows_the_change_against_the_base_and_warns_on_a_drop(
     assert (v0["state"], v1["state"]) == ("scored", "scored")
     assert v0["score"] == v0["base_score"] and v0["change"] == 0 and v0["warning"] is False
     assert v1["base_score"] == v0["score"]
-    assert v1["change"] == pytest.approx(v1["score"] - v0["score"]) and v1["change"] < -0.02
-    assert (v1["warning"], v1["threshold"]) == (True, 0.02)
+    assert v1["change"] == pytest.approx(v1["score"] - v0["score"]) and v1["change"] < -0.05
+    assert (v1["warning"], v1["threshold"]) == (True, 0.05)
     maths = next(item for item in v1["suites"] if item["key"] == "maths")
     assert (maths["score"], maths["base_score"], maths["rows"], maths["source"]) == (0.75, 0.9, 200, "GSM8K")
     card = harness.client.get(f"/api/models/{SLUG}/versions/1/card").json()

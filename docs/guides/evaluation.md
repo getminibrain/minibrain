@@ -170,9 +170,13 @@ the general run carries on after it from the rows it already answered
 
 - A version's page shows **General ability** beside the main score in its summary, with the change against its base,
   and a **General ability** section with each set, the base's score and the job.
-- A drop of more than 2 points against the base, or more than the deploy rule allows when it includes general
-  ability, shows **Dropped over N pts** on the version, in **Compare** and on the model card.
+- A drop of more than 5 points against the base, or more than the deploy rule allows when it includes general
+  ability, shows **Dropped over N pts** on the version, in **Compare** and on the model card. With 200 questions a
+  set, a score moves by about 2 points by chance alone, so a smaller drop is usually noise.
 - A version made before this feature, or whose run failed, has **Score general ability** (Builder role).
+- The set is the same on every install and for every model, which is what makes scores comparable across versions
+  and bases; it cannot be changed or turned off. Questions of your own belong in the model's
+  [test examples](#the-golden-set), which every version is scored on too.
 - The set is chosen by `scripts/build_general_suite.py` and listed, with its licences, in `THIRD_PARTY_NOTICES.md`
   ([Third-party notices](../security/supply-chain.md#third-party-notices)).
   A new release that changes it marks earlier scores as scored on an earlier set.

@@ -6671,6 +6671,11 @@ export interface components {
             /** Title */
             title: string;
             /**
+             * Page
+             * @description The PDF page the chunk is on, from 1; null otherwise.
+             */
+            page?: number | null;
+            /**
              * Chunk
              * @description The chunk's id in the model's index; 0 for a passage your message carried.
              */
@@ -8917,7 +8922,7 @@ export interface components {
             warning: boolean;
             /**
              * Threshold
-             * @description The drop that warns: the deploy rule's, or 0.02 when the rule has none.
+             * @description The drop that warns: the deploy rule's, or 0.05 when the rule has none.
              */
             threshold: number;
             /**
@@ -13293,7 +13298,7 @@ export interface components {
             beats_live?: boolean;
             /**
              * General Drop
-             * @description When set, a version's general ability may be at most this much below v0's (0.02 is 2 points).
+             * @description When set, a version's general ability may be at most this much below v0's (0.05 is 5 points).
              */
             general_drop?: number | null;
             /**
@@ -15640,7 +15645,7 @@ export interface components {
             beats_live?: boolean;
             /**
              * General Drop
-             * @description How far general ability may fall below v0's, such as 0.02.
+             * @description How far general ability may fall below v0's, such as 0.05.
              */
             general_drop?: number | null;
         };

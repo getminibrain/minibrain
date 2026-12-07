@@ -160,7 +160,7 @@ class TargetSpec(Strict):
     )
     beats_live: bool = True
     general_drop: float | None = Field(
-        default=None, ge=0, le=1, description="How far general ability may fall below v0's, such as 0.02."
+        default=None, ge=0, le=1, description="How far general ability may fall below v0's, such as 0.05."
     )
 
     @field_validator("thresholds")

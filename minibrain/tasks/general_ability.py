@@ -16,7 +16,7 @@ LETTERS = ("A", "B", "C", "D")
 NUMBER = re.compile(r"-?\d[\d,]*(?:\.\d+)?")
 ANSWER_LINE = re.compile(r"answer\s*[:=]\s*\$?\s*(-?\d[\d,]*(?:\.\d+)?)", re.IGNORECASE)
 LETTER = re.compile(r"\b([ABCD])\b")
-DROP_WARNING = 0.02
+DROP_WARNING = 0.05
 MATHS_PROMPT = (
     "Solve this maths word problem. Work it out step by step, then end with a last line of the form "
     '"Answer: <number>".\n\n{question}'

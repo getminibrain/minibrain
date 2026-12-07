@@ -21435,6 +21435,18 @@
             "type": "string",
             "title": "Title"
           },
+          "page": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page",
+            "description": "The PDF page the chunk is on, from 1; null otherwise."
+          },
           "chunk": {
             "type": "integer",
             "title": "Chunk",
@@ -27414,7 +27426,7 @@
           "threshold": {
             "type": "number",
             "title": "Threshold",
-            "description": "The drop that warns: the deploy rule's, or 0.02 when the rule has none."
+            "description": "The drop that warns: the deploy rule's, or 0.05 when the rule has none."
           },
           "stale": {
             "type": "boolean",
@@ -39625,7 +39637,7 @@
               }
             ],
             "title": "General Drop",
-            "description": "When set, a version's general ability may be at most this much below v0's (0.02 is 2 points)."
+            "description": "When set, a version's general ability may be at most this much below v0's (0.05 is 5 points)."
           },
           "target": {
             "anyOf": [
@@ -46102,7 +46114,7 @@
               }
             ],
             "title": "General Drop",
-            "description": "How far general ability may fall below v0's, such as 0.02."
+            "description": "How far general ability may fall below v0's, such as 0.05."
           }
         },
         "additionalProperties": false,

@@ -49,7 +49,7 @@ class PromotionInfo(BaseModel):
         default=None,
         ge=0,
         le=1,
-        description="When set, a version's general ability may be at most this much below v0's (0.02 is 2 points).",
+        description="When set, a version's general ability may be at most this much below v0's (0.05 is 5 points).",
     )
     target: float | None = Field(
         default=None,
@@ -1383,7 +1383,7 @@ class GeneralAbilityInfo(BaseModel):
     base_score: float | None = Field(description="The same for its base, scored on v0 or another prompt-only version.")
     change: float | None = Field(description="score minus base_score.")
     warning: bool = Field(description="True when the drop from the base is past the threshold.")
-    threshold: float = Field(description="The drop that warns: the deploy rule's, or 0.02 when the rule has none.")
+    threshold: float = Field(description="The drop that warns: the deploy rule's, or 0.05 when the rule has none.")
     stale: bool = Field(description="Scored on another release's general set; score it again to compare.")
     job_id: int | None = None
     suites: list[GeneralSuiteScore]
