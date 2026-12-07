@@ -21,7 +21,7 @@ test("the Playground says where a model stands and answers one that is not deplo
             ? `Loaded on ${target.standing.pool}`
             : `Loads on your first message · ${target.standing.pool}`;
     await page.goto(`/playground?model=${encodeURIComponent(base)}`);
-    await expect(page.getByRole("link", { name: "Open model page" })).toHaveAttribute(
+    await expect(page.getByRole("link", { name: "Model page" })).toHaveAttribute(
         "href",
         `/models/${encodeURIComponent(base)}`,
     );
