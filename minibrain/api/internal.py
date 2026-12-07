@@ -38,6 +38,7 @@ from minibrain.models.hardware import LOCAL_POOL, NodeReport
 from minibrain.models.machine_metrics import MachineSample, MetricsHistory
 from minibrain.models.placement import desired_engines
 from minibrain.models.registry import check_job
+from minibrain.models.trials import GIVES_WAY, trial_keys
 from minibrain.policy import PolicyError
 from minibrain.policy import load as load_policy
 from minibrain.references.claims import claim_env
@@ -373,14 +374,22 @@ def wanted_engines(
     if not worker.serves:
         return CheckInReply(engines=None)
     config = request.app.state.gateway_config.current()
+    demand = request.app.state.demand
+    demand.adopt(body.running, worker.pool, config.placements)
+    tried = trial_keys(session, config, demand.placed(worker.pool))
     placements = {key: found for key, found in config.placements.items() if key not in config.problems}
-    if worker.pool == LOCAL_POOL:
-        request.app.state.demand.adopt(body.running)
-    local = local_engines(config, request.app.state.demand.recent()) if worker.pool == LOCAL_POOL else None
+    placements |= {key: {worker.pool: 1} for key in tried}
+    local = local_engines(config, tried) if worker.pool == LOCAL_POOL else None
     wanted = desired_engines(session, placements, worker.pool, worker.host, worker.id, local)
+    live = [key for key in wanted if key not in tried]
+    trials = [key for key in wanted if key in tried]
     machine = node_id(worker.pool, worker.host)
-    grants = request.app.state.gpus.hosted(session, worker.report(), machine, wanted)
-    engines = [hosted(key, grants.get(key)) for key in wanted]
+    grants = request.app.state.gpus.hosted(session, worker.report(), machine, live + trials)
+    if trials and any(isinstance(grants.get(key), str) for key in live):
+        grants = request.app.state.gpus.hosted(session, worker.report(), machine, live)
+        request.app.state.gpus.give_way(machine, trials, f"{worker.host}: {GIVES_WAY}")
+        trials = []
+    engines = [hosted(key, grants.get(key)) for key in live + trials]
     tls = bool(load_policy(session)["engine_tls"])
     return CheckInReply(engines=engines, engine_token=engine_token(settings, caller), engine_tls=tls)
 

@@ -16,7 +16,7 @@ from minibrain.models.hardware import GIB, Gpu, NodeReport
 from minibrain.registry.models import AuditEvent, Worker, now
 from minibrain.serve.backend import CompletionRequest, EngineUnavailableError
 from minibrain.serve.engine import create_engine_app
-from minibrain.serve.engines import Demand, DemandBackend, EngineBackend
+from minibrain.serve.engines import Demand, DemandBackend, Demanded, EngineBackend
 from minibrain.serve.host import EngineHost
 from minibrain.worker import CoordinatorClient, WorkerConfig
 from tests.conftest import GATEWAY_TOKEN, FakeBackend, Harness, fake_adapter
@@ -367,25 +367,23 @@ def test_gateway_routes_a_deployment_only_to_healthy_engines_in_its_pool() -> No
         backend.complete(request("gpu"))
 
 
-def test_coordinator_never_asks_for_a_local_engine_for_a_remote_pool() -> None:
+def test_the_gateway_waits_for_a_missing_engine_only_when_the_coordinator_starts_one() -> None:
     asked: list[str] = []
+    answers = [Demanded(False, "no machine in pool rack is online"), Demanded(True), Demanded(True, "a GPU is busy")]
     ticks = itertools.count()
     backend = DemandBackend(
         dict,
         GATEWAY_TOKEN,
-        lambda key: asked.append(key) or True,
-        placements=lambda: {BASE: {"rack": 1}},
+        lambda key: asked.append(key) or answers[min(len(asked), len(answers)) - 1],
         http=FakeEngines(set()),
         clock=lambda: 30.0 * next(ticks),
         sleep=lambda _seconds: None,
     )
-    for pool in ("rack", None):
-        with pytest.raises(EngineUnavailableError):
-            backend.complete(request(pool))
-    assert asked == []
-    with pytest.raises(EngineUnavailableError, match=f"no engine serves {BASE}"):
-        backend.complete(request("local"))
-    assert asked == [BASE]
+    with pytest.raises(EngineUnavailableError, match="no machine in pool rack is online"):
+        backend.complete(request("rack"))
+    with pytest.raises(EngineUnavailableError, match="a GPU is busy"):
+        backend.complete(request(None))
+    assert asked == [BASE, BASE, BASE]
 
 
 def test_coordinator_keeps_an_engine_running_only_for_a_live_model(harness: Harness) -> None:
@@ -403,7 +401,9 @@ def test_coordinator_keeps_an_engine_running_only_for_a_live_model(harness: Harn
 def test_an_engine_no_live_model_needs_stops_once_idle() -> None:
     moment = [0.0]
     demand = Demand(idle=60, clock=lambda: moment[0])
+    demand.ask(BASE, "rack")
+    moment[0] = 30
     demand.ask(BASE)
-    assert demand.recent() == {BASE}
-    moment[0] = 61
-    assert demand.recent() == set()
+    assert demand.placed("rack") == {BASE} and demand.placed("local") == set()
+    moment[0] = 91
+    assert demand.placed("rack") == set() and demand.pool_of(BASE) is None

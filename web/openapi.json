@@ -9806,6 +9806,49 @@
         }
       }
     },
+    "/api/playground/status": {
+      "get": {
+        "tags": [
+          "Playground"
+        ],
+        "summary": "Where a Playground model's engine stands",
+        "description": "For the Playground to poll while a message waits: the engine's state, its pool and why it waits. It never starts an engine; sending a message does.",
+        "operationId": "model_status_api_playground_status_get",
+        "parameters": [
+          {
+            "name": "model",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Model"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TargetStanding"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/playground/chat/completions": {
       "post": {
         "tags": [
@@ -38188,6 +38231,9 @@
             ],
             "title": "Chats Note",
             "description": "Why chats with it are not saved, in one line."
+          },
+          "standing": {
+            "$ref": "#/components/schemas/TargetStanding"
           }
         },
         "type": "object",
@@ -38210,7 +38256,8 @@
           "safety",
           "safety_answers",
           "chats_saved",
-          "chats_note"
+          "chats_note",
+          "standing"
         ],
         "title": "PlaygroundTarget"
       },
@@ -46120,6 +46167,100 @@
         "additionalProperties": false,
         "type": "object",
         "title": "TargetSpec"
+      },
+      "TargetStanding": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "loading",
+              "waiting",
+              "loads",
+              "unavailable"
+            ],
+            "title": "State",
+            "description": "Where the model's engine stands: ready, loading (starting or fetching weights), waiting (for a free GPU or a machine), loads (starts in pool with the first message) or unavailable (reason says why)."
+          },
+          "pool": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pool",
+            "description": "The pool it runs, loads or waits in."
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason",
+            "description": "Why it waits or cannot load."
+          },
+          "waiting_for": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "gpu",
+                  "machine"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Waiting For"
+          },
+          "fetching": {
+            "type": "boolean",
+            "title": "Fetching",
+            "description": "Its engine is fetching weights."
+          },
+          "kept": {
+            "type": "boolean",
+            "title": "Kept",
+            "description": "A live model keeps its engine running; otherwise it unloads once idle."
+          },
+          "size_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Size Bytes",
+            "description": "Its weights, for a model that loads with the first message."
+          },
+          "idle_minutes": {
+            "type": "integer",
+            "title": "Idle Minutes",
+            "description": "How long an engine nobody keeps runs without requests."
+          }
+        },
+        "type": "object",
+        "required": [
+          "state",
+          "pool",
+          "reason",
+          "waiting_for",
+          "fetching",
+          "kept",
+          "size_bytes",
+          "idle_minutes"
+        ],
+        "title": "TargetStanding"
       },
       "TeardownInfo": {
         "properties": {

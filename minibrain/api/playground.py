@@ -9,7 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from minibrain.api.access import viewer
-from minibrain.api.deps import SessionDep, SettingsDep
+from minibrain.api.deps import SessionDep, SettingsDep, standings
 from minibrain.api.key_reach import model_reach, not_covered
 from minibrain.api.safety import guards
 from minibrain.api.schemas import GuardInfo
@@ -39,6 +39,7 @@ from minibrain.gateway.schema import CHAT_RESPONSES, ChatCompletionRequest
 from minibrain.ml.completion import Completion
 from minibrain.models.registry import base_config, base_publisher, require_usable, spec_for
 from minibrain.models.safety import install_safety
+from minibrain.models.trials import IDLE_MINUTES, Standing, Standings, State, WaitingFor
 from minibrain.models.usage import touch
 from minibrain.policy import load as load_policy
 from minibrain.registry.models import AuditEvent, BaseModelStatus, CatalogModel, Model, PlaygroundPreset, User, now
@@ -63,6 +64,23 @@ CHAT_HELP = (
 )
 
 
+STANDING_HELP = (
+    "Where the model's engine stands: ready, loading (starting or fetching weights), waiting (for a free GPU or a "
+    "machine), loads (starts in pool with the first message) or unavailable (reason says why)."
+)
+
+
+class TargetStanding(BaseModel):
+    state: State = Field(description=STANDING_HELP)
+    pool: str | None = Field(description="The pool it runs, loads or waits in.")
+    reason: str | None = Field(description="Why it waits or cannot load.")
+    waiting_for: WaitingFor | None
+    fetching: bool = Field(description="Its engine is fetching weights.")
+    kept: bool = Field(description="A live model keeps its engine running; otherwise it unloads once idle.")
+    size_bytes: int | None = Field(description="Its weights, for a model that loads with the first message.")
+    idle_minutes: int = Field(description="How long an engine nobody keeps runs without requests.")
+
+
 class PlaygroundTarget(BaseModel):
     name: str = Field(description="What to send as model.")
     kind: Literal["custom", "base"]
@@ -83,6 +101,7 @@ class PlaygroundTarget(BaseModel):
     safety_answers: bool
     chats_saved: bool = Field(description="Chats with it are saved to the person's Recent list.")
     chats_note: str | None = Field(description="Why chats with it are not saved, in one line.")
+    standing: TargetStanding
 
 
 class PlaygroundModels(BaseModel):
@@ -131,6 +150,19 @@ def context_of(session: Session, settings: Settings, base: BaseRow) -> int | Non
     return value if isinstance(value, int) else None
 
 
+def standing_of(found: Standing) -> TargetStanding:
+    return TargetStanding(
+        state=found.state,
+        pool=found.pool,
+        reason=found.reason,
+        waiting_for=found.waiting_for,
+        fetching=found.fetching,
+        kept=found.kept,
+        size_bytes=found.size_bytes,
+        idle_minutes=IDLE_MINUTES,
+    )
+
+
 def target(
     name: str,
     kind: Literal["custom", "base"],
@@ -139,6 +171,7 @@ def target(
     facts: BaseFacts,
     route: Route,
     chats_note: str | None,
+    standing: Standing,
 ) -> PlaygroundTarget:
     spec = BaseModelSpec.from_dict(facts.spec)
     contract, labels = contract_kind(route_contract(route))
@@ -163,10 +196,13 @@ def target(
         safety_answers=bool(safety.get("answers")),
         chats_saved=chats_note is None,
         chats_note=chats_note,
+        standing=standing_of(standing),
     )
 
 
-def playground_models(session: Session, settings: Settings, config: GatewayConfig) -> PlaygroundModels:
+def playground_models(
+    session: Session, settings: Settings, config: GatewayConfig, standings: Standings
+) -> PlaygroundModels:
     models = {model.slug: model for model in session.scalars(select(Model))}
     policy = load_policy(session)
     available = select(BaseRow).where(BaseRow.status == BaseModelStatus.AVAILABLE).order_by(BaseRow.name)
@@ -186,6 +222,7 @@ def playground_models(session: Session, settings: Settings, config: GatewayConfi
             known[route.base_model],
             route,
             not_kept(policy, models.get(route.slug)),
+            standings.of(route.base_model, route.pool),
         )
         for name, route in sorted(config.routes.items())
         if route.model_id is not None and route.base_model in known
@@ -193,7 +230,16 @@ def playground_models(session: Session, settings: Settings, config: GatewayConfi
     install = install_safety(session).as_route()
     bases_note = not_kept(policy, None)
     bases = [
-        target(key, "base", key, found.name, found, replace(base_route_for(key), safety=install), bases_note)
+        target(
+            key,
+            "base",
+            key,
+            found.name,
+            found,
+            replace(base_route_for(key), safety=install),
+            bases_note,
+            standings.of(key, deployed_pool(config, key)),
+        )
         for key, found in facts.items()
         if not BaseModelSpec.from_dict(found.spec).guard and not is_embedder(found.spec.get("repo"))
     ]
@@ -202,9 +248,33 @@ def playground_models(session: Session, settings: Settings, config: GatewayConfi
     return PlaygroundModels(targets=custom + bases, guards=guards(session))
 
 
+def deployed_pool(config: GatewayConfig, key: str) -> str | None:
+    route = config.routes.get(key)
+    return route.pool if route is not None and route.model_id is None else None
+
+
 @router.get("/models", dependencies=[Depends(viewer)], summary="List models the Playground can call")
 def list_targets(request: Request, session: SessionDep, settings: SettingsDep) -> PlaygroundModels:
-    return playground_models(session, settings, request.app.state.gateway_config.current())
+    found = standings(request, session)
+    return playground_models(session, settings, found.config, found)
+
+
+@router.get(
+    "/status",
+    dependencies=[Depends(viewer)],
+    summary="Where a Playground model's engine stands",
+    description="For the Playground to poll while a message waits: the engine's state, its pool and why it waits. "
+    "It never starts an engine; sending a message does.",
+)
+def model_status(model: str, request: Request, session: SessionDep) -> TargetStanding:
+    found = standings(request, session)
+    route = found.config.routes.get(model)
+    if route is not None:
+        return standing_of(found.of(route.base_model, route.pool))
+    row = session.get(BaseRow, model)
+    if row is None or row.status != BaseModelStatus.AVAILABLE:
+        raise HTTPException(status_code=404, detail=str(no_model(session, model)))
+    return standing_of(found.of(model))
 
 
 def playground_route(

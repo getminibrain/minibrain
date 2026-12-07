@@ -21,6 +21,7 @@ import {
     exampleTurns,
     prettyJson,
 } from "~/lib/playground";
+import { CantLoadActions, EngineWait, type Standing } from "./Standing";
 
 function Citations({ citations }: { citations: Citation[] }) {
     return (
@@ -146,6 +147,8 @@ function Answer({
     target,
     input,
     onSaveExample,
+    standing,
+    last,
 }: {
     turn: AssistantTurn;
     results: Record<string, string>;
@@ -154,6 +157,8 @@ function Answer({
     target: Target | undefined;
     input: string;
     onSaveExample: (() => void) | null;
+    standing: Standing | undefined;
+    last: boolean;
 }) {
     const json = turn.json ? prettyJson(turn.content) : null;
     const answered = !turn.streaming && !turn.error && !turn.refusal && turn.meta;
@@ -172,9 +177,8 @@ function Answer({
             ) : (
                 turn.content && <Markdown content={turn.content} className="text-base" />
             )}
-            {turn.streaming && !turn.content && !turn.reasoning && turn.calls.length === 0 && (
-                <ChatPending />
-            )}
+            {waiting(turn) &&
+                (target ? <EngineWait target={target} standing={standing} /> : <ChatPending />)}
             {turn.calls.map((call) => (
                 <ChatToolCall
                     key={call.id || call.name}
@@ -194,6 +198,9 @@ function Answer({
                 <Citations citations={turn.citations} />
             )}
             {turn.error && <ChatNotice tone="destructive">{turn.error}</ChatNotice>}
+            {turn.error && last && target?.standing.state === "unavailable" && (
+                <CantLoadActions target={target} />
+            )}
             <ChatMeta items={metaItems(turn)} />
             {answered && (
                 <Actions
@@ -209,16 +216,28 @@ function Answer({
     );
 }
 
+export function waiting(turn: Turn | undefined): boolean {
+    return (
+        turn?.kind === "assistant" &&
+        turn.streaming &&
+        !turn.content &&
+        !turn.reasoning &&
+        turn.calls.length === 0
+    );
+}
+
 export function Conversation({
     turns,
     target,
     busy,
+    standing,
     onToolResult,
     onSaveExample,
 }: {
     turns: Turn[];
     target: Target | undefined;
     busy: boolean;
+    standing: Standing | undefined;
     onToolResult: (call: ToolCall, text: string) => void;
     onSaveExample: ((answerId: string) => void) | null;
 }) {
@@ -248,6 +267,8 @@ export function Conversation({
                         ? () => onSaveExample(turn.id)
                         : null
                 }
+                standing={standing}
+                last={turn === turns.at(-1)}
             />
         );
     });

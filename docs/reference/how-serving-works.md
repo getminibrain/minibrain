@@ -76,9 +76,11 @@ machine's hardware and the model's weight format:
 - Workers start and stop engines for the models deployed to their pool, the worker `minibrain serve` runs beside the
   coordinator included: it runs the engines for models deployed on the `local` pool. A coordinator started on its own
   (`minibrain coordinator`) has no such worker, so it offers no `local` pool for serving. A call to a model with versions but no
-  deployment, or to a safety model, asks that worker for an engine when no replica serves it anywhere; the call waits
-  up to a minute for it, and the engine stops after 15 idle minutes. A model deployed on another pool never starts on
-  the coordinator's machine.
+  deployment, to a base in the Playground, or to a safety model, asks the coordinator for an engine when no replica
+  serves it anywhere. The coordinator places it on the pool **Automatic** would pick, among pools with a serving
+  machine online, and that pool's worker starts it; the call waits up to a minute for it, and the engine stops after
+  15 idle minutes. Such an engine takes only a free GPU and gives it up when a live model on the same machine waits
+  for one. A model deployed on another pool never starts on the coordinator's machine.
 
 ### Which engines are tested
 

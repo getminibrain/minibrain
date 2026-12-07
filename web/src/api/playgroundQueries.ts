@@ -5,6 +5,7 @@ import { CURSOR_PAGES, morePages } from "./paging";
 
 const playgroundKeys = {
     models: ["playground", "models"] as const,
+    status: (model: string, send: string) => ["playground", "status", model, send] as const,
     presets: ["playground", "presets"] as const,
     chats: ["playground", "chats"] as const,
     chat: (id: number) => ["playground", "chats", id] as const,
@@ -14,6 +15,26 @@ export function usePlaygroundModels() {
     return useQuery({
         queryKey: playgroundKeys.models,
         queryFn: () => unwrap(api.GET("/api/playground/models")),
+    });
+}
+
+export function useRefreshPlaygroundModels() {
+    const client = useQueryClient();
+    return () => client.invalidateQueries({ queryKey: playgroundKeys.models });
+}
+
+const STATUS_POLL_MS = 1500;
+
+export function usePlaygroundStatus(model: string | null, send: string | null) {
+    return useQuery({
+        queryKey: playgroundKeys.status(model ?? "", send ?? ""),
+        queryFn: () =>
+            unwrap(
+                api.GET("/api/playground/status", { params: { query: { model: model ?? "" } } }),
+            ),
+        enabled: model !== null && send !== null,
+        refetchInterval: (query) => (query.state.data?.state === "ready" ? false : STATUS_POLL_MS),
+        gcTime: 0,
     });
 }
 

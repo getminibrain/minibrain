@@ -18,7 +18,9 @@ GRANT_NODE = "node"
 
 
 class NoGpuError(RuntimeError):
-    pass
+    def __init__(self, message: str, held: str = "") -> None:
+        super().__init__(message)
+        self.held = held or message
 
 
 @dataclass(frozen=True)
@@ -150,14 +152,18 @@ def holders_of(device: int, holds: list[Hold]) -> str:
     return f" ({', '.join(found)})" if found else ""
 
 
-def waiting_text(what: str, least: int, report: NodeReport, holds: list[Hold], sharing: bool = True) -> str:
+def gpu_states(report: NodeReport, holds: list[Hold]) -> str:
     room = room_bytes(report, holds)
-    states = [
+    return "; ".join(
         f"GPU {index} has {gigabytes(max(0, free))} free{holders_of(index, holds)}" for index, free in enumerate(room)
-    ]
+    )
+
+
+def waiting_text(what: str, least: int, report: NodeReport, holds: list[Hold], sharing: bool = True) -> str:
+    states = gpu_states(report, holds)
     if not sharing:
-        return f"Waiting for an idle GPU on {report.host} for {what}: {'; '.join(states)}. GPU sharing is off."
-    return f"Waiting for a GPU on {report.host} with {gigabytes(least)} free for {what}: {'; '.join(states)}."
+        return f"Waiting for an idle GPU on {report.host} for {what}: {states}. GPU sharing is off."
+    return f"Waiting for a GPU on {report.host} with {gigabytes(least)} free for {what}: {states}."
 
 
 def granted_budget(environ: Mapping[str, str] = os.environ) -> int | None:

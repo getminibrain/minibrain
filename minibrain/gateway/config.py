@@ -4,7 +4,7 @@ import logging
 import threading
 import time
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Container
 from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime
 from pathlib import Path
@@ -18,7 +18,6 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from minibrain.artifacts import ArtifactStore
 from minibrain.auth.engine_certificates import engine_trust
-from minibrain.base_models import BaseModelSpec
 from minibrain.connections.vault import unseal
 from minibrain.lifecycle import STOPPING
 from minibrain.models.deployments import (
@@ -389,11 +388,11 @@ def worker_zones(session: Session) -> dict[str, str]:
     return {f"{pool}/{host}": zone for pool, host, zone in found if zone}
 
 
-def registered_replicas(session: Session, specs: dict[str, BaseModelSpec]) -> Replicas:
+def registered_replicas(session: Session, problems: Container[str]) -> Replicas:
     found: Replicas = {}
     zones = worker_zones(session)
     for replica in live_engines(session):
-        if replica.base_model in specs:
+        if replica.base_model not in problems:
             entry = {"url": replica.url, "engine": replica.engine, "pool": replica.pool, "state": replica.state}
             zone = zones.get(replica.node_id)
             found.setdefault(replica.base_model, []).append(entry | ({"zone": zone} if zone else {}))
@@ -412,7 +411,7 @@ def kept_running(config: GatewayConfig) -> frozenset[str]:
 
 def local_engines(config: GatewayConfig, asked: set[str]) -> list[str]:
     servable = {key for key in config.bases if key not in config.problems}
-    return sorted((kept_running(config) | (asked - remote_only(config))) & servable)
+    return sorted((kept_running(config) & servable) | (asked - remote_only(config) - config.problems.keys()))
 
 
 def hash_of(payload: str) -> str:
@@ -456,10 +455,7 @@ class LocalConfig:
             advance_moves(session)
             session.commit()
             draft = build_config(session, self.store, self.settings, {})
-            specs = {
-                key: BaseModelSpec.from_dict(spec) for key, spec in draft.bases.items() if key not in draft.problems
-            }
-            replicas = registered_replicas(session, specs)
+            replicas = registered_replicas(session, draft.problems)
             config = build_config(session, self.store, self.settings, replicas) if replicas else draft
         self.built_at = time.monotonic()
         if config.version != self.config.version:

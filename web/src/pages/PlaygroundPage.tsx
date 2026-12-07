@@ -25,7 +25,14 @@ import {
 } from "obp-ui";
 import { ChatComposer, ChatEmptyState, ChatNotice, ChatPanel } from "obp-ui/chat";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useOpenChat, usePlaygroundModels, usePresets, useSaveChat } from "~/api/playgroundQueries";
+import {
+    useOpenChat,
+    usePlaygroundModels,
+    usePlaygroundStatus,
+    usePresets,
+    useRefreshPlaygroundModels,
+    useSaveChat,
+} from "~/api/playgroundQueries";
 import { useReservedName } from "~/api/queries";
 import { QueryError } from "~/components/ErrorState";
 import { PageHeader } from "~/components/PageHeader";
@@ -50,11 +57,12 @@ import {
     streamChat,
     turnsOf,
 } from "~/lib/playground";
-import { Conversation } from "./playground/Conversation";
+import { Conversation, waiting } from "./playground/Conversation";
 import { ModelPicker } from "./playground/ModelPicker";
 import { Recent } from "./playground/Recent";
 import { SaveExample } from "./playground/SaveExample";
 import { SettingsPanel } from "./playground/SettingsPanel";
+import { DeployButton, loadedForTrying } from "./playground/Standing";
 import { ViewCode } from "./playground/ViewCode";
 
 const STORAGE_KEY = "minibrain.playground.model";
@@ -150,6 +158,7 @@ export function PlaygroundPage() {
     const presets = usePresets();
     const saveChat = useSaveChat();
     const openChat = useOpenChat();
+    const refreshModels = useRefreshPlaygroundModels();
     const targets = models.data?.targets ?? [];
     const [picked, setPicked] = useState<string | null>(null);
     const target = chosenTarget(targets, [picked, requested, remembered()]);
@@ -335,6 +344,7 @@ export function PlaygroundPage() {
         } finally {
             aborter.current = null;
             setBusy(false);
+            refreshModels();
         }
     };
     const send = (text: string) => ask([...turns, { kind: "user", id: newId(), content: text }]);
@@ -366,6 +376,11 @@ export function PlaygroundPage() {
                 target,
             ),
         [target, settings, turns],
+    );
+    const pending = turns.at(-1);
+    const status = usePlaygroundStatus(
+        waiting(pending) && target ? target.name : null,
+        waiting(pending) && pending ? pending.id : null,
     );
     const examples = target?.kind === "custom" && can.build;
     const last = lastAnswer(turns);
@@ -430,6 +445,9 @@ export function PlaygroundPage() {
                     models.data && (
                         <div className="flex gap-2">
                             {!recentColumn && newChatButton(false)}
+                            {target && can.build && loadedForTrying(target) && (
+                                <DeployButton target={target} label="Deploy…" />
+                            )}
                             <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
                                     <Button
@@ -544,6 +562,7 @@ export function PlaygroundPage() {
                                 turns={turns}
                                 target={target}
                                 busy={busy}
+                                standing={status.data}
                                 onToolResult={toolResult}
                                 onSaveExample={examples ? setExampleFor : null}
                             />

@@ -3210,6 +3210,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/playground/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Where a Playground model's engine stands
+         * @description For the Playground to poll while a message waits: the engine's state, its pool and why it waits. It never starts an engine; sending a message does.
+         */
+        get: operations["model_status_api_playground_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/playground/chat/completions": {
         parameters: {
             query?: never;
@@ -12738,6 +12758,7 @@ export interface components {
              * @description Why chats with it are not saved, in one line.
              */
             chats_note: string | null;
+            standing: components["schemas"]["TargetStanding"];
         };
         /** PolicyChoice */
         PolicyChoice: {
@@ -15648,6 +15669,47 @@ export interface components {
              * @description How far general ability may fall below v0's, such as 0.05.
              */
             general_drop?: number | null;
+        };
+        /** TargetStanding */
+        TargetStanding: {
+            /**
+             * State
+             * @description Where the model's engine stands: ready, loading (starting or fetching weights), waiting (for a free GPU or a machine), loads (starts in pool with the first message) or unavailable (reason says why).
+             * @enum {string}
+             */
+            state: "ready" | "loading" | "waiting" | "loads" | "unavailable";
+            /**
+             * Pool
+             * @description The pool it runs, loads or waits in.
+             */
+            pool: string | null;
+            /**
+             * Reason
+             * @description Why it waits or cannot load.
+             */
+            reason: string | null;
+            /** Waiting For */
+            waiting_for: ("gpu" | "machine") | null;
+            /**
+             * Fetching
+             * @description Its engine is fetching weights.
+             */
+            fetching: boolean;
+            /**
+             * Kept
+             * @description A live model keeps its engine running; otherwise it unloads once idle.
+             */
+            kept: boolean;
+            /**
+             * Size Bytes
+             * @description Its weights, for a model that loads with the first message.
+             */
+            size_bytes: number | null;
+            /**
+             * Idle Minutes
+             * @description How long an engine nobody keeps runs without requests.
+             */
+            idle_minutes: number;
         };
         /** TeardownInfo */
         TeardownInfo: {
@@ -23611,6 +23673,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlaygroundModels"];
+                };
+            };
+        };
+    };
+    model_status_api_playground_status_get: {
+        parameters: {
+            query: {
+                model: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TargetStanding"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

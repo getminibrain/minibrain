@@ -11,6 +11,7 @@ from minibrain.jobs.queue import SqlJobQueue
 from minibrain.models.gpu_book import GpuBook
 from minibrain.models.hardware import NodeReport, report
 from minibrain.models.machine_metrics import MetricsHistory
+from minibrain.models.trials import Standings
 from minibrain.notifications.pressure import CoordinatorPressure
 from minibrain.settings import Settings
 
@@ -26,6 +27,12 @@ def local_node(app: FastAPI) -> NodeReport:
 
 def get_local_node(request: Request) -> NodeReport:
     return local_node(request.app)
+
+
+def standings(request: Request, session: Session) -> Standings:
+    state = request.app.state
+    config = state.gateway_config.current()
+    return Standings(session, config, state.demand, state.gpus, local_node(request.app), state.settings.local_serving)
 
 
 def get_session(request: Request) -> Iterator[Session]:

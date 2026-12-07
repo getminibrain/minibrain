@@ -1,20 +1,30 @@
 import json
+from datetime import timedelta
 from pathlib import Path
+from typing import Any
+
+from sqlalchemy import update
 
 from minibrain.auth.roles import Role
-from minibrain.registry.models import AuditEvent, BaseModel, RequestLog
+from minibrain.models.trials import NO_SERVING_MACHINE
+from minibrain.registry.models import AuditEvent, BaseModel, RequestLog, Worker, now
 from tests.conftest import Harness
+from tests.test_compute import RACK
+from tests.test_deploy_pools import BIG_LAPTOP, join, on_coordinator
 from tests.test_flow import SLUG, create_on_data, deploy, finish
+from tests.test_local_engines import ask_engine
 from tests.test_safety import ASK, GUARD, guarded, import_base
 from tests.test_tools import ASK as WEATHER_ASK
 from tests.test_tools import CLOCK, QWEN_CALLS, QWEN_TEMPLATE, WEATHER, tool_base
 
 CHAT = "/api/playground/chat/completions"
+STATUS = "/api/playground/status"
 PRESETS = "/api/playground/presets"
 HELLO = [{"role": "user", "content": "Hello"}]
 
 
 def test_targets_list_versions_live_names_and_installed_bases(harness: Harness, tmp_path: Path) -> None:
+    on_coordinator(harness, BIG_LAPTOP)
     create_on_data(harness)
     finish(harness, "eval", accuracy=0.4)
     deploy(harness)
@@ -35,6 +45,57 @@ def test_targets_list_versions_live_names_and_installed_bases(harness: Harness, 
     assert targets["spare-base"]["deployed"] is False and targets["spare-base"]["tools"] is None
     assert targets["spare-base"]["publisher"] == "Qwen" and targets[SLUG]["publisher"] is None
     assert [guard["key"] for guard in found["guards"]] == [GUARD]
+    assert targets[SLUG]["standing"]["kept"] and targets[SLUG]["standing"]["pool"] is not None
+    spare = targets["spare-base"]["standing"]
+    assert (spare["state"], spare["pool"], spare["kept"]) == ("loads", "local", False) and spare["size_bytes"]
+
+
+def status(harness: Harness, model: str) -> dict[str, Any]:
+    response = harness.client.get(STATUS, params={"model": model})
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+def announce(harness: Harness, state: str) -> None:
+    body = {"id": "e-spare", "host": RACK.host, "url": "http://gpu-01:9100", "base_model": "spare-base"}
+    body |= {"engine": "sglang", "state": state, "pool": "rack", "managed": True}
+    harness.client.post("/internal/gateway/engines", json=body, headers=harness.gateway_headers).raise_for_status()
+
+
+def test_the_status_says_where_a_model_loads_and_why_it_waits_or_cannot(harness: Harness, tmp_path: Path) -> None:
+    on_coordinator(harness, BIG_LAPTOP)
+    import_base(harness, tmp_path, "Spare Base", "spare-base")
+    viewer = harness.person(Role.VIEWER)
+    assert viewer.get(STATUS, params={"model": "nope"}).status_code == 404
+    assert status(harness, "spare-base") | {"size_bytes": None} == {
+        "state": "unavailable",
+        "pool": None,
+        "reason": NO_SERVING_MACHINE,
+        "waiting_for": None,
+        "fetching": False,
+        "kept": False,
+        "size_bytes": None,
+        "idle_minutes": 15,
+    }
+    join(harness, "rack")
+    found = status(harness, "spare-base")
+    assert (found["state"], found["pool"], found["idle_minutes"]) == ("loads", "rack", 15) and found["size_bytes"]
+    assert ask_engine(harness, "spare-base")["starts"]
+    assert (status(harness, "spare-base")["state"], status(harness, "spare-base")["pool"]) == ("loading", "rack")
+    with harness.sessions() as session:
+        session.execute(update(Worker).values(seen_at=now() - timedelta(minutes=5)))
+        session.commit()
+    found = status(harness, "spare-base")
+    assert (found["state"], found["waiting_for"], found["pool"]) == ("waiting", "machine", "rack")
+    refused = ask_engine(harness, "spare-base")
+    assert refused == {"starts": False, "reason": "no machine in pool rack is online to start spare-base"}
+    join(harness, "rack")
+    announce(harness, "fetching")
+    found = status(harness, "spare-base")
+    assert (found["state"], found["fetching"]) == ("loading", True)
+    announce(harness, "ready")
+    found = viewer.get(STATUS, params={"model": "spare-base"}).json()
+    assert (found["state"], found["pool"], found["kept"]) == ("ready", "rack", False)
 
 
 def test_viewers_chat_with_bases_that_are_not_deployed_and_streams_work(harness: Harness, tmp_path: Path) -> None:

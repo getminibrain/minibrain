@@ -241,6 +241,7 @@ ROUTE_ROLES = {
     ("POST", "/api/models/{name}/rescore"): "builder",
     ("GET", "/api/models/{name}/training-plan"): "viewer",
     ("GET", "/api/playground/models"): "viewer",
+    ("GET", "/api/playground/status"): "viewer",
     ("POST", "/api/playground/chat/completions"): "viewer",
     ("GET", "/api/playground/presets"): "viewer",
     ("POST", "/api/playground/presets"): "viewer",

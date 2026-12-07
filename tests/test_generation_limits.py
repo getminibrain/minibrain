@@ -23,6 +23,7 @@ from minibrain.serve.engines import (
     START_RETRY_SECONDS,
     START_WAIT,
     DemandBackend,
+    Demanded,
     EngineBackend,
 )
 from minibrain.settings import GATEWAY_CONCURRENCY, GATEWAY_CONCURRENCY_ENV, gateway_concurrency
@@ -273,8 +274,7 @@ def test_a_pinned_version_of_a_model_that_is_not_live_answers_503_with_retry_aft
     backend = DemandBackend(
         lambda: config.current().engines,
         "t",
-        lambda key: asked.append(key) or True,
-        placements=lambda: config.current().placements,
+        lambda key: asked.append(key) or Demanded(True),
         http=engine(),
     )
     fake = FakeTime()

@@ -17,7 +17,7 @@ from minibrain.registry.models import Model
 from minibrain.serve import engine as engine_module
 from minibrain.serve.backend import CompletionRequest, EngineUnavailableError
 from minibrain.serve.engine import create_engine_app
-from minibrain.serve.engines import DemandBackend
+from minibrain.serve.engines import DemandBackend, Demanded
 from minibrain.teardown import custom_targets
 from tests.conftest import FakeBackend, Harness
 from tests.test_deploy_pools import BIG_LAPTOP, host, join, on_coordinator, reconcile, worker_body
@@ -136,11 +136,15 @@ def test_coordinator_asks_for_a_full_version_engine_on_the_first_call(harness: H
     asked: list[str] = []
     ticks = itertools.count()
     backend = DemandBackend(
-        dict, "t", lambda key: asked.append(key) or True, clock=lambda: 30.0 * next(ticks), sleep=lambda _seconds: None
+        dict,
+        "t",
+        lambda key: asked.append(key) or Demanded(True),
+        clock=lambda: 30.0 * next(ticks),
+        sleep=lambda _seconds: None,
     )
     with pytest.raises(EngineUnavailableError):
         backend.complete(CompletionRequest(spec, [{"role": "user", "content": "hi"}], None, 8))
-    assert asked == [f"{SLUG}@{full}"]
+    assert set(asked) == {f"{SLUG}@{full}"}
     config = harness.app.state.gateway_config.rebuild()
     assert local_engines(config, set(asked)) == [f"{SLUG}@{full}"]
     assert config.bases[f"{SLUG}@{full}"]["artifact"] == spec.artifact

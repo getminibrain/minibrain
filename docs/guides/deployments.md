@@ -68,6 +68,9 @@ a pool with `minibrain worker --pool NAME` ([Add machines](../install/machines.m
 - In every pool, `local` included, a worker in that pool runs the model's engine: on `local`, the one `minibrain serve`
   starts. A worker started with `--no-serve` only runs jobs.
 - A model stays on the same machines as long as they stay up, and moves when one goes away.
+- A model that is not deployed still answers the Playground and its pinned versions: the first call loads it on the
+  pool **Automatic** would pick, among pools with a serving machine online, and it unloads after 15 idle minutes. It
+  takes only a free GPU and gives it up to a live model ([Try a base model](playground.md#try-a-base-model)).
 
 ## Replicas
 

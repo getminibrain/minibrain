@@ -25,7 +25,7 @@ from minibrain.gateway.relay import relay_router
 from minibrain.releases import version_headers
 from minibrain.retrieval.service import RemoteRetriever
 from minibrain.serve.backend import ServingBackend
-from minibrain.serve.engines import DemandBackend, EngineBackend
+from minibrain.serve.engines import DemandBackend, Demanded, EngineBackend
 from minibrain.settings import GATEWAY_CONCURRENCY
 from minibrain.telemetry.context import RequestContext
 from minibrain.telemetry.logs import configure_logging
@@ -80,12 +80,15 @@ def create_gateway_app(
         response.raise_for_status()
         return int(response.json()["id"])
 
-    def ask(base: str) -> bool:
+    def ask(base: str) -> Demanded:
         try:
             response = client.request("POST", "/internal/gateway/demand", json={"base": base}, headers=headers)
         except Exception:
-            return False
-        return response.status_code == 200 and bool(response.json().get("starts"))
+            return Demanded(False)
+        if response.status_code != 200:
+            return Demanded(False)
+        found = response.json()
+        return Demanded(bool(found.get("starts")), found.get("reason"))
 
     identity = {"id": gateway_id("gateway"), "host": socket.gethostname()}
     reported: dict[str, Any] = {"version": "", "at": 0.0}
@@ -129,7 +132,6 @@ def create_gateway_app(
         lambda: source.current().engines,
         token,
         ask,
-        placements=lambda: source.current().placements,
         trust=lambda: source.current().engine_tls,
         zone=zone,
     )

@@ -73,6 +73,9 @@ GPU, so they never load onto the same memory:
 - An engine or job takes the first idle GPU its model fits on. minibrain counts 90% of each GPU's memory as usable.
 - With no idle GPU, a job stays queued and its page says why, for example "Needs 38 GB, 0.0 GB free (the engine for
   qwen3-8b holds 72 GB)". An engine waits the same way and starts when a GPU frees up.
+- Engines of live models come first. An engine loaded only for trying a model (the Playground, or a pinned version
+  that is not live) stops when a live model on the same machine waits for a GPU, and waits itself
+  ([Try a base model](../guides/playground.md#try-a-base-model)).
 - Each one sees only its GPU through `CUDA_VISIBLE_DEVICES`. If the worker already runs with
   `CUDA_VISIBLE_DEVICES` set, such as a container given some of the host's GPUs, or with `--gpus device=0,1`,
   minibrain hands out only those ([One worker per machine](machines.md#one-worker-per-machine)).

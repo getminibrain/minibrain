@@ -6,7 +6,7 @@ import time
 from collections.abc import Callable, Iterable, Iterator
 from contextlib import ExitStack
 from contextvars import ContextVar
-from dataclasses import asdict
+from dataclasses import asdict, dataclass
 from typing import Any
 
 import httpx
@@ -384,26 +384,44 @@ class Demand:
         self.idle = idle
         self.clock = clock
         self.asked: dict[str, float] = {}
+        self.pools: dict[str, str] = {}
         self.seen: set[str] = set()
         self.lock = threading.Lock()
 
-    def ask(self, key: str) -> None:
+    def ask(self, key: str, pool: str | None = None) -> None:
         with self.lock:
             self.asked[key] = self.clock()
             self.seen.add(key)
+            if pool is not None:
+                self.pools[key] = pool
 
-    def adopt(self, running: Iterable[str]) -> None:
+    def adopt(self, running: Iterable[str], pool: str, placed: Iterable[str] = ()) -> None:
         with self.lock:
+            self.seen |= set(placed)
             moment = self.clock()
             for key in set(running) - self.seen:
                 self.asked[key] = moment
+                self.pools[key] = pool
                 self.seen.add(key)
 
-    def recent(self) -> set[str]:
+    def recent(self) -> dict[str, str | None]:
         with self.lock:
             moment = self.clock()
             self.asked = {key: at for key, at in self.asked.items() if moment - at <= self.idle}
-            return set(self.asked)
+            self.pools = {key: pool for key, pool in self.pools.items() if key in self.asked}
+            return {key: self.pools.get(key) for key in self.asked}
+
+    def placed(self, pool: str) -> set[str]:
+        return {key for key, where in self.recent().items() if where == pool}
+
+    def pool_of(self, key: str) -> str | None:
+        return self.recent().get(key)
+
+
+@dataclass(frozen=True)
+class Demanded:
+    starts: bool
+    reason: str | None = None
 
 
 class DemandBackend(EngineBackend):
@@ -411,8 +429,7 @@ class DemandBackend(EngineBackend):
         self,
         engines: Engines,
         gateway_token: str,
-        ask: Callable[[str], bool],
-        placements: Placements = dict,
+        ask: Callable[[str], Demanded],
         http: HttpClient | None = None,
         trust: Trust = dict,
         clock: Callable[[], float] = time.monotonic,
@@ -421,17 +438,13 @@ class DemandBackend(EngineBackend):
     ) -> None:
         super().__init__(engines, gateway_token, http, trust=trust, clock=clock, sleep=sleep, zone=zone)
         self.ask = ask
-        self.placements = placements
-
-    def serves_here(self, base: str, pool: str | None) -> bool:
-        if pool is not None:
-            return pool == LOCAL_POOL
-        found = self.placements().get(base)
-        return not found or LOCAL_POOL in found
 
     def opened(self, request: CompletionRequest, stream: bool) -> tuple[Any, ExitStack]:
         base, pool = request.base.key, request.pool
-        if not self.replicas(base, pool) and self.serves_here(base, pool) and self.ask(base):
+        if not self.replicas(base, pool):
+            found = self.ask(base)
+            if not found.starts:
+                raise EngineUnavailableError(found.reason or nothing_serves(base, pool))
             self.wait_for(base, pool)
         return super().opened(request, stream)
 
@@ -443,5 +456,5 @@ class DemandBackend(EngineBackend):
             if patience is not None and waited > patience:
                 raise starting(base, None)
             if waited > ASKED_SECONDS:
-                raise EngineUnavailableError(nothing_serves(base, pool))
+                raise EngineUnavailableError(self.ask(base).reason or nothing_serves(base, pool))
             self.sleep(1.0)

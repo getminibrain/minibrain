@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 from minibrain.api.bases import BaseWeights, LiveBases, live
 from minibrain.api.bases import base_file as file_of
 from minibrain.api.bases import base_weights as weights_of
-from minibrain.api.deps import MetricsDep, SessionDep, SettingsDep, StoreDep
+from minibrain.api.deps import MetricsDep, SessionDep, SettingsDep, StoreDep, standings
 from minibrain.api.machine_release import same_release
 from minibrain.artifacts import is_artifact_id
 from minibrain.auth.engine_calls import call_token
@@ -27,7 +27,7 @@ from minibrain.models.deployments import engine_key
 from minibrain.models.hardware import LOCAL_POOL
 from minibrain.models.health import record_load_failure, record_loaded
 from minibrain.models.machine_metrics import MachineSample
-from minibrain.models.placement import deployments, engine_hosts
+from minibrain.models.placement import deployments
 from minibrain.models.usage import touch
 from minibrain.policy import load as load_policy
 from minibrain.registry.compute import (
@@ -43,6 +43,7 @@ from minibrain.registry.files import ArtifactKind
 from minibrain.registry.models import Artifact, Version
 from minibrain.retrieval.service import Plan, access_of, hit_dict
 from minibrain.serve.engine_output import LOG_LIMIT, TAIL_LINES
+from minibrain.serve.engines import Demand
 
 MAX_WAIT_SECONDS = 30.0
 ENGINE_EXTRAS = {"error", "code", "metrics", "tail", "log"}
@@ -232,7 +233,7 @@ def bases(session: SessionDep) -> LiveBases:
 
 
 def placed_in_pool(key: str, request: Request, session: SessionDep, caller: EngineCaller) -> None:
-    if caller is not None and key not in pool_bases(session, caller.pool):
+    if caller is not None and key not in pool_bases(session, caller.pool, request.app.state.demand):
         detail = {"pool": caller.pool, "reason": NOT_PLACED, "address": address_of(request)}
         refuse(session, caller.target, detail, {"base_model": key})
         raise HTTPException(status_code=403, detail=f"{NOT_PLACED} {caller.pool}")
@@ -279,12 +280,13 @@ class DemandBody(BaseModel):
 
 class DemandAnswer(BaseModel):
     starts: bool
+    reason: str | None = None
 
 
 @router.post("/demand", dependencies=GatewayOnly)
 def demand(body: DemandBody, request: Request, session: SessionDep) -> DemandAnswer:
-    request.app.state.demand.ask(body.base)
-    return DemandAnswer(starts=bool(engine_hosts(session, LOCAL_POOL)))
+    found = standings(request, session).asked(body.base).demanded(body.base)
+    return DemandAnswer(starts=found.starts, reason=found.reason)
 
 
 @router.post("/feedback", status_code=201, dependencies=GatewayOnly)
@@ -310,16 +312,16 @@ def retrieve(body: RetrieveBody, request: Request) -> Retrieved:
     return Retrieved(hits=[hit_dict(hit) for hit in hits])
 
 
-def pool_bases(session: Session, pool: str) -> set[str]:
-    placed = {key for _, key, where in deployments(session) if where == pool}
+def pool_bases(session: Session, pool: str, demand: Demand) -> set[str]:
+    placed = {key for _, key, where in deployments(session) if where == pool} | demand.placed(pool)
     return placed | {replica.base_model for replica in live_engines(session) if replica.pool == pool}
 
 
-def served_in(session: Session, pool: str, artifact_id: str) -> bool:
+def served_in(session: Session, pool: str, artifact_id: str, demand: Demand) -> bool:
     found = session.get(Artifact, artifact_id)
     if found is None or found.kind not in (ArtifactKind.ADAPTER, ArtifactKind.TRAINED_WEIGHTS):
         return False
-    placed = pool_bases(session, pool)
+    placed = pool_bases(session, pool, demand)
     versions = session.scalars(select(Version).where(Version.adapter_artifact_id == artifact_id))
     return any(version.base_model in placed or engine_key(version.model, version) in placed for version in versions)
 
@@ -330,7 +332,7 @@ def artifact(
 ) -> StreamingResponse:
     if not is_artifact_id(artifact_id):
         raise HTTPException(status_code=404, detail=f"artifact {artifact_id} not found")
-    if caller is not None and not served_in(session, caller.pool, artifact_id):
+    if caller is not None and not served_in(session, caller.pool, artifact_id, request.app.state.demand):
         detail = {"pool": caller.pool, "reason": NOT_SERVED, "address": address_of(request)}
         refuse(session, caller.target, detail, {"artifact": artifact_id})
         raise HTTPException(status_code=403, detail=f"{NOT_SERVED} {caller.pool}")

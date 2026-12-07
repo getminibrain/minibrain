@@ -17,6 +17,7 @@ from minibrain.models.gpus import (
     NoGpuError,
     choose,
     choose_engine,
+    gpu_states,
     largest_usable,
     room_bytes,
     serving_bytes,
@@ -137,6 +138,7 @@ class GpuBook:
         self.lock = threading.RLock()
         self.reports: dict[str, dict[str, tuple[dict[str, Grant], float]]] = {}
         self.pending: dict[str, dict[str, tuple[Grant, float]]] = {}
+        self.waits: dict[str, dict[str, tuple[str, float]]] = {}
 
     def fresh(self, stamped: float) -> bool:
         return self.clock() - stamped < FRESH_SECONDS
@@ -175,7 +177,8 @@ class GpuBook:
             reserve = training_reserve(session, self.settings, key, weights, report) if sharing else 0
             grant = choose_engine(report, holds, least, serving_bytes(weights), reserve, sharing)
             if grant is None:
-                raise NoGpuError(waiting_text(engine_holder(key), least, report, holds, sharing))
+                held = f"{report.host}: {gpu_states(report, holds)}"
+                raise NoGpuError(waiting_text(engine_holder(key), least, report, holds, sharing), held)
             return grant
 
     def hosted(self, session: Session, report: NodeReport, node: str, wanted: list[str]) -> dict[str, Placed]:
@@ -185,6 +188,7 @@ class GpuBook:
             waiting = self.pending.setdefault(node, {})
             for key in [key for key in waiting if key not in wanted or not self.fresh(waiting[key][1])]:
                 waiting.pop(key)
+            waits = self.waits[node] = {}
             for key in wanted:
                 if key in running:
                     found[key] = running[key]
@@ -193,11 +197,25 @@ class GpuBook:
                     grant = self.engine_grant(session, report, node, key)
                 except NoGpuError as error:
                     found[key] = str(error)
+                    waits[key] = (error.held, self.clock())
                     continue
                 if grant is not None:
                     waiting[key] = (grant, self.clock())
                 found[key] = grant
         return found
+
+    def give_way(self, node: str, keys: list[str], held: str) -> None:
+        with self.lock:
+            moment = self.clock()
+            self.waits.setdefault(node, {}).update({key: (held, moment) for key in keys})
+
+    def waiting(self, pool: str, key: str) -> str | None:
+        with self.lock:
+            for node, waits in sorted(self.waits.items()):
+                found = waits.get(key)
+                if node.startswith(f"{pool}/") and found is not None and self.fresh(found[1]):
+                    return found[0]
+        return None
 
     def engine_room(self, report: NodeReport, node: str, least: int) -> EngineRoom | None:
         if not shared(report):

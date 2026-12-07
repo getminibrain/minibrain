@@ -159,9 +159,12 @@ and so on), with `param` and `code` set when the body has them. Keys are not rat
 - A call to a model whose engine is still starting or fetching weights waits up to 5 seconds, then gets a 503 with
   `Retry-After: 10`; the engine keeps starting.
 - A pinned version of a model that is not live, such as `support-triage@2`, has no engine running until it is
-  called: under `minibrain serve` the first call starts its engine on the `local` pool and gets the same 503 with
-  `Retry-After: 10`, and so does every call until the engine is up. A standalone coordinator starts none: deploy the
-  version, or call it while a replica of its base runs. It stops again after 15 idle minutes.
+  called: the first call starts its engine on the pool **Automatic** would deploy it to, among pools with a serving
+  machine online ([Pools](../guides/deployments.md#pools)), and gets the same 503 with `Retry-After: 10`, and so does
+  every call until the engine is up. It stops again after 15 idle minutes, and gives its GPU up to a live model that
+  waits for one on the same machine.
+- When no pool can start it, the call gets a 503 that says why, such as "support-triage@2 cannot load now: no
+  machine that serves models is online", or "no machine in pool gpu is online to start …" for a deployed model.
 - The OpenAI SDKs retry a 503 twice by default and wait as `Retry-After` says. Raise `max_retries` for models that
   take longer than about half a minute to start.
 
