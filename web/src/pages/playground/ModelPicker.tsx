@@ -1,19 +1,16 @@
-import { IconDownload, IconExternalLink } from "@tabler/icons-react";
-import { Button, Link, Tip } from "obp-ui";
+import { IconDownload } from "@tabler/icons-react";
+import { Button, Link } from "obp-ui";
 import { type ChatModel, ChatModelPicker } from "obp-ui/chat";
 import { useMemo } from "react";
 import type { ModelRow } from "~/api/client";
 import { useModels } from "~/api/queries";
 import { providerOf } from "~/components/PublisherLogo";
 import { ModelAvatar } from "~/components/avatar/ModelAvatar";
-import { modelPageHref } from "~/lib/modelLinks";
 import type { Target } from "~/lib/playground";
 import { standingText } from "./Standing";
 
 const HINT =
     "Any version of your models, the live one by name, or any base on this install. One that is not live loads on your first message; nothing is deployed.";
-
-const OPEN_PAGE = "Open model page";
 
 function targetLabel(target: Target): string {
     if (target.kind === "base") {
@@ -67,19 +64,5 @@ export function ModelPicker({
             </Button>
         );
     }
-    const selected = targets.find((item) => item.name === model);
-    return (
-        <span className="flex min-w-0 items-center gap-1">
-            <ChatModelPicker models={models} value={model} onValueChange={onModel} hint={HINT} />
-            {selected && (
-                <Tip tip={OPEN_PAGE}>
-                    <Button asChild size="icon-sm" variant="ghost" aria-label={OPEN_PAGE}>
-                        <Link href={modelPageHref(selected.key)}>
-                            <IconExternalLink />
-                        </Link>
-                    </Button>
-                </Tip>
-            )}
-        </span>
-    );
+    return <ChatModelPicker models={models} value={model} onValueChange={onModel} hint={HINT} />;
 }

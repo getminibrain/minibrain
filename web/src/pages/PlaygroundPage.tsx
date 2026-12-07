@@ -1,5 +1,6 @@
 import {
     IconAdjustmentsHorizontal,
+    IconArrowUpRight,
     IconCode,
     IconDots,
     IconEdit,
@@ -16,6 +17,7 @@ import {
     DropdownMenuContent,
     DropdownMenuItem,
     DropdownMenuTrigger,
+    Link,
     Sheet,
     SheetContent,
     SheetDescription,
@@ -39,6 +41,7 @@ import { PageHeader } from "~/components/PageHeader";
 import { ErrorLine, Page } from "~/components/Section";
 import { useCan } from "~/lib/access";
 import { useSearchParam } from "~/lib/listSearch";
+import { modelPageHref } from "~/lib/modelLinks";
 import {
     type AssistantTurn,
     DEFAULT_SETTINGS,
@@ -447,6 +450,14 @@ export function PlaygroundPage() {
                             {!recentColumn && newChatButton(false)}
                             {target && can.build && loadedForTrying(target) && (
                                 <DeployButton target={target} label="Deploy…" />
+                            )}
+                            {target && (
+                                <Button asChild variant="outline">
+                                    <Link href={modelPageHref(target.key)}>
+                                        <IconArrowUpRight />
+                                        Model page
+                                    </Link>
+                                </Button>
                             )}
                             <DropdownMenu>
                                 <DropdownMenuTrigger asChild>

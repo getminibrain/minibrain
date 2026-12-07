@@ -1,6 +1,6 @@
 import { Link, Tip } from "obp-ui";
 import type { ModelRow, VersionInfo } from "~/api/client";
-import { StatusText, type Tone, percentOf } from "~/components/models/StatusText";
+import { ProgressBar, StatusText, type Tone, percentOf } from "~/components/models/StatusText";
 import { durationText } from "~/lib/jobs";
 import { jobHref, modelVersionHref } from "~/lib/modelLinks";
 import { isDeployed } from "./header";
@@ -51,12 +51,28 @@ type ShownStatus = {
 
 function jobProgress(version: VersionInfo): Pick<ShownStatus, "active" | "progress"> {
     const share = version.job?.progress ?? 0;
-    return share > 0 ? { progress: percentOf(share) } : { active: true };
+    return share > 0 ? { progress: percentOf(share), active: true } : { active: true };
 }
 
 function shareText(version: VersionInfo): string {
     const share = version.job?.progress ?? 0;
-    return share > 0 ? ` ${Math.round(share * 100)}%` : "";
+    const eta = version.job?.eta_seconds;
+    return [
+        share > 0 ? ` · ${Math.round(share * 100)}%` : "",
+        eta ? ` · about ${durationText(eta)} left` : "",
+    ].join("");
+}
+
+export function RunProgress({ version }: { version: VersionInfo }) {
+    if (version.status !== "training" && version.status !== "evaluating") {
+        return null;
+    }
+    if (version.job?.status === "queued" || isPaused(version)) {
+        return null;
+    }
+    const share = version.job?.progress ?? 0;
+    const label = version.status === "training" ? "Training progress" : "Scoring progress";
+    return <ProgressBar value={share > 0 ? share : null} label={label} className="w-full" />;
 }
 
 export function inFlight(version: VersionInfo): boolean {
