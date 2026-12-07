@@ -1,17 +1,22 @@
 import {
+    IconChevronDown,
     IconListCheck,
     IconScript,
     IconStack2,
     IconThumbUp,
     IconTrophy,
 } from "@tabler/icons-react";
-import { RadioCard, RadioCards } from "obp-ui";
-import type { ReactNode } from "react";
+import { Badge, RadioCard, RadioCards, cn } from "obp-ui";
+import { type ReactNode, useEffect, useState } from "react";
 import type { TrainMethod } from "~/lib/modelLinks";
 
-const TRAINING = ["sft", "full", "dpo", "grpo"] as const;
+const MORE = ["dpo", "full", "grpo"] as const;
 
-type Training = (typeof TRAINING)[number];
+type Training = "sft" | (typeof MORE)[number];
+
+function isMore(method: TrainMethod): boolean {
+    return (MORE as readonly string[]).includes(method);
+}
 
 const ICONS: Record<Training, ReactNode> = {
     sft: <IconListCheck />,
@@ -35,7 +40,7 @@ const SUMMARY: Record<Training, string> = {
 };
 
 const FACTS: Record<Training, string> = {
-    sft: "The usual first step · fastest · least memory",
+    sft: "Fastest · least memory",
     full: "Several times the memory",
     dpo: "Needs 20 feedback pairs",
     grpo: "Needs graders · about 3× slower",
@@ -48,6 +53,21 @@ function Facts({ text, blocked }: { text: string; blocked: string | null }) {
     return <span className="text-muted-foreground tabular-nums">{text}</span>;
 }
 
+function MethodCard({ method, blocked }: { method: Training; blocked: string | null }) {
+    return (
+        <RadioCard
+            value={method}
+            icon={ICONS[method]}
+            title={TITLES[method]}
+            badge={method === "sft" ? <Badge variant="info">Recommended</Badge> : undefined}
+            description={SUMMARY[method]}
+            disabled={Boolean(blocked)}
+        >
+            <Facts text={FACTS[method]} blocked={blocked} />
+        </RadioCard>
+    );
+}
+
 export function MethodCards({
     value,
     onChange,
@@ -57,31 +77,49 @@ export function MethodCards({
     onChange: (method: TrainMethod) => void;
     blocked: string | null;
 }) {
+    const [more, setMore] = useState(isMore(value));
+    useEffect(() => {
+        if (isMore(value)) {
+            setMore(true);
+        }
+    }, [value]);
     return (
-        <RadioCards
-            value={value}
-            onValueChange={(next) => onChange(next as TrainMethod)}
-            aria-label="Method"
-        >
-            {TRAINING.map((method) => (
+        <div className="flex flex-col gap-3">
+            <RadioCards
+                value={value}
+                onValueChange={(next) => onChange(next as TrainMethod)}
+                aria-label="Method"
+            >
+                <MethodCard method="sft" blocked={blocked} />
                 <RadioCard
-                    key={method}
-                    value={method}
-                    icon={ICONS[method]}
-                    title={TITLES[method]}
-                    description={SUMMARY[method]}
-                    disabled={Boolean(blocked)}
-                >
-                    <Facts text={FACTS[method]} blocked={blocked} />
-                </RadioCard>
-            ))}
-            <RadioCard
-                value="instructions"
-                icon={<IconScript />}
-                title="Instructions only"
-                description="No training: changes the instructions on the base and is scored in a minute."
-                className="sm:col-span-2"
-            />
-        </RadioCards>
+                    value="instructions"
+                    icon={<IconScript />}
+                    title="Instructions only"
+                    description="No training: changes the instructions on the base and is scored in a minute."
+                />
+                {more &&
+                    MORE.map((method) => (
+                        <MethodCard key={method} method={method} blocked={blocked} />
+                    ))}
+            </RadioCards>
+            <button
+                type="button"
+                aria-expanded={more}
+                onClick={() => setMore(!more)}
+                disabled={more && isMore(value)}
+                className="flex h-8 w-fit items-center gap-2 rounded-md px-1 text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
+            >
+                {more
+                    ? "Fewer methods"
+                    : "More methods: preference (DPO), full fine-tuning, reinforcement (GRPO)"}
+                <IconChevronDown
+                    aria-hidden="true"
+                    className={cn(
+                        "size-4 shrink-0 transition-transform duration-100 motion-reduce:transition-none",
+                        more && "rotate-180",
+                    )}
+                />
+            </button>
+        </div>
     );
 }

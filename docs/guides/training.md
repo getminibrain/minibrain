@@ -65,9 +65,10 @@ Training needs the Builder role.
 1. Open the model and click **Train** in its header. **Training › Train a model** asks "Train which model?" instead.
    **Train again** in a version's menu on **Versions** starts from that version's settings and data, and **Train from
    vN** on a dataset version starts from that data.
-2. **Method**: a card for each of **Supervised (SFT)**, **Full fine-tuning**, **Preference (DPO)** and
-   **Reinforcement (GRPO)**, saying what it does and what it needs or costs, plus **Instructions only** for a version
-   without training. DPO shows how many **Preference pairs** the feedback holds and the minimum; GRPO shows its
+2. **Method**: **Supervised (SFT)**, marked **Recommended**, and **Instructions only** for a version without
+   training. **More methods** shows **Preference (DPO)**, **Full fine-tuning** and **Reinforcement (GRPO)**; it opens
+   by itself when one of them is already picked, such as from **Train again**. Each card says what the method does and
+   what it needs or costs. DPO shows how many **Preference pairs** the feedback holds and the minimum; GRPO shows its
    **Rewards** (the graders) and **Answers per prompt** with what they cost. Both have **Start from**.
 3. **Data**: a version of the model's dataset, latest first. With accepted feedback, the row says "This run adds N
    accepted feedback rows to" that version.
