@@ -10,8 +10,8 @@ import {
     IconPencil,
     IconPlayerPlay,
     IconPlug,
-    IconPlugOff,
     IconRocket,
+    IconRocketOff,
     IconRotate,
     IconSchool,
     IconTool,
@@ -140,7 +140,7 @@ function CustomItems({ model, on, can }: { model: ListModel; on: Handlers; can: 
             <DropdownMenuSeparator />
             {isDeployed(row) && (
                 <DropdownMenuItem variant="destructive" onSelect={() => on.undeploy([row])}>
-                    <IconPlugOff />
+                    <IconRocketOff />
                     Undeploy
                 </DropdownMenuItem>
             )}
@@ -208,7 +208,7 @@ function BaseItems({ model, on, can }: { model: ListModel; on: Handlers; can: Ab
             {(live.length > 0 || can.admin) && <DropdownMenuSeparator />}
             {live.length > 0 && (
                 <DropdownMenuItem variant="destructive" onSelect={() => on.undeploy(live)}>
-                    <IconPlugOff />
+                    <IconRocketOff />
                     {single ? "Undeploy" : "Undeploy every format"}
                 </DropdownMenuItem>
             )}

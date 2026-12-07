@@ -1,4 +1,4 @@
-import { IconGitCompare, IconPlugOff, IconTrash, IconX } from "@tabler/icons-react";
+import { IconGitCompare, IconRocketOff, IconTrash, IconX } from "@tabler/icons-react";
 import {
     Badge,
     Button,
@@ -178,7 +178,7 @@ export function SelectionBar({
                                 disabled={liveVariants.length === 0}
                                 onClick={() => on.undeploy(liveVariants.map((item) => item.row))}
                             >
-                                <IconPlugOff aria-hidden="true" />
+                                <IconRocketOff aria-hidden="true" />
                                 Undeploy
                             </Button>
                         </Tip>

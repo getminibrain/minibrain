@@ -1,9 +1,9 @@
 import {
     IconChevronDown,
     IconPlayerPlay,
-    IconPlayerStop,
     IconPlug,
     IconRocket,
+    IconRocketOff,
     IconSchool,
     IconSquarePlus,
 } from "@tabler/icons-react";
@@ -340,7 +340,7 @@ function UndeployButton({ row }: { row: ModelRow }) {
                     disabled={Boolean(busy)}
                     onClick={() => setConfirmation(deployConfirmation(row, true, reload))}
                 >
-                    <IconPlayerStop />
+                    <IconRocketOff />
                     Undeploy
                 </Button>
             </Tip>

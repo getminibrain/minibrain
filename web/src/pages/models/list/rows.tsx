@@ -1,4 +1,4 @@
-import { IconEye, IconPlayerPlay, IconPlugOff, IconRocket } from "@tabler/icons-react";
+import { IconEye, IconPlayerPlay, IconRocket, IconRocketOff } from "@tabler/icons-react";
 import {
     Busy,
     DropdownMenu,
@@ -489,7 +489,7 @@ export function VariantLine({
                             )}
                             {props.can.build && live && (
                                 <DropdownMenuItem onSelect={() => on.undeploy([row])}>
-                                    <IconPlugOff />
+                                    <IconRocketOff />
                                     Undeploy
                                 </DropdownMenuItem>
                             )}
