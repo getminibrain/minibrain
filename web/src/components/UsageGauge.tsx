@@ -117,23 +117,11 @@ function colorOf(segment: GaugeSegment, state: State, anyPlanned: boolean): stri
 }
 
 function paint(color: string, planned: boolean | undefined): CSSProperties {
-    if (!planned) {
-        return { background: color };
-    }
-    return {
-        background: `color-mix(in oklab, ${color} 35%, transparent)`,
-        border: `1px solid ${color}`,
-    };
+    return { background: planned ? `color-mix(in oklab, ${color} 55%, var(--background))` : color };
 }
 
 function paintBar(color: string, planned: boolean | undefined): CSSProperties {
-    if (!planned) {
-        return { background: color };
-    }
-    return {
-        background: `color-mix(in oklab, ${color} 35%, transparent)`,
-        boxShadow: `inset 0 0 0 1px ${color}`,
-    };
+    return paint(color, planned);
 }
 
 const STATE_TEXT: Record<State, string> = {
