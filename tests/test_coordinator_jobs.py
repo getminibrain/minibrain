@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 from typing import Any
 
@@ -42,3 +43,25 @@ def test_the_coordinator_command_runs_the_coordinator_alone(monkeypatch: pytest.
     monkeypatch.setattr("sys.argv", ["minibrain", "serve"])
     cli.main()
     assert calls == [("coordinator", "127.0.0.1", 9000, None), ("serve", "127.0.0.1", 8000, True)]
+
+
+def test_the_coordinator_under_serve_logs_no_request_lines(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    configs: list[Any] = []
+
+    class Recording:
+        def __init__(self, config: Any, *_: Any, **__: Any) -> None:
+            configs.append(config)
+            self.started = True
+
+        def run(self) -> None:
+            return None
+
+    monkeypatch.setenv("MINIBRAIN_HOME", str(tmp_path))
+    monkeypatch.setattr(cli, "QuietServer", Recording)
+    monkeypatch.setattr(cli, "first_start", lambda _settings: None)
+    monkeypatch.setattr(cli, "announce", lambda *_args: None)
+    monkeypatch.setattr(cli, "usage_notice", lambda _settings: None)
+    monkeypatch.setattr(cli, "watch_parent", lambda *_args: None)
+    cli.coordinator("127.0.0.1", 9000, os.getpid())
+    cli.coordinator("127.0.0.1", 9000, None)
+    assert [config.access_log for config in configs] == [False, True]

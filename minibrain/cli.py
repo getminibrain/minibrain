@@ -259,6 +259,7 @@ def coordinator(host: str, port: int, parent: int | None) -> None:
         port=port,
         proxy_headers=False,
         timeout_graceful_shutdown=10,
+        access_log=parent is None,
     )
     quiet_lifecycle()
     server = QuietServer(config, partial(begin_stop, None), says=parent is None)
