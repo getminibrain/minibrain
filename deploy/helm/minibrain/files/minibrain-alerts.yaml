@@ -83,7 +83,7 @@ groups:
           severity: warning
         annotations:
           summary: A disk minibrain uses is nearly full
-          description: "{{ $value }} disk(s) on the coordinator or on joined machines have under 10 GB or 10% free."
+          description: "{{ $value }} disk(s) on the coordinator or on joined machines have less free than the Free disk below setting."
           runbook_url: https://getminibrain.com/docs/observability/alerts#minibraindisknearlyfull
       - alert: MinibrainCoordinatorBusy
         expr: |

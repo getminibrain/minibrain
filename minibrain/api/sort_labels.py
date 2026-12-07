@@ -7,7 +7,7 @@ JOB_KIND_LABELS = {
     "download": "Download",
     "eval": "Scoring",
     "export": "Export",
-    "general": "General ability",
+    "general": "General ability scoring",
     "import": "Import",
     "index_sync": "Index sync",
     "judge": "Judging",
