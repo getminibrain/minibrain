@@ -5,6 +5,21 @@ What changed in each minibrain release, newest first. To move to a new version, 
 
 ## Unreleased
 
+- minibrain runs as three kinds of process you can place apart: the coordinator (the UI, `/api`, the database and files, downloads and imports), gateways (`/v1`) and a worker on each GPU machine, which starts every engine and every training or scoring job there. `minibrain serve` still runs all three on one machine behind one address; `minibrain coordinator`, `minibrain gateway` and `minibrain worker` run one each. What was called main is the coordinator everywhere: commands, the UI, metrics, alerts and settings, which an upgrade renames for you. `minibrain serve --no-worker` is gone: run `minibrain coordinator` ([Architecture](https://getminibrain.com/docs/reference/architecture)).
+- The Architecture page of the docs has an interactive diagram: pick one machine or distributed, click a part to see what it does, or stop it to see what keeps working.
+- Engines and jobs take whole GPUs: each waits for an idle GPU rather than squeezing beside another model. **GPU sharing** under Settings › General › GPUs lets them share a GPU when the model fits in what is left, so you can train beside a live model on one GPU.
+- Zones: start workers and gateways with `--zone`, and a model's copies spread across zones while each gateway sends calls to its own zone first.
+- A gateway stops waiting for an engine that sends nothing for 60 seconds, before or during an answer, and moves on to another copy, so a stuck engine never holds a caller.
+- Engines reach the coordinator only through their worker, and listen on ports 8300 to 8399 (`minibrain worker --engine-ports`): open those from the gateways to the GPU machines. The coordinator reaches engines only through a gateway, so a coordinator you run on its own needs `MINIBRAIN_GATEWAY_URL` for the Playground, **Test** and stopping models.
+- A worker checks in every 10 seconds with its machine, its engines and a request for work, and a job never delays it.
+- A general ability score makes way for your own jobs: it runs after them, steps aside when a job has waited 30 seconds, and carries on from the rows it already answered. On a Mac it used to hold the GPU for over an hour and keep a training run waiting.
+- `minibrain serve` stops at once on Ctrl+C or SIGTERM, even while a job runs, and leaves no process behind.
+- On a Mac, Add model and Discover count a 16-bit model's weights twice, as scoring there runs in 32-bit, so they warn before you download a model that does not fit.
+- A full fine-tune trained on a Mac or a CPU is saved in its base's 16-bit precision, not at twice the size.
+- A file uploaded as the Data page loads opens New dataset with that file as its source; it could open with no source picked.
+- Scrubbing personal data never puts one person's real value in place of another's: a fake that matches a value the scrub found is drawn again.
+- Security: an engine can no longer reach coordinator routes outside its own through its worker with an encoded `..` in the path.
+- `best_of` other than 1 on `/v1/chat/completions` is a 400, as on text completions, instead of being ignored; citations list their `page` in the API reference.
 - `minibrain backup` and `minibrain restore` start with a line naming the release and the home folder, and in a terminal show a progress bar with the share done, the size and the speed; piped or from cron they print no progress. A restore of a backup made without the master key lists the secrets that do not open once, with the reason, where the key goes and where it was on the install that made the backup, instead of one long line per secret. The backup summary no longer repeats the home folder.
 - `MINIBRAIN_HOME` set to an empty value stops every command with "MINIBRAIN_HOME is set but empty"; before, it meant the current folder, so `MINIBRAIN_HOME=$UNSET minibrain restore …` restored into wherever you stood.
 - A failed or cancelled version says why on its page: a box under the header names the step that stopped ("Scoring failed"), the reason in full, **View logs** and **Retry**; before, the reason of a prompt-only version showed only on hovering **Failed**. **Retry** moved from the **Training** section into that box.
@@ -14,7 +29,7 @@ What changed in each minibrain release, newest first. To move to a new version, 
 - Discover, **Add model** and deploys judge whether a model fits by its largest single GPU, since minibrain runs each model on one GPU: a machine with four 80 GB GPUs runs a model that fits in 80 GB, not one that needs 320 GB. A model larger than any one GPU says "Larger than any one GPU on" the pool, and the XL size filter no longer says multi-GPU.
 - **Check for updates** and **Check every day** under Settings › General › Model catalogue read the catalogue on getminibrain.com (`https://getminibrain.com/catalog.json`) by default; before, they refused with an error on every install without `MINIBRAIN_CATALOG_URL`, which still names another address. They follow the Network policy and `MINIBRAIN_OFFLINE=1` like usage statistics, and **This install › Network** lists the address. When it cannot be reached, the check says so calmly and the catalogue bundled with the release stays in use. Each catalogue entry names the oldest release that runs it (`min_version`), and a check leaves out entries for a newer release and says how many. `GET /api/catalog` returns `catalog_refusal` and `catalog_check`.
 - A deploy rule threshold must name a metric the model's graders produce. One on any other name, a typo or a latency such as `latency_p95_ms`, is refused with the metrics you can pick, in the UI, the API (`PUT /api/models/{name}/promotion`, `POST /api/models`) and a model file, where nothing is created; before, it silently failed every version. A threshold already on such a metric shows a warning with the metrics to pick, its check on each version says so, and **Save** waits until it is fixed.
-- Small fixes: Health names a disk with its mount in brackets, "Main's disk (/) has only 73 GB free"; **Free up space** no longer suggests deleting a demo upload (**Remove demo data** takes those out) or an upload an index reads; **Reference models** shows **Open security settings** once; and the SIEM and OpenTelemetry fields under **Security** are disabled while their export is Off, saying why and keeping the values, as **Allowed hosts** is while **Network** is Open.
+- Small fixes: Health names a disk with its mount in brackets, "The coordinator's disk (/) has only 73 GB free"; **Free up space** no longer suggests deleting a demo upload (**Remove demo data** takes those out) or an upload an index reads; **Reference models** shows **Open security settings** once; and the SIEM and OpenTelemetry fields under **Security** are disabled while their export is Off, saying why and keeping the values, as **Allowed hosts** is while **Network** is Open.
 - Environment variables, config files and keys in Settings and the audit log read in a monospaced font, such as `MINIBRAIN_TELEMETRY=0`, `minibrain.yaml` and `auth.oidc`, so they can be typed exactly as shown.
 - **Monitoring › Requests** names each model as **Overview** does, by its name and version ("Travel desk v1"), with the API name (`travel-desk@1`) on hover and to copy in the request's details.
 - **Monitoring**'s **Tokens** chart draws one line per model, like **Error rate** and **Latency**, instead of stacked bars.
@@ -31,9 +46,9 @@ What changed in each minibrain release, newest first. To move to a new version, 
   classifier on those labels and scores a prompt-only version with them, **Keep free text** dismisses it. It had gone
   missing when the model page was redesigned.
 - Suggested labels: for a model that answers with labels, **Review feedback** shows **Accept as** with up to three labels on keys 1, 2 and 3: the model's answer, a reference model's answer for the same input, and the label the latest evaluation most often confuses with the model's answer, each with a short note on where it comes from. A number accepts that label and opens the next item; **Other…** (O) searches every label of the model. The Playground's **Correct it** and **Save as test example**, and **Save as test example** on a failure mode, offer the same choice instead of a long list. `GET /api/feedback/{feedback_id}` returns them as `suggested_labels`, and `POST /api/models/{name}/suggested-labels` returns them for an input and an answer. **Pick a known answer** under **Edit answer**, and the expected label in **Add test examples**, search once a model has more than 50 labels.
-- main copies a SQLite database on its own before it migrates it on start, and says where in one line: `backups/` in the home folder, the last three kept. Only the database: migrations leave artifacts as they are. When the copy fails, nothing is migrated and main stops with the reason; `MINIBRAIN_UPGRADE_BACKUP=0` skips it once you have copied the database yourself. With Postgres main copies nothing and says to use the database's own backups.
-- Workers, gateways and engines must run main's minibrain release. main turns one on another release away when it joins and on every call after, naming both releases: a worker stops, a gateway or engine keeps serving what it has and logs why. Upgrade them right after main. Other library differences are still only flagged.
-- **Upgrades** explains rolling back step by step: put the database copy main took before migrating back in place, one command, and run the release you had.
+- The coordinator copies a SQLite database on its own before it migrates it on start, and says where in one line: `backups/` in the home folder, the last three kept. Only the database: migrations leave artifacts as they are. When the copy fails, nothing is migrated and the coordinator stops with the reason; `MINIBRAIN_UPGRADE_BACKUP=0` skips it once you have copied the database yourself. With Postgres the coordinator copies nothing and says to use the database's own backups.
+- Workers, gateways and engines must run the coordinator's minibrain release. The coordinator turns one on another release away when it joins and on every call after, naming both releases: a worker stops, a gateway or engine keeps serving what it has and logs why. Upgrade them right after the coordinator. Other library differences are still only flagged.
+- **Upgrades** explains rolling back step by step: put the database copy the coordinator took before migrating back in place, one command, and run the release you had.
 - Training lays out every example exactly as the API serves the same conversation, on every engine. Before, the training text was cut where the prompt and the full conversation first differed, so some bases trained on another layout than they served: Gemma 4 lost the empty thought its prompt opens, Mistral 7B v0.3 and Mistral Nemo lost the instructions, and DeepSeek-R1 distills and OLMo 3 Think lost the opened thought, so their answers could come back as reasoning. Retrain versions on those bases to get the served layout.
 - A rebase checks the new base's chat template first and skips trained models, with the reason, when the template has none, fails on instructions, examples or earlier turns, or drops the answer. Versions with instructions only are still rebuilt.
 - `tool_choice: none` no longer shows the tools to SGLang and vLLM, so the prompt is the same on every engine.
@@ -132,7 +147,7 @@ What changed in each minibrain release, newest first. To move to a new version, 
 - Rating an answer in the Playground, or sending a failure mode to review, no longer replaces feedback an app sent
   for the same answer with its API key; both wait for review.
 - The Train page's instruction token count no longer fails with an error 500 on a base whose `tokenizer.json` has
-  no `added_tokens`, and is not asked again three times. GGUF bases are counted when llama-cpp-python is on main.
+  no `added_tokens`, and is not asked again three times. GGUF bases are counted when llama-cpp-python is on the coordinator.
   When a count cannot be made the page shows "–" with the reason on hover, and
   `POST /api/models/{name}/instructions/tokens` answers `tokens: null` with a `reason`.
 - **Demo data on a new install.** The first start adds the small demo datasets to a **Demo** folder under **Data**,
@@ -185,18 +200,18 @@ What changed in each minibrain release, newest first. To move to a new version, 
 - **The headline**: one line per scored version against the target, the live version (or v0) and the best reference
   model, with cost per 1M tokens and p50 latency beside, at the top of the version page, on Evaluations and on the
   model card. The version page's Evaluation table adds the reference model as a column.
-- `minibrain worker` says what it does as it starts, one line per step on stderr: connecting to main, the pool and
+- `minibrain worker` says what it does as it starts, one line per step on stderr: connecting to the coordinator, the pool and
   host it joined, its GPUs with their memory, the engines it has, and ready and waiting for jobs; then each job it
-  starts and how it ended, and each engine it starts or stops. While main does not answer it says so once and keeps
+  starts and how it ended, and each engine it starts or stops. While the coordinator does not answer it says so once and keeps
   trying. A refused join token says to check `MINIBRAIN_JOIN_TOKEN`, a withdrawn approval says to ask again, and an
-  address that is not main says to check `--main`.
+  address that is not the coordinator says to check `--coordinator`.
 - Two workers on one machine in different pools, such as `local` and `local-2` on one Mac, are a **Shared machine**
   warning in Health and on both machines, a notification for admins, and a warning from the worker that joined
   second: both pools counted the machine's whole GPU and memory, so placement could overcommit it. The warning says
   to run one worker per machine, or to give each worker its own GPUs.
 - `minibrain worker --gpus device=0,1` runs a worker on those NVIDIA GPUs only, like `CUDA_VISIBLE_DEVICES`, so one
   machine can be split between pools. The machine's sheet lists its **Visible GPUs** and names each GPU by its id.
-- Two workers with one machine name joining one pool at the same moment no longer fail with an error 500: main
+- Two workers with one machine name joining one pool at the same moment no longer fail with an error 500: The coordinator
   refuses the second, which stops with "another worker named gpu-01 joined pool local at the same moment".
 - **Pause** and **Resume** on the selection bar of **Training** and **Jobs**: tick runs to pause or resume them
   together, each audited, with a notice that sums up what happened. `POST /api/jobs/pause` and
@@ -223,7 +238,7 @@ What changed in each minibrain release, newest first. To move to a new version, 
 - **What's new** in the menu under your name opens a dialog with up to five highlights of the release you run, read
   from the changelog that ships inside it, so it works offline; **Read all release notes** opens the full changelog.
   `GET /api/system/whats-new`.
-- After an upgrade, admins get one notification the first time main starts on the new release: "minibrain is updated
+- After an upgrade, admins get one notification the first time the coordinator starts on the new release: "minibrain is updated
   to v0.1.3: see what's new", which opens **What's new**. It comes once per release and never on a fresh install,
   clears like any finished notification and mutes under **Updates**.
 - **What's new** ends with one quiet line asking for a GitHub star, with a link to the repository. Nothing pops up to
@@ -267,7 +282,7 @@ What changed in each minibrain release, newest first. To move to a new version, 
   the docs.
 - The name in the logo sits level with the icon; it sat a little low.
 - The sidebar header holds the logo, the bell and the collapse button; the version moved to **What's new** in your menu.
-- **Infrastructure › Setup** draws main, the gateway and the pools as columns. main's card names its machine, database,
+- **Infrastructure › Setup** draws the coordinator, the gateway and the pools as columns. the coordinator's card names its machine, database,
   where files go and whether it runs the background loops; each pool's card says whether it serves or trains, with its
   machines online, GPUs and engines, so a large fleet is still one card per pool. The table of where each kind of file
   is kept moved to **Infrastructure › Storage › Locations**, without the sizes **What's using it** already shows.
@@ -284,7 +299,7 @@ What changed in each minibrain release, newest first. To move to a new version, 
   `POST /api/datasets/{slug}/schema`, `POST /api/datasets/{slug}/schema/swap`.
 - **Send feedback** in the menu under your name, to request a feature or report a problem: say what you are trying to do, pick Feature
   request or Problem, add your role or company, and tick **Reply to me at …** if you want an answer; your email is
-  sent only then. Main sends just those fields and the minibrain version to `https://getminibrain.com/feedback`.
+  sent only then. The coordinator sends just those fields and the minibrain version to `https://getminibrain.com/feedback`.
   Offline, under the Offline network policy or an Allowlist without `getminibrain.com`, nothing is sent and the
   dialog gives `hello@getminibrain.com` and GitHub Discussions instead. **Settings › This install › Network** lists
   the destination; `MINIBRAIN_FEEDBACK_URL` points it elsewhere. `GET /api/product-feedback`,
@@ -302,7 +317,7 @@ What changed in each minibrain release, newest first. To move to a new version, 
   reason, the engine's log and **Retry** are. A version marked live is green only while an engine answers for it.
 - Health shows a problem's whole sentence on as many lines as it needs, and no longer links a model's page to itself.
 - Notifications: a bell beside the sidebar's collapse button shows a dot while you have unread notifications and opens
-  them, what needs action first and the rest by day, with **Needs action** and **Mark all read**. What needs action stays until it is fixed: main
+  them, what needs action first and the rest by day, with **Needs action** and **Mark all read**. What needs action stays until it is fixed: The coordinator
   short of resources, a disk nearly full, a machine offline, a live model that is not serving or a failed engine, a
   version that beats live but its deploy rule blocks, an API key about to expire and answers waiting for review.
   How your own runs ended goes to you alone: "Fast Orchid v7: 91.2%, +3.1 vs live" with **Deploy v7**, a failed run
@@ -310,10 +325,10 @@ What changed in each minibrain release, newest first. To move to a new version, 
   when a run starts or makes progress. Admins get platform health, Viewers never do; mute any kind under
   **Settings** › **Your account** › **Notifications**. Notifications are kept 30 days. `GET /api/notifications`,
   `POST /api/notifications/read`, `GET /api/notifications/categories`, `PUT /api/notifications/categories/{category}`.
-- Resource alerts replace the sidebar's busy line, and only main's own machine raises one: "minibrain is short of
-  resources: CPU 98% for 7 min on main-01. The UI and API may be slow. Using it: training Fast Orchid v6." It fires
-  when CPU or memory stays at 90% for 5 minutes, the disk under the home folder has under 10 GB free, or main's own
-  `GET /api` p95 stays over a second, and clears itself once main recovers. Busy training and serving machines raise
+- Resource alerts replace the sidebar's busy line, and only the coordinator's own machine raises one: "minibrain is short of
+  resources: CPU 98% for 7 min on coordinator-01. The UI and API may be slow. Using it: training Fast Orchid v6." It fires
+  when CPU or memory stays at 90% for 5 minutes, the disk under the home folder has under 10 GB free, or the coordinator's own
+  `GET /api` p95 stays over a second, and clears itself once the coordinator recovers. Busy training and serving machines raise
   nothing. Set the thresholds under **Settings** › **General** › **Resource alerts**, or as the policies
   `main_busy_percent`, `main_busy_minutes`, `main_disk_free_gb` and `main_api_p95_ms`. **Home** › **Health** shows it
   too, `/metrics` exports `minibrain_main_cpu_utilization_ratio`, `minibrain_main_memory_utilization_ratio`,
@@ -338,7 +353,7 @@ What changed in each minibrain release, newest first. To move to a new version, 
 - A call whose last user message carries numbered passages under `Sources:` gets `citations` back for them, and the
   model's index is not searched for that call. A new guide, [Your own RAG](https://getminibrain.com/docs/guides/your-own-rag),
   covers when to use it, the data, the version page, the call and the scores.
-- Usage statistics: main sends anonymous usage counts to `https://getminibrain.com/usage` at most once a day, over
+- Usage statistics: The coordinator sends anonymous usage counts to `https://getminibrain.com/usage` at most once a day, over
   HTTPS: the version, the operating system, the engines and accelerators in use, how many models, versions, datasets,
   machines and requests there are in ranges such as `10-99`, which features were used, and a random install id.
   Never prompts, answers, data, names, addresses or keys. They are on by default and off with `MINIBRAIN_TELEMETRY=0`,
@@ -380,8 +395,8 @@ What changed in each minibrain release, newest first. To move to a new version, 
   with a scored one from the versions list.
 - Infrastructure: the machines total reads as All pools with how many machines are online, pool names are plain text in
   their own rows, the Models view separates a replica's state from its engine, flags Transformers serving on a Mac as
-  slow, and names the workers it leaves out. Setup drops the main process devices and in-process models, and the
-  diagram shows main's address. Disk bars show other files first, then minibrain, then free space.
+  slow, and names the workers it leaves out. Setup drops the coordinator's process devices and in-process models, and the
+  diagram shows the coordinator's address. Disk bars show other files first, then minibrain, then free space.
 - A source that can't be read shows one note and keeps its saved columns and facts on screen instead of three errors.
 - A button that is working shows a spinner in place of its label and keeps its size, instead of only turning grey
   or changing its label to "Saving…". A button in a list spins only on the row it was pressed in.
@@ -471,7 +486,7 @@ What changed in each minibrain release, newest first. To move to a new version, 
   current one, instead of finishing with a `minibrain serve` that the terminal cannot find.
 - `minibrain` on its own, or `minibrain help`, lists every command by task with the docs link, instead of an error.
   `serve`, `worker` and `gateway` start with one line naming the version, the address or pool and the home folder,
-  in place of the web server's start-up messages; a worker also says when main accepts it.
+  in place of the web server's start-up messages; a worker also says when the coordinator accepts it.
 - New installs that keep their data in Postgres set up their database again instead of stopping partway.
 - Busy models answer 503 with Retry-After instead of slowing the app, and a model still starting says when to try again.
 - On machines with NVIDIA GPUs, each model's engine and each training or scoring job gets its own GPU, or a share
@@ -496,18 +511,18 @@ What changed in each minibrain release, newest first. To move to a new version, 
 - In the Playground, Enter sends and Shift+Enter starts a new line.
 - Plainer words: **Invalid answers** on Evaluations, and the Playground and Train say what a model answers with
   instead of "its contract".
-- Engines answer only main and gateways: a call without the token for its pool gets 401. Upgrade standalone gateways
+- Engines answer only gateways: a call without the token for its pool gets 401. Upgrade standalone gateways
   (`minibrain gateway`) together with the engines, or their requests to upgraded engines fail.
 - Only live models keep a model loaded in memory. A model you only tried in the Playground or scored is unloaded
   after 15 minutes without requests; before, every model with a version stayed loaded until restart.
 - **Train** waits for its estimate before it can be clicked; a click while the estimate loaded used to do nothing.
 - **Create model** waits until the dataset's answers are read, so a quick click no longer makes a free-text model
   instead of one with the suggested labels.
-- A Compose layout for one GPU host runs main, a standalone gateway and a GPU worker in their own containers, with
+- A Compose layout for one GPU host runs the coordinator, a standalone gateway and a GPU worker in their own containers, with
   Postgres as an option: `deploy/compose/compose.yaml`. The one-container `compose.yaml` stays as it was.
-- A Helm chart runs minibrain on Kubernetes: one main on SQLite or several on Postgres, gateways behind an Ingress,
+- A Helm chart runs minibrain on Kubernetes: one the coordinator on SQLite or several on Postgres, gateways behind an Ingress,
   and a worker StatefulSet with GPUs per pool, with example values for Postgres and for air-gapped clusters.
-- Prometheus alert rules, each with a runbook in the docs, for main or a gateway down, a live model without a
+- Prometheus alert rules, each with a runbook in the docs, for the coordinator or a gateway down, a live model without a
   replica, errors, latency, disks, offline machines, the job queue and the audit chain. `/metrics` adds
   `minibrain_problems`, which counts what Health shows.
 - An MCP server, at `/mcp` and as `minibrain mcp`, lets Claude Code, Claude Desktop, Cursor and other agents list,
