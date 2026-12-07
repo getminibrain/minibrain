@@ -86,8 +86,7 @@ VIEWS: dict[View, frozenset[Scope]] = {
     "model": frozenset({"model", "job", "engine"}),
 }
 COMPARED = ("minibrain", "torch", "transformers", "peft")
-LOW_FREE_SHARE = 0.1
-LOW_FREE_BYTES = 10 * GIB
+DISK_FREE_POLICY = "coordinator_disk_free_gb"
 STALE_AFTER = timedelta(hours=24)
 FAILED_WITHIN = timedelta(hours=24)
 FAILED = "failed"
@@ -152,10 +151,12 @@ def differences(versions: dict[str, str], coordinator: dict[str, str]) -> list[s
     ]
 
 
-def low_space(free: int | None, total: int | None) -> bool:
-    if free is None or not total:
-        return False
-    return free < LOW_FREE_BYTES or free / total < LOW_FREE_SHARE
+def low_space(free: int | None, limit: int) -> bool:
+    return free is not None and limit > 0 and free < limit
+
+
+def disk_limit(session: Session) -> int:
+    return int(load_policy(session)[DISK_FREE_POLICY]) * GIB
 
 
 def is_coordinator(item: PoolNode) -> bool:
@@ -316,14 +317,14 @@ def disk_problem(key: str, where: str, free: int, href: str, pool: str, machine:
     )
 
 
-def low_stores(stores: list[StoreInfo], found: list[Pool]) -> list[Problem]:
+def low_stores(stores: list[StoreInfo], found: list[Pool], limit: int) -> list[Problem]:
     seen: set[str] = set()
     problems = []
     machine = coordinator_id(found)
     pool = found[0].name
     for store in stores:
         disk = store.disk or store.name
-        if disk in seen or not low_space(store.free_bytes, store.total_bytes):
+        if disk in seen or not low_space(store.free_bytes, limit):
             continue
         seen.add(disk)
         where = f"The coordinator's disk ({store.mount})" if store.mount else f"The coordinator's disk for {store.name}"
@@ -338,7 +339,7 @@ def machine_disks(metrics: MetricsHistory, item: PoolNode) -> list[DiskSample]:
     return found[1] if found is not None else []
 
 
-def low_machine_disks(found: list[Pool], metrics: MetricsHistory) -> list[Problem]:
+def low_machine_disks(found: list[Pool], metrics: MetricsHistory, limit: int) -> list[Problem]:
     return [
         disk_problem(
             f"{item.id}:{disk.path}",
@@ -350,7 +351,7 @@ def low_machine_disks(found: list[Pool], metrics: MetricsHistory) -> list[Proble
         )
         for pool, item in remote_nodes(found)
         for disk in machine_disks(metrics, item)
-        if low_space(disk.free_bytes, disk.total_bytes)
+        if low_space(disk.free_bytes, limit)
     ]
 
 
@@ -551,6 +552,7 @@ def collect(
     shortage: Shortage | None = None,
 ) -> list[Problem]:
     moment = now()
+    limit = disk_limit(session)
     found = pools(session, local)
     failures = failure_index(session)
     down = down_models(session, failures)
@@ -558,8 +560,8 @@ def collect(
     problems = (
         down
         + failed_engines(session, found, failures, covered)
-        + low_stores(stores, found)
-        + low_machine_disks(found, metrics)
+        + low_stores(stores, found, limit)
+        + low_machine_disks(found, metrics, limit)
         + mismatched(found, local.versions)
         + shared(found)
         + failed_training(session, moment)

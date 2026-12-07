@@ -91,7 +91,8 @@ minibrain keeps its data in one home folder: `~/.minibrain`, the folder `MINIBRA
 - With artifacts in an S3-compatible bucket, base models and artifacts live in the bucket, and each machine keeps
   working copies of what it runs.
 - Machines that join as workers keep working copies of the models they train and serve under their own home folder.
-- Health warns when a disk under a home folder has less than 10 GB or 10% free.
+- Health warns when a disk minibrain uses has less free than the **Free disk below** setting, 20 GB by default; with
+  large models, raise it above the size of the largest one ([Policies](../security/policies.md)).
 
 ## Network access
 

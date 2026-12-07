@@ -41,7 +41,7 @@ Prometheus 3.15.
 | `MinibrainModelWithoutReplica` | Critical | A live model has had no replica running for 10 minutes |
 | `MinibrainHighErrorRate` | Warning | Over 5% of a model's `/v1` calls end in a 5xx for 5 minutes, with at least 10 calls in 5 minutes |
 | `MinibrainHighLatency` | Warning | A model's p95 latency is over 30 seconds for 10 minutes, with at least 10 answered calls in 5 minutes |
-| `MinibrainDiskNearlyFull` | Warning | A disk on the coordinator or on a joined machine has under 10 GB or 10% free for 15 minutes |
+| `MinibrainDiskNearlyFull` | Warning | A disk on the coordinator or on a joined machine has less free than the **Free disk below** setting (20 GB by default) for 15 minutes |
 | `MinibrainCoordinatorBusy` | Warning | The coordinator's own machine has used 90% or more of its CPU or memory for 5 minutes |
 | `MinibrainCoordinatorSlow` | Warning | The coordinator's GET `/api` requests took over a second at p95 for 5 minutes |
 | `MinibrainMachineOffline` | Warning | A joined machine that is not drained has been offline for 5 minutes |
@@ -164,7 +164,7 @@ streamed call counts until its last token, so a model that writes long answers i
 
 ## MinibrainDiskNearlyFull
 
-**What it means.** A disk that the coordinator or a joined machine uses has under 10 GB or 10% free: the disk under the coordinator's home
+**What it means.** A disk that the coordinator or a joined machine uses has less free than the **Free disk below** setting, 20 GB by default: the disk under the coordinator's home
 folder, or the one under `MINIBRAIN_HOME` on a worker. Downloads, training checkpoints and dataset versions fail when
 it fills.
 

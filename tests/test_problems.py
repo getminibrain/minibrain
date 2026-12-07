@@ -16,6 +16,7 @@ from minibrain.telemetry.prometheus import load_metrics_access
 from tests.conftest import Harness
 from tests.test_compute import RACK, announce, by_name
 from tests.test_observability import TOKEN, scraped
+from tests.test_policies import set_policy
 
 PROBLEMS = "/api/problems"
 
@@ -181,6 +182,21 @@ def test_low_disk_on_coordinator_counts_each_disk_once(harness: Harness, monkeyp
     [found] = problems(harness.client)
     assert (found["kind"], found["scope"], found["href"]) == ("disk_low", "storage", "/infrastructure/storage")
     assert found["text"] == "The coordinator's disk (/data) has only 4.0 GB free"
+
+
+def test_a_disk_is_low_only_below_the_free_disk_setting_whatever_its_size(
+    harness: Harness, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(system, "disk_space", roomy(74 * GIB))
+    report_disk(harness, 74 * GIB)
+    assert problems(harness.client) == []
+    assert set_policy(harness, "coordinator_disk_free_gb", 100) == 200
+    found = problems(harness.client)
+    assert [item["kind"] for item in found] == ["disk_low", "disk_low"]
+    assert "rack/gpu-01" in {item["machine"] for item in found}
+    assert set_policy(harness, "coordinator_disk_free_gb", 0) == 200
+    report_disk(harness, 1 * GIB)
+    assert problems(harness.client) == []
 
 
 def test_low_disk_on_a_machine_points_at_the_machine(harness: Harness) -> None:

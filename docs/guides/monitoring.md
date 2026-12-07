@@ -193,7 +193,7 @@ problem.
 | "Qwen3-8B on gpu-01 · Weights missing" | Critical | One engine failed while another replica of the model still runs; fix it as above |
 | "Audit log integrity broken at #…" | Critical, admins | [When the chain breaks](../security/audit.md#when-the-chain-breaks) |
 | "Audit events are not reaching the SIEM: …" | Warning, admins | [Send events to a SIEM](../security/audit.md#send-events-to-a-siem) |
-| "gpu-01's disk (/data) has only 6.2 GB free" | Warning | Under 10 GB or 10% free: free space under **Infrastructure** › **Storage** |
+| "gpu-01's disk (/data) has only 6.2 GB free" | Warning | Under the **Free disk below** setting, 20 GB by default: free space under **Infrastructure** › **Storage** |
 | "gpu-01 runs other library versions than the coordinator: …" | Warning | [Version drift](../install/machine-health.md#version-drift) |
 | "Training Support triage v3 failed" | Warning | Open the run, read its logs and retry; shown for 24 hours unless a later run started |
 | "gpu-01 is offline" | Warning | Check its worker; after a day admins get **Remove** |
@@ -268,7 +268,7 @@ The coordinator is short of resources when, on the coordinator's machine:
 | Signal | Default | Policy |
 |---|---|---|
 | CPU or memory stays at or above a share | 90% for 5 minutes | `coordinator_busy_percent`, `coordinator_busy_minutes` |
-| The disk under the coordinator's home folder has less free space | 10 GB, at once | `coordinator_disk_free_gb`; 0 turns it off |
+| The disk under the coordinator's home folder has less free space | 20 GB, at once | `coordinator_disk_free_gb`; 0 turns it off |
 | The coordinator's own `GET /api` requests take longer at p95 | 1 second over the same 5 minutes | `coordinator_api_p95_ms`; 0 turns it off |
 
 Admins change them under **Settings** › **General** › **Resource alerts**, or lock them in `minibrain.yaml` and the

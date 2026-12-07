@@ -279,11 +279,14 @@ FIELDS: tuple[Field, ...] = (
     Field(
         "coordinator_disk_free_gb",
         "Free disk below",
-        "Free space under the coordinator's home folder. 0 turns it off.",
+        "Free space on any disk minibrain uses. 0 turns it off.",
         "int",
-        10,
+        20,
         maximum=100_000,
-        detail="Downloads, training checkpoints and dataset versions fail when that disk fills.",
+        detail=(
+            "The coordinator's disks and each joined machine's. Downloads, training checkpoints and dataset versions "
+            "fail when a disk fills; with large models, set it above the size of the largest one."
+        ),
         unit="GB",
     ),
     Field(

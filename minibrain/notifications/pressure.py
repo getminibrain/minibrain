@@ -33,7 +33,7 @@ Value = Callable[[Point], float | None]
 class Limits:
     busy_percent: int = 90
     busy_minutes: int = 5
-    disk_free_gb: int = 10
+    disk_free_gb: int = 20
     api_p95_ms: int = 1000
 
     @property
