@@ -21,13 +21,12 @@ test("the Playground says where a model stands and answers one that is not deplo
             ? `Loaded on ${target.standing.pool}`
             : `Loads on your first message · ${target.standing.pool}`;
     await page.goto(`/playground?model=${encodeURIComponent(base)}`);
-    await expect(page.getByRole("link", { name: "Model page" })).toHaveAttribute(
-        "href",
-        `/models/${encodeURIComponent(base)}`,
-    );
     await page.locator('[data-slot="chat-model-picker"]').click();
     const option = page.getByRole("option", { name: new RegExp(target.model_name) });
     await expect(option).toContainText(where);
+    await expect(
+        option.getByRole("link", { name: `Open model page: ${target.model_name}` }),
+    ).toHaveAttribute("href", `/models/${encodeURIComponent(base)}`);
     await page.keyboard.press("Escape");
     const message = "Hello from the browser test";
     await page.getByPlaceholder("Type a message").fill(message);

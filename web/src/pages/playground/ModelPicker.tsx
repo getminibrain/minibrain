@@ -1,4 +1,5 @@
 import { IconDownload } from "@tabler/icons-react";
+import { useRouter } from "@tanstack/react-router";
 import { Button, Link } from "obp-ui";
 import { type ChatModel, ChatModelPicker } from "obp-ui/chat";
 import { useMemo } from "react";
@@ -6,6 +7,7 @@ import type { ModelRow } from "~/api/client";
 import { useModels } from "~/api/queries";
 import { providerOf } from "~/components/PublisherLogo";
 import { ModelAvatar } from "~/components/avatar/ModelAvatar";
+import { modelPageHref } from "~/lib/modelLinks";
 import type { Target } from "~/lib/playground";
 import { standingText } from "./Standing";
 
@@ -34,6 +36,7 @@ function chatModel(target: Target, rows: Map<string, ModelRow>): ChatModel {
         group: custom ? "Your models" : "Base models",
         detail: standingText(target),
         keywords: [target.name, target.key, target.model_name, target.base].join(" "),
+        href: modelPageHref(target.key),
     };
 }
 
@@ -47,6 +50,7 @@ export function ModelPicker({
     onModel: (name: string) => void;
 }) {
     const rows = useModels().data;
+    const router = useRouter();
     const models = useMemo(() => {
         const byKey = new Map((rows ?? []).map((row) => [row.key, row]));
         return [
@@ -64,5 +68,14 @@ export function ModelPicker({
             </Button>
         );
     }
-    return <ChatModelPicker models={models} value={model} onValueChange={onModel} hint={HINT} />;
+    return (
+        <ChatModelPicker
+            models={models}
+            value={model}
+            onValueChange={onModel}
+            hint={HINT}
+            linkLabel="Open model page"
+            onLink={(picked) => picked.href && router.history.push(picked.href)}
+        />
+    );
 }
