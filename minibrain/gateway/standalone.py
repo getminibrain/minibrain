@@ -142,7 +142,7 @@ def create_gateway_app(
     limit_bodies(app)
     app.add_middleware(RequestContext)
     app.include_router(routes.router)
-    app.include_router(relay_router(token, lambda: app.state.backend))
+    app.include_router(relay_router(token))
     own = "/gateway" if front_door is not None else ""
 
     @app.get(f"{own}/healthz")
@@ -150,10 +150,11 @@ def create_gateway_app(
         return {"status": "ok"}
 
     @app.get(f"{own}/readyz")
-    def readyz() -> dict[str, str]:
-        if source.current().version == "empty":
+    def readyz(request: Request) -> dict[str, str]:
+        version = request.app.state.gateway_config.current().version
+        if version == "empty":
             raise HTTPException(status_code=503, detail="no config yet")
-        return {"status": "ready", "config": source.current().version}
+        return {"status": "ready", "config": version}
 
     @app.get(f"{own}/metrics", response_class=PlainTextResponse)
     def metrics(request: Request) -> Response:

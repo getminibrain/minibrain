@@ -5,7 +5,7 @@ from dataclasses import replace
 from typing import Annotated, Any
 
 import httpx
-from fastapi import APIRouter, Depends, Header, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from fastapi.responses import JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel, Field
 
@@ -61,7 +61,7 @@ def events_of(backend: ServingBackend, request: CompletionRequest) -> Iterator[E
     yield completion
 
 
-def relay_router(token: str, backend: Callable[[], ServingBackend]) -> APIRouter:
+def relay_router(token: str) -> APIRouter:
     router = APIRouter()
 
     def from_coordinator(authorization: Annotated[str, Header()] = "") -> None:
@@ -70,9 +70,9 @@ def relay_router(token: str, backend: Callable[[], ServingBackend]) -> APIRouter
             raise HTTPException(status_code=401, detail="only the coordinator relays calls through a gateway")
 
     @router.post(RELAY_PATH, dependencies=[Depends(from_coordinator)], include_in_schema=False)
-    def relay(body: RelayBody) -> Response:
+    def relay(body: RelayBody, incoming: Request) -> Response:
         request = body.relayed()
-        serving = backend()
+        serving: ServingBackend = incoming.app.state.backend
         try:
             if not body.stream:
                 return JSONResponse(serving.complete(request).as_dict())
@@ -85,8 +85,8 @@ def relay_router(token: str, backend: Callable[[], ServingBackend]) -> APIRouter
         return StreamingResponse(ndjson(first, events), media_type="application/x-ndjson")
 
     @router.post(DRAIN_PATH, dependencies=[Depends(from_coordinator)], include_in_schema=False)
-    def drain(body: DrainBody) -> dict[str, Any]:
-        drains = getattr(backend(), "drain", None)
+    def drain(body: DrainBody, incoming: Request) -> dict[str, Any]:
+        drains = getattr(incoming.app.state.backend, "drain", None)
         if drains is None:
             raise HTTPException(status_code=503, detail="this gateway does not reach engines")
         try:
