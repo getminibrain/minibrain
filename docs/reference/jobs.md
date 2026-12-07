@@ -16,7 +16,7 @@ job in its database and workers run them. A job is stored before it runs, so the
 | `train` | Train | Trains a new version of a model | 3 | 24 hours |
 | `eval` | Score | Answers a version's held-out rows and times them; the coordinator grades the answers | 3 | 4 hours |
 | `judge` | Judge | Scores answers with the judge model and keeps each score | 3 | 4 hours |
-| `general` | General ability | Runs the general ability suite on a version | 3 | 4 hours |
+| `general` | Scoring · general ability | Scores a version on 600 general questions (instructions, maths, knowledge) to catch skills lost in training; runs after other jobs and makes way for them | 3 | 4 hours |
 | `sql` | Run SQL | Runs a text-to-SQL model's answers read-only, for the execution grader | 2 | 4 hours |
 | `reference` | Reference score | Has a reference model answer the held-out rows | 2 | 6 hours |
 | `label` | Label | Labels rows that have no answer with a reference model | 2 | 12 hours |

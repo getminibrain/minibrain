@@ -9,7 +9,14 @@ import { jobStatusRank } from "~/components/StatusBadge";
 import { When } from "~/components/When";
 import { StatusText, type Tone } from "~/components/models/StatusText";
 import { percent, points } from "~/lib/format";
-import { deviceHoursText, durationText, jobDuration, jobSeconds, kindNoun } from "~/lib/jobs";
+import {
+    deviceHoursText,
+    durationText,
+    jobDuration,
+    jobNounTitle,
+    jobPurpose,
+    jobSeconds,
+} from "~/lib/jobs";
 import { jobHref, modelPageHref } from "~/lib/modelLinks";
 import { datasetHref } from "~/pages/data/catalogue";
 
@@ -52,8 +59,21 @@ export function ownerName(job: JobInfo): string {
 }
 
 export function jobName(job: JobInfo): string {
-    const name = kindNoun(job.kind);
-    return job.version === null || job.version === undefined ? name : `${name} v${job.version}`;
+    return jobNounTitle(job);
+}
+
+export function JobKind({ job }: { job: JobInfo }) {
+    const name = <span className="tabular-nums">{jobName(job)}</span>;
+    const purpose = jobPurpose(job);
+    if (!purpose) {
+        return name;
+    }
+    return (
+        <Tooltip>
+            <TooltipTrigger asChild>{name}</TooltipTrigger>
+            <TooltipContent className="max-w-80">{purpose}</TooltipContent>
+        </Tooltip>
+    );
 }
 
 export function jobRowLabel(job: JobInfo): string {

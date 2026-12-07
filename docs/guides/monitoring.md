@@ -287,7 +287,8 @@ To alert from your own monitoring instead, the same readings are Prometheus gaug
 downloads, imports, exports and the rest. Training runs are also under **Training**
 ([Follow the run](training.md#follow-the-run)). Job kinds, states and retries: [How jobs run](../reference/jobs.md).
 
-- Columns: **Job**, **Kind** (such as "Training v3"), **Model**, **Status**, **Pool**, **Started**, **Duration**, and
+- Columns: **Job**, **Kind** (such as "Training v3", or "Scoring v3 · general ability" for its
+  [general ability](evaluation.md#general-ability) score; hover it for what the job does), **Model**, **Status**, **Pool**, **Started**, **Duration**, and
   **Attempt** ("1 of 3") from the column picker. **Status** also reads **Retrying**, **Cancelling**, **Pausing** or
   **Deleting** while that happens; hover **Failed** for the error.
 - Search by model or job ID, and filter by **Kind** and **Status**. The page address keeps the filters and the sort.

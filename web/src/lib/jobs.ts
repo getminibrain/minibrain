@@ -26,7 +26,7 @@ const KIND_NOUNS: Record<string, string> = {
     train: "Training",
     eval: "Scoring",
     judge: "Judging",
-    general: "General ability",
+    general: "General ability scoring",
     download: "Download",
     import: "Import",
     verify: "Verify",
@@ -43,7 +43,7 @@ const KIND_GROUPS: Record<string, string> = {
     train: "Training",
     eval: "Scoring",
     judge: "Judging",
-    general: "General ability",
+    general: "Scoring · general ability",
     download: "Downloads",
     import: "Imports",
     verify: "Verify",
@@ -73,6 +73,24 @@ const KIND_VERBS: Record<string, string> = {
     index_sync: "Syncs a model's index",
 };
 
+const KIND_PURPOSES: Record<string, string> = {
+    train: "Trains {version} of the model on its dataset; scoring follows.",
+    eval: "Scores {version} on the model's held-out rows and test examples.",
+    judge: "Has the judge model grade {version}'s answers against its rubric.",
+    general:
+        "Scores {version} on 600 general questions (instructions, maths, knowledge) to catch skills lost in training; runs after your own jobs.",
+    download: "Downloads the base model's weights and checks their hashes.",
+    import: "Imports a base model from a folder or a bucket.",
+    verify: "Hashes a base model's files again to find damaged ones.",
+    repair: "Fetches damaged or missing files of a base model again.",
+    catalog_sync: "Reads the newest model catalogue.",
+    export: "Merges {version} into full weights you can download.",
+    reference: "Asks a reference model the held-out rows, to score it beside your versions.",
+    sql: "Runs the model's SQL queries read-only on its database.",
+    label: "Labels rows with a reference model.",
+    index_sync: "Syncs the model's search index with its sources.",
+};
+
 export const JOB_KINDS = Object.keys(KIND_NAMES);
 
 export const MODEL_JOB_KINDS = ["train", "eval", "judge", "sql", "general"];
@@ -91,13 +109,38 @@ export function kindGroup(kind: string): string {
     return KIND_GROUPS[kind] ?? kind;
 }
 
+export function jobPurpose(job: JobInfo): string | null {
+    const text = KIND_PURPOSES[job.kind];
+    if (!text) {
+        return null;
+    }
+    const version =
+        job.version === null || job.version === undefined ? "the version" : `v${job.version}`;
+    return text.replace("{version}", version);
+}
+
 export function kindVerb(kind: string): string {
     return KIND_VERBS[kind] ?? kindName(kind);
 }
 
+const QUALIFIED: Record<string, { name: string; noun: string; qualifier: string }> = {
+    general: { name: "Score", noun: "Scoring", qualifier: "general ability" },
+};
+
+function titled(name: string, job: JobInfo, qualifier: string | undefined): string {
+    const named =
+        job.version === null || job.version === undefined ? name : `${name} v${job.version}`;
+    return qualifier ? `${named} · ${qualifier}` : named;
+}
+
 export function jobTitle(job: JobInfo): string {
-    const name = kindName(job.kind);
-    return job.version === null || job.version === undefined ? name : `${name} v${job.version}`;
+    const found = QUALIFIED[job.kind];
+    return titled(found?.name ?? kindName(job.kind), job, found?.qualifier);
+}
+
+export function jobNounTitle(job: JobInfo): string {
+    const found = QUALIFIED[job.kind];
+    return titled(found?.noun ?? kindNoun(job.kind), job, found?.qualifier);
 }
 
 export function jobPageHref(id: number): string {
