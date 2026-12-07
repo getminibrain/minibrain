@@ -1,7 +1,7 @@
-import { IconCubePlus } from "@tabler/icons-react";
+import { IconCubePlus, IconPlus } from "@tabler/icons-react";
 import { useMutation } from "@tanstack/react-query";
 import { useRouter, useRouterState } from "@tanstack/react-router";
-import { PickSelect, Textarea, useToast } from "obp-ui";
+import { Button, PickSelect, Select, SelectTrigger, SelectValue, Textarea, useToast } from "obp-ui";
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { type CatalogEntry, type DatasetSummary, type ModelRow, api, unwrap } from "~/api/client";
 import { useDatasetVersions } from "~/api/dataQueries";
@@ -29,7 +29,7 @@ import {
 } from "./AddModelSummary";
 import { ApiNameHint } from "./ApiNameHint";
 import { BasePicker, type PickerTab } from "./BasePicker";
-import { type ImportPick, useSourcePlan } from "./BaseSource";
+import { type ImportPick, type SourcePlan, useSourcePlan } from "./BaseSource";
 import { BaseSummary, diskBlocks, diskNeed } from "./BaseSummary";
 import {
     BLANK_OUTPUT,
@@ -49,7 +49,6 @@ import {
     servesOnly,
 } from "./baseOptions";
 import { useModelsRefresh } from "./dialogs";
-import { FormatHelp } from "./formats";
 import { isTaken, takenNames } from "./names";
 
 type Problems = {
@@ -445,27 +444,50 @@ export function AddModelPage() {
     const overLimit = useOverLimit(add.error, add.isPending && Boolean(add.variables?.sample));
     const over = add.variables?.slug === chosenSlug ? overLimit : null;
     const outcome = outcomeOf(chosenDataset, noData);
-    const showFormat = plan.target.kind === "catalogue" && Boolean(plan.variant);
     const form = (
         <FormCard>
             <FormGroup>
-                <FormRow id="base-model" label="Base" align="start">
-                    <FormControl>
-                        <BasePicker
-                            value={{
-                                option,
-                                importText: current?.kind === "import" ? current.text : null,
-                            }}
-                            catalog={catalog.data}
-                            models={rows}
-                            picks={picks}
-                            open={open}
-                            onOpenChange={setOpen}
-                            tab={tab}
-                            onTabChange={setTab}
-                            onPick={pick}
-                            onImport={importPick}
-                        />
+                <FormRow id="create-name" label="Name" align="start">
+                    <FormControl width="wide">
+                        <NameAvatarField
+                            id="create-name"
+                            labelled={false}
+                            tile
+                            value={identity}
+                            onChange={setIdentity}
+                            taken={nameTaken}
+                            error={
+                                (nameTouched || attempted) && created === null
+                                    ? problems.name
+                                    : undefined
+                            }
+                        >
+                            <ApiNameHint name={name} />
+                        </NameAvatarField>
+                    </FormControl>
+                </FormRow>
+            </FormGroup>
+            <FormGroup>
+                <FormRow id="base-model" label="Base model" align="start">
+                    <FormControl width="wide">
+                        <div className="grid items-center gap-2 sm:grid-cols-[minmax(0,1fr)_15rem]">
+                            <BasePicker
+                                value={{
+                                    option,
+                                    importText: current?.kind === "import" ? current.text : null,
+                                }}
+                                catalog={catalog.data}
+                                models={rows}
+                                picks={picks}
+                                open={open}
+                                onOpenChange={setOpen}
+                                tab={tab}
+                                onTabChange={setTab}
+                                onPick={pick}
+                                onImport={importPick}
+                            />
+                            <FormatChoice plan={plan} option={option} onVariant={changeVariant} />
+                        </div>
                         {catalog.isLoading && (
                             <SkeletonText
                                 label="Loading the catalogue"
@@ -478,18 +500,8 @@ export function AddModelPage() {
                         <FieldError text={shownFor("model")} />
                     </FormControl>
                 </FormRow>
-                {showFormat && (
-                    <FormRow id="create-format" label="Format" tip={<FormatHelp />}>
-                        <FormControl>
-                            <Formats
-                                plan={plan}
-                                variant={plan.variant ?? option?.variant ?? null}
-                                servesOnly={servesOnlyOf(option, plan)}
-                                onVariant={changeVariant}
-                            />
-                        </FormControl>
-                    </FormRow>
-                )}
+            </FormGroup>
+            <FormGroup>
                 <FormRow
                     id="create-dataset"
                     label="Dataset"
@@ -530,56 +542,10 @@ export function AddModelPage() {
                     error={shownFor("output")}
                     onChange={changeOutput}
                 />
-                <FormRow
-                    id="create-instructions"
-                    label="Instructions"
-                    align="start"
-                    tip="The system prompt version 0 answers with. Left empty, the task's default."
-                >
-                    <FormControl width="wide">
-                        <Textarea
-                            id="create-instructions"
-                            rows={3}
-                            value={instructions}
-                            placeholder="Read the support ticket and answer with the team that handles it."
-                            onChange={(event) => setInstructions(event.target.value)}
-                        />
-                    </FormControl>
-                </FormRow>
-                <NameAvatarField
-                    id="create-name"
-                    labelled={false}
-                    value={identity}
-                    onChange={setIdentity}
-                    taken={nameTaken}
-                    error={
-                        (nameTouched || attempted) && created === null ? problems.name : undefined
-                    }
-                    rows={{
-                        name: (node) => (
-                            <>
-                                <FormRow id="create-name" label="Name" align="start">
-                                    <FormControl width="text">{node}</FormControl>
-                                </FormRow>
-                                <FormRow
-                                    id="create-api-name"
-                                    label="API name"
-                                    tip="Apps call the model by this name. It never changes, and is never reused."
-                                >
-                                    <FormControl width="text">
-                                        <ApiNameHint name={name} bare />
-                                    </FormControl>
-                                </FormRow>
-                            </>
-                        ),
-                        avatar: (node) => (
-                            <FormRow label="Avatar" align="start">
-                                {node}
-                            </FormRow>
-                        ),
-                    }}
-                />
-                {option?.entry && (
+                <InstructionsRow value={instructions} onChange={setInstructions} />
+            </FormGroup>
+            {option?.entry && (
+                <FormGroup>
                     <FormRow label="Licence" align="start">
                         <FormControl width="full">
                             <Licence
@@ -592,8 +558,8 @@ export function AddModelPage() {
                             <FieldError text={shownFor("licence")} />
                         </FormControl>
                     </FormRow>
-                )}
-            </FormGroup>
+                </FormGroup>
+            )}
             <AddModelNotices
                 option={option}
                 plan={plan}
@@ -643,5 +609,81 @@ export function AddModelPage() {
                 onKeyDown={shortcut}
             />
         </Page>
+    );
+}
+
+function FormatChoice({
+    plan,
+    option,
+    onVariant,
+}: {
+    plan: SourcePlan;
+    option: BaseOption | null;
+    onVariant: (variant: string) => void;
+}) {
+    if (plan.target.kind === "catalogue" && plan.variant) {
+        return (
+            <Formats
+                plan={plan}
+                variant={plan.variant}
+                servesOnly={servesOnlyOf(option, plan)}
+                onVariant={onVariant}
+            />
+        );
+    }
+    return (
+        <Select disabled>
+            <SelectTrigger aria-label="Format" className="w-full tabular-nums">
+                <SelectValue
+                    placeholder={
+                        option ? (
+                            <Formats
+                                plan={plan}
+                                variant={option.variant ?? null}
+                                servesOnly={servesOnlyOf(option, plan)}
+                                onVariant={onVariant}
+                            />
+                        ) : (
+                            "Format"
+                        )
+                    }
+                />
+            </SelectTrigger>
+        </Select>
+    );
+}
+
+function InstructionsRow({ value, onChange }: { value: string; onChange: (next: string) => void }) {
+    const [open, setOpen] = useState(value.trim() !== "");
+    return (
+        <FormRow
+            id="create-instructions"
+            label="Instructions"
+            align={open ? "start" : undefined}
+            tip="The system prompt version 0 answers with. Left empty, the task's default."
+        >
+            <FormControl width="wide">
+                {open ? (
+                    <Textarea
+                        id="create-instructions"
+                        rows={3}
+                        autoFocus={value.trim() === ""}
+                        value={value}
+                        placeholder="Read the support ticket and answer with the team that handles it."
+                        onChange={(event) => onChange(event.target.value)}
+                    />
+                ) : (
+                    <span className="flex items-center gap-3">
+                        <Button type="button" variant="outline" onClick={() => setOpen(true)}>
+                            <IconPlus />
+                            Add instructions
+                        </Button>
+                        <span className="text-sm text-muted-foreground">
+                            Optional: left out, the task's default is used.
+                        </span>
+                    </span>
+                )}
+            </FormControl>
+        </FormRow>
     );
 }

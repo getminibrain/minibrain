@@ -29,6 +29,7 @@ export function NameAvatarField({
     taken,
     error,
     labelled = true,
+    tile = false,
     rows,
     children,
 }: {
@@ -38,6 +39,7 @@ export function NameAvatarField({
     taken: NameTaken;
     error?: string;
     labelled?: boolean;
+    tile?: boolean;
     rows?: { avatar: (node: ReactNode) => ReactNode; name: (node: ReactNode) => ReactNode };
     children?: ReactNode;
 }) {
@@ -113,7 +115,7 @@ export function NameAvatarField({
         <div data-testid="name-row" className="flex flex-col gap-label">
             {labelled && <Label htmlFor={id}>Name</Label>}
             <div className="flex items-center gap-2">
-                {!rows && avatarButton("md")}
+                {!rows && !tile && avatarButton("md")}
                 <div className="relative min-w-0 flex-1">
                     <Input
                         key={`name-${dealt}`}
@@ -167,6 +169,15 @@ export function NameAvatarField({
                 {rows.avatar(avatarButton("field"))}
                 {picker}
             </>
+        );
+    }
+    if (tile) {
+        return (
+            <div className="flex items-start gap-4">
+                {avatarButton("field")}
+                <div className="min-w-0 flex-1">{field}</div>
+                {picker}
+            </div>
         );
     }
     return (
