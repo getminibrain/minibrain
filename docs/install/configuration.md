@@ -171,7 +171,7 @@ such as `MINIBRAIN_POLICY_LOG_RETENTION_DAYS=30` or `MINIBRAIN_POLICY_COORDINATO
 | `MINIBRAIN_TRAIN_DEVICE` | Force `cuda`, `xpu`, `mps` or `cpu` for training ([GPUs](gpus.md)) |
 | `MINIBRAIN_SGLANG_PYTHON`, `MINIBRAIN_VLLM_PYTHON` | The Python of a separate SGLang or vLLM environment ([GPUs](gpus.md)) |
 | `MINIBRAIN_GATEWAY_CONCURRENCY` | How many `/v1` calls each gateway, `minibrain serve`'s included, answers at once: 64 by default. One more gets a 503 with `Retry-After` ([Errors](../api/overview.md#errors)). On the coordinator it caps the reference-model calls gateways pass to it |
-| `MINIBRAIN_GATEWAY_URL` | On a standalone coordinator, a gateway's address, through which the Playground, **Test** and stopping a model reach engines ([Production](production.md#1-start-the-coordinator-on-postgres)) |
+| `MINIBRAIN_GATEWAY_URL` | On a standalone coordinator, a gateway's address, through which the Playground and stopping a model reach engines ([Production](production.md#1-start-the-coordinator-on-postgres)) |
 | `MINIBRAIN_GATEWAY_TOKEN` | The token gateways present to the coordinator: on every coordinator and every standalone gateway, the same ([Production](production.md#6-start-the-gateways)) |
 | `MINIBRAIN_WORKER_TOKEN` | On every coordinator, the token of the worker `minibrain serve` runs, instead of the file in the home folder |
 | `MINIBRAIN_JOIN_TOKEN` | On a worker, its pool's join token ([Add machines](machines.md#join-tokens)) |

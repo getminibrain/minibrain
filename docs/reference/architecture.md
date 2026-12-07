@@ -78,7 +78,7 @@ You start each process with systemd, Compose, Helm or your own tooling; the work
 | Gateway | Engine | Inference requests, to an engine of that model, and health checks | Each call; HTTP on the same machine, HTTPS across machines ([Engine TLS](../security/network.md#engine-tls)), on ports 8300 to 8399 |
 | Engine | Worker | Its state, and its requests for weights, adapters and its certificate, which the worker passes to the coordinator | Every 10 seconds, and when it loads; over a Unix socket |
 | Gateway | Coordinator | The configuration, request logs, reference-model calls, `/v1/feedback`, retrieval for models that answer from documents, and asking for an engine a call needs; on one machine also the UI and `/api` it passes on | A new configuration within about a second of a change; logs every 2 seconds |
-| Coordinator | Gateway | Playground and **Test** calls, and draining an engine before a model stops | When they happen; the gateway passes them to the engine |
+| Coordinator | Gateway | Playground calls and `POST /api/models/{name}/test`, and draining an engine before a model stops | When they happen; the gateway passes them to the engine |
 | Worker | Coordinator | Its check-in: its machine and its engines and jobs, which engines to run, and a job to start | Every 10 seconds; a running job never delays it |
 | Worker, engine | File store | Model and dataset files, from the bucket on links the coordinator signs, or through the coordinator when the files are a folder | When an engine or job needs them |
 | Browsers | Coordinator | The UI and `/api` | Each page and action |

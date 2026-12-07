@@ -33,8 +33,8 @@ You start and supervise each process yourself, with systemd, containers or your 
 - **TLS.** Certificates and a reverse proxy or load balancer for the coordinator's address and for the gateways' address. The coordinator
   and gateways serve plain HTTP themselves. Engines on GPU machines serve TLS with certificates the coordinator issues, so they
   need none from you ([Engine TLS](../security/network.md#engine-tls)).
-- **Network.** Workers and gateways reach the coordinator; the coordinator reaches the gateways, for the Playground,
-  **Test** and stopping models; gateways reach the engines on ports 8300 to 8399; workers and engines reach the bucket;
+- **Network.** Workers and gateways reach the coordinator; the coordinator reaches the gateways, for the Playground and
+  stopping models; gateways reach the engines on ports 8300 to 8399; workers and engines reach the bucket;
   nothing else reaches the GPU machines. Zones and ports: [Network and ports](../security/network.md#trust-zones).
 - **Secrets.** A place for the admin password, the bucket's secret key and a copy of the master key: files such as
   Docker or Kubernetes secrets, never `minibrain.yaml` itself.
@@ -54,7 +54,7 @@ minibrain coordinator
 ```
 
 - The coordinator creates and migrates its tables before it listens.
-- `MINIBRAIN_GATEWAY_URL` names a gateway ([step 6](#6-start-the-gateways)), through which the Playground and **Test** reach
+- `MINIBRAIN_GATEWAY_URL` names a gateway ([step 6](#6-start-the-gateways)), through which the Playground reaches
   models and an undeploy or delete drains the model's engines. Without it, those wait and say so.
 - It listens on `127.0.0.1:8000`. Keep that when the TLS proxy runs on the same machine; otherwise add
   `--host 0.0.0.0` and let only the proxy and the other machines reach the port.

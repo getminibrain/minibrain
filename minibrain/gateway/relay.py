@@ -29,7 +29,7 @@ from minibrain.worker import HttpClient
 RELAY_PATH = "/internal/relay/generate"
 DRAIN_PATH = "/internal/relay/drain"
 NO_GATEWAY = (
-    "No gateway is set, so the Playground, Test and stopping models cannot reach an engine: set "
+    "No gateway is set, so the Playground and stopping models cannot reach an engine: set "
     "MINIBRAIN_GATEWAY_URL on the coordinator to a gateway's address"
 )
 

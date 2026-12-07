@@ -16,7 +16,7 @@ flowchart LR
     lb["Load balancer"] --> gw["Gateways"] --> en["Engines"]
     co["The coordinator + database"] -- "config snapshot" --> gw
     gw -- "request logs" --> co
-    co -- "Playground, Test, drain" --> gw
+    co -- "Playground, drain" --> gw
     en -- "announce every 10 s, through its worker" --> co
 ```
 
@@ -41,7 +41,7 @@ flowchart LR
   most `MINIBRAIN_GATEWAY_CONCURRENCY` at once (64 by default). One more gets a 503 with `Retry-After` at once rather
   than waiting ([Errors](../api/overview.md#busy-and-starting-models)). On the coordinator the same limit caps the
   reference-model calls gateways pass to it.
-- The Playground and the **Test** buttons run on 8 threads of their own on the coordinator, apart from both `/v1` and the UI. A
+- The Playground and `POST /api/models/{name}/test` run on 8 threads of their own on the coordinator, apart from both `/v1` and the UI. A
   Playground chat past the 8 gets a 503 with `Retry-After` at once, and a Test waits for a thread. Unlike `/v1`,
   they wait for an engine that is starting rather than answering 503 after 5 seconds.
 - To scale out, add gateways behind HAProxy, Envoy or a cloud load balancer, then add engines. GPUs are the bottleneck
