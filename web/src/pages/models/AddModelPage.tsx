@@ -246,11 +246,19 @@ export function AddModelPage() {
     const [uploading, setUploading] = useState(false);
     const suggestion = useOutputSuggestion(chosenSlug);
     const [output, setOutput] = useState(BLANK_OUTPUT);
+    const [outputPicked, setOutputPicked] = useState(false);
     useEffect(() => {
         if (chosenSlug && suggestion.data && output.dataset !== chosenSlug) {
-            setOutput(suggestedDraft(chosenSlug, suggestion.data));
+            const found = suggestedDraft(chosenSlug, suggestion.data);
+            setOutput(outputPicked ? { ...found, choice: output.choice } : found);
         }
-    }, [chosenSlug, suggestion.data, output.dataset]);
+    }, [chosenSlug, suggestion.data, output.dataset, output.choice, outputPicked]);
+    const changeOutput = (next: typeof output) => {
+        if (next.choice !== output.choice) {
+            setOutputPicked(true);
+        }
+        setOutput(next);
+    };
     const pickDataset = (next: string) => {
         setDataset(next);
         if (next === NO_DATA) {
@@ -515,14 +523,13 @@ export function AddModelPage() {
                         <FieldError text={shownFor("dataset")} />
                     </FormControl>
                 </FormRow>
-                {(chosenDataset || noData) && (
-                    <OutputField
-                        draft={output}
-                        loading={!noData && suggestion.isLoading}
-                        error={shownFor("output")}
-                        onChange={setOutput}
-                    />
-                )}
+                <OutputField
+                    draft={output}
+                    loading={Boolean(chosenDataset) && suggestion.isLoading}
+                    waiting={!chosenDataset && !noData}
+                    error={shownFor("output")}
+                    onChange={changeOutput}
+                />
                 <FormRow
                     id="create-instructions"
                     label="Instructions"

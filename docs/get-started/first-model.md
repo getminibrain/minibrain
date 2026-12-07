@@ -79,8 +79,9 @@ until you add test examples or pick a dataset on the model's **Data** page; eith
    downloads in the background once you create the model ([Base models](../guides/models.md#browse-the-catalogue)).
 3. **Format**: keep a full-precision format. Quantized formats serve but cannot be trained.
 4. **Dataset**: the dataset from step 2, or **No data yet**.
-5. **Output**: suggested from the dataset's answers. For a label column it suggests **Labels** and fills in the
-   labels it found; edit the list if needed. Labels makes a classifier (the Classify preset), scored by label
+5. **Output**: what the model answers with. It shows from the start, on **Free text**; once you pick a dataset it
+   is suggested from the dataset's answers, with the reason, unless you already picked one. For a label column it
+   suggests **Labels** and fills in the labels it found; edit the list if needed. Labels makes a classifier (the Classify preset), scored by label
    accuracy. **JSON fields** makes an extractor that pulls fields out of text, held to a schema
    ([Extract](../guides/extract.md)); **Rewritten text** makes a rewriter that puts text in your house style
    ([Rewrite](../guides/rewrite.md)); **SQL query** makes a query writer that answers questions with SQL on a

@@ -100,9 +100,24 @@ export function outputBody(draft: OutputDraft): {
     return option.kind === "text" ? { preset: option.preset } : { preset: option.preset, contract };
 }
 
-function SuggestionLine({ draft, loading }: { draft: OutputDraft; loading: boolean }) {
+function SuggestionLine({
+    draft,
+    loading,
+    waiting,
+}: {
+    draft: OutputDraft;
+    loading: boolean;
+    waiting: boolean;
+}) {
     if (loading) {
         return <SkeletonText label="Reading the dataset's answers" lines={1} className="text-sm" />;
+    }
+    if (waiting) {
+        return (
+            <p className="text-sm text-muted-foreground">
+                Pick a dataset and the output is suggested from its answers.
+            </p>
+        );
     }
     if (!draft.suggested || !draft.basis) {
         return null;
@@ -117,11 +132,13 @@ function SuggestionLine({ draft, loading }: { draft: OutputDraft; loading: boole
 export function OutputField({
     draft,
     loading,
+    waiting = false,
     error,
     onChange,
 }: {
     draft: OutputDraft;
     loading: boolean;
+    waiting?: boolean;
     error: string | undefined;
     onChange: (draft: OutputDraft) => void;
 }) {
@@ -157,7 +174,7 @@ export function OutputField({
                         }))}
                     />
                 </div>
-                <SuggestionLine draft={draft} loading={loading} />
+                <SuggestionLine draft={draft} loading={loading} waiting={waiting} />
                 {draft.choice === "sql" && (
                     <span className="text-sm text-muted-foreground">
                         The database its queries run on, read-only:
