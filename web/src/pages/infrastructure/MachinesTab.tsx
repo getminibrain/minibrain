@@ -1,6 +1,7 @@
 import { IconAdjustmentsHorizontal, IconRotate } from "@tabler/icons-react";
 import {
     Button,
+    CheckboxSelect,
     ClearFilters,
     type ColumnSizing,
     DropdownMenu,
@@ -8,8 +9,6 @@ import {
     DropdownMenuItem,
     DropdownMenuLabel,
     DropdownMenuTrigger,
-    FilterMenu,
-    type FilterMenuSection,
     SearchInput,
     SegmentedTabs,
 } from "obp-ui";
@@ -50,11 +49,21 @@ function options(values: string[]): { value: string; label: string }[] {
     return [...new Set(values)].sort().map((value) => ({ value, label: value }));
 }
 
+type Facet = {
+    key: string;
+    label: string;
+    allLabel: string;
+    noun: string;
+    options: { value: string; label: string; count: number }[];
+    value: string[];
+    onValueChange: (next: string[]) => void;
+};
+
 function filterSections(
     rows: MachineRow[],
     filters: MachineFilters,
     update: (patch: Partial<Record<(typeof KEYS)[number], string>>) => void,
-): FilterMenuSection[] {
+): Facet[] {
     const counted = (
         items: { value: string; label: string }[],
         test: (row: MachineRow, value: string) => boolean,
@@ -65,17 +74,19 @@ function filterSections(
         }));
     return [
         {
-            kind: "options",
             key: "status",
-            title: "Status",
+            label: "Status",
+            allLabel: "Any status",
+            noun: "statuses",
             options: counted(STATUSES, (row, value) => statusOf(row.node) === value),
             value: filters.status,
             onValueChange: (next) => update({ status: next.join(",") }),
         },
         {
-            kind: "options",
             key: "pool",
-            title: "Pool",
+            label: "Pool",
+            allLabel: "Any pool",
+            noun: "pools",
             options: counted(
                 [...new Set(rows.map((row) => row.pool.name))].map((value) => ({
                     value,
@@ -87,9 +98,10 @@ function filterSections(
             onValueChange: (next) => update({ pool: next.join(",") }),
         },
         {
-            kind: "options",
             key: "role",
-            title: "Role",
+            label: "Role",
+            allLabel: "Any role",
+            noun: "roles",
             options: counted(ROLES, (row, value) => row.node.roles.includes(value)).filter(
                 (item) => item.count > 0 || filters.role.includes(item.value),
             ),
@@ -97,9 +109,10 @@ function filterSections(
             onValueChange: (next) => update({ role: next.join(",") }),
         },
         {
-            kind: "options",
             key: "accelerator",
-            title: "Accelerator",
+            label: "Accelerator",
+            allLabel: "Any accelerator",
+            noun: "accelerators",
             options: counted(
                 options(rows.map((row) => acceleratorOf(row.node))),
                 (row, value) => acceleratorOf(row.node) === value,
@@ -216,13 +229,13 @@ export function MachinesTab({
                     onValueChange={(q) => update({ q })}
                     className="w-full min-w-48 max-w-xs flex-1"
                 />
-                <FilterMenu
-                    align="start"
-                    sections={filterSections(all, filters, update)}
-                    onClear={clear}
-                    summary={`${count(shown.length)} of ${plural(all.length, "machine")}`}
-                />
+                {filterSections(all, filters, update).map(({ key, ...facet }) => (
+                    <CheckboxSelect key={key} {...facet} />
+                ))}
                 <ClearFilters shown={filtering} onClear={clear} />
+                <span className="text-sm tabular-nums text-muted-foreground">
+                    {`${count(shown.length)} of ${plural(all.length, "machine")}`}
+                </span>
                 <span className="ml-auto flex items-center gap-2">
                     <span className="text-muted-foreground">Group by</span>
                     <SegmentedTabs

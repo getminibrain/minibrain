@@ -20,6 +20,7 @@ import {
 } from "~/api/feedbackQueries";
 import { useModels } from "~/api/queries";
 import { SectionError } from "~/components/ErrorState";
+import { ModelCell } from "~/components/ModelCell";
 import { Muted } from "~/components/Muted";
 import { PageHeader } from "~/components/PageHeader";
 import { modelOption } from "~/components/PublisherLogo";
@@ -177,7 +178,9 @@ function feedbackColumns(href: (item: FeedbackInfo) => string): ColumnDef<Feedba
             id: "model",
             header: "Model",
             cell: ({ row }) => (
-                <span className="block max-w-48 truncate">{row.original.model_name}</span>
+                <span className="block max-w-56">
+                    <ModelCell name={row.original.model_name} modelKey={row.original.model} />
+                </span>
             ),
         },
         {

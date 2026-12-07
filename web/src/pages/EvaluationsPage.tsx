@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { ColumnDef, SortingState } from "@tanstack/react-table";
 import {
     Button,
+    CheckboxSelect,
     ClearFilters,
     DataGrid,
     Dialog,
@@ -11,8 +12,6 @@ import {
     DialogFooter,
     DialogHeader,
     DialogTitle,
-    FilterMenu,
-    type FilterMenuSection,
     InfoTip,
     Link,
     NoMatches,
@@ -405,50 +404,25 @@ function Empty({
     );
 }
 
-function filterSections({
-    models,
-    all,
-    chosenModels,
-    statuses,
-    update,
-}: {
-    models: ModelRow[];
-    all: Line[];
-    chosenModels: string[];
-    statuses: string[];
-    update: (patch: { model?: string; status?: string }) => void;
-}): FilterMenuSection[] {
-    return [
-        {
-            kind: "options",
-            key: "status",
-            title: "Status",
-            options: VERSION_STATES.map((state) => ({
-                value: state,
-                label: versionStateLabel(state),
-                count: all.filter((line) => versionState(line.version) === state).length,
-            })),
-            value: statuses,
-            onValueChange: (next) => update({ status: next.join(",") }),
-        },
-        {
-            kind: "options",
-            key: "model",
-            title: "Model",
-            options: models
-                .filter((row) => row.kind === "custom")
-                .map((row) =>
-                    modelOption({
-                        value: row.key,
-                        label: row.name,
-                        publisher: row.publisher,
-                        count: row.versions?.length ?? 0,
-                    }),
-                ),
-            value: chosenModels,
-            onValueChange: (next) => update({ model: next.join(",") }),
-        },
-    ];
+function statusOptions(all: Line[]) {
+    return VERSION_STATES.map((state) => ({
+        value: state,
+        label: versionStateLabel(state),
+        count: all.filter((line) => versionState(line.version) === state).length,
+    }));
+}
+
+function modelOptions(models: ModelRow[]) {
+    return models
+        .filter((row) => row.kind === "custom")
+        .map((row) =>
+            modelOption({
+                value: row.key,
+                label: row.name,
+                publisher: row.publisher,
+                count: row.versions?.length ?? 0,
+            }),
+        );
 }
 
 export function EvaluationsPage() {
@@ -515,7 +489,6 @@ export function EvaluationsPage() {
             }
             return next;
         });
-    const clearFilters = () => update({ model: "", status: "" });
     const clear = () => update({ q: "", model: "", status: "" });
     const modelCount = new Set(all.map((line) => line.model.key)).size;
     const summary = grouped
@@ -535,19 +508,24 @@ export function EvaluationsPage() {
                     onValueChange={(q) => update({ q })}
                     className="w-full min-w-48 max-w-xs flex-1"
                 />
-                <FilterMenu
-                    align="start"
-                    sections={filterSections({
-                        models: models.data ?? [],
-                        all,
-                        chosenModels,
-                        statuses,
-                        update,
-                    })}
-                    onClear={clearFilters}
-                    summary={summary}
+                <CheckboxSelect
+                    label="Model"
+                    allLabel="All models"
+                    noun="models"
+                    options={modelOptions(models.data ?? [])}
+                    value={chosenModels}
+                    onValueChange={(next) => update({ model: next.join(",") })}
+                />
+                <CheckboxSelect
+                    label="Status"
+                    allLabel="Any status"
+                    noun="statuses"
+                    options={statusOptions(all)}
+                    value={statuses}
+                    onValueChange={(next) => update({ status: next.join(",") })}
                 />
                 <ClearFilters shown={filtering} onClear={clear} />
+                <span className="text-sm tabular-nums text-muted-foreground">{summary}</span>
                 <label htmlFor="all-versions" className="ml-auto flex items-center gap-2">
                     <Switch
                         id="all-versions"

@@ -31,7 +31,7 @@ pools** at the bottom adds them up, counting a machine in two pools once. Each m
 
 Bars turn amber at 85% and red at 95%. Click a machine's row for its details.
 
-- Search by machine name, and filter by status, pool, role and accelerator under **Filters**.
+- Search by machine name, and filter by status, pool, role and accelerator with the menus beside the search.
 - Click a column header to sort, and drag a column's edge to resize it; **View options** › **Reset column widths**
   puts the widths back.
 - **Group by** › **Model** lists each deployed model with the machines that serve it, and the search then also finds

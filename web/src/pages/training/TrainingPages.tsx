@@ -22,7 +22,7 @@ import { type JobSortKey, NEWEST_JOBS, useJobFacets, useJobList } from "~/api/jo
 import { isActiveJob, useModels } from "~/api/queries";
 import { SectionError } from "~/components/ErrorState";
 import { JobToolbar, useJobSelection } from "~/components/JobSelection";
-import { ModelName } from "~/components/ModelName";
+import { ModelCell } from "~/components/ModelCell";
 import { PageHeader } from "~/components/PageHeader";
 import { PublisherLogo, modelOption } from "~/components/PublisherLogo";
 import { Redirect } from "~/components/Redirect";
@@ -93,35 +93,19 @@ function VersionLine({ job }: { job: JobInfo }) {
     );
 }
 
-function TrainedModel({ job }: { job: JobInfo }) {
-    const name = ownerName(job);
-    const title = <ModelName name={name} deleted={job.deleted} className="truncate font-medium" />;
-    return (
-        <span className="flex min-w-0 items-center gap-2">
-            <PublisherLogo name={name} modelKey={job.model ?? undefined} size="sm" />
-            <span className="flex min-w-0">
-                {job.deleted || !job.model ? (
-                    title
-                ) : (
-                    <Link
-                        href={modelPageHref(job.model)}
-                        className="min-w-0 truncate hover:underline"
-                    >
-                        {title}
-                    </Link>
-                )}
-            </span>
-        </span>
-    );
-}
-
 const COLUMNS: ColumnDef<JobInfo, unknown>[] = [
     ID_COLUMN,
     {
         id: "model",
         header: "Model",
         accessorFn: (job) => ownerName(job).toLowerCase(),
-        cell: ({ row }) => <TrainedModel job={row.original} />,
+        cell: ({ row }) => (
+            <ModelCell
+                name={ownerName(row.original)}
+                modelKey={row.original.model}
+                deleted={row.original.deleted}
+            />
+        ),
     },
     {
         id: "version",

@@ -1,10 +1,10 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import { Link, Tooltip, TooltipContent, TooltipTrigger, cn } from "obp-ui";
 import type { JobInfo } from "~/api/client";
-import { ModelName, withDeleted } from "~/components/ModelName";
+import { ModelCell } from "~/components/ModelCell";
+import { withDeleted } from "~/components/ModelName";
 import { Muted } from "~/components/Muted";
 import { PoolLink } from "~/components/PoolLink";
-import { PublisherLogo } from "~/components/PublisherLogo";
 import { jobStatusRank } from "~/components/StatusBadge";
 import { When } from "~/components/When";
 import { StatusText, type Tone } from "~/components/models/StatusText";
@@ -105,15 +105,12 @@ export function JobState({ job }: { job: JobInfo }) {
 
 function JobOwner({ job }: { job: JobInfo }) {
     return (
-        <span className="flex min-w-0 items-center gap-2">
-            <PublisherLogo
-                publisher={job.publisher}
-                name={ownerName(job)}
-                modelKey={job.model ?? undefined}
-                size="sm"
-            />
-            <ModelName name={ownerName(job)} deleted={job.deleted} className="truncate" />
-        </span>
+        <ModelCell
+            name={ownerName(job)}
+            modelKey={job.model}
+            publisher={job.publisher}
+            deleted={job.deleted}
+        />
     );
 }
 
