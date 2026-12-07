@@ -39,7 +39,7 @@ export function CreateLayout({
             <p
                 aria-live="polite"
                 className={cn(
-                    "min-w-0 flex-1 truncate tabular-nums",
+                    "line-clamp-2 min-w-0 flex-1 tabular-nums",
                     problem ? "text-destructive" : "text-muted-foreground",
                     statusClass,
                 )}

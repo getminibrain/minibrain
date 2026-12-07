@@ -76,7 +76,6 @@ def pairs_refusal(model: Model, found: int) -> str | None:
         return None
     have = "no preference pairs" if found == 0 else f"{found} preference {'pair' if found == 1 else 'pairs'}"
     return (
-        f"Preference tuning needs at least {MIN_PAIRS} preference pairs, and {model.name} has {have}. A pair is "
-        "accepted feedback whose right answer differs from the model's answer: correct answers in the Playground, "
-        "or accept thumbs-down feedback with the right answer on the Feedback page."
+        f"DPO needs at least {MIN_PAIRS} preference pairs and {model.name} has {have}: accept corrected answers on "
+        "the Feedback page, or correct answers in the Playground."
     )

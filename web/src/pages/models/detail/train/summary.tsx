@@ -135,7 +135,7 @@ function ScoreSummary({
                     {`v${run.number} · instructions only, ${heldOutText(run)}`}
                 </SummaryLine>
             </SummarySection>
-            <BlockedReasons reasons={problemsOf(run, blocked)} />
+            <BlockedReasons reasons={problemsOf(run, blocked).slice(1)} />
         </SummaryCard>
     );
 }
@@ -241,7 +241,7 @@ export function RunSummary({
             <SummarySection title="Result">
                 <ResultLine slug={slug} run={run} />
             </SummarySection>
-            <BlockedReasons reasons={problemsOf(run, blocked)} />
+            <BlockedReasons reasons={problemsOf(run, blocked).slice(1)} />
         </SummaryCard>
     );
 }
