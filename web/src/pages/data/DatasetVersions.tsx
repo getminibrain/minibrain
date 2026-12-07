@@ -367,6 +367,10 @@ const VERSION_COLUMNS: ColumnDef<DatasetVersionInfo, unknown>[] = [
     {
         id: "version",
         header: "Version",
+        meta: {
+            description:
+                "The version's number; each saved change to the query or its sources makes the next one.",
+        },
         accessorFn: (datasetVersion) => datasetVersion.number ?? 0,
         cell: ({ row }) => (
             <span className="font-semibold tabular-nums">{`Version ${row.original.number}`}</span>
@@ -375,18 +379,24 @@ const VERSION_COLUMNS: ColumnDef<DatasetVersionInfo, unknown>[] = [
     {
         id: "taken",
         header: "Saved",
+        meta: { description: "When the version's rows were saved." },
         accessorFn: (datasetVersion) => Date.parse(takenAt(datasetVersion)),
         cell: ({ row }) => <When value={takenAt(row.original)} />,
     },
     {
         id: "rows",
         header: "Rows",
+        meta: {
+            description:
+                "Rows the version holds; sampled when it keeps a random sample of a larger query.",
+        },
         accessorFn: (datasetVersion) => datasetVersion.rows,
         cell: ({ row }) => <VersionRows datasetVersion={row.original} />,
     },
     {
         id: "labels",
         header: "Labels",
+        meta: { description: "Distinct labels among the version's rows." },
         accessorFn: (datasetVersion) => datasetVersion.labels.length,
         cell: ({ row }) => (
             <span className="tabular-nums">{count(row.original.labels.length)}</span>
@@ -395,6 +405,10 @@ const VERSION_COLUMNS: ColumnDef<DatasetVersionInfo, unknown>[] = [
     {
         id: "checks",
         header: "Checks",
+        meta: {
+            description:
+                "Data quality warnings still open on the version; Passed when there are none.",
+        },
         accessorFn: (datasetVersion) => openWarnings(datasetVersion),
         sortUndefined: "last",
         cell: ({ row }) => <ChecksSummary datasetVersion={row.original} />,
@@ -402,18 +416,24 @@ const VERSION_COLUMNS: ColumnDef<DatasetVersionInfo, unknown>[] = [
     {
         id: "used",
         header: "Used by",
+        meta: {
+            description:
+                "The model versions that trained or were scored on it, which keeps it from being removed.",
+        },
         accessorFn: (datasetVersion) => datasetVersion.versions.length,
         cell: ({ row }) => <UsedBy datasetVersion={row.original} />,
     },
     {
         id: "size",
         header: "Size",
+        meta: { description: "Space the version's saved rows take in storage." },
         accessorFn: (datasetVersion) => datasetVersion.size,
         cell: ({ row }) => <span className="tabular-nums">{bytes(row.original.size)}</span>,
     },
     {
         id: "id",
         header: "SHA-256",
+        meta: { description: "The start of the version's SHA-256, which identifies its contents." },
         accessorFn: (datasetVersion) => datasetVersion.hash,
         enableSorting: false,
         cell: ({ row }) => (

@@ -137,6 +137,10 @@ function columns(latest: VersionInfo | undefined): ColumnDef<ReferenceRunInfo, u
         {
             id: "reference",
             header: "Reference model",
+            meta: {
+                description:
+                    "The provider's model that answered, with the model ID sent to its API.",
+            },
             enableHiding: false,
             accessorFn: (run) => run.name.toLowerCase(),
             cell: ({ row }) => (
@@ -155,6 +159,9 @@ function columns(latest: VersionInfo | undefined): ColumnDef<ReferenceRunInfo, u
         {
             id: "status",
             header: "Status",
+            meta: {
+                description: "Queued, running, ready or failed; it opens the job that ran it.",
+            },
             accessorFn: (run) => run.status,
             cell: ({ row }) =>
                 row.original.job_id ? (
@@ -168,6 +175,10 @@ function columns(latest: VersionInfo | undefined): ColumnDef<ReferenceRunInfo, u
         {
             id: "score",
             header: "Held-out score",
+            meta: {
+                description:
+                    "Its main metric on the rows v0 was scored on, with v0's prompt, graded as a version is.",
+            },
             accessorFn: (run) => run.score ?? undefined,
             sortUndefined: "last",
             cell: ({ row }) => <span className="tabular-nums">{percent(row.original.score)}</span>,
@@ -175,6 +186,10 @@ function columns(latest: VersionInfo | undefined): ColumnDef<ReferenceRunInfo, u
         {
             id: "against",
             header: latest ? `v${latest.number} against it` : "Against",
+            meta: {
+                description:
+                    "How far your latest scored version is from it, in points of the main metric.",
+            },
             accessorFn: (run) =>
                 latest?.score !== null && latest?.score !== undefined && run.score !== null
                     ? latest.score - run.score
@@ -193,6 +208,9 @@ function columns(latest: VersionInfo | undefined): ColumnDef<ReferenceRunInfo, u
         {
             id: "price",
             header: "Cost / 1M tokens",
+            meta: {
+                description: "List price per 1M tokens, prompt and output, on this run's mix.",
+            },
             accessorFn: (run) => run.cost?.per_1m ?? undefined,
             sortUndefined: "last",
             cell: ({ row }) => <span className="tabular-nums">{listPrice(row.original.cost)}</span>,
@@ -200,6 +218,7 @@ function columns(latest: VersionInfo | undefined): ColumnDef<ReferenceRunInfo, u
         {
             id: "run",
             header: "This run",
+            meta: { description: "What this run cost at list price, and how many rows failed." },
             accessorFn: (run) => run.cost?.total ?? undefined,
             sortUndefined: "last",
             cell: ({ row }) => (
@@ -214,6 +233,7 @@ function columns(latest: VersionInfo | undefined): ColumnDef<ReferenceRunInfo, u
         {
             id: "scored",
             header: "Scored",
+            meta: { description: "When it ran, and how many of v0's scoring rows it was sent." },
             accessorFn: (run) => run.created_at,
             cell: ({ row }) => (
                 <span className="block max-w-56 truncate">

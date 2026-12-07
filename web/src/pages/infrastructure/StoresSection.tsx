@@ -24,15 +24,28 @@ function inHome(location: string, home: string): string {
 
 function storeColumns(home: string): ColumnDef<StoreInfo, unknown>[] {
     return [
-        { header: "Holds", accessorKey: "name" },
+        {
+            header: "Holds",
+            meta: {
+                description: "What is kept there, such as base models, datasets or the database.",
+            },
+            accessorKey: "name",
+        },
         {
             header: "Kind",
+            meta: {
+                description: "How it is stored: a SQLite file, Postgres, a folder or an S3 bucket.",
+            },
             id: "kind",
             accessorFn: (store) => STORE_KIND[store.kind],
             cell: ({ row }) => STORE_KIND[row.original.kind],
         },
         {
             header: "Where",
+            meta: {
+                description:
+                    "The path or address it is kept at; the copy button copies the full path.",
+            },
             id: "location",
             accessorFn: (store) => inHome(store.location, home).toLowerCase(),
             cell: ({ row }) => (

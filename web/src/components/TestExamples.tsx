@@ -19,6 +19,10 @@ const COLUMNS: ColumnDef<FeedbackInfo, unknown>[] = [
     {
         id: "conversation",
         header: "Conversation",
+        meta: {
+            description:
+                "The test example's last message, the one the model answers; it opens the example.",
+        },
         enableHiding: false,
         accessorFn: (item) => lastMessage(item).toLowerCase(),
         cell: ({ row }) => (
@@ -33,6 +37,7 @@ const COLUMNS: ColumnDef<FeedbackInfo, unknown>[] = [
     {
         id: "expected",
         header: "Expected answer",
+        meta: { description: "The answer a person checked as right for it." },
         accessorFn: (item) => item.label?.toLowerCase(),
         sortUndefined: "last",
         cell: ({ row }) => <span className="block max-w-48 truncate">{row.original.label}</span>,
@@ -40,6 +45,10 @@ const COLUMNS: ColumnDef<FeedbackInfo, unknown>[] = [
     {
         id: "answer",
         header: "Model's answer",
+        meta: {
+            description:
+                "What the model answered when the example was saved; Not sent when there was none.",
+        },
         cell: ({ row }) => (
             <span className="block max-w-48 truncate">
                 {row.original.output ?? <span className="text-muted-foreground">Not sent</span>}
@@ -49,6 +58,7 @@ const COLUMNS: ColumnDef<FeedbackInfo, unknown>[] = [
     {
         id: "version",
         header: "Found on",
+        meta: { description: "The version whose answer the example was saved from." },
         accessorFn: (item) => item.version ?? undefined,
         sortUndefined: "last",
         cell: ({ row }) => (
@@ -60,6 +70,7 @@ const COLUMNS: ColumnDef<FeedbackInfo, unknown>[] = [
     {
         id: "saved",
         header: "Saved",
+        meta: { description: "When the example was added to the golden set, and by whom." },
         accessorFn: (item) => timeValue(item.reviewed_at ?? item.created_at),
         sortUndefined: "last",
         cell: ({ row }) => (

@@ -37,29 +37,41 @@ const CHECK_BADGES: Record<string, { variant: Variant; label: string }> = {
 };
 
 const BALANCE_COLUMNS: ListColumn<LabelRows>[] = [
-    { header: "Label", value: (row) => row.label, render: (row) => <Mono>{row.label}</Mono> },
+    {
+        header: "Label",
+        description: "One answer from the model's label set.",
+        value: (row) => row.label,
+        render: (row) => <Mono>{row.label}</Mono>,
+    },
     {
         header: "Rows",
+        description: "Rows of the dataset version with this label, over every split.",
         value: (row) => row.rows,
         render: (row) => <Numeric value={count(row.rows)} />,
     },
     {
         header: "Share",
+        description: "This label's share of the dataset version's rows.",
         value: (row) => row.share,
         render: (row) => <Numeric value={percent(row.share)} />,
     },
     {
         header: "Train",
+        description:
+            "Rows with this label in the training split, the rows training fits the adapter to.",
         value: (row) => row.train,
         render: (row) => <Numeric value={count(row.train)} />,
     },
     {
         header: "Held-out",
+        description: "Rows with this label set aside for the main score; never trained on.",
         value: (row) => row.held_out,
         render: (row) => <Numeric value={count(row.held_out)} />,
     },
     {
         header: "Test",
+        description:
+            "Rows with this label in the test set, which gives a second score; never trained on.",
         value: (row) => row.test,
         render: (row) => <Numeric value={count(row.test)} />,
     },
@@ -68,13 +80,29 @@ const BALANCE_COLUMNS: ListColumn<LabelRows>[] = [
 const SOURCE_COLUMNS: ColumnDef<Source, unknown>[] = [
     {
         header: "Table",
+        meta: { description: "The source's table, as the dataset's query names it." },
         accessorKey: "table",
         cell: (info) => <Mono>{String(info.getValue())}</Mono>,
     },
-    { header: "Source", accessorFn: (source) => source.name ?? NONE },
-    { header: "Kind", accessorFn: (source) => source.kind ?? NONE },
+    {
+        header: "Source",
+        meta: { description: "The source's name under Data." },
+        accessorFn: (source) => source.name ?? NONE,
+    },
+    {
+        header: "Kind",
+        meta: {
+            description:
+                "What kind of source it is, such as an upload, a folder, a bucket or a database.",
+        },
+        accessorFn: (source) => source.kind ?? NONE,
+    },
     {
         header: "Fingerprint",
+        meta: {
+            description:
+                "What identified the source's contents when this dataset version was saved.",
+        },
         accessorKey: "fingerprint",
         enableSorting: false,
         cell: (info) => <HashText>{String(info.getValue())}</HashText>,

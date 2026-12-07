@@ -94,6 +94,9 @@ const COLUMNS: ColumnDef<OverviewModel, unknown>[] = [
     {
         id: "model",
         header: "Model",
+        meta: {
+            description: "A model that answered in the range; it opens that model's requests.",
+        },
         enableHiding: false,
         accessorFn: (row) => row.label.toLowerCase(),
         cell: ({ row }) => (
@@ -105,12 +108,14 @@ const COLUMNS: ColumnDef<OverviewModel, unknown>[] = [
     {
         id: "requests",
         header: "Requests",
+        meta: { description: "Calls to the model on the /v1 API in the range." },
         accessorFn: (row) => row.requests,
         cell: ({ row }) => <span className="tabular-nums">{count(row.original.requests)}</span>,
     },
     {
         id: "errors",
         header: "Error rate",
+        meta: { description: "The share of its requests that ended in a 4xx or 5xx." },
         accessorFn: (row) => row.error_rate ?? undefined,
         sortUndefined: "last",
         cell: ({ row }) => <span className="tabular-nums">{percent(row.original.error_rate)}</span>,
@@ -118,6 +123,7 @@ const COLUMNS: ColumnDef<OverviewModel, unknown>[] = [
     {
         id: "p50",
         header: "Latency p50",
+        meta: { description: "Median time to answer its requests, as measured by the gateway." },
         accessorFn: (row) => row.p50_ms ?? undefined,
         sortUndefined: "last",
         cell: ({ row }) => (
@@ -127,6 +133,10 @@ const COLUMNS: ColumnDef<OverviewModel, unknown>[] = [
     {
         id: "p95",
         header: "Latency p95",
+        meta: {
+            description:
+                "Time within which 95% of its requests were answered, as measured by the gateway.",
+        },
         accessorFn: (row) => row.p95_ms ?? undefined,
         sortUndefined: "last",
         cell: ({ row }) => (
@@ -136,6 +146,7 @@ const COLUMNS: ColumnDef<OverviewModel, unknown>[] = [
     {
         id: "tokens",
         header: "Tokens in / out",
+        meta: { description: "Prompt tokens read and completion tokens written over the range." },
         accessorFn: (row) => row.prompt_tokens + row.completion_tokens,
         cell: ({ row }) => (
             <span className="tabular-nums">
@@ -146,6 +157,7 @@ const COLUMNS: ColumnDef<OverviewModel, unknown>[] = [
     {
         id: "last",
         header: "Last request",
+        meta: { description: "When the model last answered a call." },
         accessorFn: (row) => timeValue(row.last_at),
         sortUndefined: "last",
         cell: ({ row }) =>

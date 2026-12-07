@@ -44,6 +44,9 @@ type Row = { input: string | null; label: string | null };
 const ROW_COLUMNS: ColumnDef<Row, unknown>[] = [
     {
         header: "Input",
+        meta: {
+            description: "The text from the column mapped as the input, as the model will see it.",
+        },
         accessorKey: "input",
         enableSorting: false,
         cell: (info) => <Clamp text={info.getValue()} />,
@@ -51,6 +54,7 @@ const ROW_COLUMNS: ColumnDef<Row, unknown>[] = [
     {
         header: "Label",
         id: "label",
+        meta: { description: "The answer from the column mapped as the label." },
         accessorFn: (row) => row.label ?? undefined,
         sortingFn: naturalSort(),
         sortUndefined: "last",
@@ -313,12 +317,14 @@ function PreviewSection({ data, error }: { data: PreviewResponse | undefined; er
 const GOLDEN_COLUMNS: ColumnDef<ExampleInfo, unknown>[] = [
     {
         header: "Input",
+        meta: { description: "A test set row's input; no version trains on the test set." },
         accessorKey: "input",
         enableSorting: false,
         cell: (info) => <Clamp text={info.getValue()} />,
     },
     {
         header: "Label",
+        meta: { description: "The label the test set row expects." },
         accessorKey: "expected",
         sortingFn: naturalSort(),
         cell: (info) => <span className="font-mono">{String(info.getValue())}</span>,

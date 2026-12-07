@@ -102,6 +102,10 @@ const COLUMNS: ColumnDef<ListModel, unknown>[] = [
     {
         id: "model",
         header: "Model",
+        meta: {
+            description:
+                "The model's name, with its base model, or its publisher for a base model.",
+        },
         size: 260,
         accessorFn: (model) => model.name.toLowerCase(),
         cell: ({ row }) => <NameCell model={row.original} />,
@@ -109,6 +113,10 @@ const COLUMNS: ColumnDef<ListModel, unknown>[] = [
     {
         id: "state",
         header: "State",
+        meta: {
+            description:
+                "Whether it is deployed, and any work under way, such as training, scoring or a download.",
+        },
         size: 200,
         enableSorting: false,
         cell: ({ row }) => <StatusLines model={row.original} />,
@@ -116,6 +124,10 @@ const COLUMNS: ColumnDef<ListModel, unknown>[] = [
     {
         id: "score",
         header: "Score",
+        meta: {
+            description:
+                "The live version's held-out score, or a scored version's when none is live, and its gain over v0.",
+        },
         size: 150,
         accessorFn: (model) => headlineOf(model)?.score ?? -1,
         cell: ({ row }) => <ScoreCell model={row.original} />,
@@ -123,6 +135,10 @@ const COLUMNS: ColumnDef<ListModel, unknown>[] = [
     {
         id: "requests",
         header: "Requests, 7 days",
+        meta: {
+            description:
+                "Requests to the model in the last 7 days, their trend against the 7 days before, and a bar per day.",
+        },
         size: 200,
         accessorFn: (model) => usageOf(model)?.total ?? 0,
         cell: ({ row }) => <Requests usage={usageOf(row.original)} live={deployed(row.original)} />,
@@ -130,6 +146,7 @@ const COLUMNS: ColumnDef<ListModel, unknown>[] = [
     {
         id: "latency",
         header: "p50",
+        meta: { description: "Median response time of its requests over the last 7 days." },
         size: 90,
         accessorFn: (model) => usageOf(model)?.p50_ms ?? -1,
         cell: ({ row }) => <Latency usage={usageOf(row.original)} />,
@@ -137,6 +154,10 @@ const COLUMNS: ColumnDef<ListModel, unknown>[] = [
     {
         id: "next",
         header: "Next step",
+        meta: {
+            description:
+                "What to do next for the model, such as train it, deploy a better version or review feedback.",
+        },
         size: 200,
         enableSorting: false,
         cell: ({ row }) => <NextCell model={row.original} />,

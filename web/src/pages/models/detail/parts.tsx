@@ -194,16 +194,22 @@ function FileHash({ file }: { file: FileRow }) {
 const FILE_COLUMNS: ColumnDef<FileRow, unknown>[] = [
     {
         header: "File",
+        meta: { description: "The file's path within the model's files." },
         accessorKey: "path",
         cell: (info) => <span className="font-mono">{String(info.getValue())}</span>,
     },
     {
         header: "Size",
+        meta: { description: "The file's size on disk." },
         accessorKey: "size",
         cell: (info) => <span className="tabular-nums">{bytes(Number(info.getValue()))}</span>,
     },
     {
         header: "SHA-256",
+        meta: {
+            description:
+                "The start of the file's SHA-256, with a tick when it matches the one saved at install.",
+        },
         id: "sha256",
         accessorFn: (file) => `${file.state ?? "unchecked"} ${file.sha256 ?? ""}`,
         cell: ({ row }) => <FileHash file={row.original} />,

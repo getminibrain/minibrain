@@ -198,29 +198,41 @@ function ComparisonTable({ card }: { card: ModelCard }) {
 }
 
 const LABEL_COLUMNS: ListColumn<LabelScore>[] = [
-    { header: "Label", value: (row) => row.label, render: (row) => <Mono>{row.label}</Mono> },
+    {
+        header: "Label",
+        description: "One answer from the model's label set.",
+        value: (row) => row.label,
+        render: (row) => <Mono>{row.label}</Mono>,
+    },
     {
         header: "Held-out rows",
+        description: "Held-out rows whose expected answer is this label.",
         value: (row) => row.support,
         render: (row) => <Numeric value={count(row.support)} />,
     },
     {
         header: "Predicted",
+        description: "Held-out rows the version answered with this label, right or wrong.",
         value: (row) => row.predicted,
         render: (row) => <Numeric value={count(row.predicted)} />,
     },
     {
         header: "Precision",
+        description:
+            "Of the rows it answered with this label, the share where this label was right.",
         value: (row) => row.precision ?? -1,
         render: (row) => <Numeric value={percent(row.precision)} />,
     },
     {
         header: "Recall",
+        description:
+            "Of the rows whose expected answer is this label, the share it answered with this label.",
         value: (row) => row.recall ?? -1,
         render: (row) => <Numeric value={percent(row.recall)} />,
     },
     {
         header: "F1",
+        description: "The balance of precision and recall, from 0 to 1.",
         value: (row) => row.f1 ?? -1,
         render: (row) => <Numeric value={decimal(row.f1)} />,
     },
@@ -233,11 +245,16 @@ function bySupport(scores: LabelScore[]): LabelScore[] {
 const CONFUSION_COLUMNS: ColumnDef<Confusion, unknown>[] = [
     {
         header: "Expected",
+        meta: { description: "The label the held-out row should get." },
         accessorKey: "expected",
         cell: (info) => <Mono>{String(info.getValue())}</Mono>,
     },
     {
         header: "Answered",
+        meta: {
+            description:
+                "The label the version gave instead; Not a label when its answer was none of the labels.",
+        },
         accessorFn: (item) => item.predicted ?? "",
         cell: (info) =>
             info.row.original.predicted ? (
@@ -248,6 +265,7 @@ const CONFUSION_COLUMNS: ColumnDef<Confusion, unknown>[] = [
     },
     {
         header: "Rows",
+        meta: { description: "Held-out rows with this mistake." },
         accessorKey: "count",
         cell: (info) => <Numeric value={count(info.row.original.count)} />,
     },

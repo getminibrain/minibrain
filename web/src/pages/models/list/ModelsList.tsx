@@ -3,6 +3,7 @@ import {
     Button,
     ColumnResizer,
     type ColumnSizing,
+    HeaderTip,
     SearchInput,
     SortButton,
     cn,
@@ -52,8 +53,10 @@ import {
     type Filters,
     HEADER_SORTS,
     type KindKey,
+    MODEL_DESCRIPTION,
     NO_FILTERS,
     SIZED_COLUMNS,
+    STATUS_DESCRIPTION,
     type Sized,
     type SortKey,
     activeCount,
@@ -227,26 +230,30 @@ function HeaderCell({
 function HeaderLabel({
     id,
     label,
+    description,
     sort,
     onSort,
 }: {
     id: keyof typeof HEADER_SORTS;
     label: string;
+    description: string;
     sort: SortKey;
     onSort: (value: SortKey) => void;
 }) {
     const header = HEADER_SORTS[id];
     if (!header) {
-        return label;
+        return <HeaderTip description={description}>{label}</HeaderTip>;
     }
     const active = sort === header.key;
     return (
-        <SortButton
-            direction={active && header.direction}
-            onClick={() => onSort(active ? DEFAULT_SORT : header.key)}
-        >
-            {label}
-        </SortButton>
+        <HeaderTip description={description}>
+            <SortButton
+                direction={active && header.direction}
+                onClick={() => onSort(active ? DEFAULT_SORT : header.key)}
+            >
+                {label}
+            </SortButton>
+        </HeaderTip>
     );
 }
 
@@ -644,7 +651,13 @@ export function ModelsList() {
                 >
                     <HeaderCell id="model" label="Model" sizing={sizing}>
                         <span className={nested ? "pl-8" : undefined}>
-                            <HeaderLabel id="model" label="Model" sort={sort} onSort={chooseSort} />
+                            <HeaderLabel
+                                id="model"
+                                label="Model"
+                                description={MODEL_DESCRIPTION}
+                                sort={sort}
+                                onSort={chooseSort}
+                            />
                         </span>
                     </HeaderCell>
                     {COLUMNS.filter((column) => shownColumns.includes(column.id)).map((column) => (
@@ -657,13 +670,14 @@ export function ModelsList() {
                             <HeaderLabel
                                 id={column.id}
                                 label={column.label}
+                                description={column.description}
                                 sort={sort}
                                 onSort={chooseSort}
                             />
                         </HeaderCell>
                     ))}
                     <HeaderCell id="status" label="Status" sizing={sizing}>
-                        Status
+                        <HeaderTip description={STATUS_DESCRIPTION}>Status</HeaderTip>
                     </HeaderCell>
                     <span className="flex justify-end">{viewOptions}</span>
                 </div>

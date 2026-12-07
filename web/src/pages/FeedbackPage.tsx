@@ -150,6 +150,7 @@ function feedbackColumns(href: (item: FeedbackInfo) => string): ColumnDef<Feedba
         {
             id: "input",
             header: "Input",
+            meta: { description: "The text the model was asked; it opens the item for review." },
             enableHiding: false,
             cell: ({ row }) => (
                 <Link href={href(row.original)} className="font-semibold text-foreground">
@@ -160,16 +161,28 @@ function feedbackColumns(href: (item: FeedbackInfo) => string): ColumnDef<Feedba
         {
             id: "answer",
             header: "Model's answer",
+            meta: {
+                description:
+                    "What the model answered, with the words that differ from the suggested answer marked.",
+            },
             cell: ({ row }) => <AnswerCell item={row.original} />,
         },
         {
             id: "suggestion",
             header: "Suggested answer",
+            meta: {
+                description:
+                    "The correction sent with the feedback, or the model's own answer when it was marked right.",
+            },
             cell: ({ row }) => <SuggestionCell item={row.original} />,
         },
         {
             id: "status",
             header: "Status",
+            meta: {
+                description:
+                    "To review, accepted or rejected, with a note such as People disagree when it needs a person most.",
+            },
             size: STATUS_WIDTH,
             enableResizing: false,
             cell: ({ row }) => <StatusCell item={row.original} />,
@@ -177,6 +190,7 @@ function feedbackColumns(href: (item: FeedbackInfo) => string): ColumnDef<Feedba
         {
             id: "model",
             header: "Model",
+            meta: { description: "The model the feedback is about." },
             cell: ({ row }) => (
                 <span className="block max-w-56">
                     <ModelCell name={row.original.model_name} modelKey={row.original.model} />
@@ -186,6 +200,10 @@ function feedbackColumns(href: (item: FeedbackInfo) => string): ColumnDef<Feedba
         {
             id: "assignee",
             header: "Assigned to",
+            meta: {
+                description:
+                    "Who said they are looking at it; anyone with the Builder role can still review it.",
+            },
             cell: ({ row }) =>
                 row.original.assignee ? (
                     <span className="block truncate">{row.original.assignee}</span>
@@ -196,11 +214,16 @@ function feedbackColumns(href: (item: FeedbackInfo) => string): ColumnDef<Feedba
         {
             id: "origin",
             header: "From",
+            meta: {
+                description:
+                    "Where the feedback came from: the API, the Playground, live scoring, labelling or the golden set.",
+            },
             cell: ({ row }) => fromLabel(row.original),
         },
         {
             id: "version",
             header: "Version",
+            meta: { description: "The version that gave the answer." },
             cell: ({ row }) => (
                 <span className="tabular-nums">
                     {row.original.version === null ? "–" : `v${row.original.version}`}
@@ -210,6 +233,7 @@ function feedbackColumns(href: (item: FeedbackInfo) => string): ColumnDef<Feedba
         {
             id: "received",
             header: "Received",
+            meta: { description: "When the feedback arrived." },
             cell: ({ row }) => (
                 <When value={row.original.created_at} className="text-muted-foreground" />
             ),

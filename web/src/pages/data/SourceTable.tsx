@@ -30,6 +30,7 @@ const COLUMNS: ColumnDef<SourceSummary, unknown>[] = [
     {
         id: "name",
         header: "Name",
+        meta: { description: "The source's name; it opens the source." },
         accessorFn: (source) => source.name.toLowerCase(),
         cell: ({ row }) => (
             <span className="flex min-w-0 items-center gap-2">
@@ -43,12 +44,14 @@ const COLUMNS: ColumnDef<SourceSummary, unknown>[] = [
     {
         id: "table",
         header: "Table in SQL",
+        meta: { description: "The name a dataset's SQL reads the source by." },
         accessorKey: "table",
         cell: ({ row }) => <span className="font-mono">{row.original.table}</span>,
     },
     {
         id: "rows",
         header: "Rows",
+        meta: { description: "Rows the source holds now; – when it cannot be read." },
         accessorFn: (source) => source.rows ?? -1,
         cell: ({ row }) => (
             <span className="tabular-nums">
@@ -59,6 +62,10 @@ const COLUMNS: ColumnDef<SourceSummary, unknown>[] = [
     {
         id: "size",
         header: "Size",
+        meta: {
+            description:
+                "Size of the uploaded file or of the folder's files; – where minibrain does not measure it.",
+        },
         accessorKey: "size",
         cell: ({ row }) => (
             <span className="tabular-nums">
@@ -69,6 +76,7 @@ const COLUMNS: ColumnDef<SourceSummary, unknown>[] = [
     {
         id: "datasets",
         header: "Datasets",
+        meta: { description: "Datasets whose queries read this source." },
         accessorFn: (source) => source.datasets.length,
         cell: ({ row }) => (
             <span className="tabular-nums">{count(row.original.datasets.length)}</span>
@@ -77,6 +85,7 @@ const COLUMNS: ColumnDef<SourceSummary, unknown>[] = [
     {
         id: "added",
         header: "Added",
+        meta: { description: "When the source was added." },
         accessorFn: (source) => Date.parse(source.created_at),
         cell: ({ row }) => <When value={row.original.created_at} />,
     },

@@ -84,6 +84,10 @@ function columns(index: Map<string, Choice>, me: string | null): ColumnDef<KeyIn
     return [
         {
             header: "Name",
+            meta: {
+                description:
+                    "The name given to the key, usually after the app that uses it; it shows in the request log.",
+            },
             id: "name",
             accessorFn: (key) => key.name.toLowerCase(),
             size: 220,
@@ -95,6 +99,10 @@ function columns(index: Map<string, Choice>, me: string | null): ColumnDef<KeyIn
         },
         {
             header: "Key ID",
+            meta: {
+                description:
+                    "The start of the key, enough to tell which key an app holds; the full key is shown only once.",
+            },
             id: "prefix",
             accessorFn: (key) => key.prefix,
             cell: ({ row }) => (
@@ -105,6 +113,10 @@ function columns(index: Map<string, Choice>, me: string | null): ColumnDef<KeyIn
         },
         {
             header: "Scope",
+            meta: {
+                description:
+                    "The models and upstream routes the key may call, or All models for every one, later ones included.",
+            },
             id: "scope",
             enableSorting: false,
             size: 300,
@@ -112,6 +124,10 @@ function columns(index: Map<string, Choice>, me: string | null): ColumnDef<KeyIn
         },
         {
             header: "MCP access",
+            meta: {
+                description:
+                    "The role agents get when they use the key through the MCP server; None calls /v1 only.",
+            },
             id: "role",
             accessorFn: (key) => key.role ?? "",
             size: 130,
@@ -126,6 +142,7 @@ function columns(index: Map<string, Choice>, me: string | null): ColumnDef<KeyIn
         },
         {
             header: "Created by",
+            meta: { description: "The account that created the key." },
             id: "created_by",
             accessorFn: (key) => key.created_by?.toLowerCase(),
             sortUndefined: "last",
@@ -140,6 +157,7 @@ function columns(index: Map<string, Choice>, me: string | null): ColumnDef<KeyIn
         },
         {
             header: "Created",
+            meta: { description: "When the key was created." },
             id: "created",
             accessorFn: (key) => timeValue(key.created_at),
             size: 120,
@@ -147,6 +165,7 @@ function columns(index: Map<string, Choice>, me: string | null): ColumnDef<KeyIn
         },
         {
             header: "Last used",
+            meta: { description: "When the key last made a call." },
             id: "used",
             accessorFn: (key) => timeValue(key.last_used_at),
             sortUndefined: "last",
@@ -155,6 +174,7 @@ function columns(index: Map<string, Choice>, me: string | null): ColumnDef<KeyIn
         },
         {
             header: "Expires",
+            meta: { description: "When the key stops working; Never when it has no expiry." },
             id: "expires",
             accessorFn: (key) => timeValue(key.expires_at) ?? Number.POSITIVE_INFINITY,
             size: 120,
@@ -162,6 +182,10 @@ function columns(index: Map<string, Choice>, me: string | null): ColumnDef<KeyIn
         },
         {
             header: "Status",
+            meta: {
+                description:
+                    "Active, Expired, or No access when its scope holds no model or route.",
+            },
             id: "status",
             accessorFn: (key) => KEY_STATUS[key.status].rank,
             size: 136,

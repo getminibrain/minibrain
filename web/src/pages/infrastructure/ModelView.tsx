@@ -1,4 +1,14 @@
-import { Link, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, cn } from "obp-ui";
+import {
+    HeaderTip,
+    Link,
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+    cn,
+} from "obp-ui";
 import { Fragment, type ReactNode } from "react";
 import { type Problem, problemsOfMachine } from "~/api/problemQueries";
 import { PoolLink } from "~/components/PoolLink";
@@ -231,11 +241,31 @@ export function ModelTable({
             </colgroup>
             <TableHeader>
                 <TableRow className="hover:bg-transparent">
-                    <TableHead>Model</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Live version</TableHead>
-                    <TableHead className="text-right">Replicas</TableHead>
-                    <TableHead>Pools</TableHead>
+                    <TableHead>
+                        <HeaderTip description="A deployed model; open it to list the machines that serve it.">
+                            Model
+                        </HeaderTip>
+                    </TableHead>
+                    <TableHead>
+                        <HeaderTip description="Whether the model is serving, then each machine's engine state and the engine it runs.">
+                            Status
+                        </HeaderTip>
+                    </TableHead>
+                    <TableHead>
+                        <HeaderTip description="The version the model serves now.">
+                            Live version
+                        </HeaderTip>
+                    </TableHead>
+                    <TableHead className="text-right">
+                        <HeaderTip description="Engines running the model, across its pools.">
+                            Replicas
+                        </HeaderTip>
+                    </TableHead>
+                    <TableHead>
+                        <HeaderTip description="The pools the model is deployed on.">
+                            Pools
+                        </HeaderTip>
+                    </TableHead>
                 </TableRow>
             </TableHeader>
             <TableBody>

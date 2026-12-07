@@ -470,6 +470,7 @@ function columns(): ColumnDef<AccountInfo, unknown>[] {
     return [
         {
             header: "Person",
+            meta: { description: "The person's name, with their email when it differs." },
             id: "name",
             accessorFn: (row) => row.name.toLowerCase(),
             cell: ({ row }) => (
@@ -486,6 +487,10 @@ function columns(): ColumnDef<AccountInfo, unknown>[] {
         },
         {
             header: "Role",
+            meta: {
+                description:
+                    "Viewer, Builder or Admin; a badge marks a role set by minibrain.yaml or by their groups.",
+            },
             id: "role",
             enableSorting: false,
             accessorFn: (row) => roleRank(row.role),
@@ -493,11 +498,15 @@ function columns(): ColumnDef<AccountInfo, unknown>[] {
         },
         {
             header: "Signs in with",
+            meta: {
+                description: "How the person signs in: a password, single sign-on or a proxy.",
+            },
             id: "source",
             accessorFn: (row) => SOURCE_LABELS[row.source] ?? row.source,
         },
         {
             header: "Last sign-in",
+            meta: { description: "When the person last signed in; Never when they have not yet." },
             id: "last",
             accessorFn: (row) => timeValue(row.last_sign_in_at),
             sortUndefined: "last",
@@ -505,6 +514,10 @@ function columns(): ColumnDef<AccountInfo, unknown>[] {
         },
         {
             header: "Status",
+            meta: {
+                description:
+                    "Active, Invited until they set a password, No role until given one, or Off when turned off.",
+            },
             id: "status",
             enableSorting: false,
             accessorFn: (row) => ACCOUNT_STATE[accountState(row)].rank,

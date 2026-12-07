@@ -182,6 +182,7 @@ function auditColumns(policies: Policies): ColumnDef<AuditEvent, unknown>[] {
         {
             id: "at",
             header: "Time",
+            meta: { description: "When the event happened; hover it for the exact time in UTC." },
             accessorFn: (event) => new Date(event.at).getTime(),
             cell: ({ row }) => (
                 <span title={utcTime(row.original.at)} className="whitespace-nowrap tabular-nums">
@@ -192,12 +193,17 @@ function auditColumns(policies: Policies): ColumnDef<AuditEvent, unknown>[] {
         {
             id: "actor",
             header: "Actor",
+            meta: {
+                description:
+                    "Who made the change: a person, an API key, the command line or the system.",
+            },
             accessorFn: (event) => actorOf(event).toLowerCase(),
             cell: ({ row }) => <ActorCell event={row.original} />,
         },
         {
             id: "action",
             header: "Action",
+            meta: { description: "What was done, with a summary of the change." },
             accessorFn: (event) => event.action,
             cell: ({ row }) => (
                 <div className="flex min-w-0 flex-col">
@@ -211,11 +217,18 @@ function auditColumns(policies: Policies): ColumnDef<AuditEvent, unknown>[] {
         {
             id: "target",
             header: "Target",
+            meta: {
+                description: "What the action was done to, such as a model, a key or a policy.",
+            },
             cell: ({ row }) => <TargetCell event={row.original} policies={policies} />,
         },
         {
             id: "result",
             header: "Result",
+            meta: {
+                description:
+                    "OK, or why it did not go through: refused, failed, blocked or no role.",
+            },
             cell: ({ row }) => <ResultCell event={row.original} />,
         },
     ];

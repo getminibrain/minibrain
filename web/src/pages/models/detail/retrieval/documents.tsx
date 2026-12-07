@@ -15,6 +15,7 @@ function documentColumns(sources: Map<string, string>): ColumnDef<IndexDocumentI
         {
             id: "title",
             header: "Document",
+            meta: { description: "The document's title and where it was read from." },
             enableHiding: false,
             accessorFn: (document) => document.title.toLowerCase(),
             cell: ({ row }) => (
@@ -32,18 +33,24 @@ function documentColumns(sources: Map<string, string>): ColumnDef<IndexDocumentI
         {
             id: "source",
             header: "Source",
+            meta: { description: "The source the document came from." },
             accessorFn: (document) => sources.get(document.source) ?? document.source,
             cell: ({ getValue }) => <span className="truncate">{String(getValue())}</span>,
         },
         {
             id: "labels",
             header: "Who may read it",
+            meta: {
+                description:
+                    "The access labels a caller needs to get this document; Everyone when it has none.",
+            },
             accessorFn: (document) => document.labels.join(", "),
             cell: ({ row }) => <Readers labels={row.original.labels} />,
         },
         {
             id: "pages",
             header: "Pages",
+            meta: { description: "A PDF's page count; empty for other documents." },
             accessorFn: (document) => document.pages ?? -1,
             cell: ({ row }) => (
                 <span className="tabular-nums">
@@ -54,12 +61,17 @@ function documentColumns(sources: Map<string, string>): ColumnDef<IndexDocumentI
         {
             id: "chunks",
             header: "Chunks",
+            meta: {
+                description:
+                    "Pieces of about 1,200 characters the document was split into for search.",
+            },
             accessorFn: (document) => document.chunks,
             cell: ({ row }) => <span className="tabular-nums">{count(row.original.chunks)}</span>,
         },
         {
             id: "synced",
             header: "Synced",
+            meta: { description: "When the document was last read into the index." },
             accessorFn: (document) => document.synced_at,
             cell: ({ row }) => <When value={row.original.synced_at} />,
         },

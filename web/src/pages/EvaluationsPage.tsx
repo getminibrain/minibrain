@@ -200,6 +200,7 @@ type Mistake = VersionInfo["mistakes"][number];
 const MISTAKE_COLUMNS: ColumnDef<Mistake, unknown>[] = [
     {
         header: "Input",
+        meta: { description: "The held-out row's input." },
         accessorKey: "input",
         enableSorting: false,
         cell: (info) => (
@@ -210,11 +211,13 @@ const MISTAKE_COLUMNS: ColumnDef<Mistake, unknown>[] = [
     },
     {
         header: "Expected",
+        meta: { description: "The answer the row should get." },
         accessorKey: "gold",
         cell: (info) => <span className="font-mono">{String(info.getValue())}</span>,
     },
     {
         header: "Got",
+        meta: { description: "The answer this version gave instead." },
         accessorKey: "output",
         cell: (info) => (
             <span className="font-mono text-destructive">{String(info.getValue())}</span>

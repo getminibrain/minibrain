@@ -141,6 +141,7 @@ export const REQUEST_COLUMNS: ColumnDef<RequestRow, unknown>[] = [
     {
         id: "at",
         header: "Time",
+        meta: { description: "When the call arrived." },
         enableHiding: false,
         accessorFn: (row) => new Date(row.at).getTime(),
         cell: ({ row }) => <TimeCell at={row.original.at} />,
@@ -148,18 +149,24 @@ export const REQUEST_COLUMNS: ColumnDef<RequestRow, unknown>[] = [
     {
         id: "model",
         header: "Model",
+        meta: {
+            description:
+                "The model and version that answered; hover it for the API name apps call.",
+        },
         accessorFn: (row) => modelLabel(row).toLowerCase(),
         cell: ({ row }) => <RequestModelName row={row.original} />,
     },
     {
         id: "kind",
         header: "Endpoint",
+        meta: { description: "Chat for /v1/chat/completions, Completion for /v1/completions." },
         accessorFn: (row) => row.kind,
         cell: ({ row }) => REQUEST_KINDS[row.original.kind].label,
     },
     {
         id: "key",
         header: "Key",
+        meta: { description: "The API key that made the call." },
         accessorFn: (row) => (row.key_name ?? "").toLowerCase(),
         cell: ({ row }) =>
             row.original.key_name ? (
@@ -171,6 +178,10 @@ export const REQUEST_COLUMNS: ColumnDef<RequestRow, unknown>[] = [
     {
         id: "status",
         header: "Status",
+        meta: {
+            description:
+                "The HTTP status the call ended with: 2xx is OK, 4xx a client error, 5xx a server error.",
+        },
         accessorFn: (row) => row.status,
         cell: ({ row }) => (
             <StatusText tone={STATUS_TONES[row.original.status_class]}>
@@ -181,6 +192,7 @@ export const REQUEST_COLUMNS: ColumnDef<RequestRow, unknown>[] = [
     {
         id: "latency",
         header: "Latency",
+        meta: { description: "Time from the call reaching the gateway to its answer." },
         accessorFn: (row) => row.latency_ms,
         cell: ({ row }) => (
             <span className="tabular-nums">{milliseconds(row.original.latency_ms)}</span>
@@ -189,6 +201,7 @@ export const REQUEST_COLUMNS: ColumnDef<RequestRow, unknown>[] = [
     {
         id: "tokens",
         header: "Tokens in / out",
+        meta: { description: "Prompt tokens read and completion tokens written for the call." },
         accessorFn: (row) => row.prompt_tokens + row.completion_tokens,
         cell: ({ row }) => (
             <span className="tabular-nums">
@@ -199,12 +212,19 @@ export const REQUEST_COLUMNS: ColumnDef<RequestRow, unknown>[] = [
     {
         id: "finish",
         header: "Finish",
+        meta: {
+            description:
+                "Why the answer ended: stop, length (cut by max_tokens), tool_calls or content_filter.",
+        },
         cell: ({ row }) =>
             row.original.finish_reason ? row.original.finish_reason : <Muted>–</Muted>,
     },
     {
         id: "response",
         header: "Response ID",
+        meta: {
+            description: "The id the app got back, such as chatcmpl-…, which the search finds.",
+        },
         cell: ({ row }) =>
             row.original.response_id ? (
                 <span className="block max-w-52 truncate font-mono text-muted-foreground">
@@ -217,6 +237,10 @@ export const REQUEST_COLUMNS: ColumnDef<RequestRow, unknown>[] = [
     {
         id: "feedback",
         header: "Feedback",
+        meta: {
+            description:
+                "Feedback sent for the answer: a thumb down when marked wrong, up when marked right.",
+        },
         cell: ({ row }) => <FeedbackMark row={row.original} />,
     },
 ];

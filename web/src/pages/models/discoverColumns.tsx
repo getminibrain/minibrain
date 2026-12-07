@@ -187,6 +187,10 @@ export function columns(
         {
             id: "model",
             header: "Model",
+            meta: {
+                description:
+                    "The model as its publisher names it, its formats, and whether it is already on this install.",
+            },
             enableHiding: false,
             accessorFn: (entry) => entry.name.toLowerCase(),
             cell: ({ row }) => (
@@ -218,6 +222,10 @@ export function columns(
         {
             id: "newer",
             header: "Newer version",
+            meta: {
+                description:
+                    "The model from a later generation that replaces this one, if there is one.",
+            },
             accessorFn: (entry) =>
                 entry.superseded_by
                     ? (names.get(entry.superseded_by) ?? entry.superseded_by).toLowerCase()
@@ -228,17 +236,25 @@ export function columns(
                     ? (names.get(row.original.superseded_by) ?? row.original.superseded_by)
                     : muted("—"),
         },
-        { id: "publisher", header: "Publisher", accessorFn: (entry) => entry.provider },
+        {
+            id: "publisher",
+            header: "Publisher",
+            meta: { description: "The company or lab that publishes the weights." },
+            accessorFn: (entry) => entry.provider,
+        },
         {
             id: "parameters",
             header: "Parameters",
+            meta: {
+                description: "Number of weights, in billions; MoE marks a mixture of experts.",
+            },
             accessorFn: (entry) => entry.params_b,
             cell: ({ row }) => parameters(row.original),
         },
         {
             id: "context",
             header: "Context",
-            meta: { info: CONTEXT_INFO },
+            meta: { description: CONTEXT_INFO },
             accessorFn: (entry) => entry.context_tokens ?? undefined,
             sortUndefined: "last",
             cell: ({ row }) => contextText(row.original) ?? muted("—"),
@@ -246,14 +262,19 @@ export function columns(
         {
             id: "formats",
             header: "Formats",
-            meta: { info: <FormatHelp /> },
+            meta: {
+                info: <FormatHelp />,
+                description:
+                    "The weight formats it comes in: full precision trains and serves, quantized only serves.",
+            },
             accessorFn: (entry) => schemes(entry).join(" · "),
         },
         {
             id: "memory",
             header: "Memory",
             meta: {
-                info: "Memory to run, in the smallest format, and to train, with QLoRA where it fits.",
+                description:
+                    "Memory to run, in the smallest format, and to train, with QLoRA where it fits.",
             },
             accessorFn: leastMemory,
             cell: ({ row }) => <MemoryCell entry={row.original} pool={pool} />,
@@ -261,13 +282,17 @@ export function columns(
         {
             id: "train",
             header: "To train",
-            meta: { info: TRAIN_MEMORY_INFO },
+            meta: { description: TRAIN_MEMORY_INFO },
             accessorFn: (entry) => leastTrainMemory(entry) ?? Number.POSITIVE_INFINITY,
             cell: ({ row }) => <TrainMemory entry={row.original} pool={pool} />,
         },
         {
             id: "size",
             header: "Download",
+            meta: {
+                description:
+                    "Size of the files to download, for the smallest format when there are several.",
+            },
             accessorFn: smallestVariant,
             cell: ({ row }) =>
                 row.original.variants.length > 1
@@ -277,6 +302,7 @@ export function columns(
         {
             id: "released",
             header: "Released",
+            meta: { description: "When the publisher released the model." },
             accessorFn: (entry) => timeValue(entry.released),
             sortUndefined: "last",
             cell: ({ row }) => releasedText(row.original) ?? muted("—"),
@@ -284,6 +310,10 @@ export function columns(
         {
             id: "licence",
             header: "Licence",
+            meta: {
+                description:
+                    "The licence and whether it allows commercial use; hover a cell for a summary.",
+            },
             accessorFn: (entry) => entry.license_name,
             cell: ({ row }) => (
                 <Tooltip>
@@ -304,19 +334,40 @@ export function columns(
         {
             id: "tasks",
             header: "Tasks",
+            meta: {
+                description:
+                    "What the model is suited to, such as chat, reasoning, tool calling or extraction.",
+            },
             accessorFn: (entry) => entry.capabilities.join(", "),
         },
         {
             id: "downloads",
             header: "Downloads",
+            meta: {
+                description: "Downloads on Hugging Face, as counted when the catalogue was built.",
+            },
             accessorFn: (entry) => entry.popularity,
             cell: ({ row }) => DOWNLOADS.format(row.original.popularity),
         },
-        { id: "architecture", header: "Architecture", accessorFn: (entry) => entry.architecture },
-        { id: "generation", header: "Generation", accessorFn: (entry) => entry.generation },
+        {
+            id: "architecture",
+            header: "Architecture",
+            meta: {
+                description:
+                    "The model architecture as its config names it, such as qwen3 or gemma3_text.",
+            },
+            accessorFn: (entry) => entry.architecture,
+        },
+        {
+            id: "generation",
+            header: "Generation",
+            meta: { description: "The release within the model's family, such as 3 for Qwen3." },
+            accessorFn: (entry) => entry.generation,
+        },
         {
             id: "repo",
             header: "Repository",
+            meta: { description: "The Hugging Face repository the weights come from." },
             accessorFn: (entry) => entry.repo,
             cell: ({ row }) => <span className="font-mono">{row.original.repo}</span>,
         },

@@ -236,6 +236,7 @@ const CANDIDATE_COLUMNS: ColumnDef<CandidateRow, unknown>[] = [
     {
         id: "input",
         header: "Input",
+        meta: { description: "The row's input, as the dataset version holds it." },
         accessorFn: (row) => row.input,
         cell: ({ row }) => (
             <span className="line-clamp-2 min-w-72 whitespace-normal">{row.original.input}</span>
@@ -244,6 +245,7 @@ const CANDIDATE_COLUMNS: ColumnDef<CandidateRow, unknown>[] = [
     {
         id: "expected",
         header: "Expected answer",
+        meta: { description: "The answer the row expects, which the test example keeps." },
         accessorFn: (row) => row.expected,
         cell: ({ row }) => (
             <span className="line-clamp-2 max-w-64 whitespace-normal">{row.original.expected}</span>
@@ -252,6 +254,7 @@ const CANDIDATE_COLUMNS: ColumnDef<CandidateRow, unknown>[] = [
     {
         id: "golden",
         header: "Golden set",
+        meta: { description: "Whether the row is already one of the golden set's test examples." },
         accessorFn: (row) => row.in_golden_set,
         cell: ({ row }) =>
             row.original.in_golden_set ? (

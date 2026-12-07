@@ -51,12 +51,17 @@ function columnsOf(): ColumnDef<Line, unknown>[] {
         {
             id: "model",
             header: "Model",
+            meta: { description: "The custom model being rebuilt." },
             accessorFn: (line) => line.item.model_name.toLowerCase(),
             cell: ({ row }) => <ModelCell item={row.original.item} row={row.original.row} />,
         },
         {
             id: "from",
             header: "Rebuilt from",
+            meta: {
+                description:
+                    "The version rebuilt, its live one or else its newest ready one, and the base it was on.",
+            },
             accessorFn: (line) => line.item.from_base_name.toLowerCase(),
             cell: ({ row }) => (
                 <SideCell
@@ -69,6 +74,10 @@ function columnsOf(): ColumnDef<Line, unknown>[] {
         {
             id: "version",
             header: "New version",
+            meta: {
+                description:
+                    "The version made on the new base, with its training method or Instructions only.",
+            },
             accessorFn: (line) => line.item.version?.number ?? -1,
             cell: ({ row }) => (
                 <SideCell
@@ -81,30 +90,50 @@ function columnsOf(): ColumnDef<Line, unknown>[] {
         {
             id: "status",
             header: "Status",
+            meta: {
+                description:
+                    "Where the rebuild is, from queued to live; hover a failure or skip for its reason.",
+            },
             accessorFn: (line) => stateRank(line.item),
             cell: ({ row }) => <RebaseStatus item={row.original.item} />,
         },
         {
             id: "score",
             header: "Score",
+            meta: {
+                description:
+                    "The new version's main held-out score and its change against the rebuilt one.",
+            },
             accessorFn: (line) => line.item.version?.score ?? -1,
             cell: ({ row }) => <ScoreCell item={row.original.item} />,
         },
         {
             id: "latency",
             header: "p50",
+            meta: {
+                description:
+                    "The new version's median time to answer a row while scored, beside the rebuilt one's.",
+            },
             accessorFn: (line) => line.item.version?.latency_p50_ms ?? Number.POSITIVE_INFINITY,
             cell: ({ row }) => <LatencyCell item={row.original.item} />,
         },
         {
             id: "cost",
             header: "Cost per 1M tokens",
+            meta: {
+                description:
+                    "The new version's cost per 1M tokens beside the rebuilt one's, measured the same way.",
+            },
             enableSorting: false,
             cell: ({ row }) => <CostCell item={row.original.item} />,
         },
         {
             id: "rule",
             header: "Deploy rule",
+            meta: {
+                description:
+                    "Whether the new version passes the model's deploy rule against its live version.",
+            },
             enableSorting: false,
             cell: ({ row }) => <RuleCell item={row.original.item} />,
         },

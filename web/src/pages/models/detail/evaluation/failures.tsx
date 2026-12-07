@@ -120,6 +120,7 @@ function columnsFor(
     const input: ColumnDef<FailureRow, unknown> = {
         id: "input",
         header: "Input",
+        meta: { description: "What the held-out row asks, the text the version answered." },
         enableHiding: false,
         enableSorting: false,
         accessorFn: (item) => inputOf(item.answer),
@@ -129,17 +130,20 @@ function columnsFor(
         id: "expected",
         header: "Expected",
         accessorFn: (item) => item.answer.expected,
+        meta: { description: "The answer the held-out row should get." },
         cell: ({ row }) => <Clipped text={row.original.answer.expected} />,
     };
     const actual: ColumnDef<FailureRow, unknown> = {
         id: "actual",
         header: mode === "changed" ? `v${picked}` : "Answer",
+        meta: { description: "The answer the picked version gave." },
         accessorFn: (item) => item.answer.version.answer,
         cell: ({ row }) => <Clipped text={row.original.answer.version.answer} />,
     };
     const wrongFields: ColumnDef<FailureRow, unknown> = {
         id: "wrong-fields",
         header: "Wrong fields",
+        meta: { description: "The fields of the answer that do not match the expected ones." },
         accessorFn: (item) => wrongFieldsOf(item.answer).length,
         cell: ({ row }) => (
             <Clipped text={wrongFieldsOf(row.original.answer).join(", ")} tone="font-mono" />
@@ -149,12 +153,14 @@ function columnsFor(
         id: "expected",
         header: "Expected",
         accessorFn: (item) => wrongValues(item.answer, "expected"),
+        meta: { description: "The expected value of each wrong field." },
         cell: ({ row }) => <Clipped text={wrongValues(row.original.answer, "expected")} />,
     };
     const actualFields: ColumnDef<FailureRow, unknown> = {
         id: "actual",
         header: "Answer",
         accessorFn: (item) => wrongValues(item.answer, "answer"),
+        meta: { description: "The value the version gave for each wrong field." },
         cell: ({ row }) => (
             <Clipped text={wrongValues(row.original.answer, "answer")} tone="text-destructive" />
         ),
@@ -167,12 +173,17 @@ function columnsFor(
             {
                 id: "deployed",
                 header: against === null ? "Deployed" : `Deployed v${against}`,
+                meta: { description: "The answer the deployed version gave to the same row." },
                 accessorFn: (item) => item.answer.live?.answer ?? "",
                 cell: ({ row }) => <Clipped text={row.original.answer.live?.answer ?? ""} />,
             },
             {
                 id: "change",
                 header: "Change",
+                meta: {
+                    description:
+                        "How the answer changed against the deployed one: newly right, better, worse or newly wrong.",
+                },
                 accessorFn: (item) => (item.change ? CHANGE_RANK[item.change] : undefined),
                 sortUndefined: "last",
                 cell: ({ row }) => {
@@ -190,6 +201,10 @@ function columnsFor(
         {
             id: "verdict",
             header: "Verdict",
+            meta: {
+                description:
+                    "The row's score on the main metric, Wrong at zero, with the grader's reason when it gives one.",
+            },
             accessorFn: (item) => (metric ? (item.answer.version.scores[metric] ?? 0) : 0),
             cell: ({ row }) => {
                 const side = row.original.answer.version;

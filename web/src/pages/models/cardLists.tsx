@@ -10,6 +10,7 @@ export const FOLDED_LABELS = ENDS_SHOWN * 2 + 1;
 
 export type ListColumn<T> = {
     header: string;
+    description: string;
     value: (row: T) => string | number;
     render?: (row: T) => ReactNode;
 };
@@ -71,6 +72,7 @@ function lineColumns<T extends object>(
     return columns.map((column, index) => ({
         id: column.header,
         header: column.header,
+        meta: { description: column.description },
         accessorFn: (row) => (isGap(row) ? "" : column.value(row)),
         cell: ({ row: { original } }) => {
             if (isGap(original)) {

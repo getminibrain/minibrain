@@ -414,9 +414,17 @@ export function SavedLabelBalance({
 type PreviewRow = PreviewResponse["rows"][number];
 
 export const PREVIEW_COLUMNS: ColumnDef<PreviewRow, unknown>[] = [
-    { header: "Input", accessorKey: "input", cell: (info) => <Clamp text={info.getValue()} /> },
+    {
+        header: "Input",
+        accessorKey: "input",
+        meta: {
+            description: "The text the model reads, as the dataset's query and steps give it.",
+        },
+        cell: (info) => <Clamp text={info.getValue()} />,
+    },
     {
         header: "Label",
+        meta: { description: "The answer the row expects, as the dataset's query gives it." },
         id: "label",
         accessorFn: (row) => row.label ?? undefined,
         sortingFn: naturalSort(),

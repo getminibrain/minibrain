@@ -433,6 +433,10 @@ function rowColumns(from: string, to: string): ColumnDef<ChangedRow, unknown>[] 
         {
             id: "change",
             header: "Change",
+            meta: {
+                description:
+                    "Whether the row was added, removed or relabelled between the two versions.",
+            },
             cell: ({ row }) => {
                 const [tone, label] = CHANGE_TONE[row.original.change];
                 return <StatusText tone={tone}>{label}</StatusText>;
@@ -441,16 +445,19 @@ function rowColumns(from: string, to: string): ColumnDef<ChangedRow, unknown>[] 
         {
             id: "input",
             header: "Input",
+            meta: { description: "The row's input." },
             cell: ({ row }) => <Clamp text={row.original.input} />,
         },
         {
             id: "before",
             header: `Label in ${from}`,
+            meta: { description: `The row's label in ${from}; – when the row is not in it.` },
             cell: ({ row }) => <LabelCell value={row.original.before} />,
         },
         {
             id: "after",
             header: `Label in ${to}`,
+            meta: { description: `The row's label in ${to}; – when the row is not in it.` },
             cell: ({ row }) => <LabelCell value={row.original.after} />,
         },
     ];

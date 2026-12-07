@@ -18,6 +18,7 @@ const COLUMNS: ColumnDef<RebaseInfo, unknown>[] = [
     {
         id: "id",
         header: "Rebase",
+        meta: { description: "The rebase's number; it opens the rebase's page." },
         accessorFn: (rebase) => rebase.id,
         cell: ({ row }) => (
             <Link href={rebaseHref(row.original.id)} className="tabular-nums hover:underline">
@@ -28,6 +29,7 @@ const COLUMNS: ColumnDef<RebaseInfo, unknown>[] = [
     {
         id: "base",
         header: "New base",
+        meta: { description: "The base model the custom models are rebuilt on." },
         accessorFn: (rebase) => rebase.base_name.toLowerCase(),
         cell: ({ row }) => (
             <Link href={modelPageHref(row.original.base_model)} className="hover:underline">
@@ -38,35 +40,46 @@ const COLUMNS: ColumnDef<RebaseInfo, unknown>[] = [
     {
         id: "status",
         header: "Status",
+        meta: {
+            description:
+                "How far the rebuilds are, or how many rebuilt versions pass the deploy rule and can go live.",
+        },
         enableSorting: false,
         cell: ({ row }) => <RebaseSummary rebase={row.original} />,
     },
     {
         id: "models",
         header: "Models",
+        meta: { description: "Custom models the rebase covers, skipped ones included." },
         accessorFn: (rebase) => rebase.counts.models,
         cell: ({ row }) => <span className="tabular-nums">{row.original.counts.models}</span>,
     },
     {
         id: "live",
         header: "Live",
+        meta: { description: "Rebuilt versions made live so far." },
         accessorFn: (rebase) => rebase.counts.live,
         cell: ({ row }) => <span className="tabular-nums">{row.original.counts.live}</span>,
     },
     {
         id: "skipped",
         header: "Skipped",
+        meta: {
+            description: "Models left as they are, each with its reason on the rebase's page.",
+        },
         accessorFn: (rebase) => rebase.counts.skipped,
         cell: ({ row }) => <span className="tabular-nums">{row.original.counts.skipped}</span>,
     },
     {
         id: "by",
         header: "Started by",
+        meta: { description: "Who started the rebase." },
         accessorFn: (rebase) => rebase.created_by,
     },
     {
         id: "started",
         header: "Started",
+        meta: { description: "When the rebase started." },
         accessorFn: (rebase) => rebase.created_at,
         cell: ({ row }) => <When value={row.original.created_at} />,
     },

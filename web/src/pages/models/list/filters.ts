@@ -54,13 +54,55 @@ export const HEADER_SORTS: Partial<
     requests: { key: "requests", direction: "desc" },
 };
 
-export const COLUMNS: { id: Column; label: string; min: number; roomy?: number }[] = [
-    { id: "data", label: "Data", min: 6 },
-    { id: "quality", label: "Quality", min: 9.5 },
-    { id: "requests", label: "Requests, 7 days", min: 7, roomy: 9.75 },
-    { id: "cost", label: "Cost / 1M tokens", min: 7.5 },
-    { id: "p95", label: "p95", min: 4 },
+export const COLUMNS: {
+    id: Column;
+    label: string;
+    description: string;
+    min: number;
+    roomy?: number;
+}[] = [
+    {
+        id: "data",
+        label: "Data",
+        description:
+            "The dataset, the version of it the live version trained on, and newer data when there is some.",
+        min: 6,
+    },
+    {
+        id: "quality",
+        label: "Quality",
+        description:
+            "The live version's held-out score and its change against v0; hover for live, best and baseline.",
+        min: 9.5,
+    },
+    {
+        id: "requests",
+        label: "Requests, 7 days",
+        description:
+            "Requests in the last 7 days, their trend against the 7 days before, and a bar per day.",
+        min: 7,
+        roomy: 9.75,
+    },
+    {
+        id: "cost",
+        label: "Cost / 1M tokens",
+        description:
+            "GPU time per 1M tokens over 7 days; with no traffic, in grey, the estimate from scoring.",
+        min: 7.5,
+    },
+    {
+        id: "p95",
+        label: "p95",
+        description: "Time within which 95% of its requests were answered over the last 7 days.",
+        min: 4,
+    },
 ];
+
+export const MODEL_DESCRIPTION =
+    "The model's name and the base it is on; for a base model, its formats and how many are deployed.";
+
+export const STATUS_DESCRIPTION =
+    "Its serving state, live version and pool when deployed, then work under way such as training.";
 
 export const DEFAULT_COLUMNS: Column[] = ["data", "quality", "requests"];
 

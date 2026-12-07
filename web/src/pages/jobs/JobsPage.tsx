@@ -34,6 +34,10 @@ const COLUMNS: ColumnDef<JobInfo, unknown>[] = [
     {
         id: "kind",
         header: "Kind",
+        meta: {
+            description:
+                "What the job does and the version it works on; hover it for what that kind of job does.",
+        },
         accessorFn: jobName,
         cell: ({ row }) => <JobKind job={row.original} />,
     },

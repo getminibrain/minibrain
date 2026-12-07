@@ -38,11 +38,16 @@ const KIND_NAMES: Record<string, string> = { prompt: "Prompt-only" };
 export const COST_INFO =
     "Measured GPU time per 1M prompt and output tokens on held-out requests, times the pool's price per hour from Settings. Without a price, the GPU time itself.";
 
-const SCORE_INFO =
-    "Each version's main measure on held-out rows it never trained on. A model's row names its measure under its name.";
+const SCORE_DESCRIPTION =
+    "Each version's main measure on held-out rows it never trained on; a model's row names the measure.";
 
 const VERSION_INFO =
     "A collapsed model shows its latest candidate: the newest scored version newer than the live one, or else the newest in progress. Open the model to list every version.";
+
+const GROUPED_VERSION =
+    "The version the row's figures are for: collapsed, the latest candidate newer than the live one.";
+
+const SINGLE_VERSION = "The version the row's figures are for; it opens the version's details.";
 
 function kindName(version: { kind: string; method?: string | null }): string {
     return KIND_NAMES[version.kind] ?? `Trained · ${methodShort(version.method)}`;
@@ -301,7 +306,7 @@ export function gridColumns({
               {
                   ...sorted("live"),
                   header: "Live",
-                  meta: { info: "The version serving requests now, and its score." },
+                  meta: { description: "The version serving requests now, and its score." },
                   cell: ({ row }) =>
                       row.original.type === "model" ? (
                           <LiveCell group={row.original.group} href={href} />
@@ -313,6 +318,10 @@ export function gridColumns({
         {
             ...sorted("model"),
             header: "Model",
+            meta: {
+                description:
+                    "The model, with the measure its versions are scored by under its name.",
+            },
             enableHiding: false,
             cell: ({ row }) => <ModelCell row={row.original} href={href} />,
         },
@@ -320,18 +329,24 @@ export function gridColumns({
         {
             ...sorted("version"),
             header: "Version",
-            meta: grouped ? { info: VERSION_INFO } : undefined,
+            meta: grouped
+                ? { info: VERSION_INFO, description: GROUPED_VERSION }
+                : { description: SINGLE_VERSION },
             cell: ({ row }) => <VersionCell row={row.original} href={href} />,
         },
         {
             ...sorted("kind"),
             header: "Kind",
+            meta: {
+                description:
+                    "How the version was made: prompt-only, or trained with the method named.",
+            },
             cell: lineCell((line) => kindName(line.version)),
         },
         {
             ...sorted("score"),
             header: "Score",
-            meta: { info: SCORE_INFO },
+            meta: { description: SCORE_DESCRIPTION },
             cell: lineCell((line, row) => (
                 <Score version={line.version} measure={measureFor(row)} />
             )),
@@ -339,16 +354,25 @@ export function gridColumns({
         {
             ...sorted("change"),
             header: "vs live",
+            meta: { description: "The change in score against the live version, in points." },
             cell: lineCell((line) => <Change line={line} />),
         },
         {
             ...sorted("rule"),
             header: "Deploy rule",
+            meta: {
+                description:
+                    "Whether the version's scores pass the model's deploy rule, the checks before it can go live.",
+            },
             cell: lineCell((line) => <RuleCell version={line.version} />),
         },
         {
             ...sorted("p50"),
             header: "p50",
+            meta: {
+                description:
+                    "Median time the version took to answer a held-out row while it was scored.",
+            },
             cell: lineCell((line) => (
                 <span className="tabular-nums">{milliseconds(line.version.latency_p50_ms)}</span>
             )),
@@ -356,6 +380,10 @@ export function gridColumns({
         {
             ...sorted("p95"),
             header: "p95",
+            meta: {
+                description:
+                    "Time within which 95% of the version's answers came while it was scored.",
+            },
             cell: lineCell((line) => (
                 <span className="tabular-nums">{milliseconds(line.version.latency_p95_ms)}</span>
             )),
@@ -363,7 +391,11 @@ export function gridColumns({
         {
             ...sorted("cost"),
             header: "Cost / 1M tokens",
-            meta: { info: COST_INFO },
+            meta: {
+                info: COST_INFO,
+                description:
+                    "GPU time per 1M prompt and output tokens while scoring, at the pool's price per hour.",
+            },
             cell: lineCell((line) => (
                 <span className="tabular-nums">{costText(line.version.cost)}</span>
             )),
@@ -371,6 +403,7 @@ export function gridColumns({
         {
             ...sorted("scored"),
             header: "Scored",
+            meta: { description: "When the version's latest scoring finished." },
             cell: lineCell((line) =>
                 line.version.scored_at ? (
                     <When value={line.version.scored_at} className="text-muted-foreground" />
@@ -382,6 +415,7 @@ export function gridColumns({
         {
             ...sorted("created"),
             header: "Created",
+            meta: { description: "When the version was made." },
             cell: lineCell((line) => (
                 <When value={line.version.created_at} className="text-muted-foreground" />
             )),
@@ -389,6 +423,9 @@ export function gridColumns({
         {
             ...sorted("status"),
             header: "Status",
+            meta: {
+                description: "Live, queued, paused, training, scoring, not deployed or failed.",
+            },
             cell: lineCell((line) => <VersionState version={line.version} />),
         },
         {

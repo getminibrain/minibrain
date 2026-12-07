@@ -98,6 +98,7 @@ const COLUMNS: ColumnDef<JobInfo, unknown>[] = [
     {
         id: "model",
         header: "Model",
+        meta: { description: "The model the run trains a new version of." },
         accessorFn: (job) => ownerName(job).toLowerCase(),
         cell: ({ row }) => (
             <ModelCell
@@ -110,6 +111,7 @@ const COLUMNS: ColumnDef<JobInfo, unknown>[] = [
     {
         id: "version",
         header: "Version",
+        meta: { description: "The version the run makes; it opens that version's page." },
         accessorFn: (job) => job.version ?? -1,
         cell: ({ row }) => <VersionLine job={row.original} />,
     },
@@ -122,6 +124,10 @@ const COLUMNS: ColumnDef<JobInfo, unknown>[] = [
     {
         id: "method",
         header: "Method",
+        meta: {
+            description:
+                "Training method, then how the weights change once planned: LoRA or QLoRA with its rank, or full weights.",
+        },
         enableSorting: false,
         accessorFn: methodText,
         cell: ({ row }) => <span className="tabular-nums">{methodText(row.original)}</span>,

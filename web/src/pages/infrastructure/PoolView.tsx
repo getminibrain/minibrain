@@ -67,16 +67,67 @@ import type { MachineRow } from "./machines";
 import { type NodeInfo, type OpenRows, type PoolInfo, RowToggle, rowEvents } from "./parts";
 import { type Sort, type SortKey, sortRows } from "./sorting";
 
-type Column = ColumnSize & { id: SortKey; label: string; numeric?: boolean };
+type Column = ColumnSize & {
+    id: SortKey;
+    label: string;
+    description: string;
+    numeric?: boolean;
+};
 
 const COLUMNS: Column[] = [
-    { id: "host", label: "Machine", width: 216, min: 160, max: 320 },
-    { id: "status", label: "Status", width: 112, min: 96 },
-    { id: "gpu", label: "GPU", width: 96, min: 80 },
-    { id: "memory", label: "GPU memory", width: 152, min: 136 },
-    { id: "cpu", label: "CPU", width: 96, min: 88 },
-    { id: "ram", label: "RAM", width: 96, min: 88 },
-    { id: "running", label: "Running", width: 152, min: 152, flex: true },
+    {
+        id: "host",
+        label: "Machine",
+        description:
+            "The machine's name, with its cores and RAM; The coordinator marks the coordinator's own machine.",
+        width: 216,
+        min: 160,
+        max: 320,
+    },
+    {
+        id: "status",
+        label: "Status",
+        description:
+            "Online, Offline, Draining or Drained, with its problems such as Version drift.",
+        width: 112,
+        min: 96,
+    },
+    {
+        id: "gpu",
+        label: "GPU",
+        description: "The machine's accelerators, or CPU only when it has none.",
+        width: 96,
+        min: 80,
+    },
+    {
+        id: "memory",
+        label: "GPU memory",
+        description: "Each GPU's memory in use against its size; amber from 85%, red from 95%.",
+        width: 152,
+        min: 136,
+    },
+    {
+        id: "cpu",
+        label: "CPU",
+        description: "The latest CPU load, across every core.",
+        width: 96,
+        min: 88,
+    },
+    {
+        id: "ram",
+        label: "RAM",
+        description: "The latest RAM in use against the total.",
+        width: 96,
+        min: 88,
+    },
+    {
+        id: "running",
+        label: "Running",
+        description: "The engines and jobs on it now.",
+        width: 152,
+        min: 152,
+        flex: true,
+    },
 ];
 
 const ACTIONS: ColumnSize = { id: "actions", width: 40, min: 40, max: 40 };
@@ -694,6 +745,7 @@ export function PoolTable({
                         <SortHead
                             key={column.id}
                             label={column.label}
+                            description={column.description}
                             sortKey={column.id}
                             numeric={column.numeric}
                             sort={sort}

@@ -27,6 +27,10 @@ const KIND_COLUMNS: ColumnDef<KindRow, unknown>[] = [
     {
         id: "kind",
         header: "Kind",
+        meta: {
+            description:
+                "The kind of source, such as uploads, folders, buckets or databases; it opens that group.",
+        },
         accessorKey: "label",
         cell: ({ row }) => (
             <Link href={itemHref({ kind: "group", id: row.original.kind })}>
@@ -37,6 +41,7 @@ const KIND_COLUMNS: ColumnDef<KindRow, unknown>[] = [
     {
         id: "sources",
         header: "Sources",
+        meta: { description: "How many sources of this kind are added." },
         accessorKey: "sources",
         cell: ({ row }) => (
             <span className="tabular-nums">{plural(row.original.sources, row.original.noun)}</span>
@@ -45,6 +50,7 @@ const KIND_COLUMNS: ColumnDef<KindRow, unknown>[] = [
     {
         id: "datasets",
         header: "Datasets reading them",
+        meta: { description: "Datasets whose queries read at least one source of this kind." },
         accessorKey: "datasets",
         cell: ({ row }) => <span className="tabular-nums">{count(row.original.datasets)}</span>,
     },

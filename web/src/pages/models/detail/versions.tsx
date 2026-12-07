@@ -128,6 +128,10 @@ function versionColumns(
         {
             id: "version",
             header: "Version",
+            meta: {
+                description:
+                    "The version's number, v0 being the untrained baseline; hover it for its note.",
+            },
             accessorFn: (version) => version.number,
             enableHiding: false,
             cell: ({ row: { original: version } }) => (
@@ -149,12 +153,20 @@ function versionColumns(
         {
             id: "status",
             header: "Status",
+            meta: {
+                description:
+                    "Deployed, ready, queued, training, scoring or failed, with progress while a job runs.",
+            },
             accessorFn: (version) => versionStatusRank(row, version),
             cell: ({ row: { original: version } }) => <RunStatus row={row} version={version} />,
         },
         {
             id: "score",
             header: metric,
+            meta: {
+                description:
+                    "The version's main metric on its held-out rows and test examples, with its gain over live or a missed rule.",
+            },
             accessorFn: (version) => version.score ?? -1,
             cell: ({ row: { original: version } }) => (
                 <span className="inline-flex items-center gap-2 tabular-nums">
@@ -166,6 +178,7 @@ function versionColumns(
         {
             id: "note",
             header: "Note",
+            meta: { description: "The note written on the version, such as what changed in it." },
             accessorFn: (version) => version.note ?? "",
             cell: ({ row: { original: version } }) =>
                 version.note ? (
@@ -179,6 +192,7 @@ function versionColumns(
         {
             id: "data",
             header: "Data",
+            meta: { description: "The dataset version the version was made from." },
             accessorFn: (version) => version.dataset_version_number ?? -1,
             cell: ({ row: { original: version } }) => {
                 const data = version.dataset_version_number;
@@ -192,6 +206,10 @@ function versionColumns(
         {
             id: "training",
             header: "Training",
+            meta: {
+                description:
+                    "Instructions for a prompt-only version, else the method and recipe its run used.",
+            },
             accessorFn: trainingText,
             cell: ({ row: { original: version } }) => (
                 <span className="whitespace-nowrap">{trainingText(version)}</span>
@@ -200,6 +218,10 @@ function versionColumns(
         {
             id: "started",
             header: "Started",
+            meta: {
+                description:
+                    "When the run that made the version started, or when the version was made.",
+            },
             accessorFn: (version) => Date.parse(runJob(version)?.started_at ?? version.created_at),
             cell: ({ row: { original: version } }) => (
                 <span className="text-muted-foreground">
@@ -210,6 +232,9 @@ function versionColumns(
         {
             id: "duration",
             header: "Duration",
+            meta: {
+                description: "How long the run that made the version took, or has taken so far.",
+            },
             accessorFn: (version) => {
                 const job = runJob(version);
                 return job ? jobSeconds(job) : -1;

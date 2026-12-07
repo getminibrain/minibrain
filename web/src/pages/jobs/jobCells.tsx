@@ -137,6 +137,7 @@ function JobOwner({ job }: { job: JobInfo }) {
 export const ID_COLUMN: JobColumn = {
     id: "id",
     header: "Job",
+    meta: { description: "The job's number on this install; it opens the job's page." },
     enableHiding: false,
     accessorFn: (job) => job.id,
     cell: ({ row }) => (
@@ -152,6 +153,10 @@ export const ID_COLUMN: JobColumn = {
 export const OWNER_COLUMN: JobColumn = {
     id: "model",
     header: "Model",
+    meta: {
+        description:
+            "The model or base model the job works for; This install for jobs that belong to no model.",
+    },
     accessorFn: (job) => ownerName(job).toLowerCase(),
     cell: ({ row }) => <JobOwner job={row.original} />,
 };
@@ -159,6 +164,10 @@ export const OWNER_COLUMN: JobColumn = {
 export const STATUS_COLUMN: JobColumn = {
     id: "status",
     header: "Status",
+    meta: {
+        description:
+            "Queued, running, paused, done, failed or cancelled; a running job shows how far it is.",
+    },
     accessorFn: (job) => jobStatusRank(job.status),
     cell: ({ row }) => <JobState job={row.original} />,
 };
@@ -166,6 +175,9 @@ export const STATUS_COLUMN: JobColumn = {
 export const STARTED_COLUMN: JobColumn = {
     id: "started",
     header: "Started",
+    meta: {
+        description: "When the job first started running; Not yet while it waits in the queue.",
+    },
     accessorFn: (job) => timestamp(job.started_at ?? job.created_at),
     cell: ({ row }) =>
         row.original.started_at ? (
@@ -178,6 +190,9 @@ export const STARTED_COLUMN: JobColumn = {
 export const DURATION_COLUMN: JobColumn = {
     id: "duration",
     header: "Duration",
+    meta: {
+        description: "Wall time from the job's first start to its end, or to now while it runs.",
+    },
     accessorFn: jobSeconds,
     cell: ({ row }) => <span className="tabular-nums">{jobDuration(row.original)}</span>,
 };
@@ -185,6 +200,7 @@ export const DURATION_COLUMN: JobColumn = {
 export const POOL_COLUMN: JobColumn = {
     id: "pool",
     header: "Pool",
+    meta: { description: "The pool the job ran in, or the pool a queued job waits for." },
     accessorFn: (job) => (job.pool ?? "").toLowerCase(),
     cell: ({ row }) =>
         row.original.pool ? (
@@ -197,6 +213,9 @@ export const POOL_COLUMN: JobColumn = {
 export const ATTEMPT_COLUMN: JobColumn = {
     id: "attempt",
     header: "Attempt",
+    meta: {
+        description: "The attempt under way, of the most the job makes before it stays failed.",
+    },
     enableSorting: false,
     accessorFn: (job) => job.attempt,
     cell: ({ row }) => (
@@ -238,6 +257,10 @@ function JobScore({ job }: { job: JobInfo }) {
 export const SCORE_COLUMN: JobColumn = {
     id: "score",
     header: "Score",
+    meta: {
+        description:
+            "Held-out score of the version the job made or scored, with its change against the live version, else v0.",
+    },
     accessorFn: (job) => job.score ?? -1,
     cell: ({ row }) => <JobScore job={row.original} />,
 };
@@ -279,6 +302,7 @@ function TrainedOn({ job }: { job: JobInfo }) {
 export const TRAINED_ON_COLUMN: JobColumn = {
     id: "trained_on",
     header: "Trained on",
+    meta: { description: "The base model and dataset version the run trained from." },
     accessorFn: (job) => {
         const on = job.trained_on;
         return on ? `${on.base_model_name ?? on.base_model} ${on.dataset ?? ""}`.toLowerCase() : "";
@@ -309,6 +333,10 @@ function DeviceHours({ job }: { job: JobInfo }) {
 export const DEVICE_HOURS_COLUMN: JobColumn = {
     id: "gpu_hours",
     header: "GPU-hours",
+    meta: {
+        description:
+            "Wall time times the GPUs the run used, over every attempt; CPU marks a run on the CPU.",
+    },
     accessorFn: (job) => job.device_time?.hours ?? -1,
     cell: ({ row }) => <DeviceHours job={row.original} />,
 };

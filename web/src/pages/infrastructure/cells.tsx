@@ -1,6 +1,7 @@
 import {
     ColumnResizer,
     type ColumnSizing,
+    HeaderTip,
     Link,
     Popover,
     PopoverContent,
@@ -510,6 +511,7 @@ export function MemoryCell({
 
 export function SortHead({
     label,
+    description,
     sortKey,
     sort,
     onSort,
@@ -518,6 +520,7 @@ export function SortHead({
     action,
 }: {
     label: string;
+    description: string;
     sortKey: SortKey;
     sort: Sort | null;
     onSort: (key: SortKey) => void;
@@ -533,13 +536,15 @@ export function SortHead({
             aria-sort={sortAria(direction)}
             className={cn("relative overflow-hidden", numeric && "text-right")}
         >
-            <SortButton
-                direction={direction}
-                onClick={() => onSort(sortKey)}
-                className={cn(direction && "text-foreground")}
-            >
-                {label}
-            </SortButton>
+            <HeaderTip description={description}>
+                <SortButton
+                    direction={direction}
+                    onClick={() => onSort(sortKey)}
+                    className={cn(direction && "text-foreground")}
+                >
+                    {label}
+                </SortButton>
+            </HeaderTip>
             {action && (
                 <span className="absolute inset-y-0 right-2 flex items-center">{action}</span>
             )}

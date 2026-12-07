@@ -254,13 +254,22 @@ export function LimitsSection({ card, onEdit }: { card: ModelCard; onEdit?: () =
 const EVENT_COLUMNS: ColumnDef<CardEvent, unknown>[] = [
     {
         header: "When",
+        meta: { description: "When the change was recorded." },
         id: "at",
         accessorFn: (event) => Date.parse(event.at),
         cell: (info) => <span className="tabular-nums">{when(info.row.original.at)}</span>,
     },
-    { header: "Who", accessorKey: "actor" },
+    {
+        header: "Who",
+        meta: { description: "Who made the change, as the audit log records it." },
+        accessorKey: "actor",
+    },
     {
         header: "Event",
+        meta: {
+            description:
+                "Whether the version was deployed, replaced by another version or undeployed, and what changed.",
+        },
         accessorKey: "summary",
         cell: ({ row }) => {
             const badge = EVENT_BADGES[row.original.kind] ?? EVENT_BADGES.replaced;
@@ -274,6 +283,10 @@ const EVENT_COLUMNS: ColumnDef<CardEvent, unknown>[] = [
     },
     {
         header: "Audit event",
+        meta: {
+            description:
+                "The audit log entry that records the change; it opens in Settings › Audit log.",
+        },
         accessorKey: "audit_id",
         cell: ({ row }) => (
             <Link

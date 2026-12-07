@@ -39,6 +39,7 @@ const CONTENT_COLUMNS: ColumnDef<ContentRow, unknown>[] = [
     {
         id: "name",
         header: "Name",
+        meta: { description: "The folder or dataset; it opens it." },
         accessorFn: (row) => row.name.toLowerCase(),
         cell: ({ row }) => (
             <span className="flex min-w-0 items-center gap-2">
@@ -55,6 +56,7 @@ const CONTENT_COLUMNS: ColumnDef<ContentRow, unknown>[] = [
     {
         id: "contents",
         header: "Contents",
+        meta: { description: "Rows in a dataset, or the datasets inside a folder." },
         accessorFn: (row) => row.amount ?? undefined,
         sortUndefined: "last",
         cell: ({ row }) => <span className="tabular-nums">{row.original.detail}</span>,
@@ -62,12 +64,14 @@ const CONTENT_COLUMNS: ColumnDef<ContentRow, unknown>[] = [
     {
         id: "models",
         header: "Models",
+        meta: { description: "Models that use the dataset, or any dataset inside the folder." },
         accessorKey: "models",
         cell: ({ row }) => <span className="tabular-nums">{count(row.original.models)}</span>,
     },
     {
         id: "updated",
         header: "Updated",
+        meta: { description: "When the dataset last changed." },
         accessorFn: (row) => timeValue(row.updated),
         sortUndefined: "last",
         cell: ({ row }) => <When value={row.original.updated} />,
