@@ -1793,7 +1793,10 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Remove a dataset folder */
+        /**
+         * Delete a dataset folder and everything in it
+         * @description Deletes its folders and datasets too. Refused with 409 while a model uses a dataset inside.
+         */
         delete: operations["remove_api_dataset_folders__folder_id__delete"];
         options?: never;
         head?: never;

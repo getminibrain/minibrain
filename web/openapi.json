@@ -5506,7 +5506,8 @@
         "tags": [
           "Data"
         ],
-        "summary": "Remove a dataset folder",
+        "summary": "Delete a dataset folder and everything in it",
+        "description": "Deletes its folders and datasets too. Refused with 409 while a model uses a dataset inside.",
         "operationId": "remove_api_dataset_folders__folder_id__delete",
         "parameters": [
           {
