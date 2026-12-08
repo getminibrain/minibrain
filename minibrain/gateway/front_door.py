@@ -6,6 +6,8 @@ from fastapi.responses import JSONResponse, Response, StreamingResponse
 from starlette.background import BackgroundTask
 from starlette.requests import ClientDisconnect
 
+from minibrain.cookies import no_cookies
+
 FRONT_DOOR_HEADER = "x-minibrain-front-door"
 FRONT_DOOR_KEY_ENV = "MINIBRAIN_FRONT_DOOR_KEY"
 HOP_BY_HOP = frozenset(
@@ -50,7 +52,7 @@ def open_front_door(
     app: FastAPI, coordinator_url: str, key: str, transport: httpx.AsyncBaseTransport | None = None
 ) -> None:
     timeout = httpx.Timeout(None, connect=10.0)
-    client = httpx.AsyncClient(base_url=coordinator_url, timeout=timeout, transport=transport)
+    client = httpx.AsyncClient(base_url=coordinator_url, timeout=timeout, transport=transport, cookies=no_cookies())
     down = {"now": False}
 
     async def to_coordinator(request: Request) -> Response:

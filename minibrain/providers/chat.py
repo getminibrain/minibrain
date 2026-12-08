@@ -8,6 +8,8 @@ from urllib.parse import urlparse
 
 import httpx
 
+from minibrain.cookies import no_cookies
+
 OPENAI = "openai"
 ANTHROPIC = "anthropic"
 GOOGLE = "google"
@@ -181,7 +183,7 @@ class ProviderClient:
 
     def __init__(self, endpoint: Endpoint, http: httpx.Client | None = None) -> None:
         self.endpoint = endpoint
-        self.http = http or httpx.Client(timeout=TIMEOUT, follow_redirects=False)
+        self.http = http or httpx.Client(timeout=TIMEOUT, follow_redirects=False, cookies=no_cookies())
 
     def url(self) -> str:
         raise NotImplementedError

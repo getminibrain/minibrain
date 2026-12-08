@@ -7,6 +7,7 @@ from typing import Any, Protocol
 import httpx
 from sqlalchemy.orm import Session, sessionmaker
 
+from minibrain.cookies import no_cookies
 from minibrain.gateway.config import Upstream
 from minibrain.gateway.errors import OpenAIError
 from minibrain.policy import PolicyError
@@ -161,7 +162,7 @@ class LocalForwarder:
     def __init__(self, sessions: sessionmaker[Session], settings: Settings, http: httpx.Client | None = None) -> None:
         self.sessions = sessions
         self.settings = settings
-        self.http = http or httpx.Client(timeout=TIMEOUT, follow_redirects=False)
+        self.http = http or httpx.Client(timeout=TIMEOUT, follow_redirects=False, cookies=no_cookies())
 
     def endpoint_for(self, upstream: Upstream) -> Endpoint:
         with self.sessions() as session:

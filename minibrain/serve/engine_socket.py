@@ -13,6 +13,7 @@ from fastapi.responses import JSONResponse, Response, StreamingResponse
 from starlette.background import BackgroundTask
 from starlette.requests import ClientDisconnect
 
+from minibrain.cookies import no_cookies
 from minibrain.gateway.front_door import CLIENT_GONE, HOP_BY_HOP, METHODS, answered_headers
 from minibrain.releases import version_headers
 
@@ -42,7 +43,12 @@ def passed_headers(request: Request) -> list[tuple[bytes, bytes]]:
 
 
 def engine_socket_app(coordinator_url: str, transport: httpx.AsyncBaseTransport | None = None) -> FastAPI:
-    client = httpx.AsyncClient(base_url=coordinator_url, timeout=httpx.Timeout(None, connect=10.0), transport=transport)
+    client = httpx.AsyncClient(
+        base_url=coordinator_url,
+        timeout=httpx.Timeout(None, connect=10.0),
+        transport=transport,
+        cookies=no_cookies(),
+    )
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 
     async def to_coordinator(request: Request) -> Response:
