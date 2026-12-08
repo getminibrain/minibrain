@@ -1085,15 +1085,11 @@ export const INSTALL = {
                 },
             ),
         ),
-        lastSent: setting("Last sent", "When the counts last went out, and where to.", [
-            "telemetry",
-            "getminibrain.com",
-        ]),
-        payload: setting("Last payload", "The last usage counts sent, in full.", [
-            "telemetry",
-            "json",
-            "install id",
-        ]),
+        whatIsSent: setting(
+            "What is sent",
+            "The last usage counts sent: when, where to, whether they arrived, and the payload in full.",
+            ["telemetry", "getminibrain.com", "json", "payload", "last sent", "install id"],
+        ),
     }),
     observability: section("Observability", {
         otel: setting(

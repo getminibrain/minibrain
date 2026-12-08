@@ -3,6 +3,7 @@ import {
     IconChartBar,
     IconCpu,
     IconDownload,
+    IconEye,
     IconFolders,
     IconPackage,
     IconRadar,
@@ -15,6 +16,11 @@ import {
     Badge,
     Button,
     CodeBlock,
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogHeader,
+    DialogTitle,
     InfoTip,
     Link,
     SettingsGroup,
@@ -25,7 +31,7 @@ import {
     TooltipTrigger,
     cn,
 } from "obp-ui";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { api, unwrap } from "~/api/client";
 import type { components } from "~/api/schema";
 import { ConfigText } from "~/components/ConfigText";
@@ -502,19 +508,6 @@ function NetworkSection({ info }: { info: InstallInfo }) {
     );
 }
 
-function DocsLink({ href }: { href: string }) {
-    return (
-        <a
-            href={href}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-primary hover:underline"
-        >
-            Learn more
-        </a>
-    );
-}
-
 const OFF_BY: Record<string, string> = {
     environment:
         "Turned off in the server's environment, by MINIBRAIN_TELEMETRY=0 or MINIBRAIN_OFFLINE=1.",
@@ -538,12 +531,76 @@ function usageText(usage: Usage, mode: Network["mode"]): string {
 function lastSentText(usage: Usage): string {
     if (!usage.sent_at) {
         return usage.on
-            ? `The first send goes to ${usage.destination} about a minute after the coordinator starts, then once a day.`
-            : `Sent to ${usage.destination} once a day while on.`;
+            ? "Nothing sent yet. The first send goes about a minute after the coordinator starts, then once a day."
+            : "Nothing sent from this install.";
     }
     return usage.delivered
-        ? `Sent to ${usage.destination}. The next send is a day later.`
-        : `Could not reach ${usage.destination}, so that send was dropped. The next try is a day later.`;
+        ? "The last send arrived. The next one is a day later."
+        : "The last send did not arrive and was dropped. The next try is a day later.";
+}
+
+function Delivered({ usage }: { usage: Usage }) {
+    if (!usage.sent_at) {
+        return <Muted>Not sent yet</Muted>;
+    }
+    return usage.delivered ? (
+        <Badge variant="success">Delivered</Badge>
+    ) : (
+        <Badge variant="warning">Dropped</Badge>
+    );
+}
+
+function SentFact({ label, children }: { label: string; children: ReactNode }) {
+    return (
+        <div className="flex min-w-0 flex-col gap-1">
+            <dt className="text-sm text-muted-foreground">{label}</dt>
+            <dd className="flex min-h-6 min-w-0 items-center">{children}</dd>
+        </div>
+    );
+}
+
+function WhatIsSentDialog({
+    usage,
+    open,
+    onOpenChange,
+}: {
+    usage: Usage;
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+}) {
+    return (
+        <Dialog open={open} onOpenChange={onOpenChange}>
+            <DialogContent className="sm:max-w-2xl">
+                <DialogHeader>
+                    <DialogTitle>What is sent</DialogTitle>
+                    <DialogDescription>{lastSentText(usage)}</DialogDescription>
+                </DialogHeader>
+                <dl className="grid grid-cols-3 gap-4 rounded-lg border px-4 py-3">
+                    <SentFact label="Sent">
+                        {usage.sent_at ? <When value={usage.sent_at} /> : <Muted>Never</Muted>}
+                    </SentFact>
+                    <SentFact label="To">
+                        <span className="truncate font-mono">{usage.destination}</span>
+                    </SentFact>
+                    <SentFact label="Arrived">
+                        <Delivered usage={usage} />
+                    </SentFact>
+                </dl>
+                {usage.payload ? (
+                    <CodeBlock
+                        code={JSON.stringify(usage.payload, null, 2)}
+                        language="json"
+                        copyLabel="Copy the payload"
+                        className="max-h-[min(28rem,50vh)] overflow-y-auto"
+                    />
+                ) : (
+                    <p className="rounded-lg border px-4 py-3 text-muted-foreground">
+                        The payload shows here, field for field, after the first send.
+                    </p>
+                )}
+            </DialogContent>
+        </Dialog>
+    );
 }
 
 function useUsageChange() {
@@ -570,20 +627,15 @@ function useUsageChange() {
 function UsageStatistics({ info }: { info: InstallInfo }) {
     const usage = info.usage;
     const change = useUsageChange();
+    const [showing, setShowing] = useState(false);
     const id = "policy-usage-statistics";
     return (
         <SettingsSection
             icon={IconChartBar}
             anchor={INSTALL.usage.anchor}
             title={INSTALL.usage.title}
-            description={
-                <>
-                    {
-                        "Anonymous counts that show the minibrain developers which features people use. "
-                    }
-                    <DocsLink href={usage.docs} />
-                </>
-            }
+            description="Anonymous feature counts for the minibrain developers."
+            docs={usage.docs}
         >
             <SettingsGroup>
                 <SettingsRow
@@ -610,28 +662,19 @@ function UsageStatistics({ info }: { info: InstallInfo }) {
                         )
                     }
                 />
-                {(usage.on || usage.sent_at) && (
-                    <Row text={USAGE.lastSent} description={lastSentText(usage)}>
-                        {usage.sent_at ? <When value={usage.sent_at} /> : <Muted>Not yet</Muted>}
-                    </Row>
-                )}
-                {usage.payload && (
-                    <SettingsRow
-                        anchor={USAGE.payload.anchor}
-                        label={USAGE.payload.label}
-                        description="Exactly what the last send carried, field for field."
-                        control={null}
-                    >
-                        <div className="pb-2.5">
-                            <CodeBlock
-                                code={JSON.stringify(usage.payload, null, 2)}
-                                language="json"
-                                copyLabel="Copy the payload"
-                            />
-                        </div>
-                    </SettingsRow>
-                )}
+                <SettingsRow
+                    anchor={USAGE.whatIsSent.anchor}
+                    label={USAGE.whatIsSent.label}
+                    description="Counts and ranges only; never prompts, data, names or addresses."
+                    control={
+                        <Button variant="outline" onClick={() => setShowing(true)}>
+                            <IconEye />
+                            Show what is sent
+                        </Button>
+                    }
+                />
             </SettingsGroup>
+            <WhatIsSentDialog usage={usage} open={showing} onOpenChange={setShowing} />
         </SettingsSection>
     );
 }

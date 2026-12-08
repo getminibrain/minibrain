@@ -79,9 +79,9 @@ Prompts, answers, data, the names of models, datasets, machines or people, host 
 
 - `minibrain serve` prints one line at every start while they are on, with how to turn them off.
 - The setup page, where the first admin account is created, says so at its foot.
-- **Settings › This install › Usage statistics** shows the same line, the switch, when they last went out and the last
-  payload sent, in full. **Settings › This install › Network** lists the destination and whether the network policy
-  allows it.
+- **Settings › This install › Usage statistics** has the switch and **What is sent**: **Show what is sent** opens the
+  last send, when it went, where to and whether it arrived, with its payload in full and a button to copy it.
+  **Settings › This install › Network** lists the destination and whether the network policy allows it.
 - The coordinator keeps the install id, the time of the last send and the last payload in `usage.json` in its home folder.
 
 ## Turn them off

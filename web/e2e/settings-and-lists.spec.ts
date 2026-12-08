@@ -73,3 +73,25 @@ test("a settings row shows its actions on hover and on keyboard focus", async ({
     await edit.hover();
     await expect(page.locator("[data-slot=tooltip-content]")).toHaveText(`Edit ${name}`);
 });
+
+test("usage statistics show the last send in a dialog, not on the page", async ({ page }) => {
+    await signedInAdmin(page.request);
+    const payload = { install: "0b5c", version: "0.2.0", models: "1-9" };
+    await page.route("**/api/system/install", async (route) => {
+        const info = await (await route.fetch()).json();
+        const sent = new Date(Date.now() - 3_600_000).toISOString();
+        await route.fulfill({
+            json: { ...info, usage: { ...info.usage, sent_at: sent, delivered: true, payload } },
+        });
+    });
+    await page.goto("/settings/install#usage-statistics");
+    const section = page.locator("section#usage-statistics");
+    await expect(section.getByText("What is sent", { exact: true })).toBeVisible();
+    await expect(section.getByText('"0b5c"')).toHaveCount(0);
+    await section.getByRole("button", { name: "Show what is sent" }).click();
+    const dialog = page.getByRole("dialog", { name: "What is sent" });
+    await expect(dialog.getByText("Delivered")).toBeVisible();
+    await expect(dialog.getByText("https://getminibrain.com/usage")).toBeVisible();
+    await expect(dialog.getByText('"0b5c"')).toBeVisible();
+    await expect(dialog.getByRole("button", { name: "Copy the payload" })).toBeVisible();
+});
