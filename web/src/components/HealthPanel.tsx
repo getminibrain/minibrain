@@ -54,6 +54,10 @@ const GROUPS: Record<ProblemKind, { many: (n: number) => string; href: string }>
         many: (n) => `${count(n)} live models are down`,
         href: "/models",
     },
+    model_waiting: {
+        many: (n) => `${count(n)} models wait for a free port`,
+        href: "/models",
+    },
     engine_failed: { many: (n) => `${count(n)} engines failed`, href: "/infrastructure/machines" },
     disk_low: { many: (n) => `${count(n)} disks nearly full`, href: "/infrastructure/storage" },
     version_mismatch: {
@@ -86,6 +90,7 @@ const AREA_OF: Record<ProblemKind, Area> = {
     audit_chain_broken: "audit",
     siem_behind: "audit",
     model_down: "serving",
+    model_waiting: "serving",
     engine_failed: "serving",
     disk_low: "storage",
     version_mismatch: "machines",

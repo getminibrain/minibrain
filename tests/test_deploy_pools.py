@@ -362,8 +362,9 @@ def test_a_model_waiting_for_a_free_engine_port_says_why_where_its_status_shows(
         "label": "Waiting for a free port on gpu-01",
         "fix": "Undeploy another model in pool rack, or restart the worker on gpu-01 with more --engine-ports.",
     }
-    [down] = [item for item in problems(harness.client) if item["kind"] == "model_down"]
-    assert (down["severity"], down["text"], down["machine"]) == (
+    [waiting] = [item for item in problems(harness.client) if item["kind"] in ("model_down", "model_waiting")]
+    assert (waiting["kind"], waiting["severity"], waiting["text"], waiting["machine"]) == (
+        "model_waiting",
         "warning",
         "Support Triage is waiting for a free port on gpu-01",
         "rack/gpu-01",

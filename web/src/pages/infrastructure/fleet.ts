@@ -408,6 +408,7 @@ const PROBLEM_LABELS: Record<Problem["kind"], string> = {
     audit_chain_broken: "Audit chain broken",
     siem_behind: "SIEM behind",
     model_down: "Model down",
+    model_waiting: "No free port",
     engine_failed: "Engine failed",
     disk_low: "Disk low",
     version_mismatch: "Version drift",

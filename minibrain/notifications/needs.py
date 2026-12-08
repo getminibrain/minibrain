@@ -36,6 +36,7 @@ FROM_PROBLEMS: dict[str, tuple[Category, Role, str]] = {
     "shared_machine": ("health", Role.ADMIN, "Open machine"),
     "audit_chain_broken": ("health", Role.ADMIN, "Open audit log"),
     "model_down": ("models", Role.VIEWER, "Open model"),
+    "model_waiting": ("models", Role.VIEWER, "Open model"),
     "engine_failed": ("models", Role.VIEWER, "Open model"),
 }
 LEADER_KINDS = (*FROM_PROBLEMS, DEPLOY_BLOCKED, KEY_EXPIRING, REVIEW_WAITING)

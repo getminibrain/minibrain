@@ -13210,7 +13210,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "audit_chain_broken" | "model_down" | "engine_failed" | "siem_behind" | "disk_low" | "version_mismatch" | "shared_machine" | "training_failed" | "machine_offline" | "live_score_gap" | "coordinator_short";
+            kind: "audit_chain_broken" | "model_down" | "model_waiting" | "engine_failed" | "siem_behind" | "disk_low" | "version_mismatch" | "shared_machine" | "training_failed" | "machine_offline" | "live_score_gap" | "coordinator_short";
             /**
              * Severity
              * @enum {string}

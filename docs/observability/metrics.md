@@ -94,7 +94,7 @@ The same metrics go out through OpenTelemetry export. On `/metrics`, dots in nam
 | `minibrain_coordinator_api_duration_p95_seconds` | `minibrain.coordinator.api.duration.p95` | Gauge | None; p95 of the coordinator's `GET /api` answers over the resource alert window |
 
 - `minibrain_problems` counts what **Home** › **Health** lists, by kind: `model_down` (a live model with no replica
-  running), `engine_failed`, `disk_low`, `machine_offline`, `version_mismatch`, `training_failed`, `live_score_gap`,
+  running), `model_waiting` (a live model waiting for a free engine port), `engine_failed`, `disk_low`, `machine_offline`, `version_mismatch`, `training_failed`, `live_score_gap`,
   `coordinator_short`, `audit_chain_broken` and `siem_behind` ([Health](../guides/monitoring.md#health)).
 - The `minibrain_coordinator_*` gauges are what the coordinator's resource alert reads: CPU and memory from the coordinator's own machine every 15
   seconds, the free disk under its home folder, and how long the coordinator took to start answering `GET /api` requests, kept in

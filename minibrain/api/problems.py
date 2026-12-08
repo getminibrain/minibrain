@@ -63,6 +63,7 @@ Scope = Literal["machine", "pool", "engine", "storage", "model", "job", "system"
 Kind = Literal[
     "audit_chain_broken",
     "model_down",
+    "model_waiting",
     "engine_failed",
     "siem_behind",
     "disk_low",
@@ -82,14 +83,15 @@ KIND_ORDER: dict[Kind, int] = {
     "audit_chain_broken": 0,
     "model_down": 1,
     "engine_failed": 2,
-    "siem_behind": 3,
-    "coordinator_short": 4,
-    "disk_low": 5,
-    "version_mismatch": 6,
-    "shared_machine": 7,
-    "training_failed": 8,
-    "machine_offline": 9,
-    "live_score_gap": 10,
+    "model_waiting": 3,
+    "siem_behind": 4,
+    "coordinator_short": 5,
+    "disk_low": 6,
+    "version_mismatch": 7,
+    "shared_machine": 8,
+    "training_failed": 9,
+    "machine_offline": 10,
+    "live_score_gap": 11,
 }
 VIEWS: dict[View, frozenset[Scope]] = {
     "infrastructure": frozenset({"machine", "pool", "engine", "storage", "model"}),
@@ -405,8 +407,8 @@ def down_models(session: Session, failures: Failures, waits: EngineWaits | None 
         failed_node = replica.node_id if replica is not None else None
         problems.append(
             Problem(
-                id=f"model_down:{served_name(row)}",
-                kind="model_down",
+                id=f"{'model_down' if wait is None else 'model_waiting'}:{served_name(row)}",
+                kind="model_down" if wait is None else "model_waiting",
                 severity="critical" if wait is None else "warning",
                 scope="model",
                 subject=subject,

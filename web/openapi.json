@@ -39370,6 +39370,7 @@
             "enum": [
               "audit_chain_broken",
               "model_down",
+              "model_waiting",
               "engine_failed",
               "siem_behind",
               "disk_low",
