@@ -62,7 +62,7 @@ import { ModelPicker } from "./playground/ModelPicker";
 import { Recent } from "./playground/Recent";
 import { SaveExample } from "./playground/SaveExample";
 import { SettingsPanel } from "./playground/SettingsPanel";
-import { DeployButton, loadedForTrying } from "./playground/Standing";
+import { DeployButton, UnloadButton, loadedForTrying } from "./playground/Standing";
 import { ViewCode } from "./playground/ViewCode";
 
 const STORAGE_KEY = "minibrain.playground.model";
@@ -446,7 +446,10 @@ export function PlaygroundPage() {
                         <div className="flex gap-2">
                             {!recentColumn && newChatButton(false)}
                             {target && can.build && loadedForTrying(target) && (
-                                <DeployButton target={target} label="Deploy…" />
+                                <>
+                                    <UnloadButton target={target} />
+                                    <DeployButton target={target} label="Deploy…" />
+                                </>
                             )}
 
                             <DropdownMenu>

@@ -23,6 +23,15 @@ export function useRefreshPlaygroundModels() {
     return () => client.invalidateQueries({ queryKey: playgroundKeys.models });
 }
 
+export function useUnloadPlaygroundModel() {
+    const refresh = useRefreshPlaygroundModels();
+    return useMutation({
+        mutationFn: (model: string) =>
+            succeed(api.POST("/api/playground/unload", { body: { model } })),
+        onSettled: refresh,
+    });
+}
+
 const STATUS_POLL_MS = 1500;
 
 export function usePlaygroundStatus(model: string | null, send: string | null) {

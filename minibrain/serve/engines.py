@@ -414,6 +414,11 @@ class Demand:
     def placed(self, pool: str) -> set[str]:
         return {key for key, where in self.recent().items() if where == pool}
 
+    def forget(self, key: str) -> bool:
+        with self.lock:
+            self.pools.pop(key, None)
+            return self.asked.pop(key, None) is not None
+
     def pool_of(self, key: str) -> str | None:
         return self.recent().get(key)
 

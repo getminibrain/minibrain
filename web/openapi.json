@@ -9849,6 +9849,41 @@
         }
       }
     },
+    "/api/playground/unload": {
+      "post": {
+        "tags": [
+          "Playground"
+        ],
+        "summary": "Unload a model loaded for trying",
+        "description": "Stops the engine the Playground loaded for this model at the worker's next check-in, without waiting for it to sit idle. A deployed model is refused: undeploy it from its model page.",
+        "operationId": "unload_api_playground_unload_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UnloadBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/playground/chat/completions": {
       "post": {
         "tags": [
@@ -48664,6 +48699,20 @@
           "content"
         ],
         "title": "TurnSpec"
+      },
+      "UnloadBody": {
+        "properties": {
+          "model": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Model"
+          }
+        },
+        "type": "object",
+        "required": [
+          "model"
+        ],
+        "title": "UnloadBody"
       },
       "UntrainedFeedback": {
         "properties": {

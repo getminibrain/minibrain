@@ -1,8 +1,8 @@
-import { IconRocket, IconServer } from "@tabler/icons-react";
-import { Button, Link } from "obp-ui";
+import { IconPlayerEject, IconRocket, IconServer } from "@tabler/icons-react";
+import { Button, Link, Tooltip, TooltipContent, TooltipTrigger } from "obp-ui";
 import { ChatPending } from "obp-ui/chat";
 import { useState } from "react";
-import { useRefreshPlaygroundModels } from "~/api/playgroundQueries";
+import { useRefreshPlaygroundModels, useUnloadPlaygroundModel } from "~/api/playgroundQueries";
 import { useAllModels, useVersions } from "~/api/queries";
 import type { components } from "~/api/schema";
 import { PoolLink } from "~/components/PoolLink";
@@ -84,6 +84,29 @@ export function DeployButton({ target, label }: { target: Target; label: string 
             </Button>
             <DeployDialog target={target} open={open} onOpenChange={setOpen} />
         </>
+    );
+}
+
+export function UnloadButton({ target }: { target: Target }) {
+    const unload = useUnloadPlaygroundModel();
+    const { pool, idle_minutes } = target.standing;
+    return (
+        <Tooltip>
+            <TooltipTrigger asChild>
+                <Button
+                    variant="outline"
+                    size="sm"
+                    loading={unload.isPending}
+                    onClick={() => unload.mutate(target.name)}
+                >
+                    <IconPlayerEject />
+                    Unload
+                </Button>
+            </TooltipTrigger>
+            <TooltipContent className="max-w-xs whitespace-normal">
+                {`Frees its memory on ${pool} now. Otherwise it unloads after ${idle_minutes} idle min.`}
+            </TooltipContent>
+        </Tooltip>
     );
 }
 

@@ -4,10 +4,13 @@ from typing import Any
 
 import httpx
 import pytest
+from sqlalchemy import select
 
+from minibrain.auth.roles import Role
 from minibrain.base_models import QWEN3_0_6B
 from minibrain.models.hardware import LOCAL_POOL
 from minibrain.models.trials import GIVES_WAY, NO_SERVING_MACHINE
+from minibrain.registry.models import AuditEvent
 from minibrain.serve.engines import IDLE_SECONDS, Demand
 from minibrain.serve.host import advertise_address, machine_name
 from tests.conftest import Harness
@@ -16,6 +19,8 @@ from tests.test_deploy_pools import BIG_LAPTOP, deploy, host, join, on_coordinat
 from tests.test_flow import SLUG, create_with_dataset
 from tests.test_gpu_sharing import SMALL_GPU
 from tests.test_safety import import_base
+
+UNLOAD = "/api/playground/unload"
 
 COORDINATOR_BOX = replace(RACK, host="coordinator-box")
 
@@ -120,6 +125,24 @@ def test_an_engine_loaded_for_trying_unloads_after_15_idle_minutes(harness: Harn
     assert reconcile(engine_host) == {QWEN3_0_6B.key}
     moment[0] = 2 * IDLE_SECONDS
     assert reconcile(engine_host) == set() and started == []
+
+
+def test_unload_stops_a_model_loaded_for_trying_without_waiting_for_it_to_idle(harness: Harness) -> None:
+    standalone(harness)
+    create_with_dataset(harness)
+    engine_host, started = host(harness, join(harness, "rack"))
+    assert harness.client.post(UNLOAD, json={"model": QWEN3_0_6B.key}).status_code == 404
+    ask_engine(harness)
+    assert reconcile(engine_host) == {QWEN3_0_6B.key}
+    assert harness.person(Role.VIEWER).post(UNLOAD, json={"model": QWEN3_0_6B.key}).status_code == 403
+    assert harness.client.post(UNLOAD, json={"model": QWEN3_0_6B.key}).status_code == 204
+    assert reconcile(engine_host) == set() and started == []
+    with harness.sessions() as session:
+        unloaded = session.scalars(select(AuditEvent).where(AuditEvent.action == "playground.unload")).one()
+    assert unloaded.target == QWEN3_0_6B.key
+    assert deploy(harness, "rack").status_code == 200
+    refused = harness.client.post(UNLOAD, json={"model": QWEN3_0_6B.key})
+    assert refused.status_code == 409 and "undeploy it from its model page" in refused.json()["detail"]
 
 
 def test_a_model_loaded_for_trying_never_keeps_a_live_model_from_its_gpu(harness: Harness, tmp_path: Path) -> None:

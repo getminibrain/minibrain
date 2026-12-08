@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from minibrain.api.access import viewer
+from minibrain.api.access import builder, viewer
 from minibrain.api.deps import SessionDep, SettingsDep, standings
 from minibrain.api.key_reach import model_reach, not_covered
 from minibrain.api.safety import guards
@@ -275,6 +275,30 @@ def model_status(model: str, request: Request, session: SessionDep) -> TargetSta
     if row is None or row.status != BaseModelStatus.AVAILABLE:
         raise HTTPException(status_code=404, detail=str(no_model(session, model)))
     return standing_of(found.of(model))
+
+
+class UnloadBody(BaseModel):
+    model: str = Field(max_length=200)
+
+
+@router.post(
+    "/unload",
+    status_code=204,
+    dependencies=[Depends(builder)],
+    summary="Unload a model loaded for trying",
+    description="Stops the engine the Playground loaded for this model at the worker's next check-in, without waiting "
+    "for it to sit idle. A deployed model is refused: undeploy it from its model page.",
+)
+def unload(body: UnloadBody, request: Request, session: SessionDep) -> None:
+    config = request.app.state.gateway_config.current()
+    route = config.routes.get(body.model)
+    key = route.base_model if route is not None else body.model
+    if key in config.placements:
+        raise HTTPException(status_code=409, detail=f"{body.model} is deployed; undeploy it from its model page")
+    if not request.app.state.demand.forget(key):
+        raise HTTPException(status_code=404, detail=f"{body.model} is not loaded for trying")
+    session.add(AuditEvent(actor=current_actor(), action="playground.unload", target=key, detail={"model": body.model}))
+    session.commit()
 
 
 def playground_route(

@@ -3230,6 +3230,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/playground/unload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Unload a model loaded for trying
+         * @description Stops the engine the Playground loaded for this model at the worker's next check-in, without waiting for it to sit idle. A deployed model is refused: undeploy it from its model page.
+         */
+        post: operations["unload_api_playground_unload_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/playground/chat/completions": {
         parameters: {
             query?: never;
@@ -16496,6 +16516,11 @@ export interface components {
             /** Content */
             content: string;
         };
+        /** UnloadBody */
+        UnloadBody: {
+            /** Model */
+            model: string;
+        };
         /** UntrainedFeedback */
         UntrainedFeedback: {
             /** Model */
@@ -23709,6 +23734,37 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["TargetStanding"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unload_api_playground_unload_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UnloadBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

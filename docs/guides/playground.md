@@ -30,7 +30,7 @@ Under each name the picker says where the model stands. Trying a model never nee
 | The picker says | It means |
 |---|---|
 | **Live on gpu** | It is deployed on the pool `gpu` and answers your apps there |
-| **Loaded on gpu · unloads after 15 idle min** | An engine runs it on `gpu` for trying; it stops after 15 minutes without a message |
+| **Loaded on gpu · unloads after 15 idle min** | An engine runs it on `gpu` for trying; it stops after 15 minutes without a message, or at once with **Unload** |
 | **Loaded on gpu** | It runs on `gpu` because a live model uses the same engine, such as a LoRA version beside its live one |
 | **Loading on gpu** | Its engine is starting there |
 | **Loads on your first message · gpu · 1.2 GB** | No engine runs it yet; your first message starts one on `gpu`, with weights of that size |
