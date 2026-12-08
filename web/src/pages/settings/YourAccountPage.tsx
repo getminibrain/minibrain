@@ -1,5 +1,5 @@
 import { IconBell, IconDevices, IconKey, IconPalette, IconUser } from "@tabler/icons-react";
-import { Badge, Button, Input, SettingsGroup, SettingsRow, Switch, useToast } from "obp-ui";
+import { Badge, Button, Input, SettingsGroup, SettingsRow, Switch, Tip, useToast } from "obp-ui";
 import { type FormEvent, useState } from "react";
 import {
     type Profile,
@@ -252,8 +252,10 @@ function SessionRow({ row }: { row: SignInSession }) {
     return (
         <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-panel py-3">
             <div className="flex min-w-0 flex-col gap-0.5">
-                <span className="flex items-center gap-2" title={row.user_agent ?? undefined}>
-                    <span className="truncate">{deviceName(row.user_agent)}</span>
+                <span className="flex items-center gap-2">
+                    <Tip tip={row.user_agent}>
+                        <span className="truncate">{deviceName(row.user_agent)}</span>
+                    </Tip>
                     {row.current && <Badge variant="info">This device</Badge>}
                 </span>
                 <span className="text-sm text-muted-foreground">
@@ -307,7 +309,7 @@ function SessionsSection({ profile }: { profile: Profile }) {
             description={
                 proxied
                     ? "Your sign-in proxy keeps your sessions."
-                    : "Browsers signed in to your account. Sign out any you do not recognise."
+                    : "Browsers signed in as you. Sign out any you do not recognise."
             }
             flush={!proxied && rows.length > 0}
             actions={
@@ -387,7 +389,7 @@ function NotificationsSection() {
             icon={IconBell}
             anchor={NOTIFICATIONS.anchor}
             title={NOTIFICATIONS.title}
-            description="Choose what the bell tells you about. Changes here apply to you only."
+            description="What the bell tells you about."
         >
             <ErrorLine error={categories.error} onRetry={categories.refetch} />
             <SettingsGroup>
@@ -405,7 +407,7 @@ export function YourAccountPage() {
     return (
         <SettingsLayout
             title="Your account"
-            caption="Your name, password, signed-in browsers, notifications and theme. Changes here apply to you only."
+            caption="Profile, password, sessions, notifications and theme. Apply to you only."
         >
             <ErrorLine error={profile.error} onRetry={profile.refetch} />
             <SettingsSections>
@@ -417,7 +419,7 @@ export function YourAccountPage() {
                     icon={IconPalette}
                     anchor={APPEARANCE.anchor}
                     title={APPEARANCE.title}
-                    description="Light, dark or your device's setting, for this browser."
+                    description="For this browser."
                 >
                     <ThemeChoice />
                 </SettingsSection>

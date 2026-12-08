@@ -232,11 +232,12 @@ export const GENERAL = {
     prices: section(
         "Compute prices",
         {
-            currency: setting(
-                "Currency",
-                "Used for every price below. No exchange rates: changing it relabels the prices.",
-                ["usd", "eur", "gbp", "money"],
-            ),
+            currency: setting("Currency", "Labels every price. No conversion between currencies.", [
+                "usd",
+                "eur",
+                "gbp",
+                "money",
+            ]),
             hourly: onSection(
                 setting(
                     "Price per hour",
@@ -310,19 +311,15 @@ export const GENERAL = {
     judge: section(
         "Judge model",
         {
-            judgeModel: setting(
-                "Judge model",
-                "The base that scores free-text answers against a rubric, for every model that does not pick its own.",
-                [
-                    "judge",
-                    "rubric",
-                    "grader",
-                    "evaluation",
-                    "llm as a judge",
-                    "scoring",
-                    "chat assistant",
-                ],
-            ),
+            judgeModel: setting("Judge model", "For every model that does not pick its own.", [
+                "judge",
+                "rubric",
+                "grader",
+                "evaluation",
+                "llm as a judge",
+                "scoring",
+                "chat assistant",
+            ]),
         },
         { role: "admin" },
     ),

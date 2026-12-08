@@ -24,6 +24,7 @@ import { ErrorLine, errorMessage } from "~/components/Section";
 import { SettingsLayout } from "~/components/SettingsLayout";
 import { SettingsSection, SettingsSections } from "~/components/SettingsSection";
 import { SourceBadge } from "~/components/SourceBadge";
+import { DOCS_URL } from "~/components/navigation";
 import { CURRENCIES } from "~/lib/cost";
 import { relativeTime } from "~/lib/time";
 import { useModelsRefresh } from "./models/dialogs";
@@ -94,15 +95,8 @@ function ModelCatalogue() {
             icon={IconBook2}
             anchor={CATALOGUE.anchor}
             title={CATALOGUE.title}
-            description={
-                <>
-                    {
-                        "The models Discover lists, with their sizes, licences and tasks. Updates come from "
-                    }
-                    <span title={data?.catalog_url}>{catalogueHost(data?.catalog_url)}</span>
-                    {"."}
-                </>
-            }
+            description={`Models Discover lists. Updates come from ${catalogueHost(data?.catalog_url)}.`}
+            docs={`${DOCS_URL}/guides/models#browse-the-catalogue`}
         >
             <SettingsGroup>
                 <SettingsRow
@@ -272,7 +266,8 @@ function ComputePrices() {
             icon={IconCoins}
             anchor={PRICES.anchor}
             title={PRICES.title}
-            description="Scoring measures GPU time per request and training counts GPU-hours. A price per hour turns them into cost per 1M tokens and the cost of each run; without one, Evaluations, model cards and training runs show the time."
+            description="Turns GPU time into cost. A pool without a price shows time."
+            docs={`${DOCS_URL}/guides/training#compute-memory-and-cost`}
         >
             <ErrorLine error={prices.error} onRetry={prices.refetch} />
             <SettingsGroup>
@@ -293,7 +288,8 @@ function ResourceAlerts() {
             icon={IconBell}
             anchor={ALERTS.anchor}
             title={ALERTS.title}
-            description="When the coordinator's machine is short of resources, admins get a notification in the bell. Machines in training and serving pools are meant to be busy and never raise one."
+            description="Notify admins when the coordinator's machine runs short."
+            docs={`${DOCS_URL}/guides/monitoring#resource-alerts`}
         >
             <ErrorLine error={policies.error} onRetry={policies.refetch} />
             <SettingsGroup>
@@ -314,7 +310,8 @@ function GpuSharing() {
             icon={IconCpu}
             anchor={GPUS.anchor}
             title={GPUS.title}
-            description="On machines with NVIDIA GPUs, every engine and every training, scoring, judging or export job takes a whole idle GPU unless sharing is on. Apple silicon and the CPU are not affected."
+            description="NVIDIA only. Each engine and job takes a whole GPU unless shared."
+            docs={`${DOCS_URL}/install/gpus#engines-and-jobs-on-one-machine`}
         >
             <ErrorLine error={policies.error} onRetry={policies.refetch} />
             <SettingsGroup>{policy && <PolicySwitchRow policy={policy} />}</SettingsGroup>
@@ -342,7 +339,8 @@ function JudgeModel() {
             icon={IconScale}
             anchor={JUDGE.anchor}
             title={JUDGE.title}
-            description="A judge scores free-text answers from 1 to 5 against a rubric, as its own job on this install, and says why. Chat assistants add a judge score once one is chosen; a model can pick its own on its page."
+            description="Scores free-text answers 1 to 5 against a rubric, on this install."
+            docs={`${DOCS_URL}/guides/evaluation#how-its-scored`}
         >
             <SettingsGroup>
                 <SettingsRow
@@ -383,7 +381,7 @@ export function SettingsPage() {
     return (
         <SettingsLayout
             title="General"
-            caption="The model catalogue, compute prices, resource alerts, GPU sharing and the judge that scores free-text answers."
+            caption="Catalogue, compute prices, resource alerts, GPU sharing and the judge model."
         >
             <SettingsSections>
                 <ModelCatalogue />
