@@ -228,11 +228,10 @@ def splittable(found: Sharing) -> bool:
 def shared_text(found: Sharing) -> str:
     report = found.placed.node.report
     others = [pool for pool in found.pools if pool != found.placed.pool]
-    held = "memory" if report.accelerator == "cpu" else "GPU and memory"
     split = f", or give each worker its own GPUs with --gpus {GPU_DEVICES}" if splittable(found) else ""
     return (
-        f"Pool {found.placed.pool} shares {report.host} with pool{'s' if len(others) > 1 else ''} {listed(others)}: "
-        f"each counts the machine's whole {held}, so placement can overcommit it; run one worker per machine{split}"
+        f"Pool {found.placed.pool} shares {report.host} with pool{'s' if len(others) > 1 else ''} {listed(others)}, "
+        f"which can overcommit it; run one worker per machine{split}"
     )
 
 

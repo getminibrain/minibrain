@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from minibrain.auth.join_requests import approved_machines
 from minibrain.models.hardware import LOCAL_LABEL, LOCAL_POOL, Hardware, NodeReport
-from minibrain.registry.models import EngineReplica, Gateway, Node, now
+from minibrain.registry.models import EngineReplica, Gateway, Node, Worker, now
 from minibrain.registry.pool_settings import all_descriptions
 
 NODE_FRESH = timedelta(minutes=2)
@@ -21,6 +21,7 @@ STOPPED = "stopped"
 ACTIVE = "active"
 DRAINING = "draining"
 REMOVED = "removed"
+GATEWAY_ROLE = "gateway"
 
 
 class MachineRemovedError(Exception):
@@ -59,6 +60,12 @@ class PoolNode:
     seen_at: datetime | None
     online: bool
     state: str = ACTIVE
+    working: bool | None = None
+    serves: bool = True
+
+    @property
+    def checked_in(self) -> bool:
+        return self.online if self.working is None else self.working
 
 
 @dataclass(frozen=True)
@@ -173,23 +180,55 @@ def forget_stale(session: Session) -> None:
     session.execute(delete(Node).where(Node.id.in_(forgotten)))
 
 
+def jobs_only(session: Session) -> set[str]:
+    latest: dict[str, tuple[datetime, bool]] = {}
+    for pool, host, serves, seen in session.execute(select(Worker.pool, Worker.host, Worker.serves, Worker.seen_at)):
+        key = node_id(pool, host)
+        if key not in latest or seen > latest[key][0]:
+            latest[key] = (seen, serves)
+    return {key for key, (_seen, serves) in latest.items() if not serves}
+
+
+def with_gateway(roles: list[str], host: str, gateways: set[str]) -> list[str]:
+    return [*roles, GATEWAY_ROLE] if host in gateways and GATEWAY_ROLE not in roles else roles
+
+
 def pools(session: Session, local: NodeReport) -> list[Pool]:
     moment = now()
     nodes: dict[str, list[PoolNode]] = {LOCAL_POOL: []}
     coordinator_id = node_id(LOCAL_POOL, local.host)
     coordinator_roles = ["coordinator"]
+    coordinator_works = False
+    gateways = {gateway.host for gateway in live_gateways(session)}
+    no_serve = jobs_only(session)
     for node in session.scalars(select(Node).order_by(Node.pool, Node.host)):
+        online = node.seen_at >= moment - NODE_FRESH
         if node.id == coordinator_id:
             coordinator_roles += [role for role in node.roles if role not in coordinator_roles]
+            coordinator_works = online
             continue
         if node.state == REMOVED:
             continue
-        online = node.seen_at >= moment - NODE_FRESH
         report = NodeReport.from_dict(node.hardware | {"host": node.host})
+        roles = with_gateway(list(node.roles), node.host, gateways)
         nodes.setdefault(node.pool, []).append(
-            PoolNode(node.id, node.host, list(node.roles), report, node.seen_at, online, node.state)
+            PoolNode(
+                node.id, node.host, roles, report, node.seen_at, online, node.state, serves=node.id not in no_serve
+            )
         )
-    nodes[LOCAL_POOL].insert(0, PoolNode(coordinator_id, local.host, coordinator_roles, local, None, True))
+    nodes[LOCAL_POOL].insert(
+        0,
+        PoolNode(
+            coordinator_id,
+            local.host,
+            with_gateway(coordinator_roles, local.host, gateways),
+            local,
+            None,
+            True,
+            working=coordinator_works,
+            serves=coordinator_id not in no_serve,
+        ),
+    )
     engines: dict[str, list[EngineReplica]] = {}
     for replica in live_engines(session):
         engines.setdefault(replica.pool, []).append(replica)

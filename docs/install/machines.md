@@ -148,7 +148,7 @@ on it than it holds. When two pools report the same machine (same name, system, 
 that joins second prints a warning, and Health and the machine's Status show **Shared machine** until one stops:
 
 ```text
-Warning: Pool local-2 shares studio with pool local: each counts the machine's whole GPU and memory, so placement can overcommit it; run one worker per machine
+Warning: Pool local-2 shares studio with pool local, which can overcommit it; run one worker per machine
 ```
 
 To split a machine with several NVIDIA GPUs between pools, give each worker its own GPUs; workers whose GPUs do not

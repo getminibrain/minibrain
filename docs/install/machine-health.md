@@ -23,7 +23,7 @@ pools** at the bottom adds them up, counting a machine in two pools once. Each m
 
 | Column | Shows |
 |---|---|
-| **Machine** | Its name, **The coordinator** on the coordinator's own machine, and its cores and RAM; hover the icon for the operating system |
+| **Machine** | Its name, what runs on it (**Coordinator**, **Worker**, **Worker · jobs only** for one started with `--no-serve`, **· gateway** where a gateway runs too; hover the label for each), and its cores and RAM; hover the icon for the operating system |
 | **Status** | Online, Offline, Draining or Drained, with its problems such as **Version drift** |
 | **GPU** and **GPU memory** | The accelerator, and each GPU's memory in use against its size |
 | **CPU** and **RAM** | The latest load and memory in use |
@@ -119,16 +119,18 @@ Problems show in a machine's Status and its sheet, as a badge on the pool's row,
 | gpu-01's disk (/data) has only 6.2 GB free | Disk low | Under the **Free disk below** setting, 20 GB by default (Settings › General), on the disk under `MINIBRAIN_HOME`. The sheet says how much minibrain keeps there; **Infrastructure › Storage** lists the disks of other machines |
 | The engine for Qwen3-8B on gpu-01 failed: out of memory | Engine failed | Critical. The sheet shows the reason, the advice, the engine's last lines, **View engine log** and **Retry** ([When an engine fails](../reference/how-serving-works.md#when-an-engine-fails)) |
 | Support triage v3 is down: out of memory | Badge on the pool's row | Critical. The words after the colon are the reason its engine failed: as above. "No engine is running it" there means none started: the model reads "Waiting for a machine in gpu-a10" while no worker of its pool is online: start one, or deploy to another pool |
-| Pool local-2 shares studio with pool local: … | Shared machine | [Shared machines](#shared-machines) |
+| Pool local-2 shares studio with pool local, … | Shared machine | [Shared machines](#shared-machines) |
 
 ## Shared machines
 
-Two workers on one machine in different pools both count its GPU and memory, so placement can overcommit it. Health
-warns for each of their pools, admins get a notification under the bell, and the worker that joined second printed a
-warning when it started:
+Two online workers on one machine in different pools both count its GPU and memory, so placement can overcommit it.
+Health warns for each of their pools, admins get a notification under the bell, and the worker that joined second printed
+a warning when it started:
 
-> Pool local-2 shares studio with pool local: each counts the machine's whole GPU and memory, so placement can
-> overcommit it; run one worker per machine
+> Pool local-2 shares studio with pool local, which can overcommit it; run one worker per machine
+
+Only workers that checked in within the last 2 minutes count: a worker from an earlier `minibrain serve` that is now
+offline, or a coordinator started without its own worker, shares nothing.
 
 minibrain takes two machines as one when they report the same name, system, CPU count, RAM and accelerator. Workers
 on one NVIDIA machine that use different GPUs (`--gpus device=…` or `CUDA_VISIBLE_DEVICES`) share nothing, and the

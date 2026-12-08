@@ -12244,8 +12244,17 @@ export interface components {
             id: string;
             /** Host */
             host: string;
-            /** Roles */
+            /**
+             * Roles
+             * @description What runs on it: coordinator, worker, engine, and gateway while a gateway on it checks in.
+             */
             roles: string[];
+            /**
+             * Serves
+             * @description False for a worker started with --no-serve: it runs jobs and never engines.
+             * @default true
+             */
+            serves?: boolean;
             /** Online */
             online: boolean;
             /**

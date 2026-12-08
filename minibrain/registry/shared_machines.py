@@ -28,7 +28,7 @@ def by_machine(found: list[Pool]) -> list[list[Placed]]:
     machines: dict[MachineIdentity, list[Placed]] = {}
     for pool in found:
         for node in pool.nodes:
-            if node.online and reported(node.report):
+            if node.checked_in and reported(node.report):
                 machines.setdefault(node.report.machine_identity(), []).append(Placed(pool.name, node))
     return [members for members in machines.values() if len(members) > 1]
 

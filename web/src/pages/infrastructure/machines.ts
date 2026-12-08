@@ -48,8 +48,55 @@ export function machineStatus(node: NodeInfo, engines: ReplicaInfo[]): MachineSt
 export const ROLES = [
     { value: "coordinator", label: "Coordinator" },
     { value: "worker", label: "Worker" },
+    { value: "gateway", label: "Gateway" },
     { value: "engine", label: "Engine" },
 ];
+
+const MAIN_ROLES = ["coordinator", "worker", "engine", "gateway"];
+
+const ROLE_NAMES: Record<string, string> = {
+    coordinator: "Coordinator",
+    worker: "Worker",
+    engine: "Engine",
+    gateway: "Gateway",
+};
+
+function roleTip(role: string, node: NodeInfo): string | null {
+    if (role === "coordinator") {
+        return "Coordinator: the UI, the API and the job queue";
+    }
+    if (role === "worker") {
+        return node.serves === false
+            ? "Worker started with --no-serve: runs jobs, never engines"
+            : "Worker: runs jobs and engines";
+    }
+    if (role === "gateway") {
+        return "Gateway: answers /v1 requests";
+    }
+    return node.roles.includes("worker") ? null : "Engine: serves a model";
+}
+
+export type RoleBadge = { label: string; tips: string[] };
+
+export function roleBadge(node: NodeInfo): RoleBadge | null {
+    const main = MAIN_ROLES.find((role) => node.roles.includes(role));
+    if (!main) {
+        return null;
+    }
+    const parts = [ROLE_NAMES[main]];
+    if (main === "worker" && node.serves === false) {
+        parts.push("jobs only");
+    }
+    if (main !== "gateway" && node.roles.includes("gateway")) {
+        parts.push("gateway");
+    }
+    const shown = main === "coordinator" ? ["coordinator", "gateway"] : MAIN_ROLES;
+    const tips = shown
+        .filter((role) => node.roles.includes(role))
+        .map((role) => roleTip(role, node))
+        .filter((tip): tip is string => tip !== null);
+    return { label: parts.join(" · "), tips };
+}
 
 export function statusOf(node: NodeInfo): string {
     if (node.state === "draining") {

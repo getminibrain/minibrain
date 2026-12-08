@@ -1,8 +1,9 @@
 from dataclasses import replace
+from datetime import timedelta
 from typing import Any
 
 import pytest
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from minibrain.api import internal
@@ -18,10 +19,7 @@ from tests.test_notifications import inbox, sync
 from tests.test_problems import problems
 from tests.test_worker_start import MAC
 
-ON_THE_MAC = (
-    "Pool local-2 shares studio with pool local: each counts the machine's whole GPU and memory, so placement can "
-    "overcommit it; run one worker per machine"
-)
+ON_THE_MAC = "Pool local-2 shares studio with pool local, which can overcommit it; run one worker per machine"
 SPLIT = ", or give each worker its own GPUs with --gpus device=<ids>"
 
 
@@ -45,6 +43,7 @@ def shared(harness: Harness) -> list[dict[str, Any]]:
 def test_a_second_pool_on_coordinators_mac_is_a_warning_that_says_how_to_fix_it(
     harness: Harness, mac_coordinator: NodeReport
 ) -> None:
+    assert register(harness, "local", MAC) == {"warning": None}
     assert register(harness, "local-2", MAC) == {"warning": ON_THE_MAC}
     found = {problem["pool"]: problem for problem in shared(harness)}
     assert set(found) == {"local", "local-2"}
@@ -56,7 +55,7 @@ def test_a_second_pool_on_coordinators_mac_is_a_warning_that_says_how_to_fix_it(
         "local-2/studio",
     )
     assert second["text"] == ON_THE_MAC and second["subject"] == "studio in pool local-2"
-    assert found["local"]["text"].startswith("Pool local shares studio with pool local-2: ")
+    assert found["local"]["text"].startswith("Pool local shares studio with pool local-2, ")
     assert second["href"] == "/infrastructure/machines?machine=local-2%2Fstudio"
 
 
@@ -72,8 +71,7 @@ def test_workers_on_their_own_gpus_share_nothing_but_overlapping_ones_do(harness
     assert shared(harness) == []
     warning = register(harness, "serve", replace(RACK, gpus=RACK.gpus[1:], visible_devices=["1", "2", "3"]))["warning"]
     assert warning == (
-        "Pool serve shares gpu-01 with pool train: each counts the machine's whole GPU and memory, so placement can "
-        f"overcommit it; run one worker per machine{SPLIT}"
+        f"Pool serve shares gpu-01 with pool train, which can overcommit it; run one worker per machine{SPLIT}"
     )
     assert {problem["pool"] for problem in shared(harness)} == {"train", "serve"}
 
@@ -83,13 +81,36 @@ def test_three_pools_on_one_cpu_machine_name_each_other() -> None:
     nodes = {name: PoolNode(f"{name}/studio", "studio", ["worker"], cpu, now(), True) for name in "abc"}
     found = [Pool(name, name, [node], []) for name, node in nodes.items()]
     [first, *_] = shared_problems(found)
-    assert first.text == (
-        "Pool a shares studio with pools b and c: each counts the machine's whole memory, so placement can "
-        "overcommit it; run one worker per machine"
+    assert first.text == "Pool a shares studio with pools b and c, which can overcommit it; run one worker per machine"
+
+
+def stale(harness: Harness, pool: str) -> None:
+    with harness.sessions() as session:
+        session.execute(update(Node).where(Node.pool == pool).values(seen_at=now() - timedelta(minutes=10)))
+        session.commit()
+
+
+def test_a_coordinator_whose_own_worker_went_offline_shares_its_machine_with_nobody(
+    harness: Harness, mac_coordinator: NodeReport
+) -> None:
+    register(harness, "local", MAC)
+    stale(harness, "local")
+    assert register(harness, "f", MAC) == {"warning": None}
+    assert shared(harness) == []
+
+
+def test_two_live_workers_on_one_machine_still_warn_even_beside_an_offline_one(harness: Harness) -> None:
+    register(harness, "old", RACK)
+    stale(harness, "old")
+    register(harness, "train", RACK)
+    assert register(harness, "serve", RACK)["warning"] == (
+        f"Pool serve shares gpu-01 with pool train, which can overcommit it; run one worker per machine{SPLIT}"
     )
+    assert {problem["pool"] for problem in shared(harness)} == {"train", "serve"}
 
 
 def test_a_shared_machine_reaches_admins_as_a_notification(harness: Harness, mac_coordinator: NodeReport) -> None:
+    register(harness, "local", MAC)
     register(harness, "local-2", MAC)
     sync(harness)
     found = {item["text"]: item for item in inbox(harness.client)["items"] if item["kind"] == "shared_machine"}

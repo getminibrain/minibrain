@@ -132,7 +132,12 @@ class MachineApproval(BaseModel):
 class NodeInfo(BaseModel):
     id: str
     host: str
-    roles: list[str]
+    roles: list[str] = Field(
+        description="What runs on it: coordinator, worker, engine, and gateway while a gateway on it checks in."
+    )
+    serves: bool = Field(
+        default=True, description="False for a worker started with --no-serve: it runs jobs and never engines."
+    )
     online: bool
     state: Literal["active", "draining"] = Field(
         default="active", description="A draining machine finishes its work and takes no new jobs or engines."
@@ -393,6 +398,7 @@ def node_info(
         "id": item.id,
         "host": item.host,
         "roles": item.roles,
+        "serves": item.serves,
         "online": item.online,
         "state": "draining" if item.state != ACTIVE else "active",
         "metrics": node_metrics(sample[0], sample[1], item.report.accelerator) if sample else None,

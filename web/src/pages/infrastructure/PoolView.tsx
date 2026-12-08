@@ -63,7 +63,7 @@ import {
     shareOf,
     systemText,
 } from "./fleet";
-import type { MachineRow } from "./machines";
+import { type MachineRow, roleBadge } from "./machines";
 import { type NodeInfo, type OpenRows, type PoolInfo, RowToggle, rowEvents } from "./parts";
 import { type Sort, type SortKey, sortRows } from "./sorting";
 
@@ -79,7 +79,7 @@ const COLUMNS: Column[] = [
         id: "host",
         label: "Machine",
         description:
-            "The machine's name, with its cores and RAM; The coordinator marks the coordinator's own machine.",
+            "The machine's name, with its cores and RAM, and what runs on it: coordinator, worker or gateway.",
         width: 216,
         min: 160,
         max: 320,
@@ -460,14 +460,23 @@ function PoolBand({
     );
 }
 
-function CoordinatorBadge({ node }: { node: NodeInfo }) {
-    if (!node.roles.includes("coordinator")) {
+function RoleLabel({ node }: { node: NodeInfo }) {
+    const role = roleBadge(node);
+    if (!role) {
         return null;
     }
     return (
-        <Tip tip="Runs the coordinator: the UI, the API and the job queue">
+        <Tip
+            tip={
+                <ul className="flex flex-col gap-1">
+                    {role.tips.map((tip) => (
+                        <li key={tip}>{tip}</li>
+                    ))}
+                </ul>
+            }
+        >
             <Badge variant="outline" className="shrink-0 cursor-default">
-                Coordinator
+                {role.label}
             </Badge>
         </Tip>
     );
@@ -509,7 +518,7 @@ function MachineLine({
                                 text={node.host}
                                 className={cn("font-mono", node.online && "text-foreground")}
                             />
-                            <CoordinatorBadge node={node} />
+                            <RoleLabel node={node} />
                         </span>
                         <span className={SUBLINE}>{machineFacts(node)}</span>
                     </span>

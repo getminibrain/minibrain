@@ -88,6 +88,20 @@ def test_workers_and_engines_report_hardware_into_their_pool(harness: Harness) -
     assert by_name(harness)["rack"]["engines"] == []
 
 
+def test_every_machine_says_what_runs_on_it(harness: Harness) -> None:
+    join_rack(harness)
+    cpu = replace(RACK, host="cpu-01").as_dict()
+    worker = {"id": "w-cpu", "host": "cpu-01", "kinds": ["train"], "pool": "rack", "serves": False, "hardware": cpu}
+    assert harness.internal("/register", worker).status_code == 200
+    gateway = {"id": "gateway-rack", "host": RACK.host, "version": "v1", "routes": [], "bases": []}
+    response = harness.client.post("/internal/gateway/gateways", json=gateway, headers=harness.gateway_headers)
+    assert response.status_code == 204
+    found = {node["host"]: (node["roles"], node["serves"]) for node in by_name(harness)["rack"]["nodes"]}
+    assert found == {"gpu-01": (["worker", "gateway"], True), "cpu-01": (["worker"], False)}
+    coordinator = by_name(harness)["local"]["nodes"][0]
+    assert (coordinator["roles"], coordinator["serves"]) == (["coordinator"], True)
+
+
 def test_discover_judges_fit_against_the_selected_pool(harness: Harness) -> None:
     join_rack(harness)
     local = harness.client.get("/api/catalog").json()
