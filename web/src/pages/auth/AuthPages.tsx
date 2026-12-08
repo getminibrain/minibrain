@@ -4,13 +4,8 @@ import {
     Card,
     CardContent,
     CardDescription,
-    CardFooter,
     CardHeader,
     CardTitle,
-    CodeBlock,
-    Collapsible,
-    CollapsibleContent,
-    CollapsibleTrigger,
     Field,
     FieldGroup,
     InfoTip,
@@ -37,7 +32,6 @@ import { PRODUCT_NAME } from "~/components/brand/mark";
 import { ACCOUNT_PATH, DOCS_URL } from "~/components/navigation";
 
 const MIN_PASSWORD = 12;
-const FIRST_ADMIN_DOCS = `${DOCS_URL}/install/first-admin#use-the-setup-link`;
 const USAGE_STATISTICS_DOCS = `${DOCS_URL}/observability/usage-statistics`;
 
 function DocsLink({
@@ -148,7 +142,6 @@ function AuthFrame({
     title,
     description,
     children,
-    footer,
     contours: drawn = false,
     tall = false,
     usageNotice = false,
@@ -156,7 +149,6 @@ function AuthFrame({
     title: string;
     description?: ReactNode;
     children: ReactNode;
-    footer?: ReactNode;
     contours?: boolean;
     tall?: boolean;
     usageNotice?: boolean;
@@ -166,10 +158,10 @@ function AuthFrame({
     const top = columnTop(tall);
     useTabTitle(title, installName);
     return (
-        <main className="relative isolate flex min-h-dvh flex-col bg-background">
+        <main className="relative isolate flex h-dvh flex-col bg-background">
             {drawn && <Contours top={top} />}
             <div
-                className="flex flex-1 flex-col items-center px-4 pb-panel"
+                className="flex min-h-0 flex-1 flex-col items-center overflow-y-auto px-4 pb-panel"
                 style={{ paddingTop: top }}
             >
                 <div className="flex w-full max-w-sm flex-col gap-panel">
@@ -187,15 +179,10 @@ function AuthFrame({
                             {description && <CardDescription>{description}</CardDescription>}
                         </CardHeader>
                         <CardContent>{children}</CardContent>
-                        {footer && (
-                            <CardFooter className="border-t text-base text-muted-foreground">
-                                {footer}
-                            </CardFooter>
-                        )}
                     </Card>
                 </div>
             </div>
-            <footer className="flex flex-col items-center gap-3 p-panel sm:flex-row">
+            <footer className="flex shrink-0 flex-col items-center gap-3 p-panel sm:flex-row">
                 {usageNotice && session?.usage_statistics ? <UsageStatistics /> : <DocsFoot />}
                 <ThemeSwitch className="sm:ml-auto" />
             </footer>
@@ -428,8 +415,13 @@ function PasswordSignIn({ sso, reason }: { sso?: string | null; reason: string |
     );
 }
 
-const SETUP_TOKEN_INFO =
-    "A one-time code minibrain prints in its log the first time it starts. It proves you run this server, so nobody else who can reach it creates the admin first. It works once; run minibrain admin setup-link on the server for a new one.";
+const SETUP_TOKEN_INFO = (
+    <>
+        {"Printed in the server log at first start. Proves you run this server. Works once; "}
+        <span className="font-mono">minibrain admin setup-link</span>
+        {" prints a new one."}
+    </>
+);
 
 function tokenFromQuery(): string {
     const query = typeof window === "undefined" ? "" : window.location.search;
@@ -507,39 +499,12 @@ function AdminForm({ linkToken }: { linkToken: string }) {
     );
 }
 
-function LostLink() {
-    return (
-        <Collapsible className="flex w-full flex-col gap-2">
-            <CollapsibleTrigger className="self-start text-sm font-normal text-muted-foreground">
-                Lost the link?
-            </CollapsibleTrigger>
-            <CollapsibleContent className="flex flex-col gap-2">
-                <span>Run this on the server for a new one:</span>
-                <CodeBlock
-                    code="minibrain admin setup-link"
-                    language="bash"
-                    copyLabel="Copy the command"
-                />
-                <span>
-                    Running in Docker or Compose?{" "}
-                    <DocsLink href={FIRST_ADMIN_DOCS}>See the docs</DocsLink> for its command.
-                </span>
-            </CollapsibleContent>
-        </Collapsible>
-    );
-}
-
 export function SetupPage() {
     const [linkToken] = useState(tokenFromQuery);
     return (
         <AuthFrame
             title="Welcome"
-            description={
-                linkToken
-                    ? "Create the admin account to get started."
-                    : "Create the admin account to get started, with the setup token minibrain printed in its log when it started."
-            }
-            footer={<LostLink />}
+            description="Create the admin account to get started."
             contours
             tall
             usageNotice
