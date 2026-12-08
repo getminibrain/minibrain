@@ -292,6 +292,9 @@ downloads, imports, exports and the rest. Training runs are also under **Trainin
   **Attempt** ("1 of 3") from the column picker. **Status** also reads **Retrying**, **Cancelling**, **Pausing** or
   **Deleting** while that happens; hover **Failed** for the error.
 - Search by model or job ID, and filter by **Kind** and **Status**. The page address keeps the filters and the sort.
+  Beside the filters, a count such as "3 of 120 jobs" says how many they keep. Every filtered list has one:
+  **Training**, **Evaluations**, **Feedback**, **Monitoring** › **Requests**, **API keys**, **Discover** and
+  **Settings** › **Audit log**.
 - Click a column heading to sort. **Jobs**, **Training**, **Monitoring** › **Requests** and **Settings** ›
   **Audit log** sort on the server, across every row. Data previews and the SQL editor's results sort numbers, dates
   and yes/no values by their type, with empty cells last.

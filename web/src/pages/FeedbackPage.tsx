@@ -6,6 +6,7 @@ import {
     CheckboxSelect,
     ClearFilters,
     DataGrid,
+    FilterCount,
     Link,
     SearchInput,
     cn,
@@ -274,6 +275,7 @@ export function FeedbackPage() {
     };
     const list = useFeedbackList(filter);
     const facets = useFeedbackFacets(filter);
+    const everything = useFeedbackFacets({});
     const selected = itemId(search.item);
     const narrowed = models.length + assignees.length > 0 || Boolean(search.q);
     const filtering = narrowed || feedbackStatusParam(statuses) !== "";
@@ -386,6 +388,7 @@ export function FeedbackPage() {
                     onValueChange={(next) => update({ assignee: next.join(",") })}
                 />
                 <ClearFilters shown={filtering} onClear={clear} />
+                <FilterCount shown={list.total} total={everything.data?.total} noun="item" />
             </div>
             {list.rows.length > 0 && <ErrorLine error={list.error} onRetry={list.retry} />}
             <DataGrid

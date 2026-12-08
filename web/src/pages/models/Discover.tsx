@@ -8,6 +8,7 @@ import {
     DialogDescription,
     DialogHeader,
     DialogTitle,
+    FilterCount,
     InfoTip,
     Link,
     SearchInput,
@@ -297,9 +298,11 @@ export function Discover({
                             >
                                 {active > 0 ? `Filters (${active})` : "Filters"}
                             </Button>
-                            <span className="w-32 text-sm text-muted-foreground tabular-nums">
-                                {`${visible.length} of ${data.entries.length} models`}
-                            </span>
+                            <FilterCount
+                                shown={visible.length}
+                                total={data.entries.length}
+                                noun="model"
+                            />
                             <div className="ml-auto">
                                 <SortSelect
                                     value={sort}

@@ -1,5 +1,5 @@
-import { IconFilter, IconKey } from "@tabler/icons-react";
-import { Button, CheckboxSelect, NoMatches, SearchInput } from "obp-ui";
+import { IconKey } from "@tabler/icons-react";
+import { Button, CheckboxSelect, ClearFilters, FilterCount, NoMatches, SearchInput } from "obp-ui";
 import type { KeyInfo } from "~/api/client";
 import { useKeys } from "~/api/queries";
 import { SectionError } from "~/components/ErrorState";
@@ -76,12 +76,12 @@ function KeyList({ manager }: { manager: Manager }) {
                     value={scopes}
                     onValueChange={(next) => update({ scope: next.join(",") })}
                 />
-                {filtering && (
-                    <Button variant="ghost" onClick={clear}>
-                        <IconFilter aria-hidden="true" />
-                        Clear filters
-                    </Button>
-                )}
+                <ClearFilters shown={filtering} onClear={clear} />
+                <FilterCount
+                    shown={list.data ? rows.length : undefined}
+                    total={list.data ? all.length : undefined}
+                    noun="key"
+                />
             </div>
             <KeysTable
                 rows={rows}

@@ -1,6 +1,13 @@
 import { useRouter } from "@tanstack/react-router";
 import type { ColumnDef } from "@tanstack/react-table";
-import { CheckboxSelect, ClearFilters, DataGrid, NoMatches, SearchInput } from "obp-ui";
+import {
+    CheckboxSelect,
+    ClearFilters,
+    DataGrid,
+    FilterCount,
+    NoMatches,
+    SearchInput,
+} from "obp-ui";
 import type { JobInfo } from "~/api/client";
 import { type JobSortKey, NEWEST_JOBS, useJobFacets, useJobList } from "~/api/jobQueries";
 import { isActiveJob } from "~/api/queries";
@@ -69,6 +76,7 @@ function Queue() {
     };
     const jobs = useJobList(filter);
     const facets = useJobFacets(filter, jobs.rows.some(isActiveJob));
+    const everything = useJobFacets({}, false);
     const filtering = kinds.length > 0 || statuses.length > 0 || Boolean(search.q);
     const selection = useJobSelection(jobs.rows, [search.kind, search.status, search.q].join("\n"));
     const statusOptions = JOB_STATUSES.map((status) => ({
@@ -105,6 +113,7 @@ function Queue() {
                     onValueChange={(next) => update({ status: next.join(",") })}
                 />
                 <ClearFilters shown={filtering} onClear={clear} />
+                <FilterCount shown={jobs.total} total={everything.data?.total} noun="job" />
             </JobToolbar>
             {jobs.rows.length > 0 && <ErrorLine error={jobs.error} onRetry={jobs.retry} />}
             <DataGrid

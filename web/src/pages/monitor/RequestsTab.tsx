@@ -6,6 +6,7 @@ import {
     CheckboxSelect,
     ClearFilters,
     DataGrid,
+    FilterCount,
     Link,
     NoMatches,
     SearchInput,
@@ -290,7 +291,7 @@ export function RangeSelect({
 }: { range: string; onRange: (range: string) => void }) {
     return (
         <Select value={range} onValueChange={(next) => onRange(String(next))}>
-            <SelectTrigger aria-label="Time range" className="w-44">
+            <SelectTrigger aria-label="Time range" className="w-auto min-w-32">
                 <SelectValue>{rangeOf(range).label}</SelectValue>
             </SelectTrigger>
             <SelectContent>
@@ -386,6 +387,14 @@ export function NothingYet({ summary, range }: { summary: RequestSummary; range:
     );
 }
 
+const NO_FILTER: Omit<RequestFilter, "range"> = {
+    model: [],
+    version: [],
+    key: [],
+    status: [],
+    q: "",
+};
+
 function requestId(value: string | undefined): number | null {
     const id = Number(value);
     return value && Number.isInteger(id) && id > 0 ? id : null;
@@ -411,6 +420,7 @@ export function RequestsTab({ paused }: { paused: boolean }) {
     const list = useRequestList(filter, paused, sort);
     const facets = useRequestFacets(filter, paused);
     const summary = useRequestSummary(filter, paused);
+    const everything = useRequestSummary({ ...NO_FILTER, range }, paused);
     const [draft, setDraft] = useDebouncedDraft(search.q ?? "", (q) => update({ q }));
     const filtering =
         filter.model.length + filter.version.length + filter.key.length + filter.status.length >
@@ -473,11 +483,12 @@ export function RequestsTab({ paused }: { paused: boolean }) {
                     value={filter.status}
                     onValueChange={(next) => update({ status: next.join(",") })}
                 />
-                <ClearFilters shown={filtering} onClear={clear} />
                 <RangeSelect
                     range={range}
                     onRange={(next) => update({ range: next === DEFAULT_RANGE ? "" : next })}
                 />
+                <ClearFilters shown={filtering} onClear={clear} />
+                <FilterCount shown={list.total} total={everything.data?.requests} noun="request" />
             </div>
             <SummaryStrip
                 summary={summary.data}

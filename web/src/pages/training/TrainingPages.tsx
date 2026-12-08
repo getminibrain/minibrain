@@ -11,6 +11,7 @@ import {
     DialogDescription,
     DialogHeader,
     DialogTitle,
+    FilterCount,
     Link,
     NoMatches,
     SearchInput,
@@ -29,7 +30,6 @@ import { Redirect } from "~/components/Redirect";
 import { ErrorLine, Page } from "~/components/Section";
 import { JOB_STATUSES, jobStatusLabel } from "~/components/StatusBadge";
 import { useCan } from "~/lib/access";
-import { plural } from "~/lib/format";
 import { TRAIN_KIND, jobPageHref } from "~/lib/jobs";
 import { splitList, useListSearch } from "~/lib/listSearch";
 import { SORT_KEYS, sortFrom, sortSearch, sortingOf } from "~/lib/listSort";
@@ -207,15 +207,6 @@ function useOldJobLinks(job: string | undefined) {
     }, [job, router]);
 }
 
-function shownCount(shown: number | undefined, all: number | undefined): string {
-    if (shown === undefined) {
-        return "";
-    }
-    return all === undefined || shown === all
-        ? plural(shown, "run")
-        : `${shown.toLocaleString()} of ${plural(all, "run")}`;
-}
-
 function Runs() {
     const { search, update } = useListSearch(TRAINING_PATH, KEYS);
     const router = useRouter();
@@ -294,9 +285,7 @@ function Runs() {
                     onValueChange={(next) => update({ method: next.join(",") })}
                 />
                 <ClearFilters shown={filtering} onClear={clear} />
-                <span className="text-sm tabular-nums text-muted-foreground">
-                    {shownCount(jobs.total, everything.data?.total)}
-                </span>
+                <FilterCount shown={jobs.total} total={everything.data?.total} noun="run" />
             </JobToolbar>
             {jobs.rows.length > 0 && <ErrorLine error={jobs.error} onRetry={jobs.retry} />}
             <DataGrid

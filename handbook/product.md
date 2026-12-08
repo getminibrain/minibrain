@@ -998,6 +998,9 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 - **Sortable tables** · shipped · product, ml, engineer, admin
   Sort any table; previews sort by column type, long lists server-side.
   UI: Jobs, Training, Monitoring › Requests, Settings › Audit log, Data › source › Preview › Table, Data › dataset › … › Edit dataset › Query › Write SQL · API: GET /api/jobs, GET /api/requests, GET /api/audit, GET /api/sources/{source_id}/rows, POST /api/query · Docs: guides/monitoring.md#jobs · Tests: tests/test_list_sorting.py::test_every_job_sort_pages_in_order_without_gaps_or_duplicates, tests/test_list_sorting.py::test_every_request_sort_pages_in_order_without_gaps_or_duplicates, tests/test_list_sorting.py::test_every_audit_sort_pages_both_ways
+- **Filter counts** · shipped · product, ml, engineer, admin
+  Every filtered list says how many rows its filters keep.
+  UI: Jobs, Training, Evaluations, Feedback, Monitoring › Requests, API keys, Discover, Settings › Audit log · API: GET /api/jobs/facets, GET /api/feedback/facets, GET /api/requests/summary, GET /api/audit/facets · Docs: guides/monitoring.md#jobs · Tests: web/e2e/settings-and-lists.spec.ts
 - **Jobs** · shipped · ml, admin
   Every job by kind, status and pool; cancel, retry or delete.
   UI: Jobs · API: GET /api/jobs, GET /api/jobs/facets, GET /api/jobs/{job_id}, GET /api/jobs/{job_id}/events, POST /api/jobs/{job_id}/cancel, POST /api/jobs/{job_id}/retry, GET /api/artifacts/{artifact_id} · Docs: guides/monitoring.md#jobs · Tests: tests/test_job_paging.py::test_filters_by_model_kind_status_and_ids, tests/test_jobs.py::test_cancel_running_job_reaches_the_worker, tests/test_jobs.py::test_retry_creates_a_linked_job

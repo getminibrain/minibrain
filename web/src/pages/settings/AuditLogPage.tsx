@@ -26,6 +26,7 @@ import {
     DropdownMenuContent,
     DropdownMenuItem,
     DropdownMenuTrigger,
+    FilterCount,
     Input,
     Label,
     Link,
@@ -265,7 +266,7 @@ function DateFilter({
 function RangeSelect({ value, onChange }: { value: string; onChange: (value: string) => void }) {
     return (
         <Select value={value} onValueChange={(next) => next && onChange(String(next))}>
-            <SelectTrigger aria-label="Time range" className="w-40">
+            <SelectTrigger aria-label="Time range" className="w-auto min-w-32">
                 <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -656,6 +657,11 @@ export function AuditLogPage() {
                         </Button>
                     )}
                     <ClearFilters shown={filtering} onClear={clear} />
+                    <FilterCount
+                        shown={page.data?.total}
+                        total={facets.data?.categories.reduce((sum, item) => sum + item.count, 0)}
+                        noun="event"
+                    />
                 </div>
                 <ErrorLine error={(page.data ? page.error : null) ?? facets.error} />
                 <DataGrid

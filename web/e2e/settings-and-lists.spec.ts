@@ -1,6 +1,17 @@
 import { expect, test } from "@playwright/test";
 import { ADMIN, signedInAdmin } from "./admin";
 
+const FILTERED_LISTS = [
+    { path: "/jobs", noun: /jobs?/ },
+    { path: "/training", noun: /runs?/ },
+    { path: "/evaluations", noun: /models?/ },
+    { path: "/feedback", noun: /items?/ },
+    { path: "/monitor/requests", noun: /requests?/ },
+    { path: "/api-keys", noun: /keys?/ },
+    { path: "/discover", noun: /models?/ },
+    { path: "/settings/audit", noun: /events?/ },
+];
+
 test("the user menu names who is signed in and its Settings opens Your account", async ({
     page,
 }) => {
@@ -19,4 +30,15 @@ test("the user menu names who is signed in and its Settings opens Your account",
     const general = await sidebar.getByRole("link", { name: "General" }).boundingBox();
     expect(account?.y ?? 0).toBeLessThan(general?.y ?? 0);
     await expect(sidebar.getByText("Admin", { exact: true }).first()).toBeVisible();
+});
+
+test("every filtered list says how many rows its filters keep", async ({ page }) => {
+    await signedInAdmin(page.request);
+    for (const list of FILTERED_LISTS) {
+        await test.step(list.path, async () => {
+            await page.goto(list.path);
+            const count = page.locator("[data-slot=filter-count]");
+            await expect(count).toHaveText(new RegExp(`^[\\d,]+ of [\\d,]+ ${list.noun.source}$`));
+        });
+    }
 });

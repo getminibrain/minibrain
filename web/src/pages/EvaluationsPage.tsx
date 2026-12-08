@@ -12,6 +12,7 @@ import {
     DialogFooter,
     DialogHeader,
     DialogTitle,
+    FilterCount,
     InfoTip,
     Link,
     NoMatches,
@@ -46,7 +47,7 @@ import {
 } from "~/components/models/VersionResults";
 import { useCan } from "~/lib/access";
 import { costText, deviceTime, headline, priced } from "~/lib/cost";
-import { count, milliseconds, percent, plural } from "~/lib/format";
+import { count, milliseconds, percent } from "~/lib/format";
 import { checkSentence } from "~/lib/judging";
 import { listHref, splitList, useListSearch } from "~/lib/listSearch";
 import { metricName, metricOf } from "~/lib/metrics";
@@ -494,9 +495,7 @@ export function EvaluationsPage() {
         });
     const clear = () => update({ q: "", model: "", status: "" });
     const modelCount = new Set(all.map((line) => line.model.key)).size;
-    const summary = grouped
-        ? `${count(groups.length)} of ${plural(modelCount, "model")}`
-        : `${count(visible.length)} of ${plural(all.length, "version")}`;
+    const loaded = models.data !== undefined;
     return (
         <Page wide>
             <PageHeader
@@ -528,7 +527,19 @@ export function EvaluationsPage() {
                     onValueChange={(next) => update({ status: next.join(",") })}
                 />
                 <ClearFilters shown={filtering} onClear={clear} />
-                <span className="text-sm tabular-nums text-muted-foreground">{summary}</span>
+                {grouped ? (
+                    <FilterCount
+                        shown={loaded ? groups.length : undefined}
+                        total={loaded ? modelCount : undefined}
+                        noun="model"
+                    />
+                ) : (
+                    <FilterCount
+                        shown={loaded ? visible.length : undefined}
+                        total={loaded ? all.length : undefined}
+                        noun="version"
+                    />
+                )}
                 <label htmlFor="all-versions" className="ml-auto flex items-center gap-2">
                     <Switch
                         id="all-versions"
