@@ -202,7 +202,9 @@ function LocationDialog({
                 >
                     <DialogHeader>
                         <DialogTitle>
-                            {relocating ? `Point ${name} to a new location` : `Import ${name} again`}
+                            {relocating
+                                ? `Point ${name} to a new location`
+                                : `Import ${name} again`}
                         </DialogTitle>
                         <DialogDescription>
                             {relocating
