@@ -78,6 +78,11 @@ def files_present(settings: Settings, model: BaseModel) -> bool:
     return bool(model.files) and not missing_files(settings, model)
 
 
+def missing_bases(session: Session, settings: Settings) -> list[BaseModel]:
+    available = select(BaseModel).where(BaseModel.status == BaseModelStatus.AVAILABLE).order_by(BaseModel.name)
+    return [model for model in session.scalars(available) if model.files and missing_files(settings, model)]
+
+
 def transfer_target(settings: Settings, model: BaseModel) -> dict[str, Any]:
     if not writes_bucket(store_for(settings)):
         return {"store": FOLDER, "out": str(model_folder(settings, model))}

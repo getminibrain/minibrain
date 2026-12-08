@@ -178,6 +178,7 @@ ROUTE_ROLES = {
     ("POST", "/api/models/import"): "admin",
     ("POST", "/api/models/{name}/verify"): "admin",
     ("POST", "/api/models/{name}/repair"): "admin",
+    ("POST", "/api/models/download-missing"): "admin",
     ("POST", "/api/models/{name}/reimport"): "admin",
     ("POST", "/api/models/{name}/relocate"): "admin",
     ("POST", "/api/models/{name}/recheck"): "admin",

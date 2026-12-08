@@ -6242,12 +6242,34 @@
         }
       }
     },
+    "/api/models/download-missing": {
+      "post": {
+        "tags": [
+          "Models"
+        ],
+        "summary": "Download every base model's missing files again",
+        "description": "One download job per base model whose files are missing, such as after restoring a backup made without base models; each fetches only its missing files from the model hub at its pinned revision.",
+        "operationId": "download_missing_api_models_download_missing_post",
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MissingDownloads"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/models/{name}/repair": {
       "post": {
         "tags": [
           "Models"
         ],
-        "summary": "Download a base model's damaged files again",
+        "summary": "Download a base model's missing or damaged files again",
         "operationId": "repair_base_api_models__name__repair_post",
         "parameters": [
           {
@@ -34695,6 +34717,32 @@
         ],
         "title": "MetricsPoint"
       },
+      "MissingDownloads": {
+        "properties": {
+          "started": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Started",
+            "description": "Base models whose missing files are downloading again."
+          },
+          "skipped": {
+            "items": {
+              "$ref": "#/components/schemas/SkippedBase"
+            },
+            "type": "array",
+            "title": "Skipped",
+            "description": "Base models with missing files that cannot be downloaded."
+          }
+        },
+        "type": "object",
+        "required": [
+          "started",
+          "skipped"
+        ],
+        "title": "MissingDownloads"
+      },
       "Mistake": {
         "properties": {
           "input": {
@@ -44622,6 +44670,30 @@
           "current"
         ],
         "title": "SignInSession"
+      },
+      "SkippedBase": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason",
+            "description": "Why its files cannot be downloaded again, in one line."
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "name",
+          "reason"
+        ],
+        "title": "SkippedBase"
       },
       "SourceAdded": {
         "properties": {

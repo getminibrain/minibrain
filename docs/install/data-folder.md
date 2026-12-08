@@ -135,7 +135,7 @@ read everything, so store it as carefully as the key itself. With Vault, an HSM 
 holds only older local key versions, if any.
 
 Not in it: the folders minibrain rebuilds ([above](#what-is-inside)); the database copies the coordinator keeps in `backups/`; base models, unless `--with-base-models` (after a
-restore, download them again: each keeps its source, revision and SHA-256); base models an admin pointed at a folder
+restore, **Download missing** on **Models** downloads them all again: each keeps its source, revision and SHA-256); base models an admin pointed at a folder
 outside the home folder, which the summary names; and everything in a bucket. The manifest records the bucket: keep
 versioning on there, so objects deleted after the backup can still be found.
 

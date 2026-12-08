@@ -120,7 +120,7 @@ engine still runs: it restarts within about 10 seconds and loads the model again
 |---|---|---|
 | Out of memory | The engine printed that it ran out of memory while it loaded or answered | Deploy a smaller base or a quantized variant, stop other models on that machine, or deploy to a pool with more memory |
 | Stopped by the system | The operating system ended the process with SIGKILL, most often because the machine ran out of memory | As for out of memory |
-| Weights missing | A weight file is missing or unreadable on that machine | Repair or download the base model again on its model page, then **Retry** |
+| Weights missing | A weight file is missing or unreadable on that machine | **Download again** on the base model's page, then **Retry** |
 | Could not fetch weights | The machine could not copy the weights from the coordinator or the bucket | Check that it reaches them and has disk space, then **Retry** |
 | Port in use | Another process listens on the engine's port | Stop that process or restart minibrain on that machine, then **Retry** |
 | Can't run here | The machine lacks a package or engine the model needs, or the coordinator refused the engine's certificate; the message names it | Install it there, or deploy to another pool |

@@ -9,6 +9,7 @@ from minibrain.api.model_status import baseline, beats_live, passing_candidate
 from minibrain.api.problems import Problem, machine_href, model_href
 from minibrain.auth.roles import Role
 from minibrain.models.deployments import model_deployed
+from minibrain.models.registry import missing_bases
 from minibrain.notifications.pressure import DISK, Shortage, shortage_text
 from minibrain.notifications.store import Category, Raise, Tone
 from minibrain.registry.compute import live_engines
@@ -21,13 +22,16 @@ from minibrain.registry.models import (
     Version,
     VersionStatus,
 )
+from minibrain.settings import Settings
 from minibrain.tasks.service import decision, held_out_score
 
 COORDINATOR_SHORT = "coordinator_short"
 DEPLOY_BLOCKED = "deploy_blocked"
 KEY_EXPIRING = "key_expiring"
 REVIEW_WAITING = "review_waiting"
+MISSING_BASES = "missing_bases"
 KEY_NOTICE = timedelta(days=7)
+MISSING_HREF = "/models"
 READY = "ready"
 TONES: dict[str, Tone] = {"critical": "destructive", "warning": "warning", "info": "info"}
 FROM_PROBLEMS: dict[str, tuple[Category, Role, str]] = {
@@ -39,7 +43,7 @@ FROM_PROBLEMS: dict[str, tuple[Category, Role, str]] = {
     "model_waiting": ("models", Role.VIEWER, "Open model"),
     "engine_failed": ("models", Role.VIEWER, "Open model"),
 }
-LEADER_KINDS = (*FROM_PROBLEMS, DEPLOY_BLOCKED, KEY_EXPIRING, REVIEW_WAITING)
+LEADER_KINDS = (*FROM_PROBLEMS, DEPLOY_BLOCKED, KEY_EXPIRING, REVIEW_WAITING, MISSING_BASES)
 JOB_WORDS = {
     "train": "training",
     "eval": "scoring",
@@ -227,10 +231,38 @@ def review_queue(session: Session) -> list[Raise]:
     ]
 
 
-def platform_raises(session: Session, problems: list[Problem], shortage: Shortage | None, at: datetime) -> list[Raise]:
+def missing_text(models: list[BaseModel]) -> str:
+    if len(models) == 1:
+        return f"{models[0].name} has missing files"
+    return f"{len(models)} base models have missing files"
+
+
+def missing_raises(session: Session, settings: Settings) -> list[Raise]:
+    models = missing_bases(session, settings)
+    if not models:
+        return []
+    return [
+        Raise(
+            key=MISSING_BASES,
+            kind=MISSING_BASES,
+            category="models",
+            tone="warning",
+            text=missing_text(models),
+            href=MISSING_HREF,
+            action="Download missing",
+            needs_action=True,
+            role=Role.ADMIN,
+        )
+    ]
+
+
+def platform_raises(
+    session: Session, settings: Settings, problems: list[Problem], shortage: Shortage | None, at: datetime
+) -> list[Raise]:
     return (
         problem_raises(problems, shortage)
         + blocked_deploys(session)
         + expiring_keys(session, at)
         + review_queue(session)
+        + missing_raises(session, settings)
     )

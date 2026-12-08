@@ -23,7 +23,7 @@ job in its database and workers run them. A job is stored before it runs, so the
 | `download` | Download | Fetches a base model's pinned files from Hugging Face or a mirror | 3 | 12 hours |
 | `import` | Import | Copies a base model in from a folder, S3 or Hugging Face | 2 | 6 hours |
 | `verify` | Verify | Hashes a base model's files again | 2 | 6 hours |
-| `repair` | Repair | Fetches damaged or missing files of a base model again | 3 | 12 hours |
+| `repair` | Download again | Fetches damaged or missing files of a base model again | 3 | 12 hours |
 | `export` | Export | Merges a version into full weights for download | 2 | 6 hours |
 | `catalog_sync` | Catalogue sync | Reads the model catalogue from getminibrain.com, or the address in `MINIBRAIN_CATALOG_URL`; an address it cannot reach ends the job calmly with the bundled catalogue in use | 2 | 10 minutes |
 | `index_sync` | Index sync | Syncs a model's retrieval index from its sources | 2 | 6 hours |

@@ -42,6 +42,7 @@ import type { Entry } from "../entries";
 import { useHealthActions } from "../healthActions";
 import { DeployRowsDialog } from "./DeployRowsDialog";
 import { DeployVersionFromList, type VersionToDeploy } from "./DeployVersionFromList";
+import { MissingBases } from "./MissingBases";
 import { QuickLook } from "./QuickLook";
 import { FilterChips, ViewOptions } from "./ViewOptions";
 import { deleteEntries, deployRows, retryDownload } from "./actions";
@@ -633,6 +634,7 @@ export function ModelsList() {
     return (
         <div className="flex flex-col gap-3">
             {toolbar}
+            <MissingBases rows={rows} refresh={refresh} />
             <div
                 ref={(node) => {
                     table.current = node;

@@ -3,6 +3,8 @@ from functools import partial
 from typing import Any
 
 from fastapi import APIRouter, Depends, Request
+from pydantic import BaseModel as PydanticModel
+from pydantic import Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -44,6 +46,7 @@ from minibrain.models.health import CORRUPT, LOAD_PROBLEMS, content_hash, file_s
 from minibrain.models.inspect import inspect_location, source_type_of
 from minibrain.models.placement import Asked, PoolEngines, pool_engines
 from minibrain.models.registry import (
+    missing_bases,
     missing_files,
     model_folder,
     relocate,
@@ -58,6 +61,7 @@ from minibrain.models.registry import (
 )
 from minibrain.models.train_facts import base_facts, config_base, trainer_machines
 from minibrain.models.usage import touch
+from minibrain.policy import PolicyError
 from minibrain.registry.compute import find_pool, pools
 from minibrain.registry.engine_failures import failure_index
 from minibrain.registry.models import AuditEvent, BaseModel, BaseModelStatus, CatalogModel, Model, now
@@ -259,11 +263,46 @@ def verify_base(name: str, request: Request, session: SessionDep, settings: Sett
     return detail_of(session, settings, request, model)
 
 
+class SkippedBase(PydanticModel):
+    key: str
+    name: str
+    reason: str = Field(description="Why its files cannot be downloaded again, in one line.")
+
+
+class MissingDownloads(PydanticModel):
+    started: list[str] = Field(description="Base models whose missing files are downloading again.")
+    skipped: list[SkippedBase] = Field(description="Base models with missing files that cannot be downloaded.")
+
+
+@router.post(
+    "/models/download-missing",
+    status_code=202,
+    dependencies=[Depends(admin)],
+    summary="Download every base model's missing files again",
+    description="One download job per base model whose files are missing, such as after restoring a backup made "
+    "without base models; each fetches only its missing files from the model hub at its pinned revision.",
+)
+def download_missing(session: SessionDep, settings: SettingsDep) -> MissingDownloads:
+    started: list[str] = []
+    skipped: list[SkippedBase] = []
+    for model in missing_bases(session, settings):
+        try:
+            require_idle(model.teardown, model.name)
+            job = start_repair(session, settings, model)
+        except (ConflictError, PolicyError) as error:
+            skipped.append(SkippedBase(key=model.id, name=model.name, reason=str(error)))
+            continue
+        audit(session, "model.repair", model, job=job.id, source=f"{model.repo}@{model.revision}")
+        started.append(model.id)
+    session.commit()
+    return MissingDownloads(started=started, skipped=skipped)
+
+
 @router.post(
     "/models/{name}/repair",
     status_code=202,
     dependencies=[Depends(admin)],
-    summary="Download a base model's damaged files again",
+    summary="Download a base model's missing or damaged files again",
 )
 def repair_base(name: str, request: Request, session: SessionDep, settings: SettingsDep) -> BaseModelDetail:
     model = idle_base_model(session, name)

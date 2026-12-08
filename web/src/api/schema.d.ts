@@ -2041,6 +2041,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/models/download-missing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Download every base model's missing files again
+         * @description One download job per base model whose files are missing, such as after restoring a backup made without base models; each fetches only its missing files from the model hub at its pinned revision.
+         */
+        post: operations["download_missing_api_models_download_missing_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/models/{name}/repair": {
         parameters: {
             query?: never;
@@ -2050,7 +2070,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Download a base model's damaged files again */
+        /** Download a base model's missing or damaged files again */
         post: operations["repair_base_api_models__name__repair_post"];
         delete?: never;
         options?: never;
@@ -11561,6 +11581,19 @@ export interface components {
             /** Ram Total Bytes */
             ram_total_bytes?: number | null;
         };
+        /** MissingDownloads */
+        MissingDownloads: {
+            /**
+             * Started
+             * @description Base models whose missing files are downloading again.
+             */
+            started: string[];
+            /**
+             * Skipped
+             * @description Base models with missing files that cannot be downloaded.
+             */
+            skipped: components["schemas"]["SkippedBase"][];
+        };
         /** Mistake */
         Mistake: {
             /** Input */
@@ -15154,6 +15187,18 @@ export interface components {
             user_agent: string | null;
             /** Current */
             current: boolean;
+        };
+        /** SkippedBase */
+        SkippedBase: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /**
+             * Reason
+             * @description Why its files cannot be downloaded again, in one line.
+             */
+            reason: string;
         };
         /** SourceAdded */
         SourceAdded: {
@@ -21474,6 +21519,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_missing_api_models_download_missing_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MissingDownloads"];
                 };
             };
         };

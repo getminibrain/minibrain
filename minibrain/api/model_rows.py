@@ -76,13 +76,13 @@ FAILED_LABELS: dict[str, str] = {
     JobKind.DOWNLOAD: "Download failed",
     JobKind.IMPORT: "Import failed",
     JobKind.VERIFY: "Verify failed",
-    JobKind.REPAIR: "Repair failed",
+    JobKind.REPAIR: "Download again failed",
 }
 TRANSFER_LABELS: dict[str, str] = {
     JobKind.DOWNLOAD: "Downloading",
     JobKind.IMPORT: "Importing",
     JobKind.VERIFY: "Verifying files",
-    JobKind.REPAIR: "Repairing",
+    JobKind.REPAIR: "Downloading again",
 }
 STATE_LABELS = {
     "running": "Running",

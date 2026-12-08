@@ -44,7 +44,7 @@ function confirmation(row: ModelRow, action: HealthAction): Confirmation | null 
     const files = row.health?.files ?? [];
     if (action.kind === "repair") {
         return {
-            title: `Repair ${row.name}?`,
+            title: `Download ${row.name} again?`,
             description: (
                 <p>
                     Downloads {files.length > 0 ? listed(files) : "the damaged files"} again from
@@ -52,7 +52,7 @@ function confirmation(row: ModelRow, action: HealthAction): Confirmation | null 
                     install before it replaces the old copy; the other files stay as they are.
                 </p>
             ),
-            confirmLabel: "Repair",
+            confirmLabel: "Download again",
             run: () => unwrap(api.POST("/api/models/{name}/repair", target(row))),
         };
     }

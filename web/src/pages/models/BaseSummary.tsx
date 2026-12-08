@@ -63,7 +63,7 @@ export function DiskLine({
                     {option.baseKey && (
                         <Button asChild variant="outline" size="sm">
                             <Link href={modelPageHref(option.baseKey)} {...newTab}>
-                                Repair it
+                                Download again
                                 <NewTabIcon />
                             </Link>
                         </Button>

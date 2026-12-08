@@ -64,7 +64,7 @@ class Notifier:
         self.release(session, at)
         stores = coordinator_stores(session, self.settings, self.store)
         problems = collect(session, self.local(), self.metrics, stores, True, waits=self.waits)
-        needed = platform_raises(session, problems, shortage, at)
+        needed = platform_raises(session, self.settings, problems, shortage, at)
         self.raise_all(session, needed, at)
         resolve_missing(session, LEADER_KINDS, {item.key for item in needed}, at)
         resolve_stale(session, COORDINATOR_SHORT, at - STALE_COORDINATOR, at)

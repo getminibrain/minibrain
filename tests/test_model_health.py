@@ -22,6 +22,7 @@ from tests.conftest import ENGINE_CALL_TOKEN, ENGINE_CALLS, FakeBackend, Harness
 from tests.fake_hub import FILES, REPO, REVISION, Quiet, manifest
 from tests.test_flow import SLUG, add_version, bearer, build_dataset, deploy, finish
 from tests.test_models import add_tiny, download_tiny
+from tests.test_notifications import inbox, sync
 
 WEIGHTS = "model.safetensors"
 
@@ -104,12 +105,50 @@ def test_corrupt_file_is_found_by_verify_and_repaired_from_the_hub(harness: Harn
     assert refused.status_code == 503 and "cannot be loaded" in refused.json()["detail"]
     assert harness.client.post("/api/models/tiny/test", json={"text": "hi"}).status_code == 409
     assert harness.client.post("/api/models/tiny/repair").status_code == 202
-    assert row(harness)["activity"]["label"].startswith("Repairing")
+    assert row(harness)["activity"]["label"].startswith("Downloading again")
     assert harness.worker(kinds=["repair"]).run_once()
     assert (stored / WEIGHTS).read_bytes() == FILES[WEIGHTS]
     assert row(harness)["health"] is None and chat(harness, "tiny", headers).status_code == 200
     assert [event.detail["source"] for event in audited(harness, "model.repair")] == [f"{REPO}@{REVISION}"]
     assert len(audited(harness, "model.verify")) == 1
+
+
+def test_every_base_with_missing_files_downloads_again_in_one_action(harness: Harness, hub: Path) -> None:
+    stored = Path(installed(harness)["storage_path"])
+    shutil.rmtree(stored)
+    with harness.sessions() as session:
+        session.add(
+            BaseModel(
+                id="corp",
+                name="Corp",
+                source="import",
+                status=BaseModelStatus.AVAILABLE,
+                files=[{"path": "config.json", "size": 2, "sha256": "0" * 64}],
+            )
+        )
+        session.commit()
+    found = row(harness)
+    assert found["health"]["label"] == "Missing files" and found["health"]["actions"][0]["label"] == "Download again"
+    sync(harness)
+    [notice] = [item for item in inbox(harness.client)["items"] if item["kind"] == "missing_bases"]
+    assert (notice["text"], notice["action"], notice["href"]) == (
+        "2 base models have missing files",
+        "Download missing",
+        "/models",
+    )
+    answer = harness.client.post("/api/models/download-missing")
+    assert answer.status_code == 202, answer.text
+    assert answer.json()["started"] == ["tiny"]
+    [skipped] = answer.json()["skipped"]
+    assert (skipped["key"], skipped["name"]) == ("corp", "Corp") and "re-import" in skipped["reason"]
+    assert row(harness)["activity"]["label"].startswith("Downloading again")
+    assert harness.worker(kinds=["repair"]).run_once()
+    assert (stored / WEIGHTS).read_bytes() == FILES[WEIGHTS] and row(harness)["health"] is None
+    again = harness.client.post("/api/models/download-missing").json()
+    assert again["started"] == [] and [item["key"] for item in again["skipped"]] == ["corp"]
+    sync(harness)
+    [notice] = [item for item in inbox(harness.client)["items"] if item["kind"] == "missing_bases"]
+    assert notice["text"] == "Corp has missing files"
 
 
 def test_missing_files_point_to_a_new_location_validated_against_the_saved_list(
@@ -176,7 +215,7 @@ def test_hub_401_needs_access_and_404_cannot_repair_from_source(
     assert harness.client.post("/api/models/tiny/repair").status_code == 202
     assert harness.worker(kinds=["repair"]).run_once()
     gone = row(harness)
-    assert (gone["health"]["state"], gone["health"]["label"]) == ("source_gone", "Can't repair from source")
+    assert (gone["health"]["state"], gone["health"]["label"]) == ("source_gone", "Can't download again from source")
     assert actions(gone) == ["reimport", "verify"] and "no longer published" in gone["health"]["detail"]
 
 

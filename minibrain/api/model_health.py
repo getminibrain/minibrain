@@ -37,7 +37,7 @@ from minibrain.settings import Settings
 from minibrain.storage import size_text
 
 LABELS: dict[str, str] = {
-    "repair": "Repair",
+    "repair": "Download again",
     "reimport": "Re-import",
     "relocate": "Point to new location",
     "remove": "Remove",
@@ -88,7 +88,7 @@ def noun(job: Job | None, model: BaseModel) -> str:
     if job is None:
         return "Download" if model.source == "download" else "Import"
     if job.kind == JobKind.REPAIR:
-        return "Repair" if job.params.get("source") == HUB else "Re-import"
+        return "Download again" if job.params.get("source") == HUB else "Re-import"
     return "Download" if job.kind == JobKind.DOWNLOAD else "Import"
 
 
@@ -104,7 +104,7 @@ def stopped(model: BaseModel, job: Job | None, context: HealthContext) -> Health
     else:
         detail += " Try again; files already complete are kept."
     actions = [act("resume", "Resume" if resumable or cancelled else "Retry")]
-    if model.status == BaseModelStatus.AVAILABLE and what == "Repair":
+    if model.status == BaseModelStatus.AVAILABLE and what == "Download again":
         actions.append(act("reimport"))
     if model.status != BaseModelStatus.AVAILABLE:
         actions.append(act("remove"))
@@ -121,7 +121,7 @@ def transfer_failure(model: BaseModel, job: Job | None, context: HealthContext) 
         actions = [act("get_access"), act("resume", "Retry")]
         return Health(state="needs_access", label="Needs access", detail=message, actions=actions)
     if job.error_code in (SOURCE_GONE, OFFLINE):
-        label = "Can't repair from source" if installed else "Can't download from source"
+        label = "Can't download again from source" if installed else "Can't download from source"
         others = [act("verify")] if installed else [act("remove")]
         return Health(state="source_gone", label=label, detail=message, actions=[act("reimport"), *others])
     if job.error_code == NO_SPACE:
@@ -139,7 +139,7 @@ def corrupt(model: BaseModel, context: HealthContext) -> Health:
     count = len(states)
     message = (model.health_detail or {}).get("message") or "Some files do not match the SHA-256 saved at install."
     if repairable(model, context):
-        detail = f"{message} Repair downloads only those files again from {hub.endpoint()}."
+        detail = f"{message} Download again fetches only those files from {hub.endpoint()}."
         actions = [act("repair"), act("reimport"), act("verify")]
     else:
         detail = f"{message} Re-import them from a folder or S3 path that holds an intact copy."
@@ -151,12 +151,12 @@ def corrupt(model: BaseModel, context: HealthContext) -> Health:
 def missing(model: BaseModel, problems: dict[str, str], context: HealthContext) -> Health:
     folder = "the bucket" if model.store == BUCKET else model_folder(context.settings, model)
     if model.store == BUCKET:
-        fix = "Repair downloads them again, or re-import them from a folder or S3 path."
+        fix = "Download them again, or re-import them from a folder or S3 path."
         actions = [act("repair") if repairable(model, context) else act("reimport"), act("remove")]
         detail = f"{missing_message(problems)} in {folder}. {fix}"
         return Health(state="missing", label="Missing files", detail=detail, actions=actions, files=sorted(problems))
     if repairable(model, context):
-        fix = "Repair downloads them again, or point to the folder they moved to."
+        fix = "Download them again, or point to the folder they moved to."
         actions = [act("repair"), act("relocate"), act("remove")]
     else:
         fix = "Point to the folder they moved to, re-import them, or remove the model."

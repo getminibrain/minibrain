@@ -146,8 +146,12 @@ Network policy.
 
 - The base appears under **Models** with its formats. Try it in the **Playground**, or deploy it by itself
   ([Deployments](deployments.md)).
-- **View files** on its page lists each file with its SHA-256. An admin can **Verify files** there, and repair,
-  re-import or point the model at a new location when files are damaged or moved.
+- **View files** on its page lists each file with its SHA-256. An admin can **Verify files** there, and
+  **Download again**, which fetches only the missing or damaged files from the hub at the pinned revision, re-import
+  or point the model at a new location when files are damaged or moved.
+- When base models have missing files, such as after restoring a backup made without them, **Models** shows "3 base
+  models have missing files" with **Download missing**, and admins get a notification. **Download missing** starts one
+  download per base and names the ones it cannot fetch, such as a model imported from a folder.
 - An admin can delete a base with its files. The dialog offers to delete the models built on it too, and asks to
   undeploy live ones and cancel running jobs first.
 - To move a custom model to another base: [Train on a new base](training.md#train-on-a-new-base).
