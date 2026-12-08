@@ -86,7 +86,7 @@ to the page with the detail.
 | `Offline: downloads need a connection. Import the model files instead.` | The install runs offline | Import the model from a folder on the server ([Carry model weights](../install/air-gapped.md#carry-model-weights)) |
 | A model cannot be added from Hugging Face, or its download is refused | The Model sources policy allows approved publishers only by default, and the Licences policy only selected licences | An admin changes the policy ([Licences and policies](../guides/models.md#licences-and-policies)) |
 | `Only pickle weights found: pickle weights can run code when loaded; use the safetensors version` | Imports take `.safetensors` weights only | Use the safetensors version of the model ([Import a model](../guides/models.md#import-a-model)) |
-| A base model's files are damaged or have moved | Each file is recorded with its SHA-256, so a changed or missing file shows | An admin can **Verify files**, then **Download again**, re-import or point the model at its new location. After a restore without base models, **Download missing** on **Models** fetches them all ([After it is on the install](../guides/models.md#after-it-is-on-the-install)) |
+| A base model's files are damaged or have moved | Each file is recorded with its SHA-256, so a changed or missing file shows | An admin can **Verify files**, then **Download again** (or **Import again** for an imported base) or point the model at its new location. After a restore without base models, **Download missing** on **Models** fetches them all ([After it is on the install](../guides/models.md#after-it-is-on-the-install)) |
 
 ## Training
 

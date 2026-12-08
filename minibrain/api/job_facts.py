@@ -10,6 +10,7 @@ from minibrain.ml.methods import METHODS
 from minibrain.ml.methods import method_of as recipe_method
 from minibrain.ml.planner import Settings, loss_rows
 from minibrain.models.registry import base_publisher
+from minibrain.models.sources import HUB
 from minibrain.registry.models import BaseModel, DatasetVersion, Job, JobKind, JobStatus
 from minibrain.tasks.service import held_out_score
 
@@ -61,6 +62,12 @@ def variant_of(base: BaseModel | None) -> str | None:
     return base.variant.precision.upper()
 
 
+def fetched_from(job: Job) -> str | None:
+    if job.kind != JobKind.REPAIR:
+        return None
+    return "hub" if job.params.get("source") == HUB else "storage"
+
+
 def job_facts(job: Job) -> dict[str, Any]:
     recipe = run_recipe(job)
     base = job.base_model
@@ -73,6 +80,7 @@ def job_facts(job: Job) -> dict[str, Any]:
         "method": method_of(job),
         "strategy": text(recipe, "strategy"),
         "rank": whole(recipe, "rank"),
+        "fetched_from": fetched_from(job),
     }
 
 

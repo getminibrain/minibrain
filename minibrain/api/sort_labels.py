@@ -122,7 +122,7 @@ ACTION_LABELS = {
     "model.target": "Target score changed",
     "model.reference_remove": "Reference score removed",
     "model.reference_score": "Reference model scored",
-    "model.reimport": "Model re-imported",
+    "model.reimport": "Model imported again",
     "model.relocate": "Model moved",
     "model.repair": "Model repaired",
     "model.request_bodies": "Request inputs and answers changed",

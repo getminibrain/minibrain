@@ -30845,6 +30845,22 @@
             ],
             "title": "Rank"
           },
+          "fetched_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "hub",
+                  "storage"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fetched From",
+            "description": "Where a repair job fetches a base model's files: the hub, or the folder or bucket it came from."
+          },
           "trained_on": {
             "anyOf": [
               {
@@ -31403,6 +31419,22 @@
               }
             ],
             "title": "Rank"
+          },
+          "fetched_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "hub",
+                  "storage"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fetched From",
+            "description": "Where a repair job fetches a base model's files: the hub, or the folder or bucket it came from."
           },
           "trained_on": {
             "anyOf": [

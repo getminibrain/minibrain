@@ -230,7 +230,9 @@ def test_reimport_restores_files_only_from_an_identical_copy(harness: Harness, h
     assert harness.client.post("/api/models/tiny/reimport", json={"location": str(other)}).status_code == 202
     assert harness.worker(kinds=["repair"]).run_once()
     failed = row(harness)
-    assert failed["health"]["label"] == "Re-import failed" and "different files" in failed["health"]["detail"]
+    assert failed["health"]["label"] == "Import again failed" and "different files" in failed["health"]["detail"]
+    [repair] = harness.client.get("/api/jobs", params={"kind": "repair"}).json()["items"]
+    assert repair["fetched_from"] == "storage"
     backup = tmp_path / "backup"
     backup.mkdir()
     for name, data in FILES.items():

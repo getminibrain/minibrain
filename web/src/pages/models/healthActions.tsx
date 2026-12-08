@@ -202,7 +202,7 @@ function LocationDialog({
                 >
                     <DialogHeader>
                         <DialogTitle>
-                            {relocating ? `Point ${name} to a new location` : `Re-import ${name}`}
+                            {relocating ? `Point ${name} to a new location` : `Import ${name} again`}
                         </DialogTitle>
                         <DialogDescription>
                             {relocating
@@ -240,7 +240,7 @@ function LocationDialog({
                             disabled={!location.trim()}
                             loading={submit.isPending}
                         >
-                            {relocating ? "Point and verify" : "Re-import"}
+                            {relocating ? "Point and verify" : "Import again"}
                         </Button>
                     </DialogFooter>
                 </form>

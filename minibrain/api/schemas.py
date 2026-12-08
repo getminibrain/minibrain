@@ -968,6 +968,10 @@ class JobInfo(BaseModel):
     method: str | None = Field(default=None, description="Training method: sft for supervised fine-tuning.")
     strategy: str | None = Field(default=None, description="lora or qlora once the run is planned.")
     rank: int | None = None
+    fetched_from: Literal["hub", "storage"] | None = Field(
+        default=None,
+        description="Where a repair job fetches a base model's files: the hub, or the folder or bucket it came from.",
+    )
     trained_on: TrainedOn | None = Field(default=None, description="Base model and dataset version, on job lists.")
     compared_with: ScoreReference | None = Field(
         default=None, description="Version the score is compared with: live, else v0; on job lists."

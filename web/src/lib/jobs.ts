@@ -13,7 +13,7 @@ const KIND_NAMES: Record<string, string> = {
     download: "Download",
     import: "Import",
     verify: "Verify",
-    repair: "Download again",
+    repair: "Download or import again",
     catalog_sync: "Catalogue sync",
     export: "Export",
     reference: "Reference score",
@@ -30,7 +30,7 @@ const KIND_NOUNS: Record<string, string> = {
     download: "Download",
     import: "Import",
     verify: "Verify",
-    repair: "Download again",
+    repair: "Download or import again",
     catalog_sync: "Catalogue sync",
     export: "Export",
     reference: "Reference scoring",
@@ -47,7 +47,7 @@ const KIND_GROUPS: Record<string, string> = {
     download: "Downloads",
     import: "Imports",
     verify: "Verify",
-    repair: "Downloads again",
+    repair: "Downloads and imports again",
     catalog_sync: "Catalogue sync",
     export: "Exports",
     reference: "Reference scores",
@@ -64,7 +64,7 @@ const KIND_VERBS: Record<string, string> = {
     download: "Downloads",
     import: "Imports",
     verify: "Verifies",
-    repair: "Downloads missing or damaged files again",
+    repair: "Fetches missing or damaged files again",
     catalog_sync: "Syncs",
     export: "Exports",
     reference: "Scores a reference model",
@@ -133,14 +133,21 @@ function titled(name: string, job: JobInfo, qualifier: string | undefined): stri
     return qualifier ? `${named} · ${qualifier}` : named;
 }
 
+function fetchName(job: JobInfo): string | null {
+    if (job.kind !== "repair" || !job.fetched_from) {
+        return null;
+    }
+    return job.fetched_from === "hub" ? "Download again" : "Import again";
+}
+
 export function jobTitle(job: JobInfo): string {
     const found = QUALIFIED[job.kind];
-    return titled(found?.name ?? kindName(job.kind), job, found?.qualifier);
+    return titled(fetchName(job) ?? found?.name ?? kindName(job.kind), job, found?.qualifier);
 }
 
 export function jobNounTitle(job: JobInfo): string {
     const found = QUALIFIED[job.kind];
-    return titled(found?.noun ?? kindNoun(job.kind), job, found?.qualifier);
+    return titled(fetchName(job) ?? found?.noun ?? kindNoun(job.kind), job, found?.qualifier);
 }
 
 export function jobPageHref(id: number): string {

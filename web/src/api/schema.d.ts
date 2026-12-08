@@ -10127,6 +10127,11 @@ export interface components {
             strategy?: string | null;
             /** Rank */
             rank?: number | null;
+            /**
+             * Fetched From
+             * @description Where a repair job fetches a base model's files: the hub, or the folder or bucket it came from.
+             */
+            fetched_from?: ("hub" | "storage") | null;
             /** @description Base model and dataset version, on job lists. */
             trained_on?: components["schemas"]["TrainedOn"] | null;
             /** @description Version the score is compared with: live, else v0; on job lists. */
@@ -10341,6 +10346,11 @@ export interface components {
             strategy?: string | null;
             /** Rank */
             rank?: number | null;
+            /**
+             * Fetched From
+             * @description Where a repair job fetches a base model's files: the hub, or the folder or bucket it came from.
+             */
+            fetched_from?: ("hub" | "storage") | null;
             /** @description Base model and dataset version, on job lists. */
             trained_on?: components["schemas"]["TrainedOn"] | null;
             /** @description Version the score is compared with: live, else v0; on job lists. */

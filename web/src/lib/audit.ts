@@ -136,7 +136,7 @@ const ACTIONS: Record<string, string> = {
     "model.download": "Model download started",
     "model.duplicate": "Model duplicated",
     "model.import": "Model import started",
-    "model.reimport": "Model re-imported",
+    "model.reimport": "Model imported again",
     "model.request_bodies": "Request inputs and answers changed",
     "model.safety": "Safety model changed",
     "model.relocate": "Model moved",

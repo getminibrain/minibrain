@@ -38,7 +38,7 @@ from minibrain.storage import size_text
 
 LABELS: dict[str, str] = {
     "repair": "Download again",
-    "reimport": "Re-import",
+    "reimport": "Import again",
     "relocate": "Point to new location",
     "remove": "Remove",
     "resume": "Resume",
@@ -88,7 +88,7 @@ def noun(job: Job | None, model: BaseModel) -> str:
     if job is None:
         return "Download" if model.source == "download" else "Import"
     if job.kind == JobKind.REPAIR:
-        return "Download again" if job.params.get("source") == HUB else "Re-import"
+        return "Download again" if job.params.get("source") == HUB else "Import again"
     return "Download" if job.kind == JobKind.DOWNLOAD else "Import"
 
 
@@ -142,7 +142,7 @@ def corrupt(model: BaseModel, context: HealthContext) -> Health:
         detail = f"{message} Download again fetches only those files from {hub.endpoint()}."
         actions = [act("repair"), act("reimport"), act("verify")]
     else:
-        detail = f"{message} Re-import them from a folder or S3 path that holds an intact copy."
+        detail = f"{message} Import them again from a folder or S3 path that holds an intact copy."
         actions = [act("reimport"), act("verify")]
     label = f"Corrupt ({count} file{'' if count == 1 else 's'})"
     return Health(state="corrupt", label=label, detail=detail, actions=actions, files=sorted(states))
@@ -151,7 +151,7 @@ def corrupt(model: BaseModel, context: HealthContext) -> Health:
 def missing(model: BaseModel, problems: dict[str, str], context: HealthContext) -> Health:
     folder = "the bucket" if model.store == BUCKET else model_folder(context.settings, model)
     if model.store == BUCKET:
-        fix = "Download them again, or re-import them from a folder or S3 path."
+        fix = "Download them again, or import them again from a folder or S3 path."
         actions = [act("repair") if repairable(model, context) else act("reimport"), act("remove")]
         detail = f"{missing_message(problems)} in {folder}. {fix}"
         return Health(state="missing", label="Missing files", detail=detail, actions=actions, files=sorted(problems))
@@ -159,7 +159,7 @@ def missing(model: BaseModel, problems: dict[str, str], context: HealthContext) 
         fix = "Download them again, or point to the folder they moved to."
         actions = [act("repair"), act("relocate"), act("remove")]
     else:
-        fix = "Point to the folder they moved to, re-import them, or remove the model."
+        fix = "Point to the folder they moved to, import them again, or remove the model."
         actions = [act("relocate"), act("reimport"), act("remove")]
     detail = f"{missing_message(problems)} in {folder}. {fix}"
     return Health(state="missing", label="Missing files", detail=detail, actions=actions, files=sorted(problems))
