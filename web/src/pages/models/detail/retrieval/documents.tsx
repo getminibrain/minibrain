@@ -1,13 +1,19 @@
 import { IconAlertTriangle, IconFiles } from "@tabler/icons-react";
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataGrid, FileTypeIcon, SearchInput } from "obp-ui";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import type { ModelRow } from "~/api/client";
-import { type IndexDocumentInfo, type IndexInfo, useIndexDocuments } from "~/api/indexQueries";
+import {
+    type IndexDocumentInfo,
+    type IndexInfo,
+    syncing,
+    useIndexDocuments,
+} from "~/api/indexQueries";
 import { SectionError } from "~/components/ErrorState";
 import { PanelSection } from "~/components/Section";
 import { When } from "~/components/When";
 import { count } from "~/lib/format";
+import { Clipped } from "../facts";
 import { Readers } from "./shared";
 
 function documentColumns(sources: Map<string, string>): ColumnDef<IndexDocumentInfo, unknown>[] {
@@ -35,17 +41,19 @@ function documentColumns(sources: Map<string, string>): ColumnDef<IndexDocumentI
             header: "Source",
             meta: { description: "The source the document came from." },
             accessorFn: (document) => sources.get(document.source) ?? document.source,
-            cell: ({ getValue }) => <span className="truncate">{String(getValue())}</span>,
+            cell: ({ getValue }) => (
+                <Clipped text={String(getValue())} className="block max-w-72" />
+            ),
         },
         {
-            id: "labels",
-            header: "Who may read it",
+            id: "access",
+            header: "Access",
             meta: {
                 description:
-                    "The access labels a caller needs to get this document; Everyone when it has none.",
+                    "The access groups that read this document; Everyone when it has none.",
             },
-            accessorFn: (document) => document.labels.join(", "),
-            cell: ({ row }) => <Readers labels={row.original.labels} />,
+            accessorFn: (document) => document.access_groups.join(", "),
+            cell: ({ row }) => <Readers groups={row.original.access_groups} />,
         },
         {
             id: "pages",
@@ -115,19 +123,30 @@ function Problems({ index }: { index: IndexInfo }) {
     );
 }
 
+function documentsLine(index: IndexInfo): ReactNode {
+    if (syncing(index)) {
+        return "Syncing; the list fills in as it reads.";
+    }
+    if (!index.synced_at) {
+        return "Read at the first sync.";
+    }
+    return (
+        <span>
+            {`${count(index.documents)} as of the last sync, `}
+            <When value={index.synced_at} />
+        </span>
+    );
+}
+
 export function DocumentsSection({ row, index }: { row: ModelRow; index: IndexInfo }) {
     const [search, setSearch] = useState("");
-    const documents = useIndexDocuments(row.key, search, index.documents > 0);
+    const documents = useIndexDocuments(row.key, search, index);
     const sources = new Map(index.sources.map((source) => [source.id, source.label]));
     return (
         <PanelSection
             icon={IconFiles}
             title="Documents"
-            description={
-                index.documents > 0
-                    ? `${count(index.documents)} in the index, most recently synced first.`
-                    : "What the last sync read, most recently synced first."
-            }
+            description={documentsLine(index)}
             actions={
                 index.documents > 0 && (
                     <SearchInput
@@ -159,6 +178,8 @@ export function DocumentsSection({ row, index }: { row: ModelRow; index: IndexIn
                         <SectionError error={documents.error} retry={documents.retry} />
                     ) : documents.searched ? (
                         `No document matches “${documents.searched}”.`
+                    ) : index.sources.length === 0 ? (
+                        "No documents yet. Add a source, then sync."
                     ) : (
                         "No documents yet. Sync the index to read its sources."
                     )

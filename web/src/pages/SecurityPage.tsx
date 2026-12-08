@@ -42,6 +42,7 @@ import { StatusText } from "~/components/models/StatusText";
 import { AUDIT_PATH, auditHref } from "~/lib/audit";
 import { AuditIntegrity, AuditRetention, RETENTION } from "~/pages/settings/AuditSettings";
 import { EncryptionSettings } from "~/pages/settings/EncryptionSettings";
+import { FolderListRow } from "~/pages/settings/FolderListRow";
 import {
     type SettingsSection as IndexedSection,
     SECURITY,
@@ -154,7 +155,7 @@ const FORMATS: Record<string, Intl.NumberFormatOptions> = {
 
 const PLACEHOLDERS: Record<string, string> = {
     allowed_hosts: "hf-mirror.internal, s3.internal",
-    data_folders: "/srv/exports, /mnt/shared/datasets",
+    data_folders: "/srv/exports",
     siem_host: "siem.internal",
     siem_ca_bundle: "/etc/minibrain/siem-ca.pem",
     otel_endpoint: "https://otel-collector.internal:4318",
@@ -476,6 +477,23 @@ function LockedRow({ policy }: { policy: PolicyInfo }) {
     );
 }
 
+function FoldersRow({ policy }: { policy: PolicyInfo }) {
+    const change = useChange(policy.name);
+    return (
+        <FolderListRow
+            id={policyId(policy)}
+            anchor={policyAnchor(policy.name)}
+            label={<PolicyLabel policy={policy} />}
+            description={<ConfigText text={policy.description} />}
+            folders={asList(policy.value)}
+            placeholder={PLACEHOLDERS[policy.name] ?? "/srv/exports"}
+            saving={change.isPending}
+            error={errorMessage(change.error)}
+            onSave={(folders, done) => change.mutate(folders, { onSuccess: done })}
+        />
+    );
+}
+
 function PolicyRow({ policy, inactive }: { policy: PolicyInfo; inactive?: string }) {
     if (policy.locked) {
         return <LockedRow policy={policy} />;
@@ -493,6 +511,9 @@ function PolicyRow({ policy, inactive }: { policy: PolicyInfo; inactive?: string
     }
     if (policy.kind === "headers") {
         return <HeadersRow policy={policy} inactive={inactive} />;
+    }
+    if (policy.kind === "folders") {
+        return <FoldersRow policy={policy} />;
     }
     if (policy.choices.length > 0) {
         return <ChoiceListRow policy={policy} />;

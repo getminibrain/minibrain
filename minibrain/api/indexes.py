@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from minibrain.api.access import builder, viewer
 from minibrain.api.catalog import ensure_reachable, require_acceptance
 from minibrain.api.deps import SessionDep, SettingsDep, StoreDep
+from minibrain.api.document_access import person_access
 from minibrain.api.schemas import LicenceAcceptance
 from minibrain.api.sorting import CURSOR_PATTERN, Keyset, keyset_rows
 from minibrain.auth.identity import current_actor, current_role
@@ -48,7 +49,7 @@ from minibrain.retrieval.manage import (
     remove_source,
     require_index,
 )
-from minibrain.retrieval.search import EVERYTHING, query_terms
+from minibrain.retrieval.search import query_terms
 from minibrain.retrieval.service import hit_dict, model_plan, search_with
 from minibrain.settings import Settings
 
@@ -83,7 +84,9 @@ class IndexSourceInfo(BaseModel):
     id: str
     kind: SourceKind
     label: str = Field(description="Where the documents come from, in a few words.")
-    labels: list[str] = Field(description="Access labels every document from this source carries.")
+    access_groups: list[str] = Field(
+        description="The access groups of every document from this source; empty when everyone may read them."
+    )
     documents: int
     path: str | None = None
     connection_id: int | None = None
@@ -154,9 +157,13 @@ class IndexSourceCreate(BaseModel):
     title: str | None = Field(default=None, description="The table column holding each document's title.")
     key: str | None = Field(default=None, description="The table column that names each row; rows changed by it.")
     access: str | None = Field(
-        default=None, description="The table column holding each row's access labels, separated by commas."
+        default=None, description="The table column holding each row's access groups, separated by commas."
     )
-    labels: list[str] = Field(default_factory=list, max_length=50)
+    access_groups: list[str] = Field(
+        default_factory=list,
+        max_length=50,
+        description="Access groups for every document from this source; empty when everyone may read them.",
+    )
 
 
 class IndexDocumentInfo(BaseModel):
@@ -164,7 +171,7 @@ class IndexDocumentInfo(BaseModel):
     source: str
     title: str
     location: str
-    labels: list[str]
+    access_groups: list[str]
     chunks: int
     characters: int
     pages: int | None = Field(default=None, description="A PDF's page count; null for other documents.")
@@ -180,7 +187,8 @@ class IndexDocumentPage(BaseModel):
 class IndexSearch(BaseModel):
     query: str = Field(min_length=1, max_length=4000)
     groups: list[str] | None = Field(
-        default=None, description="Search as someone in these groups; leave it out to search every document."
+        default=None,
+        description="Search as someone in these groups, within what you may read; leave it out to search as you.",
     )
 
 
@@ -189,7 +197,7 @@ class IndexHit(BaseModel):
     document: int
     title: str
     location: str
-    labels: list[str]
+    access_groups: list[str]
     position: int
     page: int | None = Field(default=None, description="The PDF page the chunk is on; null for other documents.")
     text: str
@@ -263,7 +271,7 @@ def source_info(session: Session, source: dict[str, Any], counts: dict[str, int]
         id=str(source["id"]),
         kind=source["kind"],
         label=source_label(session, source),
-        labels=list(source.get("labels") or []),
+        access_groups=list(source.get("access_groups") or []),
         documents=counts.get(str(source["id"]), 0),
         path=source.get("path"),
         connection_id=source.get("connection_id"),
@@ -384,8 +392,8 @@ def checked_source(session: Session, settings: Settings, store: Any, body: Index
     summary="Add a source to a custom model's index",
     description="A server folder inside the Folder sources policy, an S3 path through a connection, or a data "
     "source's table with a text column. Text, Markdown, reStructuredText, HTML, PDF and Word (.docx) files are read "
-    "as documents; a table reads one document a row. Labels limit every document from it to callers holding one of "
-    "them.",
+    "as documents; a table reads one document a row. Access groups limit every document from it to callers in one "
+    "of them.",
 )
 def create_source(
     name: str, body: IndexSourceCreate, session: SessionDep, settings: SettingsDep, store: StoreDep
@@ -396,8 +404,9 @@ def create_source(
         source = checked_source(session, settings, store, body)
     except PolicyError as error:
         raise IndexProblem(str(error)) from error
-    added = add_source(index, source, body.labels)
-    audit(session, model, "index.source_add", source=added["id"], kind=added["kind"], labels=added["labels"])
+    added = add_source(index, source, body.access_groups)
+    groups = added["access_groups"]
+    audit(session, model, "index.source_add", source=added["id"], kind=added["kind"], access_groups=groups)
     session.commit()
     return index_info(session, model)
 
@@ -419,13 +428,17 @@ def add_demo_documents(name: str, session: SessionDep, settings: SettingsDep, st
         raise NotFoundError("the demo documents are not on this install: add them under Data, Add, Demo data")
     source = checked_table(session, settings, store, found[1].id, document_columns())
     added = add_source(index, source, [])
-    audit(session, model, "index.source_add", source=added["id"], kind=added["kind"], labels=[], demo=True)
+    audit(session, model, "index.source_add", source=added["id"], kind=added["kind"], access_groups=[], demo=True)
     session.commit()
     return index_info(session, model)
 
 
 @router.delete(
-    "/sources/{source_id}", dependencies=[Depends(builder)], summary="Remove a source from a custom model's index"
+    "/sources/{source_id}",
+    dependencies=[Depends(builder)],
+    summary="Remove a source from a custom model's index",
+    description="Removes the source and its documents from the index at once; uploaded files no other index reads "
+    "are deleted.",
 )
 def delete_source(name: str, source_id: str, session: SessionDep, store: StoreDep) -> IndexInfo:
     model = get_model(session, name)
@@ -442,22 +455,22 @@ def delete_source(name: str, source_id: str, session: SessionDep, store: StoreDe
     dependencies=[Depends(builder)],
     summary="Upload documents to a custom model's index",
     description="Text, Markdown, reStructuredText or HTML files of up to 5 MB each, or PDF and Word (.docx) files "
-    "of up to 15 MB and 2,000 pages, stored once by content. Files sent with the same labels share one source; one "
-    "with the name of a file already there replaces it.",
+    "of up to 15 MB and 2,000 pages, stored once by content. Files sent with the same access groups share one source; "
+    "one with the name of a file already there replaces it.",
 )
 def upload_files(
     name: str,
     files: list[UploadFile],
     session: SessionDep,
     store: StoreDep,
-    labels: Annotated[str, Form(description="Access labels, separated by commas.")] = "",
+    access_groups: Annotated[str, Form(description="Access groups, separated by commas.")] = "",
 ) -> IndexInfo:
     model = get_model(session, name)
     index = require_index(session, model)
-    wanted = [label.strip() for label in labels.split(",") if label.strip()]
+    wanted = [group.strip() for group in access_groups.split(",") if group.strip()]
     for upload in files:
         target = add_file(session, store, index, upload.filename or "", upload.file, wanted)
-        audit(session, model, "index.file_add", source=target["id"], file=upload.filename, labels=wanted)
+        audit(session, model, "index.file_add", source=target["id"], file=upload.filename, access_groups=wanted)
     session.commit()
     return index_info(session, model)
 
@@ -483,16 +496,16 @@ def fetch_embedder(session: Session, settings: Settings, index: ModelIndex, acce
     "/sync",
     dependencies=[Depends(builder)],
     summary="Sync a custom model's index",
-    description="Runs a sync job: reads every source, embeds only the documents that changed and drops the ones "
-    "that left their source. When the embedding model is missing, an admin's sync with accept_license downloads it "
-    "first and the sync starts once it is ready.",
+    description="Runs a sync job that mirrors the sources: reads every source, embeds only the documents that changed "
+    "and drops the ones that left their source. When the embedding model is missing, an admin's sync with "
+    "accept_license downloads it first and the sync starts once it is ready.",
 )
 def sync_index(
     name: str, session: SessionDep, settings: SettingsDep, body: LicenceAcceptance | None = None
 ) -> IndexInfo:
     model = get_model(session, name)
     index = require_index(session, model)
-    if not index.sources:
+    if not index.sources and not index.documents:
         raise IndexProblem("add a source to the index first")
     state = embedder_state(session, index.embedder)
     if state == "missing":
@@ -530,7 +543,7 @@ def document_info(row: IndexDocument) -> IndexDocumentInfo:
         source=row.source,
         title=row.title,
         location=row.location,
-        labels=list(row.labels),
+        access_groups=list(row.access_groups),
         chunks=row.chunks,
         characters=row.characters,
         pages=row.pages,
@@ -566,8 +579,9 @@ def list_documents(
     "/search",
     dependencies=[Depends(builder)],
     summary="Search a custom model's index",
-    description="The gateway's hybrid search: meaning (the embedding model) and words (BM25) ranked together. With "
-    "groups, only chunks without labels or with one of those labels are searched.",
+    description="The gateway's hybrid search: meaning (the embedding model) and words (BM25) ranked together, over "
+    "the documents you may read: documents with no access group, and those in your access groups (every one for "
+    "admins). With groups, as someone in those groups, never beyond what you may read.",
 )
 def search_index(name: str, body: IndexSearch, session: SessionDep, settings: SettingsDep) -> IndexSearchResult:
     model = get_model(session, name)
@@ -575,6 +589,6 @@ def search_index(name: str, body: IndexSearch, session: SessionDep, settings: Se
     plan = model_plan(session, model)
     if plan is None or index.synced_at is None:
         raise IndexProblem("sync the index and turn retrieval on to search it")
-    access = EVERYTHING.narrowed(body.groups)
+    access = person_access(session).narrowed(body.groups)
     hits = search_with(session, settings, plan, [body.query], access)[0]
     return IndexSearchResult(hits=[IndexHit(**hit_dict(hit)) for hit in hits], terms=query_terms(body.query))

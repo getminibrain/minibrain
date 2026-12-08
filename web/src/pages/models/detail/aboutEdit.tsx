@@ -110,6 +110,25 @@ function EditPencil({ row, kind }: { row: ModelRow; kind: EditKind }) {
     );
 }
 
+export function EditButton({ label, onClick }: { label: string; onClick: () => void }) {
+    return (
+        <Tooltip>
+            <TooltipTrigger asChild>
+                <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={label}
+                    className={PENCIL}
+                    onClick={onClick}
+                >
+                    <IconPencil />
+                </Button>
+            </TooltipTrigger>
+            <TooltipContent>{label}</TooltipContent>
+        </Tooltip>
+    );
+}
+
 export function EditLink({ href, label }: { href: string; label: string }) {
     return (
         <Tooltip>

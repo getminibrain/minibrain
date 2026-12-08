@@ -59,9 +59,9 @@ def create_answerer(harness: Harness) -> dict[str, Any]:
     return created.json()
 
 
-def upload(harness: Harness, files: dict[str, str], labels: str = "") -> dict[str, Any]:
+def upload(harness: Harness, files: dict[str, str], groups: str = "") -> dict[str, Any]:
     sent = [("files", (name, text.encode(), "text/plain")) for name, text in files.items()]
-    found = harness.client.post(f"/api/models/{SLUG}/index/files", files=sent, data={"labels": labels})
+    found = harness.client.post(f"/api/models/{SLUG}/index/files", files=sent, data={"access_groups": groups})
     assert found.status_code == 201, found.text
     return found.json()
 
@@ -115,17 +115,17 @@ def test_hybrid_search_ranks_by_words_and_meaning(embedder: FakeEmbedder) -> Non
     assert vpn[0].passage.title == "VPN"
 
 
-def test_access_labels_hide_chunks_from_callers_without_them(embedder: FakeEmbedder) -> None:
+def test_access_groups_hide_chunks_from_callers_outside_them(embedder: FakeEmbedder) -> None:
     snapshot = passages({"Salaries": (SALARIES, ("hr",)), "Leave": (DOCUMENTS["leave.md"], ())}, embedder)
     query = "engineer band salary pounds"
     vector = embedder.queries([query])[0]
     assert {hit.passage.title for hit in snapshot.search(vector, query, Access(), 5)} == {"Leave"}
-    assert snapshot.search(vector, query, Access(labels=frozenset({"hr"})), 5)[0].passage.title == "Salaries"
+    assert snapshot.search(vector, query, Access(groups=frozenset({"hr"})), 5)[0].passage.title == "Salaries"
     assert snapshot.search(vector, query, EVERYTHING, 5)[0].passage.title == "Salaries"
     narrowed = EVERYTHING.narrowed(["sales"])
     assert {hit.passage.title for hit in snapshot.search(vector, query, narrowed, 5)} == {"Leave"}
-    assert Access(labels=frozenset({"hr"})).narrowed(["hr", "it"]) == Access(labels=frozenset({"hr"}))
-    assert Access(labels=frozenset({"hr"})).narrowed(None).labels == {"hr"}
+    assert Access(groups=frozenset({"hr"})).narrowed(["hr", "it"]) == Access(groups=frozenset({"hr"}))
+    assert Access(groups=frozenset({"hr"})).narrowed(None).groups == {"hr"}
     hidden = passages({"Salaries": (SALARIES, ("hr",))}, embedder)
     assert hidden.search(vector, query, Access(), 5) == []
 
@@ -151,7 +151,7 @@ def test_an_answer_model_waits_for_its_index_then_scores_with_sources(harness: H
     refused = harness.client.post(f"/api/models/{SLUG}/index/sync")
     assert refused.status_code == 409 and "add a source" in refused.json()["detail"]
     upload(harness, DOCUMENTS)
-    upload(harness, {"salaries.md": SALARIES}, labels="hr, finance")
+    upload(harness, {"salaries.md": SALARIES}, groups="hr, finance")
     status = sync(harness)
     assert (status["documents"], status["chunks"], status["sync_error"]) == (4, 4, None), (
         status["sources"],
@@ -159,7 +159,7 @@ def test_an_answer_model_waits_for_its_index_then_scores_with_sources(harness: H
     )
     assert status["synced_at"] is not None and status["job"]["status"] == "succeeded"
     assert [source["documents"] for source in status["sources"]] == [3, 1]
-    assert status["sources"][1]["labels"] == ["finance", "hr"]
+    assert status["sources"][1]["access_groups"] == ["finance", "hr"]
     claim = harness.claim([JobKind.EVAL])
     assert claim is not None
     sources = claim["params"]["sources"]
@@ -181,7 +181,7 @@ def test_sync_only_embeds_changed_documents_and_drops_removed_ones(harness: Harn
     upload(harness, {"leave.md": DOCUMENTS["leave.md"].replace("25 days", "28 days")})
     sync(harness)
     assert embedder.embedded == before + 1
-    assert finance["labels"] == ["finance"]
+    assert finance["access_groups"] == ["finance"]
     removed = harness.client.delete(f"/api/models/{SLUG}/index/sources/{finance['id']}")
     assert removed.status_code == 200
     final = sync(harness)
@@ -207,7 +207,7 @@ def test_folder_documents_are_read_only_when_their_files_change(
     assert refused.status_code == 409 and "Folder sources" in refused.json()["detail"]
     assert harness.client.put("/api/policies/data_folders", json={"value": [str(tmp_path)]}).status_code == 200
     added = harness.client.post(
-        f"/api/models/{SLUG}/index/sources", json={"kind": "folder", "path": str(root), "labels": ["it"]}
+        f"/api/models/{SLUG}/index/sources", json={"kind": "folder", "path": str(root), "access_groups": ["it"]}
     )
     assert added.status_code == 201, added.text
     duplicate = harness.client.post(f"/api/models/{SLUG}/index/sources", json={"kind": "folder", "path": str(root)})
@@ -216,7 +216,7 @@ def test_folder_documents_are_read_only_when_their_files_change(
     assert status["documents"] == 2
     with harness.sessions() as session:
         rows = {row.key: row for row in session.query(IndexDocument).all()}
-    assert set(rows) == {"leave.md", "nested/vpn.html"} and rows["leave.md"].labels == ["it"]
+    assert set(rows) == {"leave.md", "nested/vpn.html"} and rows["leave.md"].access_groups == ["it"]
     before = embedder.embedded
     sync(harness)
     assert embedder.embedded == before
@@ -226,7 +226,9 @@ def test_folder_documents_are_read_only_when_their_files_change(
     assert final["documents"] == 1 and embedder.embedded == before + 1
 
 
-def test_a_table_becomes_one_document_a_row_with_labels_from_a_column(harness: Harness, embedder: FakeEmbedder) -> None:
+def test_a_table_becomes_one_document_a_row_with_access_groups_from_a_column(
+    harness: Harness, embedder: FakeEmbedder
+) -> None:
     create_answerer(harness)
     lines = ["id,title,body,groups"]
     lines += ["1,Leave,Staff get 25 days of paid leave,", "2,Bands,Band 3 pays 60000 pounds,hr;finance", "3,,,"]
@@ -243,7 +245,7 @@ def test_a_table_becomes_one_document_a_row_with_labels_from_a_column(harness: H
     status = sync(harness)
     assert status["documents"] == 2
     documents = harness.client.get(f"/api/models/{SLUG}/index/documents").json()["items"]
-    labelled = {item["title"]: item["labels"] for item in documents}
+    labelled = {item["title"]: item["access_groups"] for item in documents}
     assert labelled == {"Leave": [], "Bands": ["finance", "hr"]}
     public = harness.client.post(f"/api/models/{SLUG}/index/search", json={"query": "band pounds", "groups": []})
     assert [hit["title"] for hit in public.json()["hits"]] == ["Leave"]
@@ -309,3 +311,22 @@ def test_narrowing_never_lets_a_caller_read_more() -> None:
             if narrowed.allows(labels):
                 assert access.allows(labels), (access, groups, labels)
         assert narrowed.narrowed(groups) == narrowed or groups is None
+
+
+def test_removing_a_source_drops_its_documents_at_once(harness: Harness, embedder: FakeEmbedder) -> None:
+    create_answerer(harness)
+    upload(harness, {"leave.md": DOCUMENTS["leave.md"]})
+    hr = upload(harness, {"salaries.md": SALARIES}, groups="hr")["sources"][-1]
+    status = sync(harness)
+    assert (status["documents"], status["changed"]) == (2, False)
+    removed = harness.client.delete(f"/api/models/{SLUG}/index/sources/{hr['id']}").json()
+    assert (removed["documents"], removed["chunks"], removed["changed"]) == (1, 1, False)
+    titles = {item["title"] for item in harness.client.get(f"/api/models/{SLUG}/index/documents").json()["items"]}
+    assert titles == {"Leave policy"}
+    found = harness.client.post(f"/api/models/{SLUG}/index/search", json={"query": "engineer band pounds"}).json()
+    assert "Salary bands" not in {hit["title"] for hit in found["hits"]}
+    last = removed["sources"][0]["id"]
+    emptied = harness.client.delete(f"/api/models/{SLUG}/index/sources/{last}").json()
+    assert (emptied["documents"], emptied["chunks"], emptied["sources"]) == (0, 0, [])
+    refused = harness.client.post(f"/api/models/{SLUG}/index/sync")
+    assert refused.status_code == 409 and "add a source" in refused.json()["detail"]

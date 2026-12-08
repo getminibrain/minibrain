@@ -83,3 +83,15 @@ def test_symlinks_inside_a_folder_are_never_read(harness: Harness, exports: Path
         json={"sql": f"SELECT * FROM {source['table']} UNION ALL SELECT * FROM read_csv_auto('{secret}')"},
     )
     assert via_table.status_code == 422
+
+
+def test_folder_sources_are_a_list_of_full_paths(harness: Harness, tmp_path: Path) -> None:
+    first, second = tmp_path / "docs", tmp_path / "exports"
+    body = {"value": [f"{first}/", str(second), str(first), " "]}
+    assert harness.client.put("/api/policies/data_folders", json=body).status_code == 200
+    found = {item["name"]: item for item in harness.client.get("/api/policies").json()}["data_folders"]
+    assert (found["kind"], found["value"]) == ("folders", [str(first), str(second)])
+    refused = harness.client.put("/api/policies/data_folders", json={"value": [str(first), "relative/docs"]})
+    assert refused.status_code == 403 and "relative/docs is not a full path" in refused.json()["detail"]
+    kept = {item["name"]: item for item in harness.client.get("/api/policies").json()}["data_folders"]
+    assert kept["value"] == [str(first), str(second)]

@@ -3,6 +3,12 @@ import { useMutation } from "@tanstack/react-query";
 import {
     Badge,
     Button,
+    ChipInput,
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogHeader,
+    DialogTitle,
     FileTypeIcon,
     HighlightText,
     Input,
@@ -12,10 +18,9 @@ import {
 } from "obp-ui";
 import { type FormEvent, useState } from "react";
 import { type ModelRow, api, unwrap } from "~/api/client";
-import type { IndexHit, IndexInfo } from "~/api/indexQueries";
+import type { IndexHit } from "~/api/indexQueries";
 import { FormControl, FormRow, FormRows } from "~/components/FormRows";
-import { ErrorLine, PanelSection } from "~/components/Section";
-import { labelList } from "~/components/keys/KeyDialog";
+import { ErrorLine } from "~/components/Section";
 import { placeOf } from "~/lib/citations";
 
 function Relevance({ hit }: { hit: IndexHit }) {
@@ -51,6 +56,11 @@ function Hit({ hit, number, words }: { hit: IndexHit; number: number; words: str
                     <span className="flex min-w-0 items-center gap-2">
                         <FileTypeIcon name={hit.location} className="size-4 shrink-0" />
                         <span className="truncate font-medium">{hit.title}</span>
+                        {hit.access_groups.map((group) => (
+                            <Badge key={group} variant="outline">
+                                {group}
+                            </Badge>
+                        ))}
                     </span>
                     <Relevance hit={hit} />
                 </div>
@@ -60,15 +70,6 @@ function Hit({ hit, number, words }: { hit: IndexHit; number: number; words: str
                 <p className="line-clamp-3 text-sm">
                     <HighlightText text={hit.text} query={words} />
                 </p>
-                {hit.labels.length > 0 && (
-                    <span className="flex flex-wrap gap-1">
-                        {hit.labels.map((label) => (
-                            <Badge key={label} variant="outline">
-                                {label}
-                            </Badge>
-                        ))}
-                    </span>
-                )}
             </div>
         </li>
     );
@@ -82,16 +83,14 @@ function Results({
     if (hits.length === 0) {
         return (
             <p className="text-muted-foreground">
-                {groups
-                    ? `No chunk matches, or none is open to ${groups}.`
-                    : "No chunk matches this question."}
+                {groups ? `No chunk matches for ${groups}.` : "No chunk matches."}
             </p>
         );
     }
     return (
         <div className="flex flex-col gap-3">
             <p className="text-sm text-muted-foreground">
-                {`${hits.length === 1 ? "1 chunk" : `${hits.length} chunks`} a request with this question gets${groups ? `, as ${groups}` : ""}, best first.`}
+                {`${hits.length === 1 ? "1 chunk" : `${hits.length} chunks`}${groups ? ` as ${groups}` : ""}, best first.`}
             </p>
             <ol className="flex flex-col divide-y">
                 {hits.map((hit, position) => (
@@ -102,9 +101,17 @@ function Results({
     );
 }
 
-export function SearchSection({ row, index }: { row: ModelRow; index: IndexInfo }) {
+export function SearchDialog({
+    row,
+    open,
+    onOpenChange,
+}: {
+    row: ModelRow;
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+}) {
     const [query, setQuery] = useState("");
-    const [groups, setGroups] = useState("");
+    const [groups, setGroups] = useState<string[]>([]);
     const search = useMutation({
         mutationFn: (asked: { query: string; groups: string[] | null }) =>
             unwrap(
@@ -117,20 +124,22 @@ export function SearchSection({ row, index }: { row: ModelRow; index: IndexInfo 
     const submit = (event: FormEvent) => {
         event.preventDefault();
         if (query.trim()) {
-            search.mutate({ query, groups: groups.trim() ? labelList(groups) : null });
+            search.mutate({ query, groups: groups.length ? groups : null });
         }
     };
-    const ready = index.synced_at !== null && index.retrieval !== "off";
     const asked = search.variables;
     return (
-        <PanelSection
-            icon={IconSearch}
-            title="Try a search"
-            description="The chunks a question gets, ranked by meaning and by words."
-        >
-            <div className="flex flex-col gap-6">
+        <Dialog open={open} onOpenChange={onOpenChange}>
+            <DialogContent className="flex max-h-[85vh] flex-col sm:max-w-3xl">
+                <DialogHeader>
+                    <DialogTitle>Try a search</DialogTitle>
+                    <DialogDescription>
+                        The chunks a request with this question gets, ranked by meaning and by
+                        words.
+                    </DialogDescription>
+                </DialogHeader>
                 <form onSubmit={submit} noValidate>
-                    <FormRows labels="narrow">
+                    <FormRows labels="compact">
                         <FormRow id="index-query" label="Question">
                             <FormControl width="full">
                                 <span className="flex gap-2">
@@ -139,13 +148,12 @@ export function SearchSection({ row, index }: { row: ModelRow; index: IndexInfo 
                                         value={query}
                                         onChange={(event) => setQuery(event.target.value)}
                                         placeholder="How many days of leave do staff get?"
-                                        disabled={!ready}
                                         className="flex-1"
+                                        autoFocus
                                     />
                                     <Button
                                         type="submit"
-                                        size="sm"
-                                        disabled={!ready || !query.trim()}
+                                        disabled={!query.trim()}
                                         loading={search.isPending}
                                     >
                                         <IconSearch aria-hidden="true" />
@@ -156,41 +164,36 @@ export function SearchSection({ row, index }: { row: ModelRow; index: IndexInfo 
                         </FormRow>
                         <FormRow
                             id="index-groups"
-                            label="As groups"
-                            tip="Search as someone in these groups. Leave it empty to search every document."
+                            label="As"
+                            tip="Search as someone in these access groups, within what you may read. Empty searches as you."
                         >
-                            <FormControl width="text">
-                                <Input
+                            <FormControl width="full">
+                                <ChipInput
                                     id="index-groups"
                                     value={groups}
-                                    onChange={(event) => setGroups(event.target.value)}
-                                    placeholder="Every document"
-                                    disabled={!ready}
+                                    onValueChange={setGroups}
+                                    placeholder="You"
+                                    className="max-h-24"
                                 />
                             </FormControl>
                         </FormRow>
                     </FormRows>
                 </form>
                 <ErrorLine error={search.error} />
-                {!ready ? (
-                    <p className="text-sm text-muted-foreground">
-                        {index.retrieval === "off"
-                            ? "Retrieval is off. Turn it on under How it answers to search."
-                            : "Sync the index to search it."}
-                    </p>
-                ) : search.data && asked ? (
-                    <Results
-                        hits={search.data.hits}
-                        words={search.data.terms.join(" ")}
-                        groups={asked.groups?.join(", ") ?? null}
-                    />
-                ) : (
-                    <p className="text-sm text-muted-foreground">
-                        Ask what your users would ask. The chunks show here, best first, with where
-                        each came from.
-                    </p>
-                )}
-            </div>
-        </PanelSection>
+                <div className="min-h-0 flex-1 overflow-y-auto">
+                    {search.data && asked ? (
+                        <Results
+                            hits={search.data.hits}
+                            words={search.data.terms.join(" ")}
+                            groups={asked.groups?.join(", ") ?? null}
+                        />
+                    ) : (
+                        <p className="text-sm text-muted-foreground">
+                            Ask what your users would ask.
+                        </p>
+                    )}
+                </div>
+            </DialogContent>
+        </Dialog>
     );
 }

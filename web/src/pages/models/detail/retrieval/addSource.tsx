@@ -1,4 +1,4 @@
-import { IconPlus, IconX } from "@tabler/icons-react";
+import { IconPlus, IconSparkles, IconX } from "@tabler/icons-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
     Button,
@@ -10,9 +10,13 @@ import {
     DialogHeader,
     DialogTitle,
     DropZone,
+    FileName,
+    FileTypeIcon,
     Input,
+    Link,
     PickSelect,
-    SegmentedTabs,
+    RadioCard,
+    RadioCards,
     Select,
     SelectContent,
     SelectItem,
@@ -23,32 +27,40 @@ import {
 import { type FormEvent, useState } from "react";
 import { api, unwrap, uploadDocuments } from "~/api/client";
 import { useConnections } from "~/api/connectionQueries";
+import { useFolderRoots } from "~/api/dataQueries";
 import { type IndexInfo, type IndexSourceCreate, indexKeys } from "~/api/indexQueries";
 import { useSourceStats, useSources } from "~/api/queries";
-import { FormControl, FormRow, FormRows } from "~/components/FormRows";
+import { FormControl, FormHint, FormRow, FormRows } from "~/components/FormRows";
 import { ErrorLine } from "~/components/Section";
-import { labelList } from "~/components/keys/KeyDialog";
+import { useCan } from "~/lib/access";
+import { count } from "~/lib/format";
+import { KIND_ICONS } from "./shared";
 
-type Kind = "files" | "folder" | "bucket" | "table" | "demo";
+type Kind = "demo" | "files" | "folder" | "bucket" | "table";
 type DemoDocuments = NonNullable<IndexInfo["demo_documents"]>;
 
-const KINDS: { key: Kind; label: string }[] = [
-    { key: "files", label: "Upload files" },
-    { key: "folder", label: "Server folder" },
-    { key: "bucket", label: "Object storage" },
-    { key: "table", label: "Table" },
+const CHOICES: { kind: Exclude<Kind, "demo">; title: string; description: string }[] = [
+    { kind: "files", title: "Upload files", description: "From this computer, stored here." },
+    { kind: "folder", title: "Server folder", description: "Read in place at each sync." },
+    { kind: "bucket", title: "Object storage", description: "An S3 path, read at each sync." },
+    { kind: "table", title: "Table", description: "One document a row of a data source." },
 ];
-const DEMO_KIND: { key: Kind; label: string } = { key: "demo", label: "Demo documents" };
 
-const DESCRIPTIONS: Record<Exclude<Kind, "demo">, string> = {
-    files: "Text, Markdown, reStructuredText or HTML files up to 5 MB each, or PDF and Word (.docx) files up to 15 MB and 2,000 pages, stored on this install. Scanned PDFs need OCR first.",
-    folder: "Every text, Markdown, reStructuredText, HTML, PDF and Word (.docx) file under a folder the Folder sources policy allows, read in place on each sync.",
-    bucket: "Every text, Markdown, reStructuredText, HTML, PDF and Word (.docx) object under an s3:// path, read through a connection on each sync.",
-    table: "One document a row from a data source: a text column, and optionally a title, a key that names the row and its access labels.",
-};
-
+const FILE_LIMITS =
+    "PDF, Word (.docx), Markdown, reStructuredText, HTML or text. PDF and Word up to 15 MB and 2,000 pages, the rest up to 5 MB. Scanned PDFs need OCR first.";
 const DOCUMENT_TYPES = ".txt,.md,.markdown,.rst,.html,.htm,.pdf,.docx";
 const NONE = "none";
+const TITLE_NAMES = ["title", "name", "heading", "subject"];
+const KEY_NAMES = ["id", "key", "slug", "path", "file", "url"];
+const ACCESS_NAMES = ["access_groups", "groups", "access", "group"];
+
+function guess(columns: string[], names: string[], skip: string): string {
+    return (
+        names
+            .map((name) => columns.find((column) => column.toLowerCase() === name))
+            .find((column) => column !== undefined && column !== skip) ?? ""
+    );
+}
 
 function ColumnSelect({
     id,
@@ -83,20 +95,47 @@ function ColumnSelect({
     );
 }
 
+type Role = "text" | "title" | "key" | "access";
+type Columns = Partial<Record<Role, string>>;
+
+function guessed(names: string[], suggested: string | null | undefined): Record<Role, string> {
+    const text = suggested ?? names[0] ?? "";
+    return {
+        text,
+        title: guess(names, TITLE_NAMES, text),
+        key: guess(names, KEY_NAMES, text),
+        access: guess(names, ACCESS_NAMES, text),
+    };
+}
+
+function useColumns(sourceId: number | null, chosen: Columns): Record<Role, string> {
+    const stats = useSourceStats(sourceId ?? 0);
+    const names = sourceId ? (stats.data?.columns ?? []).map((column) => column.name) : [];
+    const fallback = guessed(names, stats.data?.suggested_input);
+    return {
+        text: chosen.text ?? fallback.text,
+        title: chosen.title ?? fallback.title,
+        key: chosen.key ?? fallback.key,
+        access: chosen.access ?? fallback.access,
+    };
+}
+
 function TableFields({
     sourceId,
-    columns,
+    chosen,
     onSource,
-    onColumn,
+    onChosen,
 }: {
     sourceId: number | null;
-    columns: Record<string, string>;
+    chosen: Columns;
     onSource: (id: number) => void;
-    onColumn: (role: string, column: string) => void;
+    onChosen: (columns: Columns) => void;
 }) {
     const sources = useSources();
     const stats = useSourceStats(sourceId ?? 0);
     const names = sourceId ? (stats.data?.columns ?? []).map((column) => column.name) : [];
+    const columns = useColumns(sourceId, chosen);
+    const set = (role: Role) => (column: string) => onChosen({ ...chosen, [role]: column });
     return (
         <>
             <FormRow id="index-table" label="Data source">
@@ -107,7 +146,7 @@ function TableFields({
                         placeholder="Pick a source"
                         onChange={(next) => {
                             onSource(Number(next));
-                            onColumn("text", "");
+                            onChosen({});
                         }}
                         options={(sources.data ?? []).map((source) => ({
                             value: String(source.id),
@@ -118,44 +157,48 @@ function TableFields({
             </FormRow>
             {sourceId !== null && (
                 <>
-                    <FormRow id="index-text" label="Text" detail="Each row's document">
+                    <FormRow id="index-text" label="Text" tip="Each row's document.">
                         <ColumnSelect
                             id="index-text"
-                            value={columns.text || stats.data?.suggested_input || ""}
+                            value={columns.text}
                             columns={names}
                             optional={false}
-                            onChange={(column) => onColumn("text", column)}
+                            onChange={set("text")}
                         />
                     </FormRow>
-                    <FormRow id="index-title" label="Title" detail="Shown in citations">
+                    <FormRow id="index-title" label="Title" tip="Shown in citations.">
                         <ColumnSelect
                             id="index-title"
                             value={columns.title}
                             columns={names}
                             optional
-                            onChange={(column) => onColumn("title", column)}
+                            onChange={set("title")}
                         />
                     </FormRow>
-                    <FormRow id="index-key" label="Key" detail="Names the row, so edits replace it">
+                    <FormRow
+                        id="index-key"
+                        label="Key"
+                        tip="Names each row, so an edited row replaces its document."
+                    >
                         <ColumnSelect
                             id="index-key"
                             value={columns.key}
                             columns={names}
                             optional
-                            onChange={(column) => onColumn("key", column)}
+                            onChange={set("key")}
                         />
                     </FormRow>
                     <FormRow
                         id="index-access"
-                        label="Access"
-                        detail="Labels per row, comma separated"
+                        label="Access column"
+                        tip="Each row's access groups, separated by commas."
                     >
                         <ColumnSelect
                             id="index-access"
                             value={columns.access}
                             columns={names}
                             optional
-                            onChange={(column) => onColumn("access", column)}
+                            onChange={set("access")}
                         />
                     </FormRow>
                 </>
@@ -164,8 +207,173 @@ function TableFields({
     );
 }
 
-function demoDescription(demo: DemoDocuments): string {
-    return `${demo.name}: ${demo.description} Added as a table source, one document a file, titled by its heading.`;
+function FolderField({
+    path,
+    allowed,
+    loaded,
+    onPath,
+}: {
+    path: string;
+    allowed: string[];
+    loaded: boolean;
+    onPath: (path: string) => void;
+}) {
+    const can = useCan();
+    if (loaded && allowed.length === 0) {
+        return (
+            <FormRow label="Folder">
+                <FormHint>
+                    No folder is allowed yet.{" "}
+                    {can.admin ? (
+                        <Link
+                            href="/settings/security#data-folders"
+                            className="text-primary hover:underline"
+                        >
+                            Add one under Folder sources
+                        </Link>
+                    ) : (
+                        "An admin adds one under Settings, Security, Folder sources."
+                    )}
+                </FormHint>
+            </FormRow>
+        );
+    }
+    return (
+        <FormRow
+            id="index-folder"
+            label="Folder"
+            tip={`A folder inside ${allowed.join(", ") || "an allowed folder"}.`}
+        >
+            <FormControl width="full">
+                <Input
+                    id="index-folder"
+                    value={path}
+                    onChange={(event) => onPath(event.target.value)}
+                    placeholder={allowed[0] ?? "/srv/handbook"}
+                    className="font-mono"
+                />
+            </FormControl>
+        </FormRow>
+    );
+}
+
+type Bucket = { id: number; name: string };
+
+function BucketFields({
+    buckets,
+    loaded,
+    connection,
+    path,
+    onConnection,
+    onPath,
+}: {
+    buckets: Bucket[];
+    loaded: boolean;
+    connection: string;
+    path: string;
+    onConnection: (id: string) => void;
+    onPath: (path: string) => void;
+}) {
+    const can = useCan();
+    if (loaded && buckets.length === 0) {
+        return (
+            <FormRow label="Connection">
+                <FormHint>
+                    No S3 connection yet.{" "}
+                    {can.admin ? (
+                        <Link href="/settings/connections" className="text-primary hover:underline">
+                            Add one under Connections
+                        </Link>
+                    ) : (
+                        "An admin adds one under Settings, Connections."
+                    )}
+                </FormHint>
+            </FormRow>
+        );
+    }
+    return (
+        <>
+            <FormRow id="index-connection" label="Connection">
+                <FormControl width="full">
+                    <Select value={connection} onValueChange={(next) => onConnection(String(next))}>
+                        <SelectTrigger id="index-connection" className="w-full">
+                            <SelectValue placeholder="Pick a connection" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {buckets.map((item) => (
+                                <SelectItem key={item.id} value={String(item.id)}>
+                                    {item.name}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                </FormControl>
+            </FormRow>
+            <FormRow id="index-path" label="Path">
+                <FormControl width="full">
+                    <Input
+                        id="index-path"
+                        value={path}
+                        onChange={(event) => onPath(event.target.value)}
+                        placeholder="s3://docs/handbook/"
+                        className="font-mono"
+                    />
+                </FormControl>
+            </FormRow>
+        </>
+    );
+}
+
+function FilesField({ files, onFiles }: { files: File[]; onFiles: (files: File[]) => void }) {
+    return (
+        <FormRow label="Files" align="start" tip={FILE_LIMITS}>
+            <FormControl width="full">
+                <DropZone
+                    accept={DOCUMENT_TYPES}
+                    multiple
+                    onFiles={(found) => onFiles([...files, ...found])}
+                    title={files.length ? `${count(files.length)} picked` : "Drop documents here"}
+                    description={
+                        files.length
+                            ? "Drop more, or choose them"
+                            : "PDF, Word, Markdown, HTML or text"
+                    }
+                />
+                {files.length > 0 && (
+                    <ul className="flex max-h-32 flex-col overflow-y-auto">
+                        {files.map((file, position) => (
+                            <li
+                                key={`${file.name}:${position}`}
+                                className="flex min-h-7 min-w-0 items-center gap-2"
+                            >
+                                <FileTypeIcon name={file.name} className="size-4 shrink-0" />
+                                <FileName name={file.name} className="min-w-0 flex-1 truncate" />
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon-sm"
+                                    aria-label={`Remove ${file.name}`}
+                                    onClick={() =>
+                                        onFiles(files.filter((_, at) => at !== position))
+                                    }
+                                >
+                                    <IconX />
+                                </Button>
+                            </li>
+                        ))}
+                    </ul>
+                )}
+            </FormControl>
+        </FormRow>
+    );
+}
+
+function demoLine(demo: DemoDocuments): string {
+    return `${count(demo.documents)} documents: ${demo.description}`;
+}
+
+function startKind(index: IndexInfo): Kind {
+    return index.demo_documents && index.sources.length === 0 ? "demo" : "files";
 }
 
 export function AddSourceDialog({
@@ -181,37 +389,37 @@ export function AddSourceDialog({
 }) {
     const client = useQueryClient();
     const toast = useToast();
+    const roots = useFolderRoots();
     const connections = useConnections();
+    const allowed = roots.data?.roots ?? [];
+    const buckets = (connections.data ?? []).filter((item) => item.kind === "s3");
     const demo = index.demo_documents ?? null;
     const [picked, setPicked] = useState<Kind | null>(null);
-    const kind: Kind =
-        picked === "demo" && !demo
-            ? "files"
-            : (picked ?? (demo && index.sources.length === 0 ? "demo" : "files"));
+    const kind = picked === "demo" && !demo ? "files" : (picked ?? startKind(index));
     const [files, setFiles] = useState<File[]>([]);
-    const [path, setPath] = useState("");
+    const [folder, setFolder] = useState("");
+    const [bucketPath, setBucketPath] = useState("s3://");
     const [connection, setConnection] = useState("");
     const [sourceId, setSourceId] = useState<number | null>(null);
-    const [columns, setColumns] = useState<Record<string, string>>({});
-    const [labels, setLabels] = useState("");
-    const stats = useSourceStats(sourceId ?? 0);
-    const buckets = (connections.data ?? []).filter((item) => item.kind === "s3");
-    const textColumn = columns.text || stats.data?.suggested_input || "";
+    const [chosen, setChosen] = useState<Columns>({});
+    const [groups, setGroups] = useState<string[]>([]);
+    const columns = useColumns(sourceId, chosen);
     const close = () => {
         onOpenChange(false);
         setPicked(null);
         setFiles([]);
-        setPath("");
+        setFolder("");
+        setBucketPath("s3://");
         setConnection("");
         setSourceId(null);
-        setColumns({});
-        setLabels("");
+        setChosen({});
+        setGroups([]);
         add.reset();
     };
     const add = useMutation({
         mutationFn: async () => {
             if (kind === "files") {
-                return uploadDocuments(slug, files, labels);
+                return uploadDocuments(slug, files, groups);
             }
             if (kind === "demo") {
                 return unwrap(
@@ -222,13 +430,15 @@ export function AddSourceDialog({
             }
             const body: IndexSourceCreate = {
                 kind,
-                labels: labelList(labels),
-                ...(kind === "folder" ? { path } : {}),
-                ...(kind === "bucket" ? { path, connection_id: Number(connection) } : {}),
+                access_groups: groups,
+                ...(kind === "folder" ? { path: folder.trim() || allowed[0] } : {}),
+                ...(kind === "bucket"
+                    ? { path: bucketPath, connection_id: Number(connection) }
+                    : {}),
                 ...(kind === "table"
                     ? {
                           source_id: sourceId,
-                          text: textColumn,
+                          text: columns.text,
                           title: columns.title || null,
                           key: columns.key || null,
                           access: columns.access || null,
@@ -242,152 +452,108 @@ export function AddSourceDialog({
                 }),
             );
         },
-        onSuccess: async (index) => {
-            client.setQueryData(indexKeys.index(slug), index);
+        onSuccess: async (next) => {
+            client.setQueryData(indexKeys.index(slug), next);
             await client.invalidateQueries({ queryKey: indexKeys.documents(slug) });
             close();
-            toast({
-                title: "Source added",
-                description: "Sync the index to read it.",
-                tone: "success",
-            });
+            toast({ title: "Source added", description: "Sync to read it.", tone: "success" });
         },
     });
     const ready =
         kind === "demo" ||
         (kind === "files" && files.length > 0) ||
-        (kind === "folder" && path.trim() !== "") ||
-        (kind === "bucket" && path.trim() !== "" && connection !== "") ||
-        (kind === "table" && sourceId !== null && textColumn !== "");
+        (kind === "folder" && (folder.trim() !== "" || allowed.length > 0)) ||
+        (kind === "bucket" && bucketPath.trim().length > 5 && connection !== "") ||
+        (kind === "table" && sourceId !== null && columns.text !== "");
     const submit = (event: FormEvent) => {
         event.preventDefault();
         if (ready) {
             add.mutate();
         }
     };
+    const pick = (next: Kind) => {
+        setPicked(next);
+        if (next === "bucket" && !connection && buckets.length === 1 && buckets[0]) {
+            setConnection(String(buckets[0].id));
+        }
+        add.reset();
+    };
     return (
         <Dialog open={open} onOpenChange={(next) => !next && close()}>
             <DialogContent className="sm:max-w-2xl">
-                <form onSubmit={submit} className="flex flex-col gap-6" noValidate>
+                <form onSubmit={submit} className="contents" noValidate>
                     <DialogHeader>
                         <DialogTitle>Add a source</DialogTitle>
-                        <DialogDescription>
-                            {kind === "demo" && demo
-                                ? demoDescription(demo)
-                                : DESCRIPTIONS[kind === "demo" ? "files" : kind]}
-                        </DialogDescription>
+                        <DialogDescription>Where the index reads documents from.</DialogDescription>
                     </DialogHeader>
-                    <SegmentedTabs
-                        tabs={demo ? [DEMO_KIND, ...KINDS] : KINDS}
-                        active={kind}
-                        onSelect={(next) => setPicked(next as Kind)}
-                    />
+                    <RadioCards
+                        aria-label="Source"
+                        value={kind}
+                        onValueChange={(next) => pick(String(next) as Kind)}
+                    >
+                        {demo && (
+                            <RadioCard
+                                value="demo"
+                                icon={<IconSparkles />}
+                                title={demo.name}
+                                description={demoLine(demo)}
+                                className="sm:col-span-2"
+                            />
+                        )}
+                        {CHOICES.map((choice) => {
+                            const Icon = KIND_ICONS[choice.kind];
+                            return (
+                                <RadioCard
+                                    key={choice.kind}
+                                    value={choice.kind}
+                                    icon={<Icon />}
+                                    title={choice.title}
+                                    description={choice.description}
+                                />
+                            );
+                        })}
+                    </RadioCards>
                     {kind !== "demo" && (
                         <FormRows labels="narrow">
-                            {kind === "files" && (
-                                <FormRow label="Files" align="start">
-                                    <FormControl width="full">
-                                        <DropZone
-                                            accept={DOCUMENT_TYPES}
-                                            multiple
-                                            onFiles={(found) => setFiles([...found])}
-                                            title={
-                                                files.length
-                                                    ? files.map((file) => file.name).join(", ")
-                                                    : "Drop documents here"
-                                            }
-                                            description={
-                                                files.length
-                                                    ? undefined
-                                                    : "or choose them from this computer"
-                                            }
-                                        />
-                                    </FormControl>
-                                </FormRow>
-                            )}
+                            {kind === "files" && <FilesField files={files} onFiles={setFiles} />}
                             {kind === "folder" && (
-                                <FormRow id="index-folder" label="Folder">
-                                    <FormControl width="full">
-                                        <Input
-                                            id="index-folder"
-                                            value={path}
-                                            onChange={(event) => setPath(event.target.value)}
-                                            placeholder="/srv/handbook"
-                                            className="font-mono"
-                                        />
-                                    </FormControl>
-                                </FormRow>
+                                <FolderField
+                                    path={folder}
+                                    allowed={allowed}
+                                    loaded={Boolean(roots.data)}
+                                    onPath={setFolder}
+                                />
                             )}
                             {kind === "bucket" && (
-                                <>
-                                    <FormRow id="index-connection" label="Connection">
-                                        <FormControl width="full">
-                                            <Select
-                                                value={connection}
-                                                onValueChange={(next) =>
-                                                    setConnection(String(next))
-                                                }
-                                            >
-                                                <SelectTrigger
-                                                    id="index-connection"
-                                                    className="w-full"
-                                                >
-                                                    <SelectValue
-                                                        placeholder={
-                                                            buckets.length
-                                                                ? "Pick a connection"
-                                                                : "No S3 connection yet"
-                                                        }
-                                                    />
-                                                </SelectTrigger>
-                                                <SelectContent>
-                                                    {buckets.map((item) => (
-                                                        <SelectItem
-                                                            key={item.id}
-                                                            value={String(item.id)}
-                                                        >
-                                                            {item.name}
-                                                        </SelectItem>
-                                                    ))}
-                                                </SelectContent>
-                                            </Select>
-                                        </FormControl>
-                                    </FormRow>
-                                    <FormRow id="index-path" label="Path">
-                                        <FormControl width="full">
-                                            <Input
-                                                id="index-path"
-                                                value={path}
-                                                onChange={(event) => setPath(event.target.value)}
-                                                placeholder="s3://docs/handbook/"
-                                                className="font-mono"
-                                            />
-                                        </FormControl>
-                                    </FormRow>
-                                </>
+                                <BucketFields
+                                    buckets={buckets}
+                                    loaded={Boolean(connections.data)}
+                                    connection={connection}
+                                    path={bucketPath}
+                                    onConnection={setConnection}
+                                    onPath={setBucketPath}
+                                />
                             )}
                             {kind === "table" && (
                                 <TableFields
                                     sourceId={sourceId}
-                                    columns={columns}
+                                    chosen={chosen}
                                     onSource={setSourceId}
-                                    onColumn={(role, column) =>
-                                        setColumns((current) => ({ ...current, [role]: column }))
-                                    }
+                                    onChosen={setChosen}
                                 />
                             )}
                             <FormRow
-                                id="index-labels"
-                                label="Access labels"
-                                tip="Every document from this source is hidden from callers that hold none of these labels. Leave it empty for documents every caller of the model may read."
+                                id="index-groups"
+                                label="Access groups"
+                                tip="Only callers in one of these groups read its documents. Empty: everyone who may call the model."
                             >
                                 <FormControl width="full">
                                     <ChipInput
-                                        id="index-labels"
-                                        className="max-h-32"
-                                        value={labelList(labels)}
-                                        onValueChange={(next) => setLabels(next.join(", "))}
-                                        placeholder="Type a label, then Enter"
+                                        id="index-groups"
+                                        className="max-h-24"
+                                        value={groups}
+                                        onValueChange={setGroups}
+                                        placeholder="Everyone"
                                     />
                                 </FormControl>
                             </FormRow>

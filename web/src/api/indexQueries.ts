@@ -48,10 +48,11 @@ export function useIndex(slug: string) {
     });
 }
 
-export function useIndexDocuments(slug: string, search: string, enabled: boolean) {
+export function useIndexDocuments(slug: string, search: string, index: IndexInfo) {
     const q = useDebounced(search.trim(), TYPING_MS);
+    const live = syncing(index);
     const pages = useInfiniteQuery({
-        queryKey: [...indexKeys.documents(slug), q] as const,
+        queryKey: [...indexKeys.documents(slug), index.synced_at, q] as const,
         queryFn: ({ pageParam }) =>
             unwrap(
                 api.GET("/api/models/{name}/index/documents", {
@@ -63,7 +64,8 @@ export function useIndexDocuments(slug: string, search: string, enabled: boolean
             ),
         ...CURSOR_PAGES,
         placeholderData: keepPreviousData,
-        enabled,
+        enabled: index.documents > 0 || index.synced_at !== null || live,
+        refetchInterval: live ? 2000 : false,
     });
     return {
         rows: pages.data?.pages.flatMap((page) => page.items) ?? [],

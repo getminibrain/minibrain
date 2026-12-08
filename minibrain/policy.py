@@ -168,7 +168,7 @@ FIELDS: tuple[Field, ...] = (
         "data_folders",
         "Folder sources",
         "Leave empty to allow none.",
-        "list",
+        "folders",
         [],
         detail="Folder sources and Delta Lake tables may read these folders and everything under them.",
     ),
@@ -624,6 +624,20 @@ def plain_text(field: Field, value: Any) -> str:
     return str(value).strip()
 
 
+def folder_list(field: Field, value: Any) -> list[str]:
+    found: list[str] = []
+    for item in list_items(field, value):
+        path = str(item).strip()
+        if not path:
+            continue
+        if not path.startswith(("/", "~")):
+            raise PolicyError(f"{field.label}: {path} is not a full path; start it with /")
+        clean = path.rstrip("/") or "/"
+        if clean not in found:
+            found.append(clean)
+    return found
+
+
 def amount(field: Field, number: int) -> str:
     if not field.unit:
         return str(number)
@@ -665,6 +679,8 @@ def coerce(field: Field, value: Any) -> Any:
         if field.maximum is not None and len(text) > field.maximum:
             raise PolicyError(f"{field.label} is at most {field.maximum} characters")
         return text
+    if field.kind == "folders":
+        return folder_list(field, value)
     if field.kind == "list":
         items = list_items(field, value)
         cleaned = [str(item).strip() for item in items if str(item).strip()]

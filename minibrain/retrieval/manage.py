@@ -2,7 +2,7 @@ import secrets
 from collections.abc import Sequence
 from typing import Any, BinaryIO
 
-from sqlalchemy import select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from minibrain.artifacts import ArtifactStore, Packing
@@ -18,6 +18,8 @@ from minibrain.registry.models import (
     Artifact,
     BaseModel,
     BaseModelStatus,
+    IndexChunk,
+    IndexDocument,
     Job,
     JobKind,
     Model,
@@ -28,7 +30,7 @@ from minibrain.registry.models import (
 )
 from minibrain.registry.service import NotFoundError
 from minibrain.retrieval.chunks import is_document, is_packed
-from minibrain.retrieval.documents import BUCKET, FILES, FOLDER, TABLE, clean_labels
+from minibrain.retrieval.documents import BUCKET, FILES, FOLDER, TABLE, clean_groups
 from minibrain.retrieval.embedders import DEFAULT_EMBEDDER, is_embedder
 from minibrain.retrieval.extract import size_problem
 from minibrain.retrieval.index import IndexProblem, index_of
@@ -148,13 +150,13 @@ def checked_table(
     return {"kind": TABLE, "source_id": source.id, "name": source.name} | columns
 
 
-def add_source(index: ModelIndex, source: dict[str, Any], labels: Sequence[str]) -> dict[str, Any]:
+def add_source(index: ModelIndex, source: dict[str, Any], groups: Sequence[str]) -> dict[str, Any]:
     if len(index.sources) >= SOURCES_MAX:
         raise IndexProblem(f"an index takes at most {SOURCES_MAX} sources")
     duplicate = next((item for item in index.sources if same_place(item, source)), None)
     if duplicate is not None:
         raise IndexProblem("this index already reads that source")
-    added = {"id": new_source_id(), **source, "labels": list(clean_labels(labels))}
+    added = {"id": new_source_id(), **source, "access_groups": list(clean_groups(groups))}
     index.sources = [*index.sources, added]
     index.updated_at = now()
     return added
@@ -175,18 +177,29 @@ def source_in(index: ModelIndex, source_id: str) -> dict[str, Any]:
 def remove_source(session: Session, store: ArtifactStore, index: ModelIndex, source_id: str) -> dict[str, Any]:
     found = source_in(index, source_id)
     index.sources = [item for item in index.sources if item.get("id") != source_id]
-    index.updated_at = now()
     for item in found.get("files") or []:
         release_file(session, store, str(item["artifact"]))
+    drop_documents(session, index, source_id)
     return found
 
 
-def files_source(index: ModelIndex, labels: Sequence[str]) -> dict[str, Any]:
-    wanted = list(clean_labels(labels))
-    found = next(
-        (item for item in index.sources if item.get("kind") == FILES and list(item.get("labels") or []) == wanted),
-        None,
-    )
+def drop_documents(session: Session, index: ModelIndex, source_id: str) -> None:
+    owned = (IndexDocument.model_id == index.model_id, IndexDocument.source == source_id)
+    index.problems = [problem for problem in index.problems if problem.get("source") != source_id]
+    if not session.scalar(select(func.count(IndexDocument.id)).where(*owned)):
+        return
+    session.execute(delete(IndexDocument).where(*owned))
+    count = select(func.count(IndexDocument.id)).where(IndexDocument.model_id == index.model_id)
+    chunks = select(func.count(IndexChunk.id)).where(IndexChunk.model_id == index.model_id)
+    index.documents = int(session.scalar(count) or 0)
+    index.chunks = int(session.scalar(chunks) or 0)
+    index.generation += 1
+
+
+def files_source(index: ModelIndex, groups: Sequence[str]) -> dict[str, Any]:
+    wanted = list(clean_groups(groups))
+    uploads = [item for item in index.sources if item.get("kind") == FILES]
+    found = next((item for item in uploads if list(item.get("access_groups") or []) == wanted), None)
     if found is not None:
         return found
     return add_source(index, {"kind": FILES, "files": []}, wanted)
@@ -199,7 +212,7 @@ def file_size_problem(name: str, size: int) -> str | None:
 
 
 def add_file(
-    session: Session, store: ArtifactStore, index: ModelIndex, name: str, stream: BinaryIO, labels: Sequence[str]
+    session: Session, store: ArtifactStore, index: ModelIndex, name: str, stream: BinaryIO, groups: Sequence[str]
 ) -> dict[str, Any]:
     clean = name.replace("\\", "/").rsplit("/", 1)[-1].strip()
     if not clean or not is_document(clean):
@@ -212,7 +225,7 @@ def add_file(
         release_stored(session, store, stored.id)
         raise IndexProblem(f"{clean} is {problem}")
     register(session, stored.id, DOCUMENT_KIND, Packing.FILE, clean, stored.size)
-    found = files_source(index, labels)
+    found = files_source(index, groups)
     files = [item for item in found.get("files") or [] if item.get("name") != clean]
     files.append({"name": clean, "artifact": stored.id, "size": stored.size})
     target = found | {"files": sorted(files, key=lambda item: str(item["name"]))}

@@ -42,8 +42,8 @@ A new install ships with **Demo HR policies**: five short Markdown policies of a
 leave, sickness, hybrid working, expenses and parental leave ([Demo data](data.md#demo-data)). To try Answer on them:
 
 1. **Add model** with **Dataset › No data yet** and **Output › Answers with citations**.
-2. On the model's **Index** tab, click **Add source**. While the index has no source, the dialog opens on **Demo
-   documents**; click **Add source**. They are read as a table source, one document a file, titled by its heading.
+2. On the model's **Index** tab, click **Add source**. While the index has no source, the dialog opens on **Demo HR
+   policies**; click **Add source**. They are read as a table source, one document a file, titled by its heading.
 3. Click **Sync**, then ask in **Try a search** or the Playground: "How many days can I carry over?" or "What is the
    mileage rate?".
 
@@ -55,11 +55,17 @@ HR policies** adds them again.
 
 ## The index
 
-The model's **Index** tab (`/models/<name>/index`) holds its sources, its status and its settings. It opens on the
-index's state (**Up to date**, **Out of date** after a source or setting changed, **Syncing** with its progress, or
-**Last sync failed** with the reason) and one line from its sources to its answers: how many sources, documents and
-chunks it holds, and what each request gets. **Sources** shows each source with its share of the documents, the
-files it holds, who may read it and how many of its files could not be read.
+The model's **Index** tab (`/models/<name>/index`) has two parts: a summary of the index, then its **Documents**.
+The summary lays out what the index holds and how it answers:
+
+- **Contents**: its state (**Up to date**, **Out of date** after a source or setting changed, **Syncing** with its
+  progress, or **Last sync failed** with the reason), its documents and chunks as of the last sync, and when that was.
+- **Sources**: one line each, with its documents, who reads them (**Everyone**, or its access groups) and how many of
+  its files could not be read. Hover a line to remove it.
+- **Answers**: retrieval, what each request gets and the embedding model. The pencil beside each opens **Index
+  settings**.
+
+**Try a search**, **Add source** and **Sync** sit at the top right.
 
 <img class="dark:sl-hidden" src="../assets/screenshots/index-light.webp" alt="The Index tab of Policy answers: up to date, one table source with 5 documents in 10 chunks, the top 5 chunks within 2,000 tokens for each request, and the Demo HR policies source, readable by everyone">
 <img class="light:sl-hidden" src="../assets/screenshots/index-dark.webp" alt="The Index tab of Policy answers: up to date, one table source with 5 documents in 10 chunks, the top 5 chunks within 2,000 tokens for each request, and the Demo HR policies source, readable by everyone">
@@ -71,11 +77,13 @@ files it holds, who may read it and how many of its files could not be read.
 | Upload files | Text, Markdown, reStructuredText or HTML files of up to 5 MB each, and PDF and Word (`.docx`) files of up to 15 MB, stored on this install |
 | Server folder | Every such file under a folder the Folder sources policy allows ([Policies](../security/policies.md)), read in place |
 | Object storage | Every such object under an `s3://` path, read through an S3 connection ([Data](data.md)) |
-| Table | One document a row from a data source: a text column, and optionally a title, a key and access labels |
-| Demo documents | The bundled Demo HR policies, as a table source, while they are on the install |
+| Table | One document a row from a data source: a text column, and optionally a title, a key and access groups |
+| Demo HR policies | The bundled demo documents, as a table source, while they are on the install |
 
-Hidden files are skipped, and a folder or bucket path holds at most 10,000 documents. A table reads at most the row
-limit (Settings › Data).
+The dialog fills in what it can: a server folder starts at the first allowed folder, a single S3 connection is picked,
+and a table's text, title, key and access columns are guessed from their names; access groups start empty, for
+everyone. Hidden files are skipped, and a folder or bucket path holds at most 10,000 documents. A table reads at most
+the row limit (Settings › Data).
 
 **Sync** runs an `index_sync` job, which shows on the Jobs page with its progress and can be cancelled:
 
@@ -84,14 +92,16 @@ limit (Settings › Data).
 2. A document is split into chunks of about 1,200 characters, on paragraph and sentence breaks, with about 200
    characters shared between neighbouring chunks. A chunk never spans two pages of a PDF or two sections of a Word
    file.
-3. Only documents whose text changed are embedded again. Documents that left their source leave the index; a source
-   that cannot be read keeps its documents and shows its problem.
+3. Only documents whose text changed are embedded again. A sync mirrors its sources: a file deleted from a folder or
+   bucket leaves the index. A source that cannot be read keeps its documents and shows its problem.
 4. The tab shows the documents, the chunks, the last sync and each file that could not be read, with the reason,
-   above **Documents**.
+   above **Documents**, which refreshes while the sync runs.
    **Documents** lists the most recently synced first, 50 at a time with more as you scroll, and its search finds any
    document by title, location or source.
 
-An index holds at most 200,000 chunks. Nothing syncs on its own: press **Sync** when the documents change.
+The counts are as of the last sync: a file added to or deleted from a folder shows after the next one. Removing a
+source removes its documents from the index at once, with no sync. An index holds at most 200,000 chunks. Nothing
+syncs on its own: press **Sync** when the documents change.
 
 ### PDF and Word files
 
@@ -137,7 +147,7 @@ the embedding model, and by words, with BM25, the two rankings fused so a chunk 
 The best chunks go into the model's instructions under `Sources:`, numbered `[1]`, `[2]`, and the answer comes back
 with them in `citations` ([Chat completions](../api/chat-completions.md#citations)).
 
-**How it answers** on the Index tab sets:
+**Index settings**, from the pencils under **Answers** on the Index tab, sets:
 
 - **Retrieval**: **On** adds the best chunks to every request; **Required** answers only when at least one chunk
   matches the question's words or is close in meaning, and otherwise replies that the documents do not answer it,
@@ -147,27 +157,34 @@ with them in `citations` ([Chat completions](../api/chat-completions.md#citation
   skipped for a smaller one further down.
 - **Embedding model**: changing it embeds every document again on the next sync.
 
-**Try a search** shows the chunks a question gets, best first, as anyone or as someone in given groups: each with its
-document and page, the question's words marked in its text, and how well it matched (hover it for the meaning and
-word scores; 1.00 is first on both).
+**Try a search** opens a dialog that shows the chunks a question gets, best first, as you or as someone in given access
+groups within what you read: each with its document and page, the question's words marked in its text, and how well
+it matched (hover it for the meaning and word scores; 1.00 is first on both).
 
 A gateway on another machine asks the coordinator for the chunks. While the coordinator is unreachable, a model with retrieval **On** answers
 without them and one with retrieval **Required** answers 503.
 
 ## Who sees which documents
 
-A source can carry **access labels**, such as `hr`; a table can also take each row's labels from a column, separated by
-commas. A document without labels is open to everyone who may call the model. A labelled document is searched only for
-callers that hold one of its labels:
+A source can put its documents in **access groups**, such as `hr`; a table can also take each row's groups from a
+column, separated by commas. One rule decides who reads a document:
 
-- **API keys**: the key's **Documents** field on the API keys page lists the labels it may read. An admin can let a key
-  read every document.
+- A document with no access group is open to everyone who may call the model.
+- A document in access groups is read only by callers in one of them.
+- Admins, and keys set to **All documents**, read every document.
+
+Callers get their access groups this way:
+
+- **Accounts**: an admin gives them in Settings › Accounts, **Edit name, role and groups**. With single sign-on or a
+  proxy, the groups the identity provider sends count too, so `hr` in the provider reads documents in `hr`.
+- **API keys**: **Documents** on the key, **Open documents** or **Access groups** with the groups it reads. A Builder
+  gives a key only groups they are in, and a key loses a group its creator leaves.
 - **Apps answering for people**: the request's `retrieval.groups` narrows the search to that person's groups. It never
   widens what the key may read.
-- **Playground**: the signed-in person's groups from the identity provider; admins read every document.
+- **Playground** and **Try a search**: the signed-in person's access groups; admins read every document.
 - **Scoring** searches every document, so scores do not depend on who runs them.
 
-Training data never holds the index's documents, so labelled documents stay in the index only.
+Training data never holds the index's documents, so documents in access groups stay in the index only.
 
 ## Instructions
 
@@ -214,11 +231,12 @@ them instead of the index ([Your own RAG](your-own-rag.md)).
 | `GET /api/models/<name>/index` | The index: retrieval, sources, documents, chunks, last sync, problems |
 | `PUT /api/models/<name>/index` | Retrieval, chunks, token budget and embedding model |
 | `POST /api/models/<name>/index/sources` | Add a folder, bucket or table source |
-| `POST /api/models/<name>/index/files` | Upload documents, with access labels |
+| `POST /api/models/<name>/index/files` | Upload documents, with access groups |
 | `DELETE /api/models/<name>/index/sources/<id>` | Remove a source |
 | `POST /api/models/<name>/index/sync` | Sync the index |
 | `GET /api/models/<name>/index/documents` | The documents in the index, a page at a time: `q`, `limit` (up to 200), `cursor`; returns `items`, `next_cursor` and `total` |
 | `POST /api/models/<name>/index/search` | Try a search, as anyone or as some groups |
-| `PUT /api/keys/<id>/documents` | The access labels a key may read |
+| `PUT /api/keys/<id>/documents` | The access groups a key reads |
+| `PATCH /api/accounts/<id>` | An account's access groups, with `access_groups` |
 
-Changes to the index and to a key's documents are in the audit log.
+Changes to the index, to a key's documents and to an account's access groups are in the audit log.

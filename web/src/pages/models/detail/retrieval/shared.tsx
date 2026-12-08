@@ -27,10 +27,10 @@ export const KIND_ICONS: Record<SourceKind, TablerIcon> = {
     table: IconTable,
 };
 
-export function Readers({ labels }: { labels: string[] }) {
-    if (labels.length === 0) {
+export function Readers({ groups }: { groups: string[] }) {
+    if (groups.length === 0) {
         return (
-            <span className="flex items-center gap-1.5 text-muted-foreground">
+            <span className="flex shrink-0 items-center gap-1.5 text-muted-foreground">
                 <IconWorld aria-hidden="true" className="size-4 shrink-0" />
                 Everyone
             </span>
@@ -39,9 +39,9 @@ export function Readers({ labels }: { labels: string[] }) {
     return (
         <span className="flex min-w-0 flex-wrap items-center gap-1.5">
             <IconUsers aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
-            {labels.map((label) => (
-                <Badge key={label} variant="outline">
-                    {label}
+            {groups.map((group) => (
+                <Badge key={group} variant="outline">
+                    {group}
                 </Badge>
             ))}
         </span>
@@ -59,4 +59,15 @@ export function useIndexChange(slug: string) {
 
 export function downloadsEmbedder(index: IndexInfo, admin: boolean): boolean {
     return admin && index.embedder.state === "missing" && Boolean(index.embedder.license_name);
+}
+
+export function groupList(text: string): string[] {
+    return [
+        ...new Set(
+            text
+                .split(",")
+                .map((group) => group.trim())
+                .filter(Boolean),
+        ),
+    ];
 }
