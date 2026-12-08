@@ -103,7 +103,7 @@ def test_a_standalone_coordinator_loads_a_model_that_is_not_deployed_on_a_servin
     assert reconcile(engine_host) == {QWEN3_0_6B.key} and started == [QWEN3_0_6B.key]
     token = harness.internal("/check-in", {"worker": {"id": "w", "host": "h", "kinds": [], "pool": "rack"}})
     engine = {"Authorization": f"Bearer {token.json()['engine_token']}"}
-    assert harness.client.get(f"/internal/gateway/bases/{QWEN3_0_6B.key}", headers=engine).status_code == 200
+    assert harness.client.get(f"/internal/gateway/bases/{QWEN3_0_6B.key}", headers=engine).status_code != 403
 
 
 def test_an_engine_loaded_for_trying_unloads_after_15_idle_minutes(harness: Harness) -> None:

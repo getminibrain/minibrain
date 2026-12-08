@@ -1,7 +1,9 @@
+import faulthandler
 import io
 import os
 import secrets
 import shutil
+import signal
 import socket
 import tarfile
 import tempfile
@@ -15,6 +17,7 @@ from typing import Any
 os.environ["MINIBRAIN_HOME"] = tempfile.mkdtemp(prefix="minibrain-tests-")
 os.environ["MINIBRAIN_PII_MODEL"] = "none"
 os.environ["MINIBRAIN_DEMO_DATA"] = "0"
+os.environ["HF_HUB_CACHE"] = tempfile.mkdtemp(prefix="minibrain-tests-hf-")
 
 import httpx2
 import pytest
@@ -75,6 +78,7 @@ QUIET_DISK = 500 * GIB
 
 
 def pytest_configure(config: pytest.Config) -> None:
+    faulthandler.register(signal.SIGTERM, all_threads=True, chain=True)
     config.addinivalue_line("markers", f"{BOTH_STORES}: run the test against the folder store and an S3 bucket")
 
 
