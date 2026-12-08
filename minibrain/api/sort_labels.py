@@ -14,7 +14,7 @@ JOB_KIND_LABELS = {
     "label": "Labelling",
     "reference": "Reference scoring",
     "sql": "SQL run",
-    "repair": "Repair",
+    "repair": "Download again",
     "train": "Training",
     "verify": "Verify",
 }
