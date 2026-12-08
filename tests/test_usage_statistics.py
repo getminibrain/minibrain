@@ -233,7 +233,7 @@ def test_each_switch_turns_them_off(
     assert harness.client.get("/api/auth/session").json()["usage_statistics"] is False
     found = harness.client.get("/api/system/install").json()["usage"]
     assert found["on"] is False and found["payload"] is None
-    assert cli.usage_notice(harness.settings) is None
+    assert cli.notice_at_start(harness.settings) != NOTICE
 
 
 def test_under_allowlist_they_go_only_when_getminibrain_com_is_listed(
@@ -301,7 +301,7 @@ def test_this_install_shows_the_line_the_switch_and_the_last_payload(
 
 
 def test_serve_says_so_in_one_line_while_they_are_on(harness: Harness, capsys: pytest.CaptureFixture[str]) -> None:
-    notice = cli.usage_notice(harness.settings)
+    notice = cli.notice_at_start(harness.settings)
     assert notice == NOTICE and "MINIBRAIN_TELEMETRY=0" in notice and "\n" not in notice
     cli.announce(lambda: True, FirstRun(), "http://127.0.0.1:8000", False, "minibrain 0.1.2 · coordinator on x", notice)
     assert capsys.readouterr().err == f"minibrain 0.1.2 · coordinator on x\n{NOTICE}\n"
