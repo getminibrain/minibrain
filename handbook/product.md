@@ -611,7 +611,7 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   UI: API keys · API: POST /api/keys, PUT /api/keys/{key_id}/models · Docs: api/overview.md#create-an-api-key · Tests: tests/test_keys.py::test_an_all_models_key_reaches_models_added_later, tests/test_keys.py::test_all_models_keys_are_for_admins
 - **Harness configs** · shipped · engineer
   Copy ready configs, create a key and see the first request.
-  UI: Models › model › Use › API Connect · API: POST /api/keys, GET /api/requests, POST /v1/chat/completions · Docs: get-started/first-model.md#8-create-an-api-key · Tests: tests/test_connect_request.py::test_a_key_made_for_the_model_answers_the_test_request, tests/test_connect_request.py::test_an_undeployed_model_says_so_and_names_a_version_to_call
+  UI: Models › model › Use › Connect · API: POST /api/keys, GET /api/requests, POST /v1/chat/completions · Docs: get-started/first-model.md#8-create-an-api-key · Tests: tests/test_connect_request.py::test_a_key_made_for_the_model_answers_the_test_request, tests/test_connect_request.py::test_an_undeployed_model_says_so_and_names_a_version_to_call
 - **MCP server** · shipped · engineer, ml
   Let Claude, Cursor and other agents run minibrain with a key.
   UI: API keys › Create key › Connect an agent · API: GET /api/auth/session, POST /api/jobs/{job_id}/pause, POST /api/jobs/{job_id}/resume · CLI: minibrain mcp · Docs: api/mcp.md#tools · Tests: tests/test_mcp.py::test_minibrain_mcp_speaks_stdio_to_coordinator, tests/test_mcp.py::test_tools_follow_the_key_role_in_both_protocol_eras, tests/test_mcp.py::test_the_core_journey_through_mcp_is_audited_under_the_key, tests/test_mcp.py::test_add_model_needs_no_dataset_and_version_0_is_not_scored, tests/test_key_scope.py::test_mcp_tools_see_only_the_keys_models
@@ -709,7 +709,7 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 ## Improve
 - **Feedback API** · shipped · engineer
   Send thumbs and corrections from apps by response id.
-  UI: Models › model › Use › API Connect · API: POST /v1/feedback · Docs: api/chat-completions.md#send-feedback-on-an-answer · Tests: tests/test_feedback.py::test_kept_inputs_let_feedback_name_a_response_by_id, tests/test_feedback.py::test_feedback_needs_a_key_that_covers_the_model, tests/test_feedback.py::test_only_the_key_that_made_a_response_writes_its_feedback, tests/test_journeys.py::test_core_journey_from_a_csv_to_a_live_model_that_learns_from_feedback
+  UI: Models › model › Use › Connect · API: POST /v1/feedback · Docs: api/chat-completions.md#send-feedback-on-an-answer · Tests: tests/test_feedback.py::test_kept_inputs_let_feedback_name_a_response_by_id, tests/test_feedback.py::test_feedback_needs_a_key_that_covers_the_model, tests/test_feedback.py::test_only_the_key_that_made_a_response_writes_its_feedback, tests/test_journeys.py::test_core_journey_from_a_csv_to_a_live_model_that_learns_from_feedback
 - **Playground feedback** · shipped · product
   Rate or correct any playground answer.
   UI: Playground · API: POST /api/models/{name}/feedback · Docs: guides/feedback.md#rate-or-correct-an-answer-in-the-playground · Tests: tests/test_feedback.py::test_the_queue_puts_disagreement_then_unsure_items_first_and_pages, tests/test_feedback.py::test_a_persons_feedback_never_replaces_feedback_a_key_sent

@@ -36,7 +36,7 @@ someone else's, stays as it was and waits beside yours.
 
 Apps send the same ratings and corrections with `POST /v1/feedback`, using the `id` of the answer they received:
 [Send feedback on an answer](../api/chat-completions.md#send-feedback-on-an-answer). The model's **Use** ›
-**API Connect** dialog has a ready call under "Rate answers from your app; corrections become training data".
+**Connect** dialog has a ready call under "Rate answers from your app; corrections become training data".
 
 - The app sends the user's message as `input`, unless the model keeps request inputs and answers. That switch is
   **Keep request inputs and answers** under **Request content** on the model's **Settings** tab

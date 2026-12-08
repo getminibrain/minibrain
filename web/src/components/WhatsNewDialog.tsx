@@ -86,7 +86,7 @@ function ReleaseNotesLink({ version }: { version: string | null | undefined }) {
 function StarLine() {
     return (
         <p className="text-sm text-muted-foreground">
-            {"minibrain is open source. A ⭐ on "}
+            {"If minibrain is useful to you, a ⭐ on "}
             <a
                 href={GITHUB_URL}
                 target="_blank"

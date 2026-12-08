@@ -61,7 +61,7 @@ import {
 import { useModelsRefresh } from "./dialogs";
 import { FormatHelp, formatName } from "./formats";
 import {
-    ONE_GPU,
+    RUN_MEMORY_INFO,
     TRAIN_MEMORY_INFO,
     leastTrainMemory,
     runnable,
@@ -324,10 +324,7 @@ function Formats({
     const downloadable = can.admin && on.online && !(entry.gated && !on.tokenConfigured);
     const pickable = can.admin && entry.variants.length > 1;
     return (
-        <Block
-            title="Formats"
-            caption={`Memory is estimated from the weights' size; real use also depends on context length and batch size. ${ONE_GPU}`}
-        >
+        <Block title="Formats">
             <div className="rounded-md border">
                 <Table>
                     <TableHeader>
@@ -341,7 +338,12 @@ function Formats({
                                 </span>
                             </TableHead>
                             <TableHead>Download</TableHead>
-                            <TableHead>To run</TableHead>
+                            <TableHead>
+                                <span className="flex items-center gap-1.5">
+                                    To run
+                                    <InfoTip label="About memory to run">{RUN_MEMORY_INFO}</InfoTip>
+                                </span>
+                            </TableHead>
                             <TableHead>
                                 <span className="flex items-center gap-1.5">
                                     To train

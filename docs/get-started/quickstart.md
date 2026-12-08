@@ -38,7 +38,7 @@ A model answers its API name once a version is deployed.
 
 1. When version 0 has its score, click **Deploy** in the model's header, then **Deploy v0**. The header reads
    **Deployed · v0 on local**.
-2. Click **Use** › **API Connect**, then **Create a key**. **Add it to your code** shows the call with your key
+2. Click **Use** › **Connect**, then **Create a key**. **Add it to your code** shows the call with your key
    filled in, and **Send test request** sends one from the dialog.
 
 The same call from your own code, with your key in place of `mb_…` (Python needs `pip install openai`):

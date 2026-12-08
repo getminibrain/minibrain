@@ -163,7 +163,7 @@ stays callable by number, such as `support-triage@0`. Pools, replicas and moves:
 
 An API key names the models it may call.
 
-1. In the model header, open **Use › API Connect**. The dialog shows the **Base URL**, `http://127.0.0.1:8000/v1`,
+1. In the model header, open **Use › Connect**. The dialog shows the **Base URL**, `http://127.0.0.1:8000/v1`,
    and the **Model**, `support-triage`.
 2. Under **Get an API key**, click **Create a key**. The key starts with `mb_` and is shown once: copy it now.
 3. **Add it to your code** has ready snippets with the key filled in: curl, Python, JavaScript, LangChain and more.

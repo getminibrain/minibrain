@@ -14,8 +14,8 @@ import { bytes } from "~/lib/time";
 export const RUNS_HERE_INFO =
     "Fits in the memory of one GPU, or of a machine without one, in one of your compute pools, on demand ones included. minibrain runs each model on one GPU.";
 
-export const ONE_GPU =
-    "minibrain runs each model on one GPU, so To run is the memory that GPU needs; a model larger than every GPU you have does not run here.";
+export const RUN_MEMORY_INFO =
+    "Memory on one GPU, estimated from the weights. Longer context and larger batches need more. A model larger than every GPU does not run here.";
 
 export const TRAINS_HERE_INFO =
     "A machine that runs training jobs in one of your compute pools has the memory to train it.";

@@ -282,7 +282,7 @@ function UseMenu({ row }: { row: ModelRow }) {
                     </DropdownMenuItem>
                     <DropdownMenuItem onSelect={() => setConnecting(true)}>
                         <IconPlug />
-                        API Connect
+                        Connect
                     </DropdownMenuItem>
                 </DropdownMenuContent>
             </DropdownMenu>
