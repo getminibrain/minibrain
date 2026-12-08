@@ -21,7 +21,8 @@ architectures minibrain's engines serve and safetensors weights.
 - Sort by **Recommended** (for your machines), **Most popular**, **Newest**, size or name. Filter with **Fits your
   compute**, **Latest generation only**, and by task, size, format, publisher, commercial use, licence and access.
 - A row opens the model in a side sheet: its details, each format with the memory it needs and the pools that run
-  and train it, and its licence. **Add model** on a format starts a custom model on it.
+  and train it, and its licence. **Download** adds that format's weights to this install; use **Models › Add model**
+  when you want to create a custom model on a base.
 - minibrain runs each model on one GPU, so the memory to run a model has to fit on a single GPU, however many GPUs a
   machine has; a GPU machine's memory is its largest GPU's. A model larger than any one GPU in the pool shows "Larger
   than any one GPU on" the pool, and most XL models do not fit one GPU.
@@ -64,8 +65,9 @@ says why; to train, build on the full-precision format. GGUF formats serve on ll
 
 ## Download a catalogue model
 
-1. In **Models**, click **Add model**, then **Base**. The **Catalogue** tab puts the models that suit your machines
-   first; **Fits your compute** and **Trains on your compute** narrow it. **Add model** in Discover opens the same page.
+1. To download a base, open it in **Discover** and click **Download** (or choose a format in its side sheet). To
+   create a custom model, go to **Models**, click **Add model**, then **Base**. The **Catalogue** tab puts the models
+   that suit your machines first; **Fits your compute** and **Trains on your compute** narrow it.
 2. Pick a **Format**: keep full precision to train.
 3. Under **Licence**, tick **I accept the … for this install**. A base already on the install shows its licence as
    already accepted.
@@ -115,7 +117,8 @@ and when; its model card and AI bill of materials carry both. Every way to downl
 
 | Where | How it asks |
 |---|---|
-| **Add model** and Discover | **I accept the … for this install**, ticked before **Create model** |
+| Discover | **Download** opens a licence confirmation before the download starts |
+| **Models › Add model** | **I accept the … for this install**, ticked before **Create model** |
 | **Try with demo data** | A line under the button names the base, its licence and **Read it**; clicking accepts it |
 | A model's **Index** tab, when its embedding model is missing | A line under **Embedding model**; **Sync** accepts it |
 | `POST /api/catalog/{catalog_id}/download`, `POST /api/models/demo`, `POST /api/models/{name}/index/sync` | `"accept_license": true` in the body; without it the call is refused with 409 and nothing is downloaded |

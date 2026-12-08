@@ -27,7 +27,7 @@ On the first start with no admin, `minibrain serve` prints a one-time setup link
   Lost it? minibrain admin setup-link prints a new one.
 ```
 
-Under it, that first start alone prints one more line: "Thanks for trying minibrain. Ideas or problems:
+Under it, that first start alone prints one more line: "Thank you for using minibrain. Ideas or problems:
 https://github.com/getminibrain/minibrain/discussions". Later starts stay quiet.
 
 1. Open the link. The page says **Welcome**.

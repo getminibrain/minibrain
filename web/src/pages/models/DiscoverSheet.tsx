@@ -1,4 +1,4 @@
-import { IconArrowRight, IconCubePlus, IconExternalLink } from "@tabler/icons-react";
+import { IconArrowRight, IconDownload, IconExternalLink } from "@tabler/icons-react";
 import { useRouter } from "@tanstack/react-router";
 import {
     Badge,
@@ -42,9 +42,14 @@ import { modelPageHref } from "~/lib/modelLinks";
 import { type ModelsSearch, discoverModelHref, searchString } from "~/lib/modelsSearch";
 import { bytes } from "~/lib/time";
 import { engineLabel } from "~/pages/infrastructure/activity";
-import { addModelHref } from "./Discover";
 import { TIERS, licenceUseLabel } from "./DiscoverFilters";
-import { AccessSteps, type Actions, EntryAction, offlineReason } from "./discoverActions";
+import {
+    AccessSteps,
+    type Actions,
+    CatalogueDownloadAction,
+    EntryAction,
+    offlineReason,
+} from "./discoverActions";
 import {
     AddedStatus,
     CONTEXT_INFO,
@@ -313,10 +318,9 @@ function Formats({
     catalog: CatalogResponse;
     on: Actions;
 }) {
-    const router = useRouter();
     const can = useCan();
     const downloadable = can.admin && on.online && !(entry.gated && !on.tokenConfigured);
-    const pickable = can.build && entry.variants.length > 1;
+    const pickable = can.admin && entry.variants.length > 1;
     return (
         <Block
             title="Formats"
@@ -355,6 +359,7 @@ function Formats({
                         {entry.variants.map((variant) => {
                             const added = addedFor(entry, variant);
                             const installed = added?.availability.state === "available";
+                            const moving = added?.availability.state === "downloading";
                             const train = trainMemory(variant);
                             return (
                                 <TableRow key={variant.id} className="hover:bg-transparent">
@@ -399,20 +404,32 @@ function Formats({
                                     </TableCell>
                                     {pickable && (
                                         <TableCell className="text-right align-top">
-                                            <Tip tip={on.online || installed ? null : on.offline}>
-                                                <Button
-                                                    variant="secondary"
-                                                    disabled={!(installed || downloadable)}
-                                                    onClick={() =>
-                                                        router.history.push(
-                                                            addModelHref(entry, variant.id),
-                                                        )
+                                            {installed ? (
+                                                <StatusText tone="success">Downloaded</StatusText>
+                                            ) : moving ? (
+                                                <StatusText tone="info" active>
+                                                    Downloading
+                                                </StatusText>
+                                            ) : downloadable ? (
+                                                <CatalogueDownloadAction
+                                                    entry={entry}
+                                                    variant={variant}
+                                                    on={on}
+                                                />
+                                            ) : (
+                                                <Tip
+                                                    tip={
+                                                        on.online
+                                                            ? "Only an admin can download models."
+                                                            : on.offline
                                                     }
                                                 >
-                                                    <IconCubePlus />
-                                                    Add model
-                                                </Button>
-                                            </Tip>
+                                                    <Button variant="secondary" disabled>
+                                                        <IconDownload />
+                                                        Download
+                                                    </Button>
+                                                </Tip>
+                                            )}
                                         </TableCell>
                                     )}
                                 </TableRow>
@@ -532,7 +549,6 @@ function Body({
     const data = catalog.data;
     const on: Actions = useMemo(
         () => ({
-            download: (picked) => router.history.push(addModelHref(picked)),
             requirements: () =>
                 document.getElementById(ACCESS_ID)?.scrollIntoView({ block: "start" }),
             open: (path) => router.history.push(path),

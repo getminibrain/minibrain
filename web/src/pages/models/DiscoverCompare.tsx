@@ -35,7 +35,7 @@ import { Page } from "~/components/Section";
 import { StatusText } from "~/components/models/StatusText";
 import { discoverListHref } from "~/lib/modelsSearch";
 import { ComparePicker } from "./ComparePicker";
-import { COMPARE_MAX, addModelHref, compareHref, discoverHref } from "./Discover";
+import { COMPARE_MAX, compareHref, discoverHref } from "./Discover";
 import { groups } from "./compareRows";
 import { useModelsRefresh } from "./dialogs";
 import { type Actions, EntryAction, offlineReason } from "./discoverActions";
@@ -355,7 +355,6 @@ export function DiscoverComparePage() {
     const [copy, setCopy] = useState<Copy>("idle");
     const on: Actions = useMemo(
         () => ({
-            download: (entry) => router.history.push(addModelHref(entry)),
             requirements: (entry) => router.history.push(discoverHref(entry, pool)),
             open: (path) => router.history.push(path),
             refresh,

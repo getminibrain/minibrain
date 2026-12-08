@@ -52,7 +52,7 @@ say() {
 
 say_thanks() {
     say ""
-    say "Thanks for trying minibrain. Ideas or problems: https://github.com/getminibrain/minibrain/discussions"
+    say "Thank you for using minibrain. Ideas or problems: https://github.com/getminibrain/minibrain/discussions"
 }
 
 fail() {

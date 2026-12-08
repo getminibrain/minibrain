@@ -93,14 +93,6 @@ function SortSelect({ value, onSort }: { value: string; onSort: (value: string) 
     );
 }
 
-export function addModelHref(entry: CatalogEntry, variant?: string): string {
-    const query = new URLSearchParams({ model: entry.id });
-    if (variant) {
-        query.set("variant", variant);
-    }
-    return `/models/new?${query.toString()}`;
-}
-
 export function discoverHref(entry: CatalogEntry, pool?: string): string {
     return discoverModelHref(entry.id, { pool });
 }
@@ -193,7 +185,6 @@ export function Discover({
     const runsHere = useRunsHere(data);
     const on: Actions = useMemo(
         () => ({
-            download: (entry) => router.history.push(addModelHref(entry)),
             requirements: (entry) => onOpen(entry.id),
             open: (path) => router.history.push(path),
             refresh,

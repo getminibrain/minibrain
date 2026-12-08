@@ -1,16 +1,118 @@
 import {
     IconCircleX,
-    IconCubePlus,
+    IconDownload,
     IconExternalLink,
     IconKey,
     IconRotate,
 } from "@tabler/icons-react";
 import { useMutation } from "@tanstack/react-query";
-import { Button, Tooltip, TooltipContent, TooltipTrigger } from "obp-ui";
-import { type CatalogEntry, type CatalogResponse, api, unwrap } from "~/api/client";
+import {
+    Button,
+    Checkbox,
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+    Label,
+    Tooltip,
+    TooltipContent,
+    TooltipTrigger,
+} from "obp-ui";
+import { useState } from "react";
+import {
+    type CatalogEntry,
+    type CatalogResponse,
+    type CatalogVariantInfo,
+    api,
+    unwrap,
+} from "~/api/client";
+import { ErrorLine } from "~/components/Section";
 import { StatusText, percentOf } from "~/components/models/StatusText";
 import { useCan } from "~/lib/access";
+import { ReadLink } from "./AddModelSummary";
+import { bestFit } from "./DiscoverFilters";
 import { cancelJob } from "./dialogs";
+
+export function CatalogueDownloadAction({
+    entry,
+    variant,
+    on,
+}: { entry: CatalogEntry; variant: CatalogVariantInfo; on: Actions }) {
+    const [open, setOpen] = useState(false);
+    const [accepted, setAccepted] = useState(false);
+    const download = useMutation({
+        mutationFn: () =>
+            unwrap(
+                api.POST("/api/catalog/{catalog_id}/download", {
+                    params: { path: { catalog_id: entry.id } },
+                    body: { variant: variant.id, accept_license: true },
+                }),
+            ),
+        onSuccess: async () => {
+            setOpen(false);
+            setAccepted(false);
+            await on.refresh();
+        },
+    });
+
+    return (
+        <>
+            <div className="flex justify-end">
+                <Button onClick={() => setOpen(true)}>
+                    <IconDownload />
+                    Download
+                </Button>
+            </div>
+            <Dialog
+                open={open}
+                onOpenChange={(next) => {
+                    setOpen(next);
+                    if (!next) {
+                        setAccepted(false);
+                        download.reset();
+                    }
+                }}
+            >
+                <DialogContent className="sm:max-w-lg">
+                    <DialogHeader>
+                        <DialogTitle>{`Download ${entry.name}?`}</DialogTitle>
+                        <DialogDescription>
+                            {`This downloads ${variant.label} for this install. Accepting the ${entry.license_name} records acceptance for this install.`}
+                        </DialogDescription>
+                    </DialogHeader>
+                    <div className="flex flex-col gap-3">
+                        <p className="text-sm text-muted-foreground">{entry.license_summary}</p>
+                        {entry.license_url && <ReadLink href={entry.license_url} />}
+                        <Label className="flex items-start gap-2 leading-snug font-normal">
+                            <Checkbox
+                                checked={accepted}
+                                onCheckedChange={(value) => setAccepted(value === true)}
+                                className="mt-px"
+                            />
+                            <span>{`I accept the ${entry.license_name} for this install.`}</span>
+                        </Label>
+                        <ErrorLine error={download.error} />
+                    </div>
+                    <DialogFooter>
+                        <Button variant="outline" onClick={() => setOpen(false)}>
+                            Cancel
+                        </Button>
+                        <Button
+                            disabled={!accepted}
+                            loading={download.isPending}
+                            onClick={() => download.mutate()}
+                        >
+                            <IconDownload />
+                            Download
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+        </>
+    );
+}
 
 export function AccessSteps({
     entry,
@@ -47,7 +149,6 @@ export function AccessSteps({
 }
 
 export type Actions = {
-    download: (entry: CatalogEntry) => void;
     requirements: (entry: CatalogEntry) => void;
     open: (path: string) => void;
     refresh: () => Promise<unknown>;
@@ -121,29 +222,24 @@ export function EntryAction({
     if (available) {
         return (
             <div className="flex justify-end">
-                <Button onClick={() => on.download(entry)}>
-                    <IconCubePlus />
-                    Add model
-                </Button>
+                <StatusText tone="success">Downloaded</StatusText>
             </div>
         );
     }
     if (!can.admin) {
         return null;
     }
-    const label = (
-        <>
-            <IconCubePlus />
-            Add model
-        </>
-    );
+    const variant = bestFit(entry);
     if (!on.online) {
         return (
             <div className="flex justify-end gap-1">
                 <Tooltip>
                     <TooltipTrigger asChild>
                         <span>
-                            <Button disabled>{label}</Button>
+                            <Button disabled>
+                                <IconDownload />
+                                Download
+                            </Button>
                         </span>
                     </TooltipTrigger>
                     <TooltipContent className="max-w-xs whitespace-normal">
@@ -182,9 +278,5 @@ export function EntryAction({
             </div>
         );
     }
-    return (
-        <div className="flex justify-end gap-1">
-            <Button onClick={() => on.download(entry)}>{label}</Button>
-        </div>
-    );
+    return <CatalogueDownloadAction entry={entry} variant={variant} on={on} />;
 }
