@@ -211,6 +211,10 @@ def test_large_demo_data_is_listed_and_added_once_built(
     ]
     added = harness.client.post("/api/demo-data/demo_dbpedia14.parquet").json()
     assert (added["filename"], added["tags"]) == ("demo_dbpedia14.parquet", ["minibrain:demo"])
+    sets = harness.client.post("/api/demo-data", json={"datasets": False, "large": True})
+    assert sets.status_code == 201, sets.text
+    assert (sets.json()["datasets"], sets.json()["sources"]) == ([], ["demo_dbpedia14.parquet"])
+    assert len(harness.client.get("/api/sources").json()) == 1
 
 
 def test_a_new_file_never_reads_a_deleted_file_staging(harness: Harness) -> None:

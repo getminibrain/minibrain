@@ -21,15 +21,16 @@ from minibrain.api.data import (
     source_kind,
 )
 from minibrain.api.deps import SessionDep, SettingsDep, StoreDep
+from minibrain.api.models import add_demo_model, demo_base
 from minibrain.api.schemas import (
     RUN_NAME,
     CatalogueUpdate,
     ColumnInfo,
     ColumnStats,
     DeltaSourceCreate,
+    DemoDataAdded,
     DemoDataInfo,
-    DemoDataItem,
-    DemoDataRemoval,
+    DemoDataRequest,
     FolderCreate,
     FolderRoots,
     HttpsSourceCreate,
@@ -48,15 +49,7 @@ from minibrain.artifacts import ArtifactStore
 from minibrain.auth.identity import current_actor
 from minibrain.connections.spec import ConnectionProblem
 from minibrain.data.delta import DELTA
-from minibrain.data.demo_data import (
-    DemoItem,
-    add_demo,
-    available_demos,
-    drop_tables,
-    is_demo,
-    removal_plan,
-    remove_demo_data,
-)
+from minibrain.data.demo_data import add_demo, add_demo_data, available_demos, is_demo
 from minibrain.data.folders import allowed_roots
 from minibrain.data.https_json import HTTPS_SOURCE
 from minibrain.data.remote import REMOTE_KINDS
@@ -379,38 +372,31 @@ def add_demo_source(
     return added_source(session, settings, store, added, response)
 
 
-def demo_items(items: list[DemoItem]) -> list[DemoDataItem]:
-    return [DemoDataItem(**asdict(item)) for item in items]
-
-
-REMOVAL_HELP = (
-    "Demo sources and datasets that nothing uses are removed. A demo dataset a model uses stays, named with its "
-    "models, until those models are deleted, and so do the demo sources it reads."
+ADD_DEMO_HELP = (
+    "Adds what the body asks for, once: the small demo sources and datasets in the Demo folder with the demo "
+    "documents, the large demo sets built on this install, and the demo model, a classifier on Demo travel intents. "
+    "A demo set already here is reused, and each call adds another demo model. Nothing is added when the model "
+    "cannot be: its base must be on this install, or the caller an admin who accepts its licence."
 )
 
 
-@router.get(
-    "/demo-data/removal",
+@router.post(
+    "/demo-data",
+    status_code=201,
     dependencies=[Depends(builder)],
-    summary="Preview Remove demo data",
-    description=REMOVAL_HELP,
+    summary="Add demo data",
+    description=ADD_DEMO_HELP,
 )
-def preview_demo_removal(session: SessionDep) -> DemoDataRemoval:
-    plan = removal_plan(session)
-    return DemoDataRemoval(removed=demo_items(plan.removed), kept=demo_items(plan.kept))
-
-
-@router.delete("/demo-data", dependencies=[Depends(builder)], summary="Remove demo data", description=REMOVAL_HELP)
-def remove_demo(session: SessionDep, settings: SettingsDep, store: StoreDep) -> DemoDataRemoval:
-    result = remove_demo_data(session, settings, store)
-    detail = {
-        "removed": [f"{item.kind} {item.name}" for item in result.removed],
-        "kept": [f"{item.kind} {item.name}: {item.reason}" for item in result.kept],
-    }
-    session.add(AuditEvent(actor=current_actor(), action="demo_data.remove", target="demo_data", detail=detail))
+def add_demo_sets(body: DemoDataRequest, session: SessionDep, settings: SettingsDep, store: StoreDep) -> DemoDataAdded:
+    base = demo_base(session, settings, body.accept_license) if body.model else None
+    added = add_demo_data(session, settings, store, small=body.datasets, large=body.large)
+    model = add_demo_model(session, settings, store, base) if base is not None else None
+    datasets = [dataset.name for dataset in added.datasets]
+    sources = list(dict.fromkeys(source.name for source in added.sources))
+    detail = {"datasets": datasets, "sources": sources, "model": model.name if model else None}
+    session.add(AuditEvent(actor=current_actor(), action="demo_data.add", target="demo_data", detail=detail))
     session.commit()
-    drop_tables(store, result.tables)
-    return DemoDataRemoval(removed=demo_items(result.removed), kept=demo_items(result.kept))
+    return DemoDataAdded(datasets=datasets, sources=sources, model=model)
 
 
 @router.patch(

@@ -1,5 +1,5 @@
 import { type APIRequestContext, expect, test } from "@playwright/test";
-import { demoBase, signedInAdmin } from "./admin";
+import { demoBase, demoData, signedInAdmin } from "./admin";
 
 type Version = { number: number; status: string };
 
@@ -40,6 +40,7 @@ for (const model of PRESETS) {
     }) => {
         const headers = await signedInAdmin(page.request);
         const base = await demoBase(page.request, headers);
+        await demoData(page.request, headers);
         const made = await page.request.post("/api/models", {
             headers,
             data: {

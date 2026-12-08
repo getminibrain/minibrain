@@ -114,18 +114,18 @@ def test_last_use_is_reported_even_without_recent_requests(harness: Harness) -> 
 def test_demo_creates_a_model_with_mapped_data_each_time(harness: Harness, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr("minibrain.api.catalog.cached_fully", lambda _variant: True)
     monkeypatch.setattr("minibrain.storage.disk_space", lambda _path: Space(free=100 * GIB, total=200 * GIB))
-    first = harness.client.post("/api/models/demo", json={"accept_license": True})
+    first = harness.client.post("/api/demo-data", json={"datasets": False, "model": True, "accept_license": True})
     assert first.status_code == 201, first.text
-    body = first.json()
+    body = first.json()["model"]
     assert (body["name"], body["preset"], body["source"]["file"]) == (
         "Demo travel intents",
-        "general",
+        "classify",
         "demo_travel_intents.jsonl",
     )
     assert body["mapping"]["template"] == {"input_column": "message", "label_column": "intent"}
     assert body["dataset_version"]["rows"] == 750
-    assert len(body["label_proposal"]["labels"]) == 5
-    again = harness.client.post("/api/models/demo").json()
+    assert len(body["contract"]["labels"]) == 5
+    again = harness.client.post("/api/demo-data", json={"datasets": False, "model": True}).json()["model"]
     assert (again["name"], again["dataset"]) == ("Demo travel intents 2", body["dataset"])
 
 

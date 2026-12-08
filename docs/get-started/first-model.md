@@ -59,9 +59,9 @@ the model is scored on them, so scores stay comparable.
 
 Other ways in, from the same **Add** menu:
 
-- **Demo data**: a new install already has the demo datasets in the **Demo** folder, such as **Demo travel
-  intents**, 750 travel support messages in 5 intents, enough to try every step. Pick one in **Add model** as it is
-  ([Demo data](../guides/data.md#demo-data)).
+- **Demo data**: **Add demo data** on an empty **Data** page adds the demo datasets to a **Demo** folder, such as
+  **Demo travel intents**, 750 travel support messages in 5 intents, enough to try every step. Pick one in **Add
+  model** as it is ([Demo data](../guides/data.md#demo-data)).
 - **Database**, **Object storage**, **Folder on the server** and **Lakehouse table** read rows in place, through a
   connection or an allowed folder an admin sets up under **Settings › Connections** and **Settings › Security**.
 

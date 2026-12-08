@@ -38,7 +38,7 @@ with their passages ([Your own RAG](your-own-rag.md)). Through the API, `POST /a
 
 ### Try the demo documents
 
-A new install ships with **Demo HR policies**: five short Markdown policies of an invented bicycle maker, on annual
+**Add demo data** adds **Demo HR policies**: five short Markdown policies of an invented bicycle maker, on annual
 leave, sickness, hybrid working, expenses and parental leave ([Demo data](data.md#demo-data)). To try Answer on them:
 
 1. **Add model** with **Dataset › No data yet** and **Output › Answers with citations**.
@@ -49,9 +49,8 @@ leave, sickness, hybrid working, expenses and parental leave ([Demo data](data.m
 
 Nothing leaves the install: the documents ship with minibrain, so this works offline once the embedding model is on the
 install. Through the API, `POST /api/models/<name>/index/demo-documents`; `GET /api/models/<name>/index` returns
-`demo_documents` while they are on the install and the index does not read them yet. **Remove demo data** keeps them
-while an index reads them, naming the model; otherwise they go, and so does the tab. **Data › Add › Demo data › Demo
-HR policies** adds them again.
+`demo_documents` while they are on the install and the index does not read them yet. Their source cannot be deleted
+while an index reads it.
 
 ## The index
 

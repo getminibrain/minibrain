@@ -45,8 +45,8 @@ minibrain serve
 ```
 
 1. Open the setup link it prints and create the admin account.
-2. Open **Models** and click **Try with demo data**. minibrain adds a model on Qwen3 0.6B from the demo data a new
-   install starts with, and scores version 0, the prompt-only baseline.
+2. On **Home**, click **Add demo data** and tick **A demo model**. minibrain adds the demo datasets and a classifier
+   on Qwen3 0.6B, and scores version 0, the prompt-only baseline.
 3. Click **Deploy**, create a key under **Use › API Connect**, and call the model with any OpenAI client:
 
 ```python

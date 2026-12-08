@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { demoBase, signedInAdmin } from "./admin";
+import { demoBase, demoData, signedInAdmin } from "./admin";
 
 const VIEWER = { email: "viewer@example.com", password: "a viewer's own long passphrase" };
 const MODEL = { name: "Roles check", preset: "classify", dataset: "demo-travel-intents" };
@@ -23,6 +23,7 @@ test("a viewer sees no build actions, and a key with MCP access shows how to con
 }) => {
     const headers = await signedInAdmin(page.request);
     const base = await demoBase(page.request, headers);
+    await demoData(page.request, headers);
     const made = await page.request.post("/api/models", {
         headers,
         data: { base_model: base, ...MODEL },

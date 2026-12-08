@@ -31,3 +31,8 @@ export async function demoBase(request: APIRequestContext, headers: Csrf): Promi
     }
     return key;
 }
+
+export async function demoData(request: APIRequestContext, headers: Csrf): Promise<void> {
+    const added = await request.post("/api/demo-data", { headers, data: {} });
+    expect(added.ok(), await added.text()).toBeTruthy();
+}

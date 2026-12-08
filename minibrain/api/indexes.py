@@ -416,16 +416,15 @@ def create_source(
     status_code=201,
     dependencies=[Depends(builder)],
     summary="Add the demo documents to a custom model's index",
-    description="Adds the bundled demo documents, which a fresh install adds as a demo source, as a table source: "
-    "one document a file, titled by its heading. Refused with 404 once Remove demo data has taken them; Data, Add, "
-    "Demo data adds them again.",
+    description="Adds the bundled demo documents, a demo source that Add demo data adds, as a table source: one "
+    "document a file, titled by its heading. Refused with 404 while that source is not on this install.",
 )
 def add_demo_documents(name: str, session: SessionDep, settings: SettingsDep, store: StoreDep) -> IndexInfo:
     model = get_model(session, name)
     index = require_index(session, model)
     found = demo_documents(session)
     if found is None:
-        raise NotFoundError("the demo documents are not on this install: add them under Data, Add, Demo data")
+        raise NotFoundError("the demo documents are not on this install: add them with Add demo data on the Data page")
     source = checked_table(session, settings, store, found[1].id, document_columns())
     added = add_source(index, source, [])
     audit(session, model, "index.source_add", source=added["id"], kind=added["kind"], access_groups=[], demo=True)

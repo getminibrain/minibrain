@@ -51,7 +51,7 @@ def test_data_add_lists_the_documents_and_adds_them_as_one_demo_source(harness: 
     assert harness.client.post(f"/api/demo-data/{FILE}").json()["id"] == source["id"]
 
 
-def test_an_answer_model_indexes_the_demo_documents_and_keeps_them_through_removal(
+def test_an_answer_model_indexes_the_demo_documents_and_keeps_their_source(
     harness: Harness, embedder: FakeEmbedder
 ) -> None:
     answerer(harness)
@@ -59,7 +59,7 @@ def test_an_answer_model_indexes_the_demo_documents_and_keeps_them_through_remov
     missing = harness.client.post(f"{INDEX}/demo-documents")
     assert missing.status_code == 404
     assert missing.json()["detail"] == (
-        "the demo documents are not on this install: add them under Data, Add, Demo data"
+        "the demo documents are not on this install: add them with Add demo data on the Data page"
     )
     source = add_demo_documents(harness)
     offered = index(harness)["demo_documents"]
@@ -87,20 +87,13 @@ def test_an_answer_model_indexes_the_demo_documents_and_keeps_them_through_remov
     refused = harness.client.delete(f"/api/sources/{source['id']}")
     assert refused.status_code == 409
     assert refused.json()["detail"] == f"{FILE} is read by the index of Handbook; remove it from that index first"
-    preview = harness.client.get("/api/demo-data/removal").json()
-    assert preview["removed"] == []
-    assert [(item["kind"], item["name"], item["models"], item["reason"]) for item in preview["kept"]] == [
-        ("source", FILE, ["Handbook"], f"{FILE} is used by the index of Handbook")
-    ]
-    assert harness.client.delete("/api/demo-data").json()["kept"] == preview["kept"]
     assert index(harness)["documents"] == 5
 
 
-def test_removed_demo_documents_are_no_longer_offered(harness: Harness) -> None:
+def test_add_demo_data_offers_the_documents_to_an_index(harness: Harness) -> None:
     answerer(harness)
-    add_demo_documents(harness)
-    assert index(harness)["demo_documents"] is not None
-    removed = harness.client.delete("/api/demo-data").json()
-    assert [(item["kind"], item["name"]) for item in removed["removed"]] == [("source", FILE)]
     assert index(harness)["demo_documents"] is None
-    assert harness.client.post(f"{INDEX}/demo-documents").status_code == 404
+    added = harness.client.post("/api/demo-data", json={})
+    assert added.status_code == 201, added.text
+    assert FILE in added.json()["sources"]
+    assert index(harness)["demo_documents"]["name"] == "Demo HR policies"

@@ -28,7 +28,6 @@ from minibrain.api.schemas import (
     InstructionTokens,
     JudgeUpdate,
     LabelDismissal,
-    LicenceAcceptance,
     MappingUpdate,
     ModelAvatar,
     ModelCreate,
@@ -412,7 +411,7 @@ def read_custom(settings: Settings, model: Model) -> ModelDetail:
 
 
 DEMO_FILE = "demo_travel_intents.jsonl"
-DEMO_PRESET = "general"
+DEMO_PRESET = "classify"
 
 
 def deploy_custom(session: Session, model: Model, deployed: bool, local: NodeReport, asked: Asked) -> bool:
@@ -483,21 +482,15 @@ def demo_body(session: Session, settings: Settings, store: ArtifactStore) -> Mod
     )
 
 
-@router.post(
-    "/demo",
-    status_code=201,
-    dependencies=[Depends(builder)],
-    summary="Create the demo model",
-    description="When its base is not on this install, an admin's call downloads it first, which needs accept_license.",
-)
-def create_demo(
-    session: SessionDep, settings: SettingsDep, store: StoreDep, acceptance: LicenceAcceptance | None = None
+def demo_base(session: Session, settings: Settings, accepted: bool) -> tuple[str, int | None]:
+    return fetch_demo_base(session, settings, DEFAULT_BASE_MODEL, accepted)
+
+
+def add_demo_model(
+    session: Session, settings: Settings, store: ArtifactStore, base: tuple[str, int | None]
 ) -> DemoModelDetail:
-    accepted = acceptance is not None and acceptance.accept_license
-    base_name, download_bytes = fetch_demo_base(session, settings, DEFAULT_BASE_MODEL, accepted)
-    body = demo_body(session, settings, store)
-    model = configured(session, settings, store, body, DEFAULT_BASE_MODEL)
-    session.commit()
+    model = configured(session, settings, store, demo_body(session, settings, store), DEFAULT_BASE_MODEL)
+    base_name, download_bytes = base
     return DemoModelDetail(**detail(settings, model).model_dump(), base_name=base_name, download_bytes=download_bytes)
 
 

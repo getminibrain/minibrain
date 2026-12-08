@@ -1,5 +1,5 @@
 import { type APIRequestContext, expect, test } from "@playwright/test";
-import { demoBase, signedInAdmin } from "./admin";
+import { demoBase, demoData, signedInAdmin } from "./admin";
 
 const MODEL = { name: "Feedback loop", preset: "classify", dataset: "demo-travel-intents" };
 const PAIRS = 20;
@@ -52,6 +52,7 @@ async function correction(request: APIRequestContext, secret: string, slug: stri
 
 async function liveModel(request: APIRequestContext, headers: Csrf): Promise<[string, string]> {
     const base = await demoBase(request, headers);
+    await demoData(request, headers);
     const made = await request.post("/api/models", {
         headers,
         data: { base_model: base, ...MODEL },

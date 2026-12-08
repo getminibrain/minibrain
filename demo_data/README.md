@@ -1,8 +1,8 @@
 # Demo data
 
-Bundled files for the presets. A new install adds the small ones as datasets in a Demo folder on its first start, and
-the HR policies as a source only (`MINIBRAIN_DEMO_DATA=0` leaves them out); Data › Add › Demo data adds one on
-request. The input and label columns are detected automatically.
+Bundled files for the presets. A new install starts empty; **Add demo data** (on Home, an empty Data page or Models)
+adds the small ones as datasets in a Demo folder, and the HR policies as a source only. The input and label columns
+are detected automatically.
 
 | File | Rows | Labels | Format | What it shows |
 |---|---|---|---|---|
@@ -21,13 +21,13 @@ Markdown files edited by hand.
 | `demo_shop_questions.jsonl` | 233 | Text-to-SQL | JSON Lines | Questions about an invented garden shop → the SQLite query that answers each, on `demo_shop.sqlite` (customers, products, orders and order lines; the Demo shop database) |
 | `demo_reply_drafts.jsonl` | 240 | Rewrite | JSON Lines | Rough support drafts → replies in a fictional bookshop's house style: greeting by name, every fact kept, the shop's sign-off |
 | `demo_invoice_fields.jsonl` | 300 | Extract | JSON Lines | Invoice emails, letterheads, reminders and notes → vendor, invoice number, total, currency, due date (ISO, from several written forms) and purchase order, as a nested `fields` object |
-| `demo_hr_policies/` | 5 files | Answer | Markdown | Short HR policies of an invented bicycle maker (annual leave, sickness, hybrid working, expenses, parental leave), written by hand. A new install adds them as the source `demo_hr_policies.jsonl`, one row a file with `file`, `title` and `text`, for an Answer model's index (Index › Add source › Demo documents) |
+| `demo_hr_policies/` | 5 files | Answer | Markdown | Short HR policies of an invented bicycle maker (annual leave, sickness, hybrid working, expenses, parental leave), written by hand. Add demo data adds them as the source `demo_hr_policies.jsonl`, one row a file with `file`, `title` and `text`, for an Answer model's index (Index › Add source › Demo documents) |
 
 ## Large files
 
 Too big for git, so they are built, not shipped: `uv run python demo_data/build.py --large` downloads them from
 Hugging Face at pinned revisions into `demo_data/large/` (git-ignored). Build them on a connected machine and copy
-the folder to an air-gapped one. Once built, Data › Add › Demo data lists them; until then they are hidden.
+the folder to an air-gapped one. Once built, Add demo data offers them as Large sets; until then they are hidden.
 
 | File | Rows | Labels | Size | What it shows |
 |---|---|---|---|---|

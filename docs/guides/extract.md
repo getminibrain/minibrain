@@ -25,7 +25,7 @@ Each row is one piece of text and the JSON object you expect from it.
 
 Fields the text does not give can be `null` or left out: the two count as the same answer.
 
-To try it, **Demo invoice fields**, in the Demo folder of a new install ([Demo data](data.md#demo-data)), holds 300
+To try it, **Demo invoice fields**, in the Demo folder once you add demo data ([Demo data](data.md#demo-data)), holds 300
 invented invoice emails, letterheads, reminders and notes, each with its vendor, invoice number, total, currency, due
 date and purchase order. Every company and amount in it is fictional.
 

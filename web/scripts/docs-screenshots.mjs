@@ -345,6 +345,7 @@ async function seed(api) {
     await api("PATCH", "/api/me", { name: ADMIN.name });
     await api("PUT", "/api/compute/prices", PRICES);
     await downloadBase(api);
+    await api("POST", "/api/demo-data", {});
 
     await createModel(api, { name: TRAVEL.name, preset: "classify", dataset: TRAVEL.dataset });
     await createModel(api, { name: BANKING.name, preset: "classify", dataset: BANKING.dataset });

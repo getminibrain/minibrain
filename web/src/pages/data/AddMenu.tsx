@@ -15,28 +15,21 @@ import {
     DropdownMenuLabel,
     DropdownMenuSeparator,
     DropdownMenuTrigger,
-    FileTypeIcon,
     Kbd,
     Tooltip,
     TooltipContent,
     TooltipTrigger,
 } from "obp-ui";
 import { type Dispatch, type SetStateAction, useEffect, useState } from "react";
-import type { DemoDataInfo } from "~/api/client";
 import { useConnections } from "~/api/connectionQueries";
 import { useFolderRoots } from "~/api/dataQueries";
-import { useDemoData } from "~/api/queries";
 import { useUpstreamRoutes } from "~/api/upstreamQueries";
 import { useCan } from "~/lib/access";
-import { count, plural } from "~/lib/format";
+import { plural } from "~/lib/format";
 import { type AddKind, SOURCE_CHOICES, type SourceAdder, addSourceKind } from "./AddSource";
 import { usable } from "./Connected";
 import type { SourceGroupId } from "./catalogue";
 import { GroupIcon } from "./icons";
-
-function demoTask(demo: DemoDataInfo): string {
-    return demo.labels > 0 ? `${count(demo.labels)} labels` : demo.task;
-}
 
 type Fix = "connections" | "security" | "routes";
 
@@ -203,7 +196,6 @@ export function AddMenu({
     startOpen?: boolean;
 }) {
     const router = useRouter();
-    const demos = useDemoData();
     const blocks = useSourceBlocks();
     const can = useCan();
     const [open, setOpen] = useState(startOpen);
@@ -215,9 +207,7 @@ export function AddMenu({
               Object.values(blocks).some((block) => block.fixes.includes(fix)),
           )
         : [];
-    const demoList = demos.data ?? [];
-    const label =
-        adder.pending === "upload" ? "Uploading…" : adder.pending === "demo" ? "Adding…" : "Add";
+    const label = adder.pending === "upload" ? "Uploading…" : "Add";
     return (
         <DropdownMenu open={open && idle} onOpenChange={setOpen}>
             <Tooltip>
@@ -277,34 +267,6 @@ export function AddMenu({
                         </DropdownMenuItem>
                     ))}
                 </DropdownMenuGroup>
-                {(demoList.length > 0 || demos.error) && (
-                    <>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuGroup>
-                            <DropdownMenuLabel>Demo data</DropdownMenuLabel>
-                            {demoList.map((item) => (
-                                <DropdownMenuItem
-                                    key={item.file}
-                                    onSelect={() => adder.addDemo(item.file)}
-                                    className="items-start"
-                                >
-                                    <FileTypeIcon name={item.file} className="mt-0.5" />
-                                    <span className="flex min-w-0 flex-col gap-0.5">
-                                        <span className="font-medium">{item.name}</span>
-                                        <span className="text-sm text-muted-foreground tabular-nums">
-                                            {`${item.format} · ${count(item.rows)} ${item.documents ? "documents" : "rows"} · ${demoTask(item)}`}
-                                        </span>
-                                    </span>
-                                </DropdownMenuItem>
-                            ))}
-                            {demos.error ? (
-                                <p className="px-2.5 py-1.5 text-destructive">
-                                    Demo data could not be listed.
-                                </p>
-                            ) : null}
-                        </DropdownMenuGroup>
-                    </>
-                )}
             </DropdownMenuContent>
         </DropdownMenu>
     );

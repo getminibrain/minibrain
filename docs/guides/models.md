@@ -130,9 +130,9 @@ and when; its model card and AI bill of materials carry both. Every way to downl
 |---|---|
 | Discover | **Download** opens a licence confirmation before the download starts |
 | **Models › Add model** | **I accept the … for this install**, ticked before **Create model** |
-| **Try with demo data** | A line under the button names the base, its licence and **Read it**; clicking accepts it |
+| **Add demo data** › **A demo model** | Its line names the base, its licence and **Read it**; adding it accepts it |
 | A model's **Index** tab, when its embedding model is missing | A line under **Embedding model**; **Sync** accepts it |
-| `POST /api/catalog/{catalog_id}/download`, `POST /api/models/demo`, `POST /api/models/{name}/index/sync` | `"accept_license": true` in the body; without it the call is refused with 409 and nothing is downloaded |
+| `POST /api/catalog/{catalog_id}/download`, `POST /api/demo-data` with `"model": true`, `POST /api/models/{name}/index/sync` | `"accept_license": true` in the body; without it the call is refused with 409 and nothing is downloaded |
 
 MCP tools and `minibrain run` never download a base: adding a model on a base that is not on the install is refused.
 A synced catalogue entry without a licence, licence name and link fails the sync, and the bundled catalogue stays in

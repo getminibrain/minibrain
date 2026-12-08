@@ -22,7 +22,7 @@ Each row is an original and the rewrite you expect from it.
 The rewrites teach the style, so they should all be in it: the same greeting, structure, tone and sign-off you want
 apps to get.
 
-To try it, **Demo reply drafts**, in the Demo folder of a new install ([Demo data](data.md#demo-data)), holds 240
+To try it, **Demo reply drafts**, in the Demo folder once you add demo data ([Demo data](data.md#demo-data)), holds 240
 invented support drafts, each with the reply a fictional bookshop would send: a greeting by name, the facts in full
 sentences and the shop's sign-off.
 

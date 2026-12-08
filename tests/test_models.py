@@ -586,11 +586,12 @@ def test_a_custom_model_shows_its_base_download(harness: Harness, hub: Path) -> 
 
 def test_demo_starts_its_base_download_once(harness: Harness, hub: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr("minibrain.storage.disk_space", lambda _path: Space(free=100 * GIB, total=200 * GIB))
-    first = harness.client.post("/api/models/demo", json={"accept_license": True})
+    first = harness.client.post("/api/demo-data", json={"datasets": False, "model": True, "accept_license": True})
     assert first.status_code == 201, first.text
-    assert (first.json()["base_name"], first.json()["download_bytes"] > GIB) == ("Qwen3 0.6B", True)
+    model = first.json()["model"]
+    assert (model["base_name"], model["download_bytes"] > GIB) == ("Qwen3 0.6B", True)
     assert rows(harness)["qwen3-0.6b"]["availability"]["state"] == "downloading"
-    second = harness.client.post("/api/models/demo").json()
+    second = harness.client.post("/api/demo-data", json={"datasets": False, "model": True}).json()["model"]
     assert (second["name"], second["download_bytes"]) == ("Demo travel intents 2", None)
 
 
@@ -599,7 +600,7 @@ def test_the_demo_downloads_its_base_only_once_its_licence_is_accepted(
 ) -> None:
     monkeypatch.setattr("minibrain.storage.disk_space", lambda _path: Space(free=100 * GIB, total=200 * GIB))
     assert harness.client.get("/api/catalog").json()["demo_base"] == "qwen3-0.6b"
-    refused = harness.client.post("/api/models/demo")
+    refused = harness.client.post("/api/demo-data", json={"datasets": False, "model": True})
     assert refused.status_code == 409
     assert refused.json()["detail"] == (
         "The demo needs Qwen3 0.6B, which is not on this install. "
@@ -607,9 +608,10 @@ def test_the_demo_downloads_its_base_only_once_its_licence_is_accepted(
     )
     assert harness.client.get("/api/models", params={"kind": "custom"}).json() == []
     assert "qwen3-0.6b" not in rows(harness)
-    accepted = harness.client.post("/api/models/demo", json={"accept_license": False})
-    assert accepted.status_code == 409
-    assert harness.client.post("/api/models/demo", json={"accept_license": True}).status_code == 201
+    unaccepted = {"datasets": False, "model": True, "accept_license": False}
+    assert harness.client.post("/api/demo-data", json=unaccepted).status_code == 409
+    accepted = {"datasets": False, "model": True, "accept_license": True}
+    assert harness.client.post("/api/demo-data", json=accepted).status_code == 201
     assert harness.client.get("/api/models/qwen3-0.6b").json()["license_ack_by"] == "admin@example.com"
 
 
@@ -661,8 +663,9 @@ def test_demo_needing_a_download_offline_creates_nothing(
 ) -> None:
     monkeypatch.setattr("minibrain.api.catalog.cached_fully", lambda _variant: False)
     monkeypatch.setenv("MINIBRAIN_OFFLINE", "1")
-    response = harness.client.post("/api/models/demo", json={"accept_license": True})
+    response = harness.client.post("/api/demo-data", json={"model": True, "accept_license": True})
     assert response.status_code == 409
     detail = response.json()["detail"]
     assert detail.startswith("The demo needs Qwen3 0.6B, which is not on this install.") and "Offline" in detail
     assert harness.client.get("/api/models", params={"kind": "custom"}).json() == []
+    assert harness.client.get("/api/datasets").json() == []

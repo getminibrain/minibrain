@@ -754,13 +754,6 @@ export const DATA = {
             "threshold",
         ]),
     }),
-    demoData: section("Demo data", {
-        removeDemoData: setting(
-            "Remove demo data",
-            "Deletes the bundled demo sources and datasets that no model uses.",
-            ["demo", "sample data", "examples", "seed", "clean up", "delete", "Demo folder"],
-        ),
-    }),
 };
 
 const S3_WORDS = ["s3", "minio", "ceph", "object storage"];

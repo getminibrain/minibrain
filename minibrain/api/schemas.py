@@ -429,21 +429,6 @@ class DemoDataInfo(BaseModel):
     )
 
 
-class DemoDataItem(BaseModel):
-    kind: Literal["dataset", "source"]
-    key: str = Field(description="The dataset's slug, or the source's id.")
-    name: str
-    reason: str | None = Field(default=None, description="Why it stays: what still uses it.")
-    models: list[str] = Field(default_factory=list, description="The names of the models that use it.")
-
-
-class DemoDataRemoval(BaseModel):
-    removed: list[DemoDataItem] = Field(
-        description="Demo sources and datasets nothing uses: removed, or removed by Remove demo data when previewed."
-    )
-    kept: list[DemoDataItem] = Field(description="Demo sources and datasets that stay because something uses them.")
-
-
 class SourceRef(BaseModel):
     id: int
     name: str
@@ -1563,6 +1548,26 @@ class ModelDetail(ModelSummary):
 class DemoModelDetail(ModelDetail):
     base_name: str
     download_bytes: int | None
+
+
+class DemoDataRequest(BaseModel):
+    datasets: bool = Field(
+        default=True,
+        description="The small demo sources and datasets, in the Demo folder, and the demo documents for an index.",
+    )
+    large: bool = Field(default=False, description="The large demo sets built on this install, as sources only.")
+    model: bool = Field(
+        default=False,
+        description="The demo model: a classifier on Demo travel intents, on the demo base. When the base is not on "
+        "this install, only an admin's call adds it, downloading the base first, which needs accept_license.",
+    )
+    accept_license: bool = Field(default=False, description="Accepts the demo base's licence for this install.")
+
+
+class DemoDataAdded(BaseModel):
+    datasets: list[str] = Field(description="The demo datasets asked for, by name, added now or already here.")
+    sources: list[str] = Field(description="The demo sources asked for, by name, added now or already here.")
+    model: DemoModelDetail | None = Field(default=None, description="The demo model, when asked for.")
 
 
 RUN_NAME = r"^[A-Za-z0-9_.:-]+$"

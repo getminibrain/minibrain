@@ -25,12 +25,13 @@ characters, and click **Create admin account**. You land on **Home**.
 
 ## 2. Add the demo model
 
-Open **Models** and click **Try with demo data**.
+On **Home**, click **Add demo data**, tick **A demo model** and click **Add demo data**.
 
-You should see "Demo model added". minibrain builds a model named **Demo travel intents** on Qwen3 0.6B from the
-750 travel support messages a new install already has in the **Demo** folder under **Data**, and downloads the base
-first; the line under the button names its licence, Apache 2.0, and clicking accepts it for the install. Open the
-model: when the download ends, version 0 is scored on the held-out rows, and the score is on the **Evaluation** tab.
+You should see "Demo data added". minibrain adds the demo datasets to a **Demo** folder under **Data** and builds a
+model named **Demo travel intents** on Qwen3 0.6B: a classifier that sorts 750 travel support messages into 5 intents.
+It downloads the base first; the dialog names its licence, Apache 2.0, and adding the model accepts it for the
+install. Click **Open** on the notice: when the download ends, version 0 is scored on the held-out rows, and the
+score is on the **Evaluation** tab.
 
 ## 3. Deploy and call it
 

@@ -16,7 +16,6 @@ from typing import Any
 
 os.environ["MINIBRAIN_HOME"] = tempfile.mkdtemp(prefix="minibrain-tests-")
 os.environ["MINIBRAIN_PII_MODEL"] = "none"
-os.environ["MINIBRAIN_DEMO_DATA"] = "0"
 os.environ["HF_HUB_CACHE"] = tempfile.mkdtemp(prefix="minibrain-tests-hf-")
 
 import httpx2

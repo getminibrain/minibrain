@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { demoBase, signedInAdmin } from "./admin";
+import { demoBase, demoData, signedInAdmin } from "./admin";
 
 type Target = {
     name: string;
@@ -13,6 +13,7 @@ test("the Playground says where a model stands and answers one that is not deplo
 }) => {
     const headers = await signedInAdmin(page.request);
     const base = await demoBase(page.request, headers);
+    await demoData(page.request, headers);
     const listed = await (await page.request.get("/api/playground/models")).json();
     const target: Target = listed.targets.find((item: Target) => item.name === base);
     expect(target.deployed).toBe(false);

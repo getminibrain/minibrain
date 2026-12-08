@@ -72,8 +72,8 @@ there instead ([Key providers](../security/key-providers.md)).
   what uses each.
 - **Free up space**: what could go without breaking any model, dataset or source, each with why: a base model no
   model is built on, that judges and checks nothing and is not deployed; dataset versions no model version trained on
-  and that are not the dataset's latest; uploads no dataset or index reads, leaving out demo data, which **Remove demo
-  data** takes out ([Demo data](../guides/data.md#demo-data)); and the logs and checkpoints of jobs that finished
+  and that are not the dataset's latest; uploads no dataset or index reads, leaving out demo data, which deletes from **Data** like any source
+  ([Demo data](../guides/data.md#demo-data)); and the logs and checkpoints of jobs that finished
   over 7 days ago. Each item is deleted on its own page, which refuses anything in use. **Delete logs** removes those
   job logs at once; the jobs' results, versions and history stay, and a retry starts from the beginning.
 - **Disks on other machines**: each worker's and engine's disks as it last reported them, with its cache of model

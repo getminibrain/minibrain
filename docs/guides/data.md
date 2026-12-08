@@ -55,16 +55,26 @@ Open **Data** and click **Add** (the + button, or press N). Each source becomes 
 - Delta Lake tables are read from folders on the server only, not from S3: mount the bucket on the server instead.
 - A choice an admin has not set up yet is greyed out and says what is missing.
 
-**Demo data** in the same menu adds a ready-made file the same way. Two larger sets for realistic runs are too big
-to ship: Demo DBpedia-14 (630,000 rows, 14 labels) and Demo Amazon reviews (4,000,000 rows, 2 labels). In a checkout
-of the minibrain repository, `uv run python demo_data/build.py --large` downloads them from Hugging Face into
-`demo_data/large/`, and the menu lists them from then on. Both are over the row limit of one version, so their
-datasets save a [sampled version](#dataset-versions) unless an admin raises the limit.
+Two larger demo sets for realistic runs are too big to ship: Demo DBpedia-14 (630,000 rows, 14 labels) and Demo
+Amazon reviews (4,000,000 rows, 2 labels). In a checkout of the minibrain repository, `uv run python demo_data/build.py
+--large` downloads them from Hugging Face into `demo_data/large/`, and **Add demo data** offers them as **Large sets**
+from then on, added as sources. Both are over the row limit of one version, so their datasets save a
+[sampled version](#dataset-versions) unless an admin raises the limit.
 
 ### Demo data
 
-A new install starts with the small demo datasets already in a **Demo** folder, each saved as version 1. They are
-ordinary sources and datasets. Their `demo_` file names and the **Demo** folder mark them under **Data**, and each
+A new install starts empty. **Add demo data** adds small ready-made sets to try every step on: Home shows it while
+the install has no data and no model, **Data** while it has no source and no dataset, and **Models** while it has no
+model. The dialog asks what to add:
+
+- **Sources and datasets**: the small demo datasets below, in a **Demo** folder, each saved as version 1, and the
+  **Demo HR policies** documents.
+- **Large sets**, once built (above).
+- **A demo model**: **Demo travel intents**, a classifier on the travel intents with their 5 labels, on Qwen3 0.6B.
+  While the base is not on the install, only an admin can add it: it downloads the base first, and adding it accepts
+  the base's licence for the install. Each time adds another model.
+
+They are ordinary sources and datasets. Their `demo_` file names and the **Demo** folder mark them under **Data**, and each
 dataset carries a **Demo** badge where models pick or show it: a folder's list of datasets, **Add model**, a model's
 dataset picker and data line, and the **Data** column of **Models**.
 
@@ -77,20 +87,16 @@ dataset picker and data line, and the **Data** column of **Models**.
 | Demo reply drafts | 240 | [Rewrite](rewrite.md): support drafts into a bookshop's house style |
 | Demo shop questions | 233 | [Text-to-SQL](text-to-sql.md): questions about a garden shop, on the Demo shop database |
 
-It also starts with **Demo HR policies**, the source `demo_hr_policies.jsonl`: five short Markdown policies of an
+It also adds **Demo HR policies**, the source `demo_hr_policies.jsonl`: five short Markdown policies of an
 invented bicycle maker (annual leave, sickness, hybrid working, expenses and parental leave), one row each with its
 `file`, `title` and `text`. It is not a dataset: it is documents for an [Answer](answer.md) model's index, which its
 **Index › Add source › Demo documents** reads in one click ([Try the demo documents](answer.md#try-the-demo-documents)).
 
-- They are added once, on the first start of a new install, from files that ship with minibrain, so an air-gapped
-  install gets them too. A set larger than the [row limit](#dataset-versions) set in `minibrain.yaml` is left out.
-- **Remove demo data**, on the Demo folder and under **Settings › Data**, deletes the demo sources and datasets that
-  nothing uses. The dialog lists what goes and what stays: a demo dataset a model uses stays, with the model's name,
-  until that model is deleted, and so does a demo source one of your own datasets or a model's index reads. The
-  removal is audited.
-- Removed demo data never comes back on its own; **Add › Demo data** adds a set again on request.
-- `MINIBRAIN_DEMO_DATA=0` on the first start leaves them out, for installs that must start empty
-  ([Configuration](../install/configuration.md#environment-variables)).
+- The files ship with minibrain, so an air-gapped install can add them too. A set larger than the
+  [row limit](#dataset-versions) is left out. Adding again reuses what is there; each addition is audited.
+- They delete like your own data: deleting the **Demo** folder deletes the datasets in it, and each source deletes
+  under **Sources** once nothing reads it.
+- Through the API, `POST /api/demo-data` with `datasets`, `large`, `model` and `accept_license`.
 
 ### Connections
 

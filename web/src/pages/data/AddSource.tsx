@@ -17,8 +17,6 @@ import {
     type NameTakenInfo,
     type SourceAdded,
     type SourceSummary,
-    api,
-    unwrap,
     uploadFile,
 } from "~/api/client";
 import { keys, useDatasets, useSources } from "~/api/queries";
@@ -45,8 +43,7 @@ export const SOURCE_CHOICES: { group: SourceGroupId; label: string; detail: stri
 export type SourceAdder = {
     choose: () => void;
     drop: (files: File[]) => void;
-    addDemo: (file: string) => void;
-    pending: "upload" | "demo" | null;
+    pending: "upload" | null;
     error: unknown;
     picker: ReactNode;
     asking: ReactNode;
@@ -210,11 +207,6 @@ export function useSourceAdder(
             await added(result);
         },
     });
-    const demo = useMutation({
-        mutationFn: (file: string) =>
-            unwrap(api.POST("/api/demo-data/{file}", { params: { path: { file } } })),
-        onSuccess: added,
-    });
     const send = (file: File | undefined) => {
         if (file && !upload.isPending) {
             upload.mutate({ file, nameTaken: "fail" });
@@ -237,9 +229,8 @@ export function useSourceAdder(
     return {
         choose: () => input.current?.click(),
         drop: (files) => send(files[0]),
-        addDemo: (file) => demo.mutate(file),
-        pending: upload.isPending ? "upload" : demo.isPending ? "demo" : null,
-        error: (question ? null : upload.error) ?? demo.error,
+        pending: upload.isPending ? "upload" : null,
+        error: question ? null : upload.error,
         picker: (
             <>
                 <input

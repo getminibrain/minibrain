@@ -494,6 +494,7 @@ export function DataExplorer() {
             detail = (
                 <DatasetsRoot
                     datasets={datasetList}
+                    empty={can.build && datasetList.length === 0 && sourceList.length === 0}
                     index={index}
                     onSelect={select}
                     onNewDataset={newDataset}
@@ -678,8 +679,8 @@ export function DataExplorer() {
                                 />
                                 {!text && sourceList.length === 0 && (
                                     <p className="pr-3 pb-3 pl-11 text-muted-foreground">
-                                        No sources yet. Use Add to upload a file, read a folder,
-                                        bucket or database, or try demo data.
+                                        No sources yet. Use Add to upload a file or read a folder,
+                                        bucket or database.
                                     </p>
                                 )}
                             </>

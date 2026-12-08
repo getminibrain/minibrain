@@ -321,32 +321,25 @@ def test_a_threshold_names_a_metric_the_graders_produce(harness: Harness) -> Non
     )
 
 
-def test_try_with_demo_data_is_a_chat_assistant_offered_the_travel_intents(harness: Harness) -> None:
-    created = harness.client.post("/api/models/demo", json={"accept_license": True})
+def test_the_demo_model_is_a_classifier_on_the_travel_intents(harness: Harness) -> None:
+    created = harness.client.post("/api/demo-data", json={"datasets": False, "model": True, "accept_license": True})
     assert created.status_code == 201, created.text
-    found = created.json()
+    found = created.json()["model"]
     assert (found["name"], found["preset"], found["dataset_name"]) == (
         "Demo travel intents",
-        "general",
+        "classify",
         "Demo travel intents",
     )
-    assert found["contract"] == {"kind": "text", "json_schema": None, "labels": None}
-    assert found["promotion"] == {
-        "thresholds": [],
-        "beats_live": True,
-        "general_drop": None,
-        "target": None,
-        "requires_target": True,
-    }
-    assert found["label_proposal"]["labels"] == [
+    assert found["contract"]["labels"] == [
         "book_flight",
         "book_hotel",
         "car_rental",
         "flight_status",
         "lost_luggage",
     ]
-    assert found["label_proposal"]["dataset_version_id"] == found["dataset_version"]["id"]
-    assert harness.client.post("/api/models/demo").json()["name"] == "Demo travel intents 2"
+    assert found["label_proposal"] is None
+    again = harness.client.post("/api/demo-data", json={"datasets": False, "model": True}).json()
+    assert again["model"]["name"] == "Demo travel intents 2"
 
 
 def test_a_trained_version_keeps_instructions_written_for_it(harness: Harness) -> None:

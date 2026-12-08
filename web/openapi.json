@@ -1008,55 +1008,6 @@
         }
       }
     },
-    "/api/models/demo": {
-      "post": {
-        "tags": [
-          "Models"
-        ],
-        "summary": "Create the demo model",
-        "description": "When its base is not on this install, an admin's call downloads it first, which needs accept_license.",
-        "operationId": "create_demo_api_models_demo_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "anyOf": [
-                  {
-                    "$ref": "#/components/schemas/LicenceAcceptance"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ],
-                "title": "Acceptance"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DemoModelDetail"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/models/{name}/dataset": {
       "put": {
         "tags": [
@@ -2216,7 +2167,7 @@
           "Retrieval"
         ],
         "summary": "Add the demo documents to a custom model's index",
-        "description": "Adds the bundled demo documents, which a fresh install adds as a demo source, as a table source: one document a file, titled by its heading. Refused with 404 once Remove demo data has taken them; Data, Add, Demo data adds them again.",
+        "description": "Adds the bundled demo documents, a demo source that Add demo data adds, as a table source: one document a file, titled by its heading. Refused with 404 while that source is not on this install.",
         "operationId": "add_demo_documents_api_models__name__index_demo_documents_post",
         "parameters": [
           {
@@ -3682,20 +3633,40 @@
           }
         }
       },
-      "delete": {
+      "post": {
         "tags": [
           "Data"
         ],
-        "summary": "Remove demo data",
-        "description": "Demo sources and datasets that nothing uses are removed. A demo dataset a model uses stays, named with its models, until those models are deleted, and so do the demo sources it reads.",
-        "operationId": "remove_demo_api_demo_data_delete",
+        "summary": "Add demo data",
+        "description": "Adds what the body asks for, once: the small demo sources and datasets in the Demo folder with the demo documents, the large demo sets built on this install, and the demo model, a classifier on Demo travel intents. A demo set already here is reused, and each call adds another demo model. Nothing is added when the model cannot be: its base must be on this install, or the caller an admin who accepts its licence.",
+        "operationId": "add_demo_sets_api_demo_data_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DemoDataRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
-          "200": {
+          "201": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DemoDataRemoval"
+                  "$ref": "#/components/schemas/DemoDataAdded"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -3767,28 +3738,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/demo-data/removal": {
-      "get": {
-        "tags": [
-          "Data"
-        ],
-        "summary": "Preview Remove demo data",
-        "description": "Demo sources and datasets that nothing uses are removed. A demo dataset a model uses stays, named with its models, until those models are deleted, and so do the demo sources it reads.",
-        "operationId": "preview_demo_removal_api_demo_data_removal_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DemoDataRemoval"
                 }
               }
             }
@@ -24089,6 +24038,43 @@
         ],
         "title": "DeltaSourceCreate"
       },
+      "DemoDataAdded": {
+        "properties": {
+          "datasets": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Datasets",
+            "description": "The demo datasets asked for, by name, added now or already here."
+          },
+          "sources": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sources",
+            "description": "The demo sources asked for, by name, added now or already here."
+          },
+          "model": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DemoModelDetail"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The demo model, when asked for."
+          }
+        },
+        "type": "object",
+        "required": [
+          "datasets",
+          "sources"
+        ],
+        "title": "DemoDataAdded"
+      },
       "DemoDataInfo": {
         "properties": {
           "file": {
@@ -24149,79 +24135,35 @@
         ],
         "title": "DemoDataInfo"
       },
-      "DemoDataItem": {
+      "DemoDataRequest": {
         "properties": {
-          "kind": {
-            "type": "string",
-            "enum": [
-              "dataset",
-              "source"
-            ],
-            "title": "Kind"
+          "datasets": {
+            "type": "boolean",
+            "title": "Datasets",
+            "description": "The small demo sources and datasets, in the Demo folder, and the demo documents for an index.",
+            "default": true
           },
-          "key": {
-            "type": "string",
-            "title": "Key",
-            "description": "The dataset's slug, or the source's id."
+          "large": {
+            "type": "boolean",
+            "title": "Large",
+            "description": "The large demo sets built on this install, as sources only.",
+            "default": false
           },
-          "name": {
-            "type": "string",
-            "title": "Name"
+          "model": {
+            "type": "boolean",
+            "title": "Model",
+            "description": "The demo model: a classifier on Demo travel intents, on the demo base. When the base is not on this install, only an admin's call adds it, downloading the base first, which needs accept_license.",
+            "default": false
           },
-          "reason": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Reason",
-            "description": "Why it stays: what still uses it."
-          },
-          "models": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Models",
-            "description": "The names of the models that use it."
+          "accept_license": {
+            "type": "boolean",
+            "title": "Accept License",
+            "description": "Accepts the demo base's licence for this install.",
+            "default": false
           }
         },
         "type": "object",
-        "required": [
-          "kind",
-          "key",
-          "name"
-        ],
-        "title": "DemoDataItem"
-      },
-      "DemoDataRemoval": {
-        "properties": {
-          "removed": {
-            "items": {
-              "$ref": "#/components/schemas/DemoDataItem"
-            },
-            "type": "array",
-            "title": "Removed",
-            "description": "Demo sources and datasets nothing uses: removed, or removed by Remove demo data when previewed."
-          },
-          "kept": {
-            "items": {
-              "$ref": "#/components/schemas/DemoDataItem"
-            },
-            "type": "array",
-            "title": "Kept",
-            "description": "Demo sources and datasets that stay because something uses them."
-          }
-        },
-        "type": "object",
-        "required": [
-          "removed",
-          "kept"
-        ],
-        "title": "DemoDataRemoval"
+        "title": "DemoDataRequest"
       },
       "DemoModelDetail": {
         "properties": {

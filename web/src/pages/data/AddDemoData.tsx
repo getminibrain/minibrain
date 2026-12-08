@@ -1,0 +1,250 @@
+import { IconFlask } from "@tabler/icons-react";
+import { useMutation } from "@tanstack/react-query";
+import { useRouter } from "@tanstack/react-router";
+import {
+    Button,
+    CheckboxField,
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+    useToast,
+} from "obp-ui";
+import { type ComponentProps, useState } from "react";
+import { type CatalogEntry, type DemoDataInfo, api, unwrap } from "~/api/client";
+import { useCatalog, useDemoData } from "~/api/queries";
+import type { components } from "~/api/schema";
+import { ErrorLine, errorMessage } from "~/components/Section";
+import { useCan } from "~/lib/access";
+import { count, plural } from "~/lib/format";
+import { bytes } from "~/lib/time";
+import { ReadLink } from "../models/AddModelSummary";
+import { useModelsRefresh } from "../models/dialogs";
+import { DATASETS_GROUP, itemHref } from "./catalogue";
+import { modelHref, useDataRefresh } from "./parts";
+
+type DemoDataAdded = components["schemas"]["DemoDataAdded"];
+
+export type DemoPick = { datasets: boolean; large: boolean; model: boolean };
+
+const STARTING_PICK: DemoPick = { datasets: true, large: false, model: false };
+
+type DemoBase = { entry: CatalogEntry; here: boolean };
+
+function useDemoBase(): DemoBase | null {
+    const catalog = useCatalog();
+    const entry = catalog.data?.entries.find((item) => item.id === catalog.data?.demo_base);
+    if (!entry) {
+        return null;
+    }
+    const here = entry.added.some(
+        (added) => added.key === entry.id && added.availability.state !== "not_downloaded",
+    );
+    return { entry, here };
+}
+
+function setsLine(demos: DemoDataInfo[]): string {
+    const sets = demos.filter((demo) => !demo.large && !demo.documents).length;
+    const documents = demos
+        .filter((demo) => demo.documents)
+        .reduce((sum, demo) => sum + demo.rows, 0);
+    const parts = [`${plural(sets, "dataset")} in a Demo folder`];
+    if (documents > 0) {
+        parts.push(`${count(documents)} HR policies for an index`);
+    }
+    return `${parts.join(", ")}.`;
+}
+
+function largeLine(demos: DemoDataInfo[]): string {
+    const large = demos.filter((demo) => demo.large);
+    return `${large.map((demo) => `${demo.name} (${count(demo.rows)} rows)`).join(", ")}, as sources.`;
+}
+
+function modelLine(base: DemoBase | null, admin: boolean): string {
+    if (!base) {
+        return "A classifier on Demo travel intents.";
+    }
+    const name = base.entry.name;
+    if (base.here) {
+        return `A classifier on Demo travel intents, on ${name}.`;
+    }
+    const size = base.entry.variants[0]?.size_bytes;
+    const download = size ? ` (${bytes(size)})` : "";
+    return admin
+        ? `A classifier on Demo travel intents. Downloads ${name}${download} first, under the ${base.entry.license_name}; adding it accepts that licence.`
+        : `A classifier on Demo travel intents, on ${name}, which an admin downloads first.`;
+}
+
+function addedText(added: DemoDataAdded): string {
+    const parts = [
+        added.datasets.length > 0 ? `${plural(added.datasets.length, "dataset")} in Demo` : "",
+        added.sources.length > 0 && added.datasets.length === 0
+            ? plural(added.sources.length, "source")
+            : "",
+        added.model ? `model ${added.model.name}` : "",
+    ].filter(Boolean);
+    const download = added.model?.download_bytes
+        ? ` ${added.model.base_name} (${bytes(added.model.download_bytes)}) is downloading; v0 is scored once it is here.`
+        : "";
+    return `${parts.join(" and ")}.${download}`;
+}
+
+function DemoDataDialog({
+    open,
+    onOpenChange,
+    start,
+}: {
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+    start: DemoPick;
+}) {
+    const can = useCan();
+    const router = useRouter();
+    const toast = useToast();
+    const demos = useDemoData();
+    const base = useDemoBase();
+    const refreshData = useDataRefresh();
+    const refreshModels = useModelsRefresh();
+    const [pick, setPick] = useState<DemoPick>(start);
+    const list = demos.data ?? [];
+    const hasLarge = list.some((demo) => demo.large);
+    const modelBlocked = base !== null && !base.here && !can.admin;
+    const chosen = { ...pick, large: pick.large && hasLarge, model: pick.model && !modelBlocked };
+    const add = useMutation({
+        mutationFn: () =>
+            unwrap(
+                api.POST("/api/demo-data", {
+                    body: {
+                        ...chosen,
+                        accept_license: chosen.model && base !== null && !base.here,
+                    },
+                }),
+            ),
+        onSuccess: async (added) => {
+            await Promise.all([refreshData(), refreshModels()]);
+            onOpenChange(false);
+            const target = added.model ? modelHref(added.model.slug) : itemHref(DATASETS_GROUP);
+            toast({
+                title: "Demo data added",
+                description: addedText(added),
+                tone: "success",
+                action: { label: "Open", onClick: () => router.history.push(target) },
+            });
+        },
+    });
+    const set = (key: keyof DemoPick) => (checked: boolean | "indeterminate") =>
+        setPick((current) => ({ ...current, [key]: checked === true }));
+    const nothing = !chosen.datasets && !chosen.large && !chosen.model;
+    return (
+        <Dialog
+            open={open}
+            onOpenChange={(next) => {
+                if (!add.isPending) {
+                    onOpenChange(next);
+                }
+            }}
+        >
+            <DialogContent className="sm:max-w-xl">
+                <DialogHeader>
+                    <DialogTitle>Add demo data</DialogTitle>
+                    <DialogDescription>
+                        Small invented or public sets to try every step on. They delete like your
+                        own data.
+                    </DialogDescription>
+                </DialogHeader>
+                <div className="flex flex-col divide-y rounded-lg border">
+                    <CheckboxField
+                        id="demo-datasets"
+                        className="w-full px-4 py-3"
+                        checked={pick.datasets}
+                        onCheckedChange={set("datasets")}
+                        disabled={add.isPending}
+                        label="Sources and datasets"
+                        description={demos.data ? setsLine(list) : "Listing the demo sets…"}
+                    />
+                    {hasLarge && (
+                        <CheckboxField
+                            id="demo-large"
+                            className="w-full px-4 py-3"
+                            checked={pick.large}
+                            onCheckedChange={set("large")}
+                            disabled={add.isPending}
+                            label="Large sets"
+                            description={largeLine(list)}
+                        />
+                    )}
+                    <CheckboxField
+                        id="demo-model"
+                        className="w-full px-4 py-3"
+                        checked={chosen.model}
+                        onCheckedChange={set("model")}
+                        disabled={add.isPending || modelBlocked}
+                        label="A demo model"
+                        description={
+                            <>
+                                {modelLine(base, can.admin)}
+                                {base && !base.here && can.admin && (
+                                    <>
+                                        {" "}
+                                        <ReadLink href={base.entry.license_url} />
+                                    </>
+                                )}
+                            </>
+                        }
+                    />
+                </div>
+                <ErrorLine error={demos.error} />
+                {add.error ? <p className="text-destructive">{errorMessage(add.error)}</p> : null}
+                <DialogFooter>
+                    <Button
+                        variant="outline"
+                        disabled={add.isPending}
+                        onClick={() => onOpenChange(false)}
+                    >
+                        Cancel
+                    </Button>
+                    <Button loading={add.isPending} disabled={nothing} onClick={() => add.mutate()}>
+                        <IconFlask />
+                        {add.isPending ? "Adding…" : "Add demo data"}
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
+export function AddDemoDataButton({
+    start = STARTING_PICK,
+    variant = "outline",
+    className,
+}: {
+    start?: Partial<DemoPick>;
+    variant?: ComponentProps<typeof Button>["variant"];
+    className?: string;
+}) {
+    const [open, setOpen] = useState(false);
+    const [round, setRound] = useState(0);
+    return (
+        <>
+            <Button
+                variant={variant}
+                className={className}
+                onClick={() => {
+                    setRound((value) => value + 1);
+                    setOpen(true);
+                }}
+            >
+                <IconFlask />
+                Add demo data
+            </Button>
+            <DemoDataDialog
+                key={round}
+                open={open}
+                onOpenChange={setOpen}
+                start={{ ...STARTING_PICK, ...start }}
+            />
+        </>
+    );
+}

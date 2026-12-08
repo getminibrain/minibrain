@@ -1,5 +1,5 @@
 import { type APIRequestContext, type Page, expect, test } from "@playwright/test";
-import { demoBase, signedInAdmin } from "./admin";
+import { demoBase, demoData, signedInAdmin } from "./admin";
 
 const MODEL = { name: "Every page", preset: "classify", dataset: "demo-travel-intents" };
 const PAGES = [
@@ -49,6 +49,7 @@ type Version = { number: number; status: string };
 async function scoredModel(request: APIRequestContext): Promise<string> {
     const headers = await signedInAdmin(request);
     const base = await demoBase(request, headers);
+    await demoData(request, headers);
     const made = await request.post("/api/models", {
         headers,
         data: { base_model: base, ...MODEL },

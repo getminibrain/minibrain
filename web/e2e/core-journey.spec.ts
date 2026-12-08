@@ -53,10 +53,20 @@ test("core journey on a fresh install: data, model, train, deploy, key, call", a
         await page.getByLabel("Password again").fill(ADMIN.password);
         await page.getByRole("button", { name: "Create admin account" }).click();
         await expect(page.getByRole("heading", { name: "Home", level: 1 })).toBeVisible();
-        await expect(journeyStrip(page)).toContainText("1 of 7 steps have run on this install.");
+        await expect(journeyStrip(page)).toContainText("0 of 7 steps have run on this install.");
     });
 
-    await test.step("the demo data is already there, in the Demo folder", async () => {
+    await test.step("a fresh Home adds the demo data, in the Demo folder", async () => {
+        await journeyStrip(page).getByRole("button", { name: "Add demo data" }).click();
+        const dialog = page.getByRole("dialog", { name: "Add demo data" });
+        await expect(dialog.getByRole("checkbox", { name: /^Sources and datasets/ })).toBeChecked();
+        await expect(dialog.getByRole("checkbox", { name: /^A demo model/ })).not.toBeChecked();
+        await dialog.getByRole("button", { name: "Add demo data" }).click();
+        await expect(dialog).toBeHidden({ timeout: 60_000 });
+        await expect(journeyStrip(page)).toContainText("1 of 7 steps have run on this install.");
+        await expect(journeyStrip(page).getByRole("button", { name: "Add demo data" })).toHaveCount(
+            0,
+        );
         await page.getByRole("link", { name: "Data", exact: true }).click();
         await page
             .getByRole("treeitem", { name: /^Demo\b/ })
@@ -64,7 +74,7 @@ test("core journey on a fresh install: data, model, train, deploy, key, call", a
             .click();
         const details = page.getByRole("region", { name: "Details" });
         await expect(details.getByRole("heading", { name: "Demo" })).toBeVisible();
-        await expect(details.getByRole("button", { name: "Remove demo data" })).toBeVisible();
+        await expect(details.getByRole("button", { name: "Remove demo data" })).toHaveCount(0);
         await details.getByRole("link", { name: DATASET, exact: true }).click();
         await expect(details.getByRole("heading", { name: DATASET })).toBeVisible();
         await expect(details.getByRole("button", { name: /^Version 1/ })).toBeVisible();

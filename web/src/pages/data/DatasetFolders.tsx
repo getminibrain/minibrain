@@ -7,8 +7,8 @@ import type { DatasetFolder } from "~/api/dataQueries";
 import { DeleteMenuItem } from "~/components/DeleteMenuItem";
 import { ErrorLine, Stat } from "~/components/Section";
 import { count, plural } from "~/lib/format";
+import { AddDemoDataButton } from "./AddDemoData";
 import { FolderContents } from "./FolderContents";
-import { type DemoDataRemoval, RemoveDemoDataButton } from "./RemoveDemoData";
 import {
     DATASETS_GROUP,
     type FolderIndex,
@@ -95,13 +95,6 @@ export function FolderDetail({
             await refresh();
         },
     });
-    const afterDemoRemoval = (done: DemoDataRemoval) => {
-        const kept = new Set(done.kept.map((item) => item.key));
-        const stays = direct.some((dataset) => !dataset.demo || kept.has(dataset.slug));
-        if (!stays && subfolders.length === 0) {
-            onSelect(folderRef(folder.parent_id));
-        }
-    };
     return (
         <div className={`${FILL} gap-6`}>
             <ItemHeader
@@ -114,7 +107,6 @@ export function FolderDetail({
                 }
                 actions={
                     <>
-                        {folder.demo && <RemoveDemoDataButton onRemoved={afterDemoRemoval} />}
                         <Button onClick={onNewDataset}>
                             <IconPlus />
                             New dataset
@@ -186,11 +178,13 @@ export function FolderDetail({
 export function DatasetsRoot({
     datasets,
     index,
+    empty,
     onSelect,
     onNewDataset,
 }: {
     datasets: DatasetSummary[];
     index: FolderIndex;
+    empty: boolean;
     onSelect: (item: ItemRef) => void;
     onNewDataset: () => void;
 }) {
@@ -206,10 +200,13 @@ export function DatasetsRoot({
                         Models train on a saved version of one.
                     </p>
                 </div>
-                <Button className="shrink-0" onClick={onNewDataset}>
-                    <IconPlus />
-                    New dataset
-                </Button>
+                <div className="flex shrink-0 items-center gap-2">
+                    {empty && <AddDemoDataButton />}
+                    <Button onClick={onNewDataset}>
+                        <IconPlus />
+                        New dataset
+                    </Button>
+                </div>
             </header>
             <div className="flex flex-wrap gap-x-8 gap-y-3">
                 <Stat label="Datasets" value={count(datasets.length)} />
@@ -223,7 +220,9 @@ export function DatasetsRoot({
                 onSelect={onSelect}
                 empty={
                     <p className="text-muted-foreground">
-                        No datasets yet. Use New dataset above to make one from your sources.
+                        {empty
+                            ? "No data yet. Add a source, or add demo data to try every step."
+                            : "No datasets yet. Use New dataset above to make one from your sources."}
                     </p>
                 }
             />
