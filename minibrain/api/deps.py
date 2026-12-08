@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from minibrain.artifacts import ArtifactStore
 from minibrain.auth.config import AuthConfig
 from minibrain.jobs.queue import SqlJobQueue
+from minibrain.models.engine_waits import EngineWaits
 from minibrain.models.gpu_book import GpuBook
 from minibrain.models.hardware import NodeReport, report
 from minibrain.models.machine_metrics import MetricsHistory
@@ -64,6 +65,10 @@ def get_pressure(request: Request) -> CoordinatorPressure:
     return request.app.state.pressure
 
 
+def get_engine_waits(request: Request) -> EngineWaits:
+    return request.app.state.engine_waits
+
+
 def get_auth(request: Request) -> AuthConfig:
     return request.app.state.auth
 
@@ -76,4 +81,5 @@ LocalNodeDep = Annotated[NodeReport, Depends(get_local_node)]
 MetricsDep = Annotated[MetricsHistory, Depends(get_metrics)]
 GpusDep = Annotated[GpuBook, Depends(get_gpus)]
 PressureDep = Annotated[CoordinatorPressure, Depends(get_pressure)]
+EngineWaitsDep = Annotated[EngineWaits, Depends(get_engine_waits)]
 AuthDep = Annotated[AuthConfig, Depends(get_auth)]

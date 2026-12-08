@@ -171,7 +171,7 @@ def test_a_live_model_without_a_running_replica_is_critical(harness: Harness) ->
         ["triage"],
         "rack",
     )
-    assert found["text"] == "Ticket Triage is down: no engine is running it"
+    assert found["text"] == "Ticket Triage is down: no machine is running it"
     assert found["failure"] is None
     announce(harness, state="loading")
     assert problems(harness.client) == []

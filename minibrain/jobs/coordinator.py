@@ -61,7 +61,9 @@ class LocalClient(CoordinatorClient):
     def register(self) -> str | None:
         return None
 
-    def check_in(self, running: list[str], job: bool, wait: float) -> dict[str, Any]:
+    def check_in(
+        self, running: list[str], job: bool, wait: float, waiting: dict[str, str] | None = None
+    ) -> dict[str, Any]:
         return {"engines": None, "job": self.claim(wait) if job else None}
 
     def claim(self, wait: float) -> dict[str, Any] | None:

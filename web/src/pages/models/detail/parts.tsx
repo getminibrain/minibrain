@@ -57,7 +57,7 @@ export function notRunningText(row: ModelRow): string {
         row.kind === "custom" && row.current_version !== null && row.current_version !== undefined
             ? `v${row.current_version}`
             : row.name;
-    return `${live} is down: no engine is running it`;
+    return `${live} is down: no machine is running it`;
 }
 
 export function EngineFailureNotice({ row }: { row: ModelRow }) {

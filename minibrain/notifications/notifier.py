@@ -9,6 +9,7 @@ from minibrain.api.problems import collect
 from minibrain.api.system import coordinator_stores
 from minibrain.artifacts import ArtifactStore
 from minibrain.leader import Leader
+from minibrain.models.engine_waits import EngineWaits
 from minibrain.models.hardware import NodeReport
 from minibrain.models.machine_metrics import MetricsHistory
 from minibrain.notifications.needs import COORDINATOR_SHORT, LEADER_KINDS, platform_raises, shortage_raise
@@ -37,6 +38,7 @@ class Notifier:
         metrics: MetricsHistory,
         local: Callable[[], NodeReport],
         leader: Leader,
+        waits: EngineWaits | None = None,
     ) -> None:
         self.sessions = sessions
         self.settings = settings
@@ -45,6 +47,7 @@ class Notifier:
         self.metrics = metrics
         self.local = local
         self.leader = leader
+        self.waits = waits
         self.version = library_version("minibrain")
 
     def own_machine(self, session: Session, shortage: Shortage | None, at: datetime) -> None:
@@ -60,7 +63,7 @@ class Notifier:
     def platform(self, session: Session, shortage: Shortage | None, at: datetime) -> None:
         self.release(session, at)
         stores = coordinator_stores(session, self.settings, self.store)
-        problems = collect(session, self.local(), self.metrics, stores, True)
+        problems = collect(session, self.local(), self.metrics, stores, True, waits=self.waits)
         needed = platform_raises(session, problems, shortage, at)
         self.raise_all(session, needed, at)
         resolve_missing(session, LEADER_KINDS, {item.key for item in needed}, at)

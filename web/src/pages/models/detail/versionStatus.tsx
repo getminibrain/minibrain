@@ -137,6 +137,9 @@ function versionStatus(row: ModelRow, version: VersionInfo): ShownStatus {
         return { tone: "destructive", label: "Down" };
     }
     if (version.current && row.deployment.state === "starting") {
+        if (row.deployment.waiting_for) {
+            return { tone: "warning", label: row.deployment.waiting_for.label, waiting: true };
+        }
         return row.deployment.waiting
             ? { tone: "warning", label: "Waiting for a machine", waiting: true }
             : { tone: "info", label: "Deploying", active: true };
@@ -185,6 +188,7 @@ const STATUS_ORDER = [
     "Deployed",
     "Deploying",
     "Waiting for a machine",
+    "Waiting for a free port",
     "Training",
     "Scoring",
     "Queued",

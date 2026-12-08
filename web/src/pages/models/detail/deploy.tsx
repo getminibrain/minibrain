@@ -123,7 +123,7 @@ export function DeployBaseDialog({
             await after();
             close(false);
             toast({
-                title: `${row.name} is deployed${target ? ` on ${target}` : ""}`,
+                title: `${row.name}: deploy started${target ? ` on ${target}` : ""}`,
                 tone: "success",
             });
         },

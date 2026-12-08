@@ -39,7 +39,9 @@ class Recorded(CoordinatorClient):
     def register(self) -> str | None:
         return None
 
-    def check_in(self, running: list[str], job: bool, wait: float) -> dict[str, Any]:
+    def check_in(
+        self, running: list[str], job: bool, wait: float, waiting: dict[str, str] | None = None
+    ) -> dict[str, Any]:
         self.asked.append(job)
         found = self.claim if job else None
         if job:
@@ -53,6 +55,9 @@ class Applied:
 
     def running_keys(self) -> list[str]:
         return []
+
+    def waiting(self) -> dict[str, str]:
+        return {}
 
     def apply(self, found: dict[str, Any]) -> None:
         self.replies.append(found)

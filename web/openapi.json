@@ -9160,8 +9160,8 @@
         "tags": [
           "Versions"
         ],
-        "summary": "Retry a failed version",
-        "description": "Trains it again when its training failed, otherwise scores it again.",
+        "summary": "Retry a failed or cancelled version",
+        "description": "Trains it again when its training failed or was cancelled, otherwise scores it again.",
         "operationId": "retry_version_api_models__name__versions__number__retry_post",
         "parameters": [
           {
@@ -19834,6 +19834,7 @@
               "training",
               "scoring",
               "failed",
+              "cancelled",
               "deleting"
             ],
             "title": "State",
@@ -24635,6 +24636,17 @@
               }
             ],
             "description": "Why its last engine failed, while no engine of it is running."
+          },
+          "waiting_for": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DeploymentWait"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why a machine of its pool has not started it yet, while it is starting."
           }
         },
         "type": "object",
@@ -24643,6 +24655,39 @@
           "label"
         ],
         "title": "Deployment"
+      },
+      "DeploymentWait": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "const": "ports",
+            "title": "Reason",
+            "description": "ports: every engine port the worker was given is in use."
+          },
+          "host": {
+            "type": "string",
+            "title": "Host",
+            "description": "The machine it waits on."
+          },
+          "label": {
+            "type": "string",
+            "title": "Label",
+            "description": "What it waits for, in a few words."
+          },
+          "fix": {
+            "type": "string",
+            "title": "Fix",
+            "description": "What to do about it, in one line."
+          }
+        },
+        "type": "object",
+        "required": [
+          "reason",
+          "host",
+          "label",
+          "fix"
+        ],
+        "title": "DeploymentWait"
       },
       "DevicePricesInfo": {
         "properties": {

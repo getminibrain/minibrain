@@ -232,8 +232,10 @@ class CoordinatorClient:
         warning = response.json().get("warning")
         return str(warning) if warning else None
 
-    def check_in(self, running: list[str], job: bool, wait: float) -> dict[str, Any]:
-        body = {"worker": self.worker_body(), "running": running, "job": job, "wait": wait}
+    def check_in(
+        self, running: list[str], job: bool, wait: float, waiting: dict[str, str] | None = None
+    ) -> dict[str, Any]:
+        body = {"worker": self.worker_body(), "running": running, "job": job, "wait": wait, "waiting": waiting or {}}
         return dict(self.call("POST", "/internal/worker/check-in", json=body).json())
 
     def engine_failed(self, failure: FailureReport) -> None:
@@ -505,6 +507,8 @@ def ended_text(job_id: int, seconds: float, failure: str | None) -> str:
 class Hosting(Protocol):
     def running_keys(self) -> list[str]: ...
 
+    def waiting(self) -> dict[str, str]: ...
+
     def apply(self, found: dict[str, Any]) -> None: ...
 
 
@@ -550,7 +554,8 @@ class Worker:
     def check_in(self, wait: float) -> dict[str, Any] | None:
         free = not self.busy()
         running = self.engines.running_keys() if self.engines is not None else []
-        reply = self.client.check_in(running, job=free, wait=wait if free else 0.0)
+        waiting = self.engines.waiting() if self.engines is not None else {}
+        reply = self.client.check_in(running, job=free, wait=wait if free else 0.0, waiting=waiting)
         if self.engines is not None:
             self.engines.apply(reply)
         return reply.get("job")

@@ -2313,6 +2313,13 @@ class EngineFailureInfo(BaseModel):
     restartable: bool = Field(description="It still runs in its failed state; restarting it retries the start.")
 
 
+class DeploymentWait(BaseModel):
+    reason: Literal["ports"] = Field(description="ports: every engine port the worker was given is in use.")
+    host: str = Field(description="The machine it waits on.")
+    label: str = Field(description="What it waits for, in a few words.")
+    fix: str = Field(description="What to do about it, in one line.")
+
+
 class Deployment(BaseModel):
     state: DeploymentState
     label: str
@@ -2328,6 +2335,9 @@ class Deployment(BaseModel):
     )
     failure: EngineFailureInfo | None = Field(
         default=None, description="Why its last engine failed, while no engine of it is running."
+    )
+    waiting_for: DeploymentWait | None = Field(
+        default=None, description="Why a machine of its pool has not started it yet, while it is starting."
     )
 
 

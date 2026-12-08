@@ -1,7 +1,7 @@
-from collections.abc import Callable, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, time, timedelta
-from typing import Any
+from typing import Any, Protocol
 
 from sqlalchemy import ColumnElement, func, select
 from sqlalchemy.orm import InstrumentedAttribute, Session, selectinload
@@ -17,6 +17,7 @@ from minibrain.api.schemas import (
     DecisionInfo,
     Deployment,
     DeploymentState,
+    DeploymentWait,
     EngineFailureInfo,
     Health,
     ImportOrigin,
@@ -33,6 +34,7 @@ from minibrain.artifacts import ArtifactStore
 from minibrain.data.demo_data import is_demo
 from minibrain.jobs.side import is_side
 from minibrain.models.deployments import is_deployed, moving_to, serving_base, serving_pool
+from minibrain.models.engine_waits import PORTS, EngineWait, wait_fix, wait_label
 from minibrain.models.hardware import LOCAL_POOL, needed_bytes
 from minibrain.models.health import CANT_RUN, NO_MEMORY, content_hash
 from minibrain.models.registry import base_publisher, files_present
@@ -99,7 +101,10 @@ USAGE_DAYS = 7
 FAILED_STATUS = 500
 
 
-EngineHealth = Callable[[str, str], str | None]
+class EngineHealth(Protocol):
+    def __call__(self, key: str, pool: str) -> str | None: ...
+
+    def wait(self, key: str, pool: str) -> EngineWait | None: ...
 
 
 def running_progress(job: Job) -> float | None:
@@ -351,6 +356,14 @@ def served_health(health: EngineHealth, key: str, row: Model | BaseModel) -> str
     return health(key, serving_pool(found)) if found is not None else None
 
 
+def served_wait(health: EngineHealth, key: str, row: Model | BaseModel) -> DeploymentWait | None:
+    found = row.deployment
+    wait = health.wait(key, serving_pool(found)) if found is not None else None
+    if wait is None:
+        return None
+    return DeploymentWait(reason=PORTS, host=wait.host, label=wait_label(wait), fix=wait_fix(wait))
+
+
 def shown_pools(row: Model | BaseModel) -> str | None:
     found = row.deployment
     return None if found is None or found.moving_from else serving_pool(found)
@@ -364,6 +377,7 @@ def deployment(
     teardown: Teardown | None = None,
     where: Placed | None = None,
     failure: EngineFailureInfo | None = None,
+    wait: DeploymentWait | None = None,
 ) -> Deployment:
     halted = stopping(teardown)
     if halted is not None:
@@ -373,6 +387,8 @@ def deployment(
         return Deployment(state="not_deployed", label="Not deployed")
     state: DeploymentState = "running" if health == "running" else "unhealthy" if health == "unhealthy" else "starting"
     label = {FETCHING: FETCHING_LABEL, WAITING: WAITING_LABEL}.get(health or "", STATE_LABELS[state])
+    blocked = wait if state == "starting" and health != FETCHING else None
+    label = blocked.label if blocked is not None else label
     where = where or Placed(LOCAL_POOL, 1)
     return Deployment(
         state=state,
@@ -384,6 +400,7 @@ def deployment(
         moving_to=where.moving_to,
         move_failure=where.move_failure,
         failure=failure if state != "running" else None,
+        waiting_for=blocked,
     )
 
 
@@ -413,6 +430,7 @@ def custom_row(
     base_name, broken, base_hash, base_state = base or (model.base_model, None, None, None)
     served = served_health(health, serving_base(model), model)
     failure = failures(model, served)
+    wait = served_wait(health, serving_base(model), model)
     known = {model.base_model: base_hash} | (hashes or {})
     found, info = teardown
     availability = custom_availability(model, store)
@@ -447,6 +465,7 @@ def custom_row(
             found,
             placed(model),
             failure,
+            wait,
         ),
         updated_at=updated,
         can_test=any(v.status == VersionStatus.READY for v in model.versions),
@@ -525,7 +544,9 @@ def base_row(
         base_model=None,
         availability=availability,
         activity=activity,
-        deployment=deployment("", is_deployed(model), served, [], teardown, placed(model), failure),
+        deployment=deployment(
+            "", is_deployed(model), served, [], teardown, placed(model), failure, served_wait(health, model.id, model)
+        ),
         updated_at=updated,
         can_test=availability.state == "available" and problem is None,
         update_available=latest is not None and model.revision is not None and latest != model.revision,

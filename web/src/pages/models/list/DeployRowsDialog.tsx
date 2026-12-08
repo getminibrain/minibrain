@@ -133,7 +133,10 @@ function BulkDeployDialog({
         },
         onSuccess: () => {
             onOpenChange(false);
-            toast({ title: `${plural(runnable.length, "model")} deployed`, tone: "success" });
+            toast({
+                title: `${plural(runnable.length, "model")}: deploy started`,
+                tone: "success",
+            });
         },
     });
     const skipped = rows.length - runnable.length - cannot;

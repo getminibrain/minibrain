@@ -33,6 +33,7 @@ from minibrain.gateway.config import local_engines
 from minibrain.jobs.queue import EventIn, SqlJobQueue, WorkerInfo
 from minibrain.lifecycle import STOPPING
 from minibrain.models.bucket import WEIGHTS, stored_files, writes_bucket
+from minibrain.models.engine_waits import WaitReason
 from minibrain.models.gpus import Grant
 from minibrain.models.hardware import LOCAL_POOL, NodeReport
 from minibrain.models.machine_metrics import MachineSample, MetricsHistory
@@ -157,6 +158,7 @@ class WorkerBody(pydantic.BaseModel):
 class CheckIn(pydantic.BaseModel):
     worker: WorkerBody
     running: list[str] = Field(default=[], max_length=MAX_ENGINES)
+    waiting: dict[str, WaitReason] = Field(default_factory=dict, max_length=MAX_ENGINES)
     job: bool = False
     wait: float = 0.0
 
@@ -390,6 +392,8 @@ def wanted_engines(
         request.app.state.gpus.give_way(machine, trials, f"{worker.host}: {GIVES_WAY}")
         trials = []
     engines = [hosted(key, grants.get(key)) for key in live + trials]
+    held = {key: reason for key, reason in body.waiting.items() if key in live + trials}
+    request.app.state.engine_waits.reported(worker.pool, worker.host, held)
     tls = bool(load_policy(session)["engine_tls"])
     return CheckInReply(engines=engines, engine_token=engine_token(settings, caller), engine_tls=tls)
 

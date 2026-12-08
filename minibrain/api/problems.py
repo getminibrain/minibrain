@@ -9,7 +9,16 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from minibrain.api.access import viewer
-from minibrain.api.deps import LocalNodeDep, MetricsDep, PressureDep, SessionDep, SettingsDep, StoreDep, local_node
+from minibrain.api.deps import (
+    EngineWaitsDep,
+    LocalNodeDep,
+    MetricsDep,
+    PressureDep,
+    SessionDep,
+    SettingsDep,
+    StoreDep,
+    local_node,
+)
 from minibrain.api.engine_failures import failure_info, failure_of
 from minibrain.api.live_scoring import RECENT_DAYS, live_report
 from minibrain.api.schemas import EngineFailureInfo, StoreInfo
@@ -19,6 +28,7 @@ from minibrain.auth.identity import current_role
 from minibrain.auth.roles import Role, allows
 from minibrain.ml.planner import gigabytes
 from minibrain.models.deployments import Owner, deployed_rows, live_version, served_base, served_name, serving_pool
+from minibrain.models.engine_waits import EngineWait, EngineWaits
 from minibrain.models.hardware import GIB, LOCAL_POOL, NodeReport
 from minibrain.models.machine_metrics import UNIFIED as UNIFIED_MEMORY
 from minibrain.models.machine_metrics import DiskSample, MetricsHistory, measured_memory
@@ -26,7 +36,7 @@ from minibrain.models.placement import weights_of
 from minibrain.notifications.pressure import Shortage
 from minibrain.policy import load as load_policy
 from minibrain.registry.audit_chain import head_of
-from minibrain.registry.compute import DRAINING, Pool, PoolNode, live_engines, pools, replica_host
+from minibrain.registry.compute import DRAINING, Pool, PoolNode, live_engines, node_id, pools, replica_host
 from minibrain.registry.engine_failures import Failures, failure_index, last_failure
 from minibrain.registry.models import (
     AuditChainBreak,
@@ -265,7 +275,11 @@ def because(info: EngineFailureInfo | None) -> str:
 
 
 def down_text(subject: str, info: EngineFailureInfo | None) -> str:
-    return f"{subject} is down: {info.label.lower() if info is not None else 'no engine is running it'}"
+    return f"{subject} is down: {info.label.lower() if info is not None else 'no machine is running it'}"
+
+
+def port_text(subject: str, wait: EngineWait) -> str:
+    return f"{subject} is waiting for a free port on {wait.host}"
 
 
 def superseded(replica: EngineReplica, failures: Failures) -> bool:
@@ -377,7 +391,7 @@ def live_subject(row: Owner) -> str:
     return f"{row.name} v{live.number}" if live is not None else row.name
 
 
-def down_models(session: Session, failures: Failures) -> list[Problem]:
+def down_models(session: Session, failures: Failures, waits: EngineWaits | None = None) -> list[Problem]:
     running = {(replica.pool, replica.base_model) for replica in live_engines(session) if replica.state != FAILED}
     problems = []
     for row, found in deployed_rows(session, BaseRow.status == BaseModelStatus.AVAILABLE):
@@ -387,20 +401,22 @@ def down_models(session: Session, failures: Failures) -> list[Problem]:
         replica = last_failure(failures, base, pool, found.created_at)
         info = failure_info(replica) if replica is not None else None
         subject = live_subject(row)
+        wait = waits.of(pool, base) if waits is not None else None
+        failed_node = replica.node_id if replica is not None else None
         problems.append(
             Problem(
                 id=f"model_down:{served_name(row)}",
                 kind="model_down",
-                severity="critical",
+                severity="critical" if wait is None else "warning",
                 scope="model",
                 subject=subject,
-                text=down_text(subject, info),
+                text=down_text(subject, info) if wait is None else port_text(subject, wait),
                 href=f"{model_href(served_name(row))}/monitoring",
                 since=last_seen(session, base, pool),
                 pool=pool,
-                machine=replica.node_id if replica is not None else None,
+                machine=node_id(pool, wait.host) if wait is not None else failed_node,
                 models=[served_name(row)],
-                failure=info,
+                failure=info if wait is None else None,
             )
         )
     return problems
@@ -549,12 +565,13 @@ def collect(
     stores: list[StoreInfo],
     admin: bool,
     shortage: Shortage | None = None,
+    waits: EngineWaits | None = None,
 ) -> list[Problem]:
     moment = now()
     limit = disk_limit(session)
     found = pools(session, local)
     failures = failure_index(session)
-    down = down_models(session, failures)
+    down = down_models(session, failures, waits)
     covered = {problem.failure.engine_id for problem in down if problem.failure is not None}
     problems = (
         down
@@ -584,7 +601,15 @@ def open_problems(app: FastAPI) -> Callable[[], dict[str, int]]:
         state = app.state
         with state.sessions() as session:
             stores = coordinator_stores(session, state.settings, state.store)
-            found = collect(session, local_node(app), state.machine_metrics, stores, True, state.pressure.current)
+            found = collect(
+                session,
+                local_node(app),
+                state.machine_metrics,
+                stores,
+                True,
+                state.pressure.current,
+                state.engine_waits,
+            )
             return tally(found)
 
     return counts
@@ -777,12 +802,13 @@ def list_problems(
     node: LocalNodeDep,
     metrics: MetricsDep,
     pressure: PressureDep,
+    waits: EngineWaitsDep,
     scope: View | None = None,
     model: str | None = None,
 ) -> list[Problem]:
     stores = coordinator_stores(session, settings, store)
     admin = allows(current_role(), Role.ADMIN)
-    return narrowed(collect(session, node, metrics, stores, admin, pressure.current), scope, model)
+    return narrowed(collect(session, node, metrics, stores, admin, pressure.current, waits), scope, model)
 
 
 @router.get(
@@ -798,11 +824,12 @@ def health_checks(
     node: LocalNodeDep,
     metrics: MetricsDep,
     pressure: PressureDep,
+    waits: EngineWaitsDep,
 ) -> Checks:
     stores = coordinator_stores(session, settings, store)
     admin = allows(current_role(), Role.ADMIN)
     return Checks(
         checked_at=now(),
         areas=area_checks(session, node, metrics, stores, admin),
-        problems=collect(session, node, metrics, stores, admin, pressure.current),
+        problems=collect(session, node, metrics, stores, admin, pressure.current, waits),
     )

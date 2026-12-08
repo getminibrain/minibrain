@@ -107,7 +107,7 @@ send calls to the others. Gateways inside `minibrain serve` count as the coordin
 ## MinibrainModelWithoutReplica
 
 **What it means.** A model is live but no engine for it runs or starts in its pool, so calls to it get 503. Home
-shows the same problem: "… is down: no engine is running it".
+shows the same problem: "… is down: no machine is running it", or "… is waiting for a free port on gpu-01".
 
 **How to check.**
 

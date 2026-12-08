@@ -4,7 +4,7 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, Request
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, sessionmaker
 
 from minibrain.api.access import admin, viewer
 from minibrain.api.deps import (
@@ -38,6 +38,7 @@ from minibrain.base_models import BaseModelSpec
 from minibrain.ml.context import FinalError
 from minibrain.models.copies import BUCKET
 from minibrain.models.deployments import is_deployed
+from minibrain.models.engine_waits import EngineWait, EngineWaits
 from minibrain.models.hardware import NodeReport, pool_fit
 from minibrain.models.health import CORRUPT, LOAD_PROBLEMS, content_hash, file_states, set_health
 from minibrain.models.inspect import inspect_location, source_type_of
@@ -70,17 +71,24 @@ from minibrain.teardown import cancel_stop, require_idle, undeploy_base
 router = APIRouter(prefix="/api")
 
 
+class PoolHealth:
+    def __init__(self, sessions: sessionmaker[Session], waits: EngineWaits) -> None:
+        self.sessions = sessions
+        self.waits = waits
+        self.found: dict[str, PoolEngines] = {}
+
+    def __call__(self, key: str, pool: str) -> str | None:
+        if pool not in self.found:
+            with self.sessions() as session:
+                self.found[pool] = pool_engines(session, pool)
+        return self.found[pool].health(key)
+
+    def wait(self, key: str, pool: str) -> EngineWait | None:
+        return self.waits.of(pool, key)
+
+
 def health_for(request: Request) -> EngineHealth:
-    found: dict[str, PoolEngines] = {}
-    sessions = request.app.state.sessions
-
-    def health(key: str, pool: str) -> str | None:
-        if pool not in found:
-            with sessions() as session:
-                found[pool] = pool_engines(session, pool)
-        return found[pool].health(key)
-
-    return health
+    return PoolHealth(request.app.state.sessions, request.app.state.engine_waits)
 
 
 def get_base_model(session: Session, key: str) -> BaseModel:

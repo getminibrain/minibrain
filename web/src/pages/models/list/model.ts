@@ -344,6 +344,17 @@ function versioned(row: ModelRow, text: string): string {
 
 function startingLine(row: ModelRow): StatusLine {
     const failure = row.deployment.failure;
+    const blocked = row.deployment.waiting_for;
+    if (blocked) {
+        return {
+            kind: "starting",
+            text: versioned(row, blocked.label),
+            tone: "warning",
+            detail: blocked.fix,
+            waiting: true,
+            row,
+        };
+    }
     if (failure) {
         return {
             kind: "starting",
@@ -381,6 +392,9 @@ export function liveState(row: ModelRow): LiveState {
     }
     if (row.deployment.state !== "starting") {
         return { tone: "success", text: "Deployed" };
+    }
+    if (row.deployment.waiting_for) {
+        return { tone: "warning", text: row.deployment.waiting_for.label, waiting: true };
     }
     if (row.deployment.waiting) {
         return { tone: "info", text: "Waiting for a machine", waiting: true };

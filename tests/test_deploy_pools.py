@@ -8,6 +8,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select, update
 
+from minibrain import worker as worker_module
 from minibrain.auth.engine_calls import call_headers, call_token
 from minibrain.auth.engine_tokens import signed_claim
 from minibrain.base_models import QWEN3_0_6B
@@ -17,12 +18,13 @@ from minibrain.registry.models import AuditEvent, Worker, now
 from minibrain.serve.backend import CompletionRequest, EngineUnavailableError
 from minibrain.serve.engine import create_engine_app
 from minibrain.serve.engines import Demand, DemandBackend, Demanded, EngineBackend
-from minibrain.serve.host import EngineHost
+from minibrain.serve.host import EngineHost, PortsTakenError, ports_taken
 from minibrain.worker import CoordinatorClient, WorkerConfig
 from tests.conftest import GATEWAY_TOKEN, FakeBackend, Harness, fake_adapter
 from tests.test_compute import RACK
 from tests.test_engines import wait_until
 from tests.test_flow import SLUG, add_version, create_model, create_on_data, create_with_dataset, finish
+from tests.test_problems import problems
 from tests.test_routing import FakeEngines, replicas
 
 BASE = QWEN3_0_6B.key
@@ -48,7 +50,8 @@ def on_coordinator(harness: Harness, node: NodeReport) -> None:
 
 
 def reconcile(engine_host: EngineHost) -> set[str]:
-    engine_host.apply(engine_host.client.check_in(engine_host.running_keys(), job=False, wait=0.0))
+    reply = engine_host.client.check_in(engine_host.running_keys(), False, 0.0, engine_host.waiting())
+    engine_host.apply(reply)
     return set(engine_host.running)
 
 
@@ -333,6 +336,45 @@ def test_status_says_where_it_runs_and_waits_for_a_machine(harness: Harness) -> 
     assert deployment(harness)["state"] == "running"
     row = next(row for row in harness.client.get("/api/models").json() if row["key"] == SLUG)
     assert row["deployment"]["pool"] == "rack" and [item["pool"] for item in row["replicas"]] == ["rack"]
+
+
+def test_a_model_waiting_for_a_free_engine_port_says_why_where_its_status_shows(harness: Harness) -> None:
+    on_coordinator(harness, BIG_LAPTOP)
+    body = join(harness, "rack")
+    create_model(harness)
+    assert deploy(harness, "rack").status_code == 200
+    engine_host, started = host(harness, body)
+    starts = engine_host.launch
+
+    def taken(_key: str, _token: str, _env: dict[str, str]) -> Any:
+        raise PortsTakenError(ports_taken(range(8300, 8301), RACK.host))
+
+    engine_host.launch = taken
+    reconcile(engine_host)
+    assert engine_host.waiting() == {BASE: "ports"}
+    checking = worker_module.Worker(engine_host.config, client=engine_host.client, engines=engine_host)
+    assert checking.check_in(0.0) is None
+    found = deployment(harness)
+    assert (found["state"], found["label"]) == ("starting", "Base model · Waiting for a free port on gpu-01")
+    assert found["waiting_for"] == {
+        "reason": "ports",
+        "host": "gpu-01",
+        "label": "Waiting for a free port on gpu-01",
+        "fix": "Undeploy another model in pool rack, or restart the worker on gpu-01 with more --engine-ports.",
+    }
+    [down] = [item for item in problems(harness.client) if item["kind"] == "model_down"]
+    assert (down["severity"], down["text"], down["machine"]) == (
+        "warning",
+        "Support Triage is waiting for a free port on gpu-01",
+        "rack/gpu-01",
+    )
+    engine_host.launch = starts
+    reconcile(engine_host)
+    reconcile(engine_host)
+    assert started == [BASE] and engine_host.waiting() == {}
+    assert deployment(harness)["waiting_for"] is None
+    [down] = [item for item in problems(harness.client) if item["kind"] == "model_down"]
+    assert (down["severity"], down["text"]) == ("critical", "Support Triage is down: no machine is running it")
 
 
 def test_the_local_worker_starts_no_engine_for_a_model_placed_elsewhere(harness: Harness) -> None:

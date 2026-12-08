@@ -216,10 +216,12 @@ export function StatusLineText({ line, replicas }: { line: StatusLine; replicas:
                 <Explained detail={line.detail} href={line.href}>
                     {text}
                 </Explained>
-                <PoolSuffix
-                    pool={line.row.deployment.pool}
-                    joiner={line.row.deployment.waiting ? "in" : "on"}
-                />
+                {!line.row.deployment.waiting_for && (
+                    <PoolSuffix
+                        pool={line.row.deployment.pool}
+                        joiner={line.row.deployment.waiting ? "in" : "on"}
+                    />
+                )}
             </span>
         );
     }

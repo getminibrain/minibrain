@@ -64,7 +64,7 @@ Open a model and its **Monitoring** tab for that model alone, over 24 hours, 7 d
 
 | Section | Shows |
 |---|---|
-| **… is down: no engine is running it** | While its engines fail: the reason, what happened, the advice, the last lines the engine printed, **View engine log** and **Retry** ([When an engine fails](../reference/how-serving-works.md#when-an-engine-fails)) |
+| **… is down: no machine is running it** | While its engines fail: the reason, what happened, the advice, the last lines the engine printed, **View engine log** and **Retry** ([When an engine fails](../reference/how-serving-works.md#when-an-engine-fails)) |
 | **Traffic** | Requests, latency p95 and p99, error rate and cost per 1M tokens, each with its change against the period before, then four charts: requests, p95 latency, errors and cost. A custom model's charts are drawn by version, with a mark where a version was deployed; deploys close together share one label, such as "v1, v2 deployed" |
 | **Live score** | For a custom model: live answers scored by day against the live version's held-out score ([Live scoring](#live-scoring)) |
 | **Failure modes** | Low-scoring live answers in groups, while live scoring is on ([Failure modes](#failure-modes)) |
@@ -189,7 +189,8 @@ problem.
 | Problem | Level | Do |
 |---|---|---|
 | "Support triage v3 · Out of memory", with what happened under it | Critical | Its engine failed. Follow the advice on the model's page, read **Engine log**, then **Retry** ([When an engine fails](../reference/how-serving-works.md#when-an-engine-fails)) |
-| "Support triage v3 is down: no engine is running it" | Critical | Start a machine in its pool, or deploy it to another pool |
+| "Support triage v3 is down: no machine is running it" | Critical | Start a machine in its pool, or deploy it to another pool |
+| "Support triage v3 is waiting for a free port on gpu-01" | Warning | Undeploy another model in its pool, or restart that worker with more `--engine-ports` |
 | "Qwen3-8B on gpu-01 · Weights missing" | Critical | One engine failed while another replica of the model still runs; fix it as above |
 | "Audit log integrity broken at #…" | Critical, admins | [When the chain breaks](../security/audit.md#when-the-chain-breaks) |
 | "Audit events are not reaching the SIEM: …" | Warning, admins | [Send events to a SIEM](../security/audit.md#send-events-to-a-siem) |
@@ -229,9 +230,9 @@ as [Health](#health):
 | "minibrain is short of resources: CPU 98% for 7 min on coordinator-01. The UI and API may be slow. Using it: training Fast Orchid v6." | Admins ([Resource alerts](#resource-alerts)) |
 | "gpu-01's disk (/data) has only 6.2 GB free" | Admins |
 | "gpu-01 is offline" | Admins |
-| "Pool local-2 shares studio with pool local: …" | Admins |
+| "Pool local-2 shares studio with pool local, …" | Admins |
 | "Audit log integrity broken at #…" | Admins |
-| "Support triage v3 is live, but no engine is running it", "The engine for … failed: …" | Everyone |
+| "Support triage v3 is down: no machine is running it", "… is waiting for a free port on gpu-01", "The engine for … failed: …" | Everyone |
 | "Support triage v4 beats live, but its deploy rule blocks it: …" | Builders and admins |
 | "API key billing expires in 3 days" | Whoever made the key; from 7 days before it expires to 7 days after |
 | "24 answers wait for review across 3 models" | Builders and admins |

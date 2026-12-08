@@ -2986,8 +2986,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Retry a failed version
-         * @description Trains it again when its training failed, otherwise scores it again.
+         * Retry a failed or cancelled version
+         * @description Trains it again when its training failed or was cancelled, otherwise scores it again.
          */
         post: operations["retry_version_api_models__name__versions__number__retry_post"];
         delete?: never;
@@ -6072,7 +6072,7 @@ export interface components {
              * @description Where the version stands: live, meets the deploy rule (ready_to_deploy), or neither.
              * @enum {string}
              */
-            state: "live" | "ready_to_deploy" | "not_deployed" | "training" | "scoring" | "failed" | "deleting";
+            state: "live" | "ready_to_deploy" | "not_deployed" | "training" | "scoring" | "failed" | "cancelled" | "deleting";
             /** Created At */
             created_at: string;
             /** Created By */
@@ -7882,6 +7882,32 @@ export interface components {
             move_failure?: string | null;
             /** @description Why its last engine failed, while no engine of it is running. */
             failure?: components["schemas"]["EngineFailureInfo"] | null;
+            /** @description Why a machine of its pool has not started it yet, while it is starting. */
+            waiting_for?: components["schemas"]["DeploymentWait"] | null;
+        };
+        /** DeploymentWait */
+        DeploymentWait: {
+            /**
+             * Reason
+             * @description ports: every engine port the worker was given is in use.
+             * @constant
+             */
+            reason: "ports";
+            /**
+             * Host
+             * @description The machine it waits on.
+             */
+            host: string;
+            /**
+             * Label
+             * @description What it waits for, in a few words.
+             */
+            label: string;
+            /**
+             * Fix
+             * @description What to do about it, in one line.
+             */
+            fix: string;
         };
         /** DevicePricesInfo */
         DevicePricesInfo: {

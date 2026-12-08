@@ -118,6 +118,7 @@ from minibrain.leader import Leader, leader_for
 from minibrain.maintenance import purge_forever, score_live_forever, seal_forever
 from minibrain.mcp.http import mcp_route
 from minibrain.models.catalog import seed
+from minibrain.models.engine_waits import EngineWaits
 from minibrain.models.gpu_book import GpuBook
 from minibrain.models.health import report_problems
 from minibrain.models.machine_metrics import MetricsHistory, Sampler, sample_forever
@@ -334,6 +335,7 @@ def create_app(
     with sessions() as session:
         apply_storage(app.state.store, session, settings)
     app.state.gpus = GpuBook(sessions, settings)
+    app.state.engine_waits = EngineWaits()
     app.state.queue = SqlJobQueue(sessions, DomainEffects(settings), gpus=app.state.gpus)
     app.state.queue.grace()
     app.state.demand = Demand()
@@ -372,6 +374,7 @@ def create_app(
         app.state.machine_metrics,
         lambda: local_node(app),
         app.state.leader,
+        app.state.engine_waits,
     )
     app.state.metrics_access = load_metrics_access()
     app.state.telemetry = coordinator_telemetry(

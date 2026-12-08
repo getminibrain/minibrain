@@ -203,7 +203,7 @@ export function DeployVersionDialog({
             await client.invalidateQueries();
             close(false);
             toast({
-                title: `v${number} of ${row.name} is deployed${target ? ` on ${target}` : ""}`,
+                title: `v${number} of ${row.name}: deploy started${target ? ` on ${target}` : ""}`,
                 description:
                     live && live.number !== number
                         ? `v${live.number} stays callable as ${row.key}@${live.number}.`

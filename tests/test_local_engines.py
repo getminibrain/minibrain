@@ -84,7 +84,7 @@ def test_a_worker_that_cannot_reach_the_coordinator_keeps_its_engines(
     ask_engine(harness)
     reconcile(engine_host)
 
-    def unreachable(running: list[str], job: bool, wait: float) -> dict[str, Any]:
+    def unreachable(running: list[str], job: bool, wait: float, waiting: dict[str, str]) -> dict[str, Any]:
         raise httpx.ConnectError(f"refused while running {running}, asking for a job: {job}, for {wait} s")
 
     monkeypatch.setattr(engine_host.client, "check_in", unreachable)

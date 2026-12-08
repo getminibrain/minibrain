@@ -9,6 +9,7 @@ from typing import Any, Protocol
 from urllib.parse import urlsplit
 
 from minibrain.console import Say, quiet
+from minibrain.models.engine_waits import PORTS
 from minibrain.models.gpus import Grant
 from minibrain.models.hardware import LOCAL_POOL
 from minibrain.serve.engine_output import LOG_FOLDER, FailureReport, engine_runs, exits_of
@@ -193,6 +194,7 @@ class EngineHost:
         self.running: dict[str, Running] = {}
         self.held: dict[str, int] = {}
         self.waits: dict[str, str] = {}
+        self.blocked: dict[str, str] = {}
         self.lock = threading.Lock()
         self.socket: EngineSocket | None = None
 
@@ -235,11 +237,13 @@ class EngineHost:
             started = self.launch(key, token, grant.engine_env(os.environ) if grant is not None else {})
         except PortsTakenError as error:
             self.wait(key, str(error))
+            self.blocked[key] = PORTS
             return
         log.info("started an engine for %s in pool %s%s", key, self.config.pool, where)
         self.say(f"Engine for {key} starting{where}")
         self.running[key] = started
         self.waits.pop(key, None)
+        self.blocked.pop(key, None)
         if grant is not None:
             self.config.engine_gpus[key] = grant.as_dict()
 
@@ -252,6 +256,10 @@ class EngineHost:
         with self.lock:
             return sorted(self.running)
 
+    def waiting(self) -> dict[str, str]:
+        with self.lock:
+            return dict(sorted(self.blocked.items()))
+
     def apply(self, found: dict[str, Any]) -> None:
         if found.get("engines") is None:
             return
@@ -262,6 +270,7 @@ class EngineHost:
             for key in sorted(wanted - self.running.keys()):
                 if items[key].get("waiting"):
                     self.wait(key, str(items[key]["waiting"]))
+                    self.blocked.pop(key, None)
                 else:
                     self.begin(key, items[key], str(found["engine_token"]))
             for key in sorted(self.running.keys() - wanted):
@@ -272,6 +281,8 @@ class EngineHost:
                 self.say(f"Engine for {key} stopped: it is no longer placed on this machine")
             for key in self.waits.keys() - wanted:
                 self.waits.pop(key)
+            for key in self.blocked.keys() - wanted:
+                self.blocked.pop(key)
 
     def stop_all(self) -> None:
         with self.lock:

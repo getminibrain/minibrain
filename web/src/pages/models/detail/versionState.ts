@@ -46,6 +46,7 @@ export type Peers = {
     zero: VersionInfo | undefined;
     isLive: boolean;
     starting: "deploying" | "waiting" | null;
+    waitingFor: string | null;
 };
 
 export function peersOf(row: ModelRow, versions: VersionInfo[], version: VersionInfo): Peers {
@@ -58,9 +59,10 @@ export function peersOf(row: ModelRow, versions: VersionInfo[], version: Version
         starting:
             live?.number !== version.number || row.deployment.state !== "starting"
                 ? null
-                : row.deployment.waiting
+                : row.deployment.waiting || row.deployment.waiting_for
                   ? "waiting"
                   : "deploying",
+        waitingFor: row.deployment.waiting_for?.label ?? null,
     };
 }
 
@@ -225,7 +227,8 @@ function readyVerdict(version: VersionInfo, peers: Peers): VerdictText {
         ? ` · ${pts(version.score - (peers.zero.score ?? 0))} vs baseline v0`
         : "";
     if (peers.starting === "waiting") {
-        return { tone: "warning", text: `Waiting for a machine${versusZero}`, waiting: true };
+        const waiting = peers.waitingFor ?? "Waiting for a machine";
+        return { tone: "warning", text: `${waiting}${versusZero}`, waiting: true };
     }
     if (peers.starting === "deploying") {
         return { tone: "info", text: `Deploying${versusZero}`, active: true };

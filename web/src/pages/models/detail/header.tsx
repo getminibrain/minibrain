@@ -5,7 +5,7 @@ import {
     IconLoader2,
     type TablerIcon,
 } from "@tabler/icons-react";
-import { Link, cn } from "obp-ui";
+import { Link, Tooltip, TooltipContent, TooltipTrigger, cn } from "obp-ui";
 import type { ReactElement, ReactNode } from "react";
 import type { BaseModelDetail, ModelDetail, ModelRow } from "~/api/client";
 import { CopyButton } from "~/components/CopyButton";
@@ -98,6 +98,7 @@ type Shown = {
     href?: string;
     pool?: string;
     joiner?: string;
+    tip?: string;
 };
 
 function deploymentShown(row: ModelRow): Shown {
@@ -116,6 +117,13 @@ function deploymentShown(row: ModelRow): Shown {
                 joiner: " on ",
             };
         case "starting":
+            if (row.deployment.waiting_for) {
+                return {
+                    tone: "warning",
+                    label: row.deployment.waiting_for.label,
+                    tip: row.deployment.waiting_for.fix,
+                };
+            }
             if (failure) {
                 return {
                     tone: "warning",
@@ -184,6 +192,18 @@ export function DeploymentStatus({ row, brief = false }: { row: ModelRow; brief?
             </span>
         </span>
     );
+    if (shown.tip) {
+        return (
+            <Tooltip>
+                <TooltipTrigger asChild>
+                    <button type="button" className="inline-flex rounded-sm text-left align-top">
+                        {text}
+                    </button>
+                </TooltipTrigger>
+                <TooltipContent className="max-w-sm whitespace-normal">{shown.tip}</TooltipContent>
+            </Tooltip>
+        );
+    }
     return shown.href ? (
         <Link href={shown.href} className="inline-flex align-top text-inherit hover:underline">
             {text}
