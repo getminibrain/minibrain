@@ -17,6 +17,7 @@ from minibrain.models.hardware import LOCAL_POOL
 from minibrain.registry.compute import live_engines
 from minibrain.registry.models import (
     ACTIVE_JOB_STATUSES,
+    STOPPED_VERSIONS,
     BaseModelStatus,
     Deployment,
     Job,
@@ -146,11 +147,13 @@ def latest_job(session: Session, version: Version) -> Job | None:
 
 def failed_status(session: Session, model: Model) -> ModelStatus | None:
     newest = max(model.versions, key=lambda v: v.number, default=None)
-    if newest is None or newest.status != VersionStatus.FAILED:
+    if newest is None or newest.status not in STOPPED_VERSIONS:
         return None
     job = latest_job(session, newest)
-    memory = job is not None and "memory" in (job.error or "").lower()
     action = None if job is None else StatusAction(kind="retry_job", label="Retry", job_id=job.id, job_kind=job.kind)
+    if newest.status == VersionStatus.CANCELLED:
+        return ModelStatus(tone="neutral", text=f"v{newest.number} cancelled", action=action)
+    memory = job is not None and "memory" in (job.error or "").lower()
     return ModelStatus(
         tone="destructive", text=f"v{newest.number} failed{': out of memory' if memory else ''}", action=action
     )

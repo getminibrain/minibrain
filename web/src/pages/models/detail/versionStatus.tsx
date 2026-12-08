@@ -6,7 +6,11 @@ import { jobHref, modelVersionHref } from "~/lib/modelLinks";
 import { isDeployed } from "./header";
 
 export function isCancelled(version: VersionInfo): boolean {
-    return version.status === "failed" && version.job?.status === "cancelled";
+    return version.status === "cancelled";
+}
+
+export function isStopped(version: VersionInfo): boolean {
+    return version.status === "failed" || version.status === "cancelled";
 }
 
 export function finishedBeforeCancel(version: VersionInfo): boolean {

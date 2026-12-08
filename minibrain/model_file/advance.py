@@ -16,7 +16,16 @@ from minibrain.model_file.export import RECIPE_KEYS, SFT, asked_recipe
 from minibrain.model_file.spec import RecipeSpec, written
 from minibrain.models.hardware import NodeReport
 from minibrain.models.registry import base_readiness
-from minibrain.registry.models import DatasetVersion, Job, JobKind, Model, Version, VersionKind, VersionStatus
+from minibrain.registry.models import (
+    STOPPED_VERSIONS,
+    DatasetVersion,
+    Job,
+    JobKind,
+    Model,
+    Version,
+    VersionKind,
+    VersionStatus,
+)
 from minibrain.registry.service import ConflictError, get_version
 from minibrain.settings import Settings
 from minibrain.tasks.contracts import Contract
@@ -36,7 +45,7 @@ from minibrain.teardown import require_idle
 
 Phase = Literal["waiting", "scoring", "training", "met", "missed", "no_target", "failed"]
 TERMINAL: tuple[Phase, ...] = ("met", "missed", "no_target", "failed")
-GONE = (VersionStatus.FAILED, VersionStatus.DELETING)
+GONE = (*STOPPED_VERSIONS, VersionStatus.DELETING)
 
 
 class RunRequest(BaseModel):

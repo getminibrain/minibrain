@@ -97,7 +97,8 @@ class DomainEffects:
             sync_failed(session, job)
         version = job.version if job.version is not None and job.version.status != VersionStatus.DELETING else None
         if version is not None and job.kind in (JobKind.TRAIN, JobKind.EVAL) and RESCORE not in job.params:
-            version.status = VersionStatus.FAILED
+            cancelled = job.status == JobStatus.CANCELLED
+            version.status = VersionStatus.CANCELLED if cancelled else VersionStatus.FAILED
         if version is not None and job.kind in (JobKind.JUDGE, JobKind.SQL):
             version.status = VersionStatus.READY
         if job.kind == JobKind.JUDGE and job.params.get(LIVE):

@@ -51,7 +51,11 @@ class VersionStatus(StrEnum):
     EVALUATING = "evaluating"
     READY = "ready"
     FAILED = "failed"
+    CANCELLED = "cancelled"
     DELETING = "deleting"
+
+
+STOPPED_VERSIONS = (VersionStatus.FAILED, VersionStatus.CANCELLED)
 
 
 class FeedbackStatus(StrEnum):

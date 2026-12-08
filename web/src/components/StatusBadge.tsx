@@ -10,6 +10,7 @@ const VERSION_BADGE: Record<string, { variant: Variant; label: string }> = {
     evaluating: { variant: "info", label: "Scoring" },
     ready: { variant: "neutral", label: "Not deployed" },
     failed: { variant: "destructive", label: "Failed" },
+    cancelled: { variant: "neutral", label: "Cancelled" },
     deleting: { variant: "neutral", label: "Deleting" },
 };
 
@@ -32,6 +33,7 @@ export const VERSION_STATES = [
     "queued",
     "paused",
     "failed",
+    "cancelled",
 ];
 
 const BUSY = ["training", "evaluating"];

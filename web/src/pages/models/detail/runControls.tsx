@@ -7,6 +7,7 @@ import { canCancel, canPause, canResume } from "~/components/JobSelection";
 import { ErrorLine } from "~/components/Section";
 import { useCan } from "~/lib/access";
 import { retry } from "./versionActions";
+import { isStopped } from "./versionStatus";
 
 export function RetryRun({
     slug,
@@ -28,7 +29,7 @@ export function RetryRun({
             await client.invalidateQueries();
         },
     });
-    if (!can.build || version.status !== "failed") {
+    if (!can.build || !isStopped(version)) {
         return null;
     }
     return (

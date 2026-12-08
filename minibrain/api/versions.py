@@ -44,6 +44,7 @@ from minibrain.models.placement import Asked
 from minibrain.models.registry import base_hash, base_readiness, require_usable
 from minibrain.registry.files import packed_files
 from minibrain.registry.models import (
+    STOPPED_VERSIONS,
     Artifact,
     AuditEvent,
     BaseModel,
@@ -416,14 +417,14 @@ def last_run(session: Session, version: Version, kind: JobKind) -> Job | None:
     "/models/{name}/versions/{number}/retry",
     status_code=201,
     dependencies=[Depends(builder)],
-    summary="Retry a failed version",
-    description="Trains it again when its training failed, otherwise scores it again.",
+    summary="Retry a failed or cancelled version",
+    description="Trains it again when its training failed or was cancelled, otherwise scores it again.",
 )
 def retry_version(name: str, number: int, session: SessionDep, settings: SettingsDep, queue: QueueDep) -> JobInfo:
     model = get_model(session, name)
     version = get_version(model, number)
-    if version.status != VersionStatus.FAILED:
-        raise ConflictError(f"{name}@{number} has not failed ({version.status})")
+    if version.status not in STOPPED_VERSIONS:
+        raise ConflictError(f"{name}@{number} has not failed or been cancelled ({version.status})")
     step = failed_step(version)
     job = last_run(session, version, step)
     if job is not None:

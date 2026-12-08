@@ -684,6 +684,8 @@ def score_limits(evaluation: CardEvaluation) -> list[CardLimit]:
 def unscored_reason(version: Version, data: CardData | None) -> str:
     if data is None and version.golden_set is None:
         return "the version has no data yet"
+    if version.status == VersionStatus.CANCELLED:
+        return "it was cancelled"
     return "scoring failed" if version.status == VersionStatus.FAILED else "scoring has not finished"
 
 
@@ -718,6 +720,7 @@ IN_PROGRESS: dict[str, VersionState] = {
     VersionStatus.TRAINING: "training",
     VersionStatus.EVALUATING: "scoring",
     VersionStatus.FAILED: "failed",
+    VersionStatus.CANCELLED: "cancelled",
     VersionStatus.DELETING: "deleting",
 }
 

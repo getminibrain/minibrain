@@ -8,6 +8,7 @@ from minibrain.ml.methods import SFT, STARTS_FROM_VERSION, label_of
 from minibrain.models.deployments import is_deployed, live_version
 from minibrain.registry.models import (
     ACTIVE_JOB_STATUSES,
+    STOPPED_VERSIONS,
     AuditEvent,
     Job,
     JobKind,
@@ -158,7 +159,7 @@ def progress_of(session: Session, item: RebaseModel) -> Progress:
     job = version_job(session, version)
     if version.status in REBUILDING:
         return rebuilding_progress(version, job)
-    if version.status == VersionStatus.FAILED:
+    if version.status in STOPPED_VERSIONS:
         return failure(job)
     if is_live(model, version):
         return Progress("live", None, job)

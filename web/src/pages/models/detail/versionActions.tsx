@@ -26,6 +26,7 @@ import { jobLogsHref, modelCompareHref, modelVersionHref, trainHref } from "~/li
 import { deleteReason } from "../list/model";
 import { isDeployed } from "./header";
 import { canGoLive, liveBlock, liveOf, readyToDeploy, versionLabel } from "./makeLive";
+import { isStopped } from "./versionStatus";
 
 export function retry(name: string, number: number) {
     return unwrap(
@@ -170,7 +171,7 @@ export function VersionActions({
             await client.invalidateQueries();
         },
     });
-    const failed = version.status === "failed";
+    const failed = isStopped(version);
     const live = canGoLive(row, version);
     const blocked = live ? liveBlock(row, version) : null;
     const pinned = pinnedDeploy(row, version, isDeployed(row) ? liveOf(versions) : undefined);

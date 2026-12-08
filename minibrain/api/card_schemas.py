@@ -11,7 +11,9 @@ CANONICAL_FORM = (
 
 LicenceUseGroup = Literal["commercial", "restricted", "non-commercial", "unknown"]
 DeploymentKind = Literal["deployed", "replaced", "undeployed"]
-VersionState = Literal["live", "ready_to_deploy", "not_deployed", "training", "scoring", "failed", "deleting"]
+VersionState = Literal[
+    "live", "ready_to_deploy", "not_deployed", "training", "scoring", "failed", "cancelled", "deleting"
+]
 
 
 class CardVersion(BaseModel):

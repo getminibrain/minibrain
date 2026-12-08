@@ -28,6 +28,7 @@ export type StatusKind =
     | "unhealthy"
     | "failing"
     | "failed"
+    | "cancelled"
     | "training"
     | "transfer"
     | "update"
@@ -396,6 +397,15 @@ function workLine(model: ListModel): StatusLine | null {
             text: `v${newest.number} failed`,
             tone: "destructive",
             detail: newest.error || "The job failed without a message.",
+            version: newest.number,
+            row,
+        };
+    }
+    if (newest?.status === "cancelled") {
+        return {
+            kind: "cancelled",
+            text: `v${newest.number} cancelled`,
+            tone: "neutral",
             version: newest.number,
             row,
         };

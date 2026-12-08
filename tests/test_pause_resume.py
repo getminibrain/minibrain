@@ -210,7 +210,7 @@ def test_resume_says_so_when_the_machine_with_the_checkpoint_is_gone(
     )
     assert train_job(harness)["status"] == "paused"
     assert harness.client.post(f"/api/jobs/{job_id}/cancel").json()["status"] == "cancelled"
-    assert version(harness)["status"] == "failed"
+    assert version(harness)["status"] == "cancelled"
 
 
 def test_only_builders_pause_and_only_training_pauses(harness: Harness) -> None:

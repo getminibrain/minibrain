@@ -260,7 +260,7 @@ def test_cancel_queued_job_and_delete_guard(harness: Harness) -> None:
     job = harness.client.get(f"/api/jobs?model={SLUG}&kind=train").json()["items"][0]
     assert harness.client.delete(f"/api/models/{SLUG}").status_code == 409
     assert harness.client.post(f"/api/jobs/{job['id']}/cancel").json()["status"] == "cancelled"
-    assert harness.client.get(f"/api/models/{SLUG}/versions").json()[0]["status"] == "failed"
+    assert harness.client.get(f"/api/models/{SLUG}/versions").json()[0]["status"] == "cancelled"
     assert harness.claim(["train"]) is None
     assert harness.client.delete(f"/api/models/{SLUG}").status_code == 202
 

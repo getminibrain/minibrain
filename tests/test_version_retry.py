@@ -67,6 +67,25 @@ def test_a_failed_version_whose_scoring_job_was_deleted_is_scored_afresh(harness
     assert version(harness, 1)["status"] == "ready"
 
 
+def test_a_cancelled_training_reads_cancelled_everywhere_and_trains_again(harness: Harness) -> None:
+    training_v1(harness)
+    claim = harness.claim([JobKind.TRAIN])
+    assert claim is not None
+    assert harness.client.post(f"/api/jobs/{claim['job_id']}/cancel").status_code == 200
+    body = {"token": claim["token"], "error": "cancelled", "retryable": False}
+    harness.internal(f"/jobs/{claim['job_id']}/fail", body)
+    assert version(harness, 1)["status"] == "cancelled"
+    status = harness.client.get(f"/api/models/{SLUG}/overview").json()["status"]
+    assert (status["tone"], status["text"], status["action"]["label"]) == ("neutral", "v1 cancelled", "Retry")
+    [row] = [
+        item for item in harness.client.get("/api/models", params={"kind": "custom"}).json() if item["key"] == SLUG
+    ]
+    assert row["activity"]["state"] != "failed"
+    again = retry(harness, 1)
+    assert again.status_code == 201, again.text
+    assert version(harness, 1)["status"] == "training"
+
+
 def test_only_failed_versions_can_be_retried(harness: Harness) -> None:
     training_v1(harness)
     assert retry(harness, 1).status_code == 409

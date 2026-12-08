@@ -18,7 +18,7 @@ from minibrain.model_file.spec import (
     TurnSpec,
 )
 from minibrain.presets import preset
-from minibrain.registry.models import Connection, Dataset, Job, JobKind, Model, Version, VersionStatus
+from minibrain.registry.models import STOPPED_VERSIONS, Connection, Dataset, Job, JobKind, Model, Version
 from minibrain.registry.service import ConflictError, slugify
 from minibrain.sql.databases import DatabaseRef
 from minibrain.tags import is_system
@@ -55,7 +55,7 @@ def asked_recipe(session: Session, version: Version) -> dict[str, Any]:
 
 
 def recipe_of(session: Session, model: Model) -> RecipeSpec | None:
-    trained = [item for item in model.versions if item.trained and item.status != VersionStatus.FAILED]
+    trained = [item for item in model.versions if item.trained and item.status not in STOPPED_VERSIONS]
     newest: Version | None = max(trained, key=lambda item: item.number, default=None)
     if newest is None:
         return None
