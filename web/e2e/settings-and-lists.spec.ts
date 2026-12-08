@@ -84,8 +84,10 @@ test("usage statistics show the last send in a dialog, not on the page", async (
             json: { ...info, usage: { ...info.usage, sent_at: sent, delivered: true, payload } },
         });
     });
-    await page.goto("/settings/install#usage-statistics");
-    const section = page.locator("section#usage-statistics");
+    await page.goto("/settings/install");
+    const section = page
+        .locator("section")
+        .filter({ has: page.getByRole("heading", { name: "Usage statistics" }) });
     await expect(section.getByText("What is sent", { exact: true })).toBeVisible();
     await expect(section.getByText('"0b5c"')).toHaveCount(0);
     await section.getByRole("button", { name: "Show what is sent" }).click();
