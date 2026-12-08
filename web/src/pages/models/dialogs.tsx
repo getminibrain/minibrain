@@ -12,7 +12,7 @@ import {
     Label,
     Textarea,
 } from "obp-ui";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { type ModelRow, api, succeed, unwrap } from "~/api/client";
 import { keys } from "~/api/queries";
 import { FormControl, FormRow, FormRows } from "~/components/FormRows";
@@ -21,13 +21,16 @@ import { TAGS_HINT, editableTags } from "~/components/Tags";
 
 export function useModelsRefresh() {
     const queryClient = useQueryClient();
-    return () =>
-        Promise.all([
-            queryClient.invalidateQueries({ queryKey: keys.allModels }),
-            queryClient.invalidateQueries({ queryKey: keys.catalog }),
-            queryClient.invalidateQueries({ queryKey: keys.models }),
-            queryClient.invalidateQueries({ queryKey: ["jobs"] }),
-        ]);
+    return useCallback(
+        () =>
+            Promise.all([
+                queryClient.invalidateQueries({ queryKey: keys.allModels }),
+                queryClient.invalidateQueries({ queryKey: keys.catalog }),
+                queryClient.invalidateQueries({ queryKey: keys.models }),
+                queryClient.invalidateQueries({ queryKey: ["jobs"] }),
+            ]),
+        [queryClient],
+    );
 }
 
 export function splitTags(text: string): string[] {

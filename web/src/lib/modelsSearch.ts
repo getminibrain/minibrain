@@ -1,5 +1,5 @@
 import { useRouter, useRouterState } from "@tanstack/react-router";
-import { useCallback, useEffect, useMemo } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 
 const KEYS = [
     "q",
@@ -126,13 +126,18 @@ export function useModelsSearch(path: ModelsPath) {
         () => readModelsSearch(Object.fromEntries(new URLSearchParams(raw)), path),
         [raw, path],
     );
+    const current = useRef(search);
+    useLayoutEffect(() => {
+        current.current = search;
+    });
     const update = useCallback(
         (patch: ModelsSearch) => {
-            const next = readModelsSearch({ ...search, ...patch }, path);
+            const next = readModelsSearch({ ...current.current, ...patch }, path);
+            current.current = next;
             remember(path, next);
             router.history.replace(`${path}${searchString(next)}`);
         },
-        [router, search, path],
+        [router, path],
     );
     return { search, update };
 }

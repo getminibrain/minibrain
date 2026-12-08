@@ -1,4 +1,5 @@
 import { useQueries } from "@tanstack/react-query";
+import { useMemo } from "react";
 import {
     type CatalogEntry,
     type CatalogResponse,
@@ -88,17 +89,23 @@ function usePoolEntries(catalog: CatalogResponse | undefined): CatalogEntry[] {
     return [...(catalog?.entries ?? []), ...lists];
 }
 
-function matching(entries: CatalogEntry[], test: (entry: CatalogEntry) => boolean): RunsHere {
-    const ids = new Set(entries.filter(test).map((entry) => entry.id));
-    return (entry) => Boolean(entry && ids.has(entry.id));
+function useMatching(entries: CatalogEntry[], test: (entry: CatalogEntry) => boolean): RunsHere {
+    const found = entries
+        .filter(test)
+        .map((entry) => entry.id)
+        .join("\n");
+    return useMemo(() => {
+        const ids = new Set(found.split("\n"));
+        return (entry) => Boolean(entry && ids.has(entry.id));
+    }, [found]);
 }
 
 export function useRunsHere(catalog: CatalogResponse | undefined): RunsHere {
-    return matching(usePoolEntries(catalog), runsAnywhere);
+    return useMatching(usePoolEntries(catalog), runsAnywhere);
 }
 
 export function useTrainsHere(catalog: CatalogResponse | undefined): RunsHere {
-    return matching(usePoolEntries(catalog), trainsAnywhere);
+    return useMatching(usePoolEntries(catalog), trainsAnywhere);
 }
 
 export type PoolFit = {

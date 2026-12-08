@@ -167,7 +167,7 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 ## Models
 - **Model catalogue** · shipped · product, ml
   Browse approved open models with size, fit and licence filters.
-  UI: Discover · API: GET /api/catalog · Docs: guides/models.md#browse-the-catalogue · Tests: tests/test_models.py::test_bundled_catalogue_is_seeded_once_and_real, tests/test_catalog_rules.py::test_bundled_catalogue_follows_the_rules, tests/test_catalog_rules.py::test_tiers_match_sizes_and_generations_are_kept, tests/test_catalog_rules.py::test_tools_and_reasoning_are_claimed_only_where_minibrain_reads_them, tests/test_catalog_rules.py::test_gemma4_is_listed_as_a_text_model_planned_with_its_encoders
+  UI: Discover · API: GET /api/catalog · Docs: guides/models.md#browse-the-catalogue · Tests: tests/test_models.py::test_bundled_catalogue_is_seeded_once_and_real, tests/test_catalog_rules.py::test_bundled_catalogue_follows_the_rules, tests/test_catalog_rules.py::test_tiers_match_sizes_and_generations_are_kept, tests/test_catalog_rules.py::test_tools_and_reasoning_are_claimed_only_where_minibrain_reads_them, tests/test_catalog_rules.py::test_gemma4_is_listed_as_a_text_model_planned_with_its_encoders, web/e2e/discover.spec.ts
 - **Catalogue model panel** · shipped · product, ml
   A model's facts, formats, licence and access in a shareable side panel.
   UI: Discover › model panel · API: GET /api/catalog · Docs: guides/models.md#browse-the-catalogue · Tests: tests/test_models.py::test_bundled_catalogue_is_seeded_once_and_real, tests/test_catalog_rules.py::test_every_reviewed_licence_says_what_it_allows

@@ -23,7 +23,16 @@ import {
     TooltipTrigger,
     cn,
 } from "obp-ui";
-import { type ReactNode, useId, useMemo, useState } from "react";
+import {
+    type ReactNode,
+    memo,
+    useCallback,
+    useId,
+    useLayoutEffect,
+    useMemo,
+    useRef,
+    useState,
+} from "react";
 import type { CatalogEntry } from "~/api/client";
 import { useCatalog } from "~/api/queries";
 import { QueryError } from "~/components/ErrorState";
@@ -31,6 +40,7 @@ import { StatusText } from "~/components/models/StatusText";
 import { type ModelsSearch, discoverModelHref } from "~/lib/modelsSearch";
 import {
     CLEARED,
+    type Filters as DiscoverFilters,
     FilterPanel,
     Option,
     activeFilters,
@@ -171,6 +181,20 @@ function idList(value: string | undefined): string[] {
     return value ? value.split(",").filter(Boolean) : [];
 }
 
+function entryId(entry: CatalogEntry): string {
+    return entry.id;
+}
+
+function entryLabel(entry: CatalogEntry): string {
+    return `${entry.name} by ${entry.provider}`;
+}
+
+function useListedSearch(search: ModelsSearch): ModelsSearch {
+    const { selected: _, ...rest } = search;
+    const key = JSON.stringify(rest);
+    return useMemo(() => JSON.parse(key) as ModelsSearch, [key]);
+}
+
 function OfflineMark({ reason }: { reason: string }) {
     return (
         <Tooltip>
@@ -184,6 +208,46 @@ function OfflineMark({ reason }: { reason: string }) {
         </Tooltip>
     );
 }
+
+const Filters = memo(function Filters({
+    entries,
+    filters,
+    update,
+    runsHere,
+}: {
+    entries: CatalogEntry[];
+    filters: DiscoverFilters;
+    update: (patch: ModelsSearch) => void;
+    runsHere: RunsHere;
+}) {
+    const toggles = (
+        <>
+            <Option
+                checked={filters.runs !== null}
+                onChange={(checked) => update(runsHerePatch(checked))}
+                count={
+                    entries.filter((entry) => matches(entry, filters, "runs") && runsHere(entry))
+                        .length
+                }
+            >
+                Fits your compute
+                <InfoTip label="What fits your compute means">{RUNS_HERE_INFO}</InfoTip>
+            </Option>
+            <Option
+                checked={latestOnly(filters)}
+                onChange={(checked) => update(latestPatch(checked))}
+                count={
+                    entries.filter(
+                        (entry) => matches(entry, filters, "latest") && !entry.superseded_by,
+                    ).length
+                }
+            >
+                Latest generation only
+            </Option>
+        </>
+    );
+    return <FilterPanel entries={entries} filters={filters} update={update} toggles={toggles} />;
+});
 
 export function Discover({
     search,
@@ -202,16 +266,20 @@ export function Discover({
     const [filtersOpen, setFiltersOpen] = useState(false);
     const data = catalog.data;
     const runsHere = useRunsHere(data);
+    const opener = useRef(onOpen);
+    useLayoutEffect(() => {
+        opener.current = onOpen;
+    });
     const on: Actions = useMemo(
         () => ({
-            requirements: (entry) => onOpen(entry.id),
+            requirements: (entry) => opener.current(entry.id),
             open: (path) => router.history.push(path),
             refresh,
             online: data?.online !== false,
             offline: offlineReason(data),
             tokenConfigured: Boolean(data?.token_configured),
         }),
-        [router, refresh, data, onOpen],
+        [router, refresh, data],
     );
     const names = useMemo(
         () => new Map((data?.entries ?? []).map((entry) => [entry.id, entry.name])),
@@ -220,49 +288,33 @@ export function Discover({
     const poolName = data?.pool ?? "local";
     const tableColumns = useMemo(() => columns(names, poolName), [names, poolName]);
     const selected = useMemo(() => idList(search.selected), [search.selected]);
+    const listed = useListedSearch(search);
+    const filters = useMemo(() => readFilters(listed, runsHere), [listed, runsHere]);
+    const sort = SORTS[listed.sort ?? ""] ? (listed.sort ?? "recommended") : "recommended";
+    const visible = useMemo(
+        () =>
+            (data?.entries ?? [])
+                .filter((entry) => matches(entry, filters))
+                .sort((left, right) => SORTS[sort].compare(left, right, runsHere)),
+        [data?.entries, filters, sort, runsHere],
+    );
+    const select = useCallback((ids: string[]) => update({ selected: ids.join(",") }), [update]);
+    const openEntry = useCallback((entry: CatalogEntry) => opener.current(entry.id), []);
+    const rowActions = useCallback(
+        (entry: CatalogEntry) => <EntryAction entry={entry} on={on} progress={false} />,
+        [on],
+    );
     if (catalog.isLoading) {
         return <DiscoverSkeleton columns={tableColumns} search={search} update={update} />;
     }
     if (catalog.error || !data) {
         return <QueryError heading="h2" error={catalog.error} retry={catalog.refetch} />;
     }
-    const filters = readFilters(search, runsHere);
     const needsAccess = filters.access.includes("needs-access");
-    const sort = SORTS[search.sort ?? ""] ? (search.sort ?? "recommended") : "recommended";
-    const visible = data.entries.filter((entry) => matches(entry, filters));
-    visible.sort((left, right) => SORTS[sort].compare(left, right, runsHere));
     const active = activeFilters(filters);
     const selecting = selected.length > 0;
-    const select = (ids: string[]) => update({ selected: ids.join(",") });
-    const toggles = (
-        <>
-            <Option
-                checked={filters.runs !== null}
-                onChange={(checked) => update(runsHerePatch(checked))}
-                count={
-                    data.entries.filter(
-                        (entry) => matches(entry, filters, "runs") && runsHere(entry),
-                    ).length
-                }
-            >
-                Fits your compute
-                <InfoTip label="What fits your compute means">{RUNS_HERE_INFO}</InfoTip>
-            </Option>
-            <Option
-                checked={latestOnly(filters)}
-                onChange={(checked) => update(latestPatch(checked))}
-                count={
-                    data.entries.filter(
-                        (entry) => matches(entry, filters, "latest") && !entry.superseded_by,
-                    ).length
-                }
-            >
-                Latest generation only
-            </Option>
-        </>
-    );
     const panel = (
-        <FilterPanel entries={data.entries} filters={filters} update={update} toggles={toggles} />
+        <Filters entries={data.entries} filters={filters} update={update} runsHere={runsHere} />
     );
     const empty: ReactNode = (
         <div className="flex flex-wrap items-center gap-2">
@@ -329,17 +381,15 @@ export function Discover({
                     <DataGrid
                         columns={tableColumns}
                         rows={visible}
-                        getRowId={(entry) => entry.id}
+                        getRowId={entryId}
                         storageKey={COLUMNS_KEY}
-                        onOpen={(entry) => onOpen(entry.id)}
+                        onOpen={openEntry}
                         columnPicker
                         hiddenColumns={HIDDEN_COLUMNS}
-                        rowLabel={(entry) => `${entry.name} by ${entry.provider}`}
+                        rowLabel={entryLabel}
                         selectedIds={selected}
                         onSelectedIdsChange={select}
-                        rowActions={(entry) => (
-                            <EntryAction entry={entry} on={on} progress={false} />
-                        )}
+                        rowActions={rowActions}
                         empty={empty}
                         minWidth="min-w-[840px]"
                     />
