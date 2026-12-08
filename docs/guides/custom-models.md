@@ -41,8 +41,9 @@ The **View options** button at the right of the header row has three panels, and
 - **Display**: **Show versions** and **Columns**. Cost / 1M tokens and p95 are off by default; a column the window
   has no room for is hidden and marked "Hidden: not enough room".
 
-Drag a column's edge in the header row to resize it, or double-click the edge to fit its content; Status takes the
-width left over. **Reset to default** puts the widths back too.
+Columns fit their content and share the width left over. Drag a column's edge in the header row to resize it, or
+double-click the edge to fit its content; Status takes what the others leave and never narrows past its minimum, so
+resizing one column never squeezes another. **Reset to default** puts the widths back too.
 
 Filters and sort are in the page address, so a link keeps them; display choices and column widths are remembered by
 the browser.

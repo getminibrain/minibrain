@@ -202,7 +202,7 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   Custom and base models with data, score, traffic, cost and status.
   UI: Models · API: GET /api/models · Docs: guides/custom-models.md#the-models-list · Tests: tests/test_model_rows.py::test_a_deployed_version_shows_its_score, tests/test_model_rows.py::test_usage_reports_total_trend_failures_and_last_use, tests/test_dataset_versions.py::test_the_models_list_shows_the_dataset_and_a_newer_version
 - **List view options** · shipped · product, ml
-  Filter, sort from menu or headers, pick columns; Cost off by default.
+  Filter, sort, pick and resize columns that fit their content.
   UI: Models › View options, Models › column headers · Docs: guides/custom-models.md#view-options · Tests: none (browser-only filters, sorting and columns)
 - **Versions and variants in the list** · shipped · product, ml
   Show versions under models and installed formats under base models.

@@ -46,7 +46,8 @@ export type RowProps = {
 export const ROW_STATE =
     "relative cursor-pointer outline-none hover:bg-secondary focus-visible:bg-secondary focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset data-[state=selected]:bg-accent data-[peeked=true]:bg-accent data-[state=selected]:[&_.text-primary]:text-accent-foreground";
 
-export const ROW_GRID = "col-span-full grid grid-cols-subgrid items-center px-4";
+export const ROW_GRID =
+    "col-span-full grid grid-cols-subgrid items-center [&>:first-child]:pl-4 [&>:last-child]:pr-4";
 
 export const CELL_HIT =
     "group/hit relative z-10 flex shrink-0 cursor-pointer items-center outline-none disabled:pointer-events-none disabled:opacity-50";

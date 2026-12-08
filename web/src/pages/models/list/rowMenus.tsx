@@ -252,12 +252,7 @@ export function MenuTrigger({ label, disabled }: { label: string; disabled?: boo
 
 export function ActionsCell({ pad, menu }: { pad: string; menu: ReactNode }) {
     return (
-        <div
-            className={cn(
-                "relative z-10 -mr-4 flex items-center justify-end gap-1 self-stretch pr-4",
-                pad,
-            )}
-        >
+        <div className={cn("relative z-10 flex items-center justify-end gap-1 self-stretch", pad)}>
             {menu}
         </div>
     );
