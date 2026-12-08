@@ -1,4 +1,4 @@
-import type { TablerIcon } from "@tabler/icons-react";
+import { IconBook, type TablerIcon } from "@tabler/icons-react";
 import { Card, cn } from "obp-ui";
 import type { ReactNode } from "react";
 import { FLUSH_GRID } from "~/components/Section";
@@ -14,6 +14,7 @@ export function SettingsSection({
     anchor,
     title,
     description,
+    docs,
     actions,
     flush = false,
     children,
@@ -22,6 +23,7 @@ export function SettingsSection({
     anchor?: string;
     title: string;
     description?: ReactNode;
+    docs?: string;
     actions?: ReactNode;
     flush?: boolean;
     children: ReactNode;
@@ -36,8 +38,11 @@ export function SettingsSection({
                     <Icon aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />
                     {title}
                 </h2>
-                {description && (
-                    <div className="pl-7 text-sm text-muted-foreground">{description}</div>
+                {(description || docs) && (
+                    <div className="pl-7 text-sm text-muted-foreground">
+                        {description}
+                        {docs && <DocsLink href={docs} />}
+                    </div>
                 )}
             </header>
             <Card className="min-w-0 gap-0 self-start overflow-clip py-0">
@@ -49,6 +54,21 @@ export function SettingsSection({
                 )}
             </Card>
         </section>
+    );
+}
+
+function DocsLink({ href }: { href: string }) {
+    return (
+        <a
+            href={href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="ml-1.5 inline-flex items-center gap-1 text-primary hover:underline"
+        >
+            <IconBook aria-hidden="true" className="size-3.5" />
+            Docs
+            <span className="sr-only">(opens in a new tab)</span>
+        </a>
     );
 }
 

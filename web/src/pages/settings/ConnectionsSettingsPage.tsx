@@ -1,4 +1,11 @@
-import { IconPlugConnected, IconPlus, IconPuzzle } from "@tabler/icons-react";
+import {
+    IconPencil,
+    IconPlayerPlay,
+    IconPlugConnected,
+    IconPlus,
+    IconPuzzle,
+    IconTrash,
+} from "@tabler/icons-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
     Badge,
@@ -15,6 +22,8 @@ import {
     Input,
     Link,
     NumberField,
+    RowAction,
+    RowActions,
     Select,
     SelectContent,
     SelectItem,
@@ -35,13 +44,13 @@ import {
     useConnections,
     useExtensions,
 } from "~/api/connectionQueries";
-import { BlockedButton } from "~/components/BlockedButton";
 import { ConfigText } from "~/components/ConfigText";
 import { SectionError } from "~/components/ErrorState";
 import { ErrorLine } from "~/components/Section";
 import { SettingsLayout } from "~/components/SettingsLayout";
 import { SettingsSection, SettingsSections } from "~/components/SettingsSection";
 import { StatusText } from "~/components/models/StatusText";
+import { DOCS_URL } from "~/components/navigation";
 import { CONNECTIONS } from "~/pages/settings/settingsIndex";
 
 const SSL_MODES: Record<"postgres" | "mysql", string[]> = {
@@ -470,7 +479,7 @@ function ConnectionRow({
           ? `Used by ${connection.sources.map((source) => source.name).join(", ")}: delete those sources first.`
           : null;
     return (
-        <li className="flex flex-col gap-2 px-4 py-3">
+        <li className="group/row flex flex-col gap-2 px-4 py-3">
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="flex min-w-0 flex-col gap-0.5">
                     <span className="flex flex-wrap items-center gap-2">
@@ -494,26 +503,35 @@ function ConnectionRow({
                         </StatusText>
                     ) : null}
                 </div>
-                <div className="flex shrink-0 flex-wrap items-center gap-2">
-                    <Button
-                        variant="outline"
+                <RowActions>
+                    <RowAction
+                        label={`Test ${connection.name}`}
+                        icon={<IconPlayerPlay />}
                         loading={test.isPending}
                         onClick={() => test.mutate()}
-                    >
-                        Test
-                    </Button>
+                    />
                     {!connection.locked && (
-                        <Button variant="outline" onClick={onEdit}>
-                            Edit
-                        </Button>
+                        <RowAction
+                            label={`Edit ${connection.name}`}
+                            icon={<IconPencil />}
+                            onClick={onEdit}
+                        />
                     )}
                     {deleteBlocked ? (
-                        <BlockedButton reason={deleteBlocked} variant="outline">
-                            Delete
-                        </BlockedButton>
+                        <RowAction
+                            label={`Delete ${connection.name}`}
+                            icon={<IconTrash />}
+                            blocked={deleteBlocked}
+                        />
                     ) : (
                         <ConfirmDialog
-                            trigger={<Button variant="outline">Delete</Button>}
+                            trigger={
+                                <RowAction
+                                    label={`Delete ${connection.name}`}
+                                    icon={<IconTrash />}
+                                    destructive
+                                />
+                            }
                             title={`Delete ${connection.name}?`}
                             description="Its encrypted secret is removed. Model imports that used it fall back to matching another connection."
                             confirmLabel="Delete"
@@ -521,7 +539,7 @@ function ConnectionRow({
                             onConfirm={() => remove.mutateAsync().catch(() => undefined)}
                         />
                     )}
-                </div>
+                </RowActions>
             </div>
             {test.data && <CheckLine ok={test.data.ok} message={test.data.message} />}
             <ErrorLine error={test.error ?? remove.error} />
@@ -538,17 +556,8 @@ function Extensions() {
             icon={IconPuzzle}
             anchor={CONNECTIONS.extensions.anchor}
             title={CONNECTIONS.extensions.title}
-            description={
-                <>
-                    {
-                        "S3, database, Iceberg and Delta Lake sources read through DuckDB extensions. minibrain never downloads them while running; an admin installs them with "
-                    }
-                    <span className="font-mono">minibrain extensions install</span>
-                    {" (online) or "}
-                    <span className="font-mono">--from &lt;folder&gt;</span>
-                    {" (offline)."}
-                </>
-            }
+            description="Needed by S3, database, Iceberg and Delta Lake sources. Never downloaded while running."
+            docs={`${DOCS_URL}/install/air-gapped#carry-the-duckdb-extensions`}
         >
             {data ? (
                 <ErrorLine error={extensions.error} onRetry={extensions.refetch} />
@@ -630,7 +639,7 @@ export function ConnectionsSettingsPage() {
                     icon={IconPlugConnected}
                     anchor={CONNECTIONS.connections.anchor}
                     title={CONNECTIONS.connections.title}
-                    description="Each endpoint must be allowed by the network policy. Secrets are write-only."
+                    description="Endpoints must pass the network policy. Secrets are write-only."
                     actions={
                         <Button onClick={() => setEditing("new")}>
                             <IconPlus aria-hidden="true" />

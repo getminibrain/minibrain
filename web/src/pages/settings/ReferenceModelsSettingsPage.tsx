@@ -23,6 +23,8 @@ import {
     Input,
     Link,
     NumberField,
+    RowAction,
+    RowActions,
     Select,
     SelectContent,
     SelectItem,
@@ -580,7 +582,7 @@ function ReferenceRow({
     });
     const runs = reference.runs === 1 ? "1 score" : `${reference.runs} scores`;
     return (
-        <li className="flex flex-col gap-2 px-4 py-3">
+        <li className="group/row flex flex-col gap-2 px-4 py-3">
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="flex min-w-0 flex-1 basis-80 flex-col gap-0.5">
                     <span className="flex flex-wrap items-center gap-2">
@@ -603,25 +605,25 @@ function ReferenceRow({
                         </StatusText>
                     )}
                 </div>
-                <div className="flex shrink-0 flex-wrap items-center gap-2">
-                    <Button
-                        variant="outline"
+                <RowActions>
+                    <RowAction
+                        label={`Test ${reference.name}`}
+                        icon={<IconPlayerPlay />}
                         loading={test.isPending}
                         onClick={() => test.mutate()}
-                    >
-                        <IconPlayerPlay aria-hidden="true" />
-                        Test
-                    </Button>
-                    <Button variant="outline" onClick={onEdit}>
-                        <IconPencil aria-hidden="true" />
-                        Edit
-                    </Button>
+                    />
+                    <RowAction
+                        label={`Edit ${reference.name}`}
+                        icon={<IconPencil />}
+                        onClick={onEdit}
+                    />
                     <ConfirmDialog
                         trigger={
-                            <Button variant="outline">
-                                <IconTrash aria-hidden="true" />
-                                Delete
-                            </Button>
+                            <RowAction
+                                label={`Delete ${reference.name}`}
+                                icon={<IconTrash />}
+                                destructive
+                            />
                         }
                         title={`Delete ${reference.name}?`}
                         description="Its encrypted key is removed. Scores it already made stay beside the versions."
@@ -629,7 +631,7 @@ function ReferenceRow({
                         destructive
                         onConfirm={() => remove.mutateAsync().catch(() => undefined)}
                     />
-                </div>
+                </RowActions>
             </div>
             {test.data && <CheckLine ok={test.data.ok} message={test.data.message} />}
             <ErrorLine error={test.error ?? remove.error} />
@@ -666,7 +668,7 @@ export function ReferenceModelsSettingsPage() {
     return (
         <SettingsLayout
             title="Reference models"
-            caption="Models from OpenAI, Anthropic, Google, Amazon Bedrock or any OpenAI-compatible API that your own models are scored against, that answer apps through upstream routes and that label rows. Off unless the Reference models policy is on."
+            caption="Provider models to score against, route apps to and label rows with. Off unless the Reference models policy is on."
             actions={
                 data && !data.allowed ? (
                     <Button variant="outline" asChild>
@@ -687,8 +689,7 @@ export function ReferenceModelsSettingsPage() {
                     description={
                         <div className="flex flex-col gap-2">
                             <span>
-                                Each one's address must pass the network policy. Keys are
-                                write-only.
+                                Addresses must pass the network policy. Keys are write-only.
                             </span>
                             {data && <PolicyLine refusal={data.refusal} />}
                         </div>

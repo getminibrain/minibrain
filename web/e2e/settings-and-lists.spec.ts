@@ -42,3 +42,34 @@ test("every filtered list says how many rows its filters keep", async ({ page })
         });
     }
 });
+
+test("a settings row shows its actions on hover and on keyboard focus", async ({ page }) => {
+    const headers = await signedInAdmin(page.request);
+    const name = `warehouse-${Date.now()}`;
+    const made = await page.request.post("/api/connections", {
+        headers,
+        data: {
+            name,
+            kind: "postgres",
+            host: "db.internal",
+            port: 5432,
+            database: "sales",
+            user: "reader",
+            secret: "unused",
+        },
+    });
+    expect(made.ok(), await made.text()).toBeTruthy();
+    await page.goto("/settings/connections");
+    const row = page.getByRole("listitem").filter({ hasText: name });
+    const actions = row.locator("[data-slot=row-actions]");
+    await expect(actions).toHaveCSS("opacity", "0");
+    await row.hover();
+    await expect(actions).toHaveCSS("opacity", "1");
+    await page.mouse.move(0, 0);
+    await expect(actions).toHaveCSS("opacity", "0");
+    const edit = row.getByRole("button", { name: `Edit ${name}` });
+    await edit.focus();
+    await expect(actions).toHaveCSS("opacity", "1");
+    await edit.hover();
+    await expect(page.locator("[data-slot=tooltip-content]")).toHaveText(`Edit ${name}`);
+});

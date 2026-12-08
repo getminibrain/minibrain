@@ -19,6 +19,8 @@ import {
     DialogTitle,
     EmptyState,
     Input,
+    RowAction,
+    RowActions,
     Select,
     SelectContent,
     SelectItem,
@@ -203,7 +205,7 @@ function RouteRow({ route, onEdit }: { route: UpstreamRouteInfo; onEdit: () => v
     const keys = route.keys === 1 ? "1 key names it" : `${count(route.keys)} keys name it`;
     const calls = route.calls === 1 ? "1 call" : `${count(route.calls)} calls`;
     return (
-        <li className="flex flex-col gap-2 px-4 py-3">
+        <li className="group/row flex flex-col gap-2 px-4 py-3">
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="flex min-w-0 flex-1 basis-80 flex-col gap-0.5">
                     <span className="flex flex-wrap items-center gap-2">
@@ -239,17 +241,19 @@ function RouteRow({ route, onEdit }: { route: UpstreamRouteInfo; onEdit: () => v
                         </StatusText>
                     )}
                 </div>
-                <div className="flex shrink-0 flex-wrap items-center gap-2">
-                    <Button variant="outline" onClick={onEdit}>
-                        <IconPencil aria-hidden="true" />
-                        Edit
-                    </Button>
+                <RowActions>
+                    <RowAction
+                        label={`Edit ${route.name}`}
+                        icon={<IconPencil />}
+                        onClick={onEdit}
+                    />
                     <ConfirmDialog
                         trigger={
-                            <Button variant="outline">
-                                <IconTrash aria-hidden="true" />
-                                Delete
-                            </Button>
+                            <RowAction
+                                label={`Delete ${route.name}`}
+                                icon={<IconTrash />}
+                                destructive
+                            />
                         }
                         title={`Delete ${route.name}?`}
                         description="Apps calling this name get 404 from then on, and keys stop naming it. Its request logs stay."
@@ -257,7 +261,7 @@ function RouteRow({ route, onEdit }: { route: UpstreamRouteInfo; onEdit: () => v
                         destructive
                         onConfirm={() => remove.mutateAsync().catch(() => undefined)}
                     />
-                </div>
+                </RowActions>
             </div>
             <ErrorLine error={remove.error} />
         </li>
