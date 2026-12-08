@@ -2820,7 +2820,7 @@ class CatalogResponse(BaseModel):
         default=None, description="Why this install cannot reach the catalogue address now; null when it can."
     )
     catalog_check: CatalogCheck | None = Field(default=None, description="The last finished check for updates.")
-    demo_base: str = Field(description="The catalogue entry Try with demo data builds its model on.")
+    demo_base: str = Field(description="The catalogue entry the demo model from Add demo data is built on.")
 
 
 ACCEPT_LICENSE_HELP = "True once the person has read and accepted the model's licence for this install."

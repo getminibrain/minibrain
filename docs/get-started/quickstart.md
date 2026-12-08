@@ -62,10 +62,9 @@ curl http://127.0.0.1:8000/v1/chat/completions \
   -d '{"model": "demo-travel-intents", "messages": [{"role": "user", "content": "My suitcase did not arrive"}]}'
 ```
 
-You should see the model's answer in `choices[0].message.content`: an intent such as `lost_luggage`, or a sentence.
-v0 is a chat assistant, prompted with a few examples from the data. To hold it to the five intents, click **Restrict
-answers** above the model's tabs ([Labels for a chat assistant](../guides/custom-models.md#labels-for-a-chat-assistant)).
-The status line at the foot of the **API** tab turns green when the call arrives.
+You should see the model's answer in `choices[0].message.content`: one of the five intents, such as `lost_luggage`.
+v0 is a classifier, prompted with a few examples from the data and held to the five labels. The status line at the
+foot of the **API** tab turns green when the call arrives.
 
 ## Next
 

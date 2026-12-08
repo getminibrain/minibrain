@@ -6213,7 +6213,7 @@ export interface components {
             catalog_check?: components["schemas"]["CatalogCheck"] | null;
             /**
              * Demo Base
-             * @description The catalogue entry Try with demo data builds its model on.
+             * @description The catalogue entry the demo model from Add demo data is built on.
              */
             demo_base: string;
         };

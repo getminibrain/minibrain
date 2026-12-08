@@ -19,13 +19,15 @@ minibrain serve
 Open the setup link the terminal prints, enter an email and a password of at least 12 characters, and click **Create
 admin account**.
 
-## 2. Download the demo base
+## 2. Add the demo data and its base
 
-Agents never download base models: a download accepts the base's licence for the whole install, which is an admin's
-call.
+A new install starts empty, and agents never download base models: a download accepts the base's licence for the
+whole install, which is an admin's call.
 
-Open **Discover**, find **Qwen3 0.6B** and click **Download**. The dialog names its licence, Apache 2.0; its
-**Download** accepts it for the install. The row reads **Downloaded** when the base is here.
+1. On **Home**, click **Add demo data**, keep **Sources and datasets** and click **Add demo data**. **Demo travel
+   intents** is now in the **Demo** folder under **Data**.
+2. Open **Discover**, find **Qwen3 0.6B** and click **Download**. The dialog names its licence, Apache 2.0; its
+   **Download** accepts it for the install. The row reads **Downloaded** when the base is here.
 
 ## 3. Create a key for the agent
 
