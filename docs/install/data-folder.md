@@ -104,6 +104,10 @@ output and the summary to standard error. A name ending in `.gz` or `.tgz` compr
 compress, so that mostly shrinks the database. The summary names the release, the schema revision, how many files it
 holds and what it left out.
 
+The master key stays out of the archive unless you pass `--with-master-key`. The summary ends with one line saying
+so and where the key is, such as `The master key is not in the archive: it is /data/keys/master.key, and a restore
+needs it.`: keep a copy of that file apart from the archive.
+
 Both commands start with one line naming the release and the home folder they work on, on standard error. In a
 terminal they show a progress bar with the share done, the size and the speed while the archive is written or read;
 piped or run from cron they print no progress, only that line and the summary.
@@ -165,12 +169,17 @@ docker run --rm -i -v minibrain-restored:/data ghcr.io/getminibrain/minibrain:cu
 2. Run `minibrain restore` with the same `MINIBRAIN_HOME`, `MINIBRAIN_DATABASE_URL` and `MINIBRAIN_CONFIG` the coordinator will
    use. It refuses a backup whose schema is newer than this release, a backup of SQLite into Postgres or the other
    way round, and any archive whose files do not match `SHA256SUMS`; then nothing is changed.
-3. It prints what it restored and what the backup did not hold, then checks the audit chain and that the master key
-   opens every stored secret. A check that fails exits with code 1.
-   - A backup made without the master key restores, then says "0 open with the master key", names a few of the
-     secrets, and says once where the key goes and where it was on the install that made the backup. Copy the key
-     file there and run `minibrain keys status`. To get a clean restore in one step, put the key in
-     `<home>/keys/master.key` (or set `MINIBRAIN_MASTER_KEY_FILE`) before you run `minibrain restore`.
+3. It checks everything before it writes anything: the archive, the schema version and the master key. It
+   unpacks into a staging folder in the home folder and, with SQLite, opens every stored secret of the staged copy
+   with the master key. Only when every check passes does it move the files in.
+   - A backup made without the master key needs the key first: put it in `<home>/keys/master.key` (or set
+     `MINIBRAIN_MASTER_KEY_FILE`) before you run `minibrain restore`. Without it, the restore stops at once and says
+     where the key goes and where it was on the install that made the backup.
+   - When a step fails, it removes the staging folder and names the step: `minibrain restore: checking the master key
+     failed: …; nothing was changed`. A failure while moving the files in puts back everything it moved. Run the same
+     command again once the cause is fixed; it needs no `--force`.
+   - Then it prints what it restored and what the backup did not hold, and the audit chain check. A broken chain exits
+     with code 1.
 4. Start the coordinator. It migrates a backup from an older release forward. Run `minibrain keys status` to check every file.
 
 `--force` restores over existing data: it moves the home folder's parts and the SQLite file it replaces into

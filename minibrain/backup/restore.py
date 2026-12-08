@@ -1,14 +1,18 @@
+import contextlib
+import dataclasses
 import hashlib
 import os
 import secrets
 import shutil
 import tarfile
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import BinaryIO
 
 from sqlalchemy import make_url
+from sqlalchemy.exc import SQLAlchemyError
 
 from minibrain.backup.archive import (
     CHECKSUMS,
@@ -43,7 +47,9 @@ from minibrain.backup.databases import (
     sqlite_path,
     tool,
 )
-from minibrain.encryption.keys import keys_for
+from minibrain.encryption.envelope import EnvelopeError
+from minibrain.encryption.keys import KEY_DIR, KEY_ENV, KEY_FILE, OFF, Keys, key_file, records_of
+from minibrain.encryption.providers import LOCAL, KeyUnavailableError
 from minibrain.encryption.rekey import Plan, Tally, visit_secrets
 from minibrain.policy import config_path
 from minibrain.registry.audit_chain import ChainReport, verify
@@ -51,6 +57,15 @@ from minibrain.registry.db import close_sessions, make_sessions, migrate
 from minibrain.settings import DATABASE_SIDE_FILES, PRIVATE_FILE, Settings, private_folder
 
 ASIDE = ".before-restore-"
+READING = "Reading and checking the archive"
+CHECKING_KEY = "Checking the master key"
+PLACING = "Putting the files in place"
+
+
+@dataclass(frozen=True)
+class Checked:
+    chain: ChainReport
+    secrets: Tally
 
 
 @dataclass(frozen=True)
@@ -58,12 +73,7 @@ class Restored:
     manifest: Manifest
     files: int
     aside: list[Path] = field(default_factory=list)
-
-
-@dataclass(frozen=True)
-class Checked:
-    chain: ChainReport
-    secrets: Tally
+    checked: Checked | None = None
 
 
 def described(url: str) -> str:
@@ -186,24 +196,58 @@ def aside_folder(settings: Settings) -> Path:
     return folder.with_name(f"{folder.name}-{secrets.token_hex(3)}") if folder.exists() else folder
 
 
-def move_aside(path: Path, folder: Path, moved: list[Path]) -> None:
-    if not path.exists():
-        return
-    private_folder(folder)
-    target = folder / path.name
-    shutil.move(path, target)
-    moved.append(target)
+def removed(path: Path) -> None:
+    if path.is_dir() and not path.is_symlink():
+        shutil.rmtree(path, ignore_errors=True)
+    else:
+        path.unlink(missing_ok=True)
 
 
-def restore_sqlite(settings: Settings, staged: Path, folder: Path, moved: list[Path]) -> None:
+class Placement:
+    def __init__(self, folder: Path) -> None:
+        self.folder = folder
+        self.moved: list[Path] = []
+        self.undo: list[Callable[[], object]] = []
+
+    def aside(self, path: Path) -> None:
+        if not path.exists():
+            return
+        private_folder(self.folder)
+        target = self.folder / path.name
+        shutil.move(path, target)
+        self.moved.append(target)
+        self.undo.append(lambda: shutil.move(target, path))
+
+    def put(self, staged: Path, target: Path) -> None:
+        os.replace(staged, target)
+        self.undo.append(lambda: removed(target))
+
+    def copy(self, staged: Path, target: Path) -> None:
+        shutil.copyfile(staged, target)
+        self.undo.append(lambda: removed(target))
+
+    def renamed(self, path: Path, stamped: Path) -> None:
+        os.replace(path, stamped)
+        self.moved.append(stamped)
+        self.undo.append(lambda: os.replace(stamped, path))
+
+    def roll_back(self) -> None:
+        for step in reversed(self.undo):
+            with contextlib.suppress(OSError):
+                step()
+        with contextlib.suppress(OSError):
+            self.folder.rmdir()
+
+
+def restore_sqlite(settings: Settings, staged: Path, placement: Placement) -> None:
     target = sqlite_path(settings.database_url)
     target.parent.mkdir(parents=True, exist_ok=True)
     for path in (target, *(target.with_name(target.name + suffix) for suffix in DATABASE_SIDE_FILES)):
         if has_content(path):
-            move_aside(path, folder, moved)
+            placement.aside(path)
         else:
             path.unlink(missing_ok=True)
-    os.replace(staged, target)
+    placement.put(staged, target)
     target.chmod(PRIVATE_FILE)
 
 
@@ -217,17 +261,17 @@ def home_conflicts(settings: Settings, members: list[str], stage: Path) -> list[
     return found
 
 
-def place_home(settings: Settings, stage: Path, folder: Path, moved: list[Path]) -> None:
+def place_home(settings: Settings, stage: Path, placement: Placement) -> None:
     for part in HOME_PARTS:
         staged = stage / HOME / part
         if not staged.is_dir():
             continue
         target = settings.home / part
         if has_content(target):
-            move_aside(target, folder, moved)
+            placement.aside(target)
         elif target.is_dir():
             shutil.rmtree(target)
-        os.replace(staged, target)
+        placement.put(staged, target)
     for part in ("keys", "secrets"):
         if (settings.home / part).is_dir():
             private_folder(settings.home / part)
@@ -237,13 +281,70 @@ def place_home(settings: Settings, stage: Path, folder: Path, moved: list[Path])
         return
     if config.is_file():
         if config.parent == settings.home:
-            move_aside(config, folder, moved)
+            placement.aside(config)
         else:
-            stamped = config.with_name(f"{config.name}{folder.name}")
-            os.replace(config, stamped)
-            moved.append(stamped)
+            placement.renamed(config, config.with_name(f"{config.name}{placement.folder.name}"))
     config.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(staged, config)
+    placement.copy(staged, config)
+
+
+def needs_key(manifest: Manifest) -> bool:
+    record = manifest.master_key
+    return str(record.get("provider") or LOCAL) in (LOCAL, OFF) and not record.get("in_archive")
+
+
+def missing_key(settings: Settings, manifest: Manifest) -> str:
+    target = key_file(settings).path
+    made = manifest.master_key.get("file") or f"{KEY_DIR}/{KEY_FILE} in its home folder"
+    return (
+        f"this backup was made without the master key and {target} does not exist: copy {made} from the install "
+        f"that made it to {target}, or set {KEY_ENV} to it, then restore again"
+    )
+
+
+def key_settings(settings: Settings, manifest: Manifest, stage: Path, url: str) -> Settings:
+    home = stage / HOME if manifest.master_key.get("in_archive") else settings.home
+    return dataclasses.replace(settings, home=home, database=url)
+
+
+def unopened(tally: Tally, path: Path) -> str:
+    count = len(tally.problems)
+    return f"{count} of {tally.secrets} stored secrets do not open with the master key at {path} ({tally.problems[0]})"
+
+
+def check_staged(settings: Settings, manifest: Manifest, stage: Path) -> Checked:
+    url = f"sqlite:///{stage / manifest.database_file}"
+    migrate(url)
+    checking = key_settings(settings, manifest, stage, url)
+    present = key_file(checking).path.is_file()
+    if needs_key(manifest) and not present and key_records(url):
+        raise BackupError(missing_key(settings, manifest))
+    checked = check_database(checking, url, secrets=present or not needs_key(manifest), opening=True)
+    if checked.secrets.problems:
+        hint = f"; copy the master key of the install that made it ({manifest.master_key.get('file')})"
+        found = unopened(checked.secrets, key_file(checking).path)
+        raise BackupError(f"{found}{hint if needs_key(manifest) else ''}")
+    return checked
+
+
+def check_key(settings: Settings, manifest: Manifest, stage: Path, kind: str) -> Checked | None:
+    if kind == SQLITE:
+        return check_staged(settings, manifest, stage)
+    if needs_key(manifest) and not key_file(settings).path.is_file():
+        raise BackupError(missing_key(settings, manifest))
+    return None
+
+
+class StepFailed(BackupError):
+    pass
+
+
+def failed(step: str, error: Exception, after: str) -> StepFailed:
+    return StepFailed(f"{step.lower()} failed: {error}; {after}")
+
+
+def put_back(kind: str) -> str:
+    return "everything was put back as it was" if kind == SQLITE else "the home folder was put back as it was"
 
 
 def restore_backup(
@@ -256,38 +357,70 @@ def restore_backup(
     watching = watch or Watch()
     kind = kind_of(settings.database_url)
     preflight(settings, kind, replace)
+    fresh = not settings.home.exists()
     stage = staging(settings.home, ".restore-")
-    moved: list[Path] = []
+    placement = Placement(aside_folder(settings))
+    step = READING
+    done = False
     try:
-        watching.stage("Reading and checking the archive")
+        watching.stage(step)
         manifest, members = extract(Metered(source, Meter(size, watching.moved)), stage, kind)
         conflicts = home_conflicts(settings, members, stage)
         if conflicts and not replace:
             names = ", ".join(str(path) for path in conflicts)
-            raise BackupError(f"{names} already hold data. Restore into an empty home folder, or pass --force")
-        watching.stage("Putting the files in place")
-        folder = aside_folder(settings)
-        if kind == SQLITE:
-            restore_sqlite(settings, stage / manifest.database_file, folder, moved)
-        else:
-            restore_postgres(settings.database_url, stage / manifest.database_file, replace)
-        place_home(settings, stage, folder, moved)
+            raise StepFailed(f"{names} already hold data. Restore into an empty home folder, or pass --force")
+        step = CHECKING_KEY
+        watching.stage(step)
+        checked = check_key(settings, manifest, stage, kind)
+        step = PLACING
+        watching.stage(step)
+        try:
+            if kind == SQLITE:
+                restore_sqlite(settings, stage / manifest.database_file, placement)
+            else:
+                restore_postgres(settings.database_url, stage / manifest.database_file, replace)
+            place_home(settings, stage, placement)
+        except Exception as error:
+            placement.roll_back()
+            raise failed(step, error, put_back(kind)) from error
+        done = True
+    except StepFailed:
+        raise
+    except (BackupError, OSError, SQLAlchemyError, KeyUnavailableError, EnvelopeError) as error:
+        raise failed(step, error, "nothing was changed") from error
     finally:
         shutil.rmtree(stage, ignore_errors=True)
-    return Restored(manifest=manifest, files=len(members), aside=moved)
+        if fresh and not done:
+            with contextlib.suppress(OSError):
+                settings.home.rmdir()
+    return Restored(manifest=manifest, files=len(members), aside=placement.moved, checked=checked)
 
 
-def check_restored(settings: Settings) -> Checked:
-    migrate(settings.database_url)
-    sessions = make_sessions(settings.database_url)
-    keys = keys_for(settings)
+def key_records(url: str) -> bool:
+    sessions = make_sessions(url)
+    try:
+        with sessions() as session:
+            return bool(records_of(session))
+    finally:
+        close_sessions(sessions)
+
+
+def check_database(settings: Settings, url: str, secrets: bool = True, opening: bool = False) -> Checked:
+    sessions = make_sessions(url)
+    keys = Keys(settings)
     keys.attach(sessions)
+    tally = Tally()
     try:
         with sessions() as session:
             chain = verify(session)
-            tally = Tally()
-            visit_secrets(session, keys, Plan(), tally)
+            if secrets:
+                visit_secrets(session, keys, Plan(rewrap=opening), tally)
             session.rollback()
     finally:
         close_sessions(sessions)
     return Checked(chain=chain, secrets=tally)
+
+
+def check_restored(settings: Settings) -> Checked:
+    migrate(settings.database_url)
+    return check_database(settings, settings.database_url)

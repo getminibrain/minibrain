@@ -697,7 +697,7 @@ def backup(args: argparse.Namespace) -> None:
     from sqlalchemy.exc import SQLAlchemyError
 
     from minibrain.backup.archive import DATABASE_LABELS, BackupError, Watch
-    from minibrain.backup.create import Written, compressed, create_backup, default_name, opened_output
+    from minibrain.backup.create import Written, compressed, create_backup, default_name, key_line, opened_output
     from minibrain.policy import PolicyError
     from minibrain.provision import ConfigError
     from minibrain.settings import load_settings
@@ -729,9 +729,7 @@ def backup(args: argparse.Namespace) -> None:
         f"Backed up minibrain {manifest.minibrain} (schema {manifest.schema_revision}, "
         f"{DATABASE_LABELS[manifest.database]}): {written.files:,} files, {size_text(written.size)}, to {where}",
         *left_out(manifest.not_copied),
-        "It holds the master key with the data: store it as carefully as the key itself."
-        if manifest.master_key.get("in_archive")
-        else "The master key is not in it: keep a copy of the key apart, or the stored secrets cannot be read.",
+        key_line(manifest.master_key),
     ]
     print("\n".join(lines), file=sys.stderr if output is None else sys.stdout, flush=True)
 
@@ -801,7 +799,7 @@ def restore(args: argparse.Namespace) -> None:
         print(line, flush=True)
     progress.stage("Checking the audit chain and the stored secrets")
     try:
-        checked = check_restored(settings)
+        checked = restored.checked or check_restored(settings)
     finally:
         progress.close()
     print(chain_summary(checked.chain))

@@ -19,12 +19,15 @@ from sqlalchemy import create_engine, func, select, text
 from minibrain import cli, shared_secrets
 from minibrain.app import create_app
 from minibrain.backup import create as backup_create
+from minibrain.backup import restore as backup_restore
 from minibrain.backup.archive import CHECKSUMS, MANIFEST, BackupError, Watch, checksums_text, manifest_from
 from minibrain.backup.create import compressed, create_backup, opened_output
 from minibrain.backup.databases import head_revision
 from minibrain.backup.restore import check_restored, restore_backup
 from minibrain.connections.store import get_connection, secret_of
 from minibrain.encryption import commands as key_commands
+from minibrain.encryption.envelope import new_key
+from minibrain.encryption.providers import ring_text
 from minibrain.registry.audit_chain import seal_all, verify
 from minibrain.registry.models import AuditEvent
 from minibrain.settings import Settings
@@ -210,10 +213,12 @@ def test_a_backup_without_the_key_restores_once_the_key_is_back(
     held = members(archive)
     manifest = manifest_from(held[MANIFEST])
     assert not any(name.startswith("home/keys/") for name in held) and manifest.master_key["in_archive"] is False
-    assert any("master key" in note for note in manifest.not_copied)
-    restored(fresh, archive)
-    assert check_restored(fresh).secrets.problems
+    assert not any("master key" in note for note in manifest.not_copied)
+    with pytest.raises(BackupError, match=r"^checking the master key failed: this backup was made without the master"):
+        restored(fresh, archive)
+    assert not fresh.home.exists()
     shutil.copytree(harness.settings.home / "keys", fresh.home / "keys")
+    restored(fresh, archive)
     checked = check_restored(fresh)
     assert checked.chain.verified and checked.secrets.problems == []
 
@@ -230,14 +235,60 @@ def test_a_restore_without_the_key_says_once_where_the_key_goes(
     monkeypatch.setenv("MINIBRAIN_HOME", str(fresh.home))
     with pytest.raises(SystemExit) as stopped:
         cli.restore(argparse.Namespace(archive=str(archive), force=False))
-    assert stopped.value.code == 1
+    made, wanted = harness.settings.home / "keys" / "master.key", fresh.home / "keys" / "master.key"
+    assert stopped.value.code == (
+        "minibrain restore: checking the master key failed: this backup was made without the master key and "
+        f"{wanted} does not exist: copy {made} from the install that made it to {wanted}, or set "
+        "MINIBRAIN_MASTER_KEY_FILE to it, then restore again; nothing was changed"
+    )
     captured = capsys.readouterr()
     assert captured.err.startswith("minibrain v") and f"restore · home {fresh.home}" in captured.err
-    out = captured.out
-    assert ", 0 open with the master key" in out and "problem:" not in out
-    assert (out.count("  Not open: "), out.count("  Reason: ")) == (1, 1)
-    assert f"copy it to {fresh.home / 'keys' / 'master.key'} from the server that made it" in out
-    assert f"it is {harness.settings.home / 'keys' / 'master.key'}. Copy it over" in out
+    assert captured.out == "" and [path.name for path in fresh.home.iterdir()] == ["minibrain.db"]
+    assert (fresh.home / "minibrain.db").stat().st_size == 0
+    shutil.copytree(harness.settings.home / "keys", fresh.home / "keys")
+    cli.restore(argparse.Namespace(archive=str(archive), force=False))
+    out = capsys.readouterr().out
+    sealed = len(shared_secrets.TOKENS) + 1 + (harness.store_kind == BUCKET)
+    assert f"Secrets: {sealed} stored, {sealed} open with the master key" in out
+
+
+def test_a_restore_with_the_wrong_key_stops_before_writing_and_names_the_step(
+    harness: Harness, fresh: Settings, tmp_path: Path
+) -> None:
+    populate(harness.client, harness)
+    archive = backed_up(harness.settings, tmp_path / "no-keys.tar", keys=False)
+    wrong = fresh.home / "keys" / "master.key"
+    wrong.parent.mkdir(parents=True)
+    wrong.write_text(ring_text([new_key()]))
+    with pytest.raises(
+        BackupError,
+        match=r"^checking the master key failed: \d+ of \d+ stored secrets do not open with the master key at ",
+    ):
+        restored(fresh, archive)
+    assert sorted(path.name for path in fresh.home.iterdir()) == ["keys"]
+
+
+def test_a_failure_while_putting_files_in_place_puts_everything_back(
+    harness: Harness, fresh: Settings, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    populate(harness.client, harness)
+    archive = backed_up(harness.settings, tmp_path / "twice.tar")
+    restored(fresh, archive)
+    before = {path.name: path.stat().st_ino for path in fresh.home.iterdir()}
+    database = (fresh.home / "minibrain.db").read_bytes()
+
+    def broken(*_args: object) -> None:
+        raise OSError("disk full")
+
+    monkeypatch.setattr(backup_restore, "place_home", broken)
+    with pytest.raises(BackupError, match=r"^putting the files in place failed: disk full; everything was put back"):
+        restored(fresh, archive, replace=True)
+    assert {path.name: path.stat().st_ino for path in fresh.home.iterdir()} == before
+    assert (fresh.home / "minibrain.db").read_bytes() == database
+    monkeypatch.undo()
+    with archive.open("rb") as source:
+        done = restore_backup(fresh, source, replace=True)
+    assert done.checked is not None and done.checked.chain.verified
 
 
 def test_backup_and_restore_report_their_progress(harness: Harness, fresh: Settings, tmp_path: Path) -> None:
@@ -255,7 +306,7 @@ def test_backup_and_restore_report_their_progress(harness: Harness, fresh: Setti
     size = archive.stat().st_size
     with archive.open("rb") as source:
         restore_backup(fresh, source, watch=watch, size=size)
-    assert stages == ["Reading and checking the archive", "Putting the files in place"]
+    assert stages == ["Reading and checking the archive", "Checking the master key", "Putting the files in place"]
     assert marks[-1] == (size, size)
     assert check_restored(fresh).secrets.problems == []
 
@@ -345,7 +396,7 @@ def test_a_compressed_backup_round_trips_and_the_database_is_never_migrated(
     populate(harness.client, harness)
     archive = tmp_path / "minibrain.tar.gz"
     with opened_output(archive) as sink:
-        create_backup(harness.settings, sink, compress=compressed(archive))
+        create_backup(harness.settings, sink, keys=True, compress=compressed(archive))
     assert archive.read_bytes()[:2] == b"\x1f\x8b"
     with pytest.raises(BackupError, match="already exists"), opened_output(archive):
         pass
@@ -422,3 +473,14 @@ def test_a_postgres_install_restores_into_another_database(databases: list[str],
         assert reply.status_code == 200, reply.text
     with pytest.raises(BackupError, match="already holds data"):
         restored(target, archive)
+
+
+def test_backup_ends_saying_where_the_master_key_is_when_it_is_left_out(
+    harness: Harness, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setenv("MINIBRAIN_HOME", str(harness.settings.home))
+    archive = tmp_path / "plain.tar"
+    cli.backup(argparse.Namespace(output=str(archive), with_master_key=False, with_base_models=False))
+    key = harness.settings.home / "keys" / "master.key"
+    last = capsys.readouterr().out.splitlines()[-1]
+    assert last == f"The master key is not in the archive: it is {key}, and a restore needs it."

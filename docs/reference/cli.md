@@ -158,8 +158,9 @@ local master key and token files the database does not hold yet, `minibrain.yaml
 SHA-256 of every file. The coordinator can keep running. `--output` names the file (default `minibrain-backup-<time>.tar`, `-`
 for standard output); the local master key stays out unless `--with-master-key`; `--with-base-models` also copies downloaded base
 models, which are otherwise downloaded again after a restore. It prints the home folder it backs up, and in a
-terminal a progress bar while it writes. It never migrates the database. Store the archive
-as carefully as the master key. More: [Where data lives](../install/data-folder.md#back-up).
+terminal a progress bar while it writes. It never migrates the database. Its last line says where the master key
+is when it stays out, since a restore needs it. Store the archive as carefully as the master key. More:
+[Where data lives](../install/data-folder.md#back-up).
 
 ## minibrain restore
 
@@ -167,10 +168,11 @@ as carefully as the master key. More: [Where data lives](../install/data-folder.
 minibrain restore ARCHIVE [--force]
 ```
 
-Checks the archive against its manifest and SHA-256 sums, refuses a schema newer than this release, and restores it
+Checks the archive against its manifest and SHA-256 sums, refuses a schema newer than this release, unpacks it into a
+staging folder and checks that the master key opens every stored secret, all before it writes anything, then moves it
 into an empty home folder and database (`ARCHIVE` may be `-` for standard input), with a progress bar in a terminal.
-It then checks the audit chain and that the master key opens every stored secret, with exit code 1 when either
-fails; secrets that do not open are listed once, with the reason and where the key goes. `--force` restores over existing
+A failed step removes the staging folder and names the step; nothing was changed, so the same command runs again
+without `--force`. It then checks the audit chain, with exit code 1 when it is broken. `--force` restores over existing
 data: the parts it replaces move to `<home>/.before-restore-<time>`, and with Postgres every table is dropped first.
 More: [Where data lives](../install/data-folder.md#restore).
 

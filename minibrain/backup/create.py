@@ -8,7 +8,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path, PurePosixPath
-from typing import BinaryIO
+from typing import Any, BinaryIO
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -30,7 +30,7 @@ from minibrain.backup.archive import (
     safe_name,
 )
 from minibrain.backup.databases import kind_of, revision_of, snapshot
-from minibrain.encryption.keys import KEY_DIR, KEY_ENV, LABELS, OFF, POLICY, key_file
+from minibrain.encryption.keys import KEY_DIR, LABELS, OFF, POLICY, key_file
 from minibrain.encryption.providers import LOCAL
 from minibrain.models.copies import BUCKET
 from minibrain.object_store import S3, StorageConfig, load_config
@@ -167,17 +167,20 @@ def storage_record(config: StorageConfig) -> dict[str, str]:
     }
 
 
-def master_key_record(settings: Settings, taken: Snapshot, found: dict[str, Path]) -> tuple[dict[str, object], str]:
+def master_key_record(settings: Settings, taken: Snapshot, found: dict[str, Path]) -> dict[str, object]:
     location = key_file(settings)
     included = any(name.startswith(f"home/{KEY_DIR}/") for name in found)
-    record: dict[str, object] = {"provider": taken.provider, "in_archive": included, "file": str(location.path)}
-    if taken.provider not in (LOCAL, OFF):
-        return record, f"the master key: it stays in {LABELS.get(taken.provider, taken.provider)}"
-    if location.mounted:
-        return record, f"the master key: {location.path}, named by {KEY_ENV}, is not in the home folder"
-    if not included:
-        return record, f"the master key: keep a copy of {location.path} and put it back before the coordinator starts"
-    return record, ""
+    return {"provider": taken.provider, "in_archive": included, "file": str(location.path)}
+
+
+def key_line(record: dict[str, Any]) -> str:
+    if record.get("in_archive"):
+        return "It holds the master key with the data: store it as carefully as the key itself."
+    provider = str(record.get("provider") or LOCAL)
+    where = (
+        f"it stays in {LABELS.get(provider, provider)}" if provider not in (LOCAL, OFF) else f"it is {record['file']}"
+    )
+    return f"The master key is not in the archive: {where}, and a restore needs it."
 
 
 def notes_for(taken: Snapshot) -> list[str]:
@@ -264,7 +267,7 @@ def collect(settings: Settings, stage: Path, keys: bool, base_models: bool) -> t
     take_files(found, stage, settings.home, base_models)
     notes = notes_for(taken) + (keep_models(found, settings, taken) if base_models else skipped_models(taken))
     take_small(found, stage, settings, taken, keys)
-    record, key_note = master_key_record(settings, taken, found)
+    record = master_key_record(settings, taken, found)
     manifest = Manifest(
         minibrain=running(),
         created_at=datetime.now(UTC).isoformat(timespec="seconds"),
@@ -272,7 +275,7 @@ def collect(settings: Settings, stage: Path, keys: bool, base_models: bool) -> t
         database=kind,
         storage=storage_record(taken.storage),
         master_key=record,
-        not_copied=[*notes, *([key_note] if key_note else [])],
+        not_copied=notes,
     )
     return manifest, found
 
