@@ -94,6 +94,16 @@ def test_an_approved_machine_joins_the_pool_the_admin_picked(harness: Harness) -
         assert request.key not in row.digest and found.credential not in (row.credential_digest or "")
 
 
+def test_approve_and_deny_answer_204_with_no_body_for_the_ui_to_read(harness: Harness) -> None:
+    asked(harness)
+    asked(harness, host="gpu-a10-4")
+    first, second = (item["id"] for item in waiting(harness))
+    approved = approve(harness, first)
+    denied = harness.client.post(f"{REQUESTS}/{second}/deny")
+    assert [(item.status_code, item.content) for item in (approved, denied)] == [(204, b""), (204, b"")]
+    assert waiting(harness) == []
+
+
 def test_a_denied_machine_gets_nothing(harness: Harness) -> None:
     request = asked(harness)
     request_id = waiting(harness)[0]["id"]

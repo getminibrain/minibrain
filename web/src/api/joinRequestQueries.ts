@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api, unwrap } from "./client";
+import { api, succeed, unwrap } from "./client";
 import type { components } from "./schema";
 
 export type JoinRequestInfo = components["schemas"]["JoinRequestInfo"];
@@ -29,7 +29,7 @@ export function useApproveJoinRequest() {
     const decided = useDecided();
     return useMutation({
         mutationFn: ({ id, pool }: { id: number; pool: string }) =>
-            unwrap(
+            succeed(
                 api.POST("/api/compute/join-requests/{request_id}/approve", {
                     params: { path: { request_id: id } },
                     body: { pool },
@@ -43,7 +43,7 @@ export function useDenyJoinRequest() {
     const decided = useDecided();
     return useMutation({
         mutationFn: (id: number) =>
-            unwrap(
+            succeed(
                 api.POST("/api/compute/join-requests/{request_id}/deny", {
                     params: { path: { request_id: id } },
                 }),
