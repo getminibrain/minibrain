@@ -1,20 +1,20 @@
 ---
 title: Config as code
-description: Keep each model in a minibrain.yaml in git, and rerun it from CI with minibrain run.
+description: Keep each model in a model.yaml in git, and rerun it from CI with minibrain run.
 sidebar:
   order: 19
 ---
 
-A model can live in one file, `minibrain.yaml`, next to the code that calls it. The file says what the model does,
+A model can live in one file, `model.yaml`, next to the code that calls it. The file says what the model does,
 which rows it learns from, how it is scored and the score it must reach. `minibrain run` makes the model match the
 file, scores it, trains it when it falls short, and exits with a code a CI job can act on.
 
-This is a model's file. The install's own settings file has the same name and lives in the coordinator's home folder
-([Configuration](../install/configuration.md)); `minibrain run` refuses it.
+`model.yaml` is one model. The install's own settings are `minibrain.yaml`, in the coordinator's home folder
+([Configuration](../install/configuration.md)); `minibrain run` refuses that file.
 
 ## A model file
 
-```yaml title="models/support-triage/minibrain.yaml"
+```yaml title="models/support-triage/model.yaml"
 name: Support triage
 task: classify
 labels: [account, billing, bug, feature]
@@ -88,7 +88,7 @@ model uses that dataset as it is.
 A Text-to-SQL model ([Text-to-SQL](text-to-sql.md)) names the database its queries run on, and is refused without
 one:
 
-```yaml title="models/shop-questions/minibrain.yaml"
+```yaml title="models/shop-questions/model.yaml"
 name: Shop questions
 task: sql
 database:
@@ -168,7 +168,7 @@ reaches the coordinator.
 ```sh
 export MINIBRAIN_URL=https://minibrain.example.com
 export MINIBRAIN_API_KEY=mb_…
-minibrain run models/support-triage/minibrain.yaml
+minibrain run models/support-triage/model.yaml
 ```
 
 ```text
@@ -222,7 +222,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: pip install minibrain
-      - run: minibrain run models/support-triage/minibrain.yaml --timeout 7200
+      - run: minibrain run models/support-triage/model.yaml --timeout 7200
         env:
           MINIBRAIN_URL: ${{ secrets.MINIBRAIN_URL }}
           MINIBRAIN_API_KEY: ${{ secrets.MINIBRAIN_API_KEY }}
@@ -234,7 +234,7 @@ does not merge. Training runs on your infrastructure, on the coordinator's worke
 ## Export a model
 
 A model made in the UI exports as a file: open the model, then **Settings › Config as code › Download
-minibrain.yaml**. The file holds the model's current task, answers, database, instructions, source, steps, graders,
+model.yaml**. The file holds the model's current task, answers, database, instructions, source, steps, graders,
 judge, target and test examples, and the recipe of its newest trained version.
 
 The file round-trips: running the downloaded file against the same install reports `no changes`, and downloading again
@@ -242,8 +242,8 @@ gives the same file.
 
 ```sh
 curl -H "Authorization: Bearer $MINIBRAIN_API_KEY" \
-  "$MINIBRAIN_URL/api/models/support-triage/minibrain.yaml" > models/support-triage/minibrain.yaml
-minibrain run models/support-triage/minibrain.yaml
+  "$MINIBRAIN_URL/api/models/support-triage/model.yaml" > models/support-triage/model.yaml
+minibrain run models/support-triage/model.yaml
 ```
 
 ```text
@@ -256,7 +256,7 @@ support-triage: v1 meets the target: label_accuracy is 0.91
 
 | Route | Does |
 |---|---|
-| `GET /api/models/{name}/minibrain.yaml` | The model as a file |
+| `GET /api/models/{name}/model.yaml` | The model as a file |
 | `GET /api/models/{name}/file` | The same, as JSON |
 | `PUT /api/models/{name}/file` | Creates or changes the model from a file, as JSON; `?breaking=true` confirms a breaking answer format |
 | `POST /api/models/{name}/run` | One step of a run: scores the baseline, or trains when it misses the target. Safe to repeat |

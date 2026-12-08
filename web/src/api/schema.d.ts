@@ -665,15 +665,15 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/models/{name}/minibrain.yaml": {
+    "/api/models/{name}/model.yaml": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Download a custom model as minibrain.yaml */
-        get: operations["download_file_api_models__name__minibrain_yaml_get"];
+        /** Download a custom model as model.yaml */
+        get: operations["download_file_api_models__name__model_yaml_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -18593,7 +18593,7 @@ export interface operations {
             };
         };
     };
-    download_file_api_models__name__minibrain_yaml_get: {
+    download_file_api_models__name__model_yaml_get: {
         parameters: {
             query?: never;
             header?: never;

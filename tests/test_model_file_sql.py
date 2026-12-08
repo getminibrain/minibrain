@@ -79,7 +79,7 @@ def test_a_text_to_sql_model_on_the_demo_shop_runs_exports_and_runs_back(harness
     assert Run(builder_client(harness), said.append, wait=scored_on_the_demo(harness), poll=0).file(path) == MET
     assert said[0].endswith(f"with the dataset {dataset}, querying Demo shop")
     assert (stored_database(harness)["demo"], stored_database(harness)["name"]) == ("shop", "Demo shop")
-    download = harness.client.get(f"/api/models/{SLUG}/minibrain.yaml")
+    download = harness.client.get(f"/api/models/{SLUG}/model.yaml")
     assert download.status_code == 200, download.text
     assert "database:\n  demo: shop\n" in download.text
     exported = parse(download.text)
@@ -88,7 +88,7 @@ def test_a_text_to_sql_model_on_the_demo_shop_runs_exports_and_runs_back(harness
     path = write(tmp_path, download.text)
     assert Run(builder_client(harness), again.append, wait=scored_on_the_demo(harness), poll=0).file(path) == MET
     assert again[0] == f"{SLUG}: no changes"
-    assert parse(harness.client.get(f"/api/models/{SLUG}/minibrain.yaml").text) == exported
+    assert parse(harness.client.get(f"/api/models/{SLUG}/model.yaml").text) == exported
 
 
 def test_a_connection_is_named_in_the_file_and_a_new_database_reaches_the_model(
@@ -101,7 +101,7 @@ def test_a_connection_is_named_in_the_file_and_a_new_database_reaches_the_model(
     made = applied(harness, sql_file(dataset, {"connection": "Warehouse"}))
     assert made.status_code == 200, made.text
     assert stored_database(harness)["connection"] == connection["id"]
-    exported = parse(harness.client.get(f"/api/models/{SLUG}/minibrain.yaml").text)
+    exported = parse(harness.client.get(f"/api/models/{SLUG}/model.yaml").text)
     assert exported.database == DatabaseSpec(connection="Warehouse")
     same = applied(harness, sql_file(dataset, {"connection": "Warehouse"}))
     assert same.json()["changes"] == []
@@ -131,7 +131,7 @@ def test_a_database_the_file_cannot_reach_is_refused_with_the_reason(harness: Ha
 def test_a_model_with_no_data_is_not_exported_without_its_source(harness: Harness) -> None:
     body = {"name": "Shop questions", "preset": "sql", "database": {"demo": "shop"}}
     assert harness.client.post("/api/models", json=body).status_code == 201
-    refused = harness.client.get(f"/api/models/{SLUG}/minibrain.yaml")
+    refused = harness.client.get(f"/api/models/{SLUG}/model.yaml")
     assert refused.status_code == 409
     assert refused.json()["detail"] == (
         "the model has no data yet, and a model file needs its source: pick a dataset first"

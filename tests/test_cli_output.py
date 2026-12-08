@@ -61,6 +61,22 @@ def test_help_lists_every_command_exactly_once_under_a_group() -> None:
     assert max(len(line) for line in lines) <= 80
 
 
+def test_the_cli_reference_follows_the_help_groups_in_order() -> None:
+    page = (Path(__file__).resolve().parent.parent / "docs" / "reference" / "cli.md").read_text()
+    found: dict[str, list[str]] = {}
+    for line in page.splitlines():
+        if line.startswith("## "):
+            found[line.removeprefix("## ")] = []
+        elif line.startswith("### minibrain "):
+            found[list(found)[-1]].append(line.removeprefix("### minibrain "))
+    assert found == {group: list(commands) for group, commands in cli_output.GROUPS.items()}
+
+
+def test_the_model_file_is_model_yaml_in_the_help() -> None:
+    assert "model.yaml" in cli_output.SUMMARIES["run"]
+    assert all("minibrain.yaml" not in example for example in cli_output.EXAMPLES["run"])
+
+
 @pytest.mark.parametrize("args", [(), ("--help",), ("-h",), ("help",)])
 def test_the_help_screen_exits_zero(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], args: tuple[str, ...]

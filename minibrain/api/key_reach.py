@@ -55,7 +55,7 @@ KEY_ROUTES: dict[tuple[str, str], Reach] = {
     ("GET", "/api/models/{name}/versions/{number}/card.md"): Reach.MODEL,
     ("POST", "/api/models/{name}/rescore"): Reach.MODEL,
     ("POST", "/api/models/{name}/run"): Reach.MODEL,
-    ("GET", "/api/models/{name}/minibrain.yaml"): Reach.MODEL,
+    ("GET", "/api/models/{name}/model.yaml"): Reach.MODEL,
     ("GET", "/api/models/{name}/versions/{number}/answers"): Reach.ROWS,
     ("GET", "/api/jobs/{job_id}"): Reach.JOB,
     ("POST", "/api/jobs/{job_id}/pause"): Reach.JOB,

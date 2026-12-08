@@ -230,7 +230,7 @@ function ModelFile({ row }: { row: ModelRow }) {
             description={
                 <>
                     {"Keep this model in git as a "}
-                    <span className="font-mono">minibrain.yaml</span>
+                    <span className="font-mono">model.yaml</span>
                     {", and rerun it from CI with "}
                     <span className="font-mono">minibrain run</span>
                     {"."}
@@ -240,9 +240,9 @@ function ModelFile({ row }: { row: ModelRow }) {
             <FormRows>
                 <FormRow label="Model file" detail="Answers, data, scoring and target">
                     <Button variant="outline" asChild>
-                        <a href={modelFileHref(row.key)} download="minibrain.yaml">
+                        <a href={modelFileHref(row.key)} download="model.yaml">
                             <IconDownload aria-hidden="true" />
-                            Download minibrain.yaml
+                            Download model.yaml
                         </a>
                     </Button>
                 </FormRow>

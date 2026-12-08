@@ -6,9 +6,9 @@ sidebar:
 ---
 
 `minibrain` is the one command for every role and every admin task. `minibrain` on its own, `minibrain help` and
-`minibrain --help` list every command with one line each, grouped as Run (`serve`, `coordinator`, `gateway`, `worker`),
-Set up (`admin`, `config`, `extensions`, `keys`), Automate (`run`, `mcp`, `openapi`) and Operate (`backup`, `restore`,
-`audit`). `minibrain <command> --help`, or `minibrain help <command>`, lists one command's options, the same as this
+`minibrain --help` list every command with one line each, in the four groups this page follows: [Run](#run) (`serve`,
+`coordinator`, `gateway`, `worker`), [Set up](#set-up) (`admin`, `config`, `extensions`, `keys`), [Automate](#automate)
+(`run`, `mcp`, `openapi`) and [Operate](#operate) (`backup`, `restore`, `audit`). `minibrain <command> --help`, or `minibrain help <command>`, lists one command's options, the same as this
 page, with examples for `admin`, `run`, `backup` and `restore`. On a terminal the list is bold and dim; piped, or with
 `NO_COLOR` or `TERM=dumb`, it is plain text.
 
@@ -35,7 +35,11 @@ Commands that work on the install's data (`admin`, `config`, `keys` and `audit`)
 docker exec minibrain minibrain admin setup-link
 ```
 
-## minibrain serve
+## Run
+
+Start minibrain's processes: everything on one machine, or one role each.
+
+### minibrain serve
 
 ```text
 minibrain serve [--host HOST] [--port PORT] [--no-browser]
@@ -52,7 +56,7 @@ which listens on a free port on 127.0.0.1.
 | `--port` | `8000` | The port to listen on |
 | `--no-browser` | | Does not open the first admin's setup link in a browser |
 
-## minibrain coordinator
+### minibrain coordinator
 
 ```text
 minibrain coordinator [--host HOST] [--port PORT]
@@ -69,7 +73,25 @@ reaches models, and undeploying or deleting a model drains its engines, through 
 | `--host` | `127.0.0.1` | The interface to listen on; `0.0.0.0` lets other machines reach the coordinator |
 | `--port` | `8000` | The port to listen on |
 
-## minibrain worker
+### minibrain gateway
+
+```text
+minibrain gateway [--coordinator-url URL] [--host HOST] [--port PORT] [--zone ZONE]
+```
+
+A gateway that answers `/v1` from the last configuration it saved, so it keeps answering while the coordinator restarts.
+
+| Option | Default | Does |
+|---|---|---|
+| `--coordinator-url` | `http://127.0.0.1:8000` | The coordinator's address |
+| `--host` | `127.0.0.1` | The interface to listen on |
+| `--port` | `8100` | The port to listen on |
+| `--zone` | | The zone this gateway is in; it sends calls to engines in its own zone first ([Zones](../install/machines.md#zones)) |
+
+On another machine, set `MINIBRAIN_GATEWAY_TOKEN` to the contents of `secrets/gateway_token` in the coordinator's `MINIBRAIN_HOME`.
+Every coordinator on one database holds the same token.
+
+### minibrain worker
 
 ```text
 minibrain worker [--coordinator URL] [--pool POOL] [--advertise ADDRESS] [--engine-bind ADDRESS]
@@ -99,25 +121,11 @@ Each engine is a process the worker starts, one per model it serves. Engines rea
 worker, over a Unix socket only that user can open, so the worker is the machine's one connection to the coordinator.
 There is no command to run an engine by hand.
 
-## minibrain gateway
+## Set up
 
-```text
-minibrain gateway [--coordinator-url URL] [--host HOST] [--port PORT] [--zone ZONE]
-```
+Accounts, settings, data source extensions and encryption keys.
 
-A gateway that answers `/v1` from the last configuration it saved, so it keeps answering while the coordinator restarts.
-
-| Option | Default | Does |
-|---|---|---|
-| `--coordinator-url` | `http://127.0.0.1:8000` | The coordinator's address |
-| `--host` | `127.0.0.1` | The interface to listen on |
-| `--port` | `8100` | The port to listen on |
-| `--zone` | | The zone this gateway is in; it sends calls to engines in its own zone first ([Zones](../install/machines.md#zones)) |
-
-On another machine, set `MINIBRAIN_GATEWAY_TOKEN` to the contents of `secrets/gateway_token` in the coordinator's `MINIBRAIN_HOME`.
-Every coordinator on one database holds the same token.
-
-## minibrain admin
+### minibrain admin
 
 ```text
 minibrain admin create --email EMAIL [--name NAME] [--password-stdin]
@@ -138,7 +146,7 @@ printf '%s\n' "$ADMIN_PASSWORD" | minibrain admin create --email admin@example.c
 
 More: [First admin](../install/first-admin.md) and [Accounts and sign-in](../security/accounts.md).
 
-## minibrain config
+### minibrain config
 
 ```text
 minibrain config export [--output FILE]
@@ -147,61 +155,7 @@ minibrain config export [--output FILE]
 Prints the install's current settings as `minibrain.yaml`, with every secret named but never included; `--output`
 writes them to a file. Format: [Configuration](../install/configuration.md).
 
-## minibrain backup
-
-```text
-minibrain backup [--output FILE] [--with-master-key] [--with-base-models]
-```
-
-Writes one archive with a consistent copy of the database (`pg_dump` with Postgres), the home folder's artifacts, the
-local master key and token files the database does not hold yet, `minibrain.yaml` and a manifest with the
-SHA-256 of every file. The coordinator can keep running. `--output` names the file (default `minibrain-backup-<time>.tar`, `-`
-for standard output); the local master key stays out unless `--with-master-key`; `--with-base-models` also copies downloaded base
-models, which are otherwise downloaded again after a restore. It prints the home folder it backs up, and in a
-terminal a progress bar while it writes. It never migrates the database. Its last line says where the master key
-is when it stays out, since a restore needs it. Store the archive as carefully as the master key. More:
-[Where data lives](../install/data-folder.md#back-up).
-
-## minibrain restore
-
-```text
-minibrain restore ARCHIVE [--force]
-```
-
-Checks the archive against its manifest and SHA-256 sums, refuses a schema newer than this release, unpacks it into a
-staging folder and checks that the master key opens every stored secret, all before it writes anything, then moves it
-into an empty home folder and database (`ARCHIVE` may be `-` for standard input), with a progress bar in a terminal.
-A failed step removes the staging folder and names the step; nothing was changed, so the same command runs again
-without `--force`. It then checks the audit chain, with exit code 1 when it is broken. `--force` restores over existing
-data: the parts it replaces move to `<home>/.before-restore-<time>`, and with Postgres every table is dropped first.
-More: [Where data lives](../install/data-folder.md#restore).
-
-## minibrain keys
-
-```text
-minibrain keys status [--json]
-minibrain keys rotate [--retire-now]
-minibrain keys encrypt-existing
-```
-
-- `status` shows the key provider, the key versions and how many files use each.
-- `rotate` makes a new master key version and re-wraps every data key under it. Older local key versions stay
-  readable until nothing uses them and the new key is an hour old; `--retire-now` drops them at once, for use only
-  when no server is running.
-- `encrypt-existing` encrypts files written before encryption at rest was on, in place.
-
-More: [Encryption at rest](../security/encryption.md).
-
-## minibrain audit
-
-```text
-minibrain audit verify [--file FILE] [--json]
-```
-
-Walks the audit log's hash chain and reports the first break, with exit code 1 on a break. `--file` checks a full JSONL
-export instead of the database; `--json` prints the report as JSON. More: [Audit log](../security/audit.md).
-
-## minibrain extensions
+### minibrain extensions
 
 ```text
 minibrain extensions [status]
@@ -220,23 +174,33 @@ them with these commands.
 
 More: [Air-gapped installs](../install/air-gapped.md).
 
-## minibrain mcp
+### minibrain keys
 
 ```text
-minibrain mcp [--url URL]
+minibrain keys status [--json]
+minibrain keys rotate [--retire-now]
+minibrain keys encrypt-existing
 ```
 
-Serves the [MCP server](../api/mcp.md) over stdio, for agents such as Claude Desktop that start a command. It reads
-an API key with MCP access from `MINIBRAIN_API_KEY` and calls the coordinator at `--url`, else `MINIBRAIN_URL`, else
-`http://127.0.0.1:8000`. It needs no `MINIBRAIN_HOME` and runs on any machine that reaches the coordinator.
+- `status` shows the key provider, the key versions and how many files use each.
+- `rotate` makes a new master key version and re-wraps every data key under it. Older local key versions stay
+  readable until nothing uses them and the new key is an hour old; `--retire-now` drops them at once, for use only
+  when no server is running.
+- `encrypt-existing` encrypts files written before encryption at rest was on, in place.
 
-## minibrain run
+More: [Encryption at rest](../security/encryption.md).
+
+## Automate
+
+Models as code, agents and the API schema, from any machine that reaches the coordinator.
+
+### minibrain run
 
 ```text
 minibrain run FILE [--url URL] [--breaking] [--timeout SECONDS] [--poll SECONDS]
 ```
 
-Makes a model match its `minibrain.yaml`, scores it, and trains a version when the baseline misses the file's target
+Makes a model match its `model.yaml`, scores it, and trains a version when the baseline misses the file's target
 ([Config as code](../guides/config-as-code.md)). It reads an API key on All models whose MCP access is Builder from
 `MINIBRAIN_API_KEY` and calls the coordinator at `--url`, else `MINIBRAIN_URL`, else `http://127.0.0.1:8000`, so it runs on any
 machine that reaches the coordinator, such as a CI runner.
@@ -252,10 +216,62 @@ It prints the run's trace ID first; the jobs it starts carry it ([Logs](../obser
 `0` the target is met (or the file sets none), `1` the target is missed, `2` the file or the coordinator refused it, `3` a job
 failed or the timeout passed.
 
-## minibrain openapi
+### minibrain mcp
+
+```text
+minibrain mcp [--url URL]
+```
+
+Serves the [MCP server](../api/mcp.md) over stdio, for agents such as Claude Desktop that start a command. It reads
+an API key with MCP access from `MINIBRAIN_API_KEY` and calls the coordinator at `--url`, else `MINIBRAIN_URL`, else
+`http://127.0.0.1:8000`. It needs no `MINIBRAIN_HOME` and runs on any machine that reaches the coordinator.
+
+### minibrain openapi
 
 ```text
 minibrain openapi [--output FILE]
 ```
 
 Prints the OpenAPI schema of the coordinator's API, or writes it to `--output`.
+
+## Operate
+
+Back up, restore and check the audit log.
+
+### minibrain backup
+
+```text
+minibrain backup [--output FILE] [--with-master-key] [--with-base-models]
+```
+
+Writes one archive with a consistent copy of the database (`pg_dump` with Postgres), the home folder's artifacts, the
+local master key and token files the database does not hold yet, `minibrain.yaml` and a manifest with the
+SHA-256 of every file. The coordinator can keep running. `--output` names the file (default `minibrain-backup-<time>.tar`, `-`
+for standard output); the local master key stays out unless `--with-master-key`; `--with-base-models` also copies downloaded base
+models, which are otherwise downloaded again after a restore. It prints the home folder it backs up, and in a
+terminal a progress bar while it writes. It never migrates the database. Its last line says where the master key
+is when it stays out, since a restore needs it. Store the archive as carefully as the master key. More:
+[Where data lives](../install/data-folder.md#back-up).
+
+### minibrain restore
+
+```text
+minibrain restore ARCHIVE [--force]
+```
+
+Checks the archive against its manifest and SHA-256 sums, refuses a schema newer than this release, unpacks it into a
+staging folder and checks that the master key opens every stored secret, all before it writes anything, then moves it
+into an empty home folder and database (`ARCHIVE` may be `-` for standard input), with a progress bar in a terminal.
+A failed step removes the staging folder and names the step; nothing was changed, so the same command runs again
+without `--force`. It then checks the audit chain, with exit code 1 when it is broken. `--force` restores over existing
+data: the parts it replaces move to `<home>/.before-restore-<time>`, and with Postgres every table is dropped first.
+More: [Where data lives](../install/data-folder.md#restore).
+
+### minibrain audit
+
+```text
+minibrain audit verify [--file FILE] [--json]
+```
+
+Walks the audit log's hash chain and reports the first break, with exit code 1 on a break. `--file` checks a full JSONL
+export instead of the database; `--json` prints the report as JSON. More: [Audit log](../security/audit.md).

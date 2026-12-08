@@ -61,7 +61,7 @@ export function modelCardDownloadHref(slug: string, number: number, format: "md"
 }
 
 export function modelFileHref(slug: string): string {
-    return `/api/models/${encodeURIComponent(slug)}/minibrain.yaml`;
+    return `/api/models/${encodeURIComponent(slug)}/model.yaml`;
 }
 
 export function modelAibomHref(slug: string, number: number): string {

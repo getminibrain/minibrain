@@ -41,7 +41,7 @@ def read_file(name: str, session: SessionDep) -> ModelFileSpec:
     f"/{{name}}/{FILE_NAME}",
     response_class=Response,
     dependencies=[Depends(builder)],
-    summary="Download a custom model as minibrain.yaml",
+    summary="Download a custom model as model.yaml",
 )
 def download_file(name: str, session: SessionDep) -> Response:
     text = render(model_file(session, get_model(session, name)))

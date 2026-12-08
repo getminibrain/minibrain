@@ -1976,13 +1976,13 @@
         }
       }
     },
-    "/api/models/{name}/minibrain.yaml": {
+    "/api/models/{name}/model.yaml": {
       "get": {
         "tags": [
           "Models"
         ],
-        "summary": "Download a custom model as minibrain.yaml",
-        "operationId": "download_file_api_models__name__minibrain_yaml_get",
+        "summary": "Download a custom model as model.yaml",
+        "operationId": "download_file_api_models__name__model_yaml_get",
         "parameters": [
           {
             "name": "name",

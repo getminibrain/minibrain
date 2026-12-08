@@ -49,7 +49,7 @@ GROUPS: dict[str, dict[str, str]] = {
         "keys": "Check and rotate encryption keys, encrypt older files",
     },
     "Automate": {
-        "run": "Match a model to its minibrain.yaml, score it, train if needed",
+        "run": "Match a model to its model.yaml, score it, train if needed",
         "mcp": "Serve MCP over stdio to agents such as Claude and Cursor",
         "openapi": "Print the OpenAPI schema of the coordinator's API",
     },
@@ -69,8 +69,8 @@ EXAMPLES: dict[str, tuple[str, ...]] = {
         "minibrain admin setup-link --url https://minibrain.example.com",
     ),
     "run": (
-        "minibrain run models/support-triage/minibrain.yaml",
-        "MINIBRAIN_URL=https://minibrain.example.com minibrain run minibrain.yaml --timeout 3600",
+        "minibrain run models/support-triage/model.yaml",
+        "MINIBRAIN_URL=https://minibrain.example.com minibrain run model.yaml --timeout 3600",
     ),
     "backup": (
         "minibrain backup",

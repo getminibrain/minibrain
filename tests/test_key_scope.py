@@ -44,7 +44,7 @@ def test_a_key_reaches_only_its_own_models_on_the_api(harness: Harness) -> None:
         ("GET", f"/api/models/{other}"),
         ("GET", f"/api/models/{other}/versions"),
         ("POST", f"/api/models/{other}/rescore"),
-        ("GET", f"/api/models/{other}/minibrain.yaml"),
+        ("GET", f"/api/models/{other}/model.yaml"),
     ):
         refused = client.request(method, path)
         assert refused.status_code == 403, (method, path)

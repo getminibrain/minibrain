@@ -12,7 +12,7 @@ from minibrain.provision import SECTIONS
 from minibrain.registry.service import slugify
 from minibrain.tasks.promotion import Rule, RuleError, Threshold, allowed_target
 
-FILE_NAME = "minibrain.yaml"
+FILE_NAME = "model.yaml"
 INSTALL_KEYS = frozenset(SECTIONS)
 UNBUILT_FIELDS = {
     "teacher": "labelling by a teacher model is not built yet, so a model file cannot name one",
@@ -297,8 +297,8 @@ def refuse_install_file(data: dict[str, Any]) -> None:
     found = sorted(INSTALL_KEYS & set(data))
     if found and "source" not in data:
         raise ModelFileError(
-            f"this looks like the install's settings file ({', '.join(found)}); "
-            "minibrain run takes a model's file, with name, task and source"
+            f"this looks like the install's minibrain.yaml ({', '.join(found)}); "
+            "minibrain run takes a model.yaml, with name, task and source"
         )
 
 

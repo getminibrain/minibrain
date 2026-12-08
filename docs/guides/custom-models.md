@@ -112,7 +112,7 @@ for older ones. API: `GET /api/models/{name}/activity?limit=N`, up to 200, with 
 The **Settings** tab has **General** (**Name**, **Avatar** › **Change**, **Description**, **Tags**; renaming keeps the
 API name), **Deployment** while deployed (**Replicas** and [**Undeploy**](deployments.md#undeploy)), **Request
 content** ([Kept inputs and answers](monitoring.md#kept-inputs-and-answers)), **Config as code** (**Download
-minibrain.yaml**, [Config as code](config-as-code.md)), **Base and copies**
+model.yaml**, [Config as code](config-as-code.md)), **Base and copies**
 ([**Switch base**](training.md#train-on-a-new-base) and [**Duplicate**](#duplicate-a-model)) and **Danger zone**
 ([**Delete model**](#delete-a-model)).
 

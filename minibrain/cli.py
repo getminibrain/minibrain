@@ -1131,7 +1131,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     export_command.add_argument("--output", type=Path, default=None)
     run_command = commands.add_parser("run", **about("run"))
-    run_command.add_argument("file", type=Path, help="the model's file, such as models/support-triage/minibrain.yaml")
+    run_command.add_argument("file", type=Path, help="the model's file, such as models/support-triage/model.yaml")
     run_command.add_argument(
         "--url", default=None, help="the coordinator's address; MINIBRAIN_URL or http://127.0.0.1:8000"
     )

@@ -228,7 +228,7 @@ The resource list holds the model card of each custom model with a ready version
   the key can do through `/api`.
 - A key with MCP access also works as a bearer token on the `/api` routes the tools and `minibrain run` call, with no
   CSRF token ([Config as code](../guides/config-as-code.md)): reading and listing models, versions, model cards,
-  `minibrain.yaml` and jobs; adding versions, rescoring, deploying and undeploying; pausing and resuming training
+  `model.yaml` and jobs; adding versions, rescoring, deploying and undeploying; pausing and resuming training
   runs; calling a model; and, for keys on
   **All models**, listing datasets, adding a model, applying a model file and uploading a data file
   ([Send rows from a script](../guides/data.md#send-rows-from-a-script)). Every other `/api` route answers 403 to

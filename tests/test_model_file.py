@@ -36,7 +36,7 @@ def model_text(**changes: Any) -> str:
 
 
 def write(folder: Path, text: str) -> Path:
-    path = folder / "minibrain.yaml"
+    path = folder / "model.yaml"
     path.write_text(text)
     return path
 
@@ -105,7 +105,7 @@ def versions(harness: Harness) -> list[dict[str, Any]]:
 
 
 def exported_recipe(harness: Harness) -> dict[str, Any] | None:
-    found = parse(harness.client.get(f"/api/models/{SLUG}/minibrain.yaml").text).recipe
+    found = parse(harness.client.get(f"/api/models/{SLUG}/model.yaml").text).recipe
     return found.model_dump(exclude_none=True, exclude_defaults=True) if found is not None else None
 
 
@@ -186,7 +186,7 @@ test_examples:
         (model_text(target={"thresholds": ["fast please"]}), "is not a threshold"),
         (model_text(source={"input": "text", "label": "category"}), "name the source tables"),
         (model_text(source={"tables": ["tickets"], "input": "text"}), "name input and label"),
-        (json.dumps({"policy": {"network": "offline"}}), "this looks like the install's settings file"),
+        (json.dumps({"policy": {"network": "offline"}}), "this looks like the install's minibrain.yaml"),
         ("name: [unclosed", "not valid YAML"),
         ("- just a list", "a model file is a mapping"),
     ],
@@ -339,10 +339,10 @@ def ui_model(harness: Harness) -> dict[str, Any]:
 
 def test_a_model_made_in_the_ui_exports_and_runs_back_with_no_changes(harness: Harness, tmp_path: Path) -> None:
     ui_model(harness)
-    download = harness.client.get(f"/api/models/{SLUG}/minibrain.yaml")
+    download = harness.client.get(f"/api/models/{SLUG}/model.yaml")
     assert download.status_code == 200
     assert download.headers["content-type"].startswith("application/yaml")
-    assert download.headers["content-disposition"] == 'attachment; filename="minibrain.yaml"'
+    assert download.headers["content-disposition"] == 'attachment; filename="model.yaml"'
     exported = parse(download.text)
     assert exported == ModelFileSpec.model_validate(harness.client.get(f"/api/models/{SLUG}/file").json())
     assert exported.source.dataset == "tickets" and exported.source.sql is not None
@@ -353,12 +353,12 @@ def test_a_model_made_in_the_ui_exports_and_runs_back_with_no_changes(harness: H
     applied = harness.client.put(f"/api/models/{SLUG}/file", json=body)
     assert applied.status_code == 200, applied.text
     assert applied.json()["changes"] == []
-    assert parse(harness.client.get(f"/api/models/{SLUG}/minibrain.yaml").text) == exported
+    assert parse(harness.client.get(f"/api/models/{SLUG}/model.yaml").text) == exported
 
 
 def test_changes_in_the_file_reach_the_model(harness: Harness, tmp_path: Path) -> None:
     ui_model(harness)
-    exported = parse(harness.client.get(f"/api/models/{SLUG}/minibrain.yaml").text)
+    exported = parse(harness.client.get(f"/api/models/{SLUG}/model.yaml").text)
     examples = [{"input": "It crashes", "expected": "bug"}]
     changed = exported.model_copy(
         update={
@@ -376,7 +376,7 @@ def test_changes_in_the_file_reach_the_model(harness: Harness, tmp_path: Path) -
         "test examples: 1 added, 1 removed",
         "target: label_accuracy >= 0.9",
     ]
-    now = parse(harness.client.get(f"/api/models/{SLUG}/minibrain.yaml").text)
+    now = parse(harness.client.get(f"/api/models/{SLUG}/model.yaml").text)
     assert now.test_examples == changed.test_examples and now.instructions == "Pick the team."
     kept = changed.model_copy(update={"test_examples": None})
     applied = harness.client.put(f"/api/models/{SLUG}/file", json=kept.model_dump(mode="json", by_alias=True))
@@ -391,7 +391,7 @@ def test_columns_and_steps_round_trip(harness: Harness, tmp_path: Path) -> None:
     assert runner(harness, [], {0: 0.9}).file(path) == MET
     dataset = listed_dataset(harness.client, "tickets")
     assert dataset["mode"] == "columns" and dataset["mapping"]["cleanup"]["per_label"] == 40
-    exported = parse(harness.client.get(f"/api/models/{SLUG}/minibrain.yaml").text)
+    exported = parse(harness.client.get(f"/api/models/{SLUG}/model.yaml").text)
     assert exported.source == parse(path.read_text()).source
     assert exported.steps is not None and exported.steps.model_dump(exclude_none=True) == {
         "personal_data": "mask",
@@ -420,12 +420,12 @@ def test_the_file_names_its_model(harness: Harness) -> None:
     refused = harness.client.put("/api/models/other/file", json=body)
     assert refused.status_code == 409 and refused.json()["detail"] == f"the file is for {SLUG}, not other"
     viewer = harness.person(Role.VIEWER)
-    assert viewer.get(f"/api/models/{SLUG}/minibrain.yaml").status_code in (403, 404)
+    assert viewer.get(f"/api/models/{SLUG}/model.yaml").status_code in (403, 404)
 
 
 def test_a_model_never_switches_base_or_dataset_from_a_file(harness: Harness, tmp_path: Path) -> None:
     ui_model(harness)
-    exported = parse(harness.client.get(f"/api/models/{SLUG}/minibrain.yaml").text)
+    exported = parse(harness.client.get(f"/api/models/{SLUG}/model.yaml").text)
     moved = exported.model_copy(update={"base": "another-base"})
     refused = harness.client.put(f"/api/models/{SLUG}/file", json=moved.model_dump(mode="json", by_alias=True))
     assert refused.status_code == 409 and "not another-base" in refused.json()["detail"]
@@ -442,7 +442,7 @@ def test_a_model_never_switches_base_or_dataset_from_a_file(harness: Harness, tm
 def run_command(folder: Path, url: str, secret: str) -> subprocess.Popen[str]:
     environment = os.environ | {"MINIBRAIN_API_KEY": secret, "MINIBRAIN_URL": url}
     return subprocess.Popen(
-        [sys.executable, "-m", "minibrain.cli", "run", "minibrain.yaml", "--poll", "0.2"],
+        [sys.executable, "-m", "minibrain.cli", "run", "model.yaml", "--poll", "0.2"],
         cwd=folder,
         env=environment,
         stdout=subprocess.PIPE,
@@ -483,7 +483,7 @@ def test_minibrain_run_needs_a_key(tmp_path: Path) -> None:
     environment = {name: value for name, value in os.environ.items() if name != "MINIBRAIN_API_KEY"}
     write(tmp_path, model_text())
     done = subprocess.run(
-        [sys.executable, "-m", "minibrain.cli", "run", "minibrain.yaml"],
+        [sys.executable, "-m", "minibrain.cli", "run", "model.yaml"],
         cwd=tmp_path,
         env=environment,
         capture_output=True,
@@ -497,7 +497,7 @@ def test_the_file_target_is_the_model_target_and_keeps_the_rest_of_the_deploy_ru
     ui_model(harness)
     rule = {"target": 0.8, "requires_target": False, "beats_live": False, "general_drop": 0.02}
     assert harness.client.put(f"/api/models/{SLUG}/promotion", json=rule).status_code == 200
-    exported = parse(harness.client.get(f"/api/models/{SLUG}/minibrain.yaml").text)
+    exported = parse(harness.client.get(f"/api/models/{SLUG}/model.yaml").text)
     assert exported.target is not None
     assert (exported.target.min_score, exported.target.required, exported.target.general_drop) == (0.8, False, 0.02)
     applied = harness.client.put(f"/api/models/{SLUG}/file", json=exported.model_dump(mode="json", by_alias=True))

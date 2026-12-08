@@ -270,7 +270,7 @@ as `model.target` and does not re-score.
 - The notification for a finished training run or scoring says whether the version met it, such as "Fast Orchid v7:
   91.2%, target 90% met, +3.1 vs live" ([Notifications](monitoring.md#notifications)).
 
-A model's `minibrain.yaml` holds the same target under `target.min_score` ([Config as code](config-as-code.md#target)).
+A model's `model.yaml` holds the same target under `target.min_score` ([Config as code](config-as-code.md#target)).
 
 ## The headline
 

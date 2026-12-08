@@ -91,7 +91,7 @@ ROUTE_ROLES = {
     ("GET", "/api/models/{name}/golden"): "builder",
     ("GET", "/api/models/{name}/file"): "builder",
     ("PUT", "/api/models/{name}/file"): "builder",
-    ("GET", "/api/models/{name}/minibrain.yaml"): "builder",
+    ("GET", "/api/models/{name}/model.yaml"): "builder",
     ("POST", "/api/models/{name}/run"): "builder",
     ("GET", "/api/sources"): "builder",
     ("POST", "/api/sources"): "builder",
