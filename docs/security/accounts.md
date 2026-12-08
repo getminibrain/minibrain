@@ -92,6 +92,10 @@ password, or read it with `--password-stdin`, and record `command line` as the a
 
 ## Your account
 
+The user menu, at the bottom of the sidebar, shows who is signed in: name, role and email. Its **Settings** opens
+**Settings › Your account**, first in the Settings sidebar; admins see the install's settings below it, under
+**Admin**.
+
 **Settings › Your account** is open to everyone signed in, with no role needed: change your name, see your sessions
 and end any other one, and change your password (password accounts only). A password change needs the current
 password, counts wrong ones toward the same lockout as sign-in, follows the same rules, and ends every other session

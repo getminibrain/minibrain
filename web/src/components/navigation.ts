@@ -82,8 +82,9 @@ export function changelogUrl(version?: string | null): string {
         : CHANGELOG_URL;
 }
 
-export const SETTINGS_PAGES: NavEntry[] = [
-    { label: "Your account", path: ACCOUNT_PATH, icon: IconUser },
+const ACCOUNT_PAGES: NavEntry[] = [{ label: "Your account", path: ACCOUNT_PATH, icon: IconUser }];
+
+const ADMIN_PAGES: NavEntry[] = [
     { label: "General", path: "/settings", icon: IconAdjustmentsHorizontal, role: "admin" },
     { label: "Security", path: "/settings/security", icon: IconShieldCheck, role: "admin" },
     { label: "Accounts", path: "/settings/accounts", icon: IconUsers, role: "admin" },
@@ -100,15 +101,30 @@ export const SETTINGS_PAGES: NavEntry[] = [
     { label: "This install", path: "/settings/install", icon: IconInfoCircle, role: "admin" },
 ];
 
+const SETTINGS_SECTIONS: NavSection[] = [
+    { label: "Settings", items: ACCOUNT_PAGES },
+    { label: "Admin", items: ADMIN_PAGES },
+];
+
+export const SETTINGS_PAGES: NavEntry[] = SETTINGS_SECTIONS.flatMap((section) => section.items);
+
 export function visibleTo(role: Role | null | undefined): (entry: NavEntry) => boolean {
     return (entry) => !entry.role || allows(role, entry.role);
 }
 
-export function sectionsFor(role: Role | null | undefined): NavSection[] {
+function shownSections(sections: NavSection[], role: Role | null | undefined): NavSection[] {
     const shown = visibleTo(role);
-    return SECTIONS.map((section) => ({ ...section, items: section.items.filter(shown) })).filter(
-        (section) => section.items.length > 0,
-    );
+    return sections
+        .map((section) => ({ ...section, items: section.items.filter(shown) }))
+        .filter((section) => section.items.length > 0);
+}
+
+export function sectionsFor(role: Role | null | undefined): NavSection[] {
+    return shownSections(SECTIONS, role);
+}
+
+export function settingsSectionsFor(role: Role | null | undefined): NavSection[] {
+    return shownSections(SETTINGS_SECTIONS, role);
 }
 
 export function isSettingsPath(pathname: string): boolean {

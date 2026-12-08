@@ -20,7 +20,7 @@ import { errorStatus, isUnreachable } from "~/api/client";
 import { PageHeader } from "~/components/PageHeader";
 import { RetryButton } from "~/components/RetryButton";
 import { Page, errorMessage } from "~/components/Section";
-import { navEntryFor } from "~/components/navigation";
+import { ACCOUNT_PATH, navEntryFor } from "~/components/navigation";
 import { errorDetails } from "~/lib/errorDetails";
 
 type ErrorAction = { label: string; href?: string; onClick?: () => void };
@@ -273,7 +273,7 @@ function sectionCrumbs(pathname: string): Crumb[] {
         return [{ label: "Home", href: "/" }];
     }
     return entry.group === "Settings"
-        ? [{ label: "Settings", href: "/settings" }]
+        ? [{ label: "Settings", href: ACCOUNT_PATH }]
         : [{ label: entry.label, href: entry.path }];
 }
 

@@ -1105,6 +1105,9 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   Roadmap: v2
 
 ## Settings
+- **User menu** · shipped · product, ml, engineer, admin
+  Who is signed in, with their role; Settings opens Your account.
+  UI: User menu, User menu › Settings, Settings sidebar · API: GET /api/auth/session · Docs: security/accounts.md#your-account · Tests: web/e2e/settings-and-lists.spec.ts
 - **Your account** · shipped · product, admin
   Change your name and password, and sign out other devices.
   UI: Settings › Your account · API: GET /api/me, PATCH /api/me, POST /api/me/password, GET /api/me/sessions, DELETE /api/me/sessions, DELETE /api/me/sessions/{session_id} · Docs: security/accounts.md#your-account · Tests: tests/test_me.py::test_your_account_shows_who_you_are, tests/test_me.py::test_a_password_change_ends_your_other_sessions_only, tests/test_me.py::test_sessions_list_marks_this_device_and_ends_the_others

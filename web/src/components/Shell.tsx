@@ -10,10 +10,12 @@ import {
     IconSunMoon,
 } from "@tabler/icons-react";
 import { Navigate, Outlet, useRouter, useRouterState } from "@tanstack/react-router";
-import { ToastProvider, type UILinkProps, UIProvider } from "obp-ui";
+import { Badge, ToastProvider, type UILinkProps, UIProvider } from "obp-ui";
 import {
+    AccountAvatar,
     AccountButton,
     AccountMenu,
+    AccountMenuHeader,
     type AccountMenuItem,
     AppShell,
     NavItem,
@@ -31,14 +33,13 @@ import { TeardownToasts } from "~/components/models/TeardownToasts";
 import {
     ACCOUNT_PATH,
     DOCS_URL,
-    SETTINGS_PAGES,
     WHATS_NEW_HASH,
     isSettingsPath,
     isUnder,
     sectionsFor,
-    visibleTo,
+    settingsSectionsFor,
 } from "~/components/navigation";
-import { ROLE_LABELS, allows, initialOf } from "~/lib/access";
+import { ROLE_LABELS, initialOf } from "~/lib/access";
 import { appPageToReturnTo, rememberAppPage } from "~/lib/lastAppPage";
 import { API_REFERENCE_PATH } from "~/lib/modelLinks";
 import { NoAccessPage, SetPasswordPage, SetupPage, SignInPage } from "~/pages/auth/AuthPages";
@@ -95,7 +96,7 @@ function Navigation({ pathname }: { pathname: string }) {
 }
 
 function SettingsNavigation({ pathname }: { pathname: string }) {
-    const shown = visibleTo(usePerson()?.role);
+    const sections = settingsSectionsFor(usePerson()?.role);
     return (
         <>
             <SettingsSearch />
@@ -106,21 +107,23 @@ function SettingsNavigation({ pathname }: { pathname: string }) {
                 active={false}
                 iconStyle="plain"
             />
-            <div className="flex flex-col">
-                <SectionLabel tone="subtle" className={SECTION_LABEL}>
-                    Settings
-                </SectionLabel>
-                {SETTINGS_PAGES.filter(shown).map((entry) => (
-                    <NavItem
-                        key={entry.path}
-                        icon={entry.icon}
-                        label={entry.label}
-                        href={entry.path}
-                        active={pathname === entry.path}
-                        iconStyle="plain"
-                    />
-                ))}
-            </div>
+            {sections.map((section) => (
+                <div key={section.label} className="flex flex-col">
+                    <SectionLabel tone="subtle" className={SECTION_LABEL}>
+                        {section.label}
+                    </SectionLabel>
+                    {section.items.map((entry) => (
+                        <NavItem
+                            key={entry.path}
+                            icon={entry.icon}
+                            label={entry.label}
+                            href={entry.path}
+                            active={pathname === entry.path}
+                            iconStyle="plain"
+                        />
+                    ))}
+                </div>
+            ))}
         </>
     );
 }
@@ -153,11 +156,7 @@ function Account() {
     const name = person?.name || person?.email || "";
     const sub = person?.role ? ROLE_LABELS[person.role] : "No role";
     const items: AccountMenuItem[] = [
-        {
-            icon: <IconSettings />,
-            label: "Settings",
-            href: allows(person?.role, "admin") ? "/settings" : ACCOUNT_PATH,
-        },
+        { icon: <IconSettings />, label: "Settings", href: ACCOUNT_PATH },
         { kind: "theme", icon: <IconSunMoon />, label: "Theme" },
         ...(person?.role
             ? [
@@ -209,6 +208,14 @@ function Account() {
             <AccountMenu
                 trigger={
                     <AccountButton tone="muted" initial={initialOf(name)} name={name} sub={sub} />
+                }
+                header={
+                    <AccountMenuHeader
+                        avatar={<AccountAvatar tone="muted" initial={initialOf(name)} />}
+                        name={name}
+                        badge={<Badge variant="neutral">{sub}</Badge>}
+                        detail={person?.name ? person.email : undefined}
+                    />
                 }
                 items={items}
                 spacing="comfortable"
@@ -293,7 +300,7 @@ export function Shell() {
             Link={KitLink}
             navigate={(href) => router.history.push(href)}
             pathname={pathname}
-            paths={{ home: () => "/", settings: () => "/settings" }}
+            paths={{ home: () => "/", settings: () => ACCOUNT_PATH }}
         >
             <ToastProvider>
                 <Gate pathname={pathname}>

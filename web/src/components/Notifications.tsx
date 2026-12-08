@@ -401,7 +401,7 @@ export function NotificationBell({ side = "bottom" }: { side?: "bottom" | "right
                             aria-label={bellLabel(unread)}
                             className="relative text-muted-foreground hover:text-foreground data-popup-open:bg-secondary data-popup-open:text-foreground"
                         >
-                            <IconBell />
+                            <IconBell className="size-4.5" />
                             {unread > 0 && (
                                 <span
                                     aria-hidden="true"
