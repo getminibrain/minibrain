@@ -38,8 +38,8 @@ A model answers its API name once a version is deployed.
 
 1. When version 0 has its score, click **Deploy** in the model's header, then **Deploy v0**. The header reads
    **Deployed · v0 on local**.
-2. Click **Use** › **Connect**, then **Create a key**. **Add it to your code** shows the call with your key
-   filled in, and **Send test request** sends one from the dialog.
+2. Click **Use** › **Connect**, then **Create a key**. The **API** tab shows the call with your key filled in, and
+   **Send test request** sends one from the dialog.
 
 The same call from your own code, with your key in place of `mb_…` (Python needs `pip install openai`):
 
@@ -64,7 +64,7 @@ curl http://127.0.0.1:8000/v1/chat/completions \
 You should see the model's answer in `choices[0].message.content`: an intent such as `lost_luggage`, or a sentence.
 v0 is a chat assistant, prompted with a few examples from the data. To hold it to the five intents, click **Restrict
 answers** above the model's tabs ([Labels for a chat assistant](../guides/custom-models.md#labels-for-a-chat-assistant)).
-The dialog's **Check the connection** line turns green when the call arrives.
+The status line at the foot of the **API** tab turns green when the call arrives.
 
 ## Next
 

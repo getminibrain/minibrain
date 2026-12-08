@@ -16,7 +16,7 @@ type ScopeKind = "all" | "models" | "none";
 
 const SCOPES: { value: ScopeKind; label: string }[] = [
     { value: "all", label: "All models" },
-    { value: "models", label: "Specific models" },
+    { value: "models", label: "Selected models" },
     { value: "none", label: "No access" },
 ];
 

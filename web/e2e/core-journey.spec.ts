@@ -148,7 +148,7 @@ test("core journey on a fresh install: data, model, train, deploy, key, call", a
         const form = page.getByRole("dialog", { name: "Create key" });
         await form.getByRole("textbox", { name: "Name" }).fill("travel-app");
         await form.getByRole("button", { name: "Create key" }).click();
-        const shown = page.getByRole("dialog", { name: "Copy your key now" });
+        const shown = page.getByRole("dialog", { name: `Connect to ${MODEL.name}` });
         key = (await shown.getByText(/^mb_\S+$/).textContent()) ?? "";
         expect(key).toMatch(/^mb_/);
         await shown.getByRole("button", { name: "Done" }).click();

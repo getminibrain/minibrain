@@ -1,26 +1,17 @@
-import { IconKey, IconPlug } from "@tabler/icons-react";
+import { IconKey } from "@tabler/icons-react";
 import { Button } from "obp-ui";
-import { type ReactNode, useState } from "react";
-import type { KeyCreated, ModelRef, ModelRow } from "~/api/client";
+import type { ModelRow } from "~/api/client";
 import { useKeys } from "~/api/queries";
 import { SectionError } from "~/components/ErrorState";
 import { PanelSection, PanelSections } from "~/components/Section";
 import { KeysTable, useKeyManager } from "~/components/keys/KeysTable";
 import { keyCovers } from "~/components/keys/scope";
 import { useCan } from "~/lib/access";
-import { ConnectDialog } from "./connect";
 
-function ModelKeys({
-    scope,
-    onCreated,
-    secretActions,
-}: {
-    scope: ModelRef;
-    onCreated: (key: KeyCreated) => void;
-    secretActions: ReactNode;
-}) {
+function ModelKeys({ row }: { row: ModelRow }) {
     const list = useKeys();
-    const manager = useKeyManager(onCreated, secretActions);
+    const manager = useKeyManager(row);
+    const scope = { kind: row.kind, key: row.key };
     const rows = (list.data ?? []).filter((key) => keyCovers(key, scope));
     return (
         <PanelSection
@@ -57,28 +48,5 @@ function ModelKeys({
 
 export function KeysTab({ row }: { row: ModelRow }) {
     const can = useCan();
-    const [created, setCreated] = useState<KeyCreated | null>(null);
-    const [connecting, setConnecting] = useState(false);
-    return (
-        <PanelSections>
-            {can.build && (
-                <ModelKeys
-                    scope={{ kind: row.kind, key: row.key }}
-                    onCreated={setCreated}
-                    secretActions={
-                        <Button variant="outline" onClick={() => setConnecting(true)}>
-                            <IconPlug aria-hidden="true" />
-                            Connect
-                        </Button>
-                    }
-                />
-            )}
-            <ConnectDialog
-                row={row}
-                open={connecting}
-                onOpenChange={setConnecting}
-                keyValue={created?.secret ?? null}
-            />
-        </PanelSections>
-    );
+    return <PanelSections>{can.build && <ModelKeys row={row} />}</PanelSections>;
 }

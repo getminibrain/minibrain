@@ -4,6 +4,18 @@ import { demoBase, signedInAdmin } from "./admin";
 const VIEWER = { email: "viewer@example.com", password: "a viewer's own long passphrase" };
 const MODEL = { name: "Roles check", preset: "classify", dataset: "demo-travel-intents" };
 
+const AGENTS = [
+    "Claude Code",
+    "Claude Desktop",
+    "Cursor",
+    "VS Code",
+    "Windsurf",
+    "Codex CLI",
+    "Gemini CLI",
+    "Zed",
+    "Goose",
+];
+
 test("a viewer sees no build actions, and a key with MCP access shows how to connect an agent", async ({
     page,
     browser,
@@ -56,13 +68,27 @@ test("a viewer sees no build actions, and a key with MCP access shows how to con
         await page.goto("/api-keys");
         await page.getByRole("button", { name: "Create key" }).first().click();
         const dialog = page.getByRole("dialog");
-        await dialog.getByLabel("Name").fill("Agent key");
+        await dialog.getByRole("textbox", { name: "Name" }).fill("Agent key");
         await dialog.getByRole("radio", { name: /All models/ }).click();
         await dialog.locator("#key-access").click();
         await page.getByRole("option", { name: "Builder" }).click();
         await dialog.getByRole("button", { name: "Create key" }).click();
-        const secret = page.getByRole("dialog", { name: "Copy your key now" });
-        await expect(secret).toBeVisible();
-        await expect(secret.getByText("Connect an agent")).toBeVisible();
+        const connect = page.getByRole("dialog", { name: "Connect with Agent key" });
+        await expect(connect.getByRole("tab", { name: "Agent (MCP)" })).toHaveAttribute(
+            "aria-selected",
+            "true",
+        );
+        const secret = (await connect.getByText(/^mb_\S+$/).textContent()) ?? "";
+        expect(secret).toMatch(/^mb_/);
+        await expect(connect.locator("pre").first()).toContainText(secret);
+        await connect.getByRole("combobox", { name: "Agent" }).click();
+        for (const agent of AGENTS) {
+            await expect(page.getByRole("option", { name: agent })).toBeVisible();
+        }
+        await page.getByRole("option", { name: "VS Code" }).click();
+        await expect(connect.getByText(".vscode/mcp.json")).toBeVisible();
+        await expect(connect.getByRole("button", { name: "Connect" })).toHaveCount(0);
+        await connect.getByRole("button", { name: "Done" }).click();
+        await expect(connect).toBeHidden();
     });
 });

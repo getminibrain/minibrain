@@ -22,6 +22,10 @@ import {
     DialogTitle,
     Link,
     StatusDot,
+    Tabs,
+    TabsContent,
+    TabsList,
+    TabsTrigger,
     cn,
 } from "obp-ui";
 import { type ReactNode, useEffect, useRef, useState } from "react";
@@ -31,14 +35,18 @@ import { BlockedButton } from "~/components/BlockedButton";
 import { CopyButton } from "~/components/CopyButton";
 import { HarnessConfigs, SAMPLE } from "~/components/HarnessConfigs";
 import { errorMessage } from "~/components/Section";
-import { useRefreshKeys } from "~/components/keys/KeyDialog";
 import { useCan } from "~/lib/access";
 import { API_REFERENCE_PATH, modelPageHref } from "~/lib/modelLinks";
-import { isDeployed } from "./header";
+import { isDeployed } from "~/pages/models/detail/header";
+import { useRefreshKeys } from "./KeyDialog";
+import { McpConfigs } from "./McpConfigs";
+import { useChoices } from "./scope";
 
 const KEY_PLACEHOLDER = "YOUR_KEY";
-
+const MODEL_PLACEHOLDER = "MODEL_NAME";
 const POLL_MS = 3000;
+
+type Tab = "api" | "agent";
 
 function feedbackCurl(baseUrl: string, model: string, key: string, kept: boolean): string {
     const body = {
@@ -104,56 +112,6 @@ function useNewestRequest(model: string, open: boolean) {
     });
 }
 
-type StepState = "done" | "current" | "next";
-
-function StepMarker({ number, state }: { number: number; state: StepState }) {
-    return (
-        <span
-            className={cn(
-                "grid size-6 shrink-0 place-items-center rounded-md border text-sm font-medium tabular-nums",
-                state === "done" && "border-success/40 text-success",
-                state === "current" && "border-primary bg-primary text-primary-foreground",
-                state === "next" && "border-input text-muted-foreground",
-            )}
-        >
-            {state === "done" ? <IconCheck aria-hidden="true" className="size-3.5" /> : number}
-            <span className="sr-only">{state === "done" ? `Step ${number}, done` : ""}</span>
-        </span>
-    );
-}
-
-function Step({
-    number,
-    state,
-    title,
-    aside,
-    last = false,
-    children,
-}: {
-    number: number;
-    state: StepState;
-    title: string;
-    aside?: ReactNode;
-    last?: boolean;
-    children: ReactNode;
-}) {
-    return (
-        <li className="grid grid-cols-[1.5rem_minmax(0,1fr)] gap-x-4">
-            <div className="flex flex-col items-center">
-                <StepMarker number={number} state={state} />
-                {!last && <span aria-hidden="true" className="mt-2 w-px flex-1 bg-border" />}
-            </div>
-            <section className={cn("flex min-w-0 flex-col gap-3", !last && "pb-panel-gap")}>
-                <div className="flex min-h-6 items-center justify-between gap-3">
-                    <h3 className="font-medium">{title}</h3>
-                    {aside}
-                </div>
-                {children}
-            </section>
-        </li>
-    );
-}
-
 function Endpoint({ baseUrl, model }: { baseUrl: string; model: string }) {
     const cells = [
         { label: "Base URL", value: baseUrl },
@@ -190,7 +148,7 @@ function ExistingKeys({
     ).length;
     return (
         <span className="text-muted-foreground">
-            {"or use an existing key from "}
+            {"or use one from "}
             <Link href={href} onClick={onLeave} className="text-primary hover:underline">
                 API keys
             </Link>
@@ -203,25 +161,29 @@ function ExistingKeys({
 
 function NewKey({ secret }: { secret: string }) {
     return (
-        <div className="flex h-9 min-w-0 items-center gap-3 rounded-md border bg-muted pr-0.5 pl-3">
-            <IconKey aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
-            <span className="min-w-0 flex-1 truncate font-mono text-sm">{secret}</span>
-            <CopyButton value={secret} label="Copy the API key" />
+        <div className="flex min-w-0 flex-col gap-1.5">
+            <div className="flex h-9 min-w-0 items-center gap-3 rounded-md border bg-muted pr-0.5 pl-3">
+                <IconKey aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+                <span className="min-w-0 flex-1 truncate font-mono text-sm">{secret}</span>
+                <CopyButton value={secret} label="Copy the API key" />
+            </div>
+            <span className="flex items-center gap-1.5 text-sm text-warning">
+                <IconAlertTriangle aria-hidden="true" className="size-3.5" />
+                Shown once: copy it now
+            </span>
         </div>
     );
 }
 
-function KeyStep({
+function KeyArea({
     row,
     secret,
     onCreated,
-    keysHref,
     onLeave,
 }: {
-    row: ModelRow;
+    row: ModelRow | null;
     secret: string | null;
     onCreated: (key: KeyCreated) => void;
-    keysHref: string;
     onLeave: () => void;
 }) {
     const can = useCan();
@@ -231,9 +193,9 @@ function KeyStep({
             unwrap(
                 api.POST("/api/keys", {
                     body: {
-                        name: keyName(row.key),
+                        name: keyName(row?.key ?? "key"),
                         all_models: false,
-                        models: [{ kind: row.kind, key: row.key }],
+                        models: row ? [{ kind: row.kind, key: row.key }] : [],
                     },
                 }),
             ),
@@ -244,6 +206,9 @@ function KeyStep({
     });
     if (secret) {
         return <NewKey secret={secret} />;
+    }
+    if (!row) {
+        return null;
     }
     if (!can.build) {
         return (
@@ -260,7 +225,7 @@ function KeyStep({
                     <IconKey aria-hidden="true" />
                     Create a key
                 </Button>
-                <ExistingKeys row={row} href={keysHref} onLeave={onLeave} />
+                <ExistingKeys row={row} href={modelPageHref(row.key, "api")} onLeave={onLeave} />
             </div>
             {create.error && (
                 <span className="text-sm text-destructive">{errorMessage(create.error)}</span>
@@ -312,12 +277,12 @@ function Feedback({
     );
 }
 
-function useLiveCheck(row: ModelRow, baseUrl: string, secret: string | null, open: boolean) {
-    const newest = useNewestRequest(row.key, open);
+function useLiveCheck(model: string, baseUrl: string, secret: string | null, open: boolean) {
+    const newest = useNewestRequest(model, open);
     const baseline = useRef<number | null | undefined>(undefined);
     const [test, setTest] = useState<TestResult | null>(null);
     const send = useMutation({
-        mutationFn: () => sendTest(baseUrl, row.key, secret ?? ""),
+        mutationFn: () => sendTest(baseUrl, model, secret ?? ""),
         onSuccess: (result) => {
             setTest(result);
             void newest.refetch();
@@ -410,7 +375,7 @@ function LiveStatus({
             detail={
                 deployed
                     ? canTest
-                        ? "Run the code above, or send a test request from here."
+                        ? "Run the code above, or send a test request."
                         : "Run the code above; this turns green when the call arrives."
                     : "Calls are refused until you deploy it."
             }
@@ -467,103 +432,123 @@ function LiveCheck({
     );
 }
 
-function stepStates(secret: string | null, connected: boolean): [StepState, StepState, StepState] {
-    if (connected) {
-        return ["done", "done", "done"];
+function useSampleModel(row: ModelRow | null, key: KeyCreated | null): string {
+    const choices = useChoices();
+    return row?.key ?? key?.models[0]?.key ?? choices[0]?.key ?? MODEL_PLACEHOLDER;
+}
+
+function ApiPanel({
+    row,
+    model,
+    baseUrl,
+    secret,
+    check,
+}: {
+    row: ModelRow | null;
+    model: string;
+    baseUrl: string;
+    secret: string | null;
+    check: LiveCheckState;
+}) {
+    return (
+        <div className="flex min-w-0 flex-col gap-4">
+            <Endpoint baseUrl={baseUrl} model={model} />
+            <HarnessConfigs baseUrl={baseUrl} model={model} keyValue={secret} hint={false} />
+            {row && (
+                <>
+                    <Feedback row={row} baseUrl={baseUrl} keyValue={secret ?? KEY_PLACEHOLDER} />
+                    <LiveCheck row={row} check={check} secret={secret} />
+                </>
+            )}
+        </div>
+    );
+}
+
+function agentNote(key: KeyCreated | null): string | null {
+    if (key && !key.role) {
+        return "This key calls /v1 only. Agents need a key with an Agents role; an admin creates one under API keys.";
     }
-    return secret ? ["done", "current", "next"] : ["current", "next", "next"];
+    return key ? null : "Use a key with an Agents role, Viewer or Builder; an admin creates one.";
+}
+
+function AgentPanel({ origin, made }: { origin: string; made: KeyCreated | null }) {
+    const note = agentNote(made);
+    return (
+        <div className="flex min-w-0 flex-col gap-4">
+            {note && <p className="text-sm text-muted-foreground">{note}</p>}
+            <McpConfigs origin={origin} keyValue={made?.role ? made.secret : KEY_PLACEHOLDER} />
+        </div>
+    );
 }
 
 export function ConnectDialog({
-    row,
     open,
     onOpenChange,
-    keyValue = null,
+    row = null,
+    created = null,
 }: {
-    row: ModelRow;
     open: boolean;
     onOpenChange: (open: boolean) => void;
-    keyValue?: string | null;
+    row?: ModelRow | null;
+    created?: KeyCreated | null;
 }) {
-    const baseUrl = `${window.location.origin}/v1`;
-    const [created, setCreated] = useState<KeyCreated | null>(null);
-    const secret = keyValue ?? created?.secret ?? null;
-    const key = secret ?? KEY_PLACEHOLDER;
-    const keysHref = modelPageHref(row.key, "api");
-    const check = useLiveCheck(row, baseUrl, secret, open);
-    const connected = Boolean(check.arrived) || Boolean(check.test?.ok);
-    const [keyState, codeState, checkState] = stepStates(secret, connected);
+    const origin = window.location.origin;
+    const baseUrl = `${origin}/v1`;
+    const [made, setMade] = useState<KeyCreated | null>(null);
+    const key = created ?? made;
+    const secret = key?.secret ?? null;
+    const model = useSampleModel(row, key);
+    const [tab, setTab] = useState<Tab>("api");
+    const check = useLiveCheck(model, baseUrl, secret, open && row !== null);
+    useEffect(() => {
+        if (open) {
+            setTab(created?.role ? "agent" : "api");
+        }
+    }, [open, created]);
     const close = () => {
-        setCreated(null);
+        setMade(null);
         onOpenChange(false);
     };
+    const title = row ? `Connect to ${row.name}` : `Connect with ${key?.name ?? "a key"}`;
     return (
         <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : close())}>
             <DialogContent className="flex flex-col gap-0 p-0 sm:max-w-3xl">
                 <DialogHeader className="gap-3 border-b p-7 pb-6">
-                    <DialogTitle>{`Connect to ${row.name}`}</DialogTitle>
+                    <DialogTitle>{title}</DialogTitle>
                     <DialogDescription>
-                        An OpenAI-compatible endpoint: any OpenAI client or tool works with these
-                        two values and a key.
+                        Call it from code over the OpenAI-compatible API, or let an agent drive
+                        minibrain over MCP.
                     </DialogDescription>
-                    <div className="pt-2">
-                        <Endpoint baseUrl={baseUrl} model={row.key} />
+                    <div className="pt-2 empty:hidden">
+                        <KeyArea row={row} secret={secret} onCreated={setMade} onLeave={close} />
                     </div>
                 </DialogHeader>
-                <ol className="min-h-0 flex-1 overflow-y-auto px-7 py-panel-gap">
-                    <Step
-                        number={1}
-                        state={keyState}
-                        title={secret ? "Your API key" : "Get an API key"}
-                        aside={
-                            secret && (
-                                <span className="flex items-center gap-1.5 text-sm text-warning">
-                                    <IconAlertTriangle aria-hidden="true" className="size-3.5" />
-                                    Shown once: copy it now
-                                </span>
-                            )
-                        }
-                    >
-                        <KeyStep
+                <Tabs
+                    value={tab}
+                    onValueChange={(next) => setTab(next === "agent" ? "agent" : "api")}
+                    className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-7 py-panel-gap"
+                >
+                    <TabsList aria-label="Connect with">
+                        <TabsTrigger value="api" className="px-3">
+                            API
+                        </TabsTrigger>
+                        <TabsTrigger value="agent" className="px-3">
+                            Agent (MCP)
+                        </TabsTrigger>
+                    </TabsList>
+                    <TabsContent value="api">
+                        <ApiPanel
                             row={row}
-                            secret={secret}
-                            onCreated={setCreated}
-                            keysHref={keysHref}
-                            onLeave={close}
-                        />
-                    </Step>
-                    <Step
-                        number={2}
-                        state={codeState}
-                        title="Add it to your code"
-                        aside={
-                            <span className="text-sm text-muted-foreground">
-                                {secret ? (
-                                    "Your key is filled in"
-                                ) : (
-                                    <>
-                                        {"Replace "}
-                                        <span className="font-mono text-foreground">
-                                            {KEY_PLACEHOLDER}
-                                        </span>
-                                        {" with your key"}
-                                    </>
-                                )}
-                            </span>
-                        }
-                    >
-                        <HarnessConfigs
+                            model={model}
                             baseUrl={baseUrl}
-                            model={row.key}
-                            keyValue={secret}
-                            hint={false}
+                            secret={secret}
+                            check={check}
                         />
-                        <Feedback row={row} baseUrl={baseUrl} keyValue={key} />
-                    </Step>
-                    <Step number={3} state={checkState} title="Check the connection" last>
-                        <LiveCheck row={row} check={check} secret={secret} />
-                    </Step>
-                </ol>
+                    </TabsContent>
+                    <TabsContent value="agent">
+                        <AgentPanel origin={origin} made={key} />
+                    </TabsContent>
+                </Tabs>
                 <DialogFooter className="border-t px-7 py-4 sm:justify-between">
                     <Button variant="ghost" asChild>
                         <Link href={API_REFERENCE_PATH} onClick={close}>
@@ -571,7 +556,10 @@ export function ConnectDialog({
                             API reference
                         </Link>
                     </Button>
-                    <Button onClick={close}>Done</Button>
+                    <Button onClick={close}>
+                        <IconCheck aria-hidden="true" />
+                        Done
+                    </Button>
                 </DialogFooter>
             </DialogContent>
         </Dialog>

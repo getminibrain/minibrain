@@ -30,12 +30,12 @@ import type { BaseModelDetail, ModelDetail, ModelRow, VersionInfo } from "~/api/
 import { keys, usePlacement } from "~/api/queries";
 import { FormRows } from "~/components/FormRows";
 import { ErrorLine } from "~/components/Section";
+import { ConnectDialog } from "~/components/keys/ConnectDialog";
 import { useCan } from "~/lib/access";
 import { modelPageHref, playgroundHref, trainHref } from "~/lib/modelLinks";
 import { busyTearingDown, setDeployed } from "~/lib/teardown";
 import { RebaseButton } from "../../rebases/RebaseButton";
 import { ConfirmAction, type Confirmation, useModelsRefresh } from "../dialogs";
-import { ConnectDialog } from "./connect";
 import {
     DeploymentStatus,
     deployBlock,

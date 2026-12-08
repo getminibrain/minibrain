@@ -2,7 +2,7 @@
 title: Your first model
 description: From an empty install to an app calling a model trained on your own data, through the OpenAI-compatible API.
 sidebar:
-  order: 4
+  order: 5
 ---
 
 This walkthrough builds a classifier that sorts support messages into labels such as `billing`, `bug` and `refund`.
@@ -163,11 +163,13 @@ stays callable by number, such as `support-triage@0`. Pools, replicas and moves:
 
 An API key names the models it may call.
 
-1. In the model header, open **Use › Connect**. The dialog shows the **Base URL**, `http://127.0.0.1:8000/v1`,
+1. In the model header, open **Use › Connect**. Its **API** tab shows the **Base URL**, `http://127.0.0.1:8000/v1`,
    and the **Model**, `support-triage`.
-2. Under **Get an API key**, click **Create a key**. The key starts with `mb_` and is shown once: copy it now.
-3. **Add it to your code** has ready snippets with the key filled in: curl, Python, JavaScript, LangChain and more.
-4. **Check the connection** turns green when the first call arrives; **Send test request** sends one from the dialog.
+2. Click **Create a key**. The key starts with `mb_` and is shown once: copy it now.
+3. The **API** tab has ready snippets with the key filled in: curl, Python, JavaScript, LangChain and more. The
+   **Agent (MCP)** tab has the setup for agents such as Claude Code ([MCP server](../api/mcp.md)).
+4. The status line at its foot turns green when the first call arrives; **Send test request** sends one from the
+   dialog.
 
 For a key with its own name, several models or an expiry, use **Create key** on the model's **API keys** tab or on
 the **API keys** page. The examples below read the key from the environment:

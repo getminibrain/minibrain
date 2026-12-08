@@ -12,13 +12,21 @@ import {
 } from "obp-ui";
 import { type ReactNode, useState } from "react";
 import { usePerson } from "~/api/authQueries";
-import { type KeyCreated, type KeyInfo, type ModelRef, api, succeed } from "~/api/client";
+import {
+    type KeyCreated,
+    type KeyInfo,
+    type ModelRef,
+    type ModelRow,
+    api,
+    succeed,
+} from "~/api/client";
 import { When } from "~/components/When";
 import { ROLE_LABELS, useCan } from "~/lib/access";
 import { timeValue } from "~/lib/time";
+import { Clipped } from "~/pages/models/detail/facts";
 import { ConfirmAction, type Confirmation } from "~/pages/models/dialogs";
+import { ConnectDialog } from "./ConnectDialog";
 import { KeyDialog, type KeyEditing, useRefreshKeys } from "./KeyDialog";
-import { NewSecret } from "./NewSecret";
 import { type Choice, ScopeCell, useChoiceIndex } from "./scope";
 
 const KEY_STATUS: Record<
@@ -92,9 +100,7 @@ function columns(index: Map<string, Choice>, me: string | null): ColumnDef<KeyIn
             accessorFn: (key) => key.name.toLowerCase(),
             size: 220,
             cell: ({ row }) => (
-                <span className="block max-w-48 truncate font-medium" title={row.original.name}>
-                    {row.original.name}
-                </span>
+                <Clipped text={row.original.name} className="block max-w-48 font-medium" />
             ),
         },
         {
@@ -123,7 +129,7 @@ function columns(index: Map<string, Choice>, me: string | null): ColumnDef<KeyIn
             cell: ({ row }) => <ScopeCell item={row.original} index={index} />,
         },
         {
-            header: "MCP access",
+            header: "Agents",
             meta: {
                 description:
                     "The role agents get when they use the key through the MCP server; None calls /v1 only.",
@@ -237,7 +243,7 @@ export function KeysTable({
     );
 }
 
-export function useKeyManager(onCreated?: (key: KeyCreated) => void, secretActions?: ReactNode) {
+export function useKeyManager(row: ModelRow | null = null) {
     const refresh = useRefreshKeys();
     const [editing, setEditing] = useState<KeyEditing | null>(null);
     const [created, setCreated] = useState<KeyCreated | null>(null);
@@ -253,14 +259,16 @@ export function useKeyManager(onCreated?: (key: KeyCreated) => void, secretActio
         );
     const dialogs = (
         <>
-            <NewSecret created={created} onDismiss={() => setCreated(null)} extra={secretActions} />
+            <ConnectDialog
+                open={created !== null}
+                onOpenChange={(open) => !open && setCreated(null)}
+                row={row}
+                created={created}
+            />
             <KeyDialog
                 editing={editing}
                 onOpenChange={(open) => !open && setEditing(null)}
-                onCreated={(key) => {
-                    setCreated(key);
-                    onCreated?.(key);
-                }}
+                onCreated={setCreated}
             />
             <ConfirmAction
                 confirmation={confirmation}
