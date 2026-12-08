@@ -12,13 +12,9 @@ import {
     Label,
     Link,
     NumberField,
+    PickDialog,
     RadioGroup,
     RadioGroupItem,
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
     useToast,
 } from "obp-ui";
 import { type FormEvent, useState } from "react";
@@ -218,21 +214,19 @@ function LabelDialog({
                     </DialogHeader>
                     <FormRows>
                         <FormRow id="label-model" label="Model" detail="Whose rows and prompt.">
-                            <Select
-                                value={draft.model ?? undefined}
-                                onValueChange={(value) => set({ model: value ?? null, rows: null })}
-                            >
-                                <SelectTrigger id="label-model" className="w-72">
-                                    <SelectValue placeholder="Pick a model" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {custom.map((item) => (
-                                        <SelectItem key={item.key} value={item.key}>
-                                            {item.name}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
+                            <PickDialog
+                                id="label-model"
+                                title="Choose a model"
+                                className="w-72"
+                                value={draft.model}
+                                placeholder="Pick a model"
+                                empty="No model matches."
+                                onChange={(value) => set({ model: value, rows: null })}
+                                options={custom.map((item) => ({
+                                    value: item.key,
+                                    label: item.name,
+                                }))}
+                            />
                         </FormRow>
                         <FormRow
                             id="label-reference"
@@ -240,26 +234,20 @@ function LabelDialog({
                             detail="Answers the rows."
                         >
                             {usable.length > 0 ? (
-                                <Select
-                                    value={reference === null ? undefined : String(reference)}
-                                    onValueChange={(value) =>
-                                        set({ reference: value ? Number(value) : null })
-                                    }
-                                >
-                                    <SelectTrigger id="label-reference" className="w-72">
-                                        <SelectValue placeholder="Pick a reference model" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {usable.map((item) => (
-                                            <SelectItem key={item.id} value={String(item.id)}>
-                                                <span className="flex items-center gap-2">
-                                                    <ProviderMark provider={item.provider} />
-                                                    {item.name}
-                                                </span>
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
+                                <PickDialog
+                                    id="label-reference"
+                                    title="Choose a reference model"
+                                    className="w-72"
+                                    value={reference === null ? null : String(reference)}
+                                    placeholder="Pick a reference model"
+                                    empty="No reference model matches."
+                                    onChange={(value) => set({ reference: Number(value) })}
+                                    options={usable.map((item) => ({
+                                        value: String(item.id),
+                                        label: item.name,
+                                        icon: <ProviderMark provider={item.provider} />,
+                                    }))}
+                                />
                             ) : (
                                 <span className="text-muted-foreground">
                                     {"No reference model is ready. "}

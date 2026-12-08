@@ -1,8 +1,17 @@
 import { IconPlus, IconX } from "@tabler/icons-react";
-import { Button, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "obp-ui";
+import { Button, PickDialog, type PickOption, buttonVariants, cn } from "obp-ui";
 import type { SourceSummary } from "~/api/client";
 import { FormControl, FormRow } from "~/components/FormRows";
 import { type Draft, chosenSources } from "./draft";
+
+function sourceOptions(sources: SourceSummary[]): PickOption[] {
+    return sources.map((item) => ({
+        value: String(item.id),
+        label: item.name,
+        meta: <span className="font-mono">{item.table}</span>,
+        text: `${item.name} ${item.table}`,
+    }));
+}
 
 function SourceSelect({
     id,
@@ -18,18 +27,15 @@ function SourceSelect({
     onChange: (value: string) => void;
 }) {
     return (
-        <Select value={value} onValueChange={(next) => onChange(String(next ?? ""))}>
-            <SelectTrigger id={id} className="w-full">
-                <SelectValue placeholder={placeholder} />
-            </SelectTrigger>
-            <SelectContent>
-                {sources.map((item) => (
-                    <SelectItem key={item.id} value={String(item.id)} description={item.table}>
-                        {item.name}
-                    </SelectItem>
-                ))}
-            </SelectContent>
-        </Select>
+        <PickDialog
+            id={id}
+            title="Choose a source"
+            value={value || null}
+            placeholder={placeholder}
+            empty="No source matches."
+            onChange={onChange}
+            options={sourceOptions(sources)}
+        />
     );
 }
 
@@ -41,21 +47,22 @@ function AddSource({
     onAdd: (id: string) => void;
 }) {
     return (
-        <Select value="" onValueChange={(next) => next && onAdd(String(next))}>
-            <SelectTrigger aria-label="Combine with another source" className="w-auto">
-                <span className="inline-flex items-center gap-1.5">
+        <PickDialog
+            id="dataset-combine"
+            title="Combine with another source"
+            ariaLabel="Combine with another source"
+            value={null}
+            empty="No source matches."
+            onChange={onAdd}
+            options={sourceOptions(sources)}
+            className={cn(buttonVariants({ variant: "outline" }), "shrink-0")}
+            trigger={
+                <>
                     <IconPlus className="size-4" />
                     Combine
-                </span>
-            </SelectTrigger>
-            <SelectContent>
-                {sources.map((item) => (
-                    <SelectItem key={item.id} value={String(item.id)} description={item.table}>
-                        {item.name}
-                    </SelectItem>
-                ))}
-            </SelectContent>
-        </Select>
+                </>
+            }
+        />
     );
 }
 

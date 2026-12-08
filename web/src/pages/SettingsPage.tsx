@@ -2,6 +2,7 @@ import { IconBell, IconBook2, IconCoins, IconCpu, IconScale } from "@tabler/icon
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
     Button,
+    PickDialog,
     Select,
     SelectContent,
     SelectItem,
@@ -16,7 +17,7 @@ import { api, unwrap } from "~/api/client";
 import { keys, useAllModels, useCatalog, useJudgeSetting } from "~/api/queries";
 import type { components } from "~/api/schema";
 import { ConfigText } from "~/components/ConfigText";
-import { JudgeItems, judgeBases, useJudgePick } from "~/components/JudgeOptions";
+import { judgeBases, judgeOptions, useJudgePick } from "~/components/JudgeOptions";
 import { NumberSettingRow } from "~/components/NumberSettingRow";
 import { PolicyNumberRow, PolicySwitchRow, usePolicies } from "~/components/PolicyNumberRow";
 import { PoolLink } from "~/components/PoolLink";
@@ -350,26 +351,23 @@ function JudgeModel() {
                     description={JUDGE.settings.judgeModel.description}
                     error={errorMessage(save.error ?? setting.error)}
                     control={
-                        <Select
+                        <PickDialog
+                            id="judge-model-select"
+                            title="Choose the judge"
+                            className="w-64"
                             value={value}
-                            onValueChange={(next) => pick(String(next ?? OWN_BASE))}
-                        >
-                            <SelectTrigger id="judge-model-select" className="w-64">
-                                <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem
-                                    value={OWN_BASE}
-                                    description="No judge score unless a model turns it on"
-                                >
-                                    None chosen
-                                </SelectItem>
-                                <JudgeItems
-                                    bases={bases}
-                                    recommended={setting.data?.recommended ?? []}
-                                />
-                            </SelectContent>
-                        </Select>
+                            onChange={pick}
+                            empty="No base matches."
+                            options={judgeOptions(
+                                {
+                                    value: OWN_BASE,
+                                    label: "None chosen",
+                                    description: "No judge score unless a model turns it on",
+                                },
+                                bases,
+                                setting.data?.recommended ?? [],
+                            )}
+                        />
                     }
                 />
             </SettingsGroup>

@@ -1,6 +1,6 @@
 import { IconDownload } from "@tabler/icons-react";
 import { useRouter } from "@tanstack/react-router";
-import { SelectGroup, SelectItem, SelectLabel, SelectSeparator } from "obp-ui";
+import type { PickOption } from "obp-ui";
 import type { ModelRow } from "~/api/client";
 import type { components } from "~/api/schema";
 import { discoverModelHref } from "~/lib/modelsSearch";
@@ -26,40 +26,22 @@ function recommendedText(item: RecommendedJudge): string {
         : `${size} · Download from Discover`;
 }
 
-export function JudgeItems({
-    bases,
-    recommended,
-}: {
-    bases: ModelRow[];
-    recommended: RecommendedJudge[];
-}) {
-    return (
-        <>
-            {bases.map((row) => (
-                <SelectItem key={row.key} value={row.key}>
-                    {row.name}
-                </SelectItem>
-            ))}
-            {recommended.length > 0 && (
-                <>
-                    <SelectSeparator />
-                    <SelectGroup>
-                        <SelectLabel>Recommended, not downloaded</SelectLabel>
-                        {recommended.map((item) => (
-                            <SelectItem
-                                key={item.id}
-                                value={`${DOWNLOAD}${item.id}`}
-                                icon={<IconDownload />}
-                                description={recommendedText(item)}
-                            >
-                                {item.name}
-                            </SelectItem>
-                        ))}
-                    </SelectGroup>
-                </>
-            )}
-        </>
-    );
+export function judgeOptions(
+    first: PickOption,
+    bases: ModelRow[],
+    recommended: RecommendedJudge[],
+): PickOption[] {
+    return [
+        first,
+        ...bases.map((row) => ({ value: row.key, label: row.name })),
+        ...recommended.map((item) => ({
+            value: `${DOWNLOAD}${item.id}`,
+            label: item.name,
+            icon: <IconDownload />,
+            description: recommendedText(item),
+            group: "Recommended, not downloaded",
+        })),
+    ];
 }
 
 export function useJudgePick(onPick: (value: string) => void): (value: string) => void {

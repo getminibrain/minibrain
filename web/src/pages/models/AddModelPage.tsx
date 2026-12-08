@@ -1,13 +1,13 @@
-import { IconCubePlus, IconPlus } from "@tabler/icons-react";
+import { IconCubePlus, IconPlus, IconUpload } from "@tabler/icons-react";
 import { useMutation } from "@tanstack/react-query";
 import { useRouter, useRouterState } from "@tanstack/react-router";
-import { Button, PickSelect, Select, SelectTrigger, SelectValue, useToast } from "obp-ui";
+import { Button, PickDialog, Select, SelectTrigger, SelectValue, useToast } from "obp-ui";
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { type CatalogEntry, type DatasetSummary, type ModelRow, api, unwrap } from "~/api/client";
 import { useDatasetVersions } from "~/api/dataQueries";
 import { useAllModels, useCatalog, useDatasets } from "~/api/queries";
 import { CreateLayout, FormCard } from "~/components/CreateLayout";
-import { DemoBadge } from "~/components/DemoBadge";
+import { useDatasetOptions } from "~/components/DatasetOptions";
 import { FormControl, FormError, FormGroup, FormHint, FormRow } from "~/components/FormRows";
 import { InstructionsField } from "~/components/InstructionsField";
 import { PageHeader } from "~/components/PageHeader";
@@ -69,8 +69,6 @@ const FIELD_IDS: Record<keyof Problems, string> = {
     name: "create-name",
     licence: "create-licence",
 };
-
-const UPLOAD_NEW = "upload-new";
 
 const NO_DATA = "no-data";
 
@@ -171,45 +169,33 @@ function DatasetPicker({
     onChange: (slug: string) => void;
     onUpload: () => void;
 }) {
-    const pick = (next: string) => {
-        if (next === UPLOAD_NEW) {
-            onUpload();
-            return;
-        }
-        onChange(next);
-    };
+    const options = useDatasetOptions(datasets, (dataset) => ({
+        meta: datasetMeta(dataset),
+        disabled: Boolean(dataset.dataset_version?.too_few_rows),
+        description: dataset.dataset_version?.too_few_rows ?? undefined,
+    }));
     return (
-        <PickSelect
+        <PickDialog
             id="create-dataset"
-            compact
+            title="Choose a dataset"
             value={value}
             placeholder="Pick a dataset"
             invalid={invalid}
-            onChange={pick}
-            options={[
-                {
-                    value: NO_DATA,
-                    label: "No data yet",
-                    meta: "add it later",
-                },
-                ...datasets.map((dataset) => ({
-                    value: dataset.slug,
-                    label: (
-                        <span className="flex min-w-0 items-center gap-2">
-                            <span className="truncate">{dataset.name}</span>
-                            <DemoBadge demo={dataset.demo} />
-                        </span>
-                    ),
-                    meta: datasetMeta(dataset),
-                    disabled: Boolean(dataset.dataset_version?.too_few_rows),
-                    description: dataset.dataset_version?.too_few_rows ?? undefined,
-                })),
-                {
-                    value: UPLOAD_NEW,
-                    label: "Upload new…",
-                    separated: datasets.length > 0,
-                },
-            ]}
+            onChange={onChange}
+            empty="No dataset matches."
+            actions={(close) => (
+                <Button
+                    variant="outline"
+                    onClick={() => {
+                        close();
+                        onUpload();
+                    }}
+                >
+                    <IconUpload />
+                    Upload new
+                </Button>
+            )}
+            options={[{ value: NO_DATA, label: "No data yet", meta: "add it later" }, ...options]}
         />
     );
 }

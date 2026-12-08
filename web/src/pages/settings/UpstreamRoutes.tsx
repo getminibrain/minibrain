@@ -19,13 +19,9 @@ import {
     DialogTitle,
     EmptyState,
     Input,
+    PickDialog,
     RowAction,
     RowActions,
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
     Switch,
 } from "obp-ui";
 import { type FormEvent, useState } from "react";
@@ -129,26 +125,19 @@ function RouteForm({
                 </FormRow>
                 <FormRow id="route-reference" label="Reference model" detail="Answers every call.">
                     <FormControl width="text">
-                        <Select
-                            value={draft.reference === null ? undefined : String(draft.reference)}
-                            onValueChange={(value) =>
-                                set({ reference: value ? Number(value) : null })
-                            }
-                        >
-                            <SelectTrigger id="route-reference" className="w-full">
-                                <SelectValue placeholder="Pick a reference model" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {references.map((reference) => (
-                                    <SelectItem key={reference.id} value={String(reference.id)}>
-                                        <span className="flex items-center gap-2">
-                                            <ProviderMark provider={reference.provider} />
-                                            {reference.name}
-                                        </span>
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
+                        <PickDialog
+                            id="route-reference"
+                            title="Choose a reference model"
+                            value={draft.reference === null ? null : String(draft.reference)}
+                            placeholder="Pick a reference model"
+                            empty="No reference model matches."
+                            onChange={(value) => set({ reference: Number(value) })}
+                            options={references.map((reference) => ({
+                                value: String(reference.id),
+                                label: reference.name,
+                                icon: <ProviderMark provider={reference.provider} />,
+                            }))}
+                        />
                     </FormControl>
                 </FormRow>
                 <FormRow

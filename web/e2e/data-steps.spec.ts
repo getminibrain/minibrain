@@ -25,7 +25,7 @@ test("an uploaded CSV becomes a dataset whose steps strip HTML and scrub emails"
 
     await test.step("the upload opens New dataset with the file as its source", async () => {
         await expect(page).toHaveURL(/\/data\/datasets\/new\?source=\d+/);
-        await expect(page.getByRole("combobox").filter({ hasText: FILE }).first()).toBeVisible();
+        await expect(page.locator("#dataset-source")).toContainText(FILE);
         await page.getByRole("button", { name: "Accept" }).click();
     });
 

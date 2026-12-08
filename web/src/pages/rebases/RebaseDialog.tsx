@@ -11,8 +11,8 @@ import {
     DialogTitle,
     Label,
     Link,
+    PickDialog,
     type PickOption,
-    PickSelect,
     useToast,
 } from "obp-ui";
 import { useState } from "react";
@@ -234,11 +234,13 @@ export function RebaseDialog({
                     {!base && (
                         <FormRows labels="compact">
                             <FormRow id="rebase-base" label="New base">
-                                <PickSelect
+                                <PickDialog
                                     id="rebase-base"
+                                    title="Choose the new base"
                                     value={pickedBase}
                                     options={options}
                                     placeholder="Pick a base model"
+                                    empty="No base on this install matches."
                                     onChange={(value) => {
                                         setPickedBase(value);
                                         setChosen(null);

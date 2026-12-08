@@ -1,17 +1,7 @@
 import { IconScale } from "@tabler/icons-react";
 import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
-import {
-    Button,
-    Checkbox,
-    Label,
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-    useToast,
-} from "obp-ui";
+import { Button, Checkbox, Label, PickDialog, useToast } from "obp-ui";
 import { useState } from "react";
 import {
     type GraderConfig,
@@ -24,7 +14,7 @@ import {
 } from "~/api/client";
 import { useAllModels, useJudgeSetting, usePresets } from "~/api/queries";
 import { FormRow, FormRows } from "~/components/FormRows";
-import { JudgeItems, judgeBases, useJudgePick } from "~/components/JudgeOptions";
+import { judgeBases, judgeOptions, useJudgePick } from "~/components/JudgeOptions";
 import { PanelSection, errorMessage } from "~/components/Section";
 import { useCan } from "~/lib/access";
 import { metricName } from "~/lib/metrics";
@@ -244,21 +234,19 @@ export function ScoringPanel({
                         label="Judge"
                         tip="Any base on this install. A larger base judges better; it runs as its own job and its scores are cached."
                     >
-                        <Select
+                        <PickDialog
+                            id="scoring-judge"
+                            title="Choose the judge"
+                            className="max-w-64"
                             value={judge}
-                            onValueChange={(next) => pickJudge(String(next ?? judge))}
-                        >
-                            <SelectTrigger id="scoring-judge" className="w-full max-w-64">
-                                <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value={INSTALL_JUDGE}>{fallback}</SelectItem>
-                                <JudgeItems
-                                    bases={bases}
-                                    recommended={can.admin ? (install.data?.recommended ?? []) : []}
-                                />
-                            </SelectContent>
-                        </Select>
+                            onChange={pickJudge}
+                            empty="No base matches."
+                            options={judgeOptions(
+                                { value: INSTALL_JUDGE, label: fallback },
+                                bases,
+                                can.admin ? (install.data?.recommended ?? []) : [],
+                            )}
+                        />
                     </FormRow>
                 )}
                 <RubricRow detail={detail} />

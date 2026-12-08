@@ -471,7 +471,7 @@ const SCREENS = [
             await page.getByRole("button", { name: "Base" }).click();
             await page.getByRole("combobox", { name: "Search base models" }).fill("Qwen3 0.6B");
             await page.getByRole("option", { name: /^Qwen3 0\.6B/ }).click();
-            await page.getByRole("combobox", { name: "Dataset" }).click();
+            await page.getByRole("button", { name: "Dataset" }).click();
             await page.getByRole("option", { name: /^Demo travel intents/ }).click();
             await page.getByRole("textbox", { name: "Name", exact: true }).fill("Trip support");
             return mainArea(page);

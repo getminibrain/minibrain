@@ -86,8 +86,13 @@ test("core journey on a fresh install: data, model, train, deploy, key, call", a
         await page.getByRole("button", { name: "Base" }).click();
         await page.getByRole("combobox", { name: "Search base models" }).fill(BASE);
         await page.getByRole("option", { name: new RegExp(`^${BASE}`) }).click();
-        await page.getByRole("combobox", { name: "Dataset" }).click();
-        await page.getByRole("option", { name: new RegExp(`^${DATASET}`) }).click();
+        await page.getByRole("button", { name: "Dataset" }).click();
+        const datasets = page.getByRole("dialog", { name: "Choose a dataset" });
+        await datasets.getByRole("combobox", { name: "Search: Choose a dataset" }).fill("travel");
+        await expect(datasets.getByRole("option")).toHaveCount(1);
+        await datasets.getByRole("option", { name: new RegExp(`^${DATASET}`) }).click();
+        await expect(datasets).toBeHidden();
+        await expect(page.getByRole("button", { name: "Dataset" })).toContainText(DATASET);
         await page.getByRole("textbox", { name: "Name", exact: true }).fill(MODEL.name);
         await page.getByRole("checkbox", { name: /I accept/ }).check();
         await page.getByRole("button", { name: "Create model" }).click();
