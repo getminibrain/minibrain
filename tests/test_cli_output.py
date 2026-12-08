@@ -11,6 +11,8 @@ import pytest
 
 from minibrain import cli, cli_output
 from minibrain.auth.first_run import FirstRun
+from minibrain.settings import Settings
+from minibrain.telemetry import usage
 from minibrain.versions import running
 
 ESCAPE = "\033["
@@ -143,3 +145,20 @@ def test_the_worker_help_names_the_kinds_it_claims_by_default() -> None:
     from minibrain.worker import GPU_KINDS
 
     assert WORKER_KINDS_HELP.split() == [str(kind) for kind in GPU_KINDS]
+
+
+def test_an_offline_install_says_once_at_start_what_offline_turns_off(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    settings = Settings(home=tmp_path, web_dist=tmp_path / "web")
+    monkeypatch.setenv("MINIBRAIN_OFFLINE", "1")
+    notice = cli.notice_at_start(settings)
+    assert notice == (
+        "Offline (MINIBRAIN_OFFLINE=1): no outbound calls, so model downloads, catalogue sync, adding from Hugging "
+        "Face, reference models and usage statistics are off"
+    )
+    cli.announce(lambda: True, FirstRun(), "http://127.0.0.1:8000", False, "minibrain 0.1.2 · serve on x", notice)
+    assert capsys.readouterr().err.splitlines() == ["minibrain 0.1.2 · serve on x", notice]
+    monkeypatch.setenv("MINIBRAIN_OFFLINE", "0")
+    monkeypatch.setattr(usage, "start_notice", lambda _sessions: None)
+    assert cli.notice_at_start(settings) is None

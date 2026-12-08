@@ -60,7 +60,7 @@ def test_the_coordinator_under_serve_logs_no_request_lines(monkeypatch: pytest.M
     monkeypatch.setattr(cli, "QuietServer", Recording)
     monkeypatch.setattr(cli, "first_start", lambda _settings: None)
     monkeypatch.setattr(cli, "announce", lambda *_args: None)
-    monkeypatch.setattr(cli, "usage_notice", lambda _settings: None)
+    monkeypatch.setattr(cli, "notice_at_start", lambda _settings: None)
     monkeypatch.setattr(cli, "watch_parent", lambda *_args: None)
     cli.coordinator("127.0.0.1", 9000, os.getpid())
     cli.coordinator("127.0.0.1", 9000, None)

@@ -16,7 +16,9 @@ the DuckDB extensions.
 | `MINIBRAIN_OFFLINE=1` | minibrain makes no outbound calls, the network policy is locked to Offline, and reference models and usage statistics are off |
 | `HF_HUB_OFFLINE=1`, `HF_DATASETS_OFFLINE=1` | Hugging Face libraries read local files only and never try to fetch weights |
 
-Set them in the environment that runs minibrain:
+Set them in the environment that runs minibrain. `minibrain serve` and `minibrain coordinator` then say once at start:
+`Offline (MINIBRAIN_OFFLINE=1): no outbound calls, so model downloads, catalogue sync, adding from Hugging Face,
+reference models and usage statistics are off`.
 
 ```sh title="Docker"
 docker run -d --name minibrain --gpus all --shm-size 8g -p 127.0.0.1:8000:8000 -v minibrain-data:/data \

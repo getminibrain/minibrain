@@ -1,6 +1,7 @@
-import { IconArrowsSort, IconX } from "@tabler/icons-react";
+import { IconArrowsSort, IconCloudOff, IconX } from "@tabler/icons-react";
 import { useRouter } from "@tanstack/react-router";
 import {
+    Badge,
     Button,
     DataGrid,
     Dialog,
@@ -17,6 +18,9 @@ import {
     SelectItem,
     SelectTrigger,
     SelectValue,
+    Tooltip,
+    TooltipContent,
+    TooltipTrigger,
     cn,
 } from "obp-ui";
 import { type ReactNode, useId, useMemo, useState } from "react";
@@ -167,6 +171,20 @@ function idList(value: string | undefined): string[] {
     return value ? value.split(",").filter(Boolean) : [];
 }
 
+function OfflineMark({ reason }: { reason: string }) {
+    return (
+        <Tooltip>
+            <TooltipTrigger asChild>
+                <Badge variant="neutral" tabIndex={0} className="cursor-default">
+                    <IconCloudOff aria-hidden="true" />
+                    Offline
+                </Badge>
+            </TooltipTrigger>
+            <TooltipContent className="max-w-xs whitespace-normal">{reason}</TooltipContent>
+        </Tooltip>
+    );
+}
+
 export function Discover({
     search,
     update,
@@ -258,20 +276,6 @@ export function Discover({
     );
     return (
         <div className="flex flex-col gap-3">
-            {data.online === false && (
-                <div className="flex flex-wrap items-center gap-2 rounded-md border border-warning/40 px-3 py-2">
-                    <StatusText tone="warning">
-                        {data.offline_forced ? "Offline mode" : `No connection to ${data.endpoint}`}
-                    </StatusText>
-                    <span className="text-muted-foreground">
-                        Downloads need a connection. Import model keeps working; imported files stay
-                        on your infrastructure.
-                    </span>
-                    <Button variant="outline" size="xs" onClick={onImport} className="ml-auto">
-                        Import model
-                    </Button>
-                </div>
-            )}
             <div className="flex items-start gap-4">
                 <aside className="sticky top-4 hidden max-h-[calc(100dvh-2rem)] w-60 shrink-0 overflow-y-auto min-[1400px]:block">
                     {panel}
@@ -303,6 +307,7 @@ export function Discover({
                                 total={data.entries.length}
                                 noun="model"
                             />
+                            {data.online === false && <OfflineMark reason={on.offline} />}
                             <div className="ml-auto">
                                 <SortSelect
                                     value={sort}

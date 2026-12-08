@@ -35,6 +35,9 @@ architectures minibrain's engines serve and safetensors weights.
   machine has; a GPU machine's memory is its largest GPU's. A model larger than any one GPU in the pool shows "Larger
   than any one GPU on" the pool, and most XL models do not fit one GPU.
 - Tick up to 6 models and click **Compare** to see them side by side; the page's link can be shared.
+- Offline (`MINIBRAIN_OFFLINE=1`, the Offline network policy, or no connection to Hugging Face), the list stays
+  browsable and an **Offline** mark beside the count says why on hover. Only the actions that need the internet say
+  so: **Download**, adding a model from Hugging Face and the catalogue check. **Import model** keeps working.
 - Older generations stay listed; the **Newer version** column names the model that replaces them.
 - Qwen3, Qwen3.5 and later, Granite 4.2 and GLM-4.5 and later are hybrid reasoning models (task **Reasoning**); their
   thinking stays off unless a request asks for it ([Reasoning](../api/reasoning.md)).

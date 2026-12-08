@@ -135,10 +135,19 @@ def say_started(server: uvicorn.Server, line: str) -> None:
     say(line)
 
 
-def usage_notice(settings: "Settings") -> str | None:
+OFFLINE_NOTICE = (
+    "Offline (MINIBRAIN_OFFLINE=1): no outbound calls, so model downloads, catalogue sync, adding from Hugging Face, "
+    "reference models and usage statistics are off"
+)
+
+
+def notice_at_start(settings: "Settings") -> str | None:
+    from minibrain.models.hub import offline
     from minibrain.registry.db import close_sessions, make_sessions
     from minibrain.telemetry.usage import start_notice
 
+    if offline():
+        return OFFLINE_NOTICE
     sessions = make_sessions(settings.database_url)
     try:
         return start_notice(sessions)
@@ -203,7 +212,7 @@ def serve(host: str, port: int, browser: bool) -> None:
     line = start_line(f"serve on {base}", settings.home)
     opens = browser and desktop_session()
     ready = partial(answers, f"{front}/readyz", stop)
-    notice = usage_notice(settings)
+    notice = notice_at_start(settings)
     threading.Thread(target=announce, args=(ready, found, base, opens, line, notice), daemon=True).start()
     while not stop.wait(SIGNAL_POLL_SECONDS):
         continue
@@ -267,7 +276,7 @@ def coordinator(host: str, port: int, parent: int | None) -> None:
         found = first_start(settings)
         base = settings.ui_url or local_url(host, port)
         line = start_line(f"coordinator on {base}", settings.home)
-        notice = usage_notice(settings)
+        notice = notice_at_start(settings)
         ready = partial(wait_started, server)
         threading.Thread(target=announce, args=(ready, found, base, False, line, notice), daemon=True).start()
     else:
