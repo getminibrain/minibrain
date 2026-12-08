@@ -124,7 +124,7 @@ def test_cancel_running_job_reaches_the_worker(harness: Harness) -> None:
     assert beat["cancel"] is True
     fail(harness, claim, "cancelled", retryable=False)
     assert job(harness, claim["job_id"])["status"] == "cancelled"
-    assert version_status(harness) == "failed"
+    assert version_status(harness) == "cancelled"
 
 
 def test_complete_after_cancel_still_cancels(harness: Harness) -> None:

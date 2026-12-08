@@ -81,7 +81,7 @@ def test_cancel_stops_the_child_process(harness: Harness, monkeypatch: pytest.Mo
     runner.join(timeout=30)
     assert time.monotonic() - started < 25
     assert train_job(harness)["status"] == "cancelled"
-    assert harness.client.get(f"/api/models/{SLUG}/versions").json()[0]["status"] == "failed"
+    assert harness.client.get(f"/api/models/{SLUG}/versions").json()[0]["status"] == "cancelled"
 
 
 def test_a_result_that_cannot_be_saved_fails_the_job_instead_of_leaving_it_running(
