@@ -250,7 +250,8 @@ def test_a_viewer_key_is_refused_what_the_api_refuses(harness: Harness) -> None:
     viewer = management_key(harness, role="viewer", name="reader")["secret"]
     before = last_event_id(harness)
     refused = call(harness, viewer, "add_model", {"name": "Triage", "dataset": dataset_slug(harness)})
-    assert refused.is_error and text_of(refused) == "403: This needs the Builder role"
+    needs = "Adding a model needs a Builder key; an admin creates one under API keys."
+    assert refused.is_error and text_of(refused) == needs
     refused = call(harness, viewer, "list_datasets")
     assert refused.is_error and "Builder" in text_of(refused)
     assert not any(event.action == "model.create" for event in events_since(harness, before))

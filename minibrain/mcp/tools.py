@@ -142,6 +142,11 @@ class ToolSpec:
     changes: bool = False
     destructive: bool = False
     idempotent: bool = False
+    doing: str = ""
+
+    @property
+    def costly(self) -> bool:
+        return self.description.startswith(COSTLY)
 
     def tool(self) -> types.Tool:
         hints = types.ToolAnnotations(
@@ -364,6 +369,7 @@ TOOLS: tuple[ToolSpec, ...] = (
         NoArguments,
         list_datasets,
         role=Role.BUILDER,
+        doing="Listing datasets",
     ),
     ToolSpec(
         "list_jobs",
@@ -389,6 +395,7 @@ TOOLS: tuple[ToolSpec, ...] = (
         pause_job,
         role=Role.BUILDER,
         changes=True,
+        doing="Pausing a training run",
     ),
     ToolSpec(
         "resume_job",
@@ -399,6 +406,7 @@ TOOLS: tuple[ToolSpec, ...] = (
         resume_job,
         role=Role.BUILDER,
         changes=True,
+        doing="Resuming a training run",
     ),
     ToolSpec(
         "call_model",
@@ -419,6 +427,7 @@ TOOLS: tuple[ToolSpec, ...] = (
         add_model,
         role=Role.BUILDER,
         changes=True,
+        doing="Adding a model",
     ),
     ToolSpec(
         "train_model",
@@ -429,6 +438,7 @@ TOOLS: tuple[ToolSpec, ...] = (
         train_model,
         role=Role.BUILDER,
         changes=True,
+        doing="Training a version",
     ),
     ToolSpec(
         "try_instructions",
@@ -439,6 +449,7 @@ TOOLS: tuple[ToolSpec, ...] = (
         try_instructions,
         role=Role.BUILDER,
         changes=True,
+        doing="Scoring new instructions",
     ),
     ToolSpec(
         "rescore_model",
@@ -449,6 +460,7 @@ TOOLS: tuple[ToolSpec, ...] = (
         rescore_model,
         role=Role.BUILDER,
         changes=True,
+        doing="Scoring every version again",
     ),
     ToolSpec(
         "deploy_version",
@@ -461,6 +473,7 @@ TOOLS: tuple[ToolSpec, ...] = (
         changes=True,
         destructive=True,
         idempotent=True,
+        doing="Deploying a version",
     ),
     ToolSpec(
         "rollback_model",
@@ -472,6 +485,7 @@ TOOLS: tuple[ToolSpec, ...] = (
         role=Role.BUILDER,
         changes=True,
         destructive=True,
+        doing="Rolling back a model",
     ),
     ToolSpec(
         "undeploy_model",
@@ -484,6 +498,7 @@ TOOLS: tuple[ToolSpec, ...] = (
         changes=True,
         destructive=True,
         idempotent=True,
+        doing="Undeploying a model",
     ),
 )
 

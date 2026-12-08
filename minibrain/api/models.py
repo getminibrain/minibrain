@@ -207,6 +207,9 @@ def first_version(
 
 def require_base(session: Session, base: str) -> None:
     if base_readiness(session, base) == "missing":
+        entry = session.get(CatalogModel, base)
+        if entry is not None:
+            raise ConflictError(f"{entry.name} is not on this install; an admin downloads it in Discover")
         raise ConflictError(f"{base} is not a base model on this install")
     found = session.get(BaseModel, base)
     if found is not None and is_embedder(found.repo):

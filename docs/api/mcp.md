@@ -1,18 +1,19 @@
 ---
 title: MCP server
-description: Let Claude, Cursor and other agents list, train, compare and deploy your models through MCP, with an API key's role.
+description: Let Claude Code, Cursor, VS Code and other agents list, train, compare and deploy your models through MCP, with an API key's role.
 sidebar:
   order: 9
 ---
 
 minibrain speaks the [Model Context Protocol](https://modelcontextprotocol.io) (MCP), so an agent such as Claude Code,
-Claude Desktop or Cursor can work with your install: list models, versions, scores and datasets, add a model, train
-and score versions, compare them, deploy or roll back, follow, pause and resume jobs and call a deployed model.
+Cursor or VS Code can work with your install: list models, versions, scores and datasets, add a model, train and score
+versions, compare them, deploy or roll back, follow, pause and resume jobs and call a deployed model. New to it? The
+[MCP quickstart](../get-started/mcp-quickstart.md) goes from install to a deployed model in six steps.
 
 | Transport | Where | For |
 |---|---|---|
-| Streamable HTTP | `/mcp` on the coordinator, such as `http://127.0.0.1:8000/mcp` | Claude Code, Cursor and any client that sends a bearer header |
-| stdio | `minibrain mcp`, on a machine with minibrain installed | Claude Desktop and clients that start a command |
+| Streamable HTTP | `/mcp` on the coordinator, such as `http://127.0.0.1:8000/mcp` | Agents that send a bearer header: Claude Code, Cursor, VS Code, Windsurf, Gemini CLI |
+| stdio | `minibrain mcp`, on a machine with minibrain installed | Agents that start a command: Claude Desktop, Codex CLI, Zed, Goose |
 
 Both run every tool through the coordinator's `/api` routes with the key, so an agent can do what the key can do through the
 API, and nothing more.
@@ -23,16 +24,21 @@ Admins create these keys.
 
 1. Open **API keys** and click **Create key**.
 2. **Name** it after the agent or the person using it, such as `claude-code-ana`.
-3. Pick its **Scope** and **Models**: the models the key calls on `/v1`, as for any key. The MCP tools see and change
-   only those models, and read only the documents the key's **Documents** labels open. `add_model` and
-   `list_datasets` reach data beyond any one model, so they need **All models**.
-4. Set **MCP access** to **Viewer** or **Builder** ([what each role may do](../security/accounts.md#roles)).
-5. Pick when it **Expires** and click **Create key**. The key is shown once, with the setup for Claude Code, Cursor
-   and Claude Desktop under **Connect an agent**.
+3. Pick its **Models**: **All models**, or the models it calls on `/v1`, as for any key. The MCP tools see and change
+   only those models, and read only the documents its **Access groups** open. `add_model` and `list_datasets` reach
+   data beyond any one model, so they need **All models**.
+4. Set **Agents (MCP)** to **Viewer** or **Builder** ([what each role may do](../security/accounts.md#roles)).
+5. Pick when it **Expires** and click **Create key**. **Connect** opens with the key filled in, shown once: its
+   **Agent (MCP)** tab holds the setup for each agent below.
 
-The key list shows each key's **MCP access**. A key whose MCP access is **None** calls `/v1` only.
+The key list shows each key's **Agents** role. A key whose role is **None** calls `/v1` only.
 
-## Claude Code
+## Connect an agent
+
+**Use › Connect** on a model's page, and the view after **Create key**, show each setup with your address and key
+filled in. Replace `mb_…` below with the key, and `http://127.0.0.1:8000` with your install's address.
+
+### Claude Code
 
 ```sh
 claude mcp add --transport http minibrain http://127.0.0.1:8000/mcp \
@@ -41,7 +47,7 @@ claude mcp add --transport http minibrain http://127.0.0.1:8000/mcp \
 
 Add `--scope user` to use it in every project. In Claude Code, `/mcp` lists the server and its tools.
 
-## Cursor
+### Cursor
 
 Add the server to `~/.cursor/mcp.json` for every project, or `.cursor/mcp.json` for one:
 
@@ -56,13 +62,55 @@ Add the server to `~/.cursor/mcp.json` for every project, or `.cursor/mcp.json` 
 }
 ```
 
-Keep a project's `.cursor/mcp.json` out of version control: it holds the key.
+### VS Code
 
-## Claude Desktop
+Copilot's agent mode reads `.vscode/mcp.json` in the workspace, or **MCP: Open User Configuration** for every one:
+
+```json title=".vscode/mcp.json"
+{
+  "servers": {
+    "minibrain": {
+      "type": "http",
+      "url": "http://127.0.0.1:8000/mcp",
+      "headers": { "Authorization": "Bearer mb_…" }
+    }
+  }
+}
+```
+
+### Windsurf
+
+```json title="~/.codeium/windsurf/mcp_config.json"
+{
+  "mcpServers": {
+    "minibrain": {
+      "serverUrl": "http://127.0.0.1:8000/mcp",
+      "headers": { "Authorization": "Bearer mb_…" }
+    }
+  }
+}
+```
+
+### Gemini CLI
+
+```json title="~/.gemini/settings.json"
+{
+  "mcpServers": {
+    "minibrain": {
+      "httpUrl": "http://127.0.0.1:8000/mcp",
+      "headers": { "Authorization": "Bearer mb_…" }
+    }
+  }
+}
+```
+
+Keep a project's agent config out of version control: it holds the key.
+
+### Claude Desktop
 
 Claude Desktop starts MCP servers as commands, so it runs `minibrain mcp` over stdio. The machine needs the
 `minibrain` command ([Installer](../install/installer.md)); give its full path, as `which minibrain` prints it, if
-Claude Desktop does not find it. Edit `claude_desktop_config.json` (**Settings › Developer › Edit Config**; on macOS
+the agent does not find it. Edit `claude_desktop_config.json` (**Settings › Developer › Edit Config**; on macOS
 `~/Library/Application Support/Claude/`, on Windows `%APPDATA%\Claude\`) and restart Claude Desktop:
 
 ```json title="claude_desktop_config.json"
@@ -80,9 +128,54 @@ Claude Desktop does not find it. Edit `claude_desktop_config.json` (**Settings �
 }
 ```
 
+### Codex CLI
+
+```toml title="~/.codex/config.toml"
+[mcp_servers.minibrain]
+command = "minibrain"
+args = ["mcp"]
+env = { MINIBRAIN_URL = "http://127.0.0.1:8000", MINIBRAIN_API_KEY = "mb_…" }
+```
+
+### Zed
+
+```json title="~/.config/zed/settings.json"
+{
+  "context_servers": {
+    "minibrain": {
+      "source": "custom",
+      "command": "minibrain",
+      "args": ["mcp"],
+      "env": {
+        "MINIBRAIN_URL": "http://127.0.0.1:8000",
+        "MINIBRAIN_API_KEY": "mb_…"
+      }
+    }
+  }
+}
+```
+
+### Goose
+
+```yaml title="~/.config/goose/config.yaml"
+extensions:
+  minibrain:
+    name: minibrain
+    type: stdio
+    enabled: true
+    cmd: minibrain
+    args: [mcp]
+    envs:
+      MINIBRAIN_URL: http://127.0.0.1:8000
+      MINIBRAIN_API_KEY: mb_…
+    timeout: 300
+```
+
+### Any other agent
+
 `minibrain mcp` reads the key from `MINIBRAIN_API_KEY` and the coordinator's address from `MINIBRAIN_URL` or `--url`
 (`http://127.0.0.1:8000` when neither is set). It calls the coordinator's `/api` over HTTP, so it can run on any machine that
-reaches the coordinator. Any other client that starts a command works the same way:
+reaches the coordinator:
 
 ```sh
 MINIBRAIN_URL=https://minibrain.example.com MINIBRAIN_API_KEY=mb_… minibrain mcp
@@ -90,27 +183,9 @@ MINIBRAIN_URL=https://minibrain.example.com MINIBRAIN_API_KEY=mb_… minibrain m
 
 ## Tools
 
-| Tool | Does | Role |
-|---|---|---|
-| `list_models` | Lists custom and base models, with deployment, current version and score | Viewer |
-| `get_model` | Reads a model: base, dataset, output, deploy rule and every version with its score | Viewer |
-| `get_version` | Reads a version's evaluation: scores per metric, latency, the deploy rule's checks, its training settings and, for Builders, the rows it got wrong | Viewer |
-| `compare_versions` | Compares two versions on the same held-out rows; for Builders, how many rows got better or worse | Viewer |
-| `list_jobs` | Lists recent jobs with status, progress, score and error, by model, status or kind | Viewer |
-| `get_job` | Reads a job: status, progress, time left, why it waits, its error and result | Viewer |
-| `call_model` | Sends a prompt to a deployed model, or to `name@N`, as the Playground does | Viewer |
-| `list_datasets` | Lists datasets with rows, held-out splits and the models on them | Builder |
-| `add_model` | Adds a custom model on a base and a dataset, or with no data yet; version 0 is scored on the dataset, or shows `"score": "Not scored"` until a dataset or test examples are added ([start with no data](../guides/evaluation.md#start-with-no-data)) | Builder |
-| `train_model` | Starts a training run; the new version is scored when it ends | Builder |
-| `try_instructions` | Adds a prompt-only version with new instructions and scores it | Builder |
-| `rescore_model` | Scores every version again with the current graders | Builder |
-| `deploy_version` | Deploys a version; one never live must pass the deploy rule | Builder |
-| `rollback_model` | Deploys the version live before the current one, or the one given | Builder |
-| `undeploy_model` | Stops serving the model; its versions and data stay | Builder |
-| `pause_job` | Pauses a training run: a running one saves a checkpoint and frees its GPU, a queued one waits | Builder |
-| `resume_job` | Resumes a paused training run from its checkpoint, on the machine that holds it | Builder |
-
-A Viewer key lists only the Viewer tools. Each tool declares its arguments as a JSON schema and returns JSON.
+[MCP tools](../reference/mcp-tools.md) lists every tool, what it does, the role it needs, and which ones are
+**Costly** or change what apps get. A key lists only the tools its role allows. Each tool declares its arguments as a
+JSON schema and returns JSON.
 
 Tools are marked for the client:
 
@@ -120,9 +195,14 @@ Tools are marked for the client:
 - `add_model`, `train_model`, `try_instructions` and `rescore_model` start jobs that use GPU time; their descriptions
   begin with **Costly**.
 
+The server's instructions tell the agent which key a missing tool needs, so it can answer "deploying needs a Builder
+key; an admin creates one under API keys" rather than that no tool does it. A tool called with a key whose role is too
+low answers the same. Downloading a base model is not a tool: it accepts the base's licence for the whole install, so
+an admin downloads it in **Discover**, and `add_model` on a base that is not here says so.
+
 A refused call comes back as a tool error with the API's status and message, such as
-`403: This needs the Builder role` or `409: support-triage@3 does not meet the deploy rule: …`, so the agent can say
-why.
+`403: Creating a model needs an API key for all models; an admin creates one under API keys` or
+`409: support-triage@3 does not meet the deploy rule: …`, so the agent can say why.
 
 ## Resources
 
@@ -140,10 +220,10 @@ The resource list holds the model card of each custom model with a ready version
   accounts and install settings stay with people who sign in.
 - The key acts as the admin who created it, with the key's role, or that person's own role when it is lower: demote
   the person and their keys lose the same rights at once. Turning off the account deletes the keys it created.
-- The key never gets more than its own scope, on `/v1`, `/mcp` and `/api` alike: its models, its document labels and
+- The key never gets more than its own scope, on `/v1`, `/mcp` and `/api` alike: its models, its access groups and
   its role. Lists show only its models and their jobs; another model answers 403 (`This API key does not cover …`)
-  and another model's job 404, as an unknown one does. `call_model` searches a model's index with the key's labels,
-  not the groups of the person who created the key.
+  and another model's job 404, as an unknown one does. `call_model` searches a model's index with the key's access
+  groups, not those of the person who created the key.
 - Every tool calls the `/api` route the UI calls, with the same role checks, so the agent can do through MCP only what
   the key can do through `/api`.
 - A key with MCP access also works as a bearer token on the `/api` routes the tools and `minibrain run` call, with no
@@ -170,7 +250,8 @@ The resource list holds the model card of each custom model with a ready version
 | `invalid API key` | The key is wrong or was revoked |
 | `API key expired` | Create a new key |
 | `This API key calls models on /v1 only` | The key has no MCP access: an admin creates one with it |
-| `This needs the Builder role` | The key, or the person who created it, is a Viewer |
+| `… needs a Builder key; an admin creates one under API keys` | The key, or the person who created it, is a Viewer |
 | `This API key does not cover …` | The model is outside the key's **Models**: edit its scope |
-| `This needs an API key for all models` | `add_model` and `list_datasets` need a key on **All models** |
-| Tools are missing | A Viewer key lists only the Viewer tools |
+| `… needs an API key for all models` | `add_model` and `list_datasets` need a key on **All models** |
+| `… is not on this install; an admin downloads it in Discover` | The base is in the catalogue but not downloaded |
+| Tools are missing | A Viewer key lists only the Viewer tools ([MCP tools](../reference/mcp-tools.md)) |

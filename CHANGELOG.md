@@ -549,6 +549,11 @@ What changed in each minibrain release, newest first. To move to a new version, 
   check the wheel and sdist on PyPI: each carries an attestation from minibrain's release workflow, checked with
   `pypi-attestations verify pypi`, and they are the same files as the GitHub release's. Each release's notes add the
   PyPI install and verify commands.
+- Document labels are now **access groups**. An admin gives an account its groups under Settings › Accounts, and the groups an identity provider sends count too; a document with no group is open to everyone, admins read every document, and search, the Playground, `/v1` and MCP read as the caller. A Builder gives a key only groups they are in, and a key loses a group its creator leaves. The API fields are `access_groups` ([Who sees which documents](https://getminibrain.com/docs/guides/answer#who-sees-which-documents)).
+- The Index tab is a summary and its documents: **Try a search**, **Add source** and **Sync** sit at the top, the settings open from pencils, and **Add source** picks a kind from cards with defaults filled in. Removing a source removes its documents at once, a sync removes files deleted from a folder, and the documents refresh while a sync runs.
+- Creating an API key ends in **Connect**, with the key shown once, the API snippets and an **Agent (MCP)** tab with the setup for Claude Code, Claude Desktop, Cursor, VS Code, Windsurf, Codex CLI, Gemini CLI, Zed and Goose. **Create key** asks less and explains in tooltips.
+- An agent on MCP is told which key a missing tool needs, such as a Builder key to deploy, and that an admin downloads base models in Discover. The new [MCP quickstart](https://getminibrain.com/docs/get-started/mcp-quickstart) goes from install to a deployed model, and [MCP tools](https://getminibrain.com/docs/reference/mcp-tools) lists every tool.
+- **Folder sources** under Settings › Security is a list, one folder a row, and refuses a path that is not a full path.
 
 ## 0.1.2 - 2026-11-20
 
