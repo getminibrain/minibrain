@@ -24,6 +24,8 @@ mise run check    # tests, ruff, pyright, biome, tsc
   `feat`, `fix`, `refactor`, `style`, `docs`, `test`, `chore`, `build` or `ci`.
 - `mise run check` passes. CI also checks dependency licences and known vulnerabilities, and builds the wheel with
   the third-party notices.
+- Tests that attack minibrain (SQL escapes, path tricks, forged tokens: anything a pen test would try) go in
+  `tests/security/`. They run with the rest of the suite on every pull request.
 - A change people will notice updates the pages under `docs/` that describe it and adds a line to `CHANGELOG.md`, in
   the same pull request.
 - A new dependency needs a licence the policy allows ([Supply chain](docs/security/supply-chain.md#dependency-licences)).
