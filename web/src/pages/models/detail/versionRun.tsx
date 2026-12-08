@@ -2,7 +2,6 @@ import { IconHourglass } from "@tabler/icons-react";
 import { Link, cn } from "obp-ui";
 import type { ReactNode } from "react";
 import type { JobDetail, JobInfo, JobMetrics, JobUsage, JobWait, VersionInfo } from "~/api/client";
-import { Facts } from "~/components/Facts";
 import { canCancel } from "~/components/JobSelection";
 import { WaitLineText } from "~/components/JobWait";
 import { PoolLink } from "~/components/PoolLink";
@@ -12,8 +11,9 @@ import { money } from "~/lib/cost";
 import { count } from "~/lib/format";
 import { deviceHoursText, durationText, jobDuration } from "~/lib/jobs";
 import { jobHref } from "~/lib/modelLinks";
+import { bytes } from "~/lib/time";
 import { methodLabel } from "~/lib/trainingMethods";
-import { LiveMemory, finishText, gpusText, spentText, totalText } from "../../jobs/RunUsage";
+import { finishText, gpusText, spentText } from "../../jobs/RunUsage";
 import { LossBody, stepText } from "../../jobs/TrainingPanel";
 import { ChangesNote, Note, useAvailableRows, useTrainedRows } from "./runChanges";
 import { CancelRun, PauseRun, ResumeRun, runTip } from "./runControls";
@@ -22,7 +22,6 @@ import { finishedBeforeCancel } from "./versionStatus";
 
 const CHART_BOX = "h-[26rem]";
 const LOSS_LANE = 184;
-const SIDE_CHART = 150;
 
 function previousTrained(versions: VersionInfo[], version: VersionInfo): VersionInfo | undefined {
     return versions
@@ -110,7 +109,11 @@ function Progress({ version, label }: { version: VersionInfo; label: string }) {
 }
 
 function Stats({ children }: { children: ReactNode }) {
-    return <div className="flex min-h-11 min-w-0 flex-nowrap items-start gap-x-8">{children}</div>;
+    return (
+        <div className="flex min-h-11 min-w-0 flex-wrap items-start gap-x-8 gap-y-3">
+            {children}
+        </div>
+    );
 }
 
 function Stat({ label, value }: { label: string; value: ReactNode }) {
@@ -241,7 +244,14 @@ function phaseStats(
                 <Progress version={version} label="Training" />
                 <Stat label="Step" value={training ? stepText(training) : "–"} />
                 <Stat label="Elapsed" value={elapsed} />
-                <Stat label="Time left" value={typeof eta === "number" ? durationText(eta) : "–"} />
+                {usage ? (
+                    <RunningStats usage={usage} eta={eta} />
+                ) : (
+                    <Stat
+                        label="Time left"
+                        value={typeof eta === "number" ? durationText(eta) : "–"}
+                    />
+                )}
                 <Resumed detail={detail} />
                 <Stat label="Runs on" value={<RanOnText place={place} />} />
             </>
@@ -289,43 +299,36 @@ function FinishedStats({ usage }: { usage: JobUsage }) {
     );
 }
 
-function RunSide({ usage, device }: { usage: JobUsage; device: string | null | undefined }) {
-    const total = totalText(usage);
-    const finishes = usage.finishes_at ? finishText(usage.finishes_at) : "–";
+function memoryText(usage: JobUsage): string | null {
+    const used = usage.memory?.used_bytes;
+    if (used === null || used === undefined) {
+        return null;
+    }
+    return usage.planned_bytes ? `${bytes(used)} of ${bytes(usage.planned_bytes)}` : bytes(used);
+}
+
+function RunningStats({ usage, eta }: { usage: JobUsage; eta: number | null | undefined }) {
+    const memory = memoryText(usage);
+    const finishes = usage.finishes_at ? finishText(usage.finishes_at) : null;
+    const left = typeof eta === "number" ? durationText(eta) : null;
     return (
-        <aside className="flex min-w-0 flex-col gap-4 xl:border-l xl:pl-panel">
-            <div className="flex min-w-0 flex-col gap-2">
-                <h3 className="font-medium">GPU memory</h3>
-                {usage.memory ? (
-                    <LiveMemory usage={usage} height={SIDE_CHART} />
-                ) : (
-                    <p className="text-sm text-muted-foreground">
-                        {`Measured per GPU on NVIDIA, AMD and Intel GPUs; this run trains on ${device ?? "a device it does not report"}.`}
-                    </p>
-                )}
-            </div>
-            <Facts
-                items={[
-                    [
-                        "Finishes",
-                        <span key="finishes" className="tabular-nums">
-                            {finishes}
-                        </span>,
-                    ],
-                    [
-                        usage.cost !== null
-                            ? "Cost"
-                            : usage.kind === "cpu"
-                              ? "CPU-hours"
-                              : "GPU-hours",
-                        <span key="spent" className="tabular-nums">
-                            {spentText(usage, true)}
-                            {total && <span className="block text-muted-foreground">{total}</span>}
-                        </span>,
-                    ],
-                ]}
+        <>
+            <Stat
+                label="Time left"
+                value={[left, finishes && `done ${finishes}`].filter(Boolean).join(" · ") || "–"}
             />
-        </aside>
+            <Stat label={usage.cost !== null ? "Cost" : "Used"} value={spentText(usage, true)} />
+            {memory && (
+                <Stat
+                    label="GPU memory"
+                    value={
+                        <span className={usage.memory?.over ? "text-warning" : undefined}>
+                            {memory}
+                        </span>
+                    }
+                />
+            )}
+        </>
     );
 }
 
@@ -416,11 +419,6 @@ export function TrainingSection({
                             ? "v0 is the prompt-only baseline; it isn't trained."
                             : `v${version.number} is prompt-only; it isn't trained.`}
                     </Empty>
-                ) : phase === "training" && usage ? (
-                    <div className="grid gap-x-panel gap-y-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
-                        <Chart detail={detail} metrics={metrics} />
-                        <RunSide usage={usage} device={detail?.device} />
-                    </div>
                 ) : (
                     <Chart detail={detail} metrics={metrics} />
                 )}

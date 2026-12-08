@@ -155,9 +155,10 @@ Training Gemma 4 has not yet been checked on an NVIDIA GPU.
 
 ## Follow the run
 
-The version page opens on the run. Its **Training** panel shows the progress, step, elapsed time, time left and where
-it runs: the pool, the machine and the GPU it holds. Beside the loss chart, a running run shows its GPU memory against
-the planner's estimate, when it should finish and its cost so far ([Compute, memory and cost](#compute-memory-and-cost)).
+The version page opens on the run. Its **Training** panel shows the progress, step, elapsed time, time left with the
+clock time it should be done, what it has used so far (GPU-hours, or its cost when the pool has a price), its GPU
+memory against the planner's estimate where the GPU reports it, and where it runs: the pool, the machine and the GPU
+it holds. The loss chart takes the rest of the panel ([Compute, memory and cost](#compute-memory-and-cost)).
 A finished run adds how long it took, its GPU-hours and its cost. While the job is queued, one line says where it is
 closest to starting and why it waits, with a link to the job ([Why a queued job waits](#why-a-queued-job-waits)).
 
