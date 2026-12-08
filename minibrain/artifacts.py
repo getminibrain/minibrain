@@ -284,8 +284,14 @@ class ArtifactStore:
         return duck.staged_url(self, relative)
 
     def chunks(self, artifact_id: str) -> Iterator[bytes]:
+        at = 0
         with self.open(artifact_id) as stream:
-            while chunk := stream.read(CHUNK):
+            while True:
+                stream.seek(at)
+                chunk = stream.read(CHUNK)
+                if not chunk:
+                    return
+                at += len(chunk)
                 yield chunk
 
     def delete(self, artifact_id: str) -> None:

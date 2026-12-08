@@ -3,6 +3,7 @@ import io
 import os
 import stat
 import threading
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
@@ -10,6 +11,7 @@ from fsspec.implementations.memory import MemoryFileSystem
 from sqlalchemy import select
 
 from minibrain import object_store
+from minibrain.artifacts import CHUNK as ARTIFACT_CHUNK
 from minibrain.artifacts import ArtifactStore
 from minibrain.connections import vault
 from minibrain.encryption import envelope, keys, rekey, sealed
@@ -88,6 +90,18 @@ def test_a_read_on_another_thread_continues_where_the_last_one_stopped(ring: Rin
         reader.start()
         reader.join()
     assert found == [data[SMALL + 3 : 2 * SMALL + 3], data[2 * SMALL + 3 :], b""]
+
+
+def test_an_artifact_streamed_by_threads_taking_turns_arrives_whole(harness: Harness) -> None:
+    store = store_for(harness.settings)
+    payload = os.urandom(3 * ARTIFACT_CHUNK + 5)
+    artifact_id = store.put_stream(io.BytesIO(payload)).id
+    assert envelope.is_sealed(stored_bytes(store, artifact_id))
+    pieces = store.chunks(artifact_id)
+    with ThreadPoolExecutor(1) as first, ThreadPoolExecutor(1) as second:
+        turns = [first, second, first, second, first, second]
+        received = [turn.submit(next, pieces, b"").result() for turn in turns]
+    assert b"".join(received) == payload
 
 
 def chunk_slices(blob: bytes) -> list[bytes]:
