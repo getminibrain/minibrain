@@ -1,5 +1,5 @@
 import { Tooltip, TooltipContent, TooltipTrigger, cn } from "obp-ui";
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { bytes } from "~/lib/time";
 
 export type GaugeKind =
@@ -304,5 +304,142 @@ function GaugeLegend({
                 <li className="font-medium text-destructive tabular-nums">{`${bytes(short)} over`}</li>
             )}
         </ul>
+    );
+}
+
+const NEUTRAL_SHADES = [100, 60, 35];
+
+const OTHER_SHADE = "color-mix(in oklab, var(--muted-foreground) 25%, var(--card))";
+
+function summaryColors(segments: GaugeSegment[], state: State): Map<string, string> {
+    const anyPlanned = segments.some((segment) => segment.planned);
+    const colors = new Map<string, string>();
+    let rank = 0;
+    for (const segment of segments) {
+        const affected = anyPlanned ? segment.planned : true;
+        if (state === "over" && affected) {
+            colors.set(segment.key, "var(--destructive)");
+        } else if (state === "low" && affected) {
+            colors.set(segment.key, "var(--warning)");
+        } else if (segment.kind === "other") {
+            colors.set(segment.key, OTHER_SHADE);
+        } else {
+            const shade = NEUTRAL_SHADES[Math.min(rank, NEUTRAL_SHADES.length - 1)];
+            colors.set(
+                segment.key,
+                `color-mix(in oklab, var(--muted-foreground) ${shade}%, var(--card))`,
+            );
+        }
+        if (segment.kind !== "other") {
+            rank += 1;
+        }
+    }
+    return colors;
+}
+
+function SummaryLegend({
+    segments,
+    colors,
+}: {
+    segments: GaugeSegment[];
+    colors: Map<string, string>;
+}) {
+    return (
+        <ul className="flex flex-wrap gap-x-3 gap-y-0.5 text-sm text-muted-foreground">
+            {segments.map((segment) => (
+                <li key={segment.key} className="inline-flex min-w-0 items-center gap-1.5">
+                    <span
+                        aria-hidden
+                        className="size-2 shrink-0 rounded-xs"
+                        style={paint(colors.get(segment.key) ?? OTHER_SHADE, segment.planned)}
+                    />
+                    <span className="truncate">{segment.legend ?? segment.label}</span>
+                    <span className="tabular-nums">{bytes(segment.bytes)}</span>
+                </li>
+            ))}
+        </ul>
+    );
+}
+
+export function SummaryGauge({
+    label,
+    title,
+    value,
+    capacity,
+    segments,
+    low = false,
+    over = false,
+    legend = false,
+    children,
+}: {
+    label: string;
+    title: ReactNode;
+    value: ReactNode;
+    capacity: number;
+    segments: GaugeSegment[];
+    low?: boolean;
+    over?: boolean;
+    legend?: boolean;
+    children?: ReactNode;
+}) {
+    const total = used(segments);
+    const state: State = over || total > capacity ? "over" : low ? "low" : "ok";
+    const scale = Math.max(capacity, total);
+    const shown = segments.filter((segment) => segment.bytes > 0);
+    const colors = summaryColors(shown, state);
+    return (
+        <div className="flex min-w-0 flex-col gap-1.5">
+            <p className="min-w-0">
+                <span className="text-muted-foreground">{title}</span>
+                {" · "}
+                <span className={cn("tabular-nums", state !== "ok" && STATE_TEXT[state])}>
+                    {value}
+                </span>
+            </p>
+            <div
+                role="meter"
+                aria-label={label}
+                aria-valuemin={0}
+                aria-valuemax={Math.max(capacity, 1)}
+                aria-valuenow={Math.min(total, capacity)}
+                aria-valuetext={gaugeSummary(segments, capacity)}
+                className="relative h-2 w-full rounded-sm bg-secondary"
+            >
+                <div className="flex h-full w-full overflow-hidden rounded-sm">
+                    {shown.map((segment) => (
+                        <Tooltip key={segment.key}>
+                            <TooltipTrigger asChild>
+                                <span
+                                    className="block h-full min-w-[3px] border-r border-card last:border-r-0"
+                                    style={{
+                                        flex: `0 1 ${share(segment.bytes, scale)}%`,
+                                        ...paint(
+                                            colors.get(segment.key) ?? OTHER_SHADE,
+                                            segment.planned,
+                                        ),
+                                    }}
+                                />
+                            </TooltipTrigger>
+                            <TooltipContent>
+                                <span className="tabular-nums">
+                                    {`${segment.label}${segment.planned ? " (planned)" : ""} · ${bytes(segment.bytes)} · ${Math.round(share(segment.bytes, capacity))}%`}
+                                </span>
+                            </TooltipContent>
+                        </Tooltip>
+                    ))}
+                </div>
+                {total > capacity && (
+                    <span
+                        aria-hidden
+                        className="absolute -inset-y-1 w-0.5 bg-foreground"
+                        style={{ left: `${share(capacity, scale)}%` }}
+                    />
+                )}
+            </div>
+            {legend && <SummaryLegend segments={shown} colors={colors} />}
+            {children && (
+                <div className="flex flex-col gap-1 text-sm text-muted-foreground">{children}</div>
+            )}
+        </div>
     );
 }

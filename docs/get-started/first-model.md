@@ -73,15 +73,19 @@ until you add test examples or pick a dataset on the model's **Data** page; eith
 
 ## 3. Add the model
 
-1. Open **Models** and click **Add model**.
-2. **Base**: the open model to build on. The picker puts the catalogue models that suit your machines first; its
+1. Open **Models** and click **Add model**. The form has four sections, split by rules: the name, the base model,
+   the data, and the licence last.
+2. **Name**: replace the generated name, for example `Support triage`. **API name** under it shows the name apps
+   call, `support-triage`. It never changes and is never reused.
+3. **Base model**: the open model to build on. The picker puts the catalogue models that suit your machines first; its
    filters include **Fits your compute** and **Trains on your compute**. A base that is not on the install yet
    downloads in the background once you create the model ([Base models](../guides/models.md#browse-the-catalogue)).
-3. **Format**: keep a full-precision format. Quantized formats serve but cannot be trained.
+   Beside it, keep a full-precision **Format**. Quantized formats serve but cannot be trained.
 4. **Dataset**: the dataset from step 2, or **No data yet**.
 5. **Output**: what the model answers with. It shows from the start, on **Free text**; once you pick a dataset it
    is suggested from the dataset's answers, with the reason, unless you already picked one. For a label column it
-   suggests **Labels** and fills in the labels it found; edit the list if needed. Labels makes a classifier (the Classify preset), scored by label
+   suggests **Labels** and fills in the labels it found, each one a chip: type a label and press Enter or a comma to
+   add it, paste `a, b, c` to add three, click a label's × to remove it. Labels makes a classifier (the Classify preset), scored by label
    accuracy. **JSON fields** makes an extractor that pulls fields out of text, held to a schema
    ([Extract](../guides/extract.md)); **Rewritten text** makes a rewriter that puts text in your house style
    ([Rewrite](../guides/rewrite.md)); **SQL query** makes a query writer that answers questions with SQL on a
@@ -89,11 +93,11 @@ until you add test examples or pick a dataset on the model's **Data** page; eith
    answers from your documents and cites them ([Answer](../guides/answer.md)); **Free text** makes a chat assistant; **Custom JSON**
    holds every answer to a schema with your own instructions. With **No data yet** nothing is suggested: type the
    labels or the schema, or pick the database, the task needs.
-6. **Instructions**: optional, what v0 answers with. Left empty, the task's default.
-7. **Name**: replace the generated name, for example `Support triage`. **API name** shows the name apps call,
-   `support-triage`. It never changes and is never reused.
-8. **Licence**: tick **I accept the … for this install** when the base is downloaded.
-9. Click **Create model**. The model page opens.
+6. **Instructions**: optional, what v0 answers with. Left out, the task's default. **Add instructions** opens a box
+   that grows with the text; its expand button opens a large editor, where **Done** keeps the changes and **Cancel**
+   drops them.
+7. **Licence**: tick **I accept the … for this install** when the base is downloaded.
+8. Click **Create model**. The model page opens.
 
 <img class="dark:sl-hidden" src="../assets/screenshots/add-model-light.webp" alt="Add model with Qwen3 0.6B as the base, Demo travel intents as the dataset, Labels as the output with the five labels found in the data, and the name Trip support, beside the memory and storage the base needs on the local pool">
 <img class="light:sl-hidden" src="../assets/screenshots/add-model-dark.webp" alt="Add model with Qwen3 0.6B as the base, Demo travel intents as the dataset, Labels as the output with the five labels found in the data, and the name Trip support, beside the memory and storage the base needs on the local pool">

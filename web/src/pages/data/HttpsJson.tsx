@@ -109,7 +109,7 @@ function HeaderValueRow({
             detail={saved ? "Replaces the saved one" : "Encrypted"}
             tip={SECRET_TIP}
         >
-            <FormControl width="wide">
+            <FormControl width="full">
                 <Input
                     id="https-header-value"
                     type="password"
@@ -209,10 +209,11 @@ export function HttpsDialog({
                         <FormRow
                             id="https-url"
                             label="URL"
-                            detail={problem ?? "HTTPS only"}
+                            detail="HTTPS only"
+                            align={problem ? "start" : undefined}
                             tip="With its query string. Plain http:// and a user name or password in the URL are refused, and redirects are not followed."
                         >
-                            <FormControl width="full">
+                            <FormControl width="full" error={problem ?? undefined}>
                                 <Input
                                     id="https-url"
                                     value={draft.url}
@@ -229,7 +230,7 @@ export function HttpsDialog({
                             detail="Optional"
                             tip={JSON_PATH_TIP}
                         >
-                            <FormControl width="text">
+                            <FormControl width="full">
                                 <Input
                                     id="https-json-path"
                                     value={draft.jsonPath}
@@ -245,7 +246,7 @@ export function HttpsDialog({
                             detail="Optional"
                             tip="A header sent with each request, for an API key or a token, such as Authorization."
                         >
-                            <FormControl width="text">
+                            <FormControl width="full">
                                 <Input
                                     id="https-header-name"
                                     value={draft.headerName}
@@ -260,10 +261,11 @@ export function HttpsDialog({
                             <FormRow
                                 id="https-name"
                                 label="Name"
-                                detail={nameProblem ?? "Optional"}
+                                detail="Optional"
+                                align={nameProblem ? "start" : undefined}
                                 tip="Taken from the URL if empty; a taken name gets a number."
                             >
-                                <FormControl width="text">
+                                <FormControl width="full" error={nameProblem ?? undefined}>
                                     <Input
                                         id="https-name"
                                         value={draft.name}

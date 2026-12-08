@@ -1,5 +1,5 @@
 import { CheckboxField, InfoTip, cn } from "obp-ui";
-import { type ReactNode, useId } from "react";
+import type { ReactNode } from "react";
 
 export const FORM_ROW_GAP = "gap-y-6";
 export const FORM_GROUP_GAP = "gap-10";
@@ -27,21 +27,20 @@ export function FormRows({
     );
 }
 
-export function FormGroup({ title, children }: { title?: string; children: ReactNode }) {
-    const id = useId();
+export function FormGroup({ children }: { children: ReactNode }) {
     return (
-        <section
-            aria-labelledby={title ? id : undefined}
-            className={cn("flex flex-col gap-4", FORM_GROUP_RULE)}
-        >
-            {title && (
-                <h3 id={id} className="font-medium">
-                    {title}
-                </h3>
-            )}
+        <section className={FORM_GROUP_RULE}>
             <FormRows labels="narrow">{children}</FormRows>
         </section>
     );
+}
+
+export function FormHint({ children }: { children: ReactNode }) {
+    return <p className="text-sm text-muted-foreground">{children}</p>;
+}
+
+export function FormError({ text }: { text: ReactNode | undefined }) {
+    return text ? <p className="text-sm text-destructive">{text}</p> : null;
 }
 
 const CONTROL_WIDTHS = {
@@ -66,8 +65,8 @@ export function FormControl({
     return (
         <div className={cn("flex w-full flex-col gap-1.5", CONTROL_WIDTHS[width])}>
             {children}
-            {hint && <p className="text-sm text-muted-foreground">{hint}</p>}
-            {error && <p className="text-sm text-destructive">{error}</p>}
+            {hint && <FormHint>{hint}</FormHint>}
+            <FormError text={error} />
         </div>
     );
 }

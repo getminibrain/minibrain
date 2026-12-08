@@ -1,5 +1,5 @@
 import { IconDice5 } from "@tabler/icons-react";
-import { Button, Input, Kbd, Label, Tooltip, TooltipContent, TooltipTrigger } from "obp-ui";
+import { Button, Input, Kbd, Label, Tooltip, TooltipContent, TooltipTrigger, cn } from "obp-ui";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { generateName } from "~/lib/avatarNames";
 import { PickerDialog, isTyping } from "./AvatarPicker";
@@ -112,7 +112,10 @@ export function NameAvatarField({
     );
     const label = shuffleLabel();
     const field = (
-        <div data-testid="name-row" className="flex flex-col gap-label">
+        <div
+            data-testid="name-row"
+            className={cn("flex flex-col gap-label", tile && "min-h-16 justify-between")}
+        >
             {labelled && <Label htmlFor={id}>Name</Label>}
             <div className="flex items-center gap-2">
                 {!rows && !tile && avatarButton("md")}
@@ -149,8 +152,12 @@ export function NameAvatarField({
                     </TooltipContent>
                 </Tooltip>
             </div>
-            {error && <p className="text-sm text-destructive">{error}</p>}
-            {children}
+            {(error || children) && (
+                <div className="flex flex-col gap-1.5">
+                    {error && <p className="text-sm text-destructive">{error}</p>}
+                    {children}
+                </div>
+            )}
         </div>
     );
     const picker = (

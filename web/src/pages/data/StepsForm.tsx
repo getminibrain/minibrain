@@ -174,7 +174,7 @@ export function StepsForm({
     const problem = patternsProblem(recognisers);
     return (
         <div className={`flex flex-col ${FORM_GROUP_GAP}`}>
-            <FormGroup title="Text">
+            <FormGroup>
                 <FormRow
                     id="step-strip-html"
                     label="Strip HTML"
@@ -252,7 +252,7 @@ export function StepsForm({
                     />
                 </FormRow>
             </FormGroup>
-            <FormGroup title="Personal data">
+            <FormGroup>
                 <FormRow
                     id="step-pii-scrub"
                     label="Scrub personal data"
@@ -311,7 +311,7 @@ export function StepsForm({
                 {problem && <p className="text-sm text-destructive sm:col-span-2">{problem}</p>}
                 <p className="text-sm text-muted-foreground sm:col-span-2">{NOT_A_GUARANTEE}</p>
             </FormGroup>
-            <FormGroup title="Duplicates">
+            <FormGroup>
                 <FormRow
                     id="step-dedupe-near"
                     label="Remove near duplicates"

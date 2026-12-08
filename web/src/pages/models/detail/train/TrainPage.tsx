@@ -7,7 +7,7 @@ import { useFeedbackTrainingRows } from "~/api/feedbackQueries";
 import { useAllModels, useModel, useVersions } from "~/api/queries";
 import { CreateLayout, CreateLayoutSkeleton, FormCard } from "~/components/CreateLayout";
 import { NotFoundState, QueryError } from "~/components/ErrorState";
-import { FormControl, FormGroup, FormRow } from "~/components/FormRows";
+import { FormControl, FormError, FormGroup, FormRow } from "~/components/FormRows";
 import { PageHeader, PageHeaderSkeleton } from "~/components/PageHeader";
 import { Page } from "~/components/Section";
 import { ModelNotFound } from "~/components/models/ModelNotFound";
@@ -22,12 +22,12 @@ import { baseNameOf, isDeployed, modelCrumbs, nextVersion, trainBlock } from "..
 import { liveOf } from "../makeLive";
 import { scored } from "../versionState";
 import { MethodCards } from "./MethodCards";
-import { FieldError, InstructionsRow, MAX_INSTRUCTIONS } from "./instructions";
+import { InstructionsRow, MAX_INSTRUCTIONS } from "./instructions";
 import { MethodRow } from "./method";
 import { AUTO, HeldOutWarning, fitText } from "./parts";
 import { MIN_HELD_OUT, duration, startFrom } from "./recipe";
 import { RunSummary, problemsOf, statusOf } from "./summary";
-import { TrainingCard } from "./training";
+import { TrainingRow } from "./training";
 import { type TrainRun, type TrainStart, useTrainRun } from "./useTrainRun";
 
 function methodDefault(method: TrainMethod, detail: ModelDetail): string {
@@ -181,9 +181,10 @@ function DataRow({ row, detail, run }: { row: ModelRow; detail: ModelDetail; run
     const dataset = detail.dataset_name ?? detail.dataset ?? "Data";
     return (
         <FormRow id="train-data" label="Data" align="start">
-            <FormControl>
+            <FormControl width="wide">
                 <PickSelect
                     id="train-data"
+                    compact
                     value={String(chosen.id)}
                     onChange={(next) => run.setPicked(Number(next))}
                     options={run.saved.map((item, index) => ({
@@ -218,10 +219,11 @@ function automaticMeta(run: TrainRun): string {
 
 function ComputeRow({ run, error }: { run: TrainRun; error: string | undefined }) {
     return (
-        <FormRow id="train-compute" label="Pool">
-            <FormControl>
+        <FormRow id="train-compute" label="Pool" align="start">
+            <FormControl width="wide">
                 <PickSelect
                     id="train-compute"
+                    compact
                     value={run.compute}
                     invalid={Boolean(error)}
                     onChange={run.setCompute}
@@ -251,7 +253,7 @@ function ComputeRow({ run, error }: { run: TrainRun; error: string | undefined }
                         })),
                     ]}
                 />
-                <FieldError text={error} />
+                <FormError text={error} />
             </FormControl>
         </FormRow>
     );
@@ -377,55 +379,54 @@ function TrainForm({
             attempt();
         }
     };
-    const instructionsRow = (
-        <InstructionsRow
-            detail={detail}
-            fallback={fallback}
-            text={text}
-            error={shownFor("instructions")}
-            onText={setText}
-        />
-    );
     const training = method !== "instructions";
     const SubmitIcon = training ? IconSchool : IconScript;
     const serveOnly = detail.serve_only ?? row.serve_only;
     const trained = trainingMethodOf(method);
     const form = (
-        <>
-            <FormCard>
-                <FormGroup>
-                    <FormRow
-                        id="train-method"
-                        label="Method"
-                        align="start"
-                        tip="How the new version learns. Every method is scored on the same held-out rows, and the deploy rule applies the same way."
-                    >
-                        <FormControl width="full">
-                            <MethodCards
-                                value={method}
-                                onChange={onMethod}
-                                blocked={serveOnly ? serveOnly.reason : null}
-                            />
-                        </FormControl>
-                    </FormRow>
-                    {(trained === "dpo" || trained === "grpo") && (
-                        <MethodRow run={run} versions={versions} error={shownFor("method")} />
-                    )}
-                    <DataRow row={row} detail={detail} run={run} />
-                    {training ? (
-                        <ComputeRow run={run} error={shownFor("compute")} />
-                    ) : (
-                        instructionsRow
-                    )}
-                </FormGroup>
-            </FormCard>
-            {training && <TrainingCard run={run} />}
+        <FormCard>
+            <FormGroup>
+                <FormRow
+                    id="train-method"
+                    label="Method"
+                    align="start"
+                    tip="How the new version learns. Every method is scored on the same held-out rows, and the deploy rule applies the same way."
+                >
+                    <FormControl width="full">
+                        <MethodCards
+                            value={method}
+                            onChange={onMethod}
+                            blocked={serveOnly ? serveOnly.reason : null}
+                        />
+                    </FormControl>
+                </FormRow>
+                {(trained === "dpo" || trained === "grpo") && (
+                    <MethodRow run={run} versions={versions} error={shownFor("method")} />
+                )}
+            </FormGroup>
+            <FormGroup>
+                <DataRow row={row} detail={detail} run={run} />
+            </FormGroup>
             {training && (
-                <FormCard>
-                    <FormGroup>{instructionsRow}</FormGroup>
-                </FormCard>
+                <FormGroup>
+                    <TrainingRow run={run} />
+                </FormGroup>
             )}
-        </>
+            <FormGroup>
+                <InstructionsRow
+                    detail={detail}
+                    fallback={fallback}
+                    text={text}
+                    error={shownFor("instructions")}
+                    onText={setText}
+                />
+            </FormGroup>
+            {training && (
+                <FormGroup>
+                    <ComputeRow run={run} error={shownFor("compute")} />
+                </FormGroup>
+            )}
+        </FormCard>
     );
     return (
         <>

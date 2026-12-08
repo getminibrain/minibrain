@@ -17,7 +17,7 @@ import {
 } from "obp-ui";
 import { useState } from "react";
 import { type PoolToken, type PoolTokenIssued, useIssueJoinToken } from "~/api/joinTokenQueries";
-import { FormRow } from "~/components/FormRows";
+import { FormControl, FormRow } from "~/components/FormRows";
 import { ErrorLine } from "~/components/Section";
 import { Command, tokenCommand } from "./commands";
 
@@ -76,37 +76,45 @@ export function PoolRows({
     return (
         <>
             <FormRow id={id} label="Pool">
-                <Select
-                    value={value.choice}
-                    onValueChange={(next) =>
-                        onChange({ ...value, choice: String(next ?? NEW_POOL) })
-                    }
-                >
-                    <SelectTrigger id={id} className="w-64">
-                        <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                        {names.map((name) => (
-                            <SelectItem key={name} value={name}>
-                                {name}
-                            </SelectItem>
-                        ))}
-                        <SelectItem value={NEW_POOL}>A new pool</SelectItem>
-                    </SelectContent>
-                </Select>
+                <FormControl width="full">
+                    <Select
+                        value={value.choice}
+                        onValueChange={(next) =>
+                            onChange({ ...value, choice: String(next ?? NEW_POOL) })
+                        }
+                    >
+                        <SelectTrigger id={id} className="w-full">
+                            <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {names.map((name) => (
+                                <SelectItem key={name} value={name}>
+                                    {name}
+                                </SelectItem>
+                            ))}
+                            <SelectItem value={NEW_POOL}>A new pool</SelectItem>
+                        </SelectContent>
+                    </Select>
+                </FormControl>
             </FormRow>
             {value.choice === NEW_POOL && (
-                <FormRow id={`${id}-name`} label="New pool name" detail={shown ?? undefined}>
-                    <Input
-                        id={`${id}-name`}
-                        value={value.typed}
-                        onChange={(event) => onChange({ ...value, typed: event.target.value })}
-                        placeholder="gpu-a10"
-                        maxLength={63}
-                        className="w-64 font-mono"
-                        autoFocus
-                        aria-invalid={Boolean(shown)}
-                    />
+                <FormRow
+                    id={`${id}-name`}
+                    label="New pool name"
+                    align={shown ? "start" : undefined}
+                >
+                    <FormControl width="full" error={shown ?? undefined}>
+                        <Input
+                            id={`${id}-name`}
+                            value={value.typed}
+                            onChange={(event) => onChange({ ...value, typed: event.target.value })}
+                            placeholder="gpu-a10"
+                            maxLength={63}
+                            className="font-mono"
+                            autoFocus
+                            aria-invalid={Boolean(shown)}
+                        />
+                    </FormControl>
                 </FormRow>
             )}
         </>

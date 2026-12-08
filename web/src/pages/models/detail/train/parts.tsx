@@ -1,10 +1,10 @@
-import { IconAlertTriangle, IconHourglass, IconMemory } from "@tabler/icons-react";
-import { Link, cn } from "obp-ui";
+import { IconAlertTriangle, IconHourglass } from "@tabler/icons-react";
+import { Link } from "obp-ui";
 import { Fragment } from "react";
 import { SummaryLine } from "~/components/CreateLayout";
 import { NewTabIcon, useNewTab } from "~/components/NewTab";
 import { PoolLink } from "~/components/PoolLink";
-import { type GaugeSegment, UsageGauge } from "~/components/UsageGauge";
+import { type GaugeSegment, SummaryGauge } from "~/components/UsageGauge";
 import { count } from "~/lib/format";
 import { servedHref, versioned } from "~/pages/infrastructure/activity";
 import { type LiveModels, type OptionInfo, duration, gigabytes } from "./recipe";
@@ -164,37 +164,37 @@ export function MemorySummary({
     const parts = partsOf(option);
     const available = option.available_bytes ?? option.peak_bytes;
     return (
-        <>
-            <UsageGauge
-                label={`${memoryLabel} for training`}
-                capacity={available}
-                over={!ok}
-                segments={[
-                    ...liveSegments(live),
-                    ...SEGMENTS.map((segment) => ({
-                        key: segment.key,
-                        kind: segment.kind,
-                        label: segmentLabel(option, segment.key, segment.label),
-                        legend: segmentLabel(option, segment.key, segment.label),
-                        bytes: parts[segment.key],
-                    })),
-                ]}
-            />
-            <SummaryLine
-                icon={IconMemory}
-                className={cn("tabular-nums", !ok && "text-destructive")}
-            >
-                {ok
-                    ? `${gigabytes(option.peak_bytes)} of ${gigabytes(available)} ${memoryLabel}`
-                    : `${gigabytes(option.peak_bytes)} needed · only ${gigabytes(available)} ${memoryLabel}`}
-                {pool && (
-                    <>
-                        {" in "}
-                        <PoolLink name={pool} align="end" />
-                    </>
-                )}
-            </SummaryLine>
+        <SummaryGauge
+            label={`${memoryLabel} for training`}
+            title="Peak"
+            value={
+                <>
+                    {ok
+                        ? `${gigabytes(option.peak_bytes)} of ${gigabytes(available)} ${memoryLabel}`
+                        : `${gigabytes(option.peak_bytes)} needed · only ${gigabytes(available)} ${memoryLabel}`}
+                    {pool && (
+                        <>
+                            {" in "}
+                            <PoolLink name={pool} align="end" />
+                        </>
+                    )}
+                </>
+            }
+            capacity={available}
+            over={!ok}
+            legend
+            segments={[
+                ...liveSegments(live),
+                ...SEGMENTS.map((segment) => ({
+                    key: segment.key,
+                    kind: segment.kind,
+                    label: segmentLabel(option, segment.key, segment.label),
+                    legend: segmentLabel(option, segment.key, segment.label),
+                    bytes: parts[segment.key],
+                })),
+            ]}
+        >
             {live && <LiveModelsWarning live={live} />}
-        </>
+        </SummaryGauge>
     );
 }

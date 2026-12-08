@@ -2,6 +2,7 @@ import { IconPlus, IconX } from "@tabler/icons-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
     Button,
+    ChipInput,
     Dialog,
     DialogContent,
     DialogDescription,
@@ -306,7 +307,7 @@ export function AddSourceDialog({
                             )}
                             {kind === "folder" && (
                                 <FormRow id="index-folder" label="Folder">
-                                    <FormControl width="wide">
+                                    <FormControl width="full">
                                         <Input
                                             id="index-folder"
                                             value={path}
@@ -320,33 +321,40 @@ export function AddSourceDialog({
                             {kind === "bucket" && (
                                 <>
                                     <FormRow id="index-connection" label="Connection">
-                                        <Select
-                                            value={connection}
-                                            onValueChange={(next) => setConnection(String(next))}
-                                        >
-                                            <SelectTrigger id="index-connection" className="w-64">
-                                                <SelectValue
-                                                    placeholder={
-                                                        buckets.length
-                                                            ? "Pick a connection"
-                                                            : "No S3 connection yet"
-                                                    }
-                                                />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                {buckets.map((item) => (
-                                                    <SelectItem
-                                                        key={item.id}
-                                                        value={String(item.id)}
-                                                    >
-                                                        {item.name}
-                                                    </SelectItem>
-                                                ))}
-                                            </SelectContent>
-                                        </Select>
+                                        <FormControl width="full">
+                                            <Select
+                                                value={connection}
+                                                onValueChange={(next) =>
+                                                    setConnection(String(next))
+                                                }
+                                            >
+                                                <SelectTrigger
+                                                    id="index-connection"
+                                                    className="w-full"
+                                                >
+                                                    <SelectValue
+                                                        placeholder={
+                                                            buckets.length
+                                                                ? "Pick a connection"
+                                                                : "No S3 connection yet"
+                                                        }
+                                                    />
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                    {buckets.map((item) => (
+                                                        <SelectItem
+                                                            key={item.id}
+                                                            value={String(item.id)}
+                                                        >
+                                                            {item.name}
+                                                        </SelectItem>
+                                                    ))}
+                                                </SelectContent>
+                                            </Select>
+                                        </FormControl>
                                     </FormRow>
                                     <FormRow id="index-path" label="Path">
-                                        <FormControl width="wide">
+                                        <FormControl width="full">
                                             <Input
                                                 id="index-path"
                                                 value={path}
@@ -373,12 +381,13 @@ export function AddSourceDialog({
                                 label="Access labels"
                                 tip="Every document from this source is hidden from callers that hold none of these labels. Leave it empty for documents every caller of the model may read."
                             >
-                                <FormControl width="text">
-                                    <Input
+                                <FormControl width="full">
+                                    <ChipInput
                                         id="index-labels"
-                                        value={labels}
-                                        onChange={(event) => setLabels(event.target.value)}
-                                        placeholder="hr, finance"
+                                        className="max-h-32"
+                                        value={labelList(labels)}
+                                        onValueChange={(next) => setLabels(next.join(", "))}
+                                        placeholder="Type a label, then Enter"
                                     />
                                 </FormControl>
                             </FormRow>

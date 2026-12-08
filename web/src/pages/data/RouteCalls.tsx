@@ -166,28 +166,34 @@ export function AddRouteCallsDialog({
                     ) : (
                         <FormRows>
                             <FormRow id="calls-route" label="Route">
-                                <Select
-                                    value={route === null ? undefined : String(route)}
-                                    onValueChange={(value) =>
-                                        setPicked(value ? Number(value) : null)
-                                    }
-                                >
-                                    <SelectTrigger id="calls-route" className="w-72">
-                                        <SelectValue placeholder="Pick a route" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {list.map((item) => (
-                                            <SelectItem key={item.id} value={String(item.id)}>
-                                                <span className="flex items-center gap-2">
-                                                    {item.provider && (
-                                                        <ProviderMark provider={item.provider} />
-                                                    )}
-                                                    <span className="font-mono">{item.name}</span>
-                                                </span>
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
+                                <FormControl width="full">
+                                    <Select
+                                        value={route === null ? undefined : String(route)}
+                                        onValueChange={(value) =>
+                                            setPicked(value ? Number(value) : null)
+                                        }
+                                    >
+                                        <SelectTrigger id="calls-route" className="w-full">
+                                            <SelectValue placeholder="Pick a route" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {list.map((item) => (
+                                                <SelectItem key={item.id} value={String(item.id)}>
+                                                    <span className="flex items-center gap-2">
+                                                        {item.provider && (
+                                                            <ProviderMark
+                                                                provider={item.provider}
+                                                            />
+                                                        )}
+                                                        <span className="font-mono">
+                                                            {item.name}
+                                                        </span>
+                                                    </span>
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                </FormControl>
                             </FormRow>
                             <FormRow
                                 id="calls-since"
@@ -220,9 +226,10 @@ export function AddRouteCallsDialog({
                             <FormRow
                                 id="calls-name"
                                 label="Name"
-                                detail={nameProblem ?? "Optional."}
+                                detail="Optional."
+                                align={nameProblem ? "start" : undefined}
                             >
-                                <FormControl width="text">
+                                <FormControl width="full" error={nameProblem ?? undefined}>
                                     <Input
                                         id="calls-name"
                                         value={name}

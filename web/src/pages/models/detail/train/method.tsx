@@ -1,6 +1,6 @@
 import { PickSelect } from "obp-ui";
 import type { VersionInfo } from "~/api/client";
-import { FormControl, FormRow } from "~/components/FormRows";
+import { FormControl, FormError, FormHint, FormRow } from "~/components/FormRows";
 import { SkeletonText } from "~/components/Skeletons";
 import { count } from "~/lib/format";
 import { methodShort } from "~/lib/trainingMethods";
@@ -11,10 +11,6 @@ const BASE = "base";
 
 const GRPO_WORK_PER_ANSWER = 3;
 
-function FieldError({ text }: { text: string | undefined }) {
-    return text ? <p className="text-sm text-destructive">{text}</p> : null;
-}
-
 function StartRow({ run, versions }: { run: TrainRun; versions: VersionInfo[] }) {
     const starts = run.info?.method_facts?.starts ?? [];
     const scores = new Map(versions.map((version) => [version.number, version.score]));
@@ -24,9 +20,10 @@ function StartRow({ run, versions }: { run: TrainRun; versions: VersionInfo[] })
             label="Start from"
             tip="The base, or a ready LoRA version to keep training. The new version is still one adapter on the base, and the deploy rule judges it like any other."
         >
-            <FormControl>
+            <FormControl width="wide">
                 <PickSelect
                     id="train-start"
+                    compact
                     value={run.startVersion === null ? BASE : String(run.startVersion)}
                     onChange={(next) => run.setStartVersion(next === BASE ? null : Number(next))}
                     options={[
@@ -67,7 +64,7 @@ function PairsRow({ run, error }: { run: TrainRun; error: string | undefined }) 
                         ? "Counting…"
                         : `${count(pairs)} ${pairs === 1 ? "pair" : "pairs"} from accepted feedback · at least ${count(needed)} needed`}
                 </p>
-                <FieldError text={error} />
+                <FormError text={error} />
             </FormControl>
         </FormRow>
     );
@@ -95,7 +92,7 @@ function RewardsRows({ run, error }: { run: TrainRun; error: string | undefined 
                     ) : (
                         <SkeletonText label="Loading the rewards" lines={1} />
                     )}
-                    <FieldError text={error} />
+                    <FormError text={error} />
                 </FormControl>
             </FormRow>
             <FormRow
@@ -104,9 +101,10 @@ function RewardsRows({ run, error }: { run: TrainRun; error: string | undefined 
                 align="start"
                 tip="How many answers the model samples for each prompt to compare. More answers give a clearer signal and cost more."
             >
-                <FormControl>
+                <FormControl width="wide">
                     <PickSelect
                         id="train-generations"
+                        compact
                         value={String(answers)}
                         onChange={(next) => run.setGenerations(Number(next))}
                         options={GENERATION_CHOICES.map((value) => ({
@@ -115,9 +113,9 @@ function RewardsRows({ run, error }: { run: TrainRun; error: string | undefined 
                             meta: `about ${value * GRPO_WORK_PER_ANSWER}× the time of SFT`,
                         }))}
                     />
-                    <p className="text-sm text-muted-foreground">
+                    <FormHint>
                         {`Every step samples ${answers} answers per prompt of up to ${count(facts?.completion_tokens ?? 256)} tokens and scores each one, so a run takes about ${answers * GRPO_WORK_PER_ANSWER} times as long as supervised fine-tuning on the same rows. The time on the right includes it.`}
-                    </p>
+                    </FormHint>
                 </FormControl>
             </FormRow>
         </>

@@ -1,30 +1,28 @@
-import { IconCylinder, IconServer, type TablerIcon } from "@tabler/icons-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "obp-ui";
 import { type ReactNode, useState } from "react";
 import type { FitInfo, TrainFitInfo } from "~/api/client";
-import { SummaryLine, SummarySection } from "~/components/CreateLayout";
+import { SummarySection } from "~/components/CreateLayout";
 import { PoolLink } from "~/components/PoolLink";
-import { UsageGauge } from "~/components/UsageGauge";
+import { SummaryGauge } from "~/components/UsageGauge";
 import { StatusText } from "~/components/models/StatusText";
 import { bytes } from "~/lib/time";
 import type { DiskNeed } from "./BaseSummary";
 import { type PoolFit, runnable } from "./runsHere";
 
 const LOW_SPACE = 5 * 1024 ** 3;
-function Figures({ icon, children }: { icon: TablerIcon; children: ReactNode }) {
+
+function Figures({ title, children }: { title: string; children: ReactNode }) {
     return (
-        <SummaryLine icon={icon} className="tabular-nums">
+        <p className="tabular-nums">
+            <span className="text-muted-foreground">{title}</span>
+            {" · "}
             {children}
-        </SummaryLine>
+        </p>
     );
 }
 
 function Where({ children }: { children: ReactNode }) {
-    return (
-        <SummaryLine icon={IconServer} className="text-muted-foreground">
-            {children}
-        </SummaryLine>
-    );
+    return <p className="text-sm text-muted-foreground">{children}</p>;
 }
 
 type WeightsStore = {
@@ -37,10 +35,10 @@ const MAIN_POOL = "local";
 
 function FolderPlace({ label }: { label: string }) {
     return (
-        <Where>
+        <>
             {`${label} in `}
             <PoolLink name={MAIN_POOL} />
-        </Where>
+        </>
     );
 }
 
@@ -57,9 +55,9 @@ export function DiskGauge({
     onDisk: number | null;
     store: WeightsStore;
 }) {
-    const place = <FolderPlace label={store.label} />;
     const size = need?.size ?? onDisk;
-    const amount = size === null ? "Size unknown" : `${bytes(size)} ${need ? "needed" : "on disk"}`;
+    const title = need ? "To download" : "This model";
+    const amount = size === null ? "size unknown" : bytes(size);
     if (store.kind === "s3") {
         const staging =
             store.stagingFree === null || store.stagingFree === undefined
@@ -67,9 +65,7 @@ export function DiskGauge({
                 : `${bytes(store.stagingFree)} free on the coordinator's disk to pass through`;
         return (
             <>
-                <Figures icon={IconCylinder}>
-                    {[amount, staging].filter(Boolean).join(" · ")}
-                </Figures>
+                <Figures title={title}>{[amount, staging].filter(Boolean).join(" · ")}</Figures>
                 <Where>{`${store.label}: S3 reports no free space, so the bucket's quota is the limit.`}</Where>
             </>
         );
@@ -77,8 +73,10 @@ export function DiskGauge({
     if (free === null || free === undefined || !total) {
         return (
             <>
-                <Figures icon={IconCylinder}>{`${amount} · free space unknown`}</Figures>
-                {place}
+                <Figures title={title}>{`${amount} · free space unknown`}</Figures>
+                <Where>
+                    <FolderPlace label={store.label} />
+                </Where>
             </>
         );
     }
@@ -86,31 +84,32 @@ export function DiskGauge({
     const here = need ? 0 : (onDisk ?? 0);
     const others = Math.max(0, total - free - here);
     return (
-        <>
-            <UsageGauge
-                label="Storage for model files"
-                capacity={total}
-                low={free - download < LOW_SPACE}
-                segments={[
-                    {
-                        key: "other",
-                        kind: "other",
-                        label: "Other files on the disk",
-                        legend: "Other files",
-                        bytes: others,
-                    },
-                    {
-                        key: "model",
-                        kind: "weights",
-                        label: need ? "This model's download" : "This model",
-                        legend: need ? "To download" : "This model",
-                        bytes: download || here,
-                        planned: Boolean(need),
-                    },
-                ]}
-            />
-            {place}
-        </>
+        <SummaryGauge
+            label="Storage for model files"
+            title={title}
+            value={`${amount} · ${bytes(free)} free`}
+            capacity={total}
+            low={free - download < LOW_SPACE}
+            segments={[
+                {
+                    key: "other",
+                    kind: "other",
+                    label: "Other files on the disk",
+                    bytes: others,
+                },
+                {
+                    key: "model",
+                    kind: "weights",
+                    label: need ? "This model's download" : "This model",
+                    bytes: download || here,
+                    planned: Boolean(need),
+                },
+            ]}
+        >
+            <span>
+                <FolderPlace label={store.label} />
+            </span>
+        </SummaryGauge>
     );
 }
 
@@ -157,26 +156,22 @@ function PoolMemory({ pool, servesOnly }: { pool: PoolFit; servesOnly: boolean }
                 <StatusText tone={result.tone}>{result.text}</StatusText>
             )}
             {available > 0 && (
-                <>
-                    <UsageGauge
-                        label={`Memory in pool ${pool.name}`}
-                        capacity={available}
-                        low={fit?.level === "limited"}
-                        legend={false}
-                        segments={[
-                            {
-                                key: "needs",
-                                kind: "weights",
-                                label: "This model",
-                                bytes: needed,
-                                planned: true,
-                            },
-                        ]}
-                    />
-                    <span className="text-sm text-muted-foreground tabular-nums">
-                        {memoryText(needed, available, short, Boolean(fit?.per_gpu))}
-                    </span>
-                </>
+                <SummaryGauge
+                    label={`Memory in pool ${pool.name}`}
+                    title="This model"
+                    value={memoryText(needed, available, short, Boolean(fit?.per_gpu))}
+                    capacity={available}
+                    low={fit?.level === "limited"}
+                    segments={[
+                        {
+                            key: "needs",
+                            kind: "weights",
+                            label: "This model",
+                            bytes: needed,
+                            planned: true,
+                        },
+                    ]}
+                />
             )}
         </div>
     );

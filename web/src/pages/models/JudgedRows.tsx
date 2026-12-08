@@ -2,9 +2,9 @@ import { IconRefresh } from "@tabler/icons-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
     Button,
+    ChipInput,
     ConfirmDialog,
     Field,
-    Input,
     JsonEditor,
     Label,
     RadioGroup,
@@ -33,7 +33,9 @@ import {
     answerChoice,
     answerOption,
     draftContract,
+    joinLabels,
     schemaProblem,
+    splitLabels,
     startingSchema,
 } from "./TaskFields";
 
@@ -214,13 +216,15 @@ function ContractEditor({ detail, onDone }: { detail: ModelDetail; onDone: () =>
                     id="contract-labels"
                     label="Labels"
                     error={problem}
-                    hint="Separated by commas. Labels found in the data join the set on the next version."
+                    hint="Labels found in the data join the set on the next version."
                 >
-                    <Input
+                    <ChipInput
                         id="contract-labels"
-                        value={labels}
-                        placeholder="billing, bug, refund"
-                        onChange={(event) => setLabels(event.target.value)}
+                        invalid={Boolean(problem)}
+                        className="max-h-48"
+                        value={splitLabels(labels)}
+                        placeholder="Type a label, then Enter"
+                        onValueChange={(next) => setLabels(joinLabels(next))}
                     />
                 </Field>
             )}

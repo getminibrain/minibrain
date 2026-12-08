@@ -1,12 +1,4 @@
-import {
-    IconArchive,
-    IconCylinder,
-    IconExternalLink,
-    IconMemory,
-    IconPlayerPlay,
-    IconSchool,
-    type TablerIcon,
-} from "@tabler/icons-react";
+import { IconArchive, IconExternalLink, IconPlayerPlay, IconSchool } from "@tabler/icons-react";
 import {
     Button,
     Checkbox,
@@ -86,13 +78,8 @@ export function Formats({
     );
 }
 
-function Amount({ icon: Icon, value }: { icon: TablerIcon; value: string }) {
-    return (
-        <span className="inline-flex items-center gap-1.5">
-            <Icon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
-            {value}
-        </span>
-    );
+function Amount({ value }: { value: string }) {
+    return <span>{value}</span>;
 }
 
 function Requirements({
@@ -110,20 +97,20 @@ function Requirements({
     const train = servesOnly ? (
         "Can't be trained"
     ) : need ? (
-        <Amount icon={IconMemory} value={trainText(need)} />
+        <Amount value={trainText(need)} />
     ) : (
         "Unknown"
     );
     return (
         <SummaryFacts>
             <SummaryFact icon={IconPlayerPlay} label="Run">
-                {fit ? <Amount icon={IconMemory} value={bytes(fit.needed_bytes)} /> : "Unknown"}
+                {fit ? <Amount value={bytes(fit.needed_bytes)} /> : "Unknown"}
             </SummaryFact>
             <SummaryFact icon={IconSchool} label="Train">
                 {train}
             </SummaryFact>
             <SummaryFact icon={IconArchive} label="Storage">
-                {storage ? <Amount icon={IconCylinder} value={bytes(storage)} /> : "Unknown"}
+                {storage ? <Amount value={bytes(storage)} /> : "Unknown"}
             </SummaryFact>
         </SummaryFacts>
     );

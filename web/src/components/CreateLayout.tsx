@@ -61,7 +61,7 @@ export function CreateLayout({
                 <div className="grid gap-6 @3xl:grid-cols-[minmax(0,1fr)_20rem]">
                     <div className="flex min-w-0 flex-col gap-6 [&>:last-child]:flex-1">{form}</div>
                     <aside aria-label={summaryLabel} className="flex min-w-0 flex-col self-start">
-                        {summary}
+                        <NewTabLinks quiet>{summary}</NewTabLinks>
                     </aside>
                 </div>
                 <div className="mt-6 hidden items-center gap-3 border-t pt-4 @3xl:flex">

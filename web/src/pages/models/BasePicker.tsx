@@ -22,6 +22,8 @@ import {
     Tooltip,
     TooltipContent,
     TooltipTrigger,
+    cn,
+    selectTriggerVariants,
 } from "obp-ui";
 import { type ClipboardEvent, useState } from "react";
 import type { CatalogEntry, CatalogResponse, ModelRow } from "~/api/client";
@@ -354,63 +356,47 @@ function trainableFirst(left: BaseOption, right: BaseOption): number {
 
 type PickerValue = { option: BaseOption | null; importText: string | null };
 
-function Trigger({ value }: { value: PickerValue }) {
+function TriggerContent({ value }: { value: PickerValue }) {
     const { option, importText } = value;
-    const state = option ? (installState(option) ?? DOWNLOAD) : null;
+    if (option) {
+        const state = installState(option) ?? DOWNLOAD;
+        return (
+            <>
+                <PublisherLogo publisher={logoPublisher(option)} name={option.name} size="sm" />
+                <span className="truncate">{option.name}</span>
+                <Badge variant={state.variant} className="shrink-0">
+                    {state.text}
+                </Badge>
+                <ServeOnly option={option} className="shrink-0" />
+            </>
+        );
+    }
+    if (importText) {
+        return (
+            <>
+                <IconPackages aria-hidden="true" className="size-4 text-muted-foreground" />
+                <span className="truncate font-mono">{importText}</span>
+                <Badge variant="neutral" className="shrink-0">
+                    Import
+                </Badge>
+            </>
+        );
+    }
+    return <span className="truncate text-faint">Choose a base model</span>;
+}
+
+function Trigger({ value }: { value: PickerValue }) {
     return (
         <DialogTrigger asChild>
             <button
                 type="button"
                 id="base-model"
-                className="flex w-full min-w-0 items-center gap-4 rounded-lg border border-input bg-input-background p-4 text-left outline-none hover:bg-secondary focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring"
+                className={cn(selectTriggerVariants(), "w-full min-w-0 text-left")}
             >
-                {option ? (
-                    <PublisherLogo publisher={logoPublisher(option)} name={option.name} size="lg" />
-                ) : (
-                    <span className="flex size-12 shrink-0 items-center justify-center rounded-md border border-dashed text-muted-foreground">
-                        <IconPackages aria-hidden="true" className="size-4" />
-                    </span>
-                )}
-                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    {option ? (
-                        <>
-                            <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-                                <span className="min-w-0 break-words text-base font-semibold">
-                                    {option.name}
-                                </span>
-                                {state && (
-                                    <Badge variant={state.variant} className="shrink-0">
-                                        {state.text}
-                                    </Badge>
-                                )}
-                                <ServeOnly option={option} className="shrink-0" />
-                            </span>
-                        </>
-                    ) : importText ? (
-                        <>
-                            <span className="flex min-w-0 items-center gap-2">
-                                <span className="truncate font-mono">{importText}</span>
-                                <Badge variant="neutral" className="shrink-0">
-                                    Import
-                                </Badge>
-                            </span>
-                            <span className="text-muted-foreground">
-                                Copied into this install when you add the model.
-                            </span>
-                        </>
-                    ) : (
-                        <>
-                            <span className="text-base font-semibold">Choose a base model</span>
-                            <span className="text-muted-foreground">
-                                Recommended, from the catalogue, or an import.
-                            </span>
-                        </>
-                    )}
+                <span className="flex min-w-0 flex-1 items-center gap-2">
+                    <TriggerContent value={value} />
                 </span>
-                <IconChevronDown
-                    aria-hidden="true"
-                    className="size-6 shrink-0 self-center text-primary"
-                />
+                <IconChevronDown aria-hidden="true" className="size-4 opacity-60" />
             </button>
         </DialogTrigger>
     );

@@ -65,21 +65,23 @@ Training needs the Builder role.
 1. Open the model and click **Train** in its header. **Training › Train a model** asks "Train which model?" instead.
    **Train again** in a version's menu on **Versions** starts from that version's settings and data, and **Train from
    vN** on a dataset version starts from that data.
-2. **Method**: **Supervised (SFT)**, marked **Recommended**, and **Instructions only** for a version without
+2. The form is one card split into sections: method, data, training, instructions and pool. **Method**:
+   **Supervised (SFT)**, marked **Recommended**, and **Instructions only** for a version without
    training. **More methods** shows **Preference (DPO)**, **Full fine-tuning** and **Reinforcement (GRPO)**; it opens
    by itself when one of them is already picked, such as from **Train again**. Each card says what the method does and
    what it needs or costs. DPO shows how many **Preference pairs** the feedback holds and the minimum; GRPO shows its
    **Rewards** (the graders) and **Answers per prompt** with what they cost. Both have **Start from**.
 3. **Data**: a version of the model's dataset, latest first. With accepted feedback, the row says "This run adds N
    accepted feedback rows to" that version.
-4. **Pool**: **Automatic** lets any machine in a pool used for training take the job. A named pool holds the job to
-   that pool and shows its fit and time ("fits 6.1 of 24 GB · ≈ 12 min"). Pools used only for serving show "Not used
-   for training".
-5. **Training**: **Fast**, **Balanced**, **Best** or **Custom**, and **Show parameters** for every setting
-   ([Recipes and memory](training-recipes.md)).
-6. **Instructions**: the system prompt. The new version keeps its own copy, and later versions start from it.
-   Below it, its length in the base model's tokens and the base's context window, such as "312 of 40,960 tokens";
-   "–" when the coordinator cannot count them, with the reason on hover.
+4. **Training**: **Fast**, **Balanced**, **Best** or **Custom**. Under it, what the preset sets and how long it takes,
+   and **Show parameters** for every setting ([Recipes and memory](training-recipes.md)).
+5. **Instructions**: the system prompt. The new version keeps its own copy, and later versions start from it. The box
+   grows with the text; its expand button opens a large editor with **Compare with current**, where **Done** keeps
+   the changes and **Cancel** drops them. Below it, its length in the base model's tokens and the base's context
+   window, such as "312 of 40,960 tokens"; "–" when the coordinator cannot count them, with the reason on hover.
+6. **Pool**: **Automatic** lets any machine in a pool used for training take the job. A named pool holds the job to
+   that pool and shows its fit and time ("fits 6.1 of 24 GB · ≈ 12 min") in the list. Pools used only for serving
+   show "Not used for training".
 7. Check the **Run summary**: time, pool, GPU-hours, queue ("Starts now" or "N ahead") and the memory the run needs
    against what the machine has.
 8. Click **Train vN**.

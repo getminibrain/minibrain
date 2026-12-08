@@ -33,7 +33,7 @@ const OPERATOR_NAMES: Record<ThresholdInfo["op"], string> = {
     "<": "below",
 };
 
-function splitLabels(text: string): string[] {
+export function splitLabels(text: string): string[] {
     return [
         ...new Set(
             text
@@ -42,6 +42,10 @@ function splitLabels(text: string): string[] {
                 .filter(Boolean),
         ),
     ];
+}
+
+export function joinLabels(labels: string[]): string {
+    return labels.join(", ");
 }
 
 export function schemaProblem(text: string): string | undefined {

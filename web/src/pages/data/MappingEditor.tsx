@@ -302,7 +302,7 @@ export function ColumnsMode({
                             onChange={setMapping}
                         />
                     )}
-                    <FormGroup title="Rows">
+                    <FormGroup>
                         {shape === "pair" && (
                             <FormRow label="No answer">
                                 <CheckboxField

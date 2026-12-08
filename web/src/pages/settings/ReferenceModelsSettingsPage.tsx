@@ -296,21 +296,25 @@ function BedrockRows({ draft, set }: { draft: Draft; set: SetDraft }) {
                 label="Authentication"
                 tip="A Bedrock API key is sent as a bearer token. An access key signs each request with AWS Signature Version 4."
             >
-                <Select
-                    value={draft.auth}
-                    onValueChange={(auth) => set({ auth: (auth ?? "api_key") as ReferenceAuth })}
-                >
-                    <SelectTrigger id="reference-auth" className="w-56">
-                        <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                        {AUTHS.map((auth) => (
-                            <SelectItem key={auth} value={auth}>
-                                {AUTH_LABELS[auth]}
-                            </SelectItem>
-                        ))}
-                    </SelectContent>
-                </Select>
+                <FormControl width="text">
+                    <Select
+                        value={draft.auth}
+                        onValueChange={(auth) =>
+                            set({ auth: (auth ?? "api_key") as ReferenceAuth })
+                        }
+                    >
+                        <SelectTrigger id="reference-auth" className="w-full">
+                            <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {AUTHS.map((auth) => (
+                                <SelectItem key={auth} value={auth}>
+                                    {AUTH_LABELS[auth]}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                </FormControl>
             </FormRow>
         </>
     );
@@ -468,23 +472,25 @@ function ReferenceForm({
                     </FormControl>
                 </FormRow>
                 <FormRow id="reference-provider" label="Provider">
-                    <Select
-                        value={draft.provider}
-                        onValueChange={(provider) =>
-                            set({ provider: (provider ?? "openai") as ReferenceProvider })
-                        }
-                    >
-                        <SelectTrigger id="reference-provider" className="w-56">
-                            <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                            {PROVIDERS.map((provider) => (
-                                <SelectItem key={provider} value={provider}>
-                                    {PROVIDER_LABELS[provider]}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
+                    <FormControl width="text">
+                        <Select
+                            value={draft.provider}
+                            onValueChange={(provider) =>
+                                set({ provider: (provider ?? "openai") as ReferenceProvider })
+                            }
+                        >
+                            <SelectTrigger id="reference-provider" className="w-full">
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {PROVIDERS.map((provider) => (
+                                    <SelectItem key={provider} value={provider}>
+                                        {PROVIDER_LABELS[provider]}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    </FormControl>
                 </FormRow>
                 <FormRow id="reference-model" label="Model ID" detail="As the provider names it.">
                     <FormControl width="text">

@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { JsonEditor, PickSelect, Textarea } from "obp-ui";
+import { ChipInput, JsonEditor, PickSelect } from "obp-ui";
 import {
     type ContractInfo,
     type OutputSuggestion,
@@ -7,7 +7,7 @@ import {
     api,
     unwrap,
 } from "~/api/client";
-import { FormControl, FormRow } from "~/components/FormRows";
+import { FormControl, FormError, FormHint, FormRow } from "~/components/FormRows";
 import { SkeletonText } from "~/components/Skeletons";
 import { DATABASE_PROBLEM, DatabasePicker, databaseChoice } from "./DatabasePicker";
 import {
@@ -18,8 +18,10 @@ import {
     answerChoice,
     answerOption,
     draftContract,
+    joinLabels,
     labelsProblem,
     schemaProblem,
+    splitLabels,
     startingSchema,
 } from "./TaskFields";
 
@@ -113,11 +115,7 @@ function SuggestionLine({
         return <SkeletonText label="Reading the dataset's answers" lines={1} className="text-sm" />;
     }
     if (waiting) {
-        return (
-            <p className="text-sm text-muted-foreground">
-                Pick a dataset and the output is suggested from its answers.
-            </p>
-        );
+        return <FormHint>Pick a dataset and the output is suggested from its answers.</FormHint>;
     }
     if (!draft.suggested || !draft.basis) {
         return null;
@@ -126,7 +124,7 @@ function SuggestionLine({
         draft.choice === draft.suggested
             ? `Suggested: ${draft.basis}.`
             : `The data suggests ${answerOption(draft.suggested).short}: ${draft.basis}.`;
-    return <p className="text-sm text-muted-foreground">{text}</p>;
+    return <FormHint>{text}</FormHint>;
 }
 
 export function OutputField({
@@ -151,34 +149,29 @@ export function OutputField({
             tip="What the model answers with, and the preset that scores it. Version 0 is scored on it; change it later in Evaluation, How it's scored."
         >
             <FormControl width="wide">
-                <div className="w-full sm:max-w-sm">
-                    <PickSelect
-                        id={OUTPUT_ID}
-                        value={draft.choice}
-                        onChange={(next) =>
-                            onChange({
-                                ...draft,
-                                choice:
-                                    ANSWER_CHOICES.find((item) => item.value === next)?.value ??
-                                    draft.choice,
-                            })
-                        }
-                        options={ANSWER_CHOICES.map((item) => ({
-                            value: item.value,
-                            label: item.short,
-                            meta:
-                                item.value === draft.suggested
-                                    ? `${item.meta} · suggested`
-                                    : item.meta,
-                            description: item.description,
-                        }))}
-                    />
-                </div>
+                <PickSelect
+                    id={OUTPUT_ID}
+                    compact
+                    value={draft.choice}
+                    onChange={(next) =>
+                        onChange({
+                            ...draft,
+                            choice:
+                                ANSWER_CHOICES.find((item) => item.value === next)?.value ??
+                                draft.choice,
+                        })
+                    }
+                    options={ANSWER_CHOICES.map((item) => ({
+                        value: item.value,
+                        label: item.short,
+                        meta:
+                            item.value === draft.suggested ? `${item.meta} · suggested` : item.meta,
+                        description: item.description,
+                    }))}
+                />
                 <SuggestionLine draft={draft} loading={loading} waiting={waiting} />
                 {draft.choice === "sql" && (
-                    <span className="text-sm text-muted-foreground">
-                        The database its queries run on, read-only:
-                    </span>
+                    <FormHint>The database its queries run on, read-only:</FormHint>
                 )}
                 {draft.choice === "sql" && (
                     <DatabasePicker
@@ -189,14 +182,16 @@ export function OutputField({
                     />
                 )}
                 {kind === "labels" && (
-                    <Textarea
+                    <ChipInput
                         id={OUTPUT_DETAIL_ID}
-                        aria-label="Labels, separated by commas"
-                        aria-invalid={error ? true : undefined}
-                        className="max-h-[calc(6lh+0.875rem)] min-h-[calc(2lh+0.875rem)] overflow-y-auto"
-                        value={draft.labels}
-                        placeholder="billing, bug, refund"
-                        onChange={(event) => onChange({ ...draft, labels: event.target.value })}
+                        aria-label="Labels"
+                        invalid={Boolean(error)}
+                        className="max-h-48"
+                        value={splitLabels(draft.labels)}
+                        placeholder="Type a label, then Enter"
+                        onValueChange={(labels) =>
+                            onChange({ ...draft, labels: joinLabels(labels) })
+                        }
                     />
                 )}
                 {kind === "json" && (
@@ -210,7 +205,7 @@ export function OutputField({
                         maxLines={14}
                     />
                 )}
-                {error && <p className="text-sm text-destructive">{error}</p>}
+                <FormError text={error} />
             </FormControl>
         </FormRow>
     );

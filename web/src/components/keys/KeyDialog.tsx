@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
     Button,
     CheckboxField,
+    ChipInput,
     Dialog,
     DialogContent,
     DialogDescription,
@@ -41,7 +42,7 @@ const ACCESS_HINT =
     "Lets agents such as Claude Code and Cursor use minibrain through MCP as you, with this role, or yours if lower, on this key's models and documents only. Adding models and reading datasets need All models. Every change they make is in the audit log under the key.";
 
 const DOCUMENTS_HINT =
-    "Access labels its calls may read in a model's index, separated by commas. Documents without labels are open to every key on the model.";
+    "Access labels its calls may read in a model's index. Documents without labels are open to every key on the model.";
 
 export function labelList(text: string): string[] {
     return [
@@ -152,7 +153,7 @@ function AccessSelect({ value, onChange }: { value: Access; onChange: (value: Ac
                 onChange(ACCESS_OPTIONS.find((option) => option.value === next)?.value ?? "none")
             }
         >
-            <SelectTrigger id="key-access" className="w-56">
+            <SelectTrigger id="key-access" className="w-full">
                 <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -177,7 +178,7 @@ function ExpirySelect({
 }) {
     return (
         <Select value={value} onValueChange={(next) => onChange(String(next ?? DEFAULT_EXPIRY))}>
-            <SelectTrigger id="key-expiry" className="w-56">
+            <SelectTrigger id="key-expiry" className="w-full">
                 <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -358,11 +359,12 @@ export function KeyDialog({
                         )}
                         <FormRow id="key-documents" label="Documents" align="start">
                             <FormControl width="full" hint={DOCUMENTS_HINT}>
-                                <Input
+                                <ChipInput
                                     id="key-documents"
-                                    value={labels}
-                                    onChange={(event) => setLabels(event.target.value)}
-                                    placeholder="hr, finance"
+                                    className="max-h-32"
+                                    value={labelList(labels)}
+                                    onValueChange={(next) => setLabels(next.join(", "))}
+                                    placeholder="Type a label, then Enter"
                                     disabled={everyDocument}
                                 />
                                 {can.admin && (

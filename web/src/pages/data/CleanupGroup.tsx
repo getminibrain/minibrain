@@ -92,7 +92,7 @@ export function CleanupGroup({
 }) {
     const set = (patch: Partial<Cleanup>) => onChange({ ...cleanup, ...patch });
     return (
-        <FormGroup title="Clean up">
+        <FormGroup>
             <FormRow
                 id="cleanup-conflicts"
                 label="Several labels"

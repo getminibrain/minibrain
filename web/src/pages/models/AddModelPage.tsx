@@ -1,14 +1,15 @@
 import { IconCubePlus, IconPlus } from "@tabler/icons-react";
 import { useMutation } from "@tanstack/react-query";
 import { useRouter, useRouterState } from "@tanstack/react-router";
-import { Button, PickSelect, Select, SelectTrigger, SelectValue, Textarea, useToast } from "obp-ui";
+import { Button, PickSelect, Select, SelectTrigger, SelectValue, useToast } from "obp-ui";
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { type CatalogEntry, type DatasetSummary, type ModelRow, api, unwrap } from "~/api/client";
 import { useDatasetVersions } from "~/api/dataQueries";
 import { useAllModels, useCatalog, useDatasets } from "~/api/queries";
 import { CreateLayout, FormCard } from "~/components/CreateLayout";
 import { DemoBadge } from "~/components/DemoBadge";
-import { FormControl, FormGroup, FormRow } from "~/components/FormRows";
+import { FormControl, FormError, FormGroup, FormHint, FormRow } from "~/components/FormRows";
+import { InstructionsField } from "~/components/InstructionsField";
 import { PageHeader } from "~/components/PageHeader";
 import { ErrorLine, Page, errorMessage } from "~/components/Section";
 import { SkeletonText } from "~/components/Skeletons";
@@ -69,10 +70,6 @@ const FIELD_IDS: Record<keyof Problems, string> = {
     licence: "create-licence",
 };
 
-function FieldError({ text }: { text: string | undefined }) {
-    return text ? <p className="text-sm text-destructive">{text}</p> : null;
-}
-
 const UPLOAD_NEW = "upload-new";
 
 const NO_DATA = "no-data";
@@ -104,11 +101,7 @@ function TrainsOnNote({ slug, data }: { slug: string | null; data: number | null
     if (data === null || number === undefined || number === null) {
         return null;
     }
-    return (
-        <span className="text-sm text-muted-foreground tabular-nums">
-            {`After creating, Train opens with v${number} picked.`}
-        </span>
-    );
+    return <FormHint>{`After creating, Train opens with v${number} picked.`}</FormHint>;
 }
 
 function initialPick(params: Search): Picked | null {
@@ -188,6 +181,7 @@ function DatasetPicker({
     return (
         <PickSelect
             id="create-dataset"
+            compact
             value={value}
             placeholder="Pick a dataset"
             invalid={invalid}
@@ -495,9 +489,12 @@ export function AddModelPage() {
                                 className="text-sm"
                             />
                         )}
+                        {current?.kind === "import" && (
+                            <FormHint>Copied into this install when you add the model.</FormHint>
+                        )}
                         <ErrorLine error={catalog.error} onRetry={catalog.refetch} />
                         <BaseSummary option={option} plan={plan} />
-                        <FieldError text={shownFor("model")} />
+                        <FormError text={shownFor("model")} />
                     </FormControl>
                 </FormRow>
             </FormGroup>
@@ -507,7 +504,7 @@ export function AddModelPage() {
                     label="Dataset"
                     align={over || trainsOn(params, dataset) !== null ? "start" : undefined}
                 >
-                    <FormControl>
+                    <FormControl width="wide">
                         <DatasetPicker
                             value={dataset}
                             datasets={datasetList}
@@ -532,7 +529,7 @@ export function AddModelPage() {
                             onOpenChange={setUploading}
                             onCreated={setDataset}
                         />
-                        <FieldError text={shownFor("dataset")} />
+                        <FormError text={shownFor("dataset")} />
                     </FormControl>
                 </FormRow>
                 <OutputField
@@ -555,7 +552,7 @@ export function AddModelPage() {
                                 accepted={accepted}
                                 onAccepted={setAccepted}
                             />
-                            <FieldError text={shownFor("licence")} />
+                            <FormError text={shownFor("licence")} />
                         </FormControl>
                     </FormRow>
                 </FormGroup>
@@ -664,13 +661,12 @@ function InstructionsRow({ value, onChange }: { value: string; onChange: (next: 
         >
             <FormControl width="wide">
                 {open ? (
-                    <Textarea
+                    <InstructionsField
                         id="create-instructions"
-                        rows={3}
                         autoFocus={value.trim() === ""}
                         value={value}
                         placeholder="Read the support ticket and answer with the team that handles it."
-                        onChange={(event) => onChange(event.target.value)}
+                        onChange={onChange}
                     />
                 ) : (
                     <span className="flex items-center gap-3">

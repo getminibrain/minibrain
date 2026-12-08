@@ -126,24 +126,28 @@ function RouteForm({
                     </FormControl>
                 </FormRow>
                 <FormRow id="route-reference" label="Reference model" detail="Answers every call.">
-                    <Select
-                        value={draft.reference === null ? undefined : String(draft.reference)}
-                        onValueChange={(value) => set({ reference: value ? Number(value) : null })}
-                    >
-                        <SelectTrigger id="route-reference" className="w-72">
-                            <SelectValue placeholder="Pick a reference model" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            {references.map((reference) => (
-                                <SelectItem key={reference.id} value={String(reference.id)}>
-                                    <span className="flex items-center gap-2">
-                                        <ProviderMark provider={reference.provider} />
-                                        {reference.name}
-                                    </span>
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
+                    <FormControl width="text">
+                        <Select
+                            value={draft.reference === null ? undefined : String(draft.reference)}
+                            onValueChange={(value) =>
+                                set({ reference: value ? Number(value) : null })
+                            }
+                        >
+                            <SelectTrigger id="route-reference" className="w-full">
+                                <SelectValue placeholder="Pick a reference model" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {references.map((reference) => (
+                                    <SelectItem key={reference.id} value={String(reference.id)}>
+                                        <span className="flex items-center gap-2">
+                                            <ProviderMark provider={reference.provider} />
+                                            {reference.name}
+                                        </span>
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    </FormControl>
                 </FormRow>
                 <FormRow
                     id="route-kept"
