@@ -60,7 +60,14 @@ import {
 
 import { useModelsRefresh } from "./dialogs";
 import { FormatHelp, formatName } from "./formats";
-import { ONE_GPU, TRAIN_MEMORY_INFO, runnable, trainMemory } from "./runsHere";
+import {
+    ONE_GPU,
+    TRAIN_MEMORY_INFO,
+    leastTrainMemory,
+    runnable,
+    trainMemory,
+    trainText,
+} from "./runsHere";
 
 const DEPTH = "discoverPanelDepth";
 const ACCESS_ID = "discover-access";
@@ -157,14 +164,9 @@ function Specs({ items }: { items: Spec[] }) {
 }
 
 function trainNeeded(entry: CatalogEntry): string {
-    const needs = new Set(
-        entry.variants.map(trainMemory).filter((value): value is number => value !== null),
-    );
-    if (needs.size === 0) {
-        return "Serve only";
-    }
-    const least = bytes(Math.min(...needs));
-    return needs.size > 1 ? `From ${least}` : least;
+    const sizes = new Set(entry.variants.flatMap((variant) => trainMemory(variant)?.bytes ?? []));
+    const least = trainText(leastTrainMemory(entry));
+    return sizes.size > 1 ? `From ${least}` : least;
 }
 
 function engines(entry: CatalogEntry): string {
@@ -393,7 +395,7 @@ function Formats({
                                             </span>
                                         ) : (
                                             <span className="flex flex-col gap-0.5">
-                                                {bytes(train)}
+                                                {trainText(train)}
                                                 <Fits
                                                     fits={variant.train_fit.level === "fits"}
                                                     verb="Trains"

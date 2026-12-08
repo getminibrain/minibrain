@@ -16141,8 +16141,21 @@ export interface components {
              * @enum {string}
              */
             level: "fits" | "insufficient" | "unknown" | "unsupported";
-            /** Qlora Bytes */
-            qlora_bytes: number | null;
+            /**
+             * Needed Bytes
+             * @description The least memory to train it, one 512-token row at a time with gradient checkpointing: the smallest plan on the machine that decides level. Null when the weights only serve.
+             */
+            needed_bytes: number | null;
+            /**
+             * Strategy
+             * @description How needed_bytes trains: qlora where the machine has bitsandbytes on a GPU, else lora.
+             */
+            strategy: string | null;
+            /**
+             * Reference
+             * @description Whether needed_bytes is QLoRA on an NVIDIA GPU, a reference shown because no machine that trains in this pool has reported its memory yet.
+             */
+            reference: boolean;
             /** Available Bytes */
             available_bytes: number | null;
             /** Label */

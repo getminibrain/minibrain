@@ -40,8 +40,8 @@ from minibrain.ml.planner import (
     Settings,
     gigabytes,
     loss_rows,
-    minimum,
     plan,
+    reference_minimum,
     validate,
 )
 from minibrain.models.gpu_book import EngineRoom, GpuBook, training_least
@@ -450,42 +450,60 @@ def train_fit(entry: CatalogModel, variant: CatalogVariant, machines: list[Machi
     return base_train_fit(catalogue_base(entry, variant), machines)
 
 
+def train_need(least: Option, where: str = "") -> str:
+    return (
+        f"Needs about {gigabytes(least.peak_bytes)} to train with {least.label}{where}, "
+        f"one {REFERENCE_SEQ}-token row at a time."
+    )
+
+
+def reference_train_fit(base: Base) -> TrainFitInfo:
+    least = reference_minimum(base)
+    return TrainFitInfo(
+        level="unknown",
+        needed_bytes=least.peak_bytes,
+        strategy=least.strategy,
+        reference=True,
+        available_bytes=None,
+        label=None,
+        basis=(
+            f"{train_need(least, ' on an NVIDIA GPU')} No machine that trains in this pool has reported its memory yet."
+        ),
+    )
+
+
 def base_train_fit(base: Base, machines: list[Machine]) -> TrainFitInfo:
     if base.quantized:
         return TrainFitInfo(
             level="unsupported",
-            qlora_bytes=None,
+            needed_bytes=None,
+            strategy=None,
+            reference=False,
             available_bytes=None,
             label=None,
             basis=f"{base.quantized.upper()} weights can be served but not fine-tuned.",
         )
     known = [machine for machine in machines if machine.available_bytes]
-    smallest = minimum(base, next((machine for machine in known if machine.quantizes), None))
-    need = (
-        f"Needs about {gigabytes(smallest.peak_bytes)} to train with {smallest.label}, "
-        f"one {REFERENCE_SEQ}-token row at a time."
-    )
-    if not known:
-        return TrainFitInfo(
-            level="unknown",
-            qlora_bytes=smallest.peak_bytes,
-            available_bytes=None,
-            label=None,
-            basis=f"{need} No machine that trains in this pool has reported its memory yet.",
-        )
     found = plan(base, known, Settings(), REFERENCE_SEQ, Settings().max_rows)
+    least = found.smallest
+    if least is None:
+        return reference_train_fit(base)
     if found.chosen is None:
         return TrainFitInfo(
             level="insufficient",
-            qlora_bytes=smallest.peak_bytes,
-            available_bytes=found.machine.available_bytes if found.machine else None,
+            needed_bytes=least.peak_bytes,
+            strategy=least.strategy,
+            reference=False,
+            available_bytes=least.available_bytes,
             label=None,
             basis=found.basis,
         )
     return TrainFitInfo(
         level="fits",
-        qlora_bytes=smallest.peak_bytes,
+        needed_bytes=least.peak_bytes,
+        strategy=least.strategy,
+        reference=False,
         available_bytes=found.chosen.available_bytes,
         label=found.chosen.label,
-        basis=f"{need} {found.machine.place if found.machine else 'This pool'} trains it: {found.basis}.",
+        basis=f"{train_need(least)} {found.machine.place if found.machine else 'This pool'} trains it: {found.basis}.",
     )

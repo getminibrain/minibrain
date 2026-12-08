@@ -21,7 +21,7 @@ import type { ModelsSearch } from "~/lib/modelsSearch";
 import { bytes, timeValue } from "~/lib/time";
 import { licenceUseLabel } from "./DiscoverFilters";
 import { FormatHelp, schemes } from "./formats";
-import { TRAIN_MEMORY_INFO, leastTrainMemory } from "./runsHere";
+import { TRAIN_MEMORY_INFO, leastTrainMemory, trainText } from "./runsHere";
 
 function leastMemory(entry: CatalogEntry): number {
     return Math.min(...entry.variants.map((variant) => variant.fit.needed_bytes));
@@ -140,7 +140,7 @@ function MemoryCell({ entry, pool }: { entry: CatalogEntry; pool: string }) {
         <span className="flex flex-col tabular-nums">
             <span>{`${memoryNeeded(entry)} to run`}</span>
             <DataGridDetail className="text-sm text-muted-foreground">
-                {train === null ? "Serve only" : `${bytes(train)} to train`}
+                {train === null ? "Serve only" : `${bytes(train.bytes)} to train (${train.method})`}
             </DataGridDetail>
             {hint && (
                 <DataGridDetail className="text-sm text-muted-foreground">{hint}</DataGridDetail>
@@ -157,7 +157,7 @@ function TrainMemory({ entry, pool }: { entry: CatalogEntry; pool: string }) {
     const hint = trainHint(entry, pool);
     return (
         <span className="flex flex-col">
-            <span>{bytes(least)}</span>
+            <span>{trainText(least)}</span>
             {hint && (
                 <DataGridDetail className="text-sm text-muted-foreground">{hint}</DataGridDetail>
             )}
@@ -274,7 +274,7 @@ export function columns(
             header: "Memory",
             meta: {
                 description:
-                    "Memory to run, in the smallest format, and to train, with QLoRA where it fits.",
+                    "Memory to run, in the smallest format, and the least to train in the pool, with LoRA or QLoRA as labelled.",
             },
             accessorFn: leastMemory,
             cell: ({ row }) => <MemoryCell entry={row.original} pool={pool} />,
@@ -283,7 +283,7 @@ export function columns(
             id: "train",
             header: "To train",
             meta: { description: TRAIN_MEMORY_INFO },
-            accessorFn: (entry) => leastTrainMemory(entry) ?? Number.POSITIVE_INFINITY,
+            accessorFn: (entry) => leastTrainMemory(entry)?.bytes ?? Number.POSITIVE_INFINITY,
             cell: ({ row }) => <TrainMemory entry={row.original} pool={pool} />,
         },
         {

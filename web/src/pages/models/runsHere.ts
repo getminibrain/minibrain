@@ -9,6 +9,7 @@ import {
     unwrap,
 } from "~/api/client";
 import { keys } from "~/api/queries";
+import { bytes } from "~/lib/time";
 
 export const RUNS_HERE_INFO =
     "Fits in the memory of one GPU, or of a machine without one, in one of your compute pools, on demand ones included. minibrain runs each model on one GPU.";
@@ -20,7 +21,7 @@ export const TRAINS_HERE_INFO =
     "A machine that runs training jobs in one of your compute pools has the memory to train it.";
 
 export const TRAIN_MEMORY_INFO =
-    "Memory to train with QLoRA 4-bit and gradient checkpointing on an NVIDIA GPU, one 512-token row at a time.";
+    "The least memory to train on the pool's machine that would train it, one 512-token row at a time with gradient checkpointing: QLoRA 4-bit where that GPU has bitsandbytes, else LoRA (32-bit on a Mac or CPU). Until a machine that trains reports its memory, the figure for QLoRA on an NVIDIA GPU.";
 
 export type RunsHere = (entry: CatalogEntry | null | undefined) => boolean;
 
@@ -36,15 +37,42 @@ function trainsAnywhere(entry: CatalogEntry): boolean {
     return entry.variants.some((variant) => variant.train_fit.level === "fits");
 }
 
-export function trainMemory(variant: CatalogVariantInfo | null | undefined): number | null {
-    return variant?.train_fit.qlora_bytes ?? null;
+export type TrainNeed = { bytes: number; method: string };
+
+function trainMethod(train: TrainFitInfo): string {
+    if (train.reference) {
+        return "QLoRA, on an NVIDIA GPU";
+    }
+    return train.strategy === "qlora" ? "QLoRA" : "LoRA";
 }
 
-export function leastTrainMemory(entry: CatalogEntry): number | null {
+export function trainNeed(train: TrainFitInfo | null | undefined): TrainNeed | null {
+    if (!train || train.needed_bytes === null) {
+        return null;
+    }
+    return { bytes: train.needed_bytes, method: trainMethod(train) };
+}
+
+export function trainText(need: TrainNeed | null): string {
+    return need ? `${bytes(need.bytes)} (${need.method})` : "Serve only";
+}
+
+export function trainMemory(variant: CatalogVariantInfo | null | undefined): TrainNeed | null {
+    return trainNeed(variant?.train_fit);
+}
+
+function least<T>(items: T[], size: (item: T) => number): T | null {
+    return items.reduce<T | null>(
+        (found, item) => (found === null || size(item) < size(found) ? item : found),
+        null,
+    );
+}
+
+export function leastTrainMemory(entry: CatalogEntry): TrainNeed | null {
     const found = entry.variants
         .map(trainMemory)
-        .filter((value): value is number => value !== null);
-    return found.length > 0 ? Math.min(...found) : null;
+        .filter((need): need is TrainNeed => need !== null);
+    return least(found, (need) => need.bytes);
 }
 
 function usePoolEntries(catalog: CatalogResponse | undefined): CatalogEntry[] {
@@ -113,4 +141,14 @@ export function usePoolFits(
             checked: pool.entries !== null,
         };
     });
+}
+
+export function installTrainFit(pools: PoolFit[]): TrainFitInfo | null {
+    const known = pools
+        .map((pool) => pool.trainFit)
+        .filter((fit): fit is TrainFitInfo => fit?.needed_bytes != null);
+    const trains = known.filter((fit) => fit.level === "fits");
+    const measured = known.filter((fit) => !fit.reference);
+    const chosen = trains.length > 0 ? trains : measured.length > 0 ? measured : known;
+    return least(chosen, (fit) => fit.needed_bytes ?? Number.POSITIVE_INFINITY);
 }

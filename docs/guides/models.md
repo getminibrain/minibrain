@@ -18,6 +18,14 @@ architectures minibrain's engines serve and safetensors weights.
 
 - Each row shows parameters, context length, formats, the memory to run and to train it, the download size and the
   licence. Columns can be shown or hidden.
+- The memory to train is the least it needs on the pool's machine that would train it, one 512-token row at a time
+  with gradient checkpointing, labelled by how it trains: "QLoRA" where that machine's GPU has bitsandbytes
+  ([QLoRA](../install/gpus.md#qlora-and-8-bit-optimisers)), else "LoRA", which on a Mac or a CPU holds the base in
+  32-bit and so needs several times as much for a larger base. Until a machine that trains in the pool reports its
+  memory, it shows the figure for an NVIDIA GPU, labelled "QLoRA, on an NVIDIA GPU". The same figure is under
+  **Memory to train** in the model's panel and in **Compare**, and beside each base in Add model's picker.
+- Add model's **System requirements** shows the least memory to train across your pools, from a pool that trains it
+  when one does, so it agrees with the **Runs and trains** verdict under **Memory**.
 - Sort by **Recommended** (for your machines), **Most popular**, **Newest**, size or name. Filter with **Fits your
   compute**, **Latest generation only**, and by task, size, format, publisher, commercial use, licence and access.
 - A row opens the model in a side sheet: its details, each format with the memory it needs and the pools that run

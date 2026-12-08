@@ -39,7 +39,7 @@ import { licenceUseLabel } from "./DiscoverFilters";
 import { DiskGauge, MemorySection } from "./ResourceGauges";
 import { type BaseOption, trainableVariant } from "./baseOptions";
 import { formatUse, scheme, trainable } from "./formats";
-import { usePoolFits } from "./runsHere";
+import { installTrainFit, trainNeed, trainText, usePoolFits } from "./runsHere";
 
 function variantLabel(variant: CatalogVariantInfo): string {
     const name = variant.format === "gguf" ? `GGUF ${scheme(variant)}` : scheme(variant);
@@ -106,10 +106,11 @@ function Requirements({
     servesOnly: boolean;
     storage: number | null;
 }) {
+    const need = trainNeed(trainFit);
     const train = servesOnly ? (
         "Can't be trained"
-    ) : trainFit?.qlora_bytes ? (
-        <Amount icon={IconMemory} value={`${bytes(trainFit.qlora_bytes)} (QLoRA)`} />
+    ) : need ? (
+        <Amount icon={IconMemory} value={trainText(need)} />
     ) : (
         "Unknown"
     );
@@ -301,7 +302,7 @@ export function AddModelSummary({
             <SummarySection title="System requirements">
                 <Requirements
                     fit={homeFit}
-                    trainFit={trainFit}
+                    trainFit={installTrainFit(pools)}
                     servesOnly={servesOnly}
                     storage={storage}
                 />

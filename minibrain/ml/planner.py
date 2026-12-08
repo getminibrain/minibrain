@@ -791,10 +791,11 @@ def plan(
     return replace(found, machines=plans)
 
 
-def minimum(base: Base, machine: Machine | None) -> Option:
-    target = machine if machine is not None and machine.quantizes else None
-    reference = target or Machine("An NVIDIA GPU", "cuda", None, None, frozenset({QUANTIZER}))
-    return estimate(base, reference, QLORA, True, 1, REFERENCE_SEQ, Settings().rank)
+REFERENCE_MACHINE = Machine("An NVIDIA GPU", "cuda", None, None, frozenset({QUANTIZER}))
+
+
+def reference_minimum(base: Base) -> Option:
+    return estimate(base, REFERENCE_MACHINE, QLORA, True, 1, REFERENCE_SEQ, Settings().rank)
 
 
 @dataclass(frozen=True)

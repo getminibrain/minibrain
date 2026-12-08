@@ -9,7 +9,7 @@ import { discoverHref } from "./Discover";
 import { TIERS, licenceOf, licenceUseLabel } from "./DiscoverFilters";
 import { contextText, parameters, releasedText } from "./discoverColumns";
 import { FormatHelp, formatName, formatUse, scheme, schemes } from "./formats";
-import { TRAIN_MEMORY_INFO, leastTrainMemory } from "./runsHere";
+import { TRAIN_MEMORY_INFO, leastTrainMemory, trainText } from "./runsHere";
 
 const DOWNLOADS = new Intl.NumberFormat(undefined, {
     notation: "compact",
@@ -115,7 +115,7 @@ function TrainFigure({ entry, pool }: { entry: CatalogEntry; pool: string }) {
     const here = entry.variants.some((variant) => variant.train_fit.level === "fits");
     return (
         <div className="flex flex-col">
-            <span className="tabular-nums">{bytes(least)}</span>
+            <span className="tabular-nums">{trainText(least)}</span>
             {here && (
                 <span className="text-muted-foreground">
                     {"Trains on "}
@@ -176,10 +176,10 @@ export function groups(catalog: CatalogResponse, pool?: string): Group[] {
                 },
                 {
                     id: "train",
-                    label: "Memory to train (QLoRA)",
+                    label: "Memory to train",
                     info: TRAIN_MEMORY_INFO,
-                    key: (entry) => bytes(leastTrainMemory(entry)),
-                    amount: (entry) => leastTrainMemory(entry) ?? Number.POSITIVE_INFINITY,
+                    key: (entry) => trainText(leastTrainMemory(entry)),
+                    amount: (entry) => leastTrainMemory(entry)?.bytes ?? Number.POSITIVE_INFINITY,
                     formatDelta: bytes,
                     better: "lower",
                     render: (entry) => <TrainFigure entry={entry} pool={catalog.pool} />,

@@ -6,6 +6,7 @@ from typing import Any
 import pytest
 import torch
 
+from minibrain.api.training_plan import base_train_fit
 from minibrain.ml.examples import Encoded
 from minibrain.ml.planner import (
     EVAL_ROWS,
@@ -278,14 +279,46 @@ def test_catalogue_variants_carry_the_memory_to_train(harness: Harness) -> None:
     entries = {entry["id"]: entry for entry in catalogue["entries"]}
     small = entries["qwen3-0.6b"]["variants"][0]["train_fit"]
     assert (small["level"], small["available_bytes"]) == ("unknown", None)
-    assert 1 * GIB < small["qlora_bytes"] < 4 * GIB
+    assert 1 * GIB < small["needed_bytes"] < 4 * GIB
     register(harness, worker_hardware(24 * GIB, libraries=("bitsandbytes",)))
     entries = {entry["id"]: entry for entry in harness.client.get("/api/catalog").json()["entries"]}
     variants = {variant["format"] + variant["precision"]: variant for variant in entries["qwen3-8b"]["variants"]}
     assert variants["safetensorsbf16"]["train_fit"]["level"] == "fits"
     assert variants["safetensorsfp8"]["train_fit"]["level"] == "unsupported"
-    assert variants["ggufq8_0"]["train_fit"]["qlora_bytes"] is None
+    assert variants["ggufq8_0"]["train_fit"]["needed_bytes"] is None
     assert entries["llama-3.3-70b-instruct"]["variants"][0]["train_fit"]["level"] == "insufficient"
+
+
+def train_fits(harness: Harness) -> dict[str, dict[str, Any]]:
+    entries = harness.client.get("/api/catalog").json()["entries"]
+    return {entry["id"]: entry["variants"][0]["train_fit"] for entry in entries}
+
+
+def test_the_memory_to_train_is_lora_on_a_mac_and_qlora_once_an_nvidia_gpu_trains(harness: Harness) -> None:
+    reference = train_fits(harness)["qwen3-0.6b"]
+    assert (reference["level"], reference["strategy"], reference["reference"]) == ("unknown", "qlora", True)
+    assert "on an NVIDIA GPU" in reference["basis"]
+    register(harness, worker_hardware(int(10.7 * GIB), accelerator="mps"), host="mac")
+    mac = train_fits(harness)
+    small, large = mac["qwen3-0.6b"], mac["qwen3-4b"]
+    assert (small["level"], small["strategy"], small["reference"]) == ("fits", "lora", False)
+    assert small["needed_bytes"] > reference["needed_bytes"]
+    assert small["needed_bytes"] <= small["available_bytes"] * HEADROOM
+    assert (large["level"], large["strategy"]) == ("insufficient", "lora")
+    assert large["needed_bytes"] > large["available_bytes"] * HEADROOM
+    register(harness, worker_hardware(24 * GIB, libraries=("bitsandbytes",)))
+    nvidia = train_fits(harness)["qwen3-0.6b"]
+    assert (nvidia["level"], nvidia["strategy"], nvidia["reference"]) == ("fits", "qlora", False)
+    assert nvidia["needed_bytes"] == reference["needed_bytes"]
+
+
+@pytest.mark.parametrize("machine", [M1_PRO, XEON, L4_PLAIN, RTX_4090], ids=lambda machine: machine.name)
+@pytest.mark.parametrize("identifier", ["qwen3-0.6b", "qwen3-8b", "qwen3-32b"])
+def test_the_memory_to_train_never_disagrees_with_whether_it_trains(identifier: str, machine: Machine) -> None:
+    found = base_train_fit(base(identifier), [machine])
+    assert found.needed_bytes is not None and not found.reference
+    assert found.strategy == (QLORA if machine.quantizes else LORA)
+    assert (found.level == "fits") == (found.needed_bytes <= (machine.available_bytes or 0) * HEADROOM)
 
 
 def encoded(lengths: list[int]) -> list[Encoded]:

@@ -48,6 +48,7 @@ import { formatName, quantized } from "./formats";
 import {
     RUNS_HERE_INFO,
     TRAINS_HERE_INFO,
+    type TrainNeed,
     trainMemory,
     useRunsHere,
     useTrainsHere,
@@ -120,7 +121,7 @@ function Amount({
     );
 }
 
-function trainHelp(option: BaseOption, pool: string | undefined): string {
+function trainHelp(option: BaseOption, pool: string | undefined, need: TrainNeed): string {
     const level = option.variant?.train_fit.level;
     const where =
         level === "fits" && pool
@@ -128,7 +129,7 @@ function trainHelp(option: BaseOption, pool: string | undefined): string {
             : level === "insufficient" && pool
               ? ` Too large to train on pool ${pool}.`
               : "";
-    return `Memory to train (QLoRA): GPU memory it takes to train with QLoRA 4-bit.${where}`;
+    return `Memory to train: the least it takes to train, with ${need.method}.${where}`;
 }
 
 function Resources({ option, pool }: { option: BaseOption; pool?: string }) {
@@ -152,9 +153,9 @@ function Resources({ option, pool }: { option: BaseOption; pool?: string }) {
             {training ? (
                 <Amount
                     icon={IconSchool}
-                    label="Memory to train (QLoRA)"
-                    help={trainHelp(option, pool)}
-                    bytes={training}
+                    label={`Memory to train (${training.method})`}
+                    help={trainHelp(option, pool, training)}
+                    bytes={training.bytes}
                 />
             ) : null}
             {disk ? (

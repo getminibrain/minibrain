@@ -2678,7 +2678,21 @@ class Placement(BaseModel):
 
 class TrainFitInfo(BaseModel):
     level: Literal["fits", "insufficient", "unknown", "unsupported"]
-    qlora_bytes: int | None
+    needed_bytes: int | None = Field(
+        description=(
+            "The least memory to train it, one 512-token row at a time with gradient checkpointing: the smallest "
+            "plan on the machine that decides level. Null when the weights only serve."
+        )
+    )
+    strategy: str | None = Field(
+        description="How needed_bytes trains: qlora where the machine has bitsandbytes on a GPU, else lora."
+    )
+    reference: bool = Field(
+        description=(
+            "Whether needed_bytes is QLoRA on an NVIDIA GPU, a reference shown because no machine that trains in "
+            "this pool has reported its memory yet."
+        ),
+    )
     available_bytes: int | None
     label: str | None
     basis: str
