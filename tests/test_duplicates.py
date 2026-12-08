@@ -306,9 +306,9 @@ def test_dataset_names_are_unique_within_their_folder(harness: Harness) -> None:
         dataset["slug"]: (dataset["name"], dataset["folder_id"])
         for dataset in harness.client.get("/api/datasets").json()
     }
-    assert names == {"routing": ("ROUTING", None), "routing-2": ("Routing (2)", None), "triage": ("Triage", None)}
+    assert names == {"routing": ("ROUTING", None)}
     events = harness.client.get("/api/audit", params={"action": "dataset_folder.delete"}).json()["events"]
-    assert events[0]["detail"]["renamed"] == ["Routing → Routing (2)"]
+    assert events[0]["detail"]["datasets"] == ["Routing", "Triage"]
 
 
 def test_folder_names_report_the_taken_name_and_a_free_one(harness: Harness) -> None:

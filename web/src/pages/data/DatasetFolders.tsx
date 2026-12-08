@@ -13,12 +13,10 @@ import {
     DATASETS_GROUP,
     type FolderIndex,
     type ItemRef,
-    datasetNamed,
     datasetsInside,
-    folderPath,
     folderTrail,
+    insideFolder,
     itemHref,
-    siblingNamed,
 } from "./catalogue";
 import { MoveDialog, type MoveTarget, RenameFolderDialog, folderRef } from "./folderDialogs";
 import { FILL, ItemHeader, ItemMenu, useDataRefresh } from "./parts";
@@ -46,21 +44,24 @@ export function PathLinks({ index, folderId }: { index: FolderIndex; folderId: n
 }
 
 export function removalText(index: FolderIndex, folder: DatasetFolder): string {
-    const folders = index.folders.get(folder.id) ?? [];
-    const datasets = index.datasets.get(folder.id) ?? [];
-    if (folders.length + datasets.length === 0) {
-        return "The folder is empty. Nothing else changes.";
+    const folders = insideFolder(index, folder.id).length - 1;
+    const datasets = datasetsInside(index, folder.id);
+    if (folders + datasets.length === 0) {
+        return "The folder is empty.";
+    }
+    const used = datasets.filter((dataset) => (dataset.model_names ?? []).length > 0);
+    if (used.length > 0) {
+        const names = used.map((dataset) => dataset.name).join(", ");
+        const models = [...new Set(used.flatMap((dataset) => dataset.model_names ?? []))].join(
+            ", ",
+        );
+        return `${names} ${used.length === 1 ? "is" : "are"} used by ${models}. Move ${used.length === 1 ? "it" : "them"} out first.`;
     }
     const parts = [
-        folders.length ? plural(folders.length, "folder") : "",
+        folders ? plural(folders, "folder") : "",
         datasets.length ? plural(datasets.length, "dataset") : "",
     ].filter(Boolean);
-    const above = index.datasets.get(folder.parent_id) ?? [];
-    const clash =
-        folders.some((child) => siblingNamed(index, folder.parent_id, child.name, folder.id)) ||
-        datasets.some((dataset) => datasetNamed(above, dataset.name, dataset.slug));
-    const parent = folder.parent_id === null ? "Datasets" : folderPath(index, folder.parent_id);
-    return `Its ${parts.join(" and ")} ${folders.length + datasets.length === 1 ? "moves" : "move"} up to ${parent}; nothing inside is deleted.${clash ? " One whose name is taken there gets a number added." : ""}`;
+    return `Deletes the ${parts.join(" and ")} inside it. This cannot be undone.`;
 }
 
 export function FolderDetail({

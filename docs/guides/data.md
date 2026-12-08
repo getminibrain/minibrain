@@ -45,7 +45,9 @@ Open **Data** and click **Add** (the + button, or press N). Each source becomes 
 | Upstream route calls | The kept inputs and answers of the calls through an upstream route, in a range of time ([Distillation](distillation.md)) | An upstream route that keeps request inputs and answers |
 
 - An uploaded file opens **New dataset** with the file as its source. You can also drop files on **Uploads**. A file
-  is stored once; a different file with a name already taken asks whether to **Replace** it or **Keep both**.
+  is stored once; a different file with a name already taken asks whether to **Replace** it (the default) or **Keep
+  both**. To refresh a dataset from a newer export, upload it again and **Replace**: the datasets reading it show
+  **Update**, which saves their next version ([Dataset versions](#dataset-versions)).
 - UTF-8, UTF-16 with a byte order mark and Windows-1252 text files are read.
 - Sources read in place are read again each time a dataset version is saved. A database table tells when it changed
   through its **Updated-at column**; without one, every read counts as new data. Database reads are read-only and stop
@@ -238,7 +240,8 @@ storage**, **Databases**, **Lakehouse**, **HTTPS JSON** and **Upstream routes**.
 **New dataset** (from **Add**, or **Create dataset** on a source) shows three tabs on the left, in the order you
 build a dataset: **Query**, **Steps** and **Details**, with a live preview of the rows on the right. **From sources…** in the same menu starts one from several sources at once. Datasets are
 shared: several models can train on the same one. **New folder** groups them; drag a dataset onto a folder, or use
-**Move to…** in its menu.
+**Move to…** in its menu. Deleting a folder deletes the folders and datasets inside it, after a confirm that counts
+them; it is refused while a model uses a dataset inside.
 
 1. On the **Query** tab, under **Pick columns**, choose the **Source**. **Combine** adds more sources, joined by
    column name.

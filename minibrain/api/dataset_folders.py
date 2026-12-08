@@ -26,6 +26,7 @@ from minibrain.data.dataset_folders import (
     path_of,
     rename_folder,
 )
+from minibrain.data.dataset_versions import cleanup
 from minibrain.data.demo_data import demo_folder_id
 from minibrain.data.shared import get_dataset
 from minibrain.registry.models import AuditEvent, DatasetFolder
@@ -88,16 +89,19 @@ def move(folder_id: int, body: DatasetFolderParent, session: SessionDep) -> Data
 
 
 @router.delete(
-    "/dataset-folders/{folder_id}", status_code=204, dependencies=[Depends(builder)], summary="Remove a dataset folder"
+    "/dataset-folders/{folder_id}",
+    status_code=204,
+    dependencies=[Depends(builder)],
+    summary="Delete a dataset folder and everything in it",
+    description="Deletes its folders and datasets too. Refused with 409 while a model uses a dataset inside.",
 )
-def remove(folder_id: int, session: SessionDep) -> None:
+def remove(folder_id: int, session: SessionDep, settings: SettingsDep) -> None:
     folder = get_folder(session, folder_id)
     target, name, path = folder_target(folder), folder.name, path_of(session, folder)
     removal = delete_folder(session, folder)
     detail: dict[str, Any] = {"name": name, "path": path, "folders": removal.folders, "datasets": removal.datasets}
-    if removal.renamed:
-        detail["renamed"] = removal.renamed
     audit(session, "dataset_folder.delete", target, detail)
+    cleanup(session, settings)
     session.commit()
 
 

@@ -133,8 +133,7 @@ export function TitleField({
             {problem && (
                 <span
                     id="dataset-name-problem"
-                    className="max-w-48 shrink-0 truncate text-sm text-destructive"
-                    title={problem}
+                    className="shrink-0 whitespace-nowrap text-sm text-destructive"
                 >
                     {problem}
                 </span>

@@ -5,6 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from minibrain.data.names import free_name, same_name
+from minibrain.data.removal import remove_dataset
 from minibrain.registry.models import Dataset, DatasetFolder
 from minibrain.registry.service import ConflictError, NameTakenError, NotFoundError
 
@@ -14,8 +15,7 @@ ROOT = "Datasets"
 @dataclass(frozen=True)
 class Removal:
     folders: int
-    datasets: int
-    renamed: list[str]
+    datasets: list[str]
 
 
 def get_folder(session: Session, folder_id: int) -> DatasetFolder:
@@ -124,23 +124,40 @@ def rename_into(item: Dataset | DatasetFolder, taken: list[str]) -> list[str]:
     return [f"{before} → {name}"]
 
 
+def contents(session: Session, folder: DatasetFolder) -> tuple[list[DatasetFolder], list[Dataset]]:
+    folders: list[DatasetFolder] = []
+    datasets: list[Dataset] = []
+    pending = [folder]
+    while pending:
+        current = pending.pop()
+        folders.append(current)
+        datasets += datasets_in(session, current.id)
+        pending += children_of(session, current.id)
+    return folders, datasets
+
+
+def used_inside(datasets: list[Dataset]) -> str | None:
+    used = sorted((dataset for dataset in datasets if dataset.models), key=lambda dataset: dataset.name)
+    if not used:
+        return None
+    names = ", ".join(dataset.name for dataset in used)
+    models = ", ".join(sorted({model.name for dataset in used for model in dataset.models}))
+    verb, pronoun = ("is", "it") if len(used) == 1 else ("are", "them")
+    return f"{names} {verb} used by {models}; move {pronoun} out first"
+
+
 def delete_folder(session: Session, folder: DatasetFolder) -> Removal:
-    parent_id = folder.parent_id
-    renamed: list[str] = []
-    subfolders = children_of(session, folder.id)
-    folder_names = [sibling.name for sibling in children_of(session, parent_id) if sibling is not folder]
-    for child in subfolders:
-        renamed += rename_into(child, folder_names)
-        child.parent_id = parent_id
-    datasets = datasets_in(session, folder.id)
-    names = dataset_names(session, parent_id)
+    folders, datasets = contents(session, folder)
+    refusal = used_inside(datasets)
+    if refusal is not None:
+        raise ConflictError(refusal)
+    names = sorted(dataset.name for dataset in datasets)
     for dataset in datasets:
-        renamed += rename_into(dataset, names)
-        dataset.folder_id = parent_id
-    session.flush()
-    session.delete(folder)
-    session.flush()
-    return Removal(folders=len(subfolders), datasets=len(datasets), renamed=renamed)
+        remove_dataset(session, dataset)
+    for found in reversed(folders):
+        session.delete(found)
+        session.flush()
+    return Removal(folders=len(folders) - 1, datasets=names)
 
 
 def move_dataset(session: Session, dataset: Dataset, folder_id: int | None) -> None:

@@ -70,6 +70,7 @@ import {
     useModelNames,
 } from "./parts";
 import { naturalSort } from "./resultColumns";
+import { ANSWER, answerRecord } from "./roles";
 import { stepSummary, stepsOf } from "./steps";
 
 const SPLITS: [string, string][] = [
@@ -423,7 +424,7 @@ export const PREVIEW_COLUMNS: ColumnDef<PreviewRow, unknown>[] = [
         cell: (info) => <Clamp text={info.getValue()} />,
     },
     {
-        header: "Label",
+        header: "Answer",
         meta: { description: "The answer the row expects, as the dataset's query gives it." },
         id: "label",
         accessorFn: (row) => row.label ?? undefined,
@@ -434,12 +435,12 @@ export const PREVIEW_COLUMNS: ColumnDef<PreviewRow, unknown>[] = [
 ];
 
 export function rowSummary(record: unknown): ReactNode {
-    const row = record as PreviewRow;
+    const row = record as { input?: string | null; answer?: string | null };
     return (
         <>
             <span className="min-w-0 flex-1 truncate">{row.input ?? "–"}</span>
             <span className="max-w-[40%] shrink-0 truncate font-mono text-sm text-syntax-string">
-                {row.label ?? "–"}
+                {row.answer ?? "–"}
             </span>
         </>
     );
@@ -480,12 +481,12 @@ function DatasetPreview({ dataset }: { dataset: DatasetSummary }) {
         : "No query yet. Use Edit query to pick the columns.";
     return (
         <RowsPreview
-            records={preview.data?.rows ?? []}
+            records={(preview.data?.rows ?? []).map(answerRecord)}
             total={preview.data?.quality.rows}
             loading={preview.isLoading}
             error={preview.error}
             onRetry={preview.refetch}
-            marked={["label"]}
+            marked={[ANSWER]}
             summary={rowSummary}
             empty={empty}
             onMore={

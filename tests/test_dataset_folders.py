@@ -86,37 +86,30 @@ def test_a_folder_cannot_move_into_itself_or_its_own_folders(harness: Harness) -
     assert folders(harness) == {"Top": None, "Middle": top["id"], "Bottom": top["id"]}
 
 
-def test_deleting_a_folder_moves_its_contents_up_one_level(harness: Harness) -> None:
+def test_deleting_a_folder_deletes_everything_inside_unless_a_model_uses_it(harness: Harness) -> None:
     support = folder(harness, "Support")
     tickets = folder(harness, "Tickets", support["id"])
-    folder(harness, "Billing", support["id"])
     nested = folder(harness, "Billing", tickets["id"])
     folder(harness, "Refunds", nested["id"])
     dataset(harness, "Routing", tickets["id"])
+    dataset(harness, "Refund reasons", nested["id"])
     dataset(harness, "Triage", support["id"])
+    used = harness.client.post(
+        "/api/models", json={"name": "Support Triage", "preset": "classify", "dataset": "triage"}
+    )
+    assert used.status_code == 201, used.text
+    refused = harness.client.delete(f"/api/dataset-folders/{support['id']}")
+    assert refused.status_code == 409
+    assert refused.json()["detail"] == "Triage is used by Support Triage; move it out first"
     removed = harness.client.delete(f"/api/dataset-folders/{tickets['id']}")
     assert removed.status_code == 204
-    assert folders(harness) == {
-        "Support": None,
-        "Billing": support["id"],
-        "Billing (2)": support["id"],
-        "Refunds": nested["id"],
-    }
-    assert placement(harness) == {"routing": support["id"], "triage": support["id"]}
-    assert harness.client.delete(f"/api/dataset-folders/{support['id']}").status_code == 204
-    assert folders(harness) == {"Billing": None, "Billing (2)": None, "Refunds": nested["id"]}
-    assert placement(harness) == {"routing": None, "triage": None}
+    assert folders(harness) == {"Support": None}
+    assert placement(harness) == {"triage": support["id"]}
+    assert harness.client.get("/api/datasets/routing").status_code == 404
     assert harness.client.delete(f"/api/dataset-folders/{tickets['id']}").status_code == 404
     deletes = [detail for action, detail in audited(harness, "dataset_folder.delete")]
     assert deletes == [
-        {
-            "name": "Tickets",
-            "path": "/Support/Tickets",
-            "folders": 1,
-            "datasets": 1,
-            "renamed": ["Billing → Billing (2)"],
-        },
-        {"name": "Support", "path": "/Support", "folders": 2, "datasets": 2},
+        {"name": "Tickets", "path": "/Support/Tickets", "folders": 2, "datasets": ["Refund reasons", "Routing"]}
     ]
 
 

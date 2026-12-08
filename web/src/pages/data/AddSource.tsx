@@ -11,7 +11,7 @@ import {
     RadioGroup,
     RadioGroupItem,
 } from "obp-ui";
-import { type ChangeEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { type ChangeEvent, type ReactNode, useRef, useState } from "react";
 import {
     type NameTaken,
     type NameTakenInfo,
@@ -49,119 +49,143 @@ export type SourceAdder = {
     pending: "upload" | "demo" | null;
     error: unknown;
     picker: ReactNode;
+    asking: ReactNode;
 };
 
 type Question = { file: File; taken: NameTakenInfo };
 
 type Choice = Exclude<NameTaken, "fail">;
 
-function NameTakenDialog({
+type NameTakenProps = {
+    question: Question;
+    pending: boolean;
+    error: unknown;
+    onCancel: () => void;
+    onChoose: (choice: Choice) => void;
+};
+
+function NameTakenForm({
     question,
     pending,
     error,
     onCancel,
     onChoose,
-}: {
-    question: Question | null;
-    pending: boolean;
-    error: unknown;
-    onCancel: () => void;
-    onChoose: (choice: Choice) => void;
-}) {
+    inline,
+}: NameTakenProps & { inline: boolean }) {
     const sources = useSources();
     const datasets = useDatasets();
-    const [choice, setChoice] = useState<Choice>("keep_both");
-    const asked = question?.taken.taken ?? null;
-    useEffect(() => {
-        if (asked !== null) {
-            setChoice("keep_both");
-        }
-    }, [asked]);
-    const existing = (sources.data ?? []).find((source) => source.id === asked);
-    const name = question?.taken.name ?? "";
+    const existing = (sources.data ?? []).find((source) => source.id === question.taken.taken);
     const replaceable = existing?.kind === "upload";
+    const [picked, setPicked] = useState<Choice | null>(null);
+    const choice: Choice = picked ?? (replaceable ? "replace" : "keep_both");
+    const name = question.taken.name;
     const readers = (existing?.datasets ?? []).map(
         (slug) => datasets.data?.find((dataset) => dataset.slug === slug)?.name ?? slug,
     );
     const effect =
         readers.length === 0
-            ? " No dataset reads it yet."
-            : ` ${readers.length === 1 ? "The dataset" : "The datasets"} ${readers.join(", ")} will say ${readers.length === 1 ? "its" : "their"} sources changed, and Update saves a new version.`;
+            ? "No dataset reads it yet."
+            : `${readers.join(", ")} can then save a new version from it.`;
+    const title = replaceable
+        ? `${name} is already uploaded`
+        : `A source called ${name} already exists`;
+    const description = `The new file (${fileSize(question.file.size)}) has different content.`;
+    const buttons = (
+        <>
+            <Button type="button" variant="outline" onClick={onCancel}>
+                Cancel
+            </Button>
+            <Button type="submit" loading={pending}>
+                {choice === "replace" ? "Replace" : "Keep both"}
+            </Button>
+        </>
+    );
+    return (
+        <form
+            className={inline ? "flex flex-col gap-4" : "contents"}
+            onSubmit={(event) => {
+                event.preventDefault();
+                onChoose(choice);
+            }}
+        >
+            {inline ? (
+                <div className="flex flex-col gap-1">
+                    <p className="font-medium">{title}</p>
+                    <p className="text-sm text-muted-foreground">{description}</p>
+                </div>
+            ) : (
+                <DialogHeader>
+                    <DialogTitle>{title}</DialogTitle>
+                    <DialogDescription>{description}</DialogDescription>
+                </DialogHeader>
+            )}
+            <RadioGroup
+                value={choice}
+                onValueChange={(next) =>
+                    setPicked(next === "replace" && replaceable ? "replace" : "keep_both")
+                }
+                aria-label="What to do with the new file"
+                className="gap-3"
+            >
+                <Label className="flex items-start gap-2 font-normal">
+                    <RadioGroupItem value="replace" disabled={!replaceable} className="mt-0.5" />
+                    <span className="flex flex-col gap-0.5">
+                        <span className="font-medium">Replace</span>
+                        <span className="text-sm text-muted-foreground">
+                            {replaceable ? (
+                                <>
+                                    {`${name} reads the new file. Table `}
+                                    <span className="font-mono">{existing?.table}</span>
+                                    {` stays, so SQL keeps working. ${effect}`}
+                                </>
+                            ) : (
+                                `${name} is not an uploaded file, so a file cannot replace it.`
+                            )}
+                        </span>
+                    </span>
+                </Label>
+                <Label className="flex items-start gap-2 font-normal">
+                    <RadioGroupItem value="keep_both" className="mt-0.5" />
+                    <span className="flex flex-col gap-0.5">
+                        <span className="font-medium">Keep both</span>
+                        <span className="text-sm text-muted-foreground">
+                            {`Adds it as ${question.taken.suggestion}, a separate source.`}
+                        </span>
+                    </span>
+                </Label>
+            </RadioGroup>
+            <ErrorLine error={error} />
+            {inline ? (
+                <div className="flex justify-end gap-2">{buttons}</div>
+            ) : (
+                <DialogFooter>{buttons}</DialogFooter>
+            )}
+        </form>
+    );
+}
+
+function NameTakenDialog(props: Omit<NameTakenProps, "question"> & { question: Question | null }) {
+    const { question, onCancel } = props;
     return (
         <Dialog open={question !== null} onOpenChange={(open) => !open && onCancel()}>
             <DialogContent className="sm:max-w-lg">
-                <form
-                    className="contents"
-                    onSubmit={(event) => {
-                        event.preventDefault();
-                        onChoose(choice);
-                    }}
-                >
-                    <DialogHeader>
-                        <DialogTitle>
-                            {replaceable
-                                ? `${name} is already uploaded`
-                                : `A source called ${name} already exists`}
-                        </DialogTitle>
-                        <DialogDescription>
-                            {`The file you picked${question ? ` (${fileSize(question.file.size)})` : ""} has different content. Replace the uploaded one, or keep both.`}
-                        </DialogDescription>
-                    </DialogHeader>
-                    <RadioGroup
-                        value={choice}
-                        onValueChange={(next) =>
-                            setChoice(next === "replace" && replaceable ? "replace" : "keep_both")
-                        }
-                        aria-label="What to do with the new file"
-                        className="gap-3"
-                    >
-                        <Label className="flex items-start gap-2 font-normal">
-                            <RadioGroupItem value="keep_both" className="mt-0.5" />
-                            <span className="flex flex-col gap-0.5">
-                                <span className="font-medium">Keep both</span>
-                                <span className="text-sm text-muted-foreground">
-                                    {`The new file is added as ${question?.taken.suggestion ?? ""}, with a table of its own.`}
-                                </span>
-                            </span>
-                        </Label>
-                        <Label className="flex items-start gap-2 font-normal">
-                            <RadioGroupItem
-                                value="replace"
-                                disabled={!replaceable}
-                                className="mt-0.5"
-                            />
-                            <span className="flex flex-col gap-0.5">
-                                <span className="font-medium">Replace</span>
-                                <span className="text-sm text-muted-foreground">
-                                    {replaceable ? (
-                                        <>
-                                            {`${name} reads the new file. Its table stays `}
-                                            <span className="font-mono">{existing?.table}</span>
-                                            {`, so dataset SQL keeps working.${effect}`}
-                                        </>
-                                    ) : (
-                                        `${name} is not an uploaded file, so a file cannot replace it.`
-                                    )}
-                                </span>
-                            </span>
-                        </Label>
-                    </RadioGroup>
-                    <ErrorLine error={error} />
-                    <DialogFooter>
-                        <Button type="button" variant="outline" onClick={onCancel}>
-                            Cancel
-                        </Button>
-                        <Button type="submit" loading={pending}>
-                            {choice === "replace" ? "Replace" : "Keep both"}
-                        </Button>
-                    </DialogFooter>
-                </form>
+                {question && (
+                    <NameTakenForm
+                        key={question.taken.taken}
+                        {...props}
+                        question={question}
+                        inline={false}
+                    />
+                )}
             </DialogContent>
         </Dialog>
     );
 }
 
-export function useSourceAdder(onAdded: (source: SourceAdded) => void): SourceAdder {
+export function useSourceAdder(
+    onAdded: (source: SourceAdded) => void,
+    inline = false,
+): SourceAdder {
     const refresh = useDataRefresh();
     const client = useQueryClient();
     const input = useRef<HTMLInputElement>(null);
@@ -200,6 +224,16 @@ export function useSourceAdder(onAdded: (source: SourceAdded) => void): SourceAd
         send(event.target.files?.[0]);
         event.target.value = "";
     };
+    const answer = {
+        pending: upload.isPending,
+        error: question ? upload.error : null,
+        onCancel: () => {
+            setQuestion(null);
+            upload.reset();
+        },
+        onChoose: (choice: Choice) =>
+            question && upload.mutate({ file: question.file, nameTaken: choice }),
+    };
     return {
         choose: () => input.current?.click(),
         drop: (files) => send(files[0]),
@@ -218,20 +252,13 @@ export function useSourceAdder(onAdded: (source: SourceAdded) => void): SourceAd
                     onChange={choose}
                     disabled={upload.isPending}
                 />
-                <NameTakenDialog
-                    question={question}
-                    pending={upload.isPending}
-                    error={question ? upload.error : null}
-                    onCancel={() => {
-                        setQuestion(null);
-                        upload.reset();
-                    }}
-                    onChoose={(choice) =>
-                        question && upload.mutate({ file: question.file, nameTaken: choice })
-                    }
-                />
+                {!inline && <NameTakenDialog question={question} {...answer} />}
             </>
         ),
+        asking:
+            inline && question ? (
+                <NameTakenForm key={question.taken.taken} question={question} inline {...answer} />
+            ) : null,
     };
 }
 

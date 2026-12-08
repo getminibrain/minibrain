@@ -377,7 +377,8 @@ function DatasetWorkbench({
     const body = drafted
         ? { ...drafted, steps: cleaned.steps, recognisers: cleaned.recognisers }
         : null;
-    const problem = details.name.trim() ? nameProblem(details.name) : null;
+    const saved = save.isPending || save.isSuccess;
+    const problem = !saved && details.name.trim() ? nameProblem(details.name) : null;
     const tagProblem = tagsProblem(details.tags);
     const current = live !== null && live === settled;
     const missing = queryChanged && current && preview.missing.length > 0;

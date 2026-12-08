@@ -397,7 +397,7 @@ export function datasetNameProblem(
     except?: string,
 ): string | null {
     const taken = name.trim() ? datasetNamed(siblings, name, except) : undefined;
-    return taken ? `There is already a dataset called ${taken.name} here` : null;
+    return taken ? "Name already used here" : null;
 }
 
 function sourceNamed(

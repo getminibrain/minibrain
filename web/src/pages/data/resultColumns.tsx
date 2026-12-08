@@ -2,6 +2,7 @@ import type { ColumnDef, SortingFn } from "@tanstack/react-table";
 import type { ReactNode } from "react";
 import type { QueryResponse } from "~/api/client";
 import { typeWord } from "./columnTypes";
+import { ROLE_NAMES } from "./roles";
 
 type Cell = string | null;
 type Row = Cell[];
@@ -89,13 +90,16 @@ function ResultCell({ value, kind }: { value: Cell; kind: Kind }) {
 export function resultColumns(
     result: QueryResponse,
     heading?: (name: string) => ReactNode | null,
+    roles = false,
 ): ColumnDef<Row, unknown>[] {
     return result.columns.map((name, index) => {
         const kind = columnKind(result, index);
         const custom = heading?.(name) ?? null;
+        const role = roles ? ROLE_NAMES[name] : undefined;
         return {
             id: `${index}:${name}`,
-            header: () => custom ?? <span className="font-mono">{name}</span>,
+            header: () =>
+                custom ?? (role ? <span>{role}</span> : <span className="font-mono">{name}</span>),
             enableSorting: custom === null,
             accessorFn: (row) => sortValue(kind, row[index] ?? null),
             sortingFn: kind === "text" ? "text" : "basic",

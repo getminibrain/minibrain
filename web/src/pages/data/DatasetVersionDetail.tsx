@@ -59,6 +59,7 @@ import {
     modelHref,
     useModelNames,
 } from "./parts";
+import { ANSWER, answerRecord } from "./roles";
 
 const MAX_ROWS = 500;
 
@@ -276,12 +277,12 @@ function VersionPreview({
     const empty = "This version holds no rows.";
     return (
         <RowsPreview
-            records={records}
+            records={records.map(answerRecord)}
             total={rows.data?.total}
             loading={rows.isLoading}
             error={rows.error}
             onRetry={rows.refetch}
-            marked={["label"]}
+            marked={[ANSWER]}
             summary={rowSummary}
             empty={empty}
             onMore={

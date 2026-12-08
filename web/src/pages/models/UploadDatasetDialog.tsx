@@ -82,7 +82,7 @@ export function UploadDatasetDialog({
         onCreated(slug);
         onOpenChange(false);
     });
-    const adder = useSourceAdder((source) => create.mutate({ source }));
+    const adder = useSourceAdder((source) => create.mutate({ source }), true);
     const busy = adder.pending !== null || create.isPending;
     const over = useOverLimit(create.error, create.isPending && Boolean(create.variables?.sample));
     const status =
@@ -107,13 +107,15 @@ export function UploadDatasetDialog({
                         model.
                     </DialogDescription>
                 </DialogHeader>
-                <DropZone
-                    accept={DATA_FILE_TYPES}
-                    disabled={busy}
-                    onFiles={adder.drop}
-                    title={status ?? "Drop a file here"}
-                    description={status ? undefined : "or choose one from this computer"}
-                />
+                {adder.asking ?? (
+                    <DropZone
+                        accept={DATA_FILE_TYPES}
+                        disabled={busy}
+                        onFiles={adder.drop}
+                        title={status ?? "Drop a file here"}
+                        description={status ? undefined : "or choose one from this computer"}
+                    />
+                )}
                 {over && create.variables ? (
                     <SampleOffer
                         subject="file"
@@ -128,11 +130,13 @@ export function UploadDatasetDialog({
                     <ErrorLine error={adder.error ?? create.error} />
                 )}
                 {adder.picker}
-                <DialogFooter>
-                    <Button variant="outline" disabled={busy} onClick={() => close(false)}>
-                        Cancel
-                    </Button>
-                </DialogFooter>
+                {!adder.asking && (
+                    <DialogFooter>
+                        <Button variant="outline" disabled={busy} onClick={() => close(false)}>
+                            Cancel
+                        </Button>
+                    </DialogFooter>
+                )}
             </DialogContent>
         </Dialog>
     );

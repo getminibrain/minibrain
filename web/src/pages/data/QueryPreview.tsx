@@ -29,6 +29,7 @@ import {
 import { RowsPreview, type View } from "./RowsPreview";
 import { DEFAULT_VIEW, TranscriptsView, type Viewpoint, useQueryTranscripts } from "./Transcripts";
 import { resultColumns } from "./resultColumns";
+import { ANSWER, answerRecord } from "./roles";
 import type { Recogniser, Steps } from "./steps";
 
 export type QueryShape = components["schemas"]["QueryShapeInfo"];
@@ -332,7 +333,7 @@ function RoleMenu({
             <DropdownMenuContent align="start" className="w-48">
                 <DropdownMenuItem onSelect={() => onPick(name, "input")}>
                     <IconMessage />
-                    Use as text
+                    Use as input
                 </DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => onPick(name, "label")}>
                     <IconTag />
@@ -453,14 +454,14 @@ export function QueryPreviewPanel({
     const badge = preview.counted?.checks ? toLookAt(preview.counted.checks).length : 0;
     return (
         <RowsPreview
-            records={records}
+            records={paired ? records.map(answerRecord) : records}
             total={focus ? preview.filteredRows : preview.counted?.rows}
             counting={focus ? preview.filteredCounting : preview.counting && !preview.counted}
             idle={preview.sql === null}
             loading={loading}
             error={preview.error}
             errorText={preview.error ? sqlMessage(errorText(preview.error)) : undefined}
-            marked={["label"]}
+            marked={[paired ? ANSWER : "label"]}
             summary={paired ? rowSummary : undefined}
             empty={empty}
             view={view}
@@ -501,10 +502,13 @@ export function QueryPreviewPanel({
             table={
                 result ? (
                     <DataGrid
-                        columns={resultColumns(result, (name) =>
-                            onPick && pickable?.includes(name) ? (
-                                <RoleMenu name={name} onPick={onPick} />
-                            ) : null,
+                        columns={resultColumns(
+                            result,
+                            (name) =>
+                                onPick && pickable?.includes(name) ? (
+                                    <RoleMenu name={name} onPick={onPick} />
+                                ) : null,
+                            paired,
                         )}
                         rows={result.rows}
                         maxHeight="100%"
