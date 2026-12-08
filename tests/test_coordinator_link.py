@@ -128,3 +128,4 @@ def test_a_worker_logs_an_outage_once_and_says_when_the_coordinator_is_back(
         "minibrain coordinator runs there"
     ]
     assert lines.count(f"coordinator reachable again at {url}") == 1
+    assert not any("could not renew the lease" in record.getMessage() for record in caplog.records)

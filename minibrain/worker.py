@@ -445,6 +445,11 @@ class Lease:
                 return
             except WorkerStoppedError:
                 return
+            except httpx.HTTPError as error:
+                if transient(error):
+                    self.client.link.lost(error)
+                else:
+                    log.warning("could not renew the lease on job %s (%s); trying again", self.job_id, reason_of(error))
             except Exception:
                 log.warning("could not renew the lease on job %s; trying again", self.job_id)
 
