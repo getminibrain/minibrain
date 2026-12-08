@@ -37,16 +37,16 @@ JUDGE = "qwen3-0.6b"
 def indexed(harness: Harness) -> None:
     create_answerer(harness)
     upload(harness, DOCUMENTS)
-    upload(harness, {"salaries.md": SALARIES}, labels="hr")
+    upload(harness, {"salaries.md": SALARIES}, groups="hr")
     sync(harness)
     answer_all(harness)
 
 
-def key(harness: Harness, labels: list[str] | None = None, everything: bool = False) -> dict[str, str]:
+def key(harness: Harness, groups: list[str] | None = None, everything: bool = False) -> dict[str, str]:
     body = {
         "name": f"app-{secrets.token_hex(4)}",
         "models": [{"kind": "custom", "key": SLUG}],
-        "document_labels": labels or [],
+        "access_groups": groups or [],
         "all_documents": everything,
     }
     created = harness.client.post("/api/keys", json=body)
@@ -95,9 +95,9 @@ def test_key_labels_and_request_groups_decide_which_chunks_a_call_sees(
     body = {"name": "wide", "models": [{"kind": "custom", "key": SLUG}], "all_documents": True}
     assert builder.post("/api/keys", json=body).status_code == 403
     keys = harness.client.get("/api/keys").json()
-    labelled = next(item for item in keys if item["document_labels"] == ["hr"])
-    changed = harness.client.put(f"/api/keys/{labelled['id']}/documents", json={"document_labels": ["it", "it"]})
-    assert changed.status_code == 200 and changed.json()["document_labels"] == ["it"]
+    labelled = next(item for item in keys if item["access_groups"] == ["hr"])
+    changed = harness.client.put(f"/api/keys/{labelled['id']}/documents", json={"access_groups": ["it", "it"]})
+    assert changed.status_code == 200 and changed.json()["access_groups"] == ["it"]
     assert "Salary bands" not in {item["title"] for item in ask(harness, hr, BANDS)["citations"]}
     events = harness.client.get("/api/audit").json()["events"]
     assert any(event["action"] == "key.documents" for event in events)
@@ -388,7 +388,7 @@ WIDER_GROUPS = (
 
 def labelled(harness: Harness) -> None:
     indexed(harness)
-    upload(harness, {"budget.md": BUDGET_DOC}, labels="finance")
+    upload(harness, {"budget.md": BUDGET_DOC}, groups="finance")
     sync(harness)
 
 
@@ -409,7 +409,7 @@ def test_a_request_never_widens_the_documents_its_key_reads(harness: Harness, em
     narrowed = {"groups": ["finance"]}
     assert PAY not in seen(ask(harness, everything, BANDS, retrieval=narrowed))
     assert TRAVEL in seen(ask(harness, everything, BUDGET, retrieval=narrowed))
-    extra = {"groups": None, "everything": True, "all_documents": True, "labels": ["finance"]}
+    extra = {"groups": None, "everything": True, "all_documents": True, "access_groups": ["finance"]}
     reply = harness.client.post(
         "/v1/chat/completions",
         headers=plain,

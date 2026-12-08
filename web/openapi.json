@@ -592,7 +592,7 @@
         "tags": [
           "Accounts"
         ],
-        "summary": "Change an account's role or status",
+        "summary": "Change an account's role, status or access groups",
         "operationId": "update_account_api_accounts__account_id__patch",
         "parameters": [
           {
@@ -2163,7 +2163,7 @@
           "Retrieval"
         ],
         "summary": "Add a source to a custom model's index",
-        "description": "A server folder inside the Folder sources policy, an S3 path through a connection, or a data source's table with a text column. Text, Markdown, reStructuredText, HTML, PDF and Word (.docx) files are read as documents; a table reads one document a row. Labels limit every document from it to callers holding one of them.",
+        "description": "A server folder inside the Folder sources policy, an S3 path through a connection, or a data source's table with a text column. Text, Markdown, reStructuredText, HTML, PDF and Word (.docx) files are read as documents; a table reads one document a row. Access groups limit every document from it to callers in one of them.",
         "operationId": "create_source_api_models__name__index_sources_post",
         "parameters": [
           {
@@ -2259,6 +2259,7 @@
           "Retrieval"
         ],
         "summary": "Remove a source from a custom model's index",
+        "description": "Removes the source and its documents from the index at once; uploaded files no other index reads are deleted.",
         "operationId": "delete_source_api_models__name__index_sources__source_id__delete",
         "parameters": [
           {
@@ -2310,7 +2311,7 @@
           "Retrieval"
         ],
         "summary": "Upload documents to a custom model's index",
-        "description": "Text, Markdown, reStructuredText or HTML files of up to 5 MB each, or PDF and Word (.docx) files of up to 15 MB and 2,000 pages, stored once by content. Files sent with the same labels share one source; one with the name of a file already there replaces it.",
+        "description": "Text, Markdown, reStructuredText or HTML files of up to 5 MB each, or PDF and Word (.docx) files of up to 15 MB and 2,000 pages, stored once by content. Files sent with the same access groups share one source; one with the name of a file already there replaces it.",
         "operationId": "upload_files_api_models__name__index_files_post",
         "parameters": [
           {
@@ -2363,7 +2364,7 @@
           "Retrieval"
         ],
         "summary": "Sync a custom model's index",
-        "description": "Runs a sync job: reads every source, embeds only the documents that changed and drops the ones that left their source. When the embedding model is missing, an admin's sync with accept_license downloads it first and the sync starts once it is ready.",
+        "description": "Runs a sync job that mirrors the sources: reads every source, embeds only the documents that changed and drops the ones that left their source. When the embedding model is missing, an admin's sync with accept_license downloads it first and the sync starts once it is ready.",
         "operationId": "sync_index_api_models__name__index_sync_post",
         "parameters": [
           {
@@ -2505,7 +2506,7 @@
           "Retrieval"
         ],
         "summary": "Search a custom model's index",
-        "description": "The gateway's hybrid search: meaning (the embedding model) and words (BM25) ranked together. With groups, only chunks without labels or with one of those labels are searched.",
+        "description": "The gateway's hybrid search: meaning (the embedding model) and words (BM25) ranked together, over the documents you may read: documents with no access group, and those in your access groups (every one for admins). With groups, as someone in those groups, never beyond what you may read.",
         "operationId": "search_index_api_models__name__index_search_post",
         "parameters": [
           {
@@ -12468,7 +12469,7 @@
           "Keys"
         ],
         "summary": "Change the documents a key may read",
-        "description": "The access labels a key's calls may read in a model's index; all_documents reads every one.",
+        "description": "The access groups a key's calls read in a model's index, besides documents with no access group; all_documents reads every document.",
         "operationId": "update_documents_api_keys__key_id__documents_put",
         "parameters": [
           {
@@ -15902,7 +15903,16 @@
               "type": "string"
             },
             "type": "array",
-            "title": "Groups"
+            "title": "Groups",
+            "description": "The groups the identity provider sent at the last sign-in."
+          },
+          "access_groups": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Access Groups",
+            "description": "The access groups an admin gave the account. It reads documents in these and in its provider groups, and documents with no access group; admins read every document."
           },
           "disabled": {
             "type": "boolean",
@@ -15951,6 +15961,7 @@
           "role",
           "role_locked",
           "groups",
+          "access_groups",
           "disabled",
           "password_set",
           "link_pending",
@@ -16001,6 +16012,23 @@
               }
             ],
             "title": "Name"
+          },
+          "access_groups": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "maxLength": 80,
+                  "minLength": 1
+                },
+                "type": "array",
+                "maxItems": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Access Groups"
           }
         },
         "type": "object",
@@ -17875,10 +17903,10 @@
             "type": "array",
             "title": "Files"
           },
-          "labels": {
+          "access_groups": {
             "type": "string",
-            "title": "Labels",
-            "description": "Access labels, separated by commas.",
+            "title": "Access Groups",
+            "description": "Access groups, separated by commas.",
             "default": ""
           }
         },
@@ -29038,12 +29066,12 @@
             "type": "string",
             "title": "Location"
           },
-          "labels": {
+          "access_groups": {
             "items": {
               "type": "string"
             },
             "type": "array",
-            "title": "Labels"
+            "title": "Access Groups"
           },
           "chunks": {
             "type": "integer",
@@ -29077,7 +29105,7 @@
           "source",
           "title",
           "location",
-          "labels",
+          "access_groups",
           "chunks",
           "characters",
           "synced_at"
@@ -29155,12 +29183,12 @@
             "type": "string",
             "title": "Location"
           },
-          "labels": {
+          "access_groups": {
             "items": {
               "type": "string"
             },
             "type": "array",
-            "title": "Labels"
+            "title": "Access Groups"
           },
           "position": {
             "type": "integer",
@@ -29202,7 +29230,7 @@
           "document",
           "title",
           "location",
-          "labels",
+          "access_groups",
           "position",
           "text",
           "score",
@@ -29424,7 +29452,7 @@
               }
             ],
             "title": "Groups",
-            "description": "Search as someone in these groups; leave it out to search every document."
+            "description": "Search as someone in these groups, within what you may read; leave it out to search as you."
           }
         },
         "type": "object",
@@ -29551,15 +29579,16 @@
               }
             ],
             "title": "Access",
-            "description": "The table column holding each row's access labels, separated by commas."
+            "description": "The table column holding each row's access groups, separated by commas."
           },
-          "labels": {
+          "access_groups": {
             "items": {
               "type": "string"
             },
             "type": "array",
             "maxItems": 50,
-            "title": "Labels"
+            "title": "Access Groups",
+            "description": "Access groups for every document from this source; empty when everyone may read them."
           }
         },
         "type": "object",
@@ -29589,13 +29618,13 @@
             "title": "Label",
             "description": "Where the documents come from, in a few words."
           },
-          "labels": {
+          "access_groups": {
             "items": {
               "type": "string"
             },
             "type": "array",
-            "title": "Labels",
-            "description": "Access labels every document from this source carries."
+            "title": "Access Groups",
+            "description": "The access groups of every document from this source; empty when everyone may read them."
           },
           "documents": {
             "type": "integer",
@@ -29691,7 +29720,7 @@
           "id",
           "kind",
           "label",
-          "labels",
+          "access_groups",
           "documents"
         ],
         "title": "IndexSourceInfo"
@@ -32386,10 +32415,10 @@
           "all_documents": {
             "type": "boolean",
             "title": "All Documents",
-            "description": "Every document in every index, whatever its labels. Admins only.",
+            "description": "Every document in every index, whatever its access groups. Admins only.",
             "default": false
           },
-          "document_labels": {
+          "access_groups": {
             "items": {
               "type": "string",
               "maxLength": 80,
@@ -32397,8 +32426,8 @@
             },
             "type": "array",
             "maxItems": 50,
-            "title": "Document Labels",
-            "description": "Access labels the key may read in a model's index: documents without labels, or labelled with one of these. Documents with other labels stay hidden from its calls."
+            "title": "Access Groups",
+            "description": "The access groups the key reads in a model's index: documents with no access group, and documents in one of these. Empty reads only documents with no access group. A non-admin gives a key only groups they are in."
           }
         },
         "type": "object",
@@ -32495,16 +32524,16 @@
           "all_documents": {
             "type": "boolean",
             "title": "All Documents",
-            "description": "Every document in every index, whatever its labels. Admins only.",
+            "description": "Every document in every index, whatever its access groups. Admins only.",
             "default": false
           },
-          "document_labels": {
+          "access_groups": {
             "items": {
               "type": "string"
             },
             "type": "array",
-            "title": "Document Labels",
-            "description": "Access labels the key may read in a model's index: documents without labels, or labelled with one of these. Documents with other labels stay hidden from its calls."
+            "title": "Access Groups",
+            "description": "The access groups the key reads in a model's index: documents with no access group, and documents in one of these. Empty reads only documents with no access group. A non-admin gives a key only groups they are in."
           },
           "secret": {
             "type": "string",
@@ -32532,10 +32561,10 @@
           "all_documents": {
             "type": "boolean",
             "title": "All Documents",
-            "description": "Every document in every index, whatever its labels. Admins only.",
+            "description": "Every document in every index, whatever its access groups. Admins only.",
             "default": false
           },
-          "document_labels": {
+          "access_groups": {
             "items": {
               "type": "string",
               "maxLength": 80,
@@ -32543,8 +32572,8 @@
             },
             "type": "array",
             "maxItems": 50,
-            "title": "Document Labels",
-            "description": "Access labels the key may read in a model's index: documents without labels, or labelled with one of these. Documents with other labels stay hidden from its calls."
+            "title": "Access Groups",
+            "description": "The access groups the key reads in a model's index: documents with no access group, and documents in one of these. Empty reads only documents with no access group. A non-admin gives a key only groups they are in."
           }
         },
         "type": "object",
@@ -32659,16 +32688,16 @@
           "all_documents": {
             "type": "boolean",
             "title": "All Documents",
-            "description": "Every document in every index, whatever its labels. Admins only.",
+            "description": "Every document in every index, whatever its access groups. Admins only.",
             "default": false
           },
-          "document_labels": {
+          "access_groups": {
             "items": {
               "type": "string"
             },
             "type": "array",
-            "title": "Document Labels",
-            "description": "Access labels the key may read in a model's index: documents without labels, or labelled with one of these. Documents with other labels stay hidden from its calls."
+            "title": "Access Groups",
+            "description": "The access groups the key reads in a model's index: documents with no access group, and documents in one of these. Empty reads only documents with no access group. A non-admin gives a key only groups they are in."
           }
         },
         "type": "object",

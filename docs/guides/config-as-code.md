@@ -160,9 +160,10 @@ goes unnoticed. A model with no data yet does not export: a file needs its `sour
 
 ## Run it
 
-`minibrain run` calls the coordinator's API with an API key on **All models** whose **MCP access** is **Builder**: an admin
-creates one on the API keys page ([MCP server](../api/mcp.md#create-a-key-with-mcp-access)). A file can add a model
-and pick any dataset, so a key with picked models is refused. It runs on any machine that reaches the coordinator.
+`minibrain run` calls the coordinator's API with an API key on **All models** whose **Agents (MCP)** role is
+**Builder**: an admin creates one on the API keys page ([MCP server](../api/mcp.md#create-a-key-with-mcp-access)). A
+file can add a model and pick any dataset, so a key with picked models is refused. It runs on any machine that
+reaches the coordinator.
 
 ```sh
 export MINIBRAIN_URL=https://minibrain.example.com

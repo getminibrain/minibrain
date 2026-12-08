@@ -2101,17 +2101,17 @@ KEY_ROLE_HELP = (
 KeyRole = Literal["viewer", "builder"]
 
 
-DocumentLabel = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
-DOCUMENT_LABELS_HELP = (
-    "Access labels the key may read in a model's index: documents without labels, or labelled with one of these. "
-    "Documents with other labels stay hidden from its calls."
+AccessGroup = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
+ACCESS_GROUPS_HELP = (
+    "The access groups the key reads in a model's index: documents with no access group, and documents in one of "
+    "these. Empty reads only documents with no access group. A non-admin gives a key only groups they are in."
 )
-ALL_DOCUMENTS_HELP = "Every document in every index, whatever its labels. Admins only."
+ALL_DOCUMENTS_HELP = "Every document in every index, whatever its access groups. Admins only."
 
 
 class KeyDocuments(BaseModel):
     all_documents: bool = Field(default=False, description=ALL_DOCUMENTS_HELP)
-    document_labels: list[DocumentLabel] = Field(default_factory=list, max_length=50, description=DOCUMENT_LABELS_HELP)
+    access_groups: list[AccessGroup] = Field(default_factory=list, max_length=50, description=ACCESS_GROUPS_HELP)
 
 
 class KeyCreate(KeyScopeUpdate):
@@ -2121,7 +2121,7 @@ class KeyCreate(KeyScopeUpdate):
     )
     role: KeyRole | None = Field(default=None, description=KEY_ROLE_HELP)
     all_documents: bool = Field(default=False, description=ALL_DOCUMENTS_HELP)
-    document_labels: list[DocumentLabel] = Field(default_factory=list, max_length=50, description=DOCUMENT_LABELS_HELP)
+    access_groups: list[AccessGroup] = Field(default_factory=list, max_length=50, description=ACCESS_GROUPS_HELP)
 
 
 class KeyExpiry(BaseModel):
@@ -2144,7 +2144,7 @@ class KeyInfo(BaseModel):
     status: KeyStatus
     role: Role | None = Field(default=None, description=KEY_ROLE_HELP)
     all_documents: bool = Field(default=False, description=ALL_DOCUMENTS_HELP)
-    document_labels: list[str] = Field(default_factory=list, description=DOCUMENT_LABELS_HELP)
+    access_groups: list[str] = Field(default_factory=list, description=ACCESS_GROUPS_HELP)
 
 
 class KeyCreated(KeyInfo):

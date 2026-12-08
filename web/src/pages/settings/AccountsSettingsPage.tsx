@@ -4,6 +4,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 import {
     Badge,
     Button,
+    ChipInput,
     CodeBlock,
     ConfirmDialog,
     DataGrid,
@@ -34,6 +35,7 @@ import {
     TableHead,
     TableHeader,
     TableRow,
+    Tip,
     Tooltip,
     TooltipContent,
     TooltipTrigger,
@@ -217,10 +219,12 @@ function EditPersonDialog({
     const refresh = useRefreshAccounts();
     const [name, setName] = useState("");
     const [role, setRole] = useState<RoleChoice>("viewer");
+    const [groups, setGroups] = useState<string[]>([]);
     useEffect(() => {
         if (person) {
             setName(person.name);
             setRole(person.role ?? "none");
+            setGroups(person.access_groups);
         }
     }, [person]);
     const save = useMutation({
@@ -228,7 +232,9 @@ function EditPersonDialog({
             unwrap(
                 api.PATCH("/api/accounts/{account_id}", {
                     params: { path: { account_id: person?.id ?? 0 } },
-                    body: person?.role_locked ? { name } : { name, role },
+                    body: person?.role_locked
+                        ? { name, access_groups: groups }
+                        : { name, role, access_groups: groups },
                 }),
             ),
         onSuccess: async () => {
@@ -246,9 +252,7 @@ function EditPersonDialog({
                 <form onSubmit={submit} className="contents">
                     <DialogHeader>
                         <DialogTitle>{`Edit ${person?.email ?? person?.name ?? ""}`}</DialogTitle>
-                        <DialogDescription>
-                            A new role applies to their next request.
-                        </DialogDescription>
+                        <DialogDescription>Changes apply to their next request.</DialogDescription>
                     </DialogHeader>
                     <FormRows labels="compact">
                         <FormRow id="edit-name" label="Name">
@@ -288,6 +292,29 @@ function EditPersonDialog({
                                         allowNone
                                     />
                                 )}
+                            </FormControl>
+                        </FormRow>
+                        <FormRow
+                            id="edit-groups"
+                            label="Groups"
+                            tip="Access groups: they read documents in these groups. Admins read every document."
+                            align="start"
+                        >
+                            <FormControl
+                                width="full"
+                                hint={
+                                    person && person.groups.length > 0
+                                        ? `Also from their identity provider: ${person.groups.join(", ")}.`
+                                        : undefined
+                                }
+                            >
+                                <ChipInput
+                                    id="edit-groups"
+                                    className="max-h-24"
+                                    value={groups}
+                                    onValueChange={setGroups}
+                                    placeholder="Type a group, then Enter"
+                                />
                             </FormControl>
                         </FormRow>
                     </FormRows>
@@ -371,7 +398,7 @@ function PersonMenu({
                 </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-52">
-                <DropdownMenuItem onSelect={onEdit}>Edit name and role</DropdownMenuItem>
+                <DropdownMenuItem onSelect={onEdit}>Edit name, role and groups</DropdownMenuItem>
                 {person.source === "local" && !person.disabled && (
                     <DropdownMenuItem onSelect={onLink}>New password link</DropdownMenuItem>
                 )}
@@ -466,6 +493,31 @@ function RoleCell({ person }: { person: AccountInfo }) {
     );
 }
 
+function GroupsCell({ person }: { person: AccountInfo }) {
+    if (person.role === "admin") {
+        return <span className="text-muted-foreground">All documents</span>;
+    }
+    const given = person.access_groups;
+    const provided = person.groups.filter((group) => !given.includes(group));
+    if (given.length === 0 && provided.length === 0) {
+        return <span className="text-muted-foreground">None</span>;
+    }
+    return (
+        <span className="flex min-w-0 flex-wrap items-center gap-1">
+            {given.map((group) => (
+                <Badge key={group} variant="outline">
+                    {group}
+                </Badge>
+            ))}
+            {provided.length > 0 && (
+                <Tip tip={`From the identity provider: ${provided.join(", ")}`}>
+                    <Badge variant="neutral">{`+${provided.length} from provider`}</Badge>
+                </Tip>
+            )}
+        </span>
+    );
+}
+
 function columns(): ColumnDef<AccountInfo, unknown>[] {
     return [
         {
@@ -474,10 +526,7 @@ function columns(): ColumnDef<AccountInfo, unknown>[] {
             id: "name",
             accessorFn: (row) => row.name.toLowerCase(),
             cell: ({ row }) => (
-                <span
-                    className="flex min-w-0 max-w-80 flex-col"
-                    title={[row.original.name, row.original.email].filter(Boolean).join("\n")}
-                >
+                <span className="flex min-w-0 max-w-80 flex-col">
                     <span className="truncate">{row.original.name}</span>
                     {row.original.email && row.original.email !== row.original.name && (
                         <DataGridDetail className="truncate">{row.original.email}</DataGridDetail>
@@ -495,6 +544,16 @@ function columns(): ColumnDef<AccountInfo, unknown>[] {
             enableSorting: false,
             accessorFn: (row) => roleRank(row.role),
             cell: ({ row }) => <RoleCell person={row.original} />,
+        },
+        {
+            header: "Access groups",
+            meta: {
+                description:
+                    "The documents' access groups they read: given here or by their identity provider. Admins read every document.",
+            },
+            id: "groups",
+            enableSorting: false,
+            cell: ({ row }) => <GroupsCell person={row.original} />,
         },
         {
             header: "Signs in with",

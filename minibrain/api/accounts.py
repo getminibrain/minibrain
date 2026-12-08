@@ -11,10 +11,12 @@ from minibrain import policy
 from minibrain.api.access import admin
 from minibrain.api.deps import AuthDep, SessionDep
 from minibrain.api.keys import revoke_keys_of
+from minibrain.api.schemas import AccessGroup
 from minibrain.api.sorting import CURSOR_PATTERN, Keyset, Order, keyset_rows
 from minibrain.auth.accounts import (
     LOCAL,
     AccountError,
+    access_groups_of,
     clean_name,
     create_local,
     enabled_admins,
@@ -28,6 +30,7 @@ from minibrain.auth.accounts import (
 from minibrain.auth.config import AuthConfig
 from minibrain.auth.email_trust import email_trusted
 from minibrain.auth.identity import current_actor, current_person
+from minibrain.auth.key_groups import trim_keys_of
 from minibrain.auth.roles import Role, role_of
 from minibrain.registry.models import ApiKey, AuditEvent, User, now
 
@@ -52,7 +55,11 @@ class AccountInfo(BaseModel):
     role: Role | None
     role_locked: bool
     admin_listed: bool = False
-    groups: list[str]
+    groups: list[str] = Field(description="The groups the identity provider sent at the last sign-in.")
+    access_groups: list[str] = Field(
+        description="The access groups an admin gave the account. It reads documents in these and in its provider "
+        "groups, and documents with no access group; admins read every document."
+    )
     disabled: bool
     password_set: bool
     link_pending: bool
@@ -90,6 +97,7 @@ class AccountUpdate(BaseModel):
     role: RoleChoice | None = None
     disabled: bool | None = None
     name: str | None = None
+    access_groups: list[AccessGroup] | None = Field(default=None, max_length=50)
 
 
 class PasswordLink(BaseModel):
@@ -119,6 +127,7 @@ def account_info(session: Session, config: AuthConfig, user: User, sessions: int
         role_locked=person.role_locked,
         admin_listed=config.lists_admin(user.email, user.subject),
         groups=list(user.groups or []),
+        access_groups=list(user.access_groups or []),
         disabled=user.disabled,
         password_set=user.password_hash is not None,
         link_pending=pending,
@@ -252,7 +261,20 @@ def change_disabled(session: Session, user: User, disabled: bool) -> tuple[Any, 
     return not disabled, disabled
 
 
-@router.patch("/{account_id}", dependencies=[Depends(admin)], summary="Change an account's role or status")
+def change_access_groups(session: Session, config: AuthConfig, user: User, wanted: list[str]) -> tuple[Any, Any] | None:
+    before = list(user.access_groups or [])
+    after = sorted({group.strip() for group in wanted if group.strip()})
+    if after == before:
+        return None
+    user.access_groups = after or None
+    if person_for(session, user, config).role != Role.ADMIN:
+        trim_keys_of(session, user.id, set(access_groups_of(user)), current_actor())
+    return before, after
+
+
+@router.patch(
+    "/{account_id}", dependencies=[Depends(admin)], summary="Change an account's role, status or access groups"
+)
 def update_account(account_id: int, body: AccountUpdate, session: SessionDep, config: AuthDep) -> AccountInfo:
     user = get_user(session, account_id)
     changes: dict[str, tuple[Any, Any]] = {}
@@ -264,6 +286,8 @@ def update_account(account_id: int, body: AccountUpdate, session: SessionDep, co
         changes["role"] = changed
     if body.disabled is not None and (changed := change_disabled(session, user, body.disabled)):
         changes["disabled"] = changed
+    if body.access_groups is not None and (changed := change_access_groups(session, config, user, body.access_groups)):
+        changes["access_groups"] = changed
     if changes:
         user.updated_at = now()
         detail = {"from": {key: value[0] for key, value in changes.items()}}

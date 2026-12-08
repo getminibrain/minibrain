@@ -542,7 +542,7 @@ class ApiKey(Base):
     )
     role: Mapped[str | None] = mapped_column(default=None)
     all_documents: Mapped[bool] = mapped_column(default=False, server_default=false())
-    document_labels: Mapped[list[str] | None] = mapped_column(JSON, default=None)
+    access_groups: Mapped[list[str] | None] = mapped_column(JSON, default=None)
 
     scopes: Mapped[list["KeyScope"]] = relationship(
         back_populates="key", cascade="all, delete-orphan", order_by="KeyScope.id"
@@ -928,6 +928,7 @@ class User(Base):
     last_sign_in_at: Mapped[datetime | None] = mapped_column(UtcDateTime, default=None)
     created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=now)
     updated_at: Mapped[datetime] = mapped_column(UtcDateTime, default=now)
+    access_groups: Mapped[list[str] | None] = mapped_column(JSON, default=None)
 
     sessions: Mapped[list["LoginSession"]] = relationship(back_populates="user", cascade="all, delete-orphan")
 
@@ -1340,7 +1341,7 @@ class IndexDocument(Base):
     key: Mapped[str]
     title: Mapped[str]
     location: Mapped[str]
-    labels: Mapped[list[str]] = mapped_column(JSON, default=list)
+    access_groups: Mapped[list[str]] = mapped_column(JSON, default=list)
     content_hash: Mapped[str]
     stamp: Mapped[str | None] = mapped_column(default=None)
     chunks: Mapped[int] = mapped_column(default=0)

@@ -21,23 +21,25 @@ An API key names the models it may call. Builders and Admins create them.
 
 1. Open **API keys** in the sidebar and click **Create key**.
 2. **Name** it after the app that will use it. The name shows in the key list and the request log.
-3. Under **Models**, pick the models it may call; upstream routes are listed with them. Admins also see **Scope**,
-   where **All models** covers every model and upstream route on the install, including ones added later.
-4. Admins also see **MCP access**: Viewer or Builder lets agents such as Claude and Cursor use the key through the
-   [MCP server](mcp.md). Leave it at **None** for an app.
-5. **Documents**: the access labels, such as `hr, finance`, of the documents a model that answers from documents may
-   use for this key. Admins can tick **Every document, whatever its labels** instead
-   ([Answer from documents](../guides/answer.md)).
+3. **Models**: admins pick **All models**, every model and upstream route on the install including ones added
+   later, or **Selected models**; Builders pick the models it may call, upstream routes among them.
+4. **Documents**, for models that answer from documents: **Open documents** reads documents with no access group;
+   **Access groups** adds the groups you list, such as `hr`, from the ones you are in; admins can pick
+   **All documents** ([Who sees which documents](../guides/answer.md#who-sees-which-documents)).
+5. Admins also see **Agents (MCP)**: Viewer or Builder lets agents such as Claude Code and Cursor use the key through
+   the [MCP server](mcp.md). Leave it at **None** for an app.
 6. **Expires**: **Install default**, 30, 90 or 180 days, or 1 year. An admin can cap expiry for every new key with
    the API key expiry policy ([Policies](../security/policies.md)); with no cap, the install default never expires.
-7. Click **Create key**. The key starts with `mb_` and is shown once: copy it now.
+7. Click **Create key**. **Connect** opens with the key filled in: it starts with `mb_` and is shown once, so copy
+   it now. Its **API** tab has the call in curl, Python, JavaScript and the frameworks, and **Agent (MCP)** the setup
+   for each agent.
 
 <img class="dark:sl-hidden" src="../assets/screenshots/api-keys-light.webp" alt="The API keys page with three keys, each with its key ID, the models in its scope, MCP access, who created it, when, when it was last used, its expiry and its status">
 <img class="light:sl-hidden" src="../assets/screenshots/api-keys-dark.webp" alt="The API keys page with three keys, each with its key ID, the models in its scope, MCP access, who created it, when, when it was last used, its expiry and its status">
 
-**Use › Connect** on a model creates a key for that model alone in one click, and the model's **API keys** tab
-lists the keys that can call it. **Edit scope** and **Revoke** are in each key's row menu; changes reach the gateways
-within a second. Turning off an account deletes the keys it created.
+**Use › Connect** on a model shows the same view and creates a key for that model alone in one click; the model's
+**API keys** tab lists the keys that can call it. **Edit scope** and **Revoke** are in each key's row menu; changes
+reach the gateways within a second. Turning off an account deletes the keys it created.
 
 Send the key as a bearer token on every request, `Authorization: Bearer mb_…`. The examples on these pages read it
 from the environment:

@@ -39,7 +39,7 @@ class Grounding:
 
 
 def key_access(grant: Grant) -> Access:
-    return Access(grant.all_documents, frozenset(grant.document_labels))
+    return Access(grant.all_documents, frozenset(grant.access_groups))
 
 
 def question_of(conversation: Sequence[dict[str, Any]]) -> str:

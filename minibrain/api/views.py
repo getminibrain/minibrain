@@ -708,5 +708,5 @@ def key_info(session: Session, key: ApiKey) -> KeyInfo:
         status=key_status(key, models),
         role=role_of(key.role),
         all_documents=key.all_documents,
-        document_labels=list(key.document_labels or []),
+        access_groups=list(key.access_groups or []),
     )

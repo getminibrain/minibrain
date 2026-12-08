@@ -1,5 +1,5 @@
 import { IconRoute, IconWorld } from "@tabler/icons-react";
-import { Checkbox, Label, SearchInput } from "obp-ui";
+import { Checkbox, Label, SearchInput, Tip } from "obp-ui";
 import { useMemo, useState } from "react";
 import type { KeyInfo, ModelAvatar, ModelRef } from "~/api/client";
 import { useAllModels } from "~/api/queries";
@@ -110,17 +110,19 @@ export function ScopeCell({ item, index }: { item: KeyInfo; index: Map<string, C
     const names = item.models.map((model) => model.name).join(", ");
     const more = item.models.length - SHOWN;
     return (
-        <span className="flex min-w-0 items-center gap-3" title={names}>
-            {item.models.slice(0, SHOWN).map((model) => (
-                <span key={idOf(model)} className="flex min-w-0 items-center gap-2">
-                    <ModelMark choice={index.get(idOf(model)) ?? model} />
-                    <span className="truncate">{model.name}</span>
-                </span>
-            ))}
-            {more > 0 && (
-                <span className="shrink-0 text-sm tabular-nums text-muted-foreground">{`+${more}`}</span>
-            )}
-        </span>
+        <Tip tip={more > 0 ? names : null}>
+            <span className="flex min-w-0 items-center gap-3">
+                {item.models.slice(0, SHOWN).map((model) => (
+                    <span key={idOf(model)} className="flex min-w-0 items-center gap-2">
+                        <ModelMark choice={index.get(idOf(model)) ?? model} />
+                        <span className="truncate">{model.name}</span>
+                    </span>
+                ))}
+                {more > 0 && (
+                    <span className="shrink-0 text-sm tabular-nums text-muted-foreground">{`+${more}`}</span>
+                )}
+            </span>
+        </Tip>
     );
 }
 

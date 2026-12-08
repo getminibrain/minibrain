@@ -214,7 +214,7 @@ def test_answers_cite_the_page_of_an_indexed_pdf_and_scoring_checks_the_citation
 
     files = {"Leave policy.pdf": pdf_bytes(LEAVE_PAGES, title="Leave policy"), "expenses.md": EXPENSES.encode()}
     sent = [("files", (name, raw, "application/octet-stream")) for name, raw in files.items()]
-    added = harness.client.post(f"/api/models/{HANDBOOK}/index/files", files=sent, data={"labels": ""})
+    added = harness.client.post(f"/api/models/{HANDBOOK}/index/files", files=sent, data={"access_groups": ""})
     assert added.status_code == 201, added.text
 
     status = sync_index(harness)

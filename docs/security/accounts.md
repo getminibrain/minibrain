@@ -263,3 +263,12 @@ refused there. A person's role comes from the first of these that applies:
 
 Roles from `auth.admins` and `auth.roles` are locked in Settings › Accounts. The last admin cannot be given another
 role.
+
+## Access groups
+
+Access groups decide which documents in a model's index a person reads
+([Who sees which documents](../guides/answer.md#who-sees-which-documents)). In Settings › Accounts, open a person's
+row menu, click **Edit name, role and groups**, type the groups, such as `hr`, under **Groups** and click **Save**.
+With single sign-on or a proxy, the groups the identity provider sends count as access groups too. Admins read every
+document whatever their groups. Removing a group also removes it from the keys the person created, and the audit log
+records both.

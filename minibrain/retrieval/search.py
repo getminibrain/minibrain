@@ -84,16 +84,16 @@ def query_terms(text: str) -> list[str]:
 @dataclass(frozen=True)
 class Access:
     everything: bool = False
-    labels: frozenset[str] = frozenset()
+    groups: frozenset[str] = frozenset()
 
-    def allows(self, labels: Sequence[str]) -> bool:
-        return self.everything or not labels or not self.labels.isdisjoint(labels)
+    def allows(self, access_groups: Sequence[str]) -> bool:
+        return self.everything or not access_groups or not self.groups.isdisjoint(access_groups)
 
     def narrowed(self, groups: Sequence[str] | None) -> "Access":
         if groups is None:
             return self
         wanted = frozenset(group.strip() for group in groups if group.strip())
-        return Access(False, wanted if self.everything else self.labels & wanted)
+        return Access(False, wanted if self.everything else self.groups & wanted)
 
 
 EVERYTHING = Access(everything=True)
@@ -105,7 +105,7 @@ class Passage:
     document: int
     title: str
     location: str
-    labels: tuple[str, ...]
+    access_groups: tuple[str, ...]
     position: int
     text: str
     page: int | None = None
@@ -128,7 +128,7 @@ class Snapshot:
     vectors: np.ndarray
     postings: dict[str, list[tuple[int, int]]] = field(default_factory=dict)
     lengths: np.ndarray = field(default_factory=lambda: np.zeros(0, dtype=np.float32))
-    groups: dict[tuple[str, ...], np.ndarray] = field(default_factory=dict)
+    readers: dict[tuple[str, ...], np.ndarray] = field(default_factory=dict)
 
     @staticmethod
     def of(passages: Sequence[Passage], vectors: np.ndarray) -> "Snapshot":
@@ -141,17 +141,17 @@ class Snapshot:
                 postings[term].append((index, count))
         grouped: dict[tuple[str, ...], list[int]] = defaultdict(list)
         for index, passage in enumerate(passages):
-            grouped[passage.labels].append(index)
-        groups = {labels: np.array(found, dtype=np.int64) for labels, found in grouped.items()}
-        return Snapshot(list(passages), vectors, dict(postings), lengths, groups)
+            grouped[passage.access_groups].append(index)
+        readers = {groups: np.array(found, dtype=np.int64) for groups, found in grouped.items()}
+        return Snapshot(list(passages), vectors, dict(postings), lengths, readers)
 
     def __len__(self) -> int:
         return len(self.passages)
 
     def allowed(self, access: Access) -> np.ndarray:
         mask = np.zeros(len(self.passages), dtype=bool)
-        for labels, indexes in self.groups.items():
-            if access.allows(labels):
+        for groups, indexes in self.readers.items():
+            if access.allows(groups):
                 mask[indexes] = True
         return mask
 

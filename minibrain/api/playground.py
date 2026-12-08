@@ -10,12 +10,12 @@ from sqlalchemy.orm import Session
 
 from minibrain.api.access import builder, viewer
 from minibrain.api.deps import SessionDep, SettingsDep, standings
+from minibrain.api.document_access import person_access
 from minibrain.api.key_reach import model_reach, not_covered
 from minibrain.api.safety import guards
 from minibrain.api.schemas import GuardInfo
 from minibrain.auth.identity import current_actor, current_person
 from minibrain.auth.key_access import current_key
-from minibrain.auth.roles import Role
 from minibrain.base_models import BaseModelSpec
 from minibrain.gateway.capacity import Answer, Generations
 from minibrain.gateway.chat import (
@@ -42,12 +42,11 @@ from minibrain.models.safety import install_safety
 from minibrain.models.trials import IDLE_MINUTES, Standing, Standings, State, WaitingFor
 from minibrain.models.usage import touch
 from minibrain.policy import load as load_policy
-from minibrain.registry.models import AuditEvent, BaseModelStatus, CatalogModel, Model, PlaygroundPreset, User, now
+from minibrain.registry.models import AuditEvent, BaseModelStatus, CatalogModel, Model, PlaygroundPreset, now
 from minibrain.registry.models import BaseModel as BaseRow
 from minibrain.registry.playground_sessions import not_kept
 from minibrain.registry.service import ConflictError, NotFoundError, no_model
 from minibrain.retrieval.embedders import is_embedder
-from minibrain.retrieval.search import EVERYTHING, Access
 from minibrain.serve.backend import AdapterRef
 from minibrain.serve.dialects import detect_guard, reasoning_choices
 from minibrain.settings import Settings
@@ -321,14 +320,6 @@ def playground_route(
         raise HTTPException(status_code=409, detail=str(error)) from error
     chosen = replace(base_route_for(name), safety=install_safety(session).as_route())
     return chosen, spec_for(settings, row), None
-
-
-def person_access(session: Session) -> Access:
-    person = current_person()
-    if person is not None and person.role == Role.ADMIN:
-        return EVERYTHING
-    user = session.get(User, person.id) if person is not None else None
-    return Access(labels=frozenset(user.groups if user is not None else ()))
 
 
 def audit_block(request: Request, actor: str, route: Route, identifier: str, verdict: Verdict | None) -> None:

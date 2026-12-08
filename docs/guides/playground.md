@@ -42,8 +42,9 @@ Under each name the picker says where the model stands. Trying a model never nee
 - Answers stream in as the model writes them. Reasoning shows apart from the answer, tool calls as cards, and a JSON
   answer as formatted JSON. Stopping an answer keeps what it wrote so far. **New chat** starts over.
 - Under each answer: the model, the time it took, tokens in and out, the finish reason, and a copy button.
-- A model with an index answers from the documents your groups may see, every document for an Admin, and lists them
-  under **Sources** ([Who sees which documents](answer.md#who-sees-which-documents)).
+- A model with an index answers from the documents you may read: those with no access group and those in your
+  access groups, every document for an Admin. It lists them under **Sources**
+  ([Who sees which documents](answer.md#who-sees-which-documents)).
 - An answer a safety model blocks shows **Blocked**, and the block is audited with you as the actor
   ([Safety model](../api/safety.md)).
 - Playground calls are not request logs: they do not show under **Monitoring** or count as traffic.

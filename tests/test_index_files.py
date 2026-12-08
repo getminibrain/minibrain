@@ -31,7 +31,7 @@ WORD_BLOCKS = [
 
 def send(harness: Harness, files: dict[str, bytes]) -> Any:
     sent = [("files", (name, raw, "application/octet-stream")) for name, raw in files.items()]
-    return harness.client.post(f"/api/models/{SLUG}/index/files", files=sent, data={"labels": ""})
+    return harness.client.post(f"/api/models/{SLUG}/index/files", files=sent, data={"access_groups": ""})
 
 
 def problems_by_document(status: dict[str, Any]) -> dict[str, str]:

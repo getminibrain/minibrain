@@ -3,7 +3,7 @@ from typing import Any
 
 from fastapi.testclient import TestClient
 
-from minibrain.api.key_reach import ALL_MODELS_NEEDED, KEY_ROUTES, NOT_FOR_KEYS, Reach
+from minibrain.api.key_reach import ALL_MODELS_ACTIONS, KEY_ROUTES, NOT_FOR_KEYS, Reach, all_models_needed
 from minibrain.api.sections import routes_of
 from tests.conftest import Harness
 from tests.fake_embedder import FakeEmbedder
@@ -14,11 +14,11 @@ from tests.test_retrieval import SLUG
 PARAMETER = re.compile(r"\{([^}:]+)(:[^}]+)?\}")
 
 
-def scoped_key(harness: Harness, *slugs: str, labels: list[str] | None = None, role: str = "builder") -> str:
+def scoped_key(harness: Harness, *slugs: str, groups: list[str] | None = None, role: str = "builder") -> str:
     body = {
-        "name": f"agent-{'-'.join(slugs)}-{len(labels or [])}",
+        "name": f"agent-{'-'.join(slugs)}-{len(groups or [])}",
         "models": [{"kind": "custom", "key": slug} for slug in slugs],
-        "document_labels": labels or [],
+        "access_groups": groups or [],
         "role": role,
     }
     created = harness.client.post("/api/keys", json=body)
@@ -55,13 +55,16 @@ def test_a_key_reaches_only_its_own_models_on_the_api(harness: Harness) -> None:
     hidden = next(job["id"] for job in everyone if job["model"] == other)
     assert client.get(f"/api/jobs/{hidden}").json() == {"detail": f"No job {hidden}"}
     assert client.get(f"/api/jobs/{hidden}").status_code == 404
-    for method, path, body in (
-        ("POST", "/api/models", {"name": "Third", "dataset": dataset}),
-        ("GET", "/api/datasets", None),
-        ("PUT", f"/api/models/{mine}/file", {}),
+    for method, path, template, body in (
+        ("POST", "/api/models", "/api/models", {"name": "Third", "dataset": dataset}),
+        ("GET", "/api/datasets", "/api/datasets", None),
+        ("PUT", f"/api/models/{mine}/file", "/api/models/{name}/file", {}),
     ):
         refused = client.request(method, path, json=body)
-        assert (refused.status_code, refused.json()["detail"]) == (403, ALL_MODELS_NEEDED), (method, path)
+        detail = all_models_needed(method, template)
+        assert (refused.status_code, refused.json()["detail"]) == (403, detail), (method, path)
+    creating = client.post("/api/models", json={"name": "Fourth"}).json()["detail"]
+    assert creating == "Creating a model needs an API key for all models; an admin creates one under API keys."
 
 
 def other_models_path(path: str, other: str, job: int) -> str:
@@ -79,15 +82,15 @@ def test_a_key_for_one_model_is_refused_on_every_route_of_another(harness: Harne
     expected = {
         Reach.MODEL: (403, f"This API key does not cover {other}"),
         Reach.ROWS: (403, f"This API key does not cover {other}"),
-        Reach.ALL_MODELS: (403, ALL_MODELS_NEEDED),
         Reach.JOB: (404, f"No job {hidden}"),
     }
     let_through = []
     for (method, path), reach in sorted(KEY_ROUTES.items()):
-        if reach not in expected:
+        wanted = (403, all_models_needed(method, path)) if reach is Reach.ALL_MODELS else expected.get(reach)
+        if wanted is None:
             continue
         found = client.request(method, other_models_path(path, other, hidden), json={})
-        if (found.status_code, found.json().get("detail")) != expected[reach]:
+        if (found.status_code, found.json().get("detail")) != wanted:
             let_through.append((method, path, found.status_code))
     assert let_through == []
     assert other not in {row["key"] for row in client.get("/api/models").json()}
@@ -95,7 +98,8 @@ def test_a_key_for_one_model_is_refused_on_every_route_of_another(harness: Harne
     body = {"model": f"{other}@0", "messages": [{"role": "user", "content": "hello"}]}
     refused = client.post("/api/playground/chat/completions", json=body)
     assert (refused.status_code, refused.json()["detail"]) == (403, f"This API key does not cover {other}@0")
-    assert {reach for reach in KEY_ROUTES.values()} == {Reach.OPEN, Reach.NARROWED, *expected}
+    assert {reach for reach in KEY_ROUTES.values()} == {Reach.OPEN, Reach.NARROWED, Reach.ALL_MODELS, *expected}
+    assert {route for route, reach in KEY_ROUTES.items() if reach is Reach.ALL_MODELS} == set(ALL_MODELS_ACTIONS)
 
 
 def test_mcp_tools_see_only_the_keys_models(harness: Harness) -> None:
@@ -112,7 +116,7 @@ def test_mcp_tools_see_only_the_keys_models(harness: Harness) -> None:
     refused = call(harness, secret, "pause_job", {"job": theirs})
     assert refused.is_error and text_of(refused) == f"404: No job {theirs}"
     refused = call(harness, secret, "add_model", {"name": "Third", "dataset": dataset})
-    assert refused.is_error and ALL_MODELS_NEEDED in text_of(refused)
+    assert refused.is_error and text_of(refused) == f"403: {all_models_needed('POST', '/api/models')}"
 
 
 def test_a_key_reads_only_its_own_documents_on_the_api(harness: Harness, embedder: FakeEmbedder) -> None:
@@ -129,7 +133,7 @@ def test_a_key_reads_only_its_own_documents_on_the_api(harness: Harness, embedde
     scored = next(job["id"] for job in harness.client.get("/api/jobs").json()["items"] if job["kind"] == "eval")
     assert harness.client.get(f"/api/jobs/{scored}").json()["result"] is not None
     assert plain.get(f"/api/jobs/{scored}").json()["result"] is None
-    hr = TestClient(harness.app, headers=bearer(scoped_key(harness, SLUG, labels=["hr"])))
+    hr = TestClient(harness.app, headers=bearer(scoped_key(harness, SLUG, groups=["hr"])))
     cited = hr.post("/api/playground/chat/completions", json=body).json()["citations"]
     assert cited[0]["title"] == "Salary bands"
     assert hr.get(f"/api/models/{SLUG}/versions/0/answers").status_code == 200

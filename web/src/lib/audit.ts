@@ -182,6 +182,8 @@ const KEY_LABELS: Record<string, string> = {
     address: "Address",
     asked: "Asked for pool",
     attempt: "Attempt",
+    access_groups: "Access groups",
+    all_documents: "All documents",
     base_hash: "Base files hash",
     budget_bytes: "Budget",
     cascade: "Models deleted with it",

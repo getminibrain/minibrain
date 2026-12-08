@@ -227,7 +227,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Change an account's role or status */
+        /** Change an account's role, status or access groups */
         patch: operations["update_account_api_accounts__account_id__patch"];
         trace?: never;
     };
@@ -734,7 +734,7 @@ export interface paths {
         put?: never;
         /**
          * Add a source to a custom model's index
-         * @description A server folder inside the Folder sources policy, an S3 path through a connection, or a data source's table with a text column. Text, Markdown, reStructuredText, HTML, PDF and Word (.docx) files are read as documents; a table reads one document a row. Labels limit every document from it to callers holding one of them.
+         * @description A server folder inside the Folder sources policy, an S3 path through a connection, or a data source's table with a text column. Text, Markdown, reStructuredText, HTML, PDF and Word (.docx) files are read as documents; a table reads one document a row. Access groups limit every document from it to callers in one of them.
          */
         post: operations["create_source_api_models__name__index_sources_post"];
         delete?: never;
@@ -773,7 +773,10 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Remove a source from a custom model's index */
+        /**
+         * Remove a source from a custom model's index
+         * @description Removes the source and its documents from the index at once; uploaded files no other index reads are deleted.
+         */
         delete: operations["delete_source_api_models__name__index_sources__source_id__delete"];
         options?: never;
         head?: never;
@@ -791,7 +794,7 @@ export interface paths {
         put?: never;
         /**
          * Upload documents to a custom model's index
-         * @description Text, Markdown, reStructuredText or HTML files of up to 5 MB each, or PDF and Word (.docx) files of up to 15 MB and 2,000 pages, stored once by content. Files sent with the same labels share one source; one with the name of a file already there replaces it.
+         * @description Text, Markdown, reStructuredText or HTML files of up to 5 MB each, or PDF and Word (.docx) files of up to 15 MB and 2,000 pages, stored once by content. Files sent with the same access groups share one source; one with the name of a file already there replaces it.
          */
         post: operations["upload_files_api_models__name__index_files_post"];
         delete?: never;
@@ -811,7 +814,7 @@ export interface paths {
         put?: never;
         /**
          * Sync a custom model's index
-         * @description Runs a sync job: reads every source, embeds only the documents that changed and drops the ones that left their source. When the embedding model is missing, an admin's sync with accept_license downloads it first and the sync starts once it is ready.
+         * @description Runs a sync job that mirrors the sources: reads every source, embeds only the documents that changed and drops the ones that left their source. When the embedding model is missing, an admin's sync with accept_license downloads it first and the sync starts once it is ready.
          */
         post: operations["sync_index_api_models__name__index_sync_post"];
         delete?: never;
@@ -851,7 +854,7 @@ export interface paths {
         put?: never;
         /**
          * Search a custom model's index
-         * @description The gateway's hybrid search: meaning (the embedding model) and words (BM25) ranked together. With groups, only chunks without labels or with one of those labels are searched.
+         * @description The gateway's hybrid search: meaning (the embedding model) and words (BM25) ranked together, over the documents you may read: documents with no access group, and those in your access groups (every one for admins). With groups, as someone in those groups, never beyond what you may read.
          */
         post: operations["search_index_api_models__name__index_search_post"];
         delete?: never;
@@ -3931,7 +3934,7 @@ export interface paths {
         get?: never;
         /**
          * Change the documents a key may read
-         * @description The access labels a key's calls may read in a model's index; all_documents reads every one.
+         * @description The access groups a key's calls read in a model's index, besides documents with no access group; all_documents reads every document.
          */
         put: operations["update_documents_api_keys__key_id__documents_put"];
         post?: never;
@@ -4886,8 +4889,16 @@ export interface components {
              * @default false
              */
             admin_listed?: boolean;
-            /** Groups */
+            /**
+             * Groups
+             * @description The groups the identity provider sent at the last sign-in.
+             */
             groups: string[];
+            /**
+             * Access Groups
+             * @description The access groups an admin gave the account. It reads documents in these and in its provider groups, and documents with no access group; admins read every document.
+             */
+            access_groups: string[];
             /** Disabled */
             disabled: boolean;
             /** Password Set */
@@ -4914,6 +4925,8 @@ export interface components {
             disabled?: boolean | null;
             /** Name */
             name?: string | null;
+            /** Access Groups */
+            access_groups?: string[] | null;
         };
         /** AccountsInfo */
         AccountsInfo: {
@@ -5537,11 +5550,11 @@ export interface components {
             /** Files */
             files: string[];
             /**
-             * Labels
-             * @description Access labels, separated by commas.
+             * Access Groups
+             * @description Access groups, separated by commas.
              * @default
              */
-            labels?: string;
+            access_groups?: string;
         };
         /** Body_upload_source_api_sources_post */
         Body_upload_source_api_sources_post: {
@@ -9496,8 +9509,8 @@ export interface components {
             title: string;
             /** Location */
             location: string;
-            /** Labels */
-            labels: string[];
+            /** Access Groups */
+            access_groups: string[];
             /** Chunks */
             chunks: number;
             /** Characters */
@@ -9545,8 +9558,8 @@ export interface components {
             title: string;
             /** Location */
             location: string;
-            /** Labels */
-            labels: string[];
+            /** Access Groups */
+            access_groups: string[];
             /** Position */
             position: number;
             /**
@@ -9637,7 +9650,7 @@ export interface components {
             query: string;
             /**
              * Groups
-             * @description Search as someone in these groups; leave it out to search every document.
+             * @description Search as someone in these groups, within what you may read; leave it out to search as you.
              */
             groups?: string[] | null;
         };
@@ -9690,11 +9703,14 @@ export interface components {
             key?: string | null;
             /**
              * Access
-             * @description The table column holding each row's access labels, separated by commas.
+             * @description The table column holding each row's access groups, separated by commas.
              */
             access?: string | null;
-            /** Labels */
-            labels?: string[];
+            /**
+             * Access Groups
+             * @description Access groups for every document from this source; empty when everyone may read them.
+             */
+            access_groups?: string[];
         };
         /** IndexSourceInfo */
         IndexSourceInfo: {
@@ -9711,10 +9727,10 @@ export interface components {
              */
             label: string;
             /**
-             * Labels
-             * @description Access labels every document from this source carries.
+             * Access Groups
+             * @description The access groups of every document from this source; empty when everyone may read them.
              */
-            labels: string[];
+            access_groups: string[];
             /** Documents */
             documents: number;
             /** Path */
@@ -10683,15 +10699,15 @@ export interface components {
             role?: ("viewer" | "builder") | null;
             /**
              * All Documents
-             * @description Every document in every index, whatever its labels. Admins only.
+             * @description Every document in every index, whatever its access groups. Admins only.
              * @default false
              */
             all_documents?: boolean;
             /**
-             * Document Labels
-             * @description Access labels the key may read in a model's index: documents without labels, or labelled with one of these. Documents with other labels stay hidden from its calls.
+             * Access Groups
+             * @description The access groups the key reads in a model's index: documents with no access group, and documents in one of these. Empty reads only documents with no access group. A non-admin gives a key only groups they are in.
              */
-            document_labels?: string[];
+            access_groups?: string[];
         };
         /** KeyCreated */
         KeyCreated: {
@@ -10725,15 +10741,15 @@ export interface components {
             role?: components["schemas"]["Role"] | null;
             /**
              * All Documents
-             * @description Every document in every index, whatever its labels. Admins only.
+             * @description Every document in every index, whatever its access groups. Admins only.
              * @default false
              */
             all_documents?: boolean;
             /**
-             * Document Labels
-             * @description Access labels the key may read in a model's index: documents without labels, or labelled with one of these. Documents with other labels stay hidden from its calls.
+             * Access Groups
+             * @description The access groups the key reads in a model's index: documents with no access group, and documents in one of these. Empty reads only documents with no access group. A non-admin gives a key only groups they are in.
              */
-            document_labels?: string[];
+            access_groups?: string[];
             /** Secret */
             secret: string;
         };
@@ -10741,15 +10757,15 @@ export interface components {
         KeyDocuments: {
             /**
              * All Documents
-             * @description Every document in every index, whatever its labels. Admins only.
+             * @description Every document in every index, whatever its access groups. Admins only.
              * @default false
              */
             all_documents?: boolean;
             /**
-             * Document Labels
-             * @description Access labels the key may read in a model's index: documents without labels, or labelled with one of these. Documents with other labels stay hidden from its calls.
+             * Access Groups
+             * @description The access groups the key reads in a model's index: documents with no access group, and documents in one of these. Empty reads only documents with no access group. A non-admin gives a key only groups they are in.
              */
-            document_labels?: string[];
+            access_groups?: string[];
         };
         /** KeyExpiry */
         KeyExpiry: {
@@ -10791,15 +10807,15 @@ export interface components {
             role?: components["schemas"]["Role"] | null;
             /**
              * All Documents
-             * @description Every document in every index, whatever its labels. Admins only.
+             * @description Every document in every index, whatever its access groups. Admins only.
              * @default false
              */
             all_documents?: boolean;
             /**
-             * Document Labels
-             * @description Access labels the key may read in a model's index: documents without labels, or labelled with one of these. Documents with other labels stay hidden from its calls.
+             * Access Groups
+             * @description The access groups the key reads in a model's index: documents with no access group, and documents in one of these. Empty reads only documents with no access group. A non-admin gives a key only groups they are in.
              */
-            document_labels?: string[];
+            access_groups?: string[];
         };
         /** KeyModel */
         KeyModel: {

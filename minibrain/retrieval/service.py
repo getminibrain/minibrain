@@ -125,7 +125,7 @@ def hit_dict(hit: Hit) -> dict[str, Any]:
         "document": passage.document,
         "title": passage.title,
         "location": passage.location,
-        "labels": list(passage.labels),
+        "access_groups": list(passage.access_groups),
         "position": passage.position,
         "page": passage.page,
         "text": passage.text,
@@ -145,7 +145,7 @@ def hit_of(data: dict[str, Any]) -> Hit:
         int(data["document"]),
         str(data["title"]),
         str(data["location"]),
-        tuple(data.get("labels") or ()),
+        tuple(data.get("access_groups") or ()),
         int(data.get("position") or 0),
         str(data["text"]),
         page_of(data.get("page")),
@@ -154,11 +154,11 @@ def hit_of(data: dict[str, Any]) -> Hit:
 
 
 def access_dict(access: Access) -> dict[str, Any]:
-    return {"everything": access.everything, "labels": sorted(access.labels)}
+    return {"everything": access.everything, "groups": sorted(access.groups)}
 
 
 def access_of(data: dict[str, Any]) -> Access:
-    return Access(bool(data.get("everything")), frozenset(str(label) for label in data.get("labels") or ()))
+    return Access(bool(data.get("everything")), frozenset(str(group) for group in data.get("groups") or ()))
 
 
 class RemoteRetriever:

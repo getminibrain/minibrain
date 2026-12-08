@@ -144,7 +144,7 @@ or `constant`), `dropout`, `weight_decay`, `epochs`, `max_rows`, `eval_every` (s
 field left out takes its default: rank 16, learning rate 2e-4 (1e-5 for full fine-tuning and GRPO, 5e-6 for DPO), one
 epoch, at most 3,000 rows, and the rest as in [Presets](#presets).
 
-Starting a run also takes an API key with **MCP access** set to **Builder**, as a bearer token
+Starting a run also takes an API key with **Agents (MCP)** set to **Builder**, as a bearer token
 (`POST /api/models/{name}/versions`, [MCP server](../api/mcp.md#create-a-key-with-mcp-access)); the training plan and
 the pairs count need a signed-in session. Sign in with a password account, then send the session cookie with every
 call and the returned `csrf_token` as `X-CSRF-Token` on every POST, PUT, PATCH and DELETE. The account needs the

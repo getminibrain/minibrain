@@ -19,7 +19,7 @@ minibrain also has its own retrieval: each model can have an index of documents 
 |---|---|---|
 | Who finds the passages | minibrain, from the documents on the model's **Index** tab | Your app, before each call |
 | What your app sends | The question | The question with its passages, in one message |
-| Good when | You do not have retrieval yet, or want access labels per document in one place | Your search is already tuned, the documents live elsewhere, or you rank, filter and check access your own way |
+| Good when | You do not have retrieval yet, or want access groups per document in one place | Your search is already tuned, the documents live elsewhere, or you rank, filter and check access your own way |
 | Training | Learns the answers' tone and format; the chunks are added when it answers | Learns from the passages themselves: answering from what it is given, citing it, and saying so when nothing answers |
 
 The two number their sources the same way and score citations the same way, so you can start with one and add the

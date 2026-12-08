@@ -102,8 +102,8 @@ def digest(*parts: str) -> str:
     return hashlib.sha256("\n\x1f".join(parts).encode()).hexdigest()
 
 
-def stamp_of(identity: str, labels: Sequence[str], stamp: str | None) -> str | None:
-    return None if stamp is None else digest(identity, ",".join(labels), stamp)
+def stamp_of(identity: str, groups: Sequence[str], stamp: str | None) -> str | None:
+    return None if stamp is None else digest(identity, ",".join(groups), stamp)
 
 
 @dataclass(frozen=True)
@@ -221,8 +221,8 @@ class Sync:
                 self.tally.problem(source_id, "", f"{source_label(source)}: {error}")
 
     def take(self, source_id: str, source: dict[str, Any], item: Listed, identity: str, known: Known | None) -> None:
-        labels = sorted(str(label) for label in source.get("labels") or [])
-        stamp = stamp_of(identity, labels, item.stamp)
+        groups = sorted(str(group) for group in source.get("access_groups") or [])
+        stamp = stamp_of(identity, groups, item.stamp)
         self.seen.add((source_id, item.key))
         if known is not None and stamp is not None and known.stamp == stamp:
             self.tally.unchanged += 1
@@ -260,7 +260,7 @@ class Sync:
                     self.write(session, item, pieces[id(item)], vectors[offset : offset + count])
                     offset += count
                 else:
-                    self.relabel(session, item)
+                    self.regroup(session, item)
             session.commit()
         self.chunks += added
 
@@ -279,18 +279,18 @@ class Sync:
             session.add(row)
         row.title = item.document.title[:500]
         row.location = item.document.location
-        row.labels = list(item.document.labels)
+        row.access_groups = list(item.document.access_groups)
         row.pages = item.document.pages
         row.stamp = item.stamp
         row.content_hash = item.content_hash
         row.synced_at = now()
         return row
 
-    def relabel(self, session: Session, item: Pending) -> None:
+    def regroup(self, session: Session, item: Pending) -> None:
         row = session.get(IndexDocument, item.known.id) if item.known is not None else None
         if row is None:
             return
-        if list(row.labels) != list(item.document.labels) or row.location != item.document.location:
+        if list(row.access_groups) != list(item.document.access_groups) or row.location != item.document.location:
             self.tally.changed += 1
         else:
             self.tally.unchanged += 1
@@ -381,15 +381,15 @@ def load_snapshot(session: Session, model_id: int) -> Snapshot:
             IndexChunk.vector,
             IndexDocument.title,
             IndexDocument.location,
-            IndexDocument.labels,
+            IndexDocument.access_groups,
         )
         .join(IndexDocument, IndexDocument.id == IndexChunk.document_id)
         .where(IndexChunk.model_id == model_id)
         .order_by(IndexChunk.id)
     ).all()
     passages = [
-        Passage(chunk_id, document_id, title, location, tuple(sorted(labels or [])), position, text, page)
-        for chunk_id, document_id, position, page, text, _vector, title, location, labels in rows
+        Passage(chunk_id, document_id, title, location, tuple(sorted(groups or [])), position, text, page)
+        for chunk_id, document_id, position, page, text, _vector, title, location, groups in rows
     ]
     vectors = [np.frombuffer(row.vector, dtype=np.float32) for row in rows]
     matrix = np.vstack(vectors) if vectors else np.zeros((0, 0), dtype=np.float32)

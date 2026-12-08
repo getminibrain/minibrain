@@ -27,7 +27,7 @@ BUCKET = "bucket"
 TABLE = "table"
 FILES = "files"
 MAX_DOCUMENT_BYTES = 5_000_000
-LABEL_SPLIT = re.compile(r"[,;]")
+GROUP_SPLIT = re.compile(r"[,;]")
 
 
 class DocumentError(Exception):
@@ -40,7 +40,7 @@ class Document:
     title: str
     location: str
     text: str
-    labels: tuple[str, ...]
+    access_groups: tuple[str, ...]
     breaks: tuple[Break, ...] = ()
     pages: int | None = None
 
@@ -52,16 +52,16 @@ class Listed:
     read: Callable[[], Document | None]
 
 
-def clean_labels(values: Sequence[Any]) -> tuple[str, ...]:
+def clean_groups(values: Sequence[Any]) -> tuple[str, ...]:
     found = {str(value).strip() for value in values if str(value).strip()}
     return tuple(sorted(found))
 
 
-def parsed_labels(value: Any) -> tuple[str, ...]:
+def parsed_groups(value: Any) -> tuple[str, ...]:
     if value is None:
         return ()
     if isinstance(value, list | tuple):
-        return clean_labels(value)
+        return clean_groups(value)
     text = str(value).strip()
     if text.startswith("["):
         try:
@@ -69,22 +69,22 @@ def parsed_labels(value: Any) -> tuple[str, ...]:
         except json.JSONDecodeError:
             found = None
         if isinstance(found, list):
-            return clean_labels(found)
-    return clean_labels(LABEL_SPLIT.split(text))
+            return clean_groups(found)
+    return clean_groups(GROUP_SPLIT.split(text))
 
 
 def decoded(raw: bytes) -> str:
     return raw.decode("utf-8-sig", errors="replace")
 
 
-def document_of(name: str, location: str, raw: bytes, labels: tuple[str, ...]) -> Document | None:
+def document_of(name: str, location: str, raw: bytes, groups: tuple[str, ...]) -> Document | None:
     try:
         found = extracted(name, raw) if is_packed(name) else readable(name, decoded(raw))
     except Unreadable as error:
         raise DocumentError(str(error)) from error
     if not found.text:
         return None
-    return Document(name, found.title, location, found.text, labels, found.breaks, found.pages)
+    return Document(name, found.title, location, found.text, groups, found.breaks, found.pages)
 
 
 def too_large(name: str, size: int, location: str) -> None:
@@ -101,7 +101,7 @@ def folder_documents(session: Session, source: dict[str, Any]) -> Iterator[Liste
         root = check_folder(session, str(source["path"]))
     except SourceError as error:
         raise DocumentError(str(error)) from error
-    labels = clean_labels(source.get("labels") or [])
+    groups = clean_groups(source.get("access_groups") or [])
     count = 0
     for path, found in walk(root):
         if not is_document(path.name):
@@ -110,13 +110,13 @@ def folder_documents(session: Session, source: dict[str, Any]) -> Iterator[Liste
         if count > MAX_FILES:
             raise DocumentError(f"{root} has more than {MAX_FILES:,} documents; point at a narrower folder")
         relative = os.path.relpath(path, root)
-        yield Listed(relative, f"{found.st_size}:{found.st_mtime_ns}", folder_reader(path, relative, labels))
+        yield Listed(relative, f"{found.st_size}:{found.st_mtime_ns}", folder_reader(path, relative, groups))
 
 
-def folder_reader(path: Path, relative: str, labels: tuple[str, ...]) -> Callable[[], Document | None]:
+def folder_reader(path: Path, relative: str, groups: tuple[str, ...]) -> Callable[[], Document | None]:
     def read() -> Document | None:
         too_large(relative, path.stat().st_size, relative)
-        return document_of(relative, relative, path.read_bytes(), labels)
+        return document_of(relative, relative, path.read_bytes(), groups)
 
     return read
 
@@ -129,7 +129,7 @@ def bucket_documents(session: Session, settings: Settings, source: dict[str, Any
     except Exception as error:
         raise DocumentError(plain_message(error)) from error
     fs = filesystem(connection)
-    labels = clean_labels(source.get("labels") or [])
+    groups = clean_groups(source.get("access_groups") or [])
     entries = [
         (name, info)
         for name, info in sorted(found.items())
@@ -142,28 +142,28 @@ def bucket_documents(session: Session, settings: Settings, source: dict[str, Any
         key = name.removeprefix(prefix)
         size = int(info.get("size") or 0)
         stamp = f"{size}:{info.get('ETag') or info.get('LastModified') or ''}"
-        yield Listed(key, stamp, bucket_reader(fs, name, key, size, labels))
+        yield Listed(key, stamp, bucket_reader(fs, name, key, size, groups))
 
 
-def bucket_reader(fs: Any, name: str, key: str, size: int, labels: tuple[str, ...]) -> Callable[[], Document | None]:
+def bucket_reader(fs: Any, name: str, key: str, size: int, groups: tuple[str, ...]) -> Callable[[], Document | None]:
     def read() -> Document | None:
         too_large(key, size, key)
-        return document_of(key, f"s3://{name}", bytes(fs.cat_file(name)), labels)
+        return document_of(key, f"s3://{name}", bytes(fs.cat_file(name)), groups)
 
     return read
 
 
 def files_documents(store: ArtifactStore, source: dict[str, Any]) -> Iterator[Listed]:
-    labels = clean_labels(source.get("labels") or [])
+    groups = clean_groups(source.get("access_groups") or [])
     for item in source.get("files") or []:
         name, artifact = str(item["name"]), str(item["artifact"])
-        yield Listed(name, artifact, file_reader(store, name, artifact, labels))
+        yield Listed(name, artifact, file_reader(store, name, artifact, groups))
 
 
-def file_reader(store: ArtifactStore, name: str, artifact: str, labels: tuple[str, ...]) -> Callable[[], Document]:
+def file_reader(store: ArtifactStore, name: str, artifact: str, groups: tuple[str, ...]) -> Callable[[], Document]:
     def read() -> Document:
         with store.open(artifact) as stream:
-            found = document_of(name, name, stream.read(), labels)
+            found = document_of(name, name, stream.read(), groups)
         if found is None:
             raise DocumentError(f"{name} has no text")
         return found
@@ -202,7 +202,7 @@ def table_documents(
 ) -> Iterator[Listed]:
     row = session.get(Source, int(source["source_id"]))
     name = row.name if row is not None else "table"
-    static = clean_labels(source.get("labels") or [])
+    static = clean_groups(source.get("access_groups") or [])
     seen: set[str] = set()
     for text, title, key, access in table_rows(session, settings, store, source):
         if text is None or not str(text).strip():
@@ -212,9 +212,9 @@ def table_documents(
         if found_key in seen:
             continue
         seen.add(found_key)
-        labels = clean_labels([*static, *parsed_labels(access)])
+        groups = clean_groups([*static, *parsed_groups(access)])
         heading = str(title).strip() if title is not None and str(title).strip() else f"{name} · {found_key[:12]}"
-        document = Document(found_key, heading, f"{name} · {found_key}", body, labels)
+        document = Document(found_key, heading, f"{name} · {found_key}", body, groups)
         yield Listed(found_key, None, lambda document=document: document)
 
 

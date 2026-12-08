@@ -170,10 +170,10 @@ numbered `[1]`, `[2]` and so on, and come back in `citations`:
 
 A streamed answer carries `citations` on the chunk that holds `finish_reason`.
 
-The caller sees only the chunks it may read. A document without access labels is open to every key that covers the
-model; a labelled one only to keys with one of its labels, or keys that read every document (set on the API keys
-page, [Answer](../guides/answer.md#who-sees-which-documents)). An app answering for a person narrows the search to that
-person's groups with the `retrieval` extension; it can only narrow what the key may read:
+The caller sees only the chunks it may read. A document with no access group is open to every key that covers the
+model; one in access groups only to keys in one of them, or keys that read every document (set on the API keys page,
+[Who sees which documents](../guides/answer.md#who-sees-which-documents)). An app answering for a person narrows the
+search to that person's groups with the `retrieval` extension; it can only narrow what the key may read:
 
 ```json
 {

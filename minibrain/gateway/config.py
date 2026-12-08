@@ -94,7 +94,7 @@ class Grant:
     expires_at: str | None = None
     all_models: bool = False
     all_documents: bool = False
-    document_labels: tuple[str, ...] = ()
+    access_groups: tuple[str, ...] = ()
 
     def expired(self, moment: datetime) -> bool:
         return self.expires_at is not None and datetime.fromisoformat(self.expires_at) <= moment
@@ -117,7 +117,7 @@ class Grant:
             expires_at=data.get("expires_at"),
             all_models=bool(data.get("all_models", False)),
             all_documents=bool(data.get("all_documents", False)),
-            document_labels=tuple(data.get("document_labels") or ()),
+            access_groups=tuple(data.get("access_groups") or ()),
         )
 
 
@@ -138,7 +138,7 @@ def grant_of(key: ApiKey) -> Grant:
         expires_at=key.expires_at.isoformat() if key.expires_at else None,
         all_models=key.all_models,
         all_documents=key.all_documents,
-        document_labels=tuple(key.document_labels or ()),
+        access_groups=tuple(key.access_groups or ()),
     )
 
 

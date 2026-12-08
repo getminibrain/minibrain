@@ -1,8 +1,7 @@
-import { IconDeviceFloppy, IconKey } from "@tabler/icons-react";
+import { IconDeviceFloppy, IconKey, IconX } from "@tabler/icons-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
     Button,
-    CheckboxField,
     ChipInput,
     Dialog,
     DialogContent,
@@ -20,7 +19,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from "obp-ui";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { type KeyCreated, type KeyInfo, type ModelRef, api, unwrap } from "~/api/client";
 import { keys, useKeyExpiry, useKeys } from "~/api/queries";
 import { FormControl, FormRow, FormRows } from "~/components/FormRows";
@@ -30,7 +29,8 @@ import { AllModelsLabel, type Choice, ModelPicker, idOf, refOf, useChoices } fro
 
 export type KeyEditing = { mode: "create"; models: ModelRef[] } | { mode: "edit"; key: KeyInfo };
 
-type Scope = "models" | "all";
+type Scope = "all" | "models";
+type Reads = "open" | "groups" | "all";
 type Access = "none" | "viewer" | "builder";
 
 const ACCESS_OPTIONS: { value: Access; label: string }[] = [
@@ -38,22 +38,14 @@ const ACCESS_OPTIONS: { value: Access; label: string }[] = [
     { value: "viewer", label: "Viewer" },
     { value: "builder", label: "Builder" },
 ];
-const ACCESS_HINT =
-    "Lets agents such as Claude Code and Cursor use minibrain through MCP as you, with this role, or yours if lower, on this key's models and documents only. Adding models and reading datasets need All models. Every change they make is in the audit log under the key.";
 
-const DOCUMENTS_HINT =
-    "Access labels its calls may read in a model's index. Documents without labels are open to every key on the model.";
-
-export function labelList(text: string): string[] {
-    return [
-        ...new Set(
-            text
-                .split(",")
-                .map((label) => label.trim())
-                .filter(Boolean),
-        ),
-    ];
-}
+const TIPS = {
+    name: "Shown in the key list, the request log and Callers.",
+    models: "The models and upstream routes the key calls. All models includes models added later.",
+    documents:
+        "For models that answer from documents. A document with no access group is open to every key; one in access groups only to keys in one of them.",
+    agents: "Lets agents such as Claude Code use minibrain through MCP, as you, with this role or yours if lower. Every change is audited under the key.",
+} as const;
 
 const DEFAULT_EXPIRY = "default";
 const PRESET_DAYS = [30, 90, 180, 365];
@@ -71,7 +63,7 @@ function expiryOptions(maxDays: number | null): { value: string; label: string }
     return [{ value: DEFAULT_EXPIRY, label: fallback }, ...presets];
 }
 
-function expiryHint(maxDays: number | null): string {
+function expiryTip(maxDays: number | null): string {
     return maxDays === null
         ? "Install default follows the API key expiry policy."
         : `Keys on this install expire within ${daysText(maxDays)}, set by the API key expiry policy.`;
@@ -95,7 +87,7 @@ function nameProblem(
 ): string | null {
     const wanted = name.trim().toLowerCase();
     if (!wanted) {
-        return "Name the key, so you can tell its calls apart in the logs.";
+        return "Name the key.";
     }
     const named = existing.filter((key) => key.name.trim().toLowerCase() === wanted);
     const everything = named.find((key) => key.all_models);
@@ -115,33 +107,79 @@ function nameProblem(
     return null;
 }
 
+function RadioRow({ value, children }: { value: string; children: ReactNode }) {
+    return (
+        <Label className="flex h-6 items-center gap-2 font-normal">
+            <RadioGroupItem value={value} />
+            {children}
+        </Label>
+    );
+}
+
 function ScopeChoice({ value, onChange }: { value: Scope; onChange: (scope: Scope) => void }) {
     return (
         <RadioGroup
             value={value}
             onValueChange={(next) => onChange(next === "all" ? "all" : "models")}
-            className="flex flex-col gap-3"
-            aria-label="Scope"
+            className="flex flex-col gap-2"
+            aria-label="Models"
         >
-            <Label className="flex items-start gap-2 font-normal">
-                <RadioGroupItem value="models" className="mt-0.5" />
-                <span className="flex flex-col">
-                    <span>Specific models</span>
-                    <span className="text-sm text-muted-foreground">
-                        Only the models you pick below.
-                    </span>
-                </span>
-            </Label>
-            <Label className="flex items-start gap-2 font-normal">
-                <RadioGroupItem value="all" className="mt-0.5" />
-                <span className="flex flex-col">
-                    <AllModelsLabel />
-                    <span className="text-sm text-muted-foreground">
-                        Every model on this install, including models added later. Admins only.
-                    </span>
-                </span>
-            </Label>
+            <RadioRow value="all">
+                <AllModelsLabel />
+            </RadioRow>
+            <RadioRow value="models">Selected models</RadioRow>
         </RadioGroup>
+    );
+}
+
+function readsHint(reads: Reads, groups: string[]): string {
+    if (reads === "all") {
+        return "Every document, whatever its access groups.";
+    }
+    if (reads === "open" || groups.length === 0) {
+        return "Documents with no access group.";
+    }
+    return `Documents with no access group, and those in ${groups.join(", ")}.`;
+}
+
+function DocumentsChoice({
+    reads,
+    groups,
+    admin,
+    onReads,
+    onGroups,
+}: {
+    reads: Reads;
+    groups: string[];
+    admin: boolean;
+    onReads: (reads: Reads) => void;
+    onGroups: (groups: string[]) => void;
+}) {
+    return (
+        <FormControl width="full" hint={readsHint(reads, groups)}>
+            <RadioGroup
+                value={reads}
+                onValueChange={(next) =>
+                    onReads(next === "all" ? "all" : next === "groups" ? "groups" : "open")
+                }
+                className="flex flex-col gap-2"
+                aria-label="Documents"
+            >
+                {admin && <RadioRow value="all">All documents</RadioRow>}
+                <RadioRow value="open">Open documents</RadioRow>
+                <RadioRow value="groups">Access groups</RadioRow>
+            </RadioGroup>
+            {reads === "groups" && (
+                <ChipInput
+                    id="key-groups"
+                    aria-label="Access groups"
+                    className="ml-6 max-h-32"
+                    value={groups}
+                    onValueChange={onGroups}
+                    placeholder={admin ? "Type a group, then Enter" : "A group you are in"}
+                />
+            )}
+        </FormControl>
     );
 }
 
@@ -192,6 +230,13 @@ function ExpirySelect({
     );
 }
 
+function readsOf(key: KeyInfo): Reads {
+    if (key.all_documents) {
+        return "all";
+    }
+    return (key.access_groups ?? []).length > 0 ? "groups" : "open";
+}
+
 export function KeyDialog({
     editing,
     onOpenChange,
@@ -213,26 +258,26 @@ export function KeyDialog({
     const [expiry, setExpiry] = useState(DEFAULT_EXPIRY);
     const [access, setAccess] = useState<Access>("none");
     const [picked, setPicked] = useState<Set<string>>(new Set());
-    const [labels, setLabels] = useState("");
-    const [everyDocument, setEveryDocument] = useState(false);
+    const [reads, setReads] = useState<Reads>("open");
+    const [groups, setGroups] = useState<string[]>([]);
     useEffect(() => {
         if (editing?.mode === "edit") {
             setName(editing.key.name);
             setScope(editing.key.all_models ? "all" : "models");
             setPicked(new Set(editing.key.models.map(idOf)));
-            setLabels((editing.key.document_labels ?? []).join(", "));
-            setEveryDocument(editing.key.all_documents ?? false);
+            setReads(readsOf(editing.key));
+            setGroups(editing.key.access_groups ?? []);
         } else if (editing) {
             setName("");
             setTouched(false);
-            setScope("models");
+            setScope(can.admin && editing.models.length === 0 ? "all" : "models");
             setExpiry(DEFAULT_EXPIRY);
             setAccess("none");
             setPicked(new Set(editing.models.map(idOf)));
-            setLabels("");
-            setEveryDocument(false);
+            setReads("open");
+            setGroups([]);
         }
-    }, [editing]);
+    }, [editing, can.admin]);
     const save = useMutation({
         mutationFn: async () => {
             const everything = scope === "all";
@@ -240,7 +285,10 @@ export function KeyDialog({
                 all_models: everything,
                 models: everything ? [] : [...picked].map(refOf),
             };
-            const documents = { all_documents: everyDocument, document_labels: labelList(labels) };
+            const documents = {
+                all_documents: reads === "all",
+                access_groups: reads === "groups" ? groups : [],
+            };
             if (editing?.mode === "edit") {
                 await unwrap(
                     api.PUT("/api/keys/{key_id}/models", {
@@ -294,7 +342,10 @@ export function KeyDialog({
     );
     const problem = creating ? nameProblem(name, scope, picked, others, choices) : null;
     const empty = scope === "models" && picked.size === 0;
-    const showScope = can.admin;
+    const allModelsHint =
+        creating && access === "builder" && scope !== "all"
+            ? "Agents add models only with All models."
+            : undefined;
     return (
         <Dialog open={editing !== null} onOpenChange={onOpenChange}>
             <DialogContent className="sm:max-w-xl">
@@ -315,16 +366,15 @@ export function KeyDialog({
                         </DialogTitle>
                         <DialogDescription>
                             {creating
-                                ? "The key calls only the models in its scope. The full key is shown once."
-                                : "Apps using this key lose access to models you clear, within a second."}
+                                ? "Shown once, then only its first characters."
+                                : "Apps get the change within a second."}
                         </DialogDescription>
                     </DialogHeader>
                     <FormRows labels="narrow">
                         {creating && (
-                            <FormRow id="key-name" label="Name" align="start">
+                            <FormRow id="key-name" label="Name" tip={TIPS.name}>
                                 <FormControl
                                     width="full"
-                                    hint="Shown in the key list, the request log and Callers."
                                     error={touched || name ? (problem ?? undefined) : undefined}
                                 >
                                     <Input
@@ -341,54 +391,37 @@ export function KeyDialog({
                                 </FormControl>
                             </FormRow>
                         )}
-                        {showScope && (
-                            <FormRow label="Scope" align="start">
-                                <ScopeChoice value={scope} onChange={setScope} />
-                            </FormRow>
-                        )}
-                        {scope === "models" && (
-                            <FormRow label="Models" align="start">
-                                <FormControl width="full">
+                        <FormRow label="Models" tip={TIPS.models} align="start">
+                            <FormControl width="full">
+                                {can.admin && <ScopeChoice value={scope} onChange={setScope} />}
+                                {scope === "models" && (
                                     <ModelPicker
                                         choices={choices}
                                         picked={picked}
                                         onToggle={toggle}
                                     />
-                                </FormControl>
-                            </FormRow>
-                        )}
-                        <FormRow id="key-documents" label="Documents" align="start">
-                            <FormControl width="full" hint={DOCUMENTS_HINT}>
-                                <ChipInput
-                                    id="key-documents"
-                                    className="max-h-32"
-                                    value={labelList(labels)}
-                                    onValueChange={(next) => setLabels(next.join(", "))}
-                                    placeholder="Type a label, then Enter"
-                                    disabled={everyDocument}
-                                />
-                                {can.admin && (
-                                    <CheckboxField
-                                        id="key-every-document"
-                                        label="Every document, whatever its labels"
-                                        checked={everyDocument}
-                                        onCheckedChange={(checked) =>
-                                            setEveryDocument(checked === true)
-                                        }
-                                    />
                                 )}
                             </FormControl>
                         </FormRow>
+                        <FormRow label="Documents" tip={TIPS.documents} align="start">
+                            <DocumentsChoice
+                                reads={reads}
+                                groups={groups}
+                                admin={can.admin}
+                                onReads={setReads}
+                                onGroups={setGroups}
+                            />
+                        </FormRow>
                         {creating && can.admin && (
-                            <FormRow id="key-access" label="MCP access" align="start">
-                                <FormControl width="full" hint={ACCESS_HINT}>
+                            <FormRow id="key-access" label="Agents (MCP)" tip={TIPS.agents}>
+                                <FormControl width="full" hint={allModelsHint}>
                                     <AccessSelect value={access} onChange={setAccess} />
                                 </FormControl>
                             </FormRow>
                         )}
                         {creating && (
-                            <FormRow id="key-expiry" label="Expires" align="start">
-                                <FormControl width="full" hint={expiryHint(maxDays)}>
+                            <FormRow id="key-expiry" label="Expires" tip={expiryTip(maxDays)}>
+                                <FormControl width="full">
                                     <ExpirySelect
                                         value={
                                             maxDays !== null && Number(expiry) >= maxDays
@@ -405,6 +438,7 @@ export function KeyDialog({
                     <ErrorLine error={save.error} />
                     <DialogFooter>
                         <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+                            <IconX aria-hidden="true" />
                             Cancel
                         </Button>
                         <Button

@@ -6,9 +6,11 @@ from sqlalchemy.orm import Session
 
 from minibrain.api.access import builder
 from minibrain.api.deps import SessionDep
+from minibrain.api.document_access import held_groups
 from minibrain.api.schemas import KeyCreate, KeyCreated, KeyDocuments, KeyExpiry, KeyInfo, KeyScopeUpdate, ModelRef
 from minibrain.api.views import key_info
 from minibrain.auth.identity import current_account, current_actor, current_role
+from minibrain.auth.key_groups import documents_of
 from minibrain.auth.roles import LABELS, Role, allows
 from minibrain.registry.models import ApiKey, AuditEvent, BaseModel, Model, UpstreamRoute
 from minibrain.registry.service import (
@@ -25,6 +27,10 @@ from minibrain.upstream.store import route_named
 router = APIRouter(prefix="/api/keys")
 
 ALL_MODELS_NEEDS_ADMIN = f"A key for all models needs the {LABELS[Role.ADMIN]} role"
+EVERY_DOCUMENT_NEEDS_ADMIN = "Only admins give a key every document."
+NOT_IN_GROUPS = (
+    "You can give a key only access groups you are in; you are not in {groups}. An admin adds you under Accounts."
+)
 MCP_NEEDS_ADMIN = f"A key with MCP access needs the {LABELS[Role.ADMIN]} role"
 OWNER_TURNED_OFF = "its creator's account was turned off"
 
@@ -110,8 +116,8 @@ def audit(session: Session, action: str, key: ApiKey, **extra: str) -> None:
     detail = {"name": key.name, "scope": "all" if key.all_models else "models", "models": models}
     if key.role is not None:
         detail["role"] = key.role
-    if key.all_documents or key.document_labels:
-        detail["documents"] = "all" if key.all_documents else ", ".join(key.document_labels or [])
+    if key.all_documents or key.access_groups:
+        detail["documents"] = "all" if key.all_documents else ", ".join(key.access_groups or [])
     detail |= extra
     session.add(AuditEvent(actor=current_actor(), action=action, target=key.prefix, detail=detail))
 
@@ -151,6 +157,7 @@ def add_key(body: KeyCreate, session: SessionDep) -> KeyCreated:
     require_admin_for(body.all_models)
     if body.role is not None and not is_admin():
         raise HTTPException(status_code=403, detail=MCP_NEEDS_ADMIN)
+    groups = checked_groups(session, body.all_documents, body.access_groups)
     scope = resolve(session, body.models)
     taken = name_clash(session, body.name, scope, body.all_models)
     if taken is not None:
@@ -166,7 +173,8 @@ def add_key(body: KeyCreate, session: SessionDep) -> KeyCreated:
         routes=scope.routes,
     )
     key.role = body.role
-    set_documents(key, body.all_documents, body.document_labels)
+    key.all_documents = body.all_documents
+    key.access_groups = groups or None
     key.created_by = current_actor()
     key.created_by_id = current_account()
     audit(session, "key.create", key)
@@ -185,34 +193,38 @@ def update_models(key_id: int, body: KeyScopeUpdate, session: SessionDep) -> Key
     return key_info(session, key)
 
 
-def set_documents(key: ApiKey, everything: bool, labels: list[str]) -> None:
+def checked_groups(session: Session, everything: bool, groups: list[str]) -> list[str]:
     if everything and not is_admin():
-        raise HTTPException(status_code=403, detail="Only admins give a key every document.")
+        raise HTTPException(status_code=403, detail=EVERY_DOCUMENT_NEEDS_ADMIN)
+    wanted = sorted({group.strip() for group in groups if group.strip()})
+    if not is_admin():
+        missing = [group for group in wanted if group not in held_groups(session)]
+        if missing:
+            raise HTTPException(status_code=403, detail=NOT_IN_GROUPS.format(groups=", ".join(missing)))
+    return wanted
+
+
+def set_documents(session: Session, key: ApiKey, everything: bool, groups: list[str]) -> None:
+    wanted = checked_groups(session, everything, groups)
     key.all_documents = everything
-    key.document_labels = sorted({label.strip() for label in labels if label.strip()}) or None
+    key.access_groups = wanted or None
 
 
 @router.put(
     "/{key_id}/documents",
     dependencies=[Depends(builder)],
     summary="Change the documents a key may read",
-    description="The access labels a key's calls may read in a model's index; all_documents reads every one.",
+    description="The access groups a key's calls read in a model's index, besides documents with no access group; "
+    "all_documents reads every document.",
 )
 def update_documents(key_id: int, body: KeyDocuments, session: SessionDep) -> KeyInfo:
     key = get_key(session, key_id)
     if key.all_documents and not body.all_documents and not is_admin():
         raise HTTPException(status_code=403, detail="Only admins change a key that reads every document.")
-    before = {"all_documents": key.all_documents, "labels": list(key.document_labels or [])}
-    set_documents(key, body.all_documents, body.document_labels)
-    after = {"all_documents": key.all_documents, "labels": list(key.document_labels or [])}
-    session.add(
-        AuditEvent(
-            actor=current_actor(),
-            action="key.documents",
-            target=key.prefix,
-            detail={"name": key.name, "before": before, "after": after},
-        )
-    )
+    before = documents_of(key)
+    set_documents(session, key, body.all_documents, body.access_groups)
+    detail = {"name": key.name, "before": before, "after": documents_of(key)}
+    session.add(AuditEvent(actor=current_actor(), action="key.documents", target=key.prefix, detail=detail))
     session.commit()
     return key_info(session, key)
 

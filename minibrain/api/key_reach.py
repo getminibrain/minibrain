@@ -20,7 +20,17 @@ NOT_FOR_KEYS = (
     "models and documents: it cannot manage API keys, accounts or sign-ins, or reach the rest of /api. Sign in to do "
     "that."
 )
-ALL_MODELS_NEEDED = "This needs an API key for all models: it reaches data and models beyond the key's own."
+ALL_MODELS_NEEDED = "{action} needs an API key for all models; an admin creates one under API keys."
+ALL_MODELS_ACTIONS: dict[tuple[str, str], str] = {
+    ("GET", "/api/datasets"): "Listing datasets",
+    ("POST", "/api/sources"): "Uploading a data file",
+    ("POST", "/api/models"): "Creating a model",
+    ("PUT", "/api/models/{name}/file"): "Applying a model file",
+}
+
+
+def all_models_needed(method: str, template: str) -> str:
+    return ALL_MODELS_NEEDED.format(action=ALL_MODELS_ACTIONS[(method, template)])
 
 
 class Reach(StrEnum):
@@ -78,8 +88,8 @@ def reads_index(session: Session, key: KeyUse, model_id: int) -> bool:
     access = key_access(key.grant)
     if access.everything:
         return True
-    labels = session.scalars(select(IndexDocument.labels).where(IndexDocument.model_id == model_id))
-    return all(access.allows(found or []) for found in labels)
+    groups = session.scalars(select(IndexDocument.access_groups).where(IndexDocument.model_id == model_id))
+    return all(access.allows(found or []) for found in groups)
 
 
 def model_reach(session: Session, key: KeyUse, name: str, rows: bool) -> Reached:
@@ -115,11 +125,12 @@ def job_reach(session: Session, key: KeyUse, job_id: str) -> Reached:
 
 
 def key_reach(session: Session, key: KeyUse, method: str, template: str, params: dict[str, Any]) -> Reached:
-    reach = KEY_ROUTES.get(("GET" if method == "HEAD" else method, template))
+    verb = "GET" if method == "HEAD" else method
+    reach = KEY_ROUTES.get((verb, template))
     if reach is None:
         return Reached(key, (403, NOT_FOR_KEYS))
     if reach is Reach.ALL_MODELS and not key.grant.all_models:
-        return Reached(key, (403, ALL_MODELS_NEEDED))
+        return Reached(key, (403, all_models_needed(verb, template)))
     if reach in (Reach.MODEL, Reach.ROWS):
         return model_reach(session, key, str(params["name"]), reach is Reach.ROWS)
     if reach is Reach.JOB:
