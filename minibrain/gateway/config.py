@@ -19,6 +19,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from minibrain.artifacts import ArtifactStore
 from minibrain.auth.engine_certificates import engine_trust
 from minibrain.connections.vault import unseal
+from minibrain.coordinator_link import GATEWAY_KEY_ENV, CoordinatorLink
 from minibrain.lifecycle import STOPPING
 from minibrain.models.deployments import (
     deployed_base,
@@ -427,6 +428,8 @@ def gateway_id(kind: str) -> str:
 
 
 REPORT_SECONDS = 10.0
+FIRST_RETRY_SECONDS = 1.0
+MAX_RETRY_SECONDS = 30.0
 CHANGE_POLL_SECONDS = 0.5
 
 
@@ -487,16 +490,25 @@ def nothing_to_report(_config: GatewayConfig) -> None:
     return None
 
 
+def serving_text(config: GatewayConfig) -> str:
+    if config.version == EMPTY.version:
+        return "no routes yet"
+    count = len(config.routes)
+    return f"serving the {count} route{'' if count == 1 else 's'} it sent last"
+
+
 class RemoteConfig:
     def __init__(
         self,
         fetch: Callable[[str, float], GatewayConfig | None],
         cache: Path,
+        url: str,
         report: Callable[[GatewayConfig], None] = nothing_to_report,
     ) -> None:
         self.fetch = fetch
         self.cache = cache
         self.report = report
+        self.link = CoordinatorLink(log, f"at {url}", "--coordinator-url", token=GATEWAY_KEY_ENV)
         self.config = GatewayConfig.from_json(cache.read_text()) if cache.exists() else EMPTY
 
     def current(self) -> GatewayConfig:
@@ -511,21 +523,20 @@ class RemoteConfig:
         return True
 
     def follow(self, stop: threading.Event, wait: float = 25.0) -> None:
-        delay = 1.0
+        delay = FIRST_RETRY_SECONDS
         while not stop.is_set():
             try:
                 self.poll(wait)
+                self.link.back()
                 self.report(self.config)
-                delay = 1.0
+                delay = FIRST_RETRY_SECONDS
             except Exception as error:
                 refused = refusal_of(error)
                 if refused is not None:
-                    log.error(
-                        "the coordinator refused this gateway: %s; serving config %s from cache",
-                        refused,
-                        self.config.version,
+                    self.link.tell(
+                        logging.ERROR, f"the coordinator refused this gateway: {refused}; {serving_text(self.config)}"
                     )
                 else:
-                    log.warning("coordinator unreachable; serving config %s from cache", self.config.version)
+                    self.link.lost(error, serving_text(self.config))
                 stop.wait(delay)
-                delay = min(delay * 2, 30.0)
+                delay = min(delay * 2, MAX_RETRY_SECONDS)

@@ -76,11 +76,15 @@ class LogBuffer:
         return len(batch)
 
     def flush_forever(self, stop: threading.Event) -> None:
+        kept = False
         while not stop.wait(FLUSH_SECONDS):
             try:
                 self.flush()
+                kept = False
             except Exception:
-                log.warning("request logs kept in memory; coordinator unreachable")
+                if not kept:
+                    log.warning("request logs kept in memory until the coordinator answers")
+                kept = True
         self.flush()
 
 

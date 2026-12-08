@@ -18,6 +18,7 @@ from pydantic import BaseModel
 from minibrain.artifacts import ArtifactStore, StreamReader
 from minibrain.auth.engine_calls import REFUSED, presents
 from minibrain.base_models import BaseModelSpec
+from minibrain.coordinator_link import CoordinatorLink
 from minibrain.ml.completion import Completion, Piece
 from minibrain.models.copies import Progress, bucket_client, ensure, opener_for, prune
 from minibrain.models.gpus import ran_granted
@@ -315,6 +316,7 @@ class Announcer:
         self.phase = phase
         self.answered = answered
         self.count = 0
+        self.link = CoordinatorLink(log, "through this machine's worker", "the worker's --coordinator")
 
     def announce(self, state: str) -> None:
         body = self.body() | {"state": state}
@@ -326,12 +328,13 @@ class Announcer:
         while True:
             try:
                 self.announce("failed" if failed and failed.is_set() else "ready" if ready.is_set() else self.phase())
+                self.link.back()
             except Exception as error:
                 refused = refusal_of(error)
                 if refused is not None:
-                    log.error("the coordinator refused this engine: %s", refused)
+                    self.link.tell(logging.ERROR, f"the coordinator refused this engine: {refused}")
                 else:
-                    log.warning("could not reach the coordinator to announce this engine")
+                    self.link.lost(error, "this engine keeps serving and announces itself again when it answers")
             self.count += 1
             if self.tick is not None and self.count % PRUNE_EVERY == 0:
                 try:

@@ -31,6 +31,7 @@ from minibrain.cli_output import (
     size_text,
     start_line,
 )
+from minibrain.coordinator_link import GATEWAY_KEY_ENV
 from minibrain.releases import VERSION_REFUSED, refusal
 from minibrain.supervise import Supervisor
 
@@ -43,7 +44,6 @@ RULE = "-" * 78
 RULE_TEXT = len(RULE) - 4
 LOCAL_ADMIN = "No way in through single sign-on? minibrain admin create adds a local admin."
 JOIN_KEY_ENV = "MINIBRAIN_JOIN_TOKEN"
-GATEWAY_KEY_ENV = "MINIBRAIN_GATEWAY_TOKEN"
 CLI = [sys.executable, "-m", "minibrain.cli"]
 REFUSED_STATUSES = (401, 403, VERSION_REFUSED)
 LISTEN_HELP = "interface to listen on (default %(default)s)"

@@ -134,7 +134,9 @@ MINIBRAIN_GATEWAY_TOKEN=<token> minibrain gateway --coordinator-url https://mini
 
 - Put a load balancer with TLS in front of the gateways' port 8100, with `/readyz` as its health check. Apps use its
   address followed by `/v1` as their base URL ([API overview](../api/overview.md#base-url)).
-- A gateway keeps the last configuration it received on disk and answers from it while the coordinator restarts.
+- A gateway keeps the last configuration it received on disk and answers from it while the coordinator restarts. It logs
+  once why it cannot reach the coordinator, such as `connection refused` or `it answered 401 Unauthorized` (check the
+  token), and once more when the coordinator is back.
 - Gateways call engines on GPU machines over TLS and check each engine's certificate, issued by the coordinator's engine CA. The
   CA certificate and the revoked list come with the configuration, so a gateway needs nothing more. Keep gateways and
   GPU machines on one private network all the same ([Engine TLS](../security/network.md#engine-tls)).

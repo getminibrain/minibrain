@@ -104,7 +104,7 @@ def create_gateway_app(
             return
         reported.update(version=config.version, at=time.monotonic())
 
-    source = RemoteConfig(fetch, home / "gateway-config.json", report)
+    source = RemoteConfig(fetch, home / "gateway-config.json", coordinator_url, report)
     logs = LogBuffer(ship)
 
     @asynccontextmanager

@@ -22,6 +22,7 @@ import httpx
 
 from minibrain.artifacts import CHUNK, ArtifactStore, Packing, Stored, StreamReader
 from minibrain.console import Say, elapsed, quiet
+from minibrain.coordinator_link import CoordinatorLink, reason_of
 from minibrain.jobs.device_time import device_time
 from minibrain.jobs.output import OutputParser, structured
 from minibrain.jobs.retention import JOB_FOLDER
@@ -166,6 +167,7 @@ class CoordinatorClient:
         self.http: HttpClient = http or httpx.Client(base_url=config.api_url, timeout=httpx.Timeout(60.0, connect=10.0))
         self.headers = {"Authorization": f"Bearer {config.token}"} | version_headers()
         self.stop = threading.Event()
+        self.link = CoordinatorLink(log, f"at {config.api_url}", "--coordinator")
 
     def hold(self, lease: str | None) -> None:
         kept = {name: value for name, value in self.headers.items() if name != LEASE_HEADER}
@@ -191,9 +193,11 @@ class CoordinatorClient:
             except httpx.TransportError as error:
                 if last:
                     raise
-                if attempt == limit - 1:
-                    log.warning("the coordinator is unreachable (%s); waiting for it to come back", error)
+                if attempt >= limit - 1:
+                    self.link.lost(error)
             else:
+                if response.status_code < 500:
+                    self.link.back()
                 if response.status_code == 409:
                     raise LeaseLostError(response.text)
                 if response.status_code == 410:
@@ -307,12 +311,6 @@ def transient(error: httpx.HTTPError) -> bool:
     if isinstance(error, httpx.HTTPStatusError):
         return error.response.status_code >= 500
     return isinstance(error, httpx.TransportError)
-
-
-def reason_of(error: httpx.HTTPError) -> str:
-    if isinstance(error, httpx.HTTPStatusError):
-        return f"it answered {error.response.status_code} {error.response.reason_phrase}".rstrip()
-    return str(error) or type(error).__name__
 
 
 def unreachable_text(url: str, error: httpx.HTTPError) -> str:
@@ -594,10 +592,11 @@ class Worker:
             except httpx.HTTPError as error:
                 if not transient(error):
                     raise
-                if not registered and not told:
+                if registered:
+                    self.client.link.lost(error)
+                elif not told:
                     self.say(f"Waiting for the coordinator: {unreachable_text(self.config.api_url, error)}")
                     told = True
-                log.warning("the coordinator is unreachable (%s); trying again in %.0f s", reason_of(error), delay)
                 stop.wait(delay)
                 delay = min(delay * 2, MAX_BACKOFF_SECONDS)
 
@@ -898,11 +897,7 @@ class Worker:
             except httpx.HTTPError as error:
                 if not transient(error):
                     raise
-                log.warning(
-                    "the coordinator is unreachable; keeping %d events of job %s to send later",
-                    len(lines.unsent),
-                    job_id,
-                )
+                self.client.link.lost(error)
                 return False
             del lines.unsent[:EVENT_BATCH]
         return True

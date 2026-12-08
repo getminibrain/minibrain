@@ -129,7 +129,7 @@ def test_a_refused_gateway_keeps_serving_its_saved_config_and_logs_why(
     cache = tmp_path / "gateway-config.json"
     cache.write_text(EMPTY.to_json())
     stop = threading.Event()
-    source = RemoteConfig(refused_fetch(stop), cache)
+    source = RemoteConfig(refused_fetch(stop), cache, "http://coordinator")
     with caplog.at_level(logging.ERROR, logger="minibrain.gateway"):
         source.follow(stop)
     assert source.current() == EMPTY

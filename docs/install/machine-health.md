@@ -55,8 +55,9 @@ for a job; the answer says which engines to run and may hand over a job. A machi
 | 7 days | Forgotten, except machines that joined by approval: they stay listed until removed |
 
 A drained machine raises no offline warning. When the coordinator is down, a worker logs
-`the coordinator is unreachable (…); trying again in N s`, backs off to 30 seconds and carries on when the coordinator is back; it needs no
-restart.
+`cannot reach the coordinator at <address> (<reason>); check --coordinator and that minibrain coordinator runs there` once,
+retries every 30 seconds at most, logs `coordinator reachable again at <address>` and carries on; it needs no restart. The
+reason is `connection refused`, `timed out`, `name not found` or the HTTP status it answered.
 
 ## Usage
 
@@ -166,7 +167,6 @@ refused credential:
 Two things keep it running instead of stopping it:
 
 - `Waiting for the coordinator: cannot reach the coordinator at … (…); check that the coordinator is running and that --coordinator is its address`, said
-  once at start, then `the coordinator is unreachable (…); trying again in N s` in its log: check `--coordinator` and the
-  [network](machines.md#network). It joins as soon as the coordinator answers.
-- `the coordinator is unreachable (…); trying again in N s` after it joined: the coordinator restarted or the network dropped; it carries
-  on when the coordinator is back.
+  once at start: check `--coordinator` and the [network](machines.md#network). It joins as soon as the coordinator answers.
+- `cannot reach the coordinator at … (…); check --coordinator and that minibrain coordinator runs there`, once, after it
+  joined: the coordinator restarted or the network dropped. `coordinator reachable again at …` follows when it is back.
