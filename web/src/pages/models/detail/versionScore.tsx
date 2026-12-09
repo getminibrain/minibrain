@@ -226,7 +226,10 @@ export function ScoreTable({
 }) {
     const reference = phase === "ready" ? version.headline?.reference : null;
     const all = withReferenceCost(measures(version, versions), reference);
-    const columns = [peers.live, peers.zero].filter((item): item is VersionInfo => Boolean(item));
+    const columns = [peers.live, peers.zero].filter(
+        (item, index, all): item is VersionInfo =>
+            item !== undefined && all.findIndex((other) => other?.number === item.number) === index,
+    );
     const columnName = (item: VersionInfo) =>
         item === peers.live ? `live v${item.number}` : `baseline v${item.number}`;
     const measured = all.filter(

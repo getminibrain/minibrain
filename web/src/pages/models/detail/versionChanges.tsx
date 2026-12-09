@@ -1,18 +1,17 @@
 import { useQuery } from "@tanstack/react-query";
-import { cn } from "obp-ui";
-import type { ReactNode } from "react";
+import { Link, SegmentedTabs, Tooltip, TooltipContent, TooltipTrigger, cn } from "obp-ui";
+import { useState } from "react";
 import { type ExampleAnswer, type VersionInfo, api, unwrap } from "~/api/client";
 import { keys } from "~/api/queries";
 import { ErrorLine } from "~/components/Section";
 import { SkeletonRows } from "~/components/Skeletons";
 import { useCan } from "~/lib/access";
 import { count, percent } from "~/lib/format";
+import { evaluationHref } from "~/lib/modelLinks";
+import { Clipped } from "./facts";
 import { type Peers, type Phase, UNSCORED, pts, referenceOf } from "./versionState";
 
 const SHOWN_LABELS = 8;
-const SHOWN_EXAMPLES = 4;
-const FRAME = "overflow-hidden rounded-md border";
-const BOX = `h-42 ${FRAME}`;
 const NO_ROWS = "Per-row results aren't available for this version.";
 
 export function useAnswers(slug: string, number: number, against: number | null, enabled: boolean) {
@@ -120,8 +119,8 @@ function recall(item: { support: number; correct: number }): number {
     return item.support > 0 ? item.correct / item.support : 0;
 }
 
-function labelChanges(version: VersionInfo, reference: VersionInfo): LabelChange[] {
-    const theirs = new Map((reference.held_out?.labels ?? []).map((item) => [item.label, item]));
+function labelChanges(version: VersionInfo, reference: VersionInfo | null): LabelChange[] {
+    const theirs = new Map((reference?.held_out?.labels ?? []).map((item) => [item.label, item]));
     return (version.held_out?.labels ?? [])
         .filter((item) => item.support > 0)
         .map((item) => {
@@ -129,7 +128,7 @@ function labelChanges(version: VersionInfo, reference: VersionInfo): LabelChange
             return {
                 label: item.label,
                 mine: recall(item),
-                theirs: other ? recall(other) : 0,
+                theirs: other ? recall(other) : null,
                 moved: item.correct - (other?.correct ?? 0),
             };
         })
@@ -158,17 +157,16 @@ export function worstLabels(version: VersionInfo, reference: VersionInfo | null)
         .sort((left, right) => left.mine - right.mine || left.label.localeCompare(right.label));
 }
 
-function Reserved({ children }: { children: ReactNode }) {
-    return (
-        <div
-            className={cn(
-                BOX,
-                "flex items-center justify-center px-3 text-center text-muted-foreground",
-            )}
-        >
-            <span className="truncate">{children}</span>
-        </div>
-    );
+export function fieldChanges(version: VersionInfo, reference: VersionInfo | null): LabelChange[] {
+    const theirs = new Map((reference?.held_out?.fields ?? []).map((item) => [item.field, item]));
+    return (version.held_out?.fields ?? [])
+        .map((item) => ({
+            label: item.field,
+            mine: item.accuracy,
+            theirs: theirs.get(item.field)?.accuracy ?? null,
+            moved: 0,
+        }))
+        .sort((left, right) => left.mine - right.mine || left.label.localeCompare(right.label));
 }
 
 function changeTone(delta: number, text: string): string {
@@ -190,192 +188,200 @@ export function LabelBar({
     const against = theirs === null ? null : change.theirs;
     const delta = change.mine - (against ?? change.mine);
     const text = pts(delta);
+    const tip = [
+        `${mine} ${percent(change.mine)}`,
+        against === null ? null : `${theirs} ${percent(against)}`,
+    ]
+        .filter(Boolean)
+        .join(", ");
     return (
-        <li
-            className="grid h-7 grid-cols-[minmax(0,9rem)_minmax(0,1fr)_5.5rem] items-center gap-3"
-            title={[
-                `${change.label}: ${mine} ${percent(change.mine)}`,
-                against === null ? null : `${theirs} ${percent(against)}`,
-            ]
-                .filter(Boolean)
-                .join(", ")}
-        >
-            <span className="truncate font-mono text-sm">{change.label}</span>
-            <span className="relative h-2 rounded-sm bg-secondary" aria-hidden="true">
-                <span
-                    className="absolute inset-y-0 left-0 rounded-sm bg-primary"
-                    style={{ width: `${change.mine * 100}%` }}
-                />
-                {against !== null && (
-                    <span
-                        className="absolute -inset-y-1 w-0.5 -translate-x-1/2 bg-foreground"
-                        style={{ left: `${against * 100}%` }}
-                    />
-                )}
-            </span>
-            <span className="text-right text-sm whitespace-nowrap tabular-nums">
-                {percent(change.mine)}
-                {against !== null && (
-                    <>
-                        {" "}
-                        <span className={changeTone(delta, text)}>{text.replace(" pts", "")}</span>
-                        <span className="sr-only">{` points vs ${theirs}`}</span>
-                    </>
-                )}
-            </span>
-        </li>
+        <Tooltip>
+            <TooltipTrigger asChild>
+                <li className="grid h-7 grid-cols-[minmax(0,9rem)_minmax(0,1fr)_5.5rem] items-center gap-3">
+                    <span className="truncate font-mono text-sm">{change.label}</span>
+                    <span className="relative h-2 rounded-sm bg-secondary" aria-hidden="true">
+                        <span
+                            className="absolute inset-y-0 left-0 rounded-sm bg-primary"
+                            style={{ width: `${change.mine * 100}%` }}
+                        />
+                        {against !== null && (
+                            <span
+                                className="absolute -inset-y-1 w-0.5 -translate-x-1/2 bg-foreground"
+                                style={{ left: `${against * 100}%` }}
+                            />
+                        )}
+                    </span>
+                    <span className="text-right text-sm whitespace-nowrap tabular-nums">
+                        {percent(change.mine)}
+                        {against !== null && (
+                            <>
+                                {" "}
+                                <span className={changeTone(delta, text)}>
+                                    {text.replace(" pts", "")}
+                                </span>
+                                <span className="sr-only">{` points vs ${theirs}`}</span>
+                            </>
+                        )}
+                    </span>
+                </li>
+            </TooltipTrigger>
+            <TooltipContent>{`${change.label}: ${tip}`}</TooltipContent>
+        </Tooltip>
     );
 }
 
-function LabelBars({
+export function Breakdown({
     version,
     reference,
-    label,
 }: {
     version: VersionInfo;
-    reference: VersionInfo;
-    label: string;
+    reference: { version: VersionInfo; label: string } | null;
 }) {
-    const shown = labelChanges(version, reference).slice(0, SHOWN_LABELS);
+    const labels = (version.held_out?.labels ?? []).length > 0;
+    const against = reference?.version ?? null;
+    const shown = (labels ? labelChanges(version, against) : fieldChanges(version, against)).slice(
+        0,
+        SHOWN_LABELS,
+    );
     if (shown.length === 0) {
-        return <Reserved>This measure has no per-label results.</Reserved>;
+        return null;
     }
+    const mine = `v${version.number}`;
+    const what = labels ? "recall by label" : "accuracy by field";
+    const versus = reference ? `, ${mine} vs ${reference.label}` : "";
     return (
-        <ul
-            className={cn(FRAME, "grid content-start gap-x-8 gap-y-1 px-3 py-2.5 md:grid-cols-2")}
-            aria-label={`Recall by label, v${version.number} vs ${label}`}
-        >
-            {shown.map((change) => (
-                <LabelBar
-                    key={change.label}
-                    change={change}
-                    mine={`v${version.number}`}
-                    theirs={label}
-                />
-            ))}
-        </ul>
+        <div className="flex flex-col gap-2 border-t px-panel py-3">
+            <h3 className="flex items-baseline gap-2 font-medium">
+                {labels ? "By label" : "By field"}
+                <span className="text-sm font-normal text-muted-foreground">{`${what}${versus}`}</span>
+            </h3>
+            <ul
+                className="grid content-start gap-x-10 gap-y-1 md:grid-cols-2"
+                aria-label={`${what}${versus}`}
+            >
+                {shown.map((change) => (
+                    <LabelBar
+                        key={change.label}
+                        change={change}
+                        mine={mine}
+                        theirs={reference?.label ?? null}
+                    />
+                ))}
+            </ul>
+        </div>
     );
 }
 
-function Answer({ label, value, right }: { label: string; value: string; right: boolean | null }) {
+type RowKind = "fixed" | "broke" | "wrong";
+
+const ROW_LABELS: Record<RowKind, string> = { fixed: "Fixed", broke: "Broke", wrong: "Wrong" };
+
+const ROW_TIPS: Record<RowKind, (mine: string, theirs: string) => string> = {
+    fixed: (mine, theirs) => `Held-out rows ${mine} gets right and ${theirs} got wrong.`,
+    broke: (mine, theirs) => `Held-out rows ${mine} gets wrong and ${theirs} got right.`,
+    wrong: (mine) => `Held-out rows ${mine} does not get fully right.`,
+};
+
+const EMPTY: Record<RowKind, (mine: string, theirs: string) => string> = {
+    fixed: (mine, theirs) => `${mine} fixed nothing ${theirs} got wrong.`,
+    broke: (mine, theirs) => `${mine} broke nothing ${theirs} got right.`,
+    wrong: (mine) => `${mine} gets every held-out row right.`,
+};
+
+function AnswerText({ value, right }: { value: string; right: boolean | null }) {
     return (
-        <span className="flex min-w-0 items-baseline gap-1.5">
-            <span className="shrink-0 text-muted-foreground">{label}</span>
-            <span
-                className={cn(
-                    "truncate font-mono",
-                    right === true && "text-success",
-                    right === false && "text-destructive",
-                )}
-                title={value}
-            >
-                {value || "–"}
-            </span>
-            {right !== null && <span className="sr-only">{right ? "(right)" : "(wrong)"}</span>}
+        <span
+            className={cn(
+                "min-w-0 truncate font-mono text-sm",
+                right === true && "text-success",
+                right === false && "text-destructive",
+            )}
+        >
+            {value || "–"}
+            {right !== null && <span className="sr-only">{right ? " (right)" : " (wrong)"}</span>}
         </span>
     );
 }
 
-function Heading({ title, detail }: { title: ReactNode; detail: ReactNode }) {
-    return (
-        <h3 className="flex h-6 min-w-0 items-baseline gap-2 font-medium">
-            {title}
-            <span className="truncate text-sm font-normal text-muted-foreground">{detail}</span>
-        </h3>
-    );
-}
+const THREE = "grid-cols-[minmax(0,1fr)_minmax(0,11rem)_minmax(0,11rem)]";
+const FOUR = "grid-cols-[minmax(0,1fr)_minmax(0,11rem)_minmax(0,11rem)_minmax(0,11rem)]";
 
-function Moved({
-    title,
-    tip,
+function RowList({
     rows,
     mine,
     theirs,
     metric,
     empty,
-    loading,
 }: {
-    title: string;
-    tip: string;
-    loading: boolean;
-    rows: ExampleAnswer[] | null;
+    rows: ExampleAnswer[];
     mine: string;
-    theirs: string;
+    theirs: string | null;
     metric: string | null | undefined;
     empty: string;
 }) {
     const right = rightOf(metric);
+    const columns = theirs ? FOUR : THREE;
     return (
-        <div className="flex min-w-0 flex-col gap-2">
-            <Heading
-                title={
-                    <span className="flex items-baseline gap-2">
-                        {title}
-                        {rows && (
-                            <span className="text-sm font-normal text-muted-foreground tabular-nums">
-                                {count(rows.length)}
-                            </span>
-                        )}
-                    </span>
-                }
-                detail={tip}
-            />
-            {rows && rows.length > 0 ? (
-                <ul className={cn(BOX, "flex flex-col divide-y")}>
-                    {rows.slice(0, SHOWN_EXAMPLES).map((answer, index) => (
+        <div className="flex h-60 flex-col">
+            <div
+                className={cn(
+                    "grid h-8 shrink-0 items-center gap-4 border-b bg-muted px-panel text-sm text-muted-foreground",
+                    columns,
+                )}
+            >
+                <span>Input</span>
+                <span>Expected</span>
+                <span>{mine}</span>
+                {theirs && <span>{theirs}</span>}
+            </div>
+            {rows.length === 0 ? (
+                <p className="flex flex-1 items-center justify-center px-panel text-muted-foreground">
+                    {empty}
+                </p>
+            ) : (
+                <ul className="flex-1 divide-y overflow-y-auto">
+                    {rows.map((answer, index) => (
                         <li
                             key={`${index}-${answer.expected}`}
-                            className="grid h-10 shrink-0 grid-cols-[minmax(0,1fr)_minmax(0,9rem)_minmax(0,9rem)] items-center gap-3 px-3 text-sm"
+                            className={cn("grid h-10 items-center gap-4 px-panel", columns)}
                         >
-                            <span className="truncate text-base" title={inputOf(answer)}>
-                                {inputOf(answer)}
-                            </span>
-                            <Answer
-                                label={mine}
+                            <Clipped text={inputOf(answer)} />
+                            <AnswerText value={answer.expected} right={null} />
+                            <AnswerText
                                 value={answer.version.answer}
                                 right={right(answer.version.scores)}
                             />
-                            <Answer
-                                label={theirs}
-                                value={answer.live?.answer ?? ""}
-                                right={answer.live ? right(answer.live.scores) : null}
-                            />
+                            {theirs && (
+                                <AnswerText
+                                    value={answer.live?.answer ?? ""}
+                                    right={answer.live ? right(answer.live.scores) : null}
+                                />
+                            )}
                         </li>
                     ))}
                 </ul>
-            ) : loading ? (
-                <SkeletonRows
-                    label="Comparing answers"
-                    rows={4}
-                    columns={["fill", "w-24", "w-24"]}
-                    className={BOX}
-                    rowClassName="h-10 shrink-0 px-3"
-                />
-            ) : (
-                <Reserved>{empty}</Reserved>
             )}
         </div>
     );
 }
 
-function unavailable(
-    version: VersionInfo,
-    phase: Phase,
-    peers: Peers,
-    builder: boolean,
-): string | null {
+function rowsOf(examples: ExampleAnswer[], metric: string | null | undefined, kind: RowKind) {
+    if (kind === "wrong") {
+        const right = rightOf(metric);
+        return examples.filter((answer) => right(answer.version.scores) === false);
+    }
+    const wanted = kind === "fixed" ? "better" : "worse";
+    return examples.filter((answer) => verdictOf(answer, metric) === wanted);
+}
+
+function unavailableRows(version: VersionInfo, phase: Phase, builder: boolean): string | null {
     if (UNSCORED.includes(phase)) {
         return `Shown once v${version.number} is scored.`;
     }
     if (phase !== "ready" || version.score === null) {
-        return `v${version.number} has no scores to compare.`;
+        return `v${version.number} has no scores to show.`;
     }
-    if (!referenceOf(peers)) {
-        return version.number === 0
-            ? "v0 is the baseline; there is nothing older to compare it with."
-            : "No other scored version to compare with.";
-    }
-    return builder ? null : "Answer-level changes are shown to builders.";
+    return builder ? null : "Answer-level results are shown to builders.";
 }
 
 export function compareBlocked(
@@ -384,10 +390,10 @@ export function compareBlocked(
     peers: Peers,
     builder: boolean,
 ): boolean {
-    return unavailable(version, phase, peers, builder) !== null;
+    return unavailableRows(version, phase, builder) !== null || !referenceOf(peers);
 }
 
-export function AnswerChanges({
+export function AnswerRows({
     slug,
     version,
     phase,
@@ -400,59 +406,73 @@ export function AnswerChanges({
 }) {
     const can = useCan();
     const reference = referenceOf(peers);
-    const blocked = unavailable(version, phase, peers, can.build);
+    const blocked = unavailableRows(version, phase, can.build);
     const answers = useAnswers(slug, version.number, reference?.version.number ?? null, !blocked);
+    const [picked, setPicked] = useState<RowKind | null>(null);
     const mine = `v${version.number}`;
     const theirs = reference?.label ?? "";
     const examples = answers.data?.examples ?? [];
     const metric = answers.data?.metric;
-    const missing = answers.isSuccess && examples.length === 0 ? NO_ROWS : null;
-    const loading = !blocked && answers.isLoading;
-    const listEmpty = blocked ?? missing ?? (answers.error ? NO_ROWS : null);
-    const groups =
-        listEmpty || loading
-            ? null
-            : {
-                  better: examples.filter((answer) => verdictOf(answer, metric) === "better"),
-                  worse: examples.filter((answer) => verdictOf(answer, metric) === "worse"),
-              };
-    const scoredWith = phase === "ready" && version.score !== null;
+    const kinds: RowKind[] = reference ? ["fixed", "broke", "wrong"] : ["wrong"];
+    const kind = picked !== null && kinds.includes(picked) ? picked : kinds[0];
+    const tabs = kinds.map((item) => ({
+        key: item,
+        label: answers.isSuccess
+            ? `${ROW_LABELS[item]} ${count(rowsOf(examples, metric, item).length)}`
+            : ROW_LABELS[item],
+        tip: ROW_TIPS[item](mine, theirs),
+    }));
     return (
-        <div className="flex flex-col gap-6">
-            <div className="flex flex-col gap-2">
-                <Heading
-                    title="By label"
-                    detail={reference ? `recall, ${mine} vs ${theirs}` : "recall"}
-                />
-                {scoredWith && reference ? (
-                    <LabelBars version={version} reference={reference.version} label={theirs} />
-                ) : (
-                    <Reserved>{blocked ?? NO_ROWS}</Reserved>
+        <div className="flex flex-col border-t">
+            <div className="flex h-12 items-center justify-between gap-3 px-panel">
+                <span className="flex items-center gap-3">
+                    <h3 className="font-medium">Rows</h3>
+                    {!blocked && (
+                        <SegmentedTabs
+                            size="sm"
+                            tabs={tabs}
+                            active={kind}
+                            onSelect={(next) => setPicked(next as RowKind)}
+                        />
+                    )}
+                </span>
+                {!blocked && (
+                    <Link
+                        href={evaluationHref(slug, "failures")}
+                        className="text-sm text-primary hover:underline"
+                    >
+                        Where it fails
+                    </Link>
                 )}
             </div>
-            <ErrorLine error={answers.error} onRetry={answers.refetch} />
-            <div className="grid gap-6 lg:grid-cols-2">
-                <Moved
-                    title="Fixed"
-                    tip={reference ? `${mine} right, ${theirs} wrong` : `${mine} right`}
-                    rows={groups?.better ?? null}
-                    mine={mine}
-                    theirs={theirs}
-                    metric={metric}
-                    loading={loading}
-                    empty={listEmpty ?? `${mine} fixed nothing ${theirs} got wrong.`}
+            {answers.error ? (
+                <div className="border-t px-panel py-2">
+                    <ErrorLine error={answers.error} onRetry={answers.refetch} />
+                </div>
+            ) : null}
+            {blocked ? (
+                <p className="flex h-24 items-center justify-center border-t px-panel text-muted-foreground">
+                    {blocked}
+                </p>
+            ) : answers.isLoading ? (
+                <SkeletonRows
+                    label="Comparing answers"
+                    rows={5}
+                    columns={["fill", "w-24", "w-24", "w-24"]}
+                    className="h-60 border-t"
+                    rowClassName="h-10 shrink-0 px-panel"
                 />
-                <Moved
-                    title="Broke"
-                    tip={reference ? `${mine} wrong, ${theirs} right` : `${mine} wrong`}
-                    rows={groups?.worse ?? null}
-                    mine={mine}
-                    theirs={theirs}
-                    metric={metric}
-                    loading={loading}
-                    empty={listEmpty ?? `${mine} broke nothing ${theirs} got right.`}
-                />
-            </div>
+            ) : (
+                <div className="border-t">
+                    <RowList
+                        rows={rowsOf(examples, metric, kind)}
+                        mine={mine}
+                        theirs={kind === "wrong" || !reference ? null : theirs}
+                        metric={metric}
+                        empty={examples.length === 0 ? NO_ROWS : EMPTY[kind](mine, theirs)}
+                    />
+                </div>
+            )}
         </div>
     );
 }

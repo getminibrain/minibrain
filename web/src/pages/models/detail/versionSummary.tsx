@@ -130,7 +130,7 @@ function Figure({
     return (
         <div className="flex min-w-0 flex-col gap-0.5 px-panel py-3">
             <span className="truncate text-sm text-muted-foreground">{measure.label}</span>
-            <span className="flex min-w-0 items-baseline gap-x-3">
+            <span className="flex min-w-0 items-baseline gap-x-3 overflow-hidden">
                 {phase === "ready" && compared && version.score === null ? (
                     <span className="text-xl text-muted-foreground">Not scored</span>
                 ) : phase === "ready" ? (
@@ -144,12 +144,14 @@ function Figure({
                     <>
                         <TargetChange version={version} />
                         <Change measure={measure} mine={version} theirs={peers.live} label="live" />
-                        <Change
-                            measure={measure}
-                            mine={version}
-                            theirs={peers.zero}
-                            label="baseline"
-                        />
+                        {peers.zero?.number !== peers.live?.number && (
+                            <Change
+                                measure={measure}
+                                mine={version}
+                                theirs={peers.zero}
+                                label="baseline"
+                            />
+                        )}
                     </>
                 )}
             </span>
@@ -437,9 +439,9 @@ export function SummarySection({
             icon={IconListDetails}
             title="Summary"
             tip="Measured on the golden set and held-out rows the version never trained on. The first line sums it up against the target, the live version (or v0) and the best reference model. Shares change in points."
+            actions={<VersionStatusStrip row={row} version={version} peers={peers} />}
             flush
         >
-            actions={<VersionStatusStrip row={row} version={version} peers={peers} />}
             <ResultLine version={version} phase={phase} />
             <Headline version={version} versions={versions} phase={phase} peers={peers} />
             <div className="grid grid-cols-2 divide-x">

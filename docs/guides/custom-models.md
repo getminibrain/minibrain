@@ -166,8 +166,16 @@ version, its scoring, however many jobs the model has run since.
 A version's page keeps one layout in every state, a figure not yet known reading "after training" or "Scoring…":
 **Summary** (scores against live and v0; note, base, data, started from, copied from, settings, deploy rule, job,
 GPU-hours, `name@N` and SHA-256), **Training** with **Pause**, **Resume** and **Cancel**
-([Follow the run](training.md#follow-the-run)), **Evaluation** on the held-out rows, and
-[**General ability**](evaluation.md#general-ability). In the header, the **vN** menu lists every version newest first,
+([Follow the run](training.md#follow-the-run)), **Evaluation** and [**General ability**](evaluation.md#general-ability).
+The version's status sits at the right of **Summary**, the one place it shows: "Queued", "Training · 40% · about
+3 min left" with a bar, "Scoring", "Paused", "Failed", "Ready", or, for the live version, its deployment ("Deployed
+on local", "Waiting for a free port on gpu-7").
+
+**Evaluation** reads the held-out rows: the scores of the version against the live version, v0 and the best
+reference model, each change in points, with the noise check under them; beside them, each check of the
+[deploy rule](evaluation.md#the-deploy-rule) with its value, met or not (**Edit** opens the rule); recall by label or
+accuracy by field; then **Rows** with **Fixed**, **Broke** and **Wrong**, counted, against the live version (or v0),
+and **Where it fails** for the rest. In the header, the **vN** menu lists every version newest first,
 with its score and the live one marked; then **Model card**, **Deploy vN** (greyed, with why, when it cannot be
 deployed) and "…" with **Try in Playground**, **Compare with…**, **Export…** and **Delete vN**.
 
