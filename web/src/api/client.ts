@@ -261,6 +261,10 @@ function describeError(error: unknown, response: Response): string {
     return `Request failed (${response.status})`;
 }
 
+function bodyOf(response: Response): Promise<unknown> {
+    return response.json().catch(() => null);
+}
+
 async function settled<T>(request: Promise<T>): Promise<T> {
     try {
         return await request;
@@ -305,11 +309,11 @@ export async function uploadFile(
         method: "POST",
         body: form,
     });
-    const body: unknown = await response.json();
+    const body = await bodyOf(response);
     if (response.status === 409 && isNameTaken(body)) {
         return { outcome: "name_taken", taken: body };
     }
-    if (!response.ok) {
+    if (!response.ok || body === null) {
         throw failed(body, response);
     }
     return body as SourceAdded;
@@ -327,8 +331,8 @@ async function uploadDocument(
         method: "POST",
         body: form,
     });
-    const body: unknown = await response.json();
-    if (!response.ok) {
+    const body = await bodyOf(response);
+    if (!response.ok || body === null) {
         throw failed(body, response);
     }
     return body as Schemas["IndexInfo"];

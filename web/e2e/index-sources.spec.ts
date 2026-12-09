@@ -5,6 +5,8 @@ import { STATE_DIR } from "./install";
 
 const FOLDER = `${STATE_DIR}/handbook`;
 const MODEL = { name: "Handbook index", api: "handbook-index" };
+const FILES_API = `**/api/models/${MODEL.api}/index/files`;
+const HR_POLICY = "# HR policy\n\nAsk your manager before you book leave.\n";
 
 function writeHandbook() {
     rmSync(FOLDER, { recursive: true, force: true });
@@ -104,5 +106,21 @@ test("an index syncs a folder into its documents, mirrors deletions and drops a 
         await expect(page.getByRole("list", { name: "Sources" })).toHaveCount(0);
         await expect(page.getByText("0 as of the last sync")).toBeVisible();
         await expect(page.getByText("No documents yet. Add a source, then sync.")).toBeVisible();
+    });
+
+    await test.step("an upload while minibrain restarts says so, and the next one works", async () => {
+        await page.getByRole("button", { name: "Add source" }).click();
+        const dialog = page.getByRole("dialog", { name: "Add a source" });
+        await dialog.locator('input[type="file"]').setInputFiles([
+            { name: "hr-policy.md", mimeType: "text/markdown", buffer: Buffer.from(HR_POLICY) },
+        ]);
+        await page.route(FILES_API, (route) => route.fulfill({ status: 502, body: "" }), {
+            times: 1,
+        });
+        await dialog.getByRole("button", { name: "Add source" }).click();
+        await expect(dialog).toContainText("minibrain isn't responding");
+        await dialog.getByRole("button", { name: "Add source" }).click();
+        await expect(dialog).toBeHidden();
+        await expect(page.getByRole("list", { name: "Sources" })).toBeVisible();
     });
 });
