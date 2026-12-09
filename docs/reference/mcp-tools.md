@@ -1,18 +1,20 @@
 ---
 title: MCP tools
-description: Every tool minibrain's MCP server offers, what it does, the role its key needs, and which tools cost GPU time or change what apps get.
+description: Every tool minibrain's MCP server offers, the role its key needs, and which tools cost GPU time.
 sidebar:
   order: 5
 ---
 
-Every tool the [MCP server](../api/mcp.md) offers. A key lists only the tools its role allows; **Builder** tools also
-need the key's models, and `add_model` and `list_datasets` need a key for all models. To start, follow the
+Every tool the [MCP server](../api/mcp.md) offers. A key lists only the tools its role allows. Builder tools also need
+the key's models; `add_model` and `list_datasets` need a key for all models. No key has the Admin role. Setup:
 [MCP quickstart](../get-started/mcp-quickstart.md).
 
-- **Costly**: starts a job that uses GPU time.
-- **Changes what apps get**: changes the version apps get under the model's API name; clients may ask before running it
-  (`destructiveHint`).
-- **Read-only**: changes nothing (`readOnlyHint`).
+| Mark | Means |
+|---|---|
+| Read-only | Changes nothing (`readOnlyHint`) |
+| Changes data | Changes a job or a model, not what apps get |
+| Costly | Starts a job that uses GPU time |
+| Changes what apps get | Changes the version apps get under the model's API name; clients may ask before running it (`destructiveHint`) |
 
 <!-- tools:begin -->
 | Tool | Does | Role | Marks |
@@ -36,7 +38,7 @@ need the key's models, and `add_model` and `list_datasets` need a key for all mo
 | `undeploy_model` | Stops serving the model: apps calling its API name get 404 until it is deployed again. Its versions, scores and data stay. | Builder | Changes what apps get |
 <!-- tools:end -->
 
-Downloading a base model is not a tool: it accepts the base's licence for the whole install, so an admin downloads it in
-**Discover**. No key has the Admin role.
+Downloading a base model is not a tool: it accepts the base's licence for the whole install, so an Admin downloads it
+in **Discover**.
 
-This table is generated from the server's tools by `uv run python scripts/mcp_tools.py`; a test fails when they differ.
+`uv run python scripts/mcp_tools.py` generates the table from the server's tools; a test fails when they differ.
