@@ -141,9 +141,10 @@ def test_orphaned_worker_stops_without_waiting_out_retries(harness: Harness) -> 
 
 
 class Outage:
-    def __init__(self, inner: Any, after_claim: bool = True) -> None:
+    def __init__(self, inner: Any, after_claim: bool = True, lasting: float | None = None) -> None:
         self.inner = inner
         self.after_claim = after_claim
+        self.lasting = lasting
         self.down = threading.Event()
         self.refused = 0
 
@@ -155,6 +156,8 @@ class Outage:
         if self.after_claim and url.endswith("/check-in") and response.json().get("job"):
             self.after_claim = False
             self.down.set()
+            if self.lasting is not None:
+                self.come_back_after(self.lasting)
         return response
 
     def stream(self, *args: Any, **kwargs: Any) -> Any:
@@ -176,8 +179,7 @@ def test_a_job_keeps_running_while_coordinator_is_unreachable(
     monkeypatch.setattr(worker_module, "RETRIES", 2)
     monkeypatch.setattr(worker_module, "MAX_BACKOFF_SECONDS", 1.0)
     monkeypatch.setenv("FAKE_JOB_SECONDS", "3")
-    outage = Outage(harness.client)
-    outage.come_back_after(5.0)
+    outage = Outage(harness.client, lasting=4.5)
     assert outage_worker(harness, outage).run_once()
     job = train_job(harness)
     assert outage.refused > 2
