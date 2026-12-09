@@ -35,8 +35,8 @@ print(reply.choices[0].message.content)
 
 `support-triage` calls the live version; `support-triage@2` calls version 2.
 
-Weights, data, scores and logs stay on your infrastructure, and any version exports as safetensors. minibrain also
-runs air-gapped. Each term above is defined in [Concepts](concepts.md).
+Weights, data, scores and logs stay on your infrastructure, and every trained version exports as safetensors.
+minibrain also runs air-gapped. Each term above is defined in [Concepts](concepts.md).
 
 ## Updates and feedback
 
