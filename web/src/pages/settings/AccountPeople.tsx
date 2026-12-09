@@ -841,7 +841,7 @@ export function People() {
                             placeholder="Search by name or email"
                             value={search}
                             onValueChange={setSearch}
-                            className="w-64"
+                            className="w-full min-w-40 max-w-64 flex-1"
                         />
                         <CheckboxSelect
                             label="Role"
