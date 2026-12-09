@@ -134,16 +134,22 @@ export function useAccounts(enabled: boolean) {
     });
 }
 
-export function useAccountList(search: string, sort: AccountSort) {
+export type AccountRoleFilter = "viewer" | "builder" | "admin" | "none";
+export type AccountStatusFilter = "active" | "invited" | "no_role" | "off";
+export type AccountFilters = { roles: AccountRoleFilter[]; statuses: AccountStatusFilter[] };
+
+export function useAccountList(search: string, sort: AccountSort, filters: AccountFilters) {
     const q = useDebounced(search.trim(), TYPING_MS);
     const pages = useInfiniteQuery({
-        queryKey: [...authKeys.accounts, "list", q, sort] as const,
+        queryKey: [...authKeys.accounts, "list", q, sort, filters] as const,
         queryFn: ({ pageParam }) =>
             unwrap(
                 api.GET("/api/accounts", {
                     params: {
                         query: {
                             q: q || undefined,
+                            role: filters.roles.length > 0 ? filters.roles : undefined,
+                            status: filters.statuses.length > 0 ? filters.statuses : undefined,
                             sort: sort.sort,
                             order: sort.order,
                             cursor: pageParam,
@@ -155,9 +161,14 @@ export function useAccountList(search: string, sort: AccountSort) {
         ...CURSOR_PAGES,
         placeholderData: keepPreviousData,
     });
+    const first = pages.data?.pages[0];
     return {
         rows: pages.data?.pages.flatMap((page) => page.people) ?? [],
-        total: pages.data?.pages[0]?.total,
+        total: first?.total,
+        all: first?.all,
+        roles: first?.roles ?? {},
+        statuses: first?.statuses ?? {},
+        groups: first?.groups ?? [],
         searched: q,
         isPending: pages.isPending,
         error: pages.error,

@@ -202,7 +202,7 @@ export interface paths {
         };
         /**
          * List accounts
-         * @description A page of accounts, by name unless sort says otherwise, with the install's sign-in settings. q matches the name or email.
+         * @description A page of accounts, by name unless sort says otherwise, with the install's sign-in settings. q matches the name or email; role and status keep only those, and each can repeat. A role set by the identity provider's groups or auth.admins counts as that role.
          */
         get: operations["accounts_api_accounts_get"];
         put?: never;
@@ -229,6 +229,26 @@ export interface paths {
         head?: never;
         /** Change an account's role, status or access groups */
         patch: operations["update_account_api_accounts__account_id__patch"];
+        trace?: never;
+    };
+    "/api/accounts/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Change the role of, turn off or turn on many accounts
+         * @description Up to 500 accounts at once. Each change is checked as PATCH checks it, so an account whose role comes from minibrain.yaml, your own account and the last admin are left as they were and listed with why; the others change. Turning an account off signs it out and deletes the API keys it created.
+         */
+        post: operations["bulk_update_api_accounts_bulk_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/accounts/{account_id}/password-link": {
@@ -4948,6 +4968,15 @@ export interface components {
             /** Access Groups */
             access_groups?: string[] | null;
         };
+        /** AccountsBulk */
+        AccountsBulk: {
+            /** Ids */
+            ids: number[];
+            /** Role */
+            role?: ("viewer" | "builder" | "admin" | "none") | null;
+            /** Disabled */
+            disabled?: boolean | null;
+        };
         /** AccountsInfo */
         AccountsInfo: {
             /**
@@ -4962,9 +4991,35 @@ export interface components {
             next_cursor: string | null;
             /**
              * Total
-             * @description Accounts that match q, across every page.
+             * @description Accounts that match q, role and status, across every page.
              */
             total: number;
+            /**
+             * All
+             * @description Every account, whatever the filters.
+             * @default 0
+             */
+            all?: number;
+            /**
+             * Roles
+             * @description Accounts per role (viewer, builder, admin, none) that match q and status.
+             */
+            roles?: {
+                [key: string]: number;
+            };
+            /**
+             * Statuses
+             * @description Accounts per status (active, invited, no_role, off) that match q and role.
+             */
+            statuses?: {
+                [key: string]: number;
+            };
+            /**
+             * Groups
+             * @description Every access group given to an account, for picking.
+             * @default []
+             */
+            groups?: string[];
             /** Mapping */
             mapping: components["schemas"]["RoleMapping"][];
             /**
@@ -5625,6 +5680,33 @@ export interface components {
         Body_upload_source_api_sources_post: {
             /** File */
             file: string;
+        };
+        /** BulkRefusal */
+        BulkRefusal: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Reason */
+            reason: string;
+        };
+        /** BulkResult */
+        BulkResult: {
+            /**
+             * Changed
+             * @description Accounts changed.
+             */
+            changed: number;
+            /**
+             * Unchanged
+             * @description Accounts already as asked.
+             */
+            unchanged: number;
+            /**
+             * Refused
+             * @description Accounts left as they were, each with why.
+             */
+            refused: components["schemas"]["BulkRefusal"][];
         };
         /** CandidatePage */
         CandidatePage: {
@@ -17847,6 +17929,8 @@ export interface operations {
         parameters: {
             query?: {
                 q?: string;
+                role?: ("viewer" | "builder" | "admin" | "none")[] | null;
+                status?: ("active" | "invited" | "no_role" | "off")[] | null;
                 sort?: "name" | "source" | "last" | "created";
                 order?: "asc" | "desc";
                 limit?: number;
@@ -17933,6 +18017,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AccountInfo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    bulk_update_api_accounts_bulk_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountsBulk"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkResult"];
                 };
             };
             /** @description Validation Error */

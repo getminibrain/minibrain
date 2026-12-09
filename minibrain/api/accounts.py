@@ -26,6 +26,7 @@ from minibrain.auth.accounts import (
     live_session_counts,
     person_for,
     person_of,
+    roles_for,
 )
 from minibrain.auth.config import AuthConfig
 from minibrain.auth.email_trust import email_trusted
@@ -41,7 +42,9 @@ ROLE_LOCKED = "This role comes from the identity provider's groups and is set in
 ADMIN_LISTED = "This person is listed in auth.admins in minibrain.yaml, so they stay an admin"
 LAST_ADMIN = "Keep at least one admin: give someone else the Admin role first"
 RoleChoice = Literal["viewer", "builder", "admin", "none"]
+AccountStatus = Literal["active", "invited", "no_role", "off"]
 AccountSort = Literal["name", "source", "last", "created"]
+BULK_MAX = 500
 PEOPLE_PAGE = 50
 PEOPLE_PAGE_MAX = 200
 NEVER = datetime(1970, 1, 1, tzinfo=UTC)
@@ -77,7 +80,15 @@ class RoleMapping(BaseModel):
 class AccountsInfo(BaseModel):
     people: list[AccountInfo] = Field(description="One page of accounts in the order asked for.")
     next_cursor: str | None = Field(description="Pass as cursor for the next page; null on the last page.")
-    total: int = Field(description="Accounts that match q, across every page.")
+    total: int = Field(description="Accounts that match q, role and status, across every page.")
+    all: int = Field(default=0, description="Every account, whatever the filters.")
+    roles: dict[str, int] = Field(
+        default_factory=dict, description="Accounts per role (viewer, builder, admin, none) that match q and status."
+    )
+    statuses: dict[str, int] = Field(
+        default_factory=dict, description="Accounts per status (active, invited, no_role, off) that match q and role."
+    )
+    groups: list[str] = Field(default=[], description="Every access group given to an account, for picking.")
     mapping: list[RoleMapping]
     default_role: RoleChoice
     default_role_locked: bool
@@ -98,6 +109,24 @@ class AccountUpdate(BaseModel):
     disabled: bool | None = None
     name: str | None = None
     access_groups: list[AccessGroup] | None = Field(default=None, max_length=50)
+
+
+class AccountsBulk(BaseModel):
+    ids: list[int] = Field(min_length=1, max_length=BULK_MAX)
+    role: RoleChoice | None = None
+    disabled: bool | None = None
+
+
+class BulkRefusal(BaseModel):
+    id: int
+    name: str
+    reason: str
+
+
+class BulkResult(BaseModel):
+    changed: int = Field(description="Accounts changed.")
+    unchanged: int = Field(description="Accounts already as asked.")
+    refused: list[BulkRefusal] = Field(description="Accounts left as they were, each with why.")
 
 
 class PasswordLink(BaseModel):
@@ -179,6 +208,40 @@ ACCOUNT_SORTS: dict[str, tuple[SQLColumnExpression[Any], ...]] = {
 }
 
 
+def account_status(user: User, role: Role | None, moment: datetime) -> AccountStatus:
+    if user.disabled:
+        return "off"
+    if user.reset_expires_at is not None and user.reset_expires_at > moment and user.password_hash is None:
+        return "invited"
+    return "no_role" if role is None else "active"
+
+
+def role_key(role: Role | None) -> str:
+    return role.value if role is not None else "none"
+
+
+def facets_of(session: Session, config: AuthConfig, where: list[ColumnElement[bool]]) -> dict[int, tuple[str, str]]:
+    users = list(session.scalars(select(User).where(*where)))
+    roles = roles_for(session, users, config)
+    moment = now()
+    return {user.id: (role_key(roles[user.id]), account_status(user, roles[user.id], moment)) for user in users}
+
+
+def tally(found: dict[int, tuple[str, str]], position: int, keep: Collection[str], other: int) -> dict[str, int]:
+    counts: dict[str, int] = {}
+    for facets in found.values():
+        if not keep or facets[other] in keep:
+            counts[facets[position]] = counts.get(facets[position], 0) + 1
+    return counts
+
+
+def given_groups(session: Session) -> list[str]:
+    found: set[str] = set()
+    for groups in session.scalars(select(User.access_groups).where(User.access_groups.is_not(None))):
+        found.update(groups or [])
+    return sorted(found)
+
+
 def account_match(q: str) -> list[ColumnElement[bool]]:
     term = q.strip()
     if not term:
@@ -191,18 +254,30 @@ def account_match(q: str) -> list[ColumnElement[bool]]:
     dependencies=[Depends(admin)],
     summary="List accounts",
     description="A page of accounts, by name unless sort says otherwise, with the install's sign-in settings. "
-    "q matches the name or email.",
+    "q matches the name or email; role and status keep only those, and each can repeat. A role set by the "
+    "identity provider's groups or auth.admins counts as that role.",
 )
 def accounts(
     session: SessionDep,
     config: AuthDep,
     q: Annotated[str, Query(max_length=200)] = "",
+    role: Annotated[list[RoleChoice] | None, Query()] = None,
+    status: Annotated[list[AccountStatus] | None, Query()] = None,
     sort: AccountSort = "name",
     order: Order = "asc",
     limit: Annotated[int, Query(ge=1)] = PEOPLE_PAGE,
     cursor: Annotated[str | None, Query(pattern=CURSOR_PATTERN)] = None,
 ) -> AccountsInfo:
     where = account_match(q)
+    roles, statuses = set(role or []), set(status or [])
+    facets = facets_of(session, config, where)
+    if roles or statuses:
+        kept = [
+            key
+            for key, (held, state) in facets.items()
+            if (not roles or held in roles) and (not statuses or state in statuses)
+        ]
+        where.append(User.id.in_(kept))
     keyset = Keyset(columns=ACCOUNT_SORTS[sort], descending=order == "desc")
     found = keyset_rows(session, select(User).where(*where), keyset, cursor, min(limit, PEOPLE_PAGE_MAX))
     people: list[User] = [row[0] for row in found.rows]
@@ -214,6 +289,10 @@ def accounts(
         people=[account_info(session, config, user, counts.get(user.id, 0), keys.get(user.id, 0)) for user in people],
         next_cursor=keyset.encode(found.last) if found.more and found.last is not None else None,
         total=session.scalar(select(func.count()).select_from(User).where(*where)) or 0,
+        all=session.scalar(select(func.count()).select_from(User)) or 0,
+        roles=tally(facets, 0, statuses, 1),
+        statuses=tally(facets, 1, roles, 0),
+        groups=given_groups(session),
         mapping=[RoleMapping(group=group, role=role) for group, role in sorted(config.roles.items())],
         default_role=policy.value(session, "default_role"),
         default_role_locked="default_role" in policy.locked_sources(),
@@ -294,6 +373,39 @@ def update_account(account_id: int, body: AccountUpdate, session: SessionDep, co
         audit(session, "account.update", user, detail | {"to": {key: value[1] for key, value in changes.items()}})
     session.commit()
     return one_account(session, config, user)
+
+
+@router.post(
+    "/bulk",
+    dependencies=[Depends(admin)],
+    summary="Change the role of, turn off or turn on many accounts",
+    description=f"Up to {BULK_MAX} accounts at once. Each change is checked as PATCH checks it, so an account whose "
+    "role comes from minibrain.yaml, your own account and the last admin are left as they were and listed with "
+    "why; the others change. Turning an account off signs it out and deletes the API keys it created.",
+)
+def bulk_update(body: AccountsBulk, session: SessionDep, config: AuthDep) -> BulkResult:
+    changed, unchanged, refused = 0, 0, []
+    for account_id in dict.fromkeys(body.ids):
+        user = get_user(session, account_id)
+        changes: dict[str, tuple[Any, Any]] = {}
+        try:
+            if body.role is not None and (found := change_role(session, config, user, body.role)):
+                changes["role"] = found
+            if body.disabled is not None and (found := change_disabled(session, user, body.disabled)):
+                changes["disabled"] = found
+        except AccountError as error:
+            refused.append(BulkRefusal(id=user.id, name=user.email or user.name, reason=str(error)))
+            continue
+        if not changes:
+            unchanged += 1
+            continue
+        changed += 1
+        user.updated_at = now()
+        detail = {"from": {key: value[0] for key, value in changes.items()}, "bulk": True}
+        audit(session, "account.update", user, detail | {"to": {key: value[1] for key, value in changes.items()}})
+        session.flush()
+    session.commit()
+    return BulkResult(changed=changed, unchanged=unchanged, refused=refused)
 
 
 @router.post("/{account_id}/password-link", dependencies=[Depends(admin)], summary="Make a password reset link")

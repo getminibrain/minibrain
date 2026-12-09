@@ -36,6 +36,7 @@ ROUTE_ROLES = {
     ("GET", "/api/accounts"): "admin",
     ("POST", "/api/accounts"): "admin",
     ("PATCH", "/api/accounts/{account_id}"): "admin",
+    ("POST", "/api/accounts/bulk"): "admin",
     ("POST", "/api/accounts/{account_id}/password-link"): "admin",
     ("GET", "/api/models"): "viewer",
     ("POST", "/api/models"): "builder",

@@ -451,7 +451,7 @@
           "Accounts"
         ],
         "summary": "List accounts",
-        "description": "A page of accounts, by name unless sort says otherwise, with the install's sign-in settings. q matches the name or email.",
+        "description": "A page of accounts, by name unless sort says otherwise, with the install's sign-in settings. q matches the name or email; role and status keep only those, and each can repeat. A role set by the identity provider's groups or auth.admins counts as that role.",
         "operationId": "accounts_api_accounts_get",
         "parameters": [
           {
@@ -463,6 +463,56 @@
               "maxLength": 200,
               "default": "",
               "title": "Q"
+            }
+          },
+          {
+            "name": "role",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "viewer",
+                      "builder",
+                      "admin",
+                      "none"
+                    ],
+                    "type": "string"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Role"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "active",
+                      "invited",
+                      "no_role",
+                      "off"
+                    ],
+                    "type": "string"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
             }
           },
           {
@@ -622,6 +672,48 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AccountInfo"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/accounts/bulk": {
+      "post": {
+        "tags": [
+          "Accounts"
+        ],
+        "summary": "Change the role of, turn off or turn on many accounts",
+        "description": "Up to 500 accounts at once. Each change is checked as PATCH checks it, so an account whose role comes from minibrain.yaml, your own account and the last admin are left as they were and listed with why; the others change. Turning an account off signs it out and deletes the API keys it created.",
+        "operationId": "bulk_update_api_accounts_bulk_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountsBulk"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkResult"
                 }
               }
             }
@@ -16094,6 +16186,52 @@
         "type": "object",
         "title": "AccountUpdate"
       },
+      "AccountsBulk": {
+        "properties": {
+          "ids": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Ids"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "viewer",
+                  "builder",
+                  "admin",
+                  "none"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role"
+          },
+          "disabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Disabled"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ids"
+        ],
+        "title": "AccountsBulk"
+      },
       "AccountsInfo": {
         "properties": {
           "people": {
@@ -16119,7 +16257,38 @@
           "total": {
             "type": "integer",
             "title": "Total",
-            "description": "Accounts that match q, across every page."
+            "description": "Accounts that match q, role and status, across every page."
+          },
+          "all": {
+            "type": "integer",
+            "title": "All",
+            "description": "Every account, whatever the filters.",
+            "default": 0
+          },
+          "roles": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Roles",
+            "description": "Accounts per role (viewer, builder, admin, none) that match q and status."
+          },
+          "statuses": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Statuses",
+            "description": "Accounts per status (active, invited, no_role, off) that match q and role."
+          },
+          "groups": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Groups",
+            "description": "Every access group given to an account, for picking.",
+            "default": []
           },
           "mapping": {
             "items": {
@@ -18077,6 +18246,58 @@
           "file"
         ],
         "title": "Body_upload_source_api_sources_post"
+      },
+      "BulkRefusal": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "reason"
+        ],
+        "title": "BulkRefusal"
+      },
+      "BulkResult": {
+        "properties": {
+          "changed": {
+            "type": "integer",
+            "title": "Changed",
+            "description": "Accounts changed."
+          },
+          "unchanged": {
+            "type": "integer",
+            "title": "Unchanged",
+            "description": "Accounts already as asked."
+          },
+          "refused": {
+            "items": {
+              "$ref": "#/components/schemas/BulkRefusal"
+            },
+            "type": "array",
+            "title": "Refused",
+            "description": "Accounts left as they were, each with why."
+          }
+        },
+        "type": "object",
+        "required": [
+          "changed",
+          "unchanged",
+          "refused"
+        ],
+        "title": "BulkResult"
       },
       "CandidatePage": {
         "properties": {

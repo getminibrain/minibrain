@@ -3,7 +3,7 @@ import hmac
 import re
 import secrets
 import unicodedata
-from collections.abc import Collection, Iterable
+from collections.abc import Callable, Collection, Iterable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
@@ -341,7 +341,7 @@ def change_password(
     return end_other_sessions(session, user, keep)
 
 
-def role_for(session: Session, user: User, config: AuthConfig) -> tuple[Role | None, bool]:
+def role_given(user: User, config: AuthConfig, default: Callable[[], Role | None]) -> tuple[Role | None, bool]:
     if config.lists_admin(user.email, user.subject):
         return Role.ADMIN, True
     mapped = config.mapped_role(list(user.groups or []))
@@ -350,7 +350,16 @@ def role_for(session: Session, user: User, config: AuthConfig) -> tuple[Role | N
     own = role_of(user.role)
     if own is not None or user.source == LOCAL:
         return own, False
-    return role_of(str(policy.value(session, "default_role"))), False
+    return default(), False
+
+
+def role_for(session: Session, user: User, config: AuthConfig) -> tuple[Role | None, bool]:
+    return role_given(user, config, lambda: role_of(str(policy.value(session, "default_role"))))
+
+
+def roles_for(session: Session, users: Iterable[User], config: AuthConfig) -> dict[int, Role | None]:
+    default = role_of(str(policy.value(session, "default_role")))
+    return {user.id: role_given(user, config, lambda: default)[0] for user in users}
 
 
 def person_of(user: User, role: Role | None = None, locked: bool = False) -> Person:

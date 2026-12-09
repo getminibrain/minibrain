@@ -10,6 +10,7 @@ const FILTERED_LISTS = [
     { path: "/api-keys", noun: /keys?/ },
     { path: "/discover", noun: /models?/ },
     { path: "/settings/audit", noun: /events?/ },
+    { path: "/settings/accounts", noun: /(person|people)/ },
 ];
 
 test("the user menu names who is signed in and its Settings opens Your account", async ({
@@ -138,4 +139,49 @@ test("Settings › Data says no names model is set up and downloads the recommen
     await expect(software).toContainText("spaCy");
     await expect(software).toContainText("Names model");
     await expect(software.getByText("Not set up")).toBeVisible();
+
+test("Accounts filters by role and status and changes many people at once", async ({ page }) => {
+    const headers = await signedInAdmin(page.request);
+    const stamp = Date.now();
+    const people = ["ana", "bo", "cid"].map((name) => `${name}-${stamp}@example.com`);
+    for (const email of people) {
+        const made = await page.request.post("/api/accounts", {
+            headers,
+            data: { email, name: email, role: "viewer" },
+        });
+        expect(made.ok(), await made.text()).toBeTruthy();
+    }
+    await page.goto("/settings/accounts");
+    await page.getByLabel("Search accounts").fill(`-${stamp}@`);
+    await expect(page.locator("[data-slot=filter-count]")).toHaveText(/^3 of [\d,]+ people$/);
+    await page.locator('[data-slot="checkbox-select"][aria-label="Status"]').click();
+    await page
+        .getByRole("group", { name: "Status" })
+        .getByRole("checkbox", { name: /Invited/ })
+        .click();
+    await page.keyboard.press("Escape");
+    await expect(page.locator("[data-slot=filter-count]")).toHaveText(/^3 of /);
+    const rows = page.locator("tbody tr[data-row-id]");
+    await rows.nth(0).getByRole("checkbox").click();
+    await rows.nth(1).getByRole("checkbox").click();
+    await expect(page.getByText("2 selected")).toBeVisible();
+    await page.getByRole("button", { name: "Change role" }).click();
+    await page.getByRole("menuitem", { name: /^Builder/ }).click();
+    await expect(page.getByText("2 accounts changed")).toBeVisible();
+    await page.locator('[data-slot="checkbox-select"][aria-label="Role"]').click();
+    await page
+        .getByRole("group", { name: "Role" })
+        .getByRole("checkbox", { name: /Builder/ })
+        .click();
+    await page.keyboard.press("Escape");
+    await expect(page.locator("[data-slot=filter-count]")).toHaveText(/^2 of /);
+
+    const first = (await rows.nth(0).getAttribute("aria-label")) ?? "";
+    await rows.nth(0).click();
+    const edit = page.getByRole("dialog", { name: first });
+    await expect(edit.getByRole("radio", { name: /Builder/ })).toBeChecked();
+    await edit.getByRole("radio", { name: /Viewer/ }).click();
+    await edit.getByRole("button", { name: "Save" }).click();
+    await expect(edit).toBeHidden();
+    await expect(page.locator("[data-slot=filter-count]")).toHaveText(/^1 of /);
 });

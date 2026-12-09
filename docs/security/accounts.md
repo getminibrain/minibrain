@@ -54,13 +54,28 @@ admin signs in with the password. `minibrain admin reset-password` sets a new on
 3. Send them the link shown. It sets their password, works once and expires after 24 hours. It is not shown again.
 
 **People** lists every account by name, 50 at a time with more as you scroll, so an install where thousands sign in
-through single sign-on stays quick. **Search by name or email** finds anyone, and **Person**, **Signs in with** and
-**Last sign-in** sort the whole list. API: `GET /api/accounts` with `q`, `sort` (`name`, `source`, `last`,
-`created`), `order`, `limit` (up to 200) and `cursor`; it returns `people`, `next_cursor` and `total`.
+through single sign-on stays quick.
 
-For someone who lost their password, choose **New password link** in their row's menu. **Turn off and sign out** in
-the same menu signs the person out everywhere at once and deletes the API keys they created; turning the account on
+- **Search by name or email** finds anyone. **Any role** and **Any status** (Active, Invited, No role, Off) keep only
+  those, each with its count, and "12 of 840 people" beside them says how many are shown. A role set by the identity
+  provider's groups or by `auth.admins` counts as that role.
+- **Person**, **Signs in with** and **Last sign-in** sort the whole list.
+- **Access groups** shows the first two of a person's groups and "+N" for the rest on hover: outlined when given here,
+  grey when they come from the identity provider.
+- Click a row to edit the person: their name, their role (four cards: Viewer, Builder, Admin, No role) and their access
+  groups, with the groups already in use one click away.
+- Hovering a row shows its actions as icons: **Edit**, **New password link** for someone who lost their password, and
+  **Turn off and sign out** or **Turn on**.
+- Tick rows to act on many at once: **Change role**, **Turn off** and **Turn on**. Accounts that cannot change, such as
+  your own, the last admin or a role set in `minibrain.yaml`, stay as they were and the message names them.
+
+Turning someone off signs them out everywhere at once and deletes the API keys they created; turning the account on
 again does not restore the keys. You cannot turn off your own account or the last admin.
+
+API: `GET /api/accounts` with `q`, `role` and `status` (each can repeat), `sort` (`name`, `source`, `last`, `created`),
+`order`, `limit` (up to 200) and `cursor`; it returns `people`, `next_cursor`, `total` (matching), `all`, `roles` and
+`statuses` (counts) and `groups` (every access group given). `POST /api/accounts/bulk` with `ids` (up to 500) and
+`role` or `disabled` changes many and returns `changed`, `unchanged` and `refused`, each with why.
 
 On the server, `minibrain admin create --email you@example.com` adds an admin and `minibrain admin reset-password
 --email you@example.com` sets a new password, clears lockouts and ends the account's sessions. Both ask for the
