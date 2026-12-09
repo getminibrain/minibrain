@@ -170,6 +170,10 @@ Order: 1 and 2, then 5 and 6, then 3 and 4.
   to answer from the index's own chunks and cite them.
 - Training: multi-node (Ray) and serving pools across nodes; hyperparameter search within a GPU budget; preset and
   saved training recipes; MLflow, optional; vision-language models.
+- Cloud pools: connect a GPU cloud account (RunPod first, then Hyperstack, Lambda and AWS) with its API key. When a
+  job needs a GPU and the pool has none free, minibrain starts a machine in that account, joins it to the pool with a
+  join token, runs the job and shuts the machine down; a spend cap per pool, and cost in GPU-hours and money as for any
+  pool. Compute, billing and data stay in the customer's account; minibrain never rents or resells GPUs.
 - Improve: automatic retrain when feedback since the last version crosses a threshold; a version diff of scores;
   review only what is uncertain (rows where the model and the teacher agree, or the model is confident, skip the
   queue, and suggestions rank by the model's probability for each label); agreement between reviewers in the review
