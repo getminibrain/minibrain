@@ -63,7 +63,7 @@ otherwise; see [`findings.md`](../findings.md).
 
 ## Environment variables read by the code but not on the install pages
 
-`MINIBRAIN_CATALOG_URL` (catalogue sync; without it the bundled catalogue stays in use), `MINIBRAIN_UI_URL`,
+`MINIBRAIN_CATALOG_URL` (catalogue sync reads `https://getminibrain.com/catalog.json` unless it names another), `MINIBRAIN_UI_URL`,
 `MINIBRAIN_WEB_DIST`, `MINIBRAIN_JOB_CONNECTION` (internal), `MINIBRAIN_COORDINATOR_URL`, `MINIBRAIN_JOIN_TOKEN`,
 `MINIBRAIN_WORKER_TOKEN`, `MINIBRAIN_GATEWAY_TOKEN`, `MINIBRAIN_ENGINE_TOKEN`, `MINIBRAIN_CONNECTION_<NAME>`
 (config export), and the key-provider variables (`MINIBRAIN_MASTER_KEY_FILE`, `MINIBRAIN_VAULT_*`, `MINIBRAIN_HSM_*`),
