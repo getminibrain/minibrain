@@ -59,12 +59,12 @@ function InstructionsCount({ length, counted }: { length: number; counted: Count
         context !== null && context !== undefined && (counted?.tokens ?? 0) > context;
     const className = cn(
         "ml-auto text-sm tabular-nums",
-        length >= MAX_INSTRUCTIONS || overContext ? "text-destructive" : "text-muted-foreground",
+        length > MAX_INSTRUCTIONS || overContext ? "text-destructive" : "text-muted-foreground",
     );
     const text = (
         <>
             {tokenText(length, counted)}
-            {nearLimit && ` · ${count(length)} / ${count(MAX_INSTRUCTIONS)} characters`}
+            {nearLimit && ` · ${count(length)} of ${count(MAX_INSTRUCTIONS)} characters`}
         </>
     );
     if (!counted?.reason) {
@@ -127,7 +127,6 @@ export function InstructionsRow({
                     <InstructionsField
                         id="train-instructions"
                         value={text}
-                        maxLength={MAX_INSTRUCTIONS}
                         invalid={Boolean(error)}
                         placeholder={fallback}
                         baseline={baseline}

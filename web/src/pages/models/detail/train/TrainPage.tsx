@@ -41,7 +41,7 @@ import { MethodRow } from "./method";
 import { AUTO, HeldOutWarning, fitText } from "./parts";
 import { MIN_HELD_OUT, duration, startFrom } from "./recipe";
 import { RunSummary, problemsOf, statusOf } from "./summary";
-import { TrainingRow } from "./training";
+import { ParametersToggle, TrainingBody } from "./training";
 import { type TrainRun, type TrainStart, useTrainRun } from "./useTrainRun";
 
 function methodDefault(method: TrainMethod, detail: ModelDetail): string {
@@ -84,7 +84,7 @@ function fieldProblems(run: TrainRun, text: string): FieldProblems {
         }
     }
     if (text.length > MAX_INSTRUCTIONS) {
-        found.instructions = `Shorten the instructions to ${count(MAX_INSTRUCTIONS)} characters; they have ${count(text.length)}.`;
+        found.instructions = `Instructions hold up to ${count(MAX_INSTRUCTIONS)} characters; cut ${count(text.length - MAX_INSTRUCTIONS)}.`;
     }
     return found;
 }
@@ -413,16 +413,19 @@ function TrainForm({
                         detail={detail}
                         fallback={fallback}
                         text={text}
-                        error={shownFor("instructions")}
+                        error={problems.instructions}
                         onText={setText}
                     />
                 </FormRows>
             </PanelSection>
             {training && (
-                <PanelSection icon={IconSchool} title="Training">
-                    <FormRows labels="narrow">
-                        <TrainingRow run={run} />
-                    </FormRows>
+                <PanelSection
+                    icon={IconSchool}
+                    title="Training"
+                    tip="A preset sets every training parameter; Custom lets you set each one."
+                    actions={<ParametersToggle run={run} />}
+                >
+                    <TrainingBody run={run} />
                 </PanelSection>
             )}
             {training && (

@@ -12,7 +12,7 @@ The presets cover most runs; this page is for when you want to change them. How 
 
 ## Presets
 
-The Train page's **Preset**, in its **Training** panel, offers three presets and **Custom**:
+The Train page's **Training** panel offers three preset cards and **Custom**:
 
 | Preset | Rank | Learning rate | Epochs |
 |---|---|---|---|

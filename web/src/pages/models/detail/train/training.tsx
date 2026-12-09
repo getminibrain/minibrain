@@ -6,9 +6,9 @@ import {
     IconScale,
     type TablerIcon,
 } from "@tabler/icons-react";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger, PickSelect, cn } from "obp-ui";
+import { Button, RadioCard, RadioCards, cn } from "obp-ui";
 import type { ReactNode } from "react";
-import { FormControl, FormHint, FormRow } from "~/components/FormRows";
+import { FormHint } from "~/components/FormRows";
 import { NewTabIcon } from "~/components/NewTab";
 import { DOCS_URL } from "~/components/navigation";
 import { Advanced } from "./advanced";
@@ -41,40 +41,37 @@ const PRESET_ICONS: Record<(typeof QUALITIES)[number]["id"], TablerIcon> = {
 
 const CUSTOM_TEXT = "Set each parameter yourself";
 
-function presetHint(run: TrainRun): string {
-    if (run.level === "custom") {
-        return CUSTOM_TEXT;
-    }
-    return `${presetText(run.level, run.method)} · ${timeText(run.minutes[run.level])}`;
-}
-
-function PresetSelect({ run }: { run: TrainRun }) {
+function PresetCards({ run }: { run: TrainRun }) {
     return (
-        <PickSelect
-            id="train-quality"
-            compact
-            menuClassName="min-w-80"
+        <RadioCards
             value={run.level}
-            onChange={(next) => run.choose(next as typeof run.level)}
-            options={[
-                ...QUALITIES.map((item) => {
-                    const Icon = PRESET_ICONS[item.id];
-                    return {
-                        value: item.id,
-                        label: item.label,
-                        icon: <Icon />,
-                        description: `${presetText(item.id, run.method)} · ${timeText(run.minutes[item.id])}`,
-                    };
-                }),
-                {
-                    value: "custom",
-                    label: "Custom",
-                    icon: <IconAdjustmentsHorizontal />,
-                    description: CUSTOM_TEXT,
-                    separated: true,
-                },
-            ]}
-        />
+            onValueChange={(next) => run.choose(next as typeof run.level)}
+            aria-label="Preset"
+            className="@container grid-cols-2 @2xl:grid-cols-4"
+        >
+            {QUALITIES.map((item) => {
+                const Icon = PRESET_ICONS[item.id];
+                return (
+                    <RadioCard
+                        key={item.id}
+                        value={item.id}
+                        icon={<Icon />}
+                        title={item.label}
+                        description={presetText(item.id, run.method)}
+                    >
+                        <span className="text-muted-foreground tabular-nums">
+                            {timeText(run.minutes[item.id])}
+                        </span>
+                    </RadioCard>
+                );
+            })}
+            <RadioCard
+                value="custom"
+                icon={<IconAdjustmentsHorizontal />}
+                title="Custom"
+                description={CUSTOM_TEXT}
+            />
+        </RadioCards>
     );
 }
 
@@ -96,62 +93,56 @@ function ResetChanges({ run }: { run: TrainRun }) {
     );
 }
 
-export function TrainingRow({ run }: { run: TrainRun }) {
-    const label = run.open ? "Hide parameters" : "Show parameters";
+export function ParametersToggle({ run }: { run: TrainRun }) {
     return (
-        <Collapsible open={run.open} onOpenChange={run.setOpen} className="contents">
-            <FormRow
-                id="train-quality"
-                label="Preset"
-                align="start"
-                tip="A preset sets every training parameter; Custom lets you set each one."
+        <span className="flex items-center gap-3">
+            <ResetChanges run={run} />
+            <Button
+                type="button"
+                variant="outline"
+                aria-expanded={run.open}
+                onClick={() => run.setOpen(!run.open)}
             >
-                <FormControl width="full">
-                    <PresetSelect run={run} />
-                    <div className="flex min-w-0 items-center gap-3">
-                        <span className="min-w-0 flex-1 truncate text-sm text-muted-foreground tabular-nums">
-                            {presetHint(run)}
-                        </span>
-                        <ResetChanges run={run} />
-                        <CollapsibleTrigger
-                            chevron={false}
-                            className={cn(
-                                TEXT_BUTTON,
-                                "cursor-pointer text-muted-foreground hover:text-foreground",
-                            )}
-                        >
-                            {label}
-                            <IconChevronDown
-                                aria-hidden="true"
-                                className={cn(
-                                    "size-4 shrink-0 transition-transform duration-100 motion-reduce:transition-none",
-                                    run.open && "rotate-180",
-                                )}
-                            />
-                        </CollapsibleTrigger>
-                    </div>
-                </FormControl>
-            </FormRow>
-            <CollapsibleContent className="flex flex-col gap-6 sm:col-span-2">
-                <Advanced
-                    disabled={!run.custom}
-                    recipe={run.recipe}
-                    onChange={run.change}
-                    plan={run.info}
-                    available={run.available}
-                    heldOut={run.heldOut}
-                    issues={run.issues}
-                    next={run.number}
-                    machines={run.poolMachines}
-                    method={run.method}
+                <IconAdjustmentsHorizontal />
+                {run.open ? "Hide parameters" : "Show parameters"}
+                <IconChevronDown
+                    aria-hidden="true"
+                    className={cn(
+                        "transition-transform duration-100 motion-reduce:transition-none",
+                        run.open && "rotate-180",
+                    )}
                 />
-                <FormHint>
-                    {"The defaults and what each setting does: "}
-                    <DocsLink href={RECIPE_DOCS}>Training recipes</DocsLink>
-                    {". Which rows train and which only score: "}
-                    <DocsLink href={SPLITS_DOCS}>Splits</DocsLink>.
-                </FormHint>
-            </CollapsibleContent>
-        </Collapsible>
+            </Button>
+        </span>
+    );
+}
+
+export function TrainingBody({ run }: { run: TrainRun }) {
+    return (
+        <div className="flex flex-col gap-6">
+            <PresetCards run={run} />
+            {run.open && (
+                <>
+                    <Advanced
+                        disabled={!run.custom}
+                        recipe={run.recipe}
+                        onChange={run.change}
+                        plan={run.info}
+                        available={run.available}
+                        heldOut={run.heldOut}
+                        issues={run.issues}
+                        next={run.number}
+                        machines={run.poolMachines}
+                        method={run.method}
+                    />
+                    <FormHint>
+                        {"The defaults and what each setting does: "}
+                        <DocsLink href={RECIPE_DOCS}>Training recipes</DocsLink>
+                        {". Which rows train and which only score: "}
+                        <DocsLink href={SPLITS_DOCS}>Splits</DocsLink>.
+                    </FormHint>
+                </>
+            )}
+        </div>
     );
 }

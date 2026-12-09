@@ -79,9 +79,10 @@ Training needs the Builder role.
    The box grows with the text; its expand button opens a large editor with **Compare with current**, where **Done**
    keeps the changes and **Cancel** drops them. Below it, its length in the base model's tokens and the base's context
    window, such as "312 of 40,960 tokens"; "–" when the coordinator cannot count them, with the reason on hover.
-5. **Training**, **Preset**: **Fast**, **Balanced**, **Best** or **Custom**. It starts on **Balanced** for the method,
-   with the parameters folded; **Train again** starts from that version's settings instead. Under it, what the preset
-   sets and how long it takes, and **Show parameters** for every setting ([Recipes and memory](training-recipes.md)).
+5. **Training**: a preset card, **Fast**, **Balanced**, **Best** or **Custom**, each with what it sets and how long it
+   takes. It starts on **Balanced** for the method; **Train again** starts from that version's settings instead.
+   **Show parameters**, at the right of the panel's title, opens every setting
+   ([Recipes and memory](training-recipes.md)).
 6. **Compute**, **Pool**: **Automatic** lets any machine in a pool used for training take the job. A named pool holds
    the job to that pool and shows its fit and time ("fits 6.1 of 24 GB · ≈ 12 min") in the list. Pools used only for
    serving show "Not used for training".
