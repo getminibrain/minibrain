@@ -17,3 +17,10 @@ def test_the_image_builds_the_wheel_from_every_file_its_metadata_names() -> None
     allowed = {line[1:] for line in (ROOT / ".dockerignore").read_text().splitlines() if line.startswith("!")}
     assert named <= wheel_stage_files()
     assert named <= allowed
+
+
+def test_the_cuda_image_carries_the_c_compiler_triton_builds_its_kernels_with() -> None:
+    stage = (ROOT / "Dockerfile").read_text().split("AS base-cuda", 1)[1].split("\nFROM ", 1)[0]
+    installed = re.search(r"apt-get install -y --no-install-recommends ([^\\]+)", stage)
+    assert installed is not None
+    assert {"gcc", "libc6-dev"} <= set(installed.group(1).split())
