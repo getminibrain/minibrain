@@ -25,10 +25,10 @@ const ACCESS = [
 ];
 
 export const TIERS = [
-    { value: "S", label: "S · up to 4B" },
-    { value: "M", label: "M · 7–14B" },
-    { value: "L", label: "L · 24–35B" },
-    { value: "XL", label: "XL · 70B+" },
+    { value: "S", label: "S · up to 5B" },
+    { value: "M", label: "M · 5–20B" },
+    { value: "L", label: "L · 20–60B or MoE" },
+    { value: "XL", label: "XL · 60B+" },
 ];
 
 export type LicenceUse = CatalogEntry["license_use"];
