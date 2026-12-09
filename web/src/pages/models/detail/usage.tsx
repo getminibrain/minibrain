@@ -11,6 +11,7 @@ import {
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { ModelRow, VersionInfo } from "~/api/client";
 import { useModelTraffic } from "~/api/modelPageQueries";
+import { MetricFigure } from "~/components/NeedsTraffic";
 import { PoolPlaces } from "~/components/PoolLink";
 import { ErrorLine, PanelSection } from "~/components/Section";
 import { SkeletonBar } from "~/components/Skeletons";
@@ -32,7 +33,6 @@ import {
     bucketEnd,
     formatOf,
     markersOf,
-    metricText,
     metricValue,
     readoutNotes,
     readoutTitle,
@@ -131,7 +131,7 @@ function MetricChart({
             <p className="flex items-baseline justify-between gap-3">
                 <span className="text-muted-foreground">{label}</span>
                 <span className="tabular-nums">
-                    {report ? metricText(metric, report.totals) : "–"}
+                    {report ? <MetricFigure metric={metric} totals={report.totals} /> : "–"}
                 </span>
             </p>
             <LineChart
@@ -279,7 +279,7 @@ function StripCell({
                 <SkeletonBar className="w-16 text-lg" />
             ) : (
                 <span className="truncate text-lg tabular-nums">
-                    {report ? metricText(metric, report.totals) : "–"}
+                    {report ? <MetricFigure metric={metric} totals={report.totals} /> : "–"}
                 </span>
             )}
             <div ref={ref} className="h-6">

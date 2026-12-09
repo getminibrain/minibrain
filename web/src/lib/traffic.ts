@@ -85,20 +85,49 @@ export function fineRate(value: number): string {
     return value > 0 && value < 0.01 ? `${(value * 100).toFixed(2)}%` : percent(value);
 }
 
-export function gpu(seconds: number | null | undefined): string {
-    if (seconds === null || seconds === undefined) {
+type DeviceUnit = { seconds: number; short: string; long: string };
+
+const DEVICE_UNITS: DeviceUnit[] = [
+    { seconds: 3600, short: "h", long: "hour" },
+    { seconds: 60, short: "min", long: "minute" },
+    { seconds: 1, short: "s", long: "second" },
+];
+
+function deviceUnit(seconds: number): DeviceUnit {
+    const size = Math.abs(seconds);
+    return (
+        DEVICE_UNITS.find((unit) => size >= unit.seconds) ?? DEVICE_UNITS[DEVICE_UNITS.length - 1]
+    );
+}
+
+export function gpuTime(seconds: number | null | undefined, device?: string | null): string {
+    if (seconds === null || seconds === undefined || !Number.isFinite(seconds)) {
         return "–";
     }
-    if (seconds >= 3600) {
-        return `${(seconds / 3600).toFixed(1)} GPU·h`;
-    }
-    return `${seconds.toFixed(seconds < 10 ? 2 : 1)} GPU·s`;
+    const unit = deviceUnit(seconds);
+    const value = seconds / unit.seconds;
+    const shown = value.toLocaleString(
+        undefined,
+        Math.abs(value) >= 100 ? { maximumFractionDigits: 0 } : { maximumSignificantDigits: 2 },
+    );
+    const kind = device === "cpu" ? "CPU" : "GPU";
+    return `${shown} ${kind}-${unit.long}${shown === "1" ? "" : "s"}`;
 }
 
 export const PER_TOKENS = 1_000_000;
+export const COST_MIN_TOKENS = 10_000;
+export const NEEDS_TRAFFIC = `Needs more traffic: shown once ${count(COST_MIN_TOKENS)} tokens back it, so a few requests are not stretched to 1M tokens.`;
 
-export function gpuPerMillionTokens(stats: TrafficStats): number | null {
-    return stats.tokens > 0 ? (stats.device_seconds * PER_TOKENS) / stats.tokens : null;
+type Measured = Pick<TrafficStats, "device_seconds" | "tokens">;
+
+export function gpuPerMillionTokens(stats: Measured): number | null {
+    return stats.tokens >= COST_MIN_TOKENS
+        ? (stats.device_seconds * PER_TOKENS) / stats.tokens
+        : null;
+}
+
+export function costNeedsTraffic(stats: Pick<TrafficStats, "requests" | "tokens">): boolean {
+    return stats.requests > 0 && stats.tokens < COST_MIN_TOKENS;
 }
 
 export function formatOf(metric: TrafficMetric): (value: number) => string {
@@ -111,7 +140,7 @@ export function formatOf(metric: TrafficMetric): (value: number) => string {
     if (metric === "errors") {
         return fineRate;
     }
-    return gpu;
+    return (value) => gpuTime(value);
 }
 
 export function metricText(metric: TrafficMetric, totals: TrafficStats): string {
@@ -127,18 +156,28 @@ export function metricText(metric: TrafficMetric, totals: TrafficStats): string 
     if (metric === "errors") {
         return rate(totals.error_rate ?? 0);
     }
-    return priced(totals) ? gpu(gpuPerMillionTokens(totals)) : "–";
+    return priced(totals) ? gpuTime(gpuPerMillionTokens(totals)) : "–";
 }
 
 function priced(totals: TrafficStats): boolean {
     return totals.tokens > 0 && totals.device_seconds > 0;
 }
 
-const HOUR_SECONDS = 3600;
-
 function costPeak(report: TrafficReport | undefined): number {
     const values = (report?.points ?? []).map((point) => gpuPerMillionTokens(point) ?? 0);
     return Math.max(0, ...values);
+}
+
+function costAxis(report: TrafficReport | undefined): { format: AxisFormat; unit?: AxisUnit } {
+    const unit = deviceUnit(costPeak(report));
+    if (unit.seconds === 1) {
+        return { format: (value, step) => `${axisNumber(value, step)} ${unit.short}` };
+    }
+    return {
+        format: (value, step) =>
+            `${axisNumber(value / unit.seconds, step / unit.seconds)} ${unit.short}`,
+        unit: () => unit.seconds,
+    };
 }
 
 export function axisOf(
@@ -152,13 +191,7 @@ export function axisOf(
         return { format: axisShare };
     }
     if (metric === "cost") {
-        return costPeak(report) >= HOUR_SECONDS
-            ? {
-                  format: (value, step) =>
-                      `${axisNumber(value / HOUR_SECONDS, step / HOUR_SECONDS)} h`,
-                  unit: () => HOUR_SECONDS,
-              }
-            : { format: (value, step) => `${axisNumber(value, step)} s` };
+        return costAxis(report);
     }
     return { format: axisCount };
 }

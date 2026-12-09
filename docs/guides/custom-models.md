@@ -20,7 +20,7 @@ Viewers can read everything below; changes need the Builder role, and deleting a
 | **Data** | The dataset, the version of it the live version trained on, and "v5 available" when there is newer data |
 | **Quality** | The live version's held-out score and its change against v0; hover for live, best and baseline. **Not scored** when no version has a score yet |
 | **Requests, 7 days** | The count, its trend against the 7 days before, and a bar per day |
-| **Cost / 1M tokens** | GPU time per 1M tokens over 7 days; with no traffic, in grey, the estimate from scoring |
+| **Cost / 1M tokens** | GPU time per 1M tokens over 7 days, such as "2.3 GPU-minutes", once 10,000 tokens back it; until then, in grey, the estimate from scoring, or a dash when there is none |
 | **p95** | Latency p95 over 7 days |
 | **Status** | A deployed model starts with its serving state, the live version and the pool: "Deployed · v3 on local", "Starting · v3", "Waiting for a machine · v3", or in red "Down · Out of memory", which opens the reason, the engine's log and **Retry** on the model's **Monitoring** tab. Work shows under it: "v4 training 40%", "v4 failed", "2% of requests failing". Otherwise Not deployed, Needs data or Update available |
 

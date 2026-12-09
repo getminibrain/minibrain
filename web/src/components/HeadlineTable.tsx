@@ -1,7 +1,8 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataGrid } from "obp-ui";
-import { duration, money } from "~/lib/cost";
+import { money } from "~/lib/cost";
 import { milliseconds, percent } from "~/lib/format";
+import { gpuTime } from "~/lib/traffic";
 
 type HeadlineSideRow = {
     name: string;
@@ -9,6 +10,7 @@ type HeadlineSideRow = {
     per_1m: number | null;
     currency: string | null;
     device_seconds_per_1m: number | null;
+    device?: string | null;
     latency_p50_ms: number | null;
     latency_p95_ms: number | null;
 };
@@ -21,7 +23,7 @@ function costOf(side: Row): string {
         return side.role === "Reference" ? `${price} list price` : price;
     }
     if (side.device_seconds_per_1m !== null) {
-        return `${duration(side.device_seconds_per_1m)} GPU`;
+        return gpuTime(side.device_seconds_per_1m, side.device);
     }
     return "–";
 }

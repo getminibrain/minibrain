@@ -28,6 +28,7 @@ import { useModelTraffic } from "~/api/modelPageQueries";
 import { useModel, useModelPage } from "~/api/queries";
 import { EngineFailureDetail } from "~/components/EngineFailure";
 import { SectionError } from "~/components/ErrorState";
+import { MetricFigure } from "~/components/NeedsTraffic";
 import { ErrorLine, PanelSection, PanelSections } from "~/components/Section";
 import { When } from "~/components/When";
 import { LineChart } from "~/components/charts/LineChart";
@@ -50,8 +51,8 @@ import {
     type TrafficStats,
     errorLine,
     fineRate,
-    gpu,
     gpuPerMillionTokens,
+    gpuTime,
     ms,
     percentileLines,
     pointsChange,
@@ -167,7 +168,7 @@ function SummaryStrip({ report, full }: { report: TrafficReport | undefined; ful
             />
             <Figure
                 label="Cost / 1M tokens"
-                value={empty ? "–" : gpu(gpuPerMillionTokens(now))}
+                value={<MetricFigure metric="cost" totals={now} />}
                 delta={change(gpuPerMillionTokens)}
             />
         </dl>
@@ -360,7 +361,7 @@ function VersionsSection({ row, report }: { row: ModelRow; report: TrafficReport
                                 {rate(item.error_rate ?? 0)}
                             </TableCell>
                             <TableCell className="pr-panel text-right">
-                                {gpu(item.device_seconds)}
+                                {gpuTime(item.device_seconds)}
                             </TableCell>
                         </TableRow>
                     ))}

@@ -87,7 +87,7 @@ export const COLUMNS: {
         id: "cost",
         label: "Cost / 1M tokens",
         description:
-            "GPU time per 1M tokens over 7 days; with no traffic, in grey, the estimate from scoring.",
+            "GPU time per 1M tokens over 7 days, once 10,000 tokens back it; until then, in grey, the estimate from scoring.",
         min: 7.5,
     },
     {

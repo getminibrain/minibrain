@@ -76,7 +76,9 @@ Open a model and its **Monitoring** tab for that model alone, over 24 hours, 7 d
 | **By version** | For a custom model: requests, share, latency, error rate and cost per version, **Live** or **Pinned or earlier**; **No version** holds calls that reached none, such as those refused while it was not deployed |
 | **Callers** | The API keys that call the model, with their requests, share and error rate |
 
-- Cost per 1M tokens is shown as GPU time: the time spent answering, per 1M tokens.
+- Cost per 1M tokens is shown as GPU time: the time spent answering, per 1M tokens, such as "2.3 GPU-minutes". It
+  shows a dash until 10,000 tokens back it, so a few requests are not stretched to 1M tokens; hover the dash to
+  see why.
 - Calls to `name@N` reach version N whether it is deployed or not, so pinned versions show under **By version**.
 - The model's **Overview** has the same four figures under **Usage**, with **Open Monitoring**.
 

@@ -11,6 +11,7 @@ import {
 import { type ReactNode, useState } from "react";
 import type { ModelRow, ModelVersionRow } from "~/api/client";
 import { DemoBadge } from "~/components/DemoBadge";
+import { NeedsTraffic } from "~/components/NeedsTraffic";
 import { PoolLink } from "~/components/PoolLink";
 import { PublisherLogo } from "~/components/PublisherLogo";
 import { HealthStatus } from "~/components/models/HealthStatus";
@@ -39,11 +40,14 @@ export function Muted({ children = "—" }: { children?: ReactNode }) {
 }
 
 const ESTIMATE_HINT =
-    "Measured when this version was scored; there were no requests in the last 7 days.";
+    "Measured when this version was scored; the last 7 days had too little traffic to measure it.";
 
 export function CostCell({ shown }: { shown: CostShown }) {
     if (!shown) {
         return <Muted />;
+    }
+    if (shown.thin) {
+        return <NeedsTraffic dash={shown.text} className="relative z-10" />;
     }
     const text = <span className="whitespace-nowrap tabular-nums">{shown.text}</span>;
     if (!shown.estimated) {

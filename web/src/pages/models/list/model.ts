@@ -6,7 +6,7 @@ import { costText } from "~/lib/cost";
 import { deployReady } from "~/lib/deployReady";
 import { percent, pointsSize } from "~/lib/format";
 import { modelPageHref, trainHref } from "~/lib/modelLinks";
-import { PER_TOKENS, gpu } from "~/lib/traffic";
+import { gpuPerMillionTokens, gpuTime } from "~/lib/traffic";
 
 export type Replica = components["schemas"]["ServingReplica"];
 
@@ -644,17 +644,21 @@ export function costOf(model: ListModel): ModelVersionRow["cost"] {
     return model.kind === "custom" ? (headlineOf(model)?.cost ?? null) : null;
 }
 
-export type CostShown = { text: string; estimated: boolean } | null;
+export type CostShown = { text: string; estimated: boolean; thin?: boolean } | null;
 
 export function costShown(
     usage: ModelUsage | null | undefined,
     cost: ModelVersionRow["cost"],
 ): CostShown {
     const tokens = usage?.tokens ?? 0;
-    if (usage && tokens > 0) {
-        return { text: gpu(((usage.device_seconds ?? 0) * PER_TOKENS) / tokens), estimated: false };
+    const measured = gpuPerMillionTokens({ device_seconds: usage?.device_seconds ?? 0, tokens });
+    if (measured !== null) {
+        return { text: gpuTime(measured), estimated: false };
     }
-    return cost ? { text: costText(cost), estimated: true } : null;
+    if (cost) {
+        return { text: costText(cost), estimated: true };
+    }
+    return usage?.total ? { text: "—", estimated: false, thin: true } : null;
 }
 
 export function updatedAt(model: ListModel): string {

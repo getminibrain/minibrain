@@ -1,5 +1,6 @@
 import type { components } from "~/api/schema";
 import { percent } from "~/lib/format";
+import { gpuTime } from "~/lib/traffic";
 
 type FullCost = components["schemas"]["EvalCost"];
 
@@ -30,16 +31,6 @@ function deviceKind(device: string | null | undefined): string {
     return device === "cpu" ? "CPU" : "GPU";
 }
 
-export function duration(seconds: number): string {
-    if (seconds < 60) {
-        return `${seconds.toLocaleString(undefined, { maximumSignificantDigits: 3 })} s`;
-    }
-    if (seconds < 3600) {
-        return `${(seconds / 60).toLocaleString(undefined, { maximumFractionDigits: 1 })} min`;
-    }
-    return `${(seconds / 3600).toLocaleString(undefined, { maximumFractionDigits: 1 })} h`;
-}
-
 export function money(amount: number, currency: string): string {
     const digits: Intl.NumberFormatOptions =
         amount < 1
@@ -54,7 +45,7 @@ export function money(amount: number, currency: string): string {
 }
 
 export function deviceTime(cost: EvalCost | null | undefined): string {
-    return cost ? `${duration(cost.device_seconds_per_1m)} ${deviceKind(cost.device)}` : NONE;
+    return cost ? gpuTime(cost.device_seconds_per_1m, cost.device) : NONE;
 }
 
 export function costText(cost: EvalCost | null | undefined): string {

@@ -23,7 +23,7 @@ import { plural } from "~/lib/format";
 import { playgroundHref, trainHref } from "~/lib/modelLinks";
 import { REQUESTS_PATH, STATUS_TONES } from "~/lib/requests";
 import { bytes } from "~/lib/time";
-import { LiveStatus, ModelAvatar, StatusLineText, StatusLines } from "./cells";
+import { CostCell, LiveStatus, ModelAvatar, StatusLineText, StatusLines } from "./cells";
 import {
     type ListModel,
     candidateOf,
@@ -51,7 +51,7 @@ function Block({ title, children }: { title: string; children: ReactNode }) {
     );
 }
 
-function Figure({ label, value }: { label: string; value: string }) {
+function Figure({ label, value }: { label: string; value: ReactNode }) {
     return (
         <div className="flex min-w-0 flex-col">
             <span className="text-sm text-muted-foreground">{label}</span>
@@ -272,7 +272,7 @@ function Body({ model, on, can }: { model: ListModel; on: Handlers; can: Abiliti
                     value={usage?.p95_ms != null ? `${Math.round(usage.p95_ms)} ms` : "—"}
                 />
                 <Figure label="Errors" value={errors === null ? "—" : pct(errors)} />
-                <Figure label="Cost / 1M tokens" value={cost?.text ?? "—"} />
+                <Figure label="Cost / 1M tokens" value={<CostCell shown={cost} />} />
             </div>
             <Block title="Latest requests">
                 <Latest model={model} />

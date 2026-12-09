@@ -5,8 +5,9 @@ import { Facts } from "~/components/Facts";
 import { HeadlineTable } from "~/components/HeadlineTable";
 import { MeasuredOn } from "~/components/MeasuredOn";
 import { PanelSection, Stat } from "~/components/Section";
-import { costText, deviceTime, duration, headline, money, priced } from "~/lib/cost";
+import { costText, deviceTime, headline, money, priced } from "~/lib/cost";
 import { count, milliseconds, percent } from "~/lib/format";
+import { gpuTime } from "~/lib/traffic";
 import { EndsGrid, FOLDED_LABELS, type ListColumn, useFolded } from "../cardLists";
 import {
     type ModelCard,
@@ -152,7 +153,7 @@ function costRow(card: ModelCard, others: Compared[]): CompareRow {
         formatDelta:
             allPriced && currency
                 ? (amount) => money(amount, currency)
-                : (amount) => duration(amount),
+                : (amount) => gpuTime(amount),
         better: "lower",
     };
 }
