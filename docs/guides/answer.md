@@ -28,7 +28,7 @@ from. Every row needs an answer: a dataset version is saved only from rows with 
 ## Add an answerer
 
 1. Open **Models** and click **Add model**, then pick the base and the dataset.
-2. **Output**: pick **Answers with citations** (Answer).
+2. **Output**: click **Change**, pick **Answers with citations** (Answer) and click **Done**.
 3. Name the model and click **Create model**.
 
 The model gets an index with retrieval on. Version 0 waits until the index has synced once, then it is scored on the
@@ -41,7 +41,7 @@ with their passages ([Your own RAG](your-own-rag.md)). Through the API, `POST /a
 **Add demo data** adds **Demo HR policies**: five short Markdown policies of an invented bicycle maker, on annual
 leave, sickness, hybrid working, expenses and parental leave ([Demo data](data.md#demo-data)). To try Answer on them:
 
-1. **Add model** with **Dataset › No data yet** and **Output › Answers with citations**.
+1. **Add model** with **Dataset › No data yet** and **Output › Change › Answers with citations**.
 2. On the model's **Index** tab, click **Add source**, choose **Data source** and pick `demo_hr_policies.jsonl`. Its
    text, title and key columns are filled in; click **Add source**. Each file is one document, titled by its heading.
 3. Click **Sync**, then ask in **Try a search** or the Playground: "How many days can I carry over?" or "What is the

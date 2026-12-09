@@ -5,6 +5,11 @@ export const FORM_ROW_GAP = "gap-y-6";
 export const FORM_GROUP_GAP = "gap-10";
 const ROWS_GAP = "gap-y-label sm:gap-y-6";
 const STACKED_ROW_END = "pb-4 sm:pb-0";
+const LABEL_ALIGN = {
+    center: "sm:self-center",
+    start: "sm:self-start",
+    card: "sm:self-start sm:pt-2.5",
+} as const;
 export const FORM_GROUP_RULE = "border-t pt-10 first:border-t-0 first:pt-0";
 
 type LabelWidth = "wide" | "narrow" | "compact";
@@ -84,7 +89,7 @@ export function FormRow({
     label?: string;
     detail?: ReactNode;
     tip?: ReactNode;
-    align?: "center" | "start";
+    align?: keyof typeof LABEL_ALIGN;
     check?: { checked: boolean; onCheckedChange: (checked: boolean) => void };
     children: ReactNode;
 }) {
@@ -96,7 +101,7 @@ export function FormRow({
                 <div
                     className={cn(
                         "flex min-w-0 flex-col justify-center sm:min-h-8",
-                        align === "start" ? "sm:self-start" : "sm:self-center",
+                        LABEL_ALIGN[align],
                     )}
                 >
                     <span className="flex items-center gap-1.5">

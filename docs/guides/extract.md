@@ -34,8 +34,8 @@ date and purchase order. Every company and amount in it is fictional.
 1. Open **Models** and click **Add model**, then pick the base and the dataset.
 2. **Output**: when nine in ten of the dataset's answers are JSON objects, **JSON fields** (Extract) is suggested
    with a schema read from up to 200 of them: each field's type, nested objects and arrays, and `required` for the
-   fields every answer has. Edit the schema in place: a description per field helps the model, and an `enum` holds a
-   field to a list of values.
+   fields every answer has. Otherwise click **Change** and pick **JSON fields**. Edit the schema in the Output card: a
+   description per field helps the model, and an `enum` holds a field to a list of values.
 3. Name the model and click **Create model**.
 
 Version 0 is the base with instructions that hold the schema and a few examples from the data. It is scored on the
@@ -51,7 +51,8 @@ Version 0 asks the base to extract the fields the schema describes, to answer wi
 to take every value from the text and never invent one, and to use `null` for a field the text does not give when
 the schema allows it. A trained version keeps a shorter instruction that still holds the schema.
 
-Your own instructions (Train › Instructions) replace version 0's; write `{schema}` where the schema belongs.
+Your own instructions (**Add model › Instructions › Edit**, or **Train › Instructions**) replace version 0's;
+write `{schema}` where the schema belongs.
 
 ## How it's scored
 

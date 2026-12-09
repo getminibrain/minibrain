@@ -1,4 +1,4 @@
-import { IconArrowsExchange, IconBox, IconListSearch, IconPackages } from "@tabler/icons-react";
+import { IconBox, IconListSearch, IconPackages } from "@tabler/icons-react";
 import { Button, Link, PickSelect } from "obp-ui";
 import type { ReactNode } from "react";
 import type { CatalogResponse, CatalogVariantInfo } from "~/api/client";
@@ -19,6 +19,7 @@ import {
     InlineAction,
     ServeOnlyLine,
 } from "./BaseSummary";
+import { ChangeButton, PickFooter, PickFrame, PickHeader, PickTile } from "./PickCard";
 import { type BaseOption, logoPublisher } from "./baseOptions";
 import { formatUse, scheme, trainable } from "./formats";
 
@@ -95,74 +96,14 @@ function FormatPick({
     );
 }
 
-function Tile({ children }: { children: ReactNode }) {
-    return (
-        <span
-            aria-hidden="true"
-            className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground [&_svg]:size-5"
-        >
-            {children}
-        </span>
-    );
-}
-
-function Header({
-    logo,
-    title,
-    facts,
-    action,
-}: {
-    logo: ReactNode;
-    title: ReactNode;
-    facts?: ReactNode;
-    action: ReactNode;
-}) {
-    return (
-        <div className="flex items-center gap-3 px-3 py-2.5">
-            {logo}
-            <div className="flex min-w-0 flex-1 flex-col">
-                <span className="truncate font-medium">{title}</span>
-                {facts && (
-                    <span className="text-sm text-pretty text-muted-foreground tabular-nums">
-                        {facts}
-                    </span>
-                )}
-            </div>
-            {action}
-        </div>
-    );
-}
-
-function ChangeButton({ onPick }: { onPick: () => void }) {
-    return (
-        <Button
-            id={PICK_ID}
-            type="button"
-            variant="outline"
-            aria-label="Change base model"
-            aria-haspopup="dialog"
-            onClick={onPick}
-        >
-            <IconArrowsExchange aria-hidden="true" />
-            Change
-        </Button>
-    );
-}
-
-function Frame({ children }: { children: ReactNode }) {
-    return (
-        <div className="@container flex w-full min-w-0 flex-col rounded-lg border">{children}</div>
-    );
-}
-
 function Empty({ invalid, onPick }: { invalid: boolean; onPick: () => void }) {
     return (
-        <Frame>
-            <Header
+        <PickFrame>
+            <PickHeader
                 logo={
-                    <Tile>
+                    <PickTile>
                         <IconBox />
-                    </Tile>
+                    </PickTile>
                 }
                 title="No base model yet"
                 facts="Every model starts from one."
@@ -179,7 +120,7 @@ function Empty({ invalid, onPick }: { invalid: boolean; onPick: () => void }) {
                     </Button>
                 }
             />
-        </Frame>
+        </PickFrame>
     );
 }
 
@@ -229,10 +170,6 @@ function StateRow({
     );
 }
 
-function Footer({ children }: { children: ReactNode }) {
-    return <div className="flex flex-col gap-2.5 border-t px-3 py-3 empty:hidden">{children}</div>;
-}
-
 function ImportBlock({
     text,
     plan,
@@ -253,12 +190,12 @@ function ImportBlock({
         : null;
     const failed = found?.checks?.filter((check) => !check.ok) ?? [];
     return (
-        <Frame>
-            <Header
+        <PickFrame>
+            <PickHeader
                 logo={
-                    <Tile>
+                    <PickTile>
                         <IconPackages />
-                    </Tile>
+                    </PickTile>
                 }
                 title={found?.name || <span className="font-mono">{text}</span>}
                 facts={
@@ -271,7 +208,7 @@ function ImportBlock({
                         facts
                     )
                 }
-                action={<ChangeButton onPick={onPick} />}
+                action={<ChangeButton id={PICK_ID} label="Change base model" onClick={onPick} />}
             />
             {plan.checking ? (
                 <div className="border-t px-3 py-3">
@@ -285,7 +222,7 @@ function ImportBlock({
                     <Checklist checks={failed} />
                 </div>
             )}
-            <Footer>
+            <PickFooter>
                 {found && !found.checks?.length && (
                     <ActionLine
                         tone="destructive"
@@ -300,8 +237,8 @@ function ImportBlock({
                     </p>
                 )}
                 <DiskLine need={need} />
-            </Footer>
-        </Frame>
+            </PickFooter>
+        </PickFrame>
     );
 }
 
@@ -334,11 +271,11 @@ export function BaseBlock({
 }) {
     if (loading) {
         return (
-            <Frame>
+            <PickFrame>
                 <div className="px-3 py-3">
                     <SkeletonText label="Loading the catalogue" lines={2} />
                 </div>
-            </Frame>
+            </PickFrame>
         );
     }
     if (!option && importText) {
@@ -353,8 +290,8 @@ export function BaseBlock({
     const missing = option.added?.availability.state === "missing" && !need;
     const tooLarge = variant?.fit.level === "insufficient" && catalog;
     return (
-        <Frame>
-            <Header
+        <PickFrame>
+            <PickHeader
                 logo={
                     <PublisherLogo
                         publisher={logoPublisher(option)}
@@ -364,14 +301,14 @@ export function BaseBlock({
                 }
                 title={option.name}
                 facts={factsOf(option)}
-                action={<ChangeButton onPick={onPick} />}
+                action={<ChangeButton id={PICK_ID} label="Change base model" onClick={onPick} />}
             />
             <StateRow
                 state={state}
                 format={<FormatPick plan={plan} onVariant={onVariant} />}
                 actions={missing ? <MissingFiles option={option} onPick={onPick} /> : undefined}
             />
-            <Footer>
+            <PickFooter>
                 {tooLarge && (
                     <ComputeAdvice
                         option={{ ...option, variant }}
@@ -396,7 +333,7 @@ export function BaseBlock({
                         error={licenceError}
                     />
                 )}
-            </Footer>
-        </Frame>
+            </PickFooter>
+        </PickFrame>
     );
 }

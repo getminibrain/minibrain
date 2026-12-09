@@ -30,7 +30,7 @@ sentences and the shop's sign-off.
 
 1. Open **Models** and click **Add model**, then pick the base and the dataset.
 2. **Output**: when the answers in the dataset rewrite their inputs (they share many of their words with them),
-   **Rewritten text** (Rewrite) is suggested. Pick it yourself on any free-text data.
+   **Rewritten text** (Rewrite) is suggested. On any free-text data, click **Change** and pick it yourself.
 3. Name the model and click **Create model**.
 
 Version 0 is the base with instructions to rewrite in the house style the examples show, plus a few examples from the
@@ -42,8 +42,9 @@ Through the API, `POST /api/models` with `"preset": "rewrite"`.
 
 Version 0 asks the base to rewrite the input in the house style the examples show, to keep every fact, name, number
 and date and add none, to change only the wording, order and format, and to answer with the rewritten text only. A
-trained version keeps a short instruction, since the style is in its weights. Your own instructions (Train ›
-Instructions) replace version 0's; say what the house style is, such as the greeting and sign-off.
+trained version keeps a short instruction, since the style is in its weights. Your own instructions (**Add model ›
+Instructions › Edit**, or **Train › Instructions**) replace version 0's; say what the house style is, such as the
+greeting and sign-off.
 
 ## How it's scored
 

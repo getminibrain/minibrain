@@ -58,7 +58,7 @@ test("core journey on a fresh install: data, model, train, deploy, key, call", a
 
     await test.step("with no datasets on the install, Add model starts on No data yet", async () => {
         await page.goto("/models/new");
-        await expect(page.getByRole("button", { name: "Dataset" })).toContainText("No data yet");
+        await expect(page.getByRole("group", { name: "Dataset" })).toContainText("No data yet");
         await expect(
             page
                 .getByText("Creates v0, the untrained baseline, not scored until it has data")
@@ -103,7 +103,17 @@ test("core journey on a fresh install: data, model, train, deploy, key, call", a
         await expect(datasets.getByRole("option")).toHaveCount(1);
         await datasets.getByRole("option", { name: new RegExp(`^${DATASET}`) }).click();
         await expect(datasets).toBeHidden();
-        await expect(page.getByRole("button", { name: "Dataset" })).toContainText(DATASET);
+        await expect(page.getByRole("group", { name: "Dataset" })).toContainText(DATASET);
+        const instructions = page.getByRole("group", { name: "Instructions" });
+        await expect(instructions).toContainText(
+            "Classify the input into exactly one label from this list:",
+        );
+        await instructions.getByRole("button", { name: "Edit instructions" }).click();
+        await expect(instructions.getByRole("textbox", { name: "Instructions" })).toHaveValue(
+            /^Classify the input into exactly one label from this list:\nbook_flight\n/,
+        );
+        await instructions.getByRole("button", { name: "Reset to default" }).click();
+        await expect(instructions).toContainText("The task's default");
         await page.getByRole("textbox", { name: "Name", exact: true }).fill(MODEL.name);
         await page.getByRole("checkbox", { name: /I accept/ }).check();
         await page.getByRole("button", { name: "Create model" }).click();

@@ -296,9 +296,9 @@ their citations. To train a model for the passages your own retrieval finds and 
 | Long inputs | Drop inputs over this many tokens (2,048 by default) |
 | Personal data | Mask or drop rows with emails, phone numbers, card numbers, IBANs, street addresses and postcodes |
 
-When you add a model, **Dataset › Upload new…** uploads a file and makes its dataset in one step with the proposed
-columns, when the column names, values or shape back the proposal up. Otherwise the dataset waits for you to pick
-them.
+When you add a model, **Dataset › Choose a dataset › Upload new** uploads a file and makes its dataset in one step
+with the proposed columns, when the column names, values or shape back the proposal up. Otherwise the dataset waits for
+you to pick them.
 
 ### Proposed columns
 

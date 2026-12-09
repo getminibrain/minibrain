@@ -40,8 +40,8 @@ that answers each.
 
 1. Open **Models** and click **Add model**, then pick the base and the dataset.
 2. **Output**: when most of the dataset's answers are SQL queries, **SQL query** (Text-to-SQL) is suggested.
-3. **Database**: pick the connection or Demo shop. minibrain reads its tables and columns at once; a database it cannot
-   reach is refused with the reason.
+3. **Database**, in the Output card: pick the connection or Demo shop. minibrain reads its tables and columns at once;
+   a database it cannot reach is refused with the reason.
 4. Name the model and click **Create model**.
 
 Version 0 is the base with instructions that hold the schema and a few examples from the data. It is scored on the
@@ -69,8 +69,9 @@ The schema is read when the database is picked, not on every request. After the 
 the pencil beside **Evaluation › How it's scored › Answers** and click **Read the schema again**; the next version sees it
 (`PUT /api/models/<name>/database`).
 
-Your own instructions (Train › Instructions) replace version 0's; write `{database}` where the schema belongs and
-`{dialect}` for its name, or leave them out and the schema is added at the end.
+Your own instructions (**Add model › Instructions › Edit**, or **Train › Instructions**) replace version 0's;
+write `{database}` where the schema belongs and `{dialect}` for its name, or leave them out and the schema is added at
+the end. In Add model, **Edit** starts from the default with `{database}` in place.
 
 ## How it's scored
 

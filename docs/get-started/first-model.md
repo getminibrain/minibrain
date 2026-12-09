@@ -65,16 +65,18 @@ Other ways in, from the same **Add** menu:
 - **Database**, **Object storage**, **Folder on the server** and **Lakehouse table** read rows in place, through a
   connection or an allowed folder an admin sets up under **Settings › Connections** and **Settings › Data**.
 
-In **Add model**, **Dataset › Upload new…** uploads a file and makes the dataset in one step.
+In **Add model**, **Dataset › Choose a dataset › Upload new** uploads a file and makes the dataset in one step.
 
-No data yet? In **Add model**, pick **Dataset › No data yet**; on an install with no datasets it is picked for you.
+No data yet? In **Add model**, click **No data yet** in the **Dataset** card; on an install with no datasets it is
+picked for you.
 v0 is the base with your instructions, **Not scored** until you add test examples or pick a dataset on the model's
 **Data** page; either scores it at once ([Start with no data](../guides/evaluation.md#start-with-no-data)).
 
 ## 3. Add the model
 
 1. Open **Models** and click **Add model**. The form has two panels: **Model** (the base model and the name) and
-   **Data** (the dataset, the output and the instructions).
+   **Task** (the dataset, the output and the instructions). The base model, the dataset, the output and the
+   instructions are each a card with what is picked and a button to change it.
 2. **Base model**: the open model to build on, in one block. Its top line shows the base's name with its publisher,
    parameters and licence; **Change** opens the picker, which puts the catalogue models that suit your machines
    first, with **Fits your compute** and **Trains on your compute** among its filters. Before any base is picked
@@ -89,21 +91,29 @@ v0 is the base with your instructions, **Not scored** until you add test example
 5. **Name**: replace the generated name, for example `Support triage`; the dice in the field, or R, deals another, and
    the avatar left of it changes the avatar. **API name** under it shows the name apps call, `support-triage`. It
    never changes and is never reused.
-6. **Dataset**: the dataset from step 2, or **No data yet**, already picked when the install has no datasets.
-7. **Output**: what the model answers with. It shows from the start, on **Free text**; once you pick a dataset it
-   is suggested from the dataset's answers, with the reason, unless you already picked one. For a label column it
-   suggests **Labels** and fills in the labels it found, each one a chip: type a label and press Enter or a comma to
-   add it, paste `a, b, c` to add three, click a label's × to remove it. Labels makes a classifier (the Classify preset), scored by label
+6. **Dataset**: **Choose a dataset** opens the list, with **Upload new** at its top; pick the dataset from step 2.
+   The card then shows its name, rows, version and held-out rows, and **Change** picks another. **No data yet**, in
+   the card before a dataset is picked, starts the model without data; it is already picked when the install has no
+   datasets.
+7. **Output**: what the model answers with, in a card with its preset and a one-line description. It shows from the
+   start, on **Free text**; once you pick a dataset it is suggested from the dataset's answers and marked
+   **Suggested** (hover it for the reason), unless you already picked one. **Change** opens the seven outputs as
+   cards; pick one and click **Done**. For a label column it suggests **Labels** and fills in the labels it found,
+   in the card, each one a chip: type a label and press Enter or a comma to add it, paste `a, b, c` to add three,
+   click a label's × to remove it. Labels makes a classifier (the Classify preset), scored by label
    accuracy. **JSON fields** makes an extractor that pulls fields out of text, held to a schema
    ([Extract](../guides/extract.md)); **Rewritten text** makes a rewriter that puts text in your house style
    ([Rewrite](../guides/rewrite.md)); **SQL query** makes a query writer that answers questions with SQL on a
    database you pick ([Text-to-SQL](../guides/text-to-sql.md)); **Answers with citations** makes an answerer that
    answers from your documents and cites them ([Answer](../guides/answer.md)); **Free text** makes a chat assistant; **Custom JSON**
-   holds every answer to a schema with your own instructions. With **No data yet** nothing is suggested: type the
-   labels or the schema, or pick the database, the task needs.
-8. **Instructions**: optional, what v0 answers with. Left out, the task's default. **Add instructions** opens a box
-   that grows with the text; its expand button opens a large editor, where **Done** keeps the changes and **Cancel**
-   drops them.
+   holds every answer to a schema with your own instructions. The schema (JSON fields, Custom JSON) and the database
+   (SQL query) are set in the same card. With **No data yet** nothing is suggested: type the labels or the schema, or
+   pick the database, the task needs.
+8. **Instructions**: what v0 answers with. The card shows the task's default, such as "Classify the input into
+   exactly one label from this list", which follows the output, its labels and its schema. **Edit** opens it in a
+   box that grows with the text, to change rather than start from empty; its expand button opens a large editor,
+   where **Done** keeps the changes and **Cancel** drops them. **Reset to default** goes back to the default. Unedited,
+   nothing is stored and the task's default is used.
 9. Click **Create model**. The line beside it says what it creates, such as "Creates v0, the untrained baseline,
    scored on 112 held-out rows". The model page opens.
 

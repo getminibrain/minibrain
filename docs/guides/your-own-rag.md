@@ -60,7 +60,7 @@ Then:
 2. **New dataset**: under **Pick columns**, set the question to **Input**, the passages to **Context** and the answer to
    **Answer**. Columns named `passages`, `contexts`, `documents` or `chunks` are proposed as **Context** by themselves
    ([Data](data.md#context-columns)).
-3. **Models › Add model**: pick the dataset and, under **Output**, **Answers with citations** (Answer). Its
+3. **Models › Add model**: pick the dataset and, under **Output › Change**, **Answers with citations** (Answer). Its
    instructions already ask for answers from the sources in the message, cited as `[n]`.
 
 Version 0 is scored at once: when every row carries its own passages, scoring does not wait for the model's index.

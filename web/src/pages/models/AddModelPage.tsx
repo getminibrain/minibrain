@@ -1,20 +1,12 @@
-import {
-    IconBox,
-    IconCubePlus,
-    IconDatabase,
-    IconListDetails,
-    IconPlus,
-    IconUpload,
-} from "@tabler/icons-react";
+import { IconBox, IconCubePlus, IconListDetails, IconTarget } from "@tabler/icons-react";
 import { useMutation } from "@tanstack/react-query";
 import { useRouter, useRouterState } from "@tanstack/react-router";
-import { Button, PickDialog, cn, useToast } from "obp-ui";
+import { cn, useToast } from "obp-ui";
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { type CatalogEntry, type DatasetSummary, type ModelRow, api, unwrap } from "~/api/client";
 import { useDatasetVersions } from "~/api/dataQueries";
 import { useAllModels, useCatalog, useDatasets } from "~/api/queries";
 import { CreateLayout } from "~/components/CreateLayout";
-import { useDatasetOptions } from "~/components/DatasetOptions";
 import {
     FORM_GROUP_GAP,
     FormControl,
@@ -23,7 +15,6 @@ import {
     FormRow,
     FormRows,
 } from "~/components/FormRows";
-import { InstructionsField } from "~/components/InstructionsField";
 import { PageHeader } from "~/components/PageHeader";
 import { ErrorLine, Page, PanelSection, errorMessage } from "~/components/Section";
 import { type Identity, NameAvatarField, newIdentity } from "~/components/avatar/NameAvatarField";
@@ -40,6 +31,8 @@ import { BaseBlock } from "./BaseBlock";
 import { BasePicker, type PickerTab } from "./BasePicker";
 import { type ImportPick, useSourcePlan } from "./BaseSource";
 import { diskBlocks, diskNeed } from "./BaseSummary";
+import { DATASET_ID, DatasetBlock, NO_DATA, heldOutOf } from "./DatasetBlock";
+import { InstructionsRow, storedInstructions, useTaskDefault } from "./InstructionsBlock";
 import {
     BLANK_OUTPUT,
     OUTPUT_DETAIL_ID,
@@ -72,13 +65,11 @@ const PROBLEM_ORDER: (keyof Problems)[] = ["model", "licence", "name", "dataset"
 
 const FIELD_IDS: Record<keyof Problems, string> = {
     model: "base-model",
-    dataset: "create-dataset",
+    dataset: DATASET_ID,
     output: OUTPUT_DETAIL_ID,
     name: "create-name",
     licence: "create-licence",
 };
-
-const NO_DATA = "no-data";
 
 type Picked =
     | { kind: "base"; key: string }
@@ -136,24 +127,6 @@ function chosenOption(
     return null;
 }
 
-function heldOutOf(dataset: DatasetSummary | null): number | null {
-    const counts = dataset?.dataset_version?.counts ?? dataset?.splits ?? null;
-    return counts ? (counts.eval ?? 0) : null;
-}
-
-function rowsMeta(dataset: DatasetSummary): string | null {
-    const sample = dataset.dataset_version?.sample;
-    if (sample) {
-        return `${count(sample.rows)} of ${count(sample.total)} rows sampled`;
-    }
-    return dataset.rows === null ? null : `${count(dataset.rows)} rows`;
-}
-
-function datasetMeta(dataset: DatasetSummary): string {
-    const number = dataset.dataset_version?.number;
-    return [rowsMeta(dataset), number ? `v${number}` : "no version"].filter(Boolean).join(" · ");
-}
-
 function outcomeOf(dataset: DatasetSummary | null, noData: boolean): string {
     const heldOut = heldOutOf(dataset);
     if (noData) {
@@ -162,50 +135,6 @@ function outcomeOf(dataset: DatasetSummary | null, noData: boolean): string {
     return heldOut === null
         ? "Creates v0, the untrained baseline"
         : `Creates v0, the untrained baseline, scored on ${count(heldOut)} held-out rows`;
-}
-
-function DatasetPicker({
-    value,
-    datasets,
-    invalid,
-    onChange,
-    onUpload,
-}: {
-    value: string | null;
-    datasets: DatasetSummary[];
-    invalid: boolean;
-    onChange: (slug: string) => void;
-    onUpload: () => void;
-}) {
-    const options = useDatasetOptions(datasets, (dataset) => ({
-        meta: datasetMeta(dataset),
-        disabled: Boolean(dataset.dataset_version?.too_few_rows),
-        description: dataset.dataset_version?.too_few_rows ?? undefined,
-    }));
-    return (
-        <PickDialog
-            id="create-dataset"
-            title="Choose a dataset"
-            value={value}
-            placeholder="Pick a dataset"
-            invalid={invalid}
-            onChange={onChange}
-            empty="No dataset matches."
-            actions={(close) => (
-                <Button
-                    variant="outline"
-                    onClick={() => {
-                        close();
-                        onUpload();
-                    }}
-                >
-                    <IconUpload />
-                    Upload new
-                </Button>
-            )}
-            options={[{ value: NO_DATA, label: "No data yet", meta: "add it later" }, ...options]}
-        />
-    );
 }
 
 export function AddModelPage() {
@@ -229,7 +158,7 @@ export function AddModelPage() {
     const noDatasets = datasets.isSuccess && datasetList.length === 0;
     const dataset = pickedDataset ?? (noDatasets ? NO_DATA : null);
     const noData = dataset === NO_DATA;
-    const [instructions, setInstructions] = useState("");
+    const [instructions, setInstructions] = useState<string | null>(null);
     const chosenDataset = datasetList.find((item) => item.slug === dataset) ?? null;
     const chosenSlug = chosenDataset?.slug ?? null;
     const [uploading, setUploading] = useState(false);
@@ -254,6 +183,7 @@ export function AddModelPage() {
             setOutput((draft) => ({ ...draft, dataset: NO_DATA, suggested: null, basis: null }));
         }
     };
+    const taskDefault = useTaskDefault(output);
     const outputPending =
         chosenSlug !== null && output.dataset !== chosenSlug && !suggestion.isError;
     const picks = recommend(entries, rows, "general");
@@ -323,7 +253,7 @@ export function AddModelPage() {
                         base_model: baseModel || null,
                         ...outputBody(output),
                         dataset: slug === NO_DATA ? null : slug,
-                        instructions: instructions.trim() || null,
+                        instructions: storedInstructions(instructions, taskDefault.value),
                         avatar: avatarBody(identity.avatar),
                         sample: sample ?? null,
                     },
@@ -437,8 +367,8 @@ export function AddModelPage() {
         <div className={cn("flex flex-col", FORM_GROUP_GAP)}>
             <PanelSection icon={IconBox} title="Model">
                 <FormRows labels="narrow">
-                    <FormRow label="Base model" align="start">
-                        <FormControl width="wide">
+                    <FormRow label="Base model" align="card">
+                        <FormControl width="full">
                             <BaseBlock
                                 option={option}
                                 importText={current?.kind === "import" ? current.text : null}
@@ -470,7 +400,7 @@ export function AddModelPage() {
                         </FormControl>
                     </FormRow>
                     <FormRow id="create-name" label="Name" align="start">
-                        <FormControl width="wide">
+                        <FormControl width="full">
                             <NameAvatarField
                                 id="create-name"
                                 value={identity}
@@ -488,17 +418,15 @@ export function AddModelPage() {
                     </FormRow>
                 </FormRows>
             </PanelSection>
-            <PanelSection icon={IconDatabase} title="Data">
+            <PanelSection icon={IconTarget} title="Task">
                 <FormRows labels="narrow">
-                    <FormRow
-                        id="create-dataset"
-                        label="Dataset"
-                        align={over || trainsOn(params, dataset) !== null ? "start" : undefined}
-                    >
-                        <FormControl width="wide">
-                            <DatasetPicker
+                    <FormRow id={DATASET_ID} label="Dataset" align="card">
+                        <FormControl width="full">
+                            <DatasetBlock
                                 value={dataset}
+                                dataset={chosenDataset}
                                 datasets={datasetList}
+                                loading={datasets.isLoading}
                                 invalid={Boolean(shownFor("dataset"))}
                                 onChange={pickDataset}
                                 onUpload={() => setUploading(true)}
@@ -530,7 +458,12 @@ export function AddModelPage() {
                         error={shownFor("output")}
                         onChange={changeOutput}
                     />
-                    <InstructionsRow value={instructions} onChange={setInstructions} />
+                    <InstructionsRow
+                        value={instructions}
+                        fallback={taskDefault.value}
+                        loading={taskDefault.loading}
+                        onChange={setInstructions}
+                    />
                 </FormRows>
             </PanelSection>
         </div>
@@ -578,37 +511,5 @@ export function AddModelPage() {
                 onKeyDown={shortcut}
             />
         </Page>
-    );
-}
-
-function InstructionsRow({ value, onChange }: { value: string; onChange: (next: string) => void }) {
-    const [open, setOpen] = useState(value.trim() !== "");
-    return (
-        <FormRow
-            id="create-instructions"
-            label="Instructions"
-            align="start"
-            tip="The system prompt version 0 answers with. Left empty, the task's default."
-        >
-            <FormControl width="wide">
-                {open ? (
-                    <InstructionsField
-                        id="create-instructions"
-                        autoFocus={value.trim() === ""}
-                        value={value}
-                        placeholder="Read the support ticket and answer with the team that handles it."
-                        onChange={onChange}
-                    />
-                ) : (
-                    <div>
-                        <Button type="button" variant="outline" onClick={() => setOpen(true)}>
-                            <IconPlus />
-                            Add instructions
-                        </Button>
-                    </div>
-                )}
-                <FormHint>Optional: left out, the task's default is used.</FormHint>
-            </FormControl>
-        </FormRow>
     );
 }
