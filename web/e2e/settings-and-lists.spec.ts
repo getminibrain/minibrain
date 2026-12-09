@@ -139,6 +139,7 @@ test("Settings › Data says no names model is set up and downloads the recommen
     await expect(software).toContainText("spaCy");
     await expect(software).toContainText("Names model");
     await expect(software.getByText("Not set up")).toBeVisible();
+});
 
 test("Accounts filters by role and status and changes many people at once", async ({ page }) => {
     const headers = await signedInAdmin(page.request);
