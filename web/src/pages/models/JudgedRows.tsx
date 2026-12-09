@@ -21,10 +21,7 @@ import {
     api,
     unwrap,
 } from "~/api/client";
-import { FormRow } from "~/components/FormRows";
 import { ErrorLine, errorMessage } from "~/components/Section";
-import { useCan } from "~/lib/access";
-import { contractSentence } from "~/lib/judging";
 import { DATABASE_PROBLEM, DatabasePicker, databaseChoice, databaseKey } from "./DatabasePicker";
 import {
     ANSWER_CHOICES,
@@ -47,7 +44,6 @@ type Pending = {
     changes: Change[];
 };
 type Asked = { contract: ContractInfo; preset: PresetKey | null; database?: SqlDatabaseChoice };
-type Part = "answer" | "rubric";
 
 const JUDGE = "judge";
 
@@ -148,7 +144,7 @@ export function useContractChange(detail: ModelDetail, onSaved: (saved: ModelDet
     };
 }
 
-function ContractEditor({ detail, onDone }: { detail: ModelDetail; onDone: () => void }) {
+export function ContractEditor({ detail, onDone }: { detail: ModelDetail; onDone: () => void }) {
     const client = useQueryClient();
     const toast = useToast();
     const current = answerChoice(detail.contract, detail.preset);
@@ -343,7 +339,7 @@ function SchemaPreview({ detail }: { detail: ModelDetail }) {
     );
 }
 
-function RubricEditor({ detail, onDone }: { detail: ModelDetail; onDone: () => void }) {
+export function RubricEditor({ detail, onDone }: { detail: ModelDetail; onDone: () => void }) {
     const [rubric, setRubric] = useState(detail.judge.rubric ?? detail.judge.default_rubric ?? "");
     const save = useMutation({
         mutationFn: (graders: GraderConfig[]) =>
@@ -382,94 +378,5 @@ function RubricEditor({ detail, onDone }: { detail: ModelDetail; onDone: () => v
                 <ErrorLine error={save.error} />
             </Actions>
         </div>
-    );
-}
-
-function JudgedRow({
-    part,
-    label,
-    summary,
-    open,
-    editable,
-    onToggle,
-    children,
-}: {
-    part: Part;
-    label: string;
-    summary: ReactNode;
-    open: boolean;
-    editable: boolean;
-    onToggle: () => void;
-    children: ReactNode;
-}) {
-    return (
-        <FormRow label={label} align="start">
-            <div id={`judged-${part}`} className="flex w-full min-w-0 flex-col gap-3">
-                <div className="flex min-h-8 items-center justify-between gap-3">
-                    <span className="line-clamp-3 min-w-0 whitespace-pre-wrap">{summary}</span>
-                    {editable && (
-                        <Button
-                            variant="outline"
-                            aria-expanded={open}
-                            aria-controls={`judged-${part}-editor`}
-                            onClick={onToggle}
-                        >
-                            {open ? "Close" : "Edit"}
-                        </Button>
-                    )}
-                </div>
-                {open && <div id={`judged-${part}-editor`}>{children}</div>}
-            </div>
-        </FormRow>
-    );
-}
-
-export function AnswersRow({ detail }: { detail: ModelDetail }) {
-    const can = useCan();
-    const [open, setOpen] = useState(false);
-    return (
-        <JudgedRow
-            part="answer"
-            label="Answers"
-            summary={contractSentence(
-                detail.contract,
-                detail.contract_number,
-                detail.preset,
-                detail.database,
-            )}
-            open={open}
-            editable={can.build}
-            onToggle={() => setOpen(!open)}
-        >
-            <ContractEditor
-                key={JSON.stringify(detail.contract)}
-                detail={detail}
-                onDone={() => setOpen(false)}
-            />
-        </JudgedRow>
-    );
-}
-
-export function RubricRow({ detail }: { detail: ModelDetail }) {
-    const can = useCan();
-    const [open, setOpen] = useState(false);
-    if (!detail.graders.some((item) => item.name === JUDGE)) {
-        return null;
-    }
-    return (
-        <JudgedRow
-            part="rubric"
-            label="Judge rubric"
-            summary={detail.judge.rubric ?? detail.judge.default_rubric ?? ""}
-            open={open}
-            editable={can.build}
-            onToggle={() => setOpen(!open)}
-        >
-            <RubricEditor
-                key={JSON.stringify(detail.graders)}
-                detail={detail}
-                onDone={() => setOpen(false)}
-            />
-        </JudgedRow>
     );
 }

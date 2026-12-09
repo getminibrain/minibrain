@@ -66,7 +66,7 @@ characters the remaining tables are listed by name only. System schemas are left
 connection's own database is read.
 
 The schema is read when the database is picked, not on every request. After the database changes, open
-**Evaluation › How it's scored › Answers › Edit** and click **Read the schema again**; the next version sees it
+the pencil beside **Evaluation › How it's scored › Answers** and click **Read the schema again**; the next version sees it
 (`PUT /api/models/<name>/database`).
 
 Your own instructions (Train › Instructions) replace version 0's; write `{database}` where the schema belongs and
@@ -118,7 +118,7 @@ grants are what stops writes. Connections pass the network policy every time, li
 
 ## Checks on your data
 
-**What it's tested on › Expected answers** lists **Expected queries that fail or return nothing**: every expected
+**How it's scored › Expected answers** lists **Expected queries that fail or return nothing**: every expected
 query of the latest data version (up to 2,000) runs on the database with the first scoring on that data, and the
 check names the ones that fail, return no rows or return more rows than can be compared, with the reason. They teach
 the model wrong SQL and score every version 0, so fix them or drop the rows. `GET /api/models/<name>/answer-checks`

@@ -59,7 +59,7 @@ The rubric asks three things of each rewrite, equally:
 - **Concise**: no padding, repetition or detail the original does not have.
 
 The judge sees the original, the expected rewrite and the version's. Set the judge under Settings › General › Judge
-model or on the model, and edit the rubric under **How it's scored › Judge rubric** ([Evaluation](evaluation.md)).
+model or on the model, and edit the rubric under **How it's scored › Rubric** ([Evaluation](evaluation.md)).
 Text similarity alone rewards wording close to yours, so a judge is worth setting for rewriting. The deploy rule
 starts as "at least as good as the deployed version on the main score".
 
@@ -74,7 +74,7 @@ starts as "at least as good as the deployed version on the main score".
 
 ## Checks on your data
 
-**What it's tested on › Expected answers** checks the latest data version (up to 50,000 rows) for **Rewrites that
+**How it's scored › Expected answers** checks the latest data version (up to 50,000 rows) for **Rewrites that
 copy their input**: rows whose expected rewrite is the original again, apart from case, spacing and punctuation.
 They teach the model to copy; drop them or rewrite them in the house style. `GET /api/models/<name>/answer-checks`
 returns the same check.

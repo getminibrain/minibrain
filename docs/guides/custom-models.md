@@ -140,7 +140,7 @@ every tab of the model's page:
   and scores a prompt-only version with them. A model that has gone live asks first, as the change can break apps.
 - **Keep free text** dismisses the proposal; it returns only with a new dataset version that still has labels.
 
-You can also pick **One of these labels** under **Evaluation** › **How it's scored** › **Answers** › **Edit**; the
+You can also pick **One of these labels** under **Evaluation** › **How it's scored** › **Answers** (the pencil); the
 **Labels** field starts with the labels found ([How it's scored](evaluation.md#how-its-scored)). API:
 `GET /api/models/{name}` returns the proposal as `label_proposal` (the labels and the dataset version they came from);
 `PUT /api/models/{name}/contract` accepts it and `PUT /api/models/{name}/label-proposal/dismissal` with the

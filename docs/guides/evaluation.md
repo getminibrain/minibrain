@@ -48,13 +48,17 @@ and JSON field match for JSON, or Label accuracy for labels.
 
 ## How it's scored
 
-The model's **Evaluation** tab ends with **How it's scored** (Builder role):
+The model's **Evaluation** tab ends with **How it's scored**, one summary in four groups: **Tested on** (the
+held-out rows the latest scores used, the [golden set](#the-golden-set), the dataset version and newer data the next
+version will be made from), **Expected answers** (the checks on an extractor's, a rewriter's or a query writer's
+expected answers), **Scoring** and **Deploy rule**. Everyone reads it; a Builder edits a row with the pencil beside
+it, which opens **Answers**, **Graders** (with the judge), **Judge rubric** or **Deploy rule** in a dialog.
 
 - **Answers**: the contract and its preset: one of a set of labels (Classify), fields held to a JSON schema
   (Extract), the input rewritten in your style (Rewrite), a SQL query on your database (Text-to-SQL, with the
   database and its schema), free text (Chat assistant), or a JSON schema with your own instructions (Custom).
-- **Graders**: tick the graders to run. The judge, when picked, gives the main score; otherwise the first grader does.
-- **Judge** and **Judge rubric**: any base on this install. It defaults to the install's judge model (Settings ›
+- **Graders**: the graders that run, ticked in the **Graders** dialog. The judge, when picked, gives the main score; otherwise the first grader does.
+- **Judge** and **Rubric**: any base on this install. It defaults to the install's judge model (Settings ›
   General › Judge model) or, when none is set, the model's own base. A larger base judges better. Judging runs as
   its own job, and a score is cached per answer, so the same answer is not judged twice. For an admin, both this
   picker and Settings › General › Judge model end with **Recommended, not downloaded**: catalogue models suited to
@@ -62,8 +66,8 @@ The model's **Evaluation** tab ends with **How it's scored** (Builder role):
   Picking one opens it in Discover to download; once downloaded it is listed with the other bases. The judge always
   runs on this install, so judging sends nothing out: a reference model, Claude on Amazon Bedrock included, is judged
   like a version but is not offered as the judge ([Reference models](reference-models.md#read-the-results)).
-- **Target score**: see [The target score](#the-target-score).
-- **Deploy rule**: see below.
+- **Deploy rule**: **Target**, **Thresholds**, **Beats live** and **General ability**, edited together in the
+  **Deploy rule** dialog: see [The target score](#the-target-score) and below.
 
 Changing the graders or the judge offers **Save and re-score**: every scored version answers its held-out rows again,
 one job each, so versions stay comparable.
@@ -103,14 +107,12 @@ or pick a dataset to score it.
   scored version and, when a target is set, whether training is needed.
 - **Reference models**: GPT, Claude, Gemini or another API scored on the same rows, when an admin has turned them on
   ([Reference models](reference-models.md)).
-- **Where it fails**: pick a version, then **Wrong** (held-out rows it does not get fully right), **Changed vs vN**
-  (rows whose answer changed against the deployed version), and **By label** for a classifier (recall per label, worst
-  first) or **By field** for an extractor (each field's share right, worst first). Open a row for the whole
-  conversation and the grader's reason.
-- **What it's tested on**: the golden set and whether every version was scored on today's, how many held-out rows
-  the latest scores used, the dataset version, newer data the next version will be made from, the golden set's test
-  examples and, for an extractor, a rewriter or a query writer, the checks on its expected answers.
+- **Where it fails**: pick a version at the right, then **Wrong** (held-out rows it does not get fully right),
+  **Changed vs vN** (rows whose answer changed against the deployed version), and **By label** for a classifier
+  (recall per label, worst first) or **By field** for an extractor (each field's share right, worst first); the count
+  of rows shown sits at the right. Open a row for the whole conversation and the grader's reason.
 - **How it's scored**: above.
+- **Test examples**: the golden set's examples, with **Add test examples** (Builder role).
 
 ## The Evaluations page
 
@@ -191,8 +193,8 @@ Playground on a version, and **Deploy vN** deploys it.
 ## The golden set
 
 The golden set is a model's test examples: inputs with the answer they should get, checked by a person. It defines
-the task, and 20 to 50 examples is a good start. Builders add them on the model's **Evaluation** tab, under **What
-it's tested on › Add test examples**:
+the task, and 20 to 50 examples is a good start. Builders add them on the model's **Evaluation** tab, under **Test
+examples › Add test examples**:
 
 - **Write one…**: one message and the expected answer.
 - **Import a file…**: paste or choose a file in JSON Lines, a JSON list, CSV or TSV. Each example has an `input` (or
@@ -204,7 +206,7 @@ it's tested on › Add test examples**:
 - **Save from the Playground**: opens the Playground, where **Save as test example** on an answer adds it.
 - Low-scoring live answers can become test examples too: see [Failure modes](monitoring.md#failure-modes).
 
-The **Golden set** line above the list says how many examples it holds and which version of it the versions were
+The **Golden set** row under **How it's scored › Tested on** says how many examples it holds and which version of it the versions were
 scored on. A golden set holds at most 2,000 examples.
 
 Remove one with the bin icon on its row. Every change is audited (`feedback.example`, `feedback.example_import`,
@@ -218,7 +220,7 @@ What the golden set guarantees:
   input, ignoring case and spacing, and few-shot examples never come from it. A version trained before an example
   joined may have seen that input.
 - **It is versioned with the model.** Each version records the golden set it was scored on (golden set v1, v2 and so
-  on, a new one whenever the examples change). When the examples change, **What it's tested on** names the versions
+  on, a new one whenever the examples change). When the examples change, **How it's scored › Tested on** names the versions
   scored on another golden set and offers **Score them again**: one job each, so versions stay comparable. The model
   card records the golden set's version and size.
 
@@ -238,7 +240,7 @@ read them from; **JSON fields** needs its schema and **SQL query** its database,
 
 While v0 has no score, it is scored as soon as there is something to score it on:
 
-- Test examples added under **What it's tested on › Add test examples** (**Write one…** or **Import a file…**) or
+- Test examples added under **Test examples › Add test examples** (**Write one…** or **Import a file…**) or
   saved from the Playground score v0 on the golden set.
 - A dataset picked under **Dataset** on the model's **Data** page scores v0 on the held-out rows of its latest
   version, and on the golden set when there is one. v0 is then the baseline **Train v1** is compared with.
@@ -251,7 +253,7 @@ the examples' expected answers.
 ## The target score
 
 The target score is what good looks like: the score the model's main metric should reach on the held-out rows and
-the golden set. Set it under **How it's scored › Target score**, or with `PUT /api/models/{name}/target`; it is audited
+the golden set. Set it under **How it's scored › Target** (the pencil opens **Deploy rule**), or with `PUT /api/models/{name}/target`; it is audited
 as `model.target` and does not re-score.
 
 - When a prompt-only version, v0 usually, meets the target and no version is trained yet, the Evaluation tab and the

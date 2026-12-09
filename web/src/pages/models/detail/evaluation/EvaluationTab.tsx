@@ -4,8 +4,7 @@ import { useCan } from "~/lib/access";
 import { FailuresPanel } from "./failures";
 import { ReferencesPanel } from "./references";
 import { ScoresPanel } from "./scores";
-import { ScoringPanel } from "./scoring";
-import { TestedOnPanel } from "./testedOn";
+import { SetupPanel, TestExamplesPanel } from "./setup";
 
 export function EvaluationTab({
     row,
@@ -22,15 +21,8 @@ export function EvaluationTab({
             <ScoresPanel row={row} detail={detail} versions={versions} />
             <ReferencesPanel row={row} versions={versions} />
             {can.build && <FailuresPanel row={row} versions={versions} />}
-            <TestedOnPanel row={row} detail={detail} versions={versions} />
-            {can.build && detail && (
-                <ScoringPanel
-                    key={JSON.stringify([detail.graders, detail.judge, detail.promotion])}
-                    row={row}
-                    detail={detail}
-                    versions={versions}
-                />
-            )}
+            <SetupPanel row={row} detail={detail} versions={versions} />
+            {can.build && detail && <TestExamplesPanel row={row} detail={detail} />}
         </PanelSections>
     );
 }

@@ -13,13 +13,14 @@ import {
 import { useState } from "react";
 import type { ExampleAnswer, ModelRow, VersionInfo } from "~/api/client";
 import { SectionError } from "~/components/ErrorState";
-import { ErrorLine, PanelSection } from "~/components/Section";
+import { ErrorLine, FLUSH_GRID, PanelSection } from "~/components/Section";
 import { count, percent } from "~/lib/format";
 import { isDeployed } from "../header";
 import { liveOf, versionLabel } from "../makeLive";
 import {
     LabelBar,
     type LabelChange,
+    fieldChanges,
     inputOf,
     useAnswers,
     verdictOf,
@@ -265,17 +266,26 @@ function emptyText(mode: Mode, picked: number, against: number | null, rowsKnown
     return `v${picked} gets every held-out row right.`;
 }
 
-function ByLabel({ version, reference }: { version: VersionInfo; reference: VersionInfo | null }) {
-    const labels = worstLabels(version, reference);
-    if (labels.length === 0) {
+function Bars({
+    changes,
+    version,
+    reference,
+    what,
+}: {
+    changes: LabelChange[];
+    version: VersionInfo;
+    reference: VersionInfo | null;
+    what: string;
+}) {
+    if (changes.length === 0) {
         return (
             <div
                 className={cn(
                     HEIGHT,
-                    "flex items-center justify-center rounded-md border px-3 text-muted-foreground",
+                    "flex items-center justify-center px-panel text-muted-foreground",
                 )}
             >
-                {`Per-label results aren't available for v${version.number}.`}
+                {`${what} is not available for v${version.number}.`}
             </div>
         );
     }
@@ -283,11 +293,11 @@ function ByLabel({ version, reference }: { version: VersionInfo; reference: Vers
         <ul
             className={cn(
                 HEIGHT,
-                "flex flex-col gap-1 overflow-auto rounded-md border px-3 py-2.5",
+                "grid content-start gap-x-10 gap-y-1 overflow-auto px-panel py-3 xl:grid-cols-2",
             )}
-            aria-label={`Recall by label for v${version.number}, worst first`}
+            aria-label={`${what} for v${version.number}, worst first`}
         >
-            {labels.map((change) => (
+            {changes.map((change) => (
                 <LabelBar
                     key={change.label}
                     change={change}
@@ -299,38 +309,11 @@ function ByLabel({ version, reference }: { version: VersionInfo; reference: Vers
     );
 }
 
-function fieldChanges(version: VersionInfo, reference: VersionInfo | null): LabelChange[] {
-    const theirs = new Map((reference?.held_out?.fields ?? []).map((item) => [item.field, item]));
-    return (version.held_out?.fields ?? [])
-        .map((item) => ({
-            label: item.field,
-            mine: item.accuracy,
-            theirs: theirs.get(item.field)?.accuracy ?? null,
-            moved: 0,
-        }))
-        .sort((left, right) => left.mine - right.mine || left.label.localeCompare(right.label));
-}
-
-function ByField({ version, reference }: { version: VersionInfo; reference: VersionInfo | null }) {
-    const fields = fieldChanges(version, reference);
-    return (
-        <ul
-            className={cn(
-                HEIGHT,
-                "flex flex-col gap-1 overflow-auto rounded-md border px-3 py-2.5",
-            )}
-            aria-label={`Accuracy by field for v${version.number}, worst first`}
-        >
-            {fields.map((change) => (
-                <LabelBar
-                    key={change.label}
-                    change={change}
-                    mine={`v${version.number}`}
-                    theirs={reference ? `deployed v${reference.number}` : null}
-                />
-            ))}
-        </ul>
-    );
+function countText(mode: Mode, shown: number, total: number, known: boolean): string | null {
+    if (!known || mode === "labels" || mode === "fields") {
+        return null;
+    }
+    return `${count(shown)} of ${count(total)} held-out rows`;
 }
 
 function tipFor(mode: Mode, picked: VersionInfo | undefined, shown: number, total: number) {
@@ -374,6 +357,8 @@ export function FailuresPanel({ row, versions }: { row: ModelRow; versions: Vers
         ...(breakdown === "labels" ? [{ key: "labels", label: "By label" }] : []),
         ...(breakdown === "fields" ? [{ key: "fields", label: "By field" }] : []),
     ];
+    const reference = comparable && deployed ? deployed : null;
+    const counted = countText(mode, rows.length, all.length, rowsKnown);
     return (
         <PanelSection
             icon={IconZoomCancel}
@@ -382,41 +367,53 @@ export function FailuresPanel({ row, versions }: { row: ModelRow; versions: Vers
             tip={tipFor(mode, picked, rows.length, all.length)}
             actions={
                 picked && (
-                    <div className="flex flex-wrap items-center gap-2">
-                        <SegmentedTabs
-                            tabs={tabs}
-                            active={mode}
-                            onSelect={(next) =>
-                                setWanted(
-                                    next === "changed" || next === "labels" || next === "fields"
-                                        ? next
-                                        : "wrong",
-                                )
-                            }
-                        />
-                        <VersionPicker
-                            versions={scored}
-                            value={picked.number}
-                            deployed={deployed?.number ?? null}
-                            onChange={setChosen}
-                        />
-                    </div>
+                    <VersionPicker
+                        versions={scored}
+                        value={picked.number}
+                        deployed={deployed?.number ?? null}
+                        onChange={setChosen}
+                    />
                 )
             }
-            bare
+            flush
         >
-            <div className="flex flex-col gap-2">
-                {mode === "labels" && picked ? (
-                    <ByLabel
-                        version={picked}
-                        reference={comparable && deployed ? deployed : null}
+            {picked && (
+                <div className="flex h-12 items-center justify-between gap-3 border-b px-panel">
+                    <SegmentedTabs
+                        size="sm"
+                        tabs={tabs}
+                        active={mode}
+                        onSelect={(next) =>
+                            setWanted(
+                                next === "changed" || next === "labels" || next === "fields"
+                                    ? next
+                                    : "wrong",
+                            )
+                        }
                     />
-                ) : mode === "fields" && picked ? (
-                    <ByField
-                        version={picked}
-                        reference={comparable && deployed ? deployed : null}
-                    />
-                ) : (
+                    {counted && (
+                        <span className="text-sm text-muted-foreground tabular-nums">
+                            {counted}
+                        </span>
+                    )}
+                </div>
+            )}
+            {mode === "labels" && picked ? (
+                <Bars
+                    changes={worstLabels(picked, reference)}
+                    version={picked}
+                    reference={reference}
+                    what="Recall by label"
+                />
+            ) : mode === "fields" && picked ? (
+                <Bars
+                    changes={fieldChanges(picked, reference)}
+                    version={picked}
+                    reference={reference}
+                    what="Accuracy by field"
+                />
+            ) : (
+                <div className={FLUSH_GRID}>
                     <DataGrid
                         className={HEIGHT}
                         columns={columnsFor(
@@ -443,11 +440,13 @@ export function FailuresPanel({ row, versions }: { row: ModelRow; versions: Vers
                             )
                         }
                     />
-                )}
-                {mode !== "labels" && mode !== "fields" && rows.length > 0 && (
+                </div>
+            )}
+            {mode !== "labels" && mode !== "fields" && rows.length > 0 && answers.error && (
+                <div className="border-t px-panel py-2">
                     <ErrorLine error={answers.error} onRetry={answers.refetch} />
-                )}
-            </div>
+                </div>
+            )}
             <AnswerSheet
                 row={open}
                 metric={metric}

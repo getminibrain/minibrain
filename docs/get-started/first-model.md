@@ -109,11 +109,11 @@ from the data. It is scored on the held-out rows as soon as the base is on the i
 
 - The model's **Evaluation** tab shows the score under **Scores** and the rows v0 gets wrong under **Where it fails**.
 - **Use › Playground** in the model header lets you try it on your own text ([Playground](../guides/playground.md)).
-- Set **How it's scored › Target score** to the score that is good enough, for example 85%. When v0 already meets it,
+- Set **How it's scored › Target** to the score that is good enough, for example 85%. When v0 already meets it,
   the tab says **No training needed**, and Home and the Models list offer **Deploy v0: no training needed**: skip to
   step 7. Otherwise it shows the gap a trained version has to close
   ([The target score](../guides/evaluation.md#the-target-score)).
-- Add test examples you care about under **What it's tested on**: they join the held-out rows of every version and
+- Add test examples you care about under **Test examples**: they join the held-out rows of every version and
   no version trains on them ([The golden set](../guides/evaluation.md#the-golden-set)).
 
 ## 5. Train version 1

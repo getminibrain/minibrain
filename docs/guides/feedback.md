@@ -128,7 +128,7 @@ answer the model must keep getting right.
 
 It joins the model's golden set: every version is scored on it, and no version trained from now on trains on it.
 Only conversations of plain messages can be saved, without tool calls. The model's **Evaluation** tab lists test
-examples under **What it's tested on**, where **Add test examples** adds them by hand, from a file or from the dataset,
+examples under **Test examples**, where **Add test examples** adds them by hand, from a file or from the dataset,
 and each row can be removed ([The golden set](evaluation.md#the-golden-set)).
 
 ## Train the next version

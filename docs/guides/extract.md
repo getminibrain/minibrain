@@ -84,7 +84,7 @@ engine holds it to the schema where it can (below).
 
 ## Checks on your data
 
-**What it's tested on › Expected answers** checks the expected answers of the model's latest data version (up to
+**How it's scored › Expected answers** checks the expected answers of the model's latest data version (up to
 50,000 rows) against the schema:
 
 - **Expected answers that break the schema**: rows whose answer is not a JSON object that matches it, with the
@@ -107,7 +107,7 @@ The schema is the model's contract. Apps call `/v1/chat/completions` with the mo
 
 ## Change the schema
 
-**Evaluation › How it's scored › Answers › Edit** edits the schema. Until a version has gone live every change is
+The pencil beside **Evaluation › How it's scored › Answers** edits the schema. Until a version has gone live every change is
 free. After that, adding an optional field is free, while removing, renaming or retyping a field, or making one
 required, asks you to confirm a breaking change, because apps rely on it. The next version uses the new schema.
 Picking another kind of answer there, labels, rewritten text, a SQL query or free text, moves the model to that

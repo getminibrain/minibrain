@@ -94,7 +94,7 @@ export function modelPageHref(name: string, tab: ModelTab = "overview"): string 
     return tab === "overview" ? page : `${page}/${tab}`;
 }
 
-type EvaluationPart = "scores" | "failures" | "tested-on" | "test-examples" | "scoring";
+type EvaluationPart = "scores" | "failures" | "test-examples" | "scoring";
 
 export function evaluationHref(name: string, part: EvaluationPart = "scoring"): string {
     return `${modelPageHref(name, "evaluation")}#${part}`;

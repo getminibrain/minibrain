@@ -11,11 +11,11 @@ import {
 } from "obp-ui";
 import { useAnswerChecks } from "~/api/queries";
 import type { components } from "~/api/schema";
-import { FormRow } from "~/components/FormRows";
 import { ErrorLine } from "~/components/Section";
 import { SkeletonRows } from "~/components/Skeletons";
 import { StatusText, type Tone } from "~/components/models/StatusText";
 import { count } from "~/lib/format";
+import { Group } from "../facts";
 
 type CheckInfo = components["schemas"]["CheckInfo"];
 
@@ -80,7 +80,7 @@ function Finding({ check }: { check: CheckInfo }) {
     );
 }
 
-export function AnswerChecksRow({ slug, enabled }: { slug: string; enabled: boolean }) {
+export function AnswerChecksGroup({ slug, enabled }: { slug: string; enabled: boolean }) {
     const found = useAnswerChecks(slug, enabled);
     const checks = (found.data?.checks ?? []).filter((check) => check.status !== "skipped");
     if (!enabled || (found.isSuccess && checks.length === 0)) {
@@ -88,11 +88,7 @@ export function AnswerChecksRow({ slug, enabled }: { slug: string; enabled: bool
     }
     const version = found.data?.dataset_version_number;
     return (
-        <FormRow
-            label="Expected answers"
-            align="start"
-            tip="The dataset's expected answers, checked against the answers this model gives: its schema and fields."
-        >
+        <Group title="Expected answers" caption="Checked against the data">
             <div className="flex w-full min-w-0 flex-col gap-1">
                 {found.data && (
                     <p className="text-sm text-muted-foreground tabular-nums">
@@ -115,6 +111,6 @@ export function AnswerChecksRow({ slug, enabled }: { slug: string; enabled: bool
                     ))}
                 </ul>
             </div>
-        </FormRow>
+        </Group>
     );
 }
