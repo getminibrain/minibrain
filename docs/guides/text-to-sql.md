@@ -15,9 +15,9 @@ Needs: the Builder role, a dataset of questions with the query that answers each
 
 1. **Models › Add model**. Pick the base and the dataset.
 2. **Output**: when most of the dataset's answers are SQL, **SQL query** is suggested.
-3. **Database**, in the **Output** card: a PostgreSQL or MySQL connection from **Settings › Connections**
-   ([Data](data.md)), or **Demo shop**. minibrain reads its tables and columns at once; a database it cannot reach is
-   refused with the reason.
+3. In the **Output** card, pick the database its queries run on: a PostgreSQL or MySQL connection from **Settings ›
+   Connections** ([Data](data.md)), or **Demo shop**. minibrain reads its tables and columns at once; a database it
+   cannot reach is refused with the reason.
 4. Name the model and click **Create model**.
 
 Version 0, the base with instructions that hold the schema and a few examples from the data, is scored on the
