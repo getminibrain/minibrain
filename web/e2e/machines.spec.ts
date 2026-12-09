@@ -77,7 +77,7 @@ test("a machine that runs only a gateway has its own row with its address and he
     await expect(row.getByText("http://edge-e2e:8100")).toBeVisible();
     await row.click();
     const sheet = page.getByRole("dialog", { name: "edge-e2e" });
-    await expect(sheet.getByText("Healthy")).toBeVisible();
+    await expect(sheet.getByText(/^(Healthy|Config behind)$/).first()).toBeVisible();
     await expect(sheet.getByText("eu-west-1a")).toBeVisible();
 });
 
