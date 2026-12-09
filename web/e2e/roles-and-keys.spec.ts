@@ -117,7 +117,9 @@ test("a viewer sees no build actions, and a key with MCP access shows how to con
         await builder.getByRole("option", { name: "Builder" }).click();
         await expect(dialog.locator("#key-expiry")).toContainText("90 days · the most allowed");
         await dialog.getByRole("button", { name: "Create key" }).click();
-        await expect(builder.getByRole("dialog", { name: "Connect with Builder agent" })).toBeVisible();
+        await expect(
+            builder.getByRole("dialog", { name: "Connect with Builder agent" }),
+        ).toBeVisible();
         await context.close();
     });
 });

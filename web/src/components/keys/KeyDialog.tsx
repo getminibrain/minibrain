@@ -288,7 +288,7 @@ export function KeyDialog({
             setReads("open");
             setGroups([]);
         }
-    }, [editing, can.admin]);
+    }, [editing]);
     const save = useMutation({
         mutationFn: async () => {
             const everything = scope === "all";
