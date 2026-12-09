@@ -98,7 +98,8 @@ and, for a Builder, **Settings**; a base model's are **Overview**, **Monitoring*
 
 - **Usage**: Requests, p95 latency, Errors and Cost / 1M tokens over 24h, 7d or 30d, and **Open Monitoring**.
 - **About**: task, live version and score, the current version's **Model card**, target, base, data, API name,
-  tags, dates, **Live version note** and description.
+  tags, dates, **Live version note** and description. The pencil beside tags opens a dialog where each tag is a chip
+  (Enter or a comma adds one); the one beside the description opens a larger text box.
 - **Current setup**: what the next version uses (labels, instructions, graders, deploy rule, splits, feedback, test
   examples, safety, pool), its lineage, and the SHA-256 of the live adapter and base weights.
 - Beside them: **Activity** (the five latest entries) and **Versions** (the five newest, the live one always among

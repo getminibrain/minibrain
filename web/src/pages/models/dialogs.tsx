@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
     Button,
     Checkbox,
+    ChipInput,
     Dialog,
     DialogContent,
     DialogDescription,
@@ -17,7 +18,7 @@ import { type ModelRow, api, succeed, unwrap } from "~/api/client";
 import { keys } from "~/api/queries";
 import { FormControl, FormRow, FormRows } from "~/components/FormRows";
 import { ErrorLine } from "~/components/Section";
-import { TAGS_HINT, editableTags } from "~/components/Tags";
+import { TAG_CHIPS_HINT, editableTags } from "~/components/Tags";
 
 export function useModelsRefresh() {
     const queryClient = useQueryClient();
@@ -50,12 +51,12 @@ export function EditModelDialog({
     const refresh = useModelsRefresh();
     const [name, setName] = useState("");
     const [description, setDescription] = useState("");
-    const [tags, setTags] = useState("");
+    const [tags, setTags] = useState<string[]>([]);
     useEffect(() => {
         if (row) {
             setName(row.name);
             setDescription(row.description);
-            setTags(editableTags(row.tags));
+            setTags(splitTags(editableTags(row.tags)));
         }
     }, [row]);
     const save = useMutation({
@@ -66,7 +67,7 @@ export function EditModelDialog({
             const body = {
                 name: name.trim(),
                 description: description.trim(),
-                tags: splitTags(tags),
+                tags,
             };
             await unwrap(
                 api.PATCH("/api/models/{name}", { params: { path: { name: row.key } }, body }),
@@ -110,11 +111,16 @@ export function EditModelDialog({
                             />
                         </FormRow>
                         <FormRow id="edit-tags" label="Tags" align="start">
-                            <FormControl width="full" hint={TAGS_HINT}>
-                                <Input
+                            <FormControl
+                                width="full"
+                                hint={`${TAG_CHIPS_HINT} Use key:value for structure, such as team:fraud.`}
+                            >
+                                <ChipInput
                                     id="edit-tags"
+                                    className="max-h-24"
                                     value={tags}
-                                    onChange={(event) => setTags(event.target.value)}
+                                    onValueChange={setTags}
+                                    placeholder="team:fraud, customer-facing"
                                 />
                             </FormControl>
                         </FormRow>

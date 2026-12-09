@@ -13,6 +13,8 @@ export function editableTags(tags: string[]): string {
 
 export const TAGS_HINT = "Comma separated. Use key:value for structure, e.g. team:fraud.";
 
+export const TAG_CHIPS_HINT = "Enter or a comma adds a tag; Backspace removes the last.";
+
 function TagBadge({ tag }: { tag: string }) {
     if (tag === DEMO_TAG) {
         return <DemoBadge />;

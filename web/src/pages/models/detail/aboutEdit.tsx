@@ -1,21 +1,26 @@
-import { IconPencil } from "@tabler/icons-react";
+import { IconDeviceFloppy, IconPencil, IconX } from "@tabler/icons-react";
 import { useMutation } from "@tanstack/react-query";
 import {
     Button,
-    Input,
+    ChipInput,
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
     Label,
     Link,
-    Popover,
-    PopoverContent,
-    PopoverTrigger,
+    Textarea,
     Tooltip,
     TooltipContent,
     TooltipTrigger,
 } from "obp-ui";
-import { useState } from "react";
+import { type FormEvent, useState } from "react";
 import { type ModelRow, api, unwrap } from "~/api/client";
+import { FormHint } from "~/components/FormRows";
 import { ErrorLine } from "~/components/Section";
-import { TAGS_HINT, editableTags } from "~/components/Tags";
+import { TAG_CHIPS_HINT, editableTags } from "~/components/Tags";
 import { useCan } from "~/lib/access";
 import { splitTags, useModelsRefresh } from "../dialogs";
 
@@ -23,60 +28,96 @@ type EditKind = "description" | "tags";
 
 const EDIT_TITLES: Record<EditKind, string> = { description: "Description", tags: "Tags" };
 
-function EditForm({
+const EDIT_HINTS: Record<EditKind, string> = {
+    description: "What the model does and for whom. It shows under its name and in search.",
+    tags: "Group and filter models on Models. Use key:value for structure, such as team:fraud.",
+};
+
+function sameTags(left: string[], right: string[]): boolean {
+    return left.length === right.length && left.every((tag, index) => tag === right[index]);
+}
+
+function EditDialog({
     row,
     kind,
-    onDone,
+    open,
+    onOpenChange,
 }: {
     row: ModelRow;
     kind: EditKind;
-    onDone: () => void;
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
 }) {
     const refresh = useModelsRefresh();
-    const [text, setText] = useState(
-        kind === "tags" ? editableTags(row.tags) : (row.description ?? ""),
-    );
+    const startTags = splitTags(editableTags(row.tags));
+    const startText = row.description ?? "";
+    const [tags, setTags] = useState<string[]>(startTags);
+    const [text, setText] = useState(startText);
     const save = useMutation({
         mutationFn: async (): Promise<unknown> => {
-            const body = kind === "tags" ? { tags: splitTags(text) } : { description: text.trim() };
+            const body = kind === "tags" ? { tags } : { description: text.trim() };
             return unwrap(
                 api.PATCH("/api/models/{name}", { params: { path: { name: row.key } }, body }),
             );
         },
         onSuccess: async () => {
             await refresh();
-            onDone();
+            onOpenChange(false);
         },
     });
+    const changed = kind === "tags" ? !sameTags(tags, startTags) : text.trim() !== startText.trim();
+    const submit = (event: FormEvent) => {
+        event.preventDefault();
+        if (changed) {
+            save.mutate();
+        }
+    };
     const id = `edit-${kind}`;
     return (
-        <form
-            className="flex flex-col gap-3"
-            onSubmit={(event) => {
-                event.preventDefault();
-                save.mutate();
-            }}
-        >
-            <div className="flex flex-col gap-label">
-                <Label htmlFor={id}>{EDIT_TITLES[kind]}</Label>
-                <Input
-                    id={id}
-                    autoFocus
-                    value={text}
-                    onChange={(event) => setText(event.target.value)}
-                />
-                {kind === "tags" && <p className="text-sm text-muted-foreground">{TAGS_HINT}</p>}
-            </div>
-            <ErrorLine error={save.error} />
-            <div className="flex justify-end gap-2">
-                <Button type="button" variant="outline" onClick={onDone}>
-                    Cancel
-                </Button>
-                <Button type="submit" loading={save.isPending}>
-                    Save
-                </Button>
-            </div>
-        </form>
+        <Dialog open={open} onOpenChange={onOpenChange}>
+            <DialogContent className="sm:max-w-xl">
+                <form onSubmit={submit} className="contents" noValidate>
+                    <DialogHeader>
+                        <DialogTitle>{`${EDIT_TITLES[kind]} of ${row.name}`}</DialogTitle>
+                        <DialogDescription>{EDIT_HINTS[kind]}</DialogDescription>
+                    </DialogHeader>
+                    <div className="flex flex-col gap-label">
+                        <Label htmlFor={id} className="sr-only">
+                            {EDIT_TITLES[kind]}
+                        </Label>
+                        {kind === "tags" ? (
+                            <ChipInput
+                                id={id}
+                                className="min-h-24 items-start"
+                                value={tags}
+                                onValueChange={setTags}
+                                placeholder="team:fraud, customer-facing"
+                            />
+                        ) : (
+                            <Textarea
+                                id={id}
+                                autoFocus
+                                className="min-h-32"
+                                value={text}
+                                onChange={(event) => setText(event.target.value)}
+                            />
+                        )}
+                        {kind === "tags" && <FormHint>{TAG_CHIPS_HINT}</FormHint>}
+                    </div>
+                    <ErrorLine error={save.error} />
+                    <DialogFooter>
+                        <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+                            <IconX aria-hidden="true" />
+                            Cancel
+                        </Button>
+                        <Button type="submit" disabled={!changed} loading={save.isPending}>
+                            <IconDeviceFloppy aria-hidden="true" />
+                            Save
+                        </Button>
+                    </DialogFooter>
+                </form>
+            </DialogContent>
+        </Dialog>
     );
 }
 
@@ -87,26 +128,23 @@ function EditPencil({ row, kind }: { row: ModelRow; kind: EditKind }) {
     const [open, setOpen] = useState(false);
     const label = `Edit ${EDIT_TITLES[kind].toLowerCase()}`;
     return (
-        <Popover open={open} onOpenChange={setOpen}>
+        <>
             <Tooltip>
                 <TooltipTrigger asChild>
-                    <PopoverTrigger asChild>
-                        <Button
-                            variant="ghost"
-                            size="icon-sm"
-                            aria-label={label}
-                            className={PENCIL}
-                        >
-                            <IconPencil />
-                        </Button>
-                    </PopoverTrigger>
+                    <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label={label}
+                        className={PENCIL}
+                        onClick={() => setOpen(true)}
+                    >
+                        <IconPencil />
+                    </Button>
                 </TooltipTrigger>
                 <TooltipContent>{label}</TooltipContent>
             </Tooltip>
-            <PopoverContent align="start" className="w-80">
-                {open && <EditForm row={row} kind={kind} onDone={() => setOpen(false)} />}
-            </PopoverContent>
-        </Popover>
+            {open && <EditDialog row={row} kind={kind} open={open} onOpenChange={setOpen} />}
+        </>
     );
 }
 
