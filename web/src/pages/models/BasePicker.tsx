@@ -76,8 +76,6 @@ const INSTALL_STATES: Record<string, InstallState> = {
     missing: { text: "Files missing", variant: "warning" },
 };
 
-const DOWNLOAD: InstallState = { text: "Download", variant: "neutral" };
-
 function installState(option: BaseOption): InstallState | null {
     return INSTALL_STATES[option.added?.availability.state ?? ""] ?? null;
 }
@@ -90,12 +88,8 @@ function Availability({ option, deleting }: { option: BaseOption; deleting?: boo
     return state ? <Badge variant={state.variant}>{state.text}</Badge> : null;
 }
 
-function ServeOnly({ option, className }: { option: BaseOption; className?: string }) {
-    return servesOnly(option) ? (
-        <Badge variant="warning" className={className}>
-            Serve only
-        </Badge>
-    ) : null;
+function ServeOnly({ option }: { option: BaseOption }) {
+    return servesOnly(option) ? <Badge variant="warning">Serve only</Badge> : null;
 }
 
 function Amount({
@@ -359,15 +353,10 @@ type PickerValue = { option: BaseOption | null; importText: string | null };
 function TriggerContent({ value }: { value: PickerValue }) {
     const { option, importText } = value;
     if (option) {
-        const state = installState(option) ?? DOWNLOAD;
         return (
             <>
                 <PublisherLogo publisher={logoPublisher(option)} name={option.name} size="sm" />
                 <span className="truncate">{option.name}</span>
-                <Badge variant={state.variant} className="shrink-0">
-                    {state.text}
-                </Badge>
-                <ServeOnly option={option} className="shrink-0" />
             </>
         );
     }
@@ -376,9 +365,6 @@ function TriggerContent({ value }: { value: PickerValue }) {
             <>
                 <IconPackages aria-hidden="true" className="size-4 text-muted-foreground" />
                 <span className="truncate font-mono">{importText}</span>
-                <Badge variant="neutral" className="shrink-0">
-                    Import
-                </Badge>
             </>
         );
     }

@@ -39,7 +39,7 @@ export function CreateLayout({
             <p
                 aria-live="polite"
                 className={cn(
-                    "line-clamp-2 min-w-0 flex-1 tabular-nums",
+                    "line-clamp-2 min-w-0 flex-1 text-balance tabular-nums",
                     problem ? "text-destructive" : "text-muted-foreground",
                     statusClass,
                 )}
@@ -59,13 +59,15 @@ export function CreateLayout({
         <NewTabLinks>
             <form noValidate className="@container" onSubmit={send} onKeyDown={onKeyDown}>
                 <div className="grid gap-6 @3xl:grid-cols-[minmax(0,1fr)_20rem]">
-                    <div className="flex min-w-0 flex-col gap-6 [&>:last-child]:flex-1">{form}</div>
+                    <div className="flex min-w-0 flex-col gap-6">
+                        <div className="flex flex-1 flex-col gap-6 [&>:last-child]:flex-1">
+                            {form}
+                        </div>
+                        <div className="hidden items-center gap-3 @3xl:flex">{actions()}</div>
+                    </div>
                     <aside aria-label={summaryLabel} className="flex min-w-0 flex-col self-start">
                         <NewTabLinks quiet>{summary}</NewTabLinks>
                     </aside>
-                </div>
-                <div className="mt-6 hidden items-center gap-3 border-t pt-4 @3xl:flex">
-                    {actions()}
                 </div>
                 <div
                     className={cn(

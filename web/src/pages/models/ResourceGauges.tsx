@@ -1,4 +1,11 @@
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "obp-ui";
+import { IconChevronDown } from "@tabler/icons-react";
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuRadioGroup,
+    DropdownMenuRadioItem,
+    DropdownMenuTrigger,
+} from "obp-ui";
 import { type ReactNode, useState } from "react";
 import type { FitInfo, TrainFitInfo } from "~/api/client";
 import { SummarySection } from "~/components/CreateLayout";
@@ -208,23 +215,38 @@ function PoolPicker({
         ) : null;
     }
     return (
-        <Select value={value} onValueChange={(next) => onChange(String(next))}>
-            <SelectTrigger aria-label="Pool" size="sm" className="w-auto min-w-32">
-                <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-                {pools.map((pool) => (
-                    <SelectItem
-                        key={pool.name}
-                        value={pool.name}
-                        label={pool.name}
-                        description={verdict(pool.fit, pool.trainFit, servesOnly).text}
+        <span className="text-sm text-muted-foreground">
+            {"in "}
+            <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                    <button
+                        type="button"
+                        aria-label={`Pool: ${value}`}
+                        className="inline-flex items-center gap-0.5 rounded-sm text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background"
                     >
-                        {pool.name}
-                    </SelectItem>
-                ))}
-            </SelectContent>
-        </Select>
+                        {value}
+                        <IconChevronDown aria-hidden="true" className="size-3.5" />
+                    </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                    <DropdownMenuRadioGroup
+                        value={value}
+                        onValueChange={(next) => onChange(String(next))}
+                    >
+                        {pools.map((pool) => (
+                            <DropdownMenuRadioItem key={pool.name} value={pool.name}>
+                                <span className="flex flex-col">
+                                    {pool.name}
+                                    <span className="text-sm text-muted-foreground">
+                                        {verdict(pool.fit, pool.trainFit, servesOnly).text}
+                                    </span>
+                                </span>
+                            </DropdownMenuRadioItem>
+                        ))}
+                    </DropdownMenuRadioGroup>
+                </DropdownMenuContent>
+            </DropdownMenu>
+        </span>
     );
 }
 

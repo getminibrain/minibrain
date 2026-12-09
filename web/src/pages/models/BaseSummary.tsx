@@ -15,6 +15,7 @@ import { NewTabIcon, useNewTab } from "~/components/NewTab";
 import { PoolLink } from "~/components/PoolLink";
 import { StatusText } from "~/components/models/StatusText";
 import { modelPageHref } from "~/lib/modelLinks";
+import { bytes } from "~/lib/time";
 import { PathResult, type SourcePlan } from "./BaseSource";
 import { type BaseOption, gigabytes } from "./baseOptions";
 import { runnable } from "./runsHere";
@@ -36,6 +37,27 @@ export function diskNeed(
         return { size: plan.found.size_bytes, free: room, verb: "import" };
     }
     return null;
+}
+
+const STATE_HINTS: Record<string, string> = {
+    available: "On this install",
+    downloading: "Downloading to this install",
+    importing: "Importing to this install",
+};
+
+export function baseStateHint(
+    option: BaseOption | null,
+    need: DiskNeed,
+    importing: boolean,
+): string | null {
+    if (need) {
+        const what = need.verb === "import" ? "Copied into this install" : "Downloads";
+        return `${what} when you create · ${bytes(need.size)}`;
+    }
+    if (importing) {
+        return "Copied into this install when you create";
+    }
+    return STATE_HINTS[option?.added?.availability.state ?? ""] ?? null;
 }
 
 export function diskBlocks(need: DiskNeed): boolean {

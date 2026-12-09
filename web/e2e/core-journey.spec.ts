@@ -56,6 +56,17 @@ test("core journey on a fresh install: data, model, train, deploy, key, call", a
         await expect(journeyStrip(page)).toContainText("0 of 7 steps have run on this install.");
     });
 
+    await test.step("with no datasets on the install, Add model starts on No data yet", async () => {
+        await page.goto("/models/new");
+        await expect(page.getByRole("button", { name: "Dataset" })).toContainText("No data yet");
+        await expect(
+            page
+                .getByText("Creates v0, the untrained baseline, not scored until it has data")
+                .first(),
+        ).toBeVisible();
+        await page.goto("/");
+    });
+
     await test.step("a fresh Home adds the demo data, in the Demo folder", async () => {
         await journeyStrip(page).getByRole("button", { name: "Add demo data" }).click();
         const dialog = page.getByRole("dialog", { name: "Add demo data" });

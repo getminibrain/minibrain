@@ -16,13 +16,7 @@ import type {
     FitInfo,
     TrainFitInfo,
 } from "~/api/client";
-import {
-    BlockedReasons,
-    SummaryCard,
-    SummaryFact,
-    SummaryFacts,
-    SummarySection,
-} from "~/components/CreateLayout";
+import { SummaryCard, SummaryFact, SummaryFacts, SummarySection } from "~/components/CreateLayout";
 import { StatusText } from "~/components/models/StatusText";
 import { bytes } from "~/lib/time";
 import type { SourcePlan } from "./BaseSource";
@@ -55,7 +49,11 @@ export function Formats({
                 value={plan.variant.id}
                 onValueChange={(value) => value && onVariant(String(value))}
             >
-                <SelectTrigger id="create-format" className="w-full tabular-nums">
+                <SelectTrigger
+                    id="create-format"
+                    aria-label="Format"
+                    className="w-full tabular-nums"
+                >
                     <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -178,6 +176,14 @@ export function ReadLink({ href }: { href: string }) {
     );
 }
 
+export function licenceName(name: string): string {
+    return /licen[cs]e|terms/i.test(name) ? name : `${name} licence`;
+}
+
+export function needsLicence(plan: SourcePlan): boolean {
+    return plan.target.kind === "catalogue" && Boolean(plan.variant) && !plan.installedKey;
+}
+
 export function Licence({
     id,
     option,
@@ -198,7 +204,7 @@ export function Licence({
         return null;
     }
     const use = `Commercial use: ${licenceUseLabel(entry.license_use).toLowerCase()}`;
-    if (plan.target.kind === "catalogue" && plan.variant && !plan.installedKey) {
+    if (needsLicence(plan)) {
         if (plan.blocked) {
             return (
                 <StatusText tone="warning" className="whitespace-normal">
@@ -217,7 +223,7 @@ export function Licence({
                     className="mt-px"
                 />
                 <span>
-                    {`I accept the ${entry.license_name} for this install. `}
+                    {`I accept the ${licenceName(entry.license_name)} for this install. `}
                     <ReadLink href={entry.license_url} />
                     <span className="mt-0.5 block text-muted-foreground">{use}</span>
                     {error && (
@@ -257,16 +263,12 @@ export function AddModelSummary({
     need,
     free,
     catalog,
-    outcome,
-    blocked,
 }: {
     option: BaseOption | null;
     plan: SourcePlan;
     need: DiskNeed;
     free: number | null | undefined;
     catalog: CatalogResponse | undefined;
-    outcome: string;
-    blocked: string[];
 }) {
     const variant = plan.variant ?? option?.variant ?? null;
     const entry = plan.target.kind === "catalogue" ? plan.target.entry : (option?.entry ?? null);
@@ -308,10 +310,6 @@ export function AddModelSummary({
                     }}
                 />
             </SummarySection>
-            <SummarySection title="Result">
-                <p className="tabular-nums">{outcome}</p>
-            </SummarySection>
-            <BlockedReasons reasons={blocked} />
         </SummaryCard>
     );
 }
@@ -336,7 +334,7 @@ export function AddModelNotices({
     const tooLarge = variant?.fit.level === "insufficient" && option && catalog;
     const serveOnly = variant && !trainable(variant);
     return (
-        <div className="mt-auto flex flex-col gap-6 empty:hidden">
+        <div className="flex flex-col gap-4 pt-1.5 empty:hidden">
             {tooLarge && (
                 <ComputeHelp
                     option={{ ...option, variant }}

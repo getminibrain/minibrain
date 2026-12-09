@@ -35,7 +35,7 @@ import { StatusText, percentOf } from "~/components/models/StatusText";
 import { useCan } from "~/lib/access";
 import { modelPageHref } from "~/lib/modelLinks";
 import { bytes } from "~/lib/time";
-import { ReadLink } from "./AddModelSummary";
+import { ReadLink, licenceName } from "./AddModelSummary";
 import { bestFit } from "./DiscoverFilters";
 import { type RemovalTarget, RemoveDownloadDialog } from "./RemoveDownload";
 import { cancelJob } from "./dialogs";
@@ -189,7 +189,7 @@ function DownloadDialog({
                     <DialogTitle>{`Download ${entry.name}?`}</DialogTitle>
                     <DialogDescription>
                         {variant
-                            ? `${variant.label} · ${bytes(variant.size_bytes)}. Accepting the ${entry.license_name} records acceptance for this install.`
+                            ? `${variant.label} · ${bytes(variant.size_bytes)}. Accepting the ${licenceName(entry.license_name)} records acceptance for this install.`
                             : ""}
                     </DialogDescription>
                 </DialogHeader>
@@ -202,7 +202,7 @@ function DownloadDialog({
                             onCheckedChange={(value) => setAccepted(value === true)}
                             className="mt-px"
                         />
-                        <span>{`I accept the ${entry.license_name} for this install.`}</span>
+                        <span>{`I accept the ${licenceName(entry.license_name)} for this install.`}</span>
                     </Label>
                     <ErrorLine error={download.error} />
                 </div>

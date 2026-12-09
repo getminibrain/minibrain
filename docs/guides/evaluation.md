@@ -227,10 +227,11 @@ What the golden set guarantees:
 
 ### Start with no data
 
-In **Add model**, pick **Dataset › No data yet**. The model is created with its base, its **Output** and its
-**Instructions**, and v0 is that base with those instructions and that output format, with no score: nothing has been
-scored yet, and no scoring job is queued. **Labels** needs at least two labels typed, since there are no answers to
-read them from; **JSON fields** needs its schema and **SQL query** its database, as with data.
+In **Add model**, pick **Dataset › No data yet** (already picked on an install with no datasets). The model is
+created with its base, its **Output** and its **Instructions**, and v0 is that base with those instructions and that
+output format, with no score: nothing has been scored yet, and no scoring job is queued. **Labels** needs at least
+two labels typed, since there are no answers to read them from; **JSON fields** needs its schema and **SQL query** its
+database, as with data.
 
 - v0 shows **Not scored** on its version page and in its version picker, the **Versions** tab, the model's
   **Overview**, **Evaluations** and **Models**, and its deploy rule status reads **Not scored** too.

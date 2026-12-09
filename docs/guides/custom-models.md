@@ -187,7 +187,7 @@ audited. API: `PUT /api/models/{name}/versions/{number}/note` with `{"note": "â€
 ## Names and avatars
 
 - Names are unique on the install, ignoring case, across custom and base models. **Add model** starts with a
-  generated name such as "Amber Albatross"; the dice button, or R, deals another.
+  generated name such as "Amber Albatross"; the dice in the name field, or R, deals another.
 - The API name comes from the name: lowercase letters, numbers and dashes, up to 48 characters. When another model, an
   upstream route or a deleted model holds it, the next free suffix is used: `support-triage-2`, then `-3`. **Add
   model** and **Duplicate** show it first, and renaming never changes it. `GET /api/models/name?name=â€¦` previews it;

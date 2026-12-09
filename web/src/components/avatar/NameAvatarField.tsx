@@ -1,5 +1,5 @@
 import { IconDice5 } from "@tabler/icons-react";
-import { Button, Input, Kbd, Label, Tooltip, TooltipContent, TooltipTrigger, cn } from "obp-ui";
+import { Button, Input, Kbd, Tooltip, TooltipContent, TooltipTrigger } from "obp-ui";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { generateName } from "~/lib/avatarNames";
 import { PickerDialog, isTyping } from "./AvatarPicker";
@@ -18,9 +18,7 @@ export function newIdentity(taken: NameTaken): Identity {
     };
 }
 
-function shuffleLabel(): string {
-    return "Shuffle the name";
-}
+const SHUFFLE = "Shuffle the name";
 
 export function NameAvatarField({
     id,
@@ -28,9 +26,6 @@ export function NameAvatarField({
     onChange,
     taken,
     error,
-    labelled = true,
-    tile = false,
-    rows,
     children,
 }: {
     id: string;
@@ -38,9 +33,6 @@ export function NameAvatarField({
     onChange: (next: Identity) => void;
     taken: NameTaken;
     error?: string;
-    labelled?: boolean;
-    tile?: boolean;
-    rows?: { avatar: (node: ReactNode) => ReactNode; name: (node: ReactNode) => ReactNode };
     children?: ReactNode;
 }) {
     const [picking, setPicking] = useState(false);
@@ -79,47 +71,36 @@ export function NameAvatarField({
         window.addEventListener("keydown", onKey);
         return () => window.removeEventListener("keydown", onKey);
     }, [picking]);
-    const rename = (name: string) => {
-        onChange({ ...value, name });
-    };
     const applyAvatar = (avatar: AvatarChoice) => {
         if (sameChoice(avatar, value.avatar)) {
             return;
         }
         onChange({ ...value, avatar });
     };
-    const avatarButton = (size: "md" | "field") => (
-        <Tooltip>
-            <TooltipTrigger asChild>
-                <button
-                    type="button"
-                    aria-label="Change avatar"
-                    aria-haspopup="dialog"
-                    onClick={() => setPicking(true)}
-                    className="shrink-0 rounded-md outline-none hover:ring-1 hover:ring-input focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background"
-                >
-                    <AvatarTile
-                        key={`avatar-${dealt}`}
-                        choice={value.avatar}
-                        name={display}
-                        size={size}
-                        className="avatar-fade"
-                    />
-                </button>
-            </TooltipTrigger>
-            <TooltipContent>Change avatar</TooltipContent>
-        </Tooltip>
-    );
-    const label = shuffleLabel();
-    const field = (
-        <div
-            data-testid="name-row"
-            className={cn("flex flex-col gap-label", tile && "min-h-16 justify-between")}
-        >
-            {labelled && <Label htmlFor={id}>Name</Label>}
-            <div className="flex items-center gap-2">
-                {!rows && !tile && avatarButton("md")}
-                <div className="relative min-w-0 flex-1">
+    return (
+        <div className="flex items-start gap-2">
+            <Tooltip>
+                <TooltipTrigger asChild>
+                    <button
+                        type="button"
+                        aria-label="Change avatar"
+                        aria-haspopup="dialog"
+                        onClick={() => setPicking(true)}
+                        className="shrink-0 rounded-md outline-none hover:ring-1 hover:ring-input focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background"
+                    >
+                        <AvatarTile
+                            key={`avatar-${dealt}`}
+                            choice={value.avatar}
+                            name={display}
+                            size="md"
+                            className="avatar-fade"
+                        />
+                    </button>
+                </TooltipTrigger>
+                <TooltipContent>Change avatar</TooltipContent>
+            </Tooltip>
+            <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                <div className="relative">
                     <Input
                         key={`name-${dealt}`}
                         id={id}
@@ -128,69 +109,40 @@ export function NameAvatarField({
                         autoComplete="off"
                         spellCheck={false}
                         aria-invalid={Boolean(error)}
-                        onChange={(event) => rename(event.target.value)}
-                        className="avatar-fade"
+                        onChange={(event) => onChange({ ...value, name: event.target.value })}
+                        className="avatar-fade pr-8"
                     />
+                    <Tooltip>
+                        <TooltipTrigger asChild>
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon-xs"
+                                aria-label={SHUFFLE}
+                                onClick={shuffle}
+                                className="absolute top-1 right-1 text-muted-foreground"
+                            >
+                                <IconDice5 aria-hidden="true" className="size-4" />
+                            </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                            <span className="flex items-center gap-2">
+                                {SHUFFLE}
+                                <Kbd>R</Kbd>
+                            </span>
+                        </TooltipContent>
+                    </Tooltip>
                 </div>
-                <Tooltip>
-                    <TooltipTrigger asChild>
-                        <Button
-                            type="button"
-                            variant="outline"
-                            size="icon"
-                            aria-label={label}
-                            onClick={shuffle}
-                        >
-                            <IconDice5 aria-hidden="true" />
-                        </Button>
-                    </TooltipTrigger>
-                    <TooltipContent>
-                        <span className="flex items-center gap-2">
-                            {label}
-                            <Kbd>R</Kbd>
-                        </span>
-                    </TooltipContent>
-                </Tooltip>
+                {error && <p className="text-sm text-destructive">{error}</p>}
+                {children}
             </div>
-            {(error || children) && (
-                <div className="flex flex-col gap-1.5">
-                    {error && <p className="text-sm text-destructive">{error}</p>}
-                    {children}
-                </div>
-            )}
+            <PickerDialog
+                open={picking}
+                onOpenChange={setPicking}
+                name={display}
+                value={value.avatar}
+                onUse={applyAvatar}
+            />
         </div>
-    );
-    const picker = (
-        <PickerDialog
-            open={picking}
-            onOpenChange={setPicking}
-            name={display}
-            value={value.avatar}
-            onUse={applyAvatar}
-        />
-    );
-    if (rows) {
-        return (
-            <>
-                {rows.name(field)}
-                {rows.avatar(avatarButton("field"))}
-                {picker}
-            </>
-        );
-    }
-    if (tile) {
-        return (
-            <div className="flex items-start gap-4">
-                {avatarButton("field")}
-                <div className="min-w-0 flex-1">{field}</div>
-                {picker}
-            </div>
-        );
-    }
-    return (
-        <>
-            {field}
-            {picker}
-        </>
     );
 }

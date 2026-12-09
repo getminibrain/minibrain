@@ -67,22 +67,25 @@ Other ways in, from the same **Add** menu:
 
 In **Add model**, **Dataset › Upload new…** uploads a file and makes the dataset in one step.
 
-No data yet? In **Add model**, pick **Dataset › No data yet**. v0 is the base with your instructions, **Not scored**
-until you add test examples or pick a dataset on the model's **Data** page; either scores it at once
-([Start with no data](../guides/evaluation.md#start-with-no-data)).
+No data yet? In **Add model**, pick **Dataset › No data yet**; on an install with no datasets it is picked for you.
+v0 is the base with your instructions, **Not scored** until you add test examples or pick a dataset on the model's
+**Data** page; either scores it at once ([Start with no data](../guides/evaluation.md#start-with-no-data)).
 
 ## 3. Add the model
 
-1. Open **Models** and click **Add model**. The form has four sections, split by rules: the name, the base model,
-   the data, and the licence last.
-2. **Name**: replace the generated name, for example `Support triage`. **API name** under it shows the name apps
-   call, `support-triage`. It never changes and is never reused.
-3. **Base model**: the open model to build on. The picker puts the catalogue models that suit your machines first; its
-   filters include **Fits your compute** and **Trains on your compute**. A base that is not on the install yet
-   downloads in the background once you create the model ([Base models](../guides/models.md#browse-the-catalogue)).
-   Beside it, keep a full-precision **Format**. Quantized formats serve but cannot be trained.
-4. **Dataset**: the dataset from step 2, or **No data yet**.
-5. **Output**: what the model answers with. It shows from the start, on **Free text**; once you pick a dataset it
+1. Open **Models** and click **Add model**. The form has two panels: **Model** (the base model, its licence and the
+   name) and **Data** (the dataset, the output and the instructions).
+2. **Base model**: the open model to build on. The picker puts the catalogue models that suit your machines first; its
+   filters include **Fits your compute** and **Trains on your compute**. Under it, keep a full-precision **Format**:
+   quantized formats serve but cannot be trained. The line under them says **On this install**, or **Downloads when
+   you create** with the size: the base then downloads in the background once you create the model
+   ([Base models](../guides/models.md#browse-the-catalogue)).
+3. **Licence**: only while the base still has to download. Tick **I accept the … licence for this install**.
+4. **Name**: replace the generated name, for example `Support triage`; the dice in the field, or R, deals another, and
+   the avatar left of it changes the avatar. **API name** under it shows the name apps call, `support-triage`. It
+   never changes and is never reused.
+5. **Dataset**: the dataset from step 2, or **No data yet**, already picked when the install has no datasets.
+6. **Output**: what the model answers with. It shows from the start, on **Free text**; once you pick a dataset it
    is suggested from the dataset's answers, with the reason, unless you already picked one. For a label column it
    suggests **Labels** and fills in the labels it found, each one a chip: type a label and press Enter or a comma to
    add it, paste `a, b, c` to add three, click a label's × to remove it. Labels makes a classifier (the Classify preset), scored by label
@@ -93,11 +96,11 @@ until you add test examples or pick a dataset on the model's **Data** page; eith
    answers from your documents and cites them ([Answer](../guides/answer.md)); **Free text** makes a chat assistant; **Custom JSON**
    holds every answer to a schema with your own instructions. With **No data yet** nothing is suggested: type the
    labels or the schema, or pick the database, the task needs.
-6. **Instructions**: optional, what v0 answers with. Left out, the task's default. **Add instructions** opens a box
+7. **Instructions**: optional, what v0 answers with. Left out, the task's default. **Add instructions** opens a box
    that grows with the text; its expand button opens a large editor, where **Done** keeps the changes and **Cancel**
    drops them.
-7. **Licence**: tick **I accept the … for this install** when the base is downloaded.
-8. Click **Create model**. The model page opens.
+8. Click **Create model**. The line beside it says what it creates, such as "Creates v0, the untrained baseline,
+   scored on 112 held-out rows". The model page opens.
 
 <img class="dark:sl-hidden" src="../assets/screenshots/add-model-light.webp" alt="Add model with Qwen3 0.6B as the base, Demo travel intents as the dataset, Labels as the output with the five labels found in the data, and the name Trip support, beside the memory and storage the base needs on the local pool">
 <img class="light:sl-hidden" src="../assets/screenshots/add-model-dark.webp" alt="Add model with Qwen3 0.6B as the base, Demo travel intents as the dataset, Labels as the output with the five labels found in the data, and the name Trip support, beside the memory and storage the base needs on the local pool">

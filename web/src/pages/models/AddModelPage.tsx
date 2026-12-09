@@ -6,12 +6,12 @@ import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { type CatalogEntry, type DatasetSummary, type ModelRow, api, unwrap } from "~/api/client";
 import { useDatasetVersions } from "~/api/dataQueries";
 import { useAllModels, useCatalog, useDatasets } from "~/api/queries";
-import { CreateLayout, FormCard } from "~/components/CreateLayout";
+import { CreateLayout } from "~/components/CreateLayout";
 import { useDatasetOptions } from "~/components/DatasetOptions";
-import { FormControl, FormError, FormGroup, FormHint, FormRow } from "~/components/FormRows";
+import { FormControl, FormError, FormHint, FormRow, FormRows } from "~/components/FormRows";
 import { InstructionsField } from "~/components/InstructionsField";
 import { PageHeader } from "~/components/PageHeader";
-import { ErrorLine, Page, errorMessage } from "~/components/Section";
+import { ErrorLine, Page, Section, errorMessage } from "~/components/Section";
 import { SkeletonText } from "~/components/Skeletons";
 import { type Identity, NameAvatarField, newIdentity } from "~/components/avatar/NameAvatarField";
 import { avatarBody } from "~/components/avatar/avatarSvg";
@@ -26,12 +26,13 @@ import {
     AddModelSummary,
     Formats,
     Licence,
+    needsLicence,
     servesOnlyOf,
 } from "./AddModelSummary";
 import { ApiNameHint } from "./ApiNameHint";
 import { BasePicker, type PickerTab } from "./BasePicker";
 import { type ImportPick, type SourcePlan, useSourcePlan } from "./BaseSource";
-import { BaseSummary, diskBlocks, diskNeed } from "./BaseSummary";
+import { BaseSummary, baseStateHint, diskBlocks, diskNeed } from "./BaseSummary";
 import {
     BLANK_OUTPUT,
     OUTPUT_DETAIL_ID,
@@ -60,7 +61,7 @@ type Problems = {
     licence?: string;
 };
 
-const PROBLEM_ORDER: (keyof Problems)[] = ["model", "dataset", "output", "name", "licence"];
+const PROBLEM_ORDER: (keyof Problems)[] = ["model", "licence", "name", "dataset", "output"];
 
 const FIELD_IDS: Record<keyof Problems, string> = {
     model: "base-model",
@@ -149,11 +150,11 @@ function datasetMeta(dataset: DatasetSummary): string {
 function outcomeOf(dataset: DatasetSummary | null, noData: boolean): string {
     const heldOut = heldOutOf(dataset);
     if (noData) {
-        return "v0 · untrained baseline, not scored until it has data";
+        return "Creates v0, the untrained baseline, not scored until it has data";
     }
     return heldOut === null
-        ? "v0 · untrained baseline"
-        : `v0 · untrained baseline, scored on ${count(heldOut)} held-out rows`;
+        ? "Creates v0, the untrained baseline"
+        : `Creates v0, the untrained baseline, scored on ${count(heldOut)} held-out rows`;
 }
 
 function DatasetPicker({
@@ -212,12 +213,14 @@ export function AddModelPage() {
     const [accepted, setAccepted] = useState(false);
     const [open, setOpen] = useState(params.source === "import");
     const [tab, setTab] = useState<PickerTab>(params.source === "import" ? "imports" : "catalogue");
-    const [dataset, setDataset] = useState<string | null>(
+    const [pickedDataset, setDataset] = useState<string | null>(
         params.dataset === undefined ? null : String(params.dataset),
     );
     const entries = catalog.data?.entries ?? [];
     const rows = models.data ?? [];
     const datasetList = datasets.data ?? [];
+    const noDatasets = datasets.isSuccess && datasetList.length === 0;
+    const dataset = pickedDataset ?? (noDatasets ? NO_DATA : null);
     const noData = dataset === NO_DATA;
     const [instructions, setInstructions] = useState("");
     const chosenDataset = datasetList.find((item) => item.slug === dataset) ?? null;
@@ -364,8 +367,7 @@ export function AddModelPage() {
             setAccepted(false);
         }
     };
-    const licencePending =
-        plan.target.kind === "catalogue" && !plan.installedKey && !plan.blocked && !accepted;
+    const licencePending = needsLicence(plan) && !plan.blocked && !accepted;
     const problems: Problems = {
         model:
             !option && current?.kind !== "import"
@@ -425,32 +427,11 @@ export function AddModelPage() {
     const over = add.variables?.slug === chosenSlug ? overLimit : null;
     const outcome = outcomeOf(chosenDataset, noData);
     const form = (
-        <FormCard>
-            <FormGroup>
-                <FormRow id="create-name" label="Name" align="start">
-                    <FormControl width="wide">
-                        <NameAvatarField
-                            id="create-name"
-                            labelled={false}
-                            tile
-                            value={identity}
-                            onChange={setIdentity}
-                            taken={nameTaken}
-                            error={
-                                (nameTouched || attempted) && created === null
-                                    ? problems.name
-                                    : undefined
-                            }
-                        >
-                            <ApiNameHint name={name} />
-                        </NameAvatarField>
-                    </FormControl>
-                </FormRow>
-            </FormGroup>
-            <FormGroup>
-                <FormRow id="base-model" label="Base model" align="start">
-                    <FormControl width="wide">
-                        <div className="grid items-center gap-2 sm:grid-cols-[minmax(0,1fr)_15rem]">
+        <>
+            <Section title="Model">
+                <FormRows labels="narrow">
+                    <FormRow id="base-model" label="Base model" align="start">
+                        <FormControl width="wide">
                             <BasePicker
                                 value={{
                                     option,
@@ -467,97 +448,121 @@ export function AddModelPage() {
                                 onImport={importPick}
                             />
                             <FormatChoice plan={plan} option={option} onVariant={changeVariant} />
-                        </div>
-                        {catalog.isLoading && (
-                            <SkeletonText
-                                label="Loading the catalogue"
-                                lines={1}
-                                className="text-sm"
-                            />
-                        )}
-                        {current?.kind === "import" && (
-                            <FormHint>Copied into this install when you add the model.</FormHint>
-                        )}
-                        <ErrorLine error={catalog.error} onRetry={catalog.refetch} />
-                        <BaseSummary option={option} plan={plan} />
-                        <FormError text={shownFor("model")} />
-                    </FormControl>
-                </FormRow>
-            </FormGroup>
-            <FormGroup>
-                <FormRow
-                    id="create-dataset"
-                    label="Dataset"
-                    align={over || trainsOn(params, dataset) !== null ? "start" : undefined}
-                >
-                    <FormControl width="wide">
-                        <DatasetPicker
-                            value={dataset}
-                            datasets={datasetList}
-                            invalid={Boolean(shownFor("dataset"))}
-                            onChange={pickDataset}
-                            onUpload={() => setUploading(true)}
-                        />
-                        <TrainsOnNote slug={dataset} data={trainsOn(params, dataset)} />
-                        <ErrorLine error={datasets.error} onRetry={datasets.refetch} />
-                        {over && chosenSlug && (
-                            <SampleOffer
-                                subject="dataset"
-                                total={over.total_rows}
-                                limit={over.row_limit}
-                                pending={add.isPending}
-                                onTake={(sample) => add.mutate({ slug: chosenSlug, sample })}
-                            />
-                        )}
-                        <UploadDatasetDialog
-                            open={uploading}
-                            datasets={datasetList}
-                            onOpenChange={setUploading}
-                            onCreated={setDataset}
-                        />
-                        <FormError text={shownFor("dataset")} />
-                    </FormControl>
-                </FormRow>
-                <OutputField
-                    draft={output}
-                    loading={Boolean(chosenDataset) && suggestion.isLoading}
-                    waiting={!chosenDataset && !noData}
-                    error={shownFor("output")}
-                    onChange={changeOutput}
-                />
-                <InstructionsRow value={instructions} onChange={setInstructions} />
-            </FormGroup>
-            {option?.entry && (
-                <FormGroup>
-                    <FormRow label="Licence" align="start">
-                        <FormControl width="full">
-                            <Licence
-                                id="create-licence"
+                            {catalog.isLoading ? (
+                                <SkeletonText
+                                    label="Loading the catalogue"
+                                    lines={1}
+                                    className="text-sm"
+                                />
+                            ) : (
+                                <BaseHint
+                                    text={baseStateHint(option, need, current?.kind === "import")}
+                                />
+                            )}
+                            <ErrorLine error={catalog.error} onRetry={catalog.refetch} />
+                            <BaseSummary option={option} plan={plan} />
+                            <FormError text={shownFor("model")} />
+                            <AddModelNotices
                                 option={option}
                                 plan={plan}
-                                accepted={accepted}
-                                onAccepted={setAccepted}
+                                need={need}
+                                catalog={catalog.data}
+                                onVariant={changeVariant}
+                                onPickAnother={() => setOpen(true)}
                             />
-                            <FormError text={shownFor("licence")} />
                         </FormControl>
                     </FormRow>
-                </FormGroup>
-            )}
-            <AddModelNotices
-                option={option}
-                plan={plan}
-                need={need}
-                catalog={catalog.data}
-                onVariant={changeVariant}
-                onPickAnother={() => setOpen(true)}
-            />
-        </FormCard>
+                    {option?.entry && needsLicence(plan) && (
+                        <FormRow label="Licence" align="start">
+                            <FormControl width="wide">
+                                <div className="pt-1.5">
+                                    <Licence
+                                        id="create-licence"
+                                        option={option}
+                                        plan={plan}
+                                        accepted={accepted}
+                                        onAccepted={setAccepted}
+                                    />
+                                </div>
+                                <FormError text={shownFor("licence")} />
+                            </FormControl>
+                        </FormRow>
+                    )}
+                    <FormRow id="create-name" label="Name" align="start">
+                        <FormControl width="wide">
+                            <NameAvatarField
+                                id="create-name"
+                                value={identity}
+                                onChange={setIdentity}
+                                taken={nameTaken}
+                                error={
+                                    (nameTouched || attempted) && created === null
+                                        ? problems.name
+                                        : undefined
+                                }
+                            >
+                                <ApiNameHint name={name} />
+                            </NameAvatarField>
+                        </FormControl>
+                    </FormRow>
+                </FormRows>
+            </Section>
+            <Section title="Data">
+                <FormRows labels="narrow">
+                    <FormRow
+                        id="create-dataset"
+                        label="Dataset"
+                        align={over || trainsOn(params, dataset) !== null ? "start" : undefined}
+                    >
+                        <FormControl width="wide">
+                            <DatasetPicker
+                                value={dataset}
+                                datasets={datasetList}
+                                invalid={Boolean(shownFor("dataset"))}
+                                onChange={pickDataset}
+                                onUpload={() => setUploading(true)}
+                            />
+                            <TrainsOnNote slug={dataset} data={trainsOn(params, dataset)} />
+                            <ErrorLine error={datasets.error} onRetry={datasets.refetch} />
+                            {over && chosenSlug && (
+                                <SampleOffer
+                                    subject="dataset"
+                                    total={over.total_rows}
+                                    limit={over.row_limit}
+                                    pending={add.isPending}
+                                    onTake={(sample) => add.mutate({ slug: chosenSlug, sample })}
+                                />
+                            )}
+                            <UploadDatasetDialog
+                                open={uploading}
+                                datasets={datasetList}
+                                onOpenChange={setUploading}
+                                onCreated={setDataset}
+                            />
+                            <FormError text={shownFor("dataset")} />
+                        </FormControl>
+                    </FormRow>
+                    <OutputField
+                        draft={output}
+                        loading={Boolean(chosenDataset) && suggestion.isLoading}
+                        waiting={!chosenDataset && !noData}
+                        error={shownFor("output")}
+                        onChange={changeOutput}
+                    />
+                    <InstructionsRow value={instructions} onChange={setInstructions} />
+                </FormRows>
+            </Section>
+        </>
     );
     return (
         <Page>
             <PageHeader
                 title="Add model"
-                caption="Start from a base model and a dataset, or no data yet; v0 is the untrained baseline."
+                caption={
+                    noData
+                        ? "Pick a base model and your data. v0, the untrained base, is scored once it has data."
+                        : "Pick a base model and your data. v0, the untrained base, is scored first."
+                }
                 crumbs={[{ label: "Models", href: modelsHref() }, { label: "Add model" }]}
             />
             <CreateLayout
@@ -569,8 +574,6 @@ export function AddModelPage() {
                         need={need}
                         free={catalog.data?.store_free_bytes}
                         catalog={catalog.data}
-                        outcome={outcome}
-                        blocked={[]}
                     />
                 }
                 submit={
@@ -584,7 +587,7 @@ export function AddModelPage() {
                 status={
                     shown.length > 1
                         ? `Fix the ${shown.length} fields marked in red`
-                        : (shown[0] ?? "")
+                        : (shown[0] ?? outcome)
                 }
                 problem={shown.length > 0}
                 onSubmit={submit}
@@ -593,6 +596,10 @@ export function AddModelPage() {
             />
         </Page>
     );
+}
+
+function BaseHint({ text }: { text: string | null }) {
+    return text ? <FormHint>{text}</FormHint> : null;
 }
 
 function FormatChoice({
@@ -642,7 +649,7 @@ function InstructionsRow({ value, onChange }: { value: string; onChange: (next: 
         <FormRow
             id="create-instructions"
             label="Instructions"
-            align={open ? "start" : undefined}
+            align="start"
             tip="The system prompt version 0 answers with. Left empty, the task's default."
         >
             <FormControl width="wide">
@@ -655,16 +662,14 @@ function InstructionsRow({ value, onChange }: { value: string; onChange: (next: 
                         onChange={onChange}
                     />
                 ) : (
-                    <span className="flex items-center gap-3">
+                    <div>
                         <Button type="button" variant="outline" onClick={() => setOpen(true)}>
                             <IconPlus />
                             Add instructions
                         </Button>
-                        <span className="text-sm text-muted-foreground">
-                            Optional: left out, the task's default is used.
-                        </span>
-                    </span>
+                    </div>
                 )}
+                <FormHint>Optional: left out, the task's default is used.</FormHint>
             </FormControl>
         </FormRow>
     );
