@@ -49,12 +49,12 @@ admin signs in with the password. `minibrain admin reset-password` sets a new on
 
 ## Invite people
 
-1. Open **Settings › Accounts** and choose **Invite person**.
+1. Open **Settings › Accounts** and choose **Invite person**, at the top right.
 2. Enter their email, name and role.
 3. Send them the link shown. It sets their password, works once and expires after 24 hours. It is not shown again.
 
-**People** lists every account by name, 50 at a time with more as you scroll, so an install where thousands sign in
-through single sign-on stays quick.
+**Settings › Accounts** lists every account by name in a table across the page, 50 at a time with more as you scroll,
+so an install where thousands sign in through single sign-on stays quick.
 
 - **Search by name or email** finds anyone. **Any role** and **Any status** (Active, Invited, No role, Off) keep only
   those, each with its count, and "12 of 840 people" beside them says how many are shown. A role set by the identity
@@ -112,12 +112,13 @@ The user menu, at the bottom of the sidebar, shows who is signed in: name, role 
 it, under **Install**, **Access**, **Models and data** and **Security**; Builders also see **Connections** and
 **Reference models**, read-only.
 
-The **Your account** pages are open to everyone signed in, with no role needed. **Profile** changes your name and
-your password (password accounts only), and shows your sessions and ends any other one. **Preferences** picks the
-theme and, once you have a role, what the bell shows, in three groups: **Building** (training, evaluation and review),
-**Running** (deploys, live models and API keys) and **The install** (platform health, downloads and updates). A
-password change needs the current password, counts wrong ones toward the same lockout as sign-in, follows the same
-rules, and ends every other session of the account while keeping this one.
+The **Your account** pages are open to everyone signed in, with no role needed. **Profile** changes your name and your
+password (password accounts only), and shows your sessions and ends any other one. **Preferences** picks the theme and,
+once you have a role, what the bell shows under **Notifications**, in three groups: **Building** (training, evaluation
+and review), **Running** (deploys, live models and API keys) and **The install** (platform health, downloads and
+updates). You see only the groups that hold kinds open to your role. A password change needs the current password,
+counts wrong ones toward the same lockout as sign-in, follows the same rules, and ends every other session of the
+account while keeping this one.
 
 - **Theme** picks **Light**, **Dark** or **System**, which follows your device. The choice is kept in this browser;
   the sign-in page has the same switch.

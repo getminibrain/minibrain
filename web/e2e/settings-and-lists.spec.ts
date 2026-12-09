@@ -37,25 +37,27 @@ test("the user menu names who is signed in and its Settings opens Profile", asyn
     }
 });
 
-test("Preferences groups notifications into building, running and the install", async ({
+test("Preferences holds the notifications in one section, grouped by building, running and the install", async ({
     page,
 }) => {
     await signedInAdmin(page.request);
-    await page.goto("/settings/preferences");
+    await page.goto("/settings/preferences#install-notifications");
+    const notifications = page.locator("section#notifications");
+    await expect(notifications.getByRole("group", { name: "The install" })).toBeInViewport();
     await expect(page.getByRole("heading", { name: "Appearance" })).toBeVisible();
+    await expect(notifications.getByRole("heading", { name: "Notifications" })).toBeVisible();
     const groups = {
         Building: ["Your training runs", "Your evaluations", "Review queue"],
         Running: ["Your deploys", "Model problems", "API keys"],
         "The install": ["Platform health", "Your exports and downloads", "Updates"],
     };
     for (const [title, rows] of Object.entries(groups)) {
-        const section = page.locator("section").filter({
-            has: page.getByRole("heading", { name: title, exact: true }),
-        });
+        const group = notifications.getByRole("group", { name: title, exact: true });
         for (const row of rows) {
-            await expect(section.getByRole("switch", { name: row })).toBeVisible();
+            await expect(group.getByRole("switch", { name: row })).toBeVisible();
         }
     }
+    await expect(page.locator("section").filter({ has: page.getByRole("switch") })).toHaveCount(1);
 });
 
 test("old settings links land on the page and section that replaced them", async ({ page }) => {
@@ -253,6 +255,13 @@ test("Accounts filters by role and status and changes many people at once", asyn
         expect(made.ok(), await made.text()).toBeTruthy();
     }
     await page.goto("/settings/accounts");
+    const invite = await page.getByRole("button", { name: "Invite person" }).boundingBox();
+    const title = await page.getByRole("heading", { name: "Accounts", level: 1 }).boundingBox();
+    const table = await page.locator("[data-slot=data-grid]").boundingBox();
+    expect(table?.x ?? 0).toBeLessThan(title?.x ?? 0);
+    expect(Math.round((table?.x ?? 0) + (table?.width ?? 0))).toBe(
+        Math.round((invite?.x ?? 0) + (invite?.width ?? 0)),
+    );
     await page.getByLabel("Search accounts").fill(`-${stamp}@`);
     await expect(page.locator("[data-slot=filter-count]")).toHaveText(/^3 of [\d,]+ people$/);
     await page.locator('[data-slot="checkbox-select"][aria-label="Status"]').click();

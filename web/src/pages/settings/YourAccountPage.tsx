@@ -1,13 +1,4 @@
-import {
-    IconDevices,
-    IconKey,
-    IconPalette,
-    IconRocket,
-    IconSchool,
-    IconServer,
-    IconUser,
-    type TablerIcon,
-} from "@tabler/icons-react";
+import { IconBell, IconDevices, IconKey, IconPalette, IconUser } from "@tabler/icons-react";
 import {
     Badge,
     Button,
@@ -39,19 +30,14 @@ import {
 import { FormControl, FormRow, FormRows } from "~/components/FormRows";
 import { ErrorLine, errorMessage } from "~/components/Section";
 import { SettingsLayout } from "~/components/SettingsLayout";
-import { AnchoredSections, SettingsSection, SettingsSections } from "~/components/SettingsSection";
+import { SettingsSection, SettingsSections } from "~/components/SettingsSection";
 import { SkeletonRows } from "~/components/Skeletons";
 import { ThemeChoice } from "~/components/ThemeChoice";
 import { When } from "~/components/When";
 import { ROLE_LABELS, SOURCE_LABELS, allows } from "~/lib/access";
 import { API_KEYS_PATH } from "~/lib/modelLinks";
-import { NOTIFICATIONS_ANCHOR } from "~/lib/settingsPaths";
 import { deviceName } from "~/lib/userAgent";
-import {
-    type SettingsSection as IndexedSection,
-    PREFERENCES,
-    PROFILE,
-} from "~/pages/settings/settingsIndex";
+import { PREFERENCES, PROFILE, type Setting } from "~/pages/settings/settingsIndex";
 
 const MIN_PASSWORD = 12;
 const PROFILE_FORM = "profile-form";
@@ -61,33 +47,13 @@ const ABOUT_YOU = PROFILE.profile;
 const PASSWORD = PROFILE.password;
 const SESSIONS = PROFILE.sessions;
 const APPEARANCE = PREFERENCES.appearance;
+const NOTIFICATIONS = PREFERENCES.notifications;
+const NOTIFICATION_GROUPS = NOTIFICATIONS.settings;
+
+const GROUP =
+    "flex min-w-0 scroll-my-24 flex-col px-panel pt-6 pb-1 transition-colors duration-150 data-flash:bg-highlight motion-reduce:transition-none";
 
 type Category = NotificationCategory["category"];
-
-type NotificationGroup = {
-    section: IndexedSection;
-    icon: TablerIcon;
-    description: string;
-};
-
-const NOTIFICATION_GROUPS = {
-    building: {
-        section: PREFERENCES.building,
-        icon: IconSchool,
-        description: "What the bell tells you about training, evaluation and review.",
-    },
-    running: {
-        section: PREFERENCES.running,
-        icon: IconRocket,
-        description: "What the bell tells you about deploys, live models and API keys.",
-    },
-    install: {
-        section: PREFERENCES.install,
-        icon: IconServer,
-        description: "What the bell tells you about the platform, downloads and updates.",
-    },
-} satisfies Record<string, NotificationGroup>;
-
 type GroupKey = keyof typeof NOTIFICATION_GROUPS;
 
 const GROUP_OF: Record<Category, GroupKey> = {
@@ -103,6 +69,7 @@ const GROUP_OF: Record<Category, GroupKey> = {
 };
 
 const CATEGORY_ORDER = Object.keys(GROUP_OF) as Category[];
+const GROUP_ORDER = Object.keys(NOTIFICATION_GROUPS) as GroupKey[];
 
 function sessionsText(ended: number): string {
     return ended === 1 ? "1 other session" : `${ended} other sessions`;
@@ -459,26 +426,24 @@ function CategoryRow({ category }: { category: NotificationCategory }) {
     );
 }
 
-function NotificationGroupSection({
+function NotificationGroup({
     group,
     categories,
 }: {
-    group: NotificationGroup;
+    group: Setting;
     categories: NotificationCategory[];
 }) {
     return (
-        <SettingsSection
-            icon={group.icon}
-            anchor={group.section.anchor}
-            title={group.section.title}
-            description={group.description}
-        >
-            <SettingsGroup>
+        <fieldset id={group.anchor} className={GROUP}>
+            <legend className="float-left text-sm font-medium text-muted-foreground">
+                {group.label}
+            </legend>
+            <SettingsGroup className="my-0">
                 {categories.map((category) => (
                     <CategoryRow key={category.category} category={category} />
                 ))}
             </SettingsGroup>
-        </SettingsSection>
+        </fieldset>
     );
 }
 
@@ -491,23 +456,43 @@ function inGroup(categories: NotificationCategory[], key: GroupKey): Notificatio
         );
 }
 
-function NotificationSections() {
+function NotificationsSection() {
     const categories = useNotificationCategories();
     const shown = categories.data ?? [];
+    const groups = GROUP_ORDER.map((key) => ({ key, rows: inGroup(shown, key) })).filter(
+        (group) => group.rows.length > 0,
+    );
     return (
-        <AnchoredSections id={NOTIFICATIONS_ANCHOR}>
-            <ErrorLine error={categories.error} onRetry={categories.refetch} />
-            {(Object.keys(NOTIFICATION_GROUPS) as GroupKey[]).map((key) => {
-                const rows = inGroup(shown, key);
-                return rows.length > 0 ? (
-                    <NotificationGroupSection
+        <SettingsSection
+            icon={IconBell}
+            anchor={NOTIFICATIONS.anchor}
+            title={NOTIFICATIONS.title}
+            description={NOTIFICATIONS.description}
+            flush
+        >
+            {categories.isPending && (
+                <SkeletonRows
+                    label="Loading notifications"
+                    rows={3}
+                    lines={2}
+                    rowClassName="px-panel py-3"
+                />
+            )}
+            {categories.error && (
+                <div className="p-panel">
+                    <ErrorLine error={categories.error} onRetry={categories.refetch} />
+                </div>
+            )}
+            <div className="divide-y">
+                {groups.map(({ key, rows }) => (
+                    <NotificationGroup
                         key={key}
                         group={NOTIFICATION_GROUPS[key]}
                         categories={rows}
                     />
-                ) : null;
-            })}
-        </AnchoredSections>
+                ))}
+            </div>
+        </SettingsSection>
     );
 }
 
@@ -551,7 +536,7 @@ export function PreferencesPage() {
                 >
                     <ThemeChoice />
                 </SettingsSection>
-                {notified && <NotificationSections />}
+                {notified && <NotificationsSection />}
             </SettingsSections>
         </SettingsLayout>
     );

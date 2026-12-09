@@ -58,16 +58,6 @@ export function SettingsSection({
     );
 }
 
-const SECTIONS = "flex flex-col gap-10";
-
 export function SettingsSections({ children }: { children: ReactNode }) {
-    return <div className={cn("@container/settings pt-4", SECTIONS)}>{children}</div>;
-}
-
-export function AnchoredSections({ id, children }: { id: string; children: ReactNode }) {
-    return (
-        <div id={id} className={cn("scroll-my-24", SECTIONS)}>
-            {children}
-        </div>
-    );
+    return <div className="@container/settings flex flex-col gap-10 pt-4">{children}</div>;
 }

@@ -194,10 +194,6 @@ export const PROFILE = {
 
 const NOTIFICATION_WORDS = ["bell", "inbox", "mute", "alerts", "unread", "notifications"];
 
-function notifications(description: string, keywords: Words): SettingSpec {
-    return onSection(setting("Notifications", description, keywords));
-}
-
 export const PREFERENCES = {
     appearance: section("Appearance", {
         theme: aka(
@@ -214,47 +210,61 @@ export const PREFERENCES = {
             ),
         ),
     }),
-    building: section(
-        "Building",
+    notifications: section(
+        "Notifications",
         {
-            mutes: notifications(
-                "Your training runs and evaluations, and answers waiting for review.",
-                [
-                    "training finished",
-                    "training failed",
-                    "evaluation",
-                    "scoring",
-                    "review queue",
-                    "feedback",
-                ],
+            building: at(
+                "building-notifications",
+                only(
+                    "builder",
+                    setting(
+                        "Building",
+                        "Your training runs and evaluations, and answers waiting for review.",
+                        [
+                            "training finished",
+                            "training failed",
+                            "evaluation",
+                            "scoring",
+                            "review queue",
+                            "feedback",
+                        ],
+                    ),
+                ),
+            ),
+            running: at(
+                "running-notifications",
+                setting(
+                    "Running",
+                    "Your deploys, models that stop serving and API keys about to expire.",
+                    ["deployed", "live", "engine", "model problems", "api keys", "expire"],
+                ),
+            ),
+            install: at(
+                "install-notifications",
+                only(
+                    "builder",
+                    setting(
+                        "The install",
+                        "Platform health, your exports and downloads, and updates.",
+                        [
+                            "health",
+                            "disk",
+                            "offline",
+                            "exports",
+                            "downloads",
+                            "updates",
+                            "what's new",
+                        ],
+                    ),
+                ),
             ),
         },
-        { role: "builder", anchor: "building-notifications", keywords: NOTIFICATION_WORDS },
-    ),
-    running: section(
-        "Running",
         {
-            mutes: notifications(
-                "Your deploys, models that stop serving and API keys about to expire.",
-                ["deployed", "live", "engine", "model problems", "api keys", "expire"],
-            ),
+            role: "viewer",
+            anchor: NOTIFICATIONS_ANCHOR,
+            description: "What the bell tells you about.",
+            keywords: NOTIFICATION_WORDS,
         },
-        { role: "viewer", anchor: "running-notifications", keywords: NOTIFICATION_WORDS },
-    ),
-    install: section(
-        "The install",
-        {
-            mutes: notifications("Platform health, your exports and downloads, and updates.", [
-                "health",
-                "disk",
-                "offline",
-                "exports",
-                "downloads",
-                "updates",
-                "what's new",
-            ]),
-        },
-        { role: "builder", anchor: "install-notifications", keywords: NOTIFICATION_WORDS },
     ),
 };
 
@@ -537,7 +547,7 @@ export const ACCOUNTS = {
     people: section(
         "People",
         {
-            invite: onSection(
+            invite: pageTop(
                 setting(
                     "Invite person",
                     "Adds someone who signs in with a password; they get a one-time link to set it.",

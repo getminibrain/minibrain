@@ -65,7 +65,6 @@ import { api, unwrap } from "~/api/client";
 import { ConfigText } from "~/components/ConfigText";
 import { FormControl, FormRow, FormRows } from "~/components/FormRows";
 import { ErrorLine } from "~/components/Section";
-import { SettingsSection } from "~/components/SettingsSection";
 import { When } from "~/components/When";
 import { ROLE_LABELS, SOURCE_LABELS } from "~/lib/access";
 import { count, plural } from "~/lib/format";
@@ -758,7 +757,13 @@ function PersonActions({
     );
 }
 
-export function People() {
+export function People({
+    inviting,
+    onInvitingChange,
+}: {
+    inviting: boolean;
+    onInvitingChange: (open: boolean) => void;
+}) {
     const refresh = useRefreshAccounts();
     const me = usePerson();
     const [search, setSearch] = useState("");
@@ -766,7 +771,6 @@ export function People() {
     const [filters, setFilters] = useState<AccountFilters>(NO_FILTERS);
     const list = useAccountList(search, sort, filters);
     const [selected, setSelected] = useState<string[]>([]);
-    const [adding, setAdding] = useState(false);
     const [editing, setEditing] = useState<AccountInfo | null>(null);
     const [link, setLink] = useState<PasswordLink | null>(null);
     const [turningOff, setTurningOff] = useState<AccountInfo[] | null>(null);
@@ -816,80 +820,60 @@ export function People() {
     );
     const sorting = useMemo(() => sortingOf(sort), [sort]);
     return (
-        <SettingsSection
-            icon={IconUsers}
-            anchor={PEOPLE.anchor}
-            title={PEOPLE.title}
-            description="Everyone who can sign in. Turning someone off signs them out at once and deletes the API keys they created."
-            flush
-        >
-            <div className="border-b p-4">
-                {chosen.length > 0 ? (
-                    <SelectionBar
-                        people={chosen}
-                        me={me?.id}
-                        busy={bulk.isPending}
-                        onRole={(role) => bulk.mutate({ people: chosen, body: { role } })}
-                        onTurnOff={() => setTurningOff(chosen)}
-                        onTurnOn={() => bulk.mutate({ people: chosen, body: { disabled: false } })}
-                        onClear={() => setSelected([])}
+        <div id={PEOPLE.anchor} className="flex scroll-my-24 flex-col gap-3">
+            {chosen.length > 0 ? (
+                <SelectionBar
+                    people={chosen}
+                    me={me?.id}
+                    busy={bulk.isPending}
+                    onRole={(role) => bulk.mutate({ people: chosen, body: { role } })}
+                    onTurnOff={() => setTurningOff(chosen)}
+                    onTurnOn={() => bulk.mutate({ people: chosen, body: { disabled: false } })}
+                    onClear={() => setSelected([])}
+                />
+            ) : (
+                <div className="flex min-h-8 flex-wrap items-center gap-2">
+                    <SearchInput
+                        aria-label="Search accounts"
+                        placeholder="Search by name or email"
+                        value={search}
+                        onValueChange={setSearch}
+                        className="w-64"
                     />
-                ) : (
-                    <div className="flex min-h-8 flex-wrap items-center gap-2">
-                        <SearchInput
-                            aria-label="Search accounts"
-                            placeholder="Search by name or email"
-                            value={search}
-                            onValueChange={setSearch}
-                            className="w-full min-w-40 max-w-64 flex-1"
-                        />
-                        <CheckboxSelect
-                            label="Role"
-                            allLabel="Any role"
-                            noun="roles"
-                            options={facet(ROLE_FILTERS, list.roles, filters.roles)}
-                            value={filters.roles}
-                            onValueChange={(roles) =>
-                                setFilters({ ...filters, roles: roles as AccountRoleFilter[] })
-                            }
-                        />
-                        <CheckboxSelect
-                            label="Status"
-                            allLabel="Any status"
-                            noun="statuses"
-                            options={facet(STATUS_FILTERS, list.statuses, filters.statuses)}
-                            value={filters.statuses}
-                            onValueChange={(statuses) =>
-                                setFilters({
-                                    ...filters,
-                                    statuses: statuses as AccountStatusFilter[],
-                                })
-                            }
-                        />
-                        <ClearFilters shown={filtering} onClear={clear} />
-                        <FilterCount
-                            shown={list.total}
-                            total={list.all}
-                            noun="person"
-                            plural="people"
-                        />
-                        <Button
-                            variant="outline"
-                            className="ml-auto"
-                            onClick={() => setAdding(true)}
-                        >
-                            <IconUserPlus />
-                            {PEOPLE.settings.invite.label}
-                        </Button>
-                    </div>
-                )}
-            </div>
-            {(link || list.error || newLink.error || turnOn.error) && (
-                <div className="flex flex-col gap-3 border-b p-4">
-                    {link && <LinkNotice link={link} onDismiss={() => setLink(null)} />}
-                    <ErrorLine error={list.error ?? newLink.error ?? turnOn.error} />
+                    <CheckboxSelect
+                        label="Role"
+                        allLabel="Any role"
+                        noun="roles"
+                        options={facet(ROLE_FILTERS, list.roles, filters.roles)}
+                        value={filters.roles}
+                        onValueChange={(roles) =>
+                            setFilters({ ...filters, roles: roles as AccountRoleFilter[] })
+                        }
+                    />
+                    <CheckboxSelect
+                        label="Status"
+                        allLabel="Any status"
+                        noun="statuses"
+                        options={facet(STATUS_FILTERS, list.statuses, filters.statuses)}
+                        value={filters.statuses}
+                        onValueChange={(statuses) =>
+                            setFilters({
+                                ...filters,
+                                statuses: statuses as AccountStatusFilter[],
+                            })
+                        }
+                    />
+                    <ClearFilters shown={filtering} onClear={clear} />
+                    <FilterCount
+                        shown={list.total}
+                        total={list.all}
+                        noun="person"
+                        plural="people"
+                    />
                 </div>
             )}
+            {link && <LinkNotice link={link} onDismiss={() => setLink(null)} />}
+            <ErrorLine error={list.error ?? newLink.error ?? turnOn.error} />
             <DataGrid
                 columns={COLUMNS}
                 rows={list.rows}
@@ -937,12 +921,12 @@ export function People() {
                         .then(() => setTurningOff(null))
                 }
             />
-            <AddPersonDialog open={adding} onOpenChange={setAdding} onLink={setLink} />
+            <AddPersonDialog open={inviting} onOpenChange={onInvitingChange} onLink={setLink} />
             <EditPersonDialog
                 person={editing}
                 known={list.groups}
                 onOpenChange={(open) => !open && setEditing(null)}
             />
-        </SettingsSection>
+        </div>
     );
 }

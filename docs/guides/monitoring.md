@@ -217,7 +217,7 @@ Clear what has finished with the **✕** that shows when you hover it, or all of
 is yours alone. What needs action cannot be cleared: it leaves by itself once it is fixed, so a cleared warning can
 never hide a problem that is still there. Anything not cleared goes after 30 days. The inbox lists everything that
 needs action and the newest 50 of the rest; past that, a line under the list says "Showing the newest 51 of 73. Clear
-all to see older ones." The gear opens the notifications under **Settings** › **Preferences**. With nothing there it says
+all to see older ones." The gear opens **Settings** › **Preferences** › **Notifications**. With nothing there it says
 "You're all caught up." The bell checks for news every 15 seconds.
 
 There are two kinds of notification.
@@ -254,9 +254,9 @@ Re-scoring every version after the graders change does not send one per version.
 new", once per release, which opens **What's new** ([See what's new](../install/upgrades.md#see-whats-new)).
 
 - Read and unread are yours alone: what you read stays unread for others.
-- Mute a kind under **Settings** › **Preferences**, where they sit in three groups: **Building** (your training
-  runs, your evaluations, the review queue), **Running** (your deploys, model problems, API keys) and **The install**
-  (platform health, your exports and downloads, updates). Muted notifications are still kept, so turning a kind
+- Mute a kind under **Settings** › **Preferences** › **Notifications**, where they sit in three groups: **Building**
+  (your training runs, your evaluations, the review queue), **Running** (your deploys, model problems, API keys) and
+  **The install** (platform health, your exports and downloads, updates). Muted notifications are still kept, so turning a kind
   back on shows what is open.
 - Notifications are kept for 30 days. Nothing about reading or muting is audited.
 
