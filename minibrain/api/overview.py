@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from minibrain.api.access import viewer
 from minibrain.api.deps import SessionDep
-from minibrain.api.owners import base_owned, base_token, custom_owned, log_custom_token, log_owned, split_token
+from minibrain.api.owners import base_owned, base_token, log_custom_owned, log_custom_token, log_owned, split_token
 from minibrain.api.request_logs import CLIENT_ERROR, aware, base_names, live_names
 from minibrain.registry.models import RequestLog, now
 
@@ -119,7 +119,7 @@ def bucket_of(column: Any, edges: Sequence[datetime], low: int, high: int) -> Co
 
 def same_model(item: Identity) -> ColumnElement[bool]:
     if item.slug is not None:
-        return custom_owned(RequestLog.model_slug, RequestLog.model_id, item.slug)
+        return log_custom_owned(item.slug)
     return base_owned(item.base or "")
 
 

@@ -1,20 +1,21 @@
 import logging
 import threading
 from collections.abc import Callable
-from dataclasses import asdict, dataclass, replace
+from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session, sessionmaker
 
-from minibrain.registry.models import ApiKey, AuditEvent, Model, RequestLog, UpstreamRoute
+from minibrain.registry.models import ApiKey, AuditEvent, Model, RequestLog, ReservedName, UpstreamRoute
 
 FLUSH_SECONDS = 2.0
 MAX_BUFFERED = 10_000
 SINK_BATCH = 500
 CHAT_KIND = "chat"
 COMPLETION_KIND = "completion"
+CUSTOM_KIND = "custom"
 
 log = logging.getLogger("minibrain.gateway")
 
@@ -88,30 +89,50 @@ class LogBuffer:
         self.flush()
 
 
+def named(entry: LogEntry) -> str | None:
+    return entry.model.partition("@")[0] if entry.upstream_route_id is None else None
+
+
 @dataclass(frozen=True)
 class Known:
     keys: set[int]
     models: dict[int, tuple[str, str]]
     routes: set[int]
+    slugs: dict[str, int] = field(default_factory=dict)
+    deleted: dict[str, str] = field(default_factory=dict)
 
     def keep(self, entry: LogEntry) -> LogEntry:
         key_id = entry.key_id if entry.key_id in self.keys else None
-        model_id = entry.model_id if entry.model_id in self.models else None
+        model_id = entry.model_id if entry.model_id in self.models else self.slugs.get(named(entry) or "")
         route_id = entry.upstream_route_id if entry.upstream_route_id in self.routes else None
         return replace(entry, key_id=key_id, model_id=model_id, upstream_route_id=route_id)
 
+    def owner(self, entry: LogEntry) -> tuple[str | None, str | None]:
+        if entry.model_id is not None:
+            return self.models[entry.model_id]
+        slug = named(entry)
+        return (slug, self.deleted[slug]) if slug in self.deleted else (None, None)
+
     def row(self, entry: LogEntry) -> RequestLog:
-        slug, name = self.models[entry.model_id] if entry.model_id is not None else (None, None)
+        slug, name = self.owner(entry)
         return RequestLog(**asdict(entry), model_slug=slug, model_name=name)
 
 
 def existing(session: Session, batch: list[LogEntry]) -> Known:
     keys = set(session.scalars(select(ApiKey.id).where(ApiKey.id.in_({e.key_id for e in batch if e.key_id}))))
     wanted = {entry.model_id for entry in batch if entry.model_id}
-    found = session.execute(select(Model.id, Model.slug, Model.name).where(Model.id.in_(wanted)))
+    names = {slug for slug in map(named, batch) if slug}
+    owners = or_(Model.id.in_(wanted), Model.slug.in_(names))
+    found = session.execute(select(Model.id, Model.slug, Model.name).where(owners))
+    gone = select(ReservedName.name, ReservedName.model_name).where(
+        ReservedName.name.in_(names), ReservedName.kind == CUSTOM_KIND
+    )
     routes = {entry.upstream_route_id for entry in batch if entry.upstream_route_id}
     known = set(session.scalars(select(UpstreamRoute.id).where(UpstreamRoute.id.in_(routes)))) if routes else set()
-    return Known(keys=keys, models={row.id: (row.slug, row.name) for row in found}, routes=known)
+    models = {row.id: (row.slug, row.name) for row in found}
+    slugs = {slug: model_id for model_id, (slug, _) in models.items()}
+    deleted = {str(name): str(label) for name, label in session.execute(gone)}
+    return Known(keys=keys, models=models, routes=known, slugs=slugs, deleted=deleted)
 
 
 def key_actor(key_id: int | None) -> str:

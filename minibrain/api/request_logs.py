@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 
 from minibrain.api.access import sees_rows, viewer
 from minibrain.api.deps import SessionDep
-from minibrain.api.owners import base_token, custom_owned, log_custom_token, log_owned, split_token
+from minibrain.api.owners import base_token, custom_owned, log_custom_token, log_owned, named_by, split_token
 from minibrain.api.sorting import CURSOR_PATTERN, Keyset, Order, cursor_anchors, keyset_rows, lowered
 from minibrain.data.feedback import UP
 from minibrain.models.registry import base_publisher
@@ -262,7 +262,7 @@ def aware(value: datetime) -> datetime:
 def rows_query(where: Sequence[ColumnElement[bool]]) -> Select[*tuple[Any, ...]]:
     return (
         select(RequestLog, Model.slug, Model.name, ApiKey.name)
-        .outerjoin(Model, RequestLog.model_id == Model.id)
+        .outerjoin(Model, or_(RequestLog.model_id == Model.id, named_by(Model)))
         .outerjoin(ApiKey, RequestLog.key_id == ApiKey.id)
         .where(*where)
     )
@@ -396,7 +396,7 @@ def custom_names(session: Session, where: list[ColumnElement[bool]], *by: Any) -
     token = log_custom_token()
     query = (
         select(token, *by, func.count(), func.max(RequestLog.model_name))
-        .where(RequestLog.model_slug.is_not(None), *where)
+        .where(token.is_not(None), *where)
         .group_by(token, *by)
     )
     found: list[Any] = list(session.execute(query))
@@ -409,9 +409,7 @@ def custom_names(session: Session, where: list[ColumnElement[bool]], *by: Any) -
 def model_facets(session: Session, where: list[ColumnElement[bool]]) -> list[RequestFacet]:
     token = base_token()
     base = (
-        select(token, func.max(RequestLog.model_name), func.count())
-        .where(RequestLog.model_slug.is_(None), *where)
-        .group_by(token)
+        select(token, func.max(RequestLog.model_name), func.count()).where(token.is_not(None), *where).group_by(token)
     )
     facets = [
         RequestFacet(value=slug, label=name, count=total, deleted=deleted)

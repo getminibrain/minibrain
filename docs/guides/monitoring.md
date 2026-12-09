@@ -36,6 +36,8 @@ still and **Resume** starts them again.
   as "Other models".
 - **Models** lists every model that answered in the range, with its requests, error rate, latency, tokens and last
   request. A row opens that model's requests.
+- A call a model refused, such as one sent while it was not deployed, counts under that model as an error. A call to
+  a deleted model's name counts under the deleted model, marked deleted.
 
 <img class="dark:sl-hidden" src="../assets/screenshots/monitoring-light.webp" alt="Monitoring › Overview over the last 24 hours: requests, error rate, p50 and p95 latency and tokens for Travel desk and Policy answers, then the requests per minute, error rate, latency and tokens charts">
 <img class="light:sl-hidden" src="../assets/screenshots/monitoring-dark.webp" alt="Monitoring › Overview over the last 24 hours: requests, error rate, p50 and p95 latency and tokens for Travel desk and Policy answers, then the requests per minute, error rate, latency and tokens charts">
@@ -71,7 +73,7 @@ Open a model and its **Monitoring** tab for that model alone, over 24 hours, 7 d
 | **Recent requests** | The last 20 calls; **All requests** opens them under **Monitoring** › **Requests** |
 | **Latency** | p50, p95 and p99 over time |
 | **Errors** | The error rate against the model's usual rate, and each failing status with its count, when it was last seen and a link to those calls in the log |
-| **By version** | For a custom model: requests, share, latency, error rate and cost per version, **Live** or **Pinned or earlier** |
+| **By version** | For a custom model: requests, share, latency, error rate and cost per version, **Live** or **Pinned or earlier**; **No version** holds calls that reached none, such as those refused while it was not deployed |
 | **Callers** | The API keys that call the model, with their requests, share and error rate |
 
 - Cost per 1M tokens is shown as GPU time: the time spent answering, per 1M tokens.

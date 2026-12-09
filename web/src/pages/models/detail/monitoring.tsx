@@ -17,6 +17,9 @@ import {
     TableHead,
     TableHeader,
     TableRow,
+    Tooltip,
+    TooltipContent,
+    TooltipTrigger,
     cn,
 } from "obp-ui";
 import { type ReactNode, useState } from "react";
@@ -281,6 +284,20 @@ function ErrorsSection({
     );
 }
 
+const NO_VERSION =
+    "Calls that reached no version: answered by the base weights before a version was ready, or refused, such as while the model was not deployed.";
+
+function NoVersion() {
+    return (
+        <Tooltip>
+            <TooltipTrigger asChild>
+                <span>No version</span>
+            </TooltipTrigger>
+            <TooltipContent className="max-w-xs whitespace-normal">{NO_VERSION}</TooltipContent>
+        </Tooltip>
+    );
+}
+
 function VersionsSection({ row, report }: { row: ModelRow; report: TrafficReport }) {
     const total = report.versions.reduce((sum, item) => sum + item.requests, 0);
     const usual = report.usual_error_rate ?? null;
@@ -308,7 +325,7 @@ function VersionsSection({ row, report }: { row: ModelRow; report: TrafficReport
                         <TableRow key={item.version ?? "base"}>
                             <TableCell className="pl-panel">
                                 {item.version === null || item.version === undefined ? (
-                                    <span>Base weights</span>
+                                    <NoVersion />
                                 ) : (
                                     <Link
                                         href={modelVersionHref(row.key, item.version)}
@@ -321,6 +338,8 @@ function VersionsSection({ row, report }: { row: ModelRow; report: TrafficReport
                             <TableCell>
                                 {item.live ? (
                                     <Badge variant="success">Live</Badge>
+                                ) : item.version === null || item.version === undefined ? (
+                                    <span className="text-muted-foreground">–</span>
                                 ) : (
                                     <Badge variant="neutral">Pinned or earlier</Badge>
                                 )}

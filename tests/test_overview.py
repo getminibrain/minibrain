@@ -1,12 +1,14 @@
 from datetime import datetime, timedelta
 from typing import Any
 
+from sqlalchemy import select
+
 from minibrain.api.overview import aligned, request_overview, step_for
 from minibrain.registry.db import make_sessions, migrate
 from minibrain.registry.models import RequestLog, now
 from tests.conftest import Harness, needs_postgres
 from tests.test_flow import SLUG
-from tests.test_gateway import servable
+from tests.test_gateway import CHAT, servable
 from tests.test_request_logs import seed
 
 
@@ -35,6 +37,24 @@ def seeded(harness: Harness) -> datetime:
     ]
     seed(harness, *rows)
     return moment
+
+
+def called(harness: Harness, headers: dict[str, str]) -> int:
+    response = harness.client.post("/v1/chat/completions", headers=headers, json=CHAT | {"model": SLUG})
+    harness.flush_logs()
+    return response.status_code
+
+
+def logged(harness: Harness) -> list[tuple[str | None, bool, str, int]]:
+    with harness.sessions() as session:
+        rows = session.scalars(select(RequestLog).order_by(RequestLog.id))
+        return [(row.model_slug, row.model_id is not None, row.model, row.status) for row in rows]
+
+
+def unowned(harness: Harness, model: str) -> None:
+    with harness.sessions() as session:
+        session.add(RequestLog(at=now(), model=model, status=404, latency_ms=3.0))
+        session.commit()
 
 
 def test_buckets_are_sized_to_the_range() -> None:
@@ -112,3 +132,43 @@ def test_the_same_queries_run_on_postgres(postgres: str) -> None:
     assert (first.key, first.requests, first.p50_ms, first.p95_ms) == ("base-a", 23, 15.0, 29.0)
     assert sum(point.requests for point in found.points) == 30
     assert sum(point.errors for point in found.points) == 6
+
+
+def test_a_refused_call_to_an_undeployed_model_counts_under_that_model(harness: Harness) -> None:
+    headers = servable(harness)
+    assert harness.client.post(f"/api/models/{SLUG}/deploy", json={"deployed": False}).status_code == 202
+    harness.settle()
+    harness.app.state.gateway_config.rebuild()
+    assert called(harness, headers) == 404
+    assert logged(harness) == [(SLUG, True, SLUG, 404)]
+    unowned(harness, SLUG)
+    found = overview(harness)
+    assert [(item["key"], item["deleted"]) for item in found["series"]] == [(SLUG, False)]
+    [row] = found["models"]
+    assert (row["key"], row["label"], row["requests"], row["errors"], row["deleted"]) == (
+        SLUG,
+        "Support Triage",
+        2,
+        2,
+        False,
+    )
+    listed = harness.client.get("/api/requests", params={"model": SLUG}).json()
+    assert listed["total"] == 2
+    assert {(item["model_key"], item["custom"], item["deleted"]) for item in listed["items"]} == {(SLUG, True, False)}
+    facets = harness.client.get("/api/requests/facets").json()["models"]
+    assert [(facet["value"], facet["count"], facet["deleted"]) for facet in facets] == [(SLUG, 2, False)]
+
+
+def test_a_deleted_model_and_calls_to_its_name_stay_marked_deleted(harness: Harness) -> None:
+    headers = servable(harness)
+    assert called(harness, headers) == 200
+    response = harness.client.delete(f"/api/models/{SLUG}", params={"undeploy": True})
+    assert response.status_code in (202, 204), response.text
+    harness.settle()
+    harness.app.state.gateway_config.rebuild()
+    assert called(harness, headers) == 404
+    assert logged(harness) == [(SLUG, False, SLUG, 200), (SLUG, False, SLUG, 404)]
+    found = overview(harness)
+    assert [(item["key"], item["deleted"]) for item in found["series"]] == [(SLUG, True)]
+    [row] = found["models"]
+    assert (row["key"], row["label"], row["requests"], row["deleted"]) == (SLUG, "Support Triage", 2, True)
