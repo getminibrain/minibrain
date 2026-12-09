@@ -1,9 +1,7 @@
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/getminibrain/minibrain/main/docs/assets/logo-dark.svg">
-  <img src="https://raw.githubusercontent.com/getminibrain/minibrain/main/docs/assets/logo-light.svg" alt="minibrain" width="300">
-</picture>
+<img src="https://raw.githubusercontent.com/getminibrain/minibrain/main/docs/assets/logo-light.svg#gh-light-mode-only" alt="minibrain" width="300">
+<img src="https://raw.githubusercontent.com/getminibrain/minibrain/main/docs/assets/logo-dark.svg#gh-dark-mode-only" alt="minibrain" width="300">
 
 **Train, evaluate and serve models of any size on your own data.**<br>
 On your own hardware or cloud, under your control.
@@ -18,10 +16,28 @@ On your own hardware or cloud, under your control.
 [Changelog](https://github.com/getminibrain/minibrain/blob/main/CHANGELOG.md) ·
 [Roadmap](https://github.com/getminibrain/minibrain/blob/main/ROADMAP.md)
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/getminibrain/minibrain/main/docs/assets/evaluation-dark.webp">
-  <img src="https://raw.githubusercontent.com/getminibrain/minibrain/main/docs/assets/evaluation-light.webp" alt="minibrain comparing a trained version with the prompt-only baseline on the same held-out rows" width="920">
-</picture>
+<img src="https://raw.githubusercontent.com/getminibrain/minibrain/main/docs/assets/screenshots/model-overview-light.webp#gh-light-mode-only" alt="A model's Overview in minibrain: v1 deployed, with its requests, latency, errors and cost, its task, target, base, data and API name, and its latest activity and versions" width="920">
+<img src="https://raw.githubusercontent.com/getminibrain/minibrain/main/docs/assets/screenshots/model-overview-dark.webp#gh-dark-mode-only" alt="A model's Overview in minibrain: v1 deployed, with its requests, latency, errors and cost, its task, target, base, data and API name, and its latest activity and versions" width="920">
+
+<table>
+  <tr>
+    <td width="33%" valign="top" align="center">
+      <img src="https://raw.githubusercontent.com/getminibrain/minibrain/main/docs/assets/screenshots/add-model-light.webp#gh-light-mode-only" alt="Add model: a base model, a dataset or none yet, the output and the instructions" width="290">
+      <img src="https://raw.githubusercontent.com/getminibrain/minibrain/main/docs/assets/screenshots/add-model-dark.webp#gh-dark-mode-only" alt="Add model: a base model, a dataset or none yet, the output and the instructions" width="290">
+      <br><sub>Add a model</sub>
+    </td>
+    <td width="33%" valign="top" align="center">
+      <img src="https://raw.githubusercontent.com/getminibrain/minibrain/main/docs/assets/screenshots/version-results-light.webp#gh-light-mode-only" alt="A trained version at 90.2% against its 59.8% baseline, meeting the 85% target, with its cost and latency" width="290">
+      <img src="https://raw.githubusercontent.com/getminibrain/minibrain/main/docs/assets/screenshots/version-results-dark.webp#gh-dark-mode-only" alt="A trained version at 90.2% against its 59.8% baseline, meeting the 85% target, with its cost and latency" width="290">
+      <br><sub>Score every version</sub>
+    </td>
+    <td width="33%" valign="top" align="center">
+      <img src="https://raw.githubusercontent.com/getminibrain/minibrain/main/docs/assets/screenshots/monitoring-light.webp#gh-light-mode-only" alt="Monitoring: requests, error rate, latency and tokens for each live model" width="290">
+      <img src="https://raw.githubusercontent.com/getminibrain/minibrain/main/docs/assets/screenshots/monitoring-dark.webp#gh-dark-mode-only" alt="Monitoring: requests, error rate, latency and tokens for each live model" width="290">
+      <br><sub>Watch it serve</sub>
+    </td>
+  </tr>
+</table>
 
 </div>
 
@@ -47,7 +63,7 @@ minibrain serve
 1. Open the setup link it prints and create the admin account.
 2. On **Home**, click **Add demo data** and tick **A demo model**. minibrain adds the demo datasets and a classifier
    on Qwen3 0.6B, and scores version 0, the prompt-only baseline.
-3. Click **Deploy**, create a key under **Use › API Connect**, and call the model with any OpenAI client:
+3. Click **Deploy**, create a key under **Use › Connect**, and call the model with any OpenAI client:
 
 ```python
 from openai import OpenAI
