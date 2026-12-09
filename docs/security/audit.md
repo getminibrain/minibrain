@@ -1,85 +1,92 @@
 ---
 title: Audit log
-description: What minibrain records, how the hash chain shows tampering, how long events are kept, and how to export them or send them to a SIEM.
+description: What minibrain records, how the hash chain shows tampering, retention, and export to files or a SIEM.
 sidebar:
   order: 6
 ---
 
 The audit log records who changed what on the install, and when: sign-ins, accounts, policies, models, deployments,
-keys, machines and encryption. Admins read it under **Settings › Audit log**. Events are append-only and
-hash-chained, so an edit or a deletion shows.
+keys, machines and encryption. Events are append-only and hash-chained, so an edit or a deletion shows. Admins read it
+under **Settings › Audit log**.
 
 ## What an event holds
 
-Each event has its time, the actor (a person, `command line`, the system or an API key), the client address when
-known, the action (such as `policy.update`), the target, and a detail object that for a change carries the value
-before and after. Deleting a model, for example, records who deleted what and its size. Detail values with secret
-names show as `[redacted]` everywhere: in the UI, the API and every export.
+| Field | Value |
+|---|---|
+| Time | When it happened, UTC |
+| Actor | A person, `command line`, the system, or `unknown` for a failed sign-in before the person is known |
+| IP address | The client address, when known |
+| Action | Such as `policy.update` or `model.delete` |
+| Target | What was acted on |
+| Detail | For a change, the value before and after. Values under secret names show as `[redacted]` everywhere |
 
-A change made with a key that has MCP access names the person who created the key as the actor, and its detail adds
-`key` (the key's ID, as on the API keys page), `key_name` and `via` (`mcp` for the [MCP server](../api/mcp.md),
-`api` for direct `/api` calls), with `sign_in` set to `api_key`.
-
-Reading the audit log is recorded too (`audit.view`, at most once an hour per person), and so is every export
-(`audit.export`, with its filters).
+- A change made with an API key names the key's creator as actor, and adds `key` (its ID), `key_name`, `via` (`mcp`
+  or `api`) and `sign_in: api_key` to the detail ([MCP server](../api/mcp.md)).
+- Reading the log is recorded as `audit.view`, at most once an hour per person; every export as `audit.export`, with
+  its filters.
 
 ## Sign-in events
 
 | Action | When | Detail |
 |---|---|---|
-| `auth.sign_in` | Someone signs in | `sign_in`: password, `oidc` or `proxy`. For single sign-on and proxy people, `role` is the role they got; `no_role` says when no group maps to one, so they see Ask an admin for access. `email_unverified` says the provider's email was left out because it was not marked verified |
-| `auth.sign_in_failed` | A sign-in ends without a session | `reason` in words. For single sign-on, `code` too: `denied`, `refused`, `sign_in_there` or `unavailable` (the provider said no), `unreachable`, `misconfigured` (issuer or client secret), `unverified` (the ID token did not verify), `expired` or `mismatch` (the browser that started it did not finish it), `no_code`, `turned_off` |
-| `account.provider_role` | A single sign-on or proxy person's role changes because their groups or email changed at the provider | `from` and `to` (a role or none), the groups now sent, and `sign_in`. The actor is the person, at the sign-in that brought the change |
-| `auth.trust_email` | The first start after `auth.oidc.trust_email` changed in `minibrain.yaml` | `from` and `to`. The actor is the system |
+| `auth.sign_in` | Someone signs in | `sign_in`: `password`, `oidc` or `proxy`. For single sign-on and proxy people, `role`; `no_role` when no group maps to one; `email_unverified` when the provider's email was dropped as unverified |
+| `auth.sign_in_failed` | A sign-in ends without a session | `reason` in words. For single sign-on also `code`: `denied`, `refused`, `sign_in_there` or `unavailable` (the provider said no), `unreachable`, `misconfigured` (issuer or client secret), `unverified` (ID token), `expired` or `mismatch` (another browser finished it), `no_code`, `turned_off` |
+| `account.provider_role` | A single sign-on or proxy person's role changes with their groups or email at the provider | `from`, `to`, the groups now sent, `sign_in`. The actor is the person |
+| `auth.trust_email` | The first start after `auth.oidc.trust_email` changed | `from`, `to`. The actor is the system |
 
-A failed single sign-on names the person only once their ID token has verified, such as a turned-off account; before
-that the actor is `unknown`. No event holds a token, a sign-in code or the provider's own error text; the server log
-keeps the provider's message. Failed sign-ins count toward the limit of 30 attempts per address in 5 minutes
-([Passwords](accounts.md#passwords)), and attempts beyond it are refused, or for single sign-on sent back to the
-sign-in page, without an event, so nobody can fill the log from outside.
+- A failed single sign-on names the person only once their ID token has verified; before that the actor is `unknown`.
+- No event holds a token, a sign-in code or the provider's error text; the server log keeps that.
+- Attempts beyond 30 per address in 5 minutes are refused without an event, so nobody fills the log from outside
+  ([Passwords](accounts.md#passwords)).
 
 ## Browse and export
 
-Settings › Audit log has a search box and filters for area, actor and time range. Open an event to see its sequence
-number and hashes. **Export** downloads the filtered events as CSV or JSONL; `GET /api/audit/export?format=jsonl`
-does the same.
+1. Open **Settings › Audit log**.
+2. Narrow with **Search**, **Area**, **Actor** and **Time range**.
+3. Click an event for its detail, sequence number and hashes.
+4. Click **Export › CSV** or **Export › JSONL** for the filtered events.
+
+The API does the same: `GET /api/audit/export?format=jsonl`.
 
 ## The hash chain
 
-The leader coordinator seals new events into the chain about once a second. Each event gets the next sequence number
-(`seq`), the previous event's hash (`prev_hash`) and its own `hash`, a SHA-256 over its fields and that previous hash.
-The chain follows the order events were committed, and nothing is skipped.
+The leader coordinator seals new events about once a second. Each gets the next sequence number (`seq`), the previous
+event's hash (`prev_hash`) and its own `hash`: SHA-256 over its fields and that previous hash. The chain follows commit
+order and skips nothing.
 
 - It shows any edit, deletion or insertion inside the retained log, and deletions at either end.
-- It cannot show, on its own, someone with write access to the database rewriting every hash from the event they
-  changed onwards, since the chain uses no key. A copy kept elsewhere is the witness: your SIEM's copy, or an earlier
-  export, stops matching from the rewritten event on. That is a reason to turn on [SIEM export](#send-events-to-a-siem).
+- It uses no key, so on its own it cannot show someone with database write access rewriting every hash from the event
+  they changed onwards. A copy kept elsewhere is the witness: your SIEM's copy, or an earlier export, stops matching
+  from the rewritten event on. Turn on [SIEM export](#send-events-to-a-siem) for that reason.
 
 ### Check the chain
 
-- Automatically, on the leader: new events every hour, and the whole chain about once a day (at 3 a.m. local time
-  once 12 hours have passed since the last full check, and at least every 36 hours).
-- Settings › Audit log › **Audit integrity** shows the result; **Verify again** checks every event now.
-- `GET /api/audit/chain` returns the same report.
-- `minibrain audit verify` exits with code 1 on a break and prints the report as JSON with `--json`. With
-  `--file export.jsonl` it checks an unfiltered JSONL export instead of the database.
+| How | When |
+|---|---|
+| Automatically, on the leader | New events every hour. The whole chain on the first check, in the 03:00 local hour once 12 hours have passed since the last full check, and at least every 36 hours |
+| **Settings › Audit log › Audit integrity** | Shows the last result. **Verify again** checks every event now |
+| `GET /api/audit/chain` | The same report |
+| `minibrain audit verify` | Exits 1 on a break. `--json` prints the report as JSON; `--file export.jsonl` checks an unfiltered JSONL export instead of the database |
 
-A check walks the events in `seq` order and reports the first break: an event whose fields no longer match its hash,
-one that does not link to the event before it, a missing `seq`, events minibrain did not seal, or a newest event that
-does not match the end of the chain minibrain recorded.
+A check walks events in `seq` order and reports the first break: an event whose fields no longer match its hash, one
+that does not link to the event before it, a missing `seq`, events minibrain did not seal, or a newest event that does
+not match the chain's recorded end.
 
 ### When the chain breaks
 
-Each break found is recorded as an `audit.chain_broken` event, Home shows Audit log integrity broken, and Audit
-integrity lists it under **Breaks**, where it stays for good. Compare the events with your SIEM's copy or an earlier
-export to see what changed, then choose **Acknowledge…** and write what you found and did. That clears the alert,
-keeps the break in the list, and records your note (`audit.chain_break_acknowledged`).
+Each break is recorded as `audit.chain_broken`. Home shows "Audit log integrity broken at #N", and **Audit integrity**
+lists it under **Breaks** for good.
+
+1. Compare the events with your SIEM's copy or an earlier export to see what changed.
+2. Click **Acknowledge…** and write what you found and did.
+
+The alert clears, the break stays in the list, and your note is recorded as `audit.chain_break_acknowledged`.
 
 ### Check events without minibrain
 
-`hash` is the lowercase hex SHA-256 of a JSON object with these keys, serialised as ASCII with keys sorted at every
-level, no whitespace, and every non-ASCII character escaped as `\uXXXX` (Python's
-`json.dumps(fields, sort_keys=True, separators=(",", ":"))`):
+`hash` is the lowercase hex SHA-256 of a JSON object with these keys, as ASCII with keys sorted at every level, no
+whitespace and non-ASCII characters escaped as `\uXXXX`: Python's
+`json.dumps(fields, sort_keys=True, separators=(",", ":"))`.
 
 | Key | Value |
 |---|---|
@@ -87,31 +94,36 @@ level, no whitespace, and every non-ASCII character escaped as `\uXXXX` (Python'
 | `prev_hash` | The previous event's `hash`; 64 zeros for `seq` 1 |
 | `at` | UTC time with six fractional digits and `Z`, as `2026-11-03T12:34:56.123456Z` |
 | `actor`, `ip`, `action`, `target` | As recorded; `ip` is `null` when not recorded |
-| `actor_id` | The account ID of the person who acted; `null` for the system, the command line, API keys and failed sign-ins |
-| `detail` | The detail object with secret values as `[redacted]`, exactly as the API and exports show it |
+| `actor_id` | The acting person's account ID; `null` for the system, the command line, API keys and failed sign-ins |
+| `detail` | The detail with secrets as `[redacted]`, as the API and exports show it |
 
-The row ID is not hashed, so the chain survives a copy into another database. Because the redacted detail is what is
-hashed, every export and every SIEM message can be checked on its own, without the server.
+The row ID is not hashed, so the chain survives a copy into another database. The redacted detail is what is hashed,
+so every export and SIEM message can be checked on its own.
 
 ## Retention
 
-**Audit log retention** under Settings › Audit log › Audit retention keeps every event by default. Pick a
-period to delete older events for good; most standards (PCI DSS, SOC 2, ISO 27001) expect at least 365 days. Deleted
-events cannot be restored, so export the log first if you need a copy.
+**Audit log retention**, under **Settings › Audit log › Audit retention**, keeps every event by default. A number of
+days deletes older events for good; most standards (PCI DSS, SOC 2, ISO 27001) expect at least 365. Export first if you
+need a copy.
 
 The hourly prune keeps the chain checkable:
 
-- It deletes sealed events up to the newest one that, with every event before it, is older than the period. It never
-  deletes an unsealed event, nor, with SIEM export on, one the SIEM has not received.
-- It then writes an `audit.prune` event with `cut_seq` and `cut_hash`: the last deleted event's `seq` and `hash`.
-  That event is chained like any other.
-- Checks then start at the oldest remaining event, which must link to the prune's `cut_hash` rather than to 64 zeros.
+- It deletes sealed events up to the newest one that, with every event before it, is past the period. It never deletes
+  an unsealed event, nor, with SIEM export on, one the SIEM has not received.
+- It writes an `audit.prune` event with `cut_seq` and `cut_hash`, the last deleted event's `seq` and `hash`, chained
+  like any other.
+- Checks then start at the oldest remaining event, which must link to `cut_hash`.
 
 ## Send events to a SIEM
 
-Settings › Audit log › **Audit log export**: SIEM export (Off, TLS, TCP or UDP), SIEM host, SIEM port (0 uses 6514
-for TLS and 514 otherwise) and SIEM CA bundle. Off by default. While SIEM export is Off the other three fields are
-disabled and say why; their values are kept for when you turn it on.
+Needs: the Admin role, and a syslog receiver.
+
+1. Open **Settings › Audit log › Audit log export**.
+2. **SIEM export**: **TLS**, **TCP** or **UDP**.
+3. **SIEM host**, and **SIEM port** (0 uses 6514 for TLS, 514 otherwise).
+4. **SIEM CA bundle**: a PEM file on the server, or empty for the system's CAs.
+
+Or set it in `minibrain.yaml`, which locks it:
 
 ```yaml title="minibrain.yaml"
 policy:
@@ -121,21 +133,15 @@ policy:
   siem_ca_bundle: /etc/minibrain/siem-ca.pem
 ```
 
-With a protocol and host set, the leader sends every sealed event, in `seq` order, to that one address and nowhere
-else. The network policy does not apply to it. Turning export on for the first time sends the whole retained log,
-oldest first.
+The leader sends every sealed event, in `seq` order, to that one address. The network policy does not apply. The first
+time export is on, the whole retained log goes, oldest first.
 
-- Format: RFC 5424 syslog with facility 13 (log audit) and severity 5 (notice), so PRI is `<109>`; the event time as
-  timestamp; this host's name; app name `minibrain`; the action as MSGID; `[origin software="minibrain" swVersion="…"]`
-  as structured data; and the event as ASCII-only JSON as the message: the hashed fields plus `id` and `hash`.
-- TLS (RFC 5425) and TCP use octet-counting framing (RFC 6587). TLS is 1.2 or later through OpenSSL, and checks the
-  certificate and host name against the CA bundle, or the system's CAs when none is set.
-- Events go in batches of up to 500, each over a fresh connection. minibrain closes its side and waits up to 2 seconds
-  for the SIEM to close too, which a receiver does once it has read everything, before counting the batch as sent. A
-  restart or a new leader resumes at the next event. A batch that fails midway is sent again whole, so the SIEM may
-  see an event twice, with the same `seq` and `hash`, and can drop the copy.
-- UDP (RFC 5426) sends one message per datagram, cannot tell whether it arrived, and has none of the checks above.
-- While the SIEM is unreachable, minibrain retries every 15 seconds and events wait in the database. Audit integrity
-  shows the error and how many events wait, and Home shows Audit events are not reaching the SIEM. An event that has
-  waited over 15 minutes without an error, such as behind a slow receiver, raises "N audit events have waited over 15
-  minutes for the SIEM" there too.
+| What | How |
+|---|---|
+| Format | RFC 5424 syslog, facility 13 (log audit), severity 5 (notice): PRI `<109>`. Timestamp is the event time, app name `minibrain`, MSGID the action, structured data `[origin software="minibrain" swVersion="…"]`, message the event as ASCII-only JSON: the hashed fields plus `id` and `hash` |
+| TLS, TCP | RFC 5425 and octet-counting framing (RFC 6587). TLS 1.2 or later through OpenSSL, checking certificate and host name |
+| UDP | RFC 5426, one message per datagram. No delivery check: events can be lost without notice |
+| Batches | Up to 500 events per fresh connection. minibrain closes its side and waits up to 2 seconds for the receiver to close before counting the batch as sent |
+| Restarts | A restart or new leader resumes at the next event. A batch that fails midway is sent again whole, so the SIEM may see an event twice, with the same `seq` and `hash` |
+| Outages | Retried every 15 seconds; events wait in the database. **Audit integrity** shows the error and the backlog, and Home shows "Audit events are not reaching the SIEM" |
+| Slow receivers | Events waiting over 15 minutes raise "N audit events have waited over 15 minutes for the SIEM" on Home |
