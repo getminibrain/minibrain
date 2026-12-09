@@ -598,7 +598,7 @@ function WhatIsSentDialog({
                     <DialogTitle>What is sent</DialogTitle>
                     <DialogDescription>{lastSentText(usage)}</DialogDescription>
                 </DialogHeader>
-                <dl className="grid grid-cols-3 gap-4 rounded-lg border px-4 py-3">
+                <dl className="grid grid-cols-[8rem_minmax(0,1fr)_auto] gap-6 rounded-lg border px-4 py-3">
                     <SentFact label="Sent">
                         {usage.sent_at ? <When value={usage.sent_at} /> : <Muted>Never</Muted>}
                     </SentFact>
