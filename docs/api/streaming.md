@@ -5,10 +5,15 @@ sidebar:
   order: 3
 ---
 
-With `"stream": true`, `/v1/chat/completions` sends the answer as server-sent events while the model generates it,
-the same `chat.completion.chunk` events OpenAI sends. Stream when a person watches the answer appear.
+With `"stream": true`, `/v1/chat/completions` sends the answer as server-sent events while the model generates it:
+OpenAI's `chat.completion.chunk` events. Stream when a person watches the answer appear.
 
-## Stream an answer
+```sh
+curl -N http://127.0.0.1:8000/v1/chat/completions \
+  -H "Authorization: Bearer $MINIBRAIN_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"model": "qwen3-0.6b", "stream": true, "messages": [{"role": "user", "content": "Write a haiku about the sea."}]}'
+```
 
 ```python
 import os
@@ -41,18 +46,6 @@ for await (const chunk of stream) {
 }
 ```
 
-```sh
-curl -N http://127.0.0.1:8000/v1/chat/completions \
-  -H "Authorization: Bearer $MINIBRAIN_API_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{"model": "qwen3-0.6b", "stream": true, "messages": [{"role": "user", "content": "Write a haiku about the sea."}]}'
-```
-
-## The events
-
-Each event is a `data:` line holding one chunk. The first delta carries `role: assistant`, the last chunk carries the
-`finish_reason` and the `usage`, and `data: [DONE]` ends the stream:
-
 ```text
 data: {"id": "chatcmpl-9b1e…", "object": "chat.completion.chunk", "created": 1763640000, "model": "qwen3-0.6b", "choices": [{"index": 0, "delta": {"role": "assistant", "content": "Grey"}, "finish_reason": null}]}
 
@@ -63,25 +56,24 @@ data: {"id": "chatcmpl-9b1e…", "object": "chat.completion.chunk", "created": 1
 data: [DONE]
 ```
 
-A delta can hold:
+## The events
 
-- `content`: the next piece of the answer.
-- `reasoning_content`: the next piece of the model's reasoning, kept apart from the answer ([Reasoning](reasoning.md)).
-- `tool_calls`: a function call with its `index`, sent whole once the model has finished writing it
-  ([Tool calling](tool-calling.md)).
-- `refusal`: why a safety model blocked the call ([Safety model](safety.md)).
+Each event is a `data:` line with one chunk. The first delta carries `role: assistant`. The last chunk carries
+`finish_reason`, `usage` and, for a model with retrieval on, `citations`. `data: [DONE]` ends the stream.
+
+| Delta field | Holds |
+|---|---|
+| `content` | The next piece of the answer |
+| `reasoning_content` | The next piece of the model's reasoning, apart from the answer ([Reasoning](reasoning.md)) |
+| `tool_calls` | A function call with its `index`, sent whole once the model has written it ([Tool calling](tool-calling.md)) |
+| `refusal` | Why a safety model blocked the call ([Safety model](safety.md)) |
 
 ## Usage in its own chunk
 
-`stream_options: {"include_usage": true}` moves the usage to an extra chunk after the `finish_reason`, with an empty
+`stream_options: {"include_usage": true}` moves `usage` to an extra chunk after `finish_reason`, with an empty
 `choices` list, as OpenAI does. Skip chunks without choices when you read the content:
 
 ```python
-import os
-
-from openai import OpenAI
-
-client = OpenAI(base_url="http://127.0.0.1:8000/v1", api_key=os.environ["MINIBRAIN_API_KEY"])
 stream = client.chat.completions.create(
     model="qwen3-0.6b",
     messages=[{"role": "user", "content": "Write a haiku about the sea."}],
@@ -97,20 +89,22 @@ for chunk in stream:
 
 ## Answers that arrive in one piece
 
-Some answers have to be checked before any of them is sent, so they are generated in full, checked, then sent as one
-content delta followed by the closing chunk:
+These answers are generated in full and checked before anything is sent, then arrive as one content delta and the
+closing chunk:
 
 - answers held to `response_format` ([Structured output](structured-output.md));
 - answers from a custom model that answers with labels or its own JSON schema;
 - answers a safety model checks as well as the request.
 
-Because nothing has been sent yet, a failed check still arrives as an ordinary error status, such as a 422.
+A failed check still arrives as an ordinary error status, such as a 422.
 
 ## Errors during a stream
 
-- A failure before the first token is an ordinary error response with its status code ([Errors](overview.md#errors)).
-- A failure after it sends a `data:` event holding an `error` object, then `data: [DONE]`. The OpenAI SDKs raise it as
-  an error.
-- If your client closes the connection early, the request log records the call with status 499.
+| When | What arrives |
+|---|---|
+| Before the first token | An ordinary error response with its status ([Errors](overview.md#errors)) |
+| After it | A `data:` event holding an `error` object, then `data: [DONE]`. The OpenAI SDKs raise it |
+| Your client closes the connection | Nothing; the request log records the call with status 499 |
 
-Text completions stream the same way, as `text_completion` chunks ([Text completions](text-completions.md#stream-the-text)).
+Text completions stream the same way, as `text_completion` chunks
+([Stream the text](text-completions.md#stream-the-text)).
