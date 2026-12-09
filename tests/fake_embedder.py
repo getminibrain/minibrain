@@ -14,17 +14,18 @@ EMBEDDER_REPO = "ibm-granite/granite-embedding-30m-english"
 
 
 class FakeEmbedder:
-    def __init__(self) -> None:
+    def __init__(self, dimensions: int = DIMENSIONS) -> None:
+        self.dimensions = dimensions
         self.embedded = 0
         self.asked = 0
 
     def vector(self, text: str) -> np.ndarray:
-        found = np.zeros(DIMENSIONS, dtype=np.float32)
+        found = np.zeros(self.dimensions, dtype=np.float32)
         for word in terms(text):
             if word in STOP_WORDS:
                 continue
             digest = hashlib.sha256(word.encode(), usedforsecurity=False).hexdigest()
-            found[int(digest[:8], 16) % DIMENSIONS] += 1.0
+            found[int(digest[:8], 16) % self.dimensions] += 1.0
         if not found.any():
             found[0] = 1.0
         return found
@@ -39,11 +40,12 @@ class FakeEmbedder:
 
 
 @contextmanager
-def fake_embedder() -> Iterator[FakeEmbedder]:
+def fake_embedder(sizes: dict[str, int] | None = None) -> Iterator[FakeEmbedder]:
     found = FakeEmbedder()
+    others = {key: FakeEmbedder(size) for key, size in (sizes or {}).items()}
 
-    def factory(_spec: EmbedderSpec) -> FakeEmbedder:
-        return found
+    def factory(spec: EmbedderSpec) -> FakeEmbedder:
+        return others.get(spec.key, found)
 
     before = SHARED.factory
     SHARED.factory = factory

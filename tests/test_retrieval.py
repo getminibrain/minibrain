@@ -11,10 +11,11 @@ from minibrain.retrieval.chunks import CHUNK_CHARACTERS, chunk, readable
 from minibrain.retrieval.search import EVERYTHING, Access, Passage, Snapshot
 from minibrain.tasks.sources import Source, cited, fitted, rendered
 from tests.conftest import Harness
-from tests.fake_embedder import FakeEmbedder, install_embedder
+from tests.fake_embedder import FakeEmbedder, fake_embedder, install_embedder
 from tests.test_extract import dataset_of
 
 SLUG = "handbook"
+WIDER = "wider-embedder"
 
 DOCUMENTS = {
     "leave.md": "# Leave policy\n\nStaff get 25 days of paid annual leave each year. Five unused days carry over.",
@@ -330,3 +331,42 @@ def test_removing_a_source_drops_its_documents_at_once(harness: Harness, embedde
     assert (emptied["documents"], emptied["chunks"], emptied["sources"]) == (0, 0, [])
     refused = harness.client.post(f"/api/models/{SLUG}/index/sync")
     assert refused.status_code == 409 and "add a source" in refused.json()["detail"]
+
+
+def test_search_uses_the_model_the_documents_were_embedded_with_until_a_sync_embeds_them_again(
+    harness: Harness,
+) -> None:
+    with fake_embedder({WIDER: 384}):
+        create_answerer(harness)
+        install_embedder(harness.sessions, WIDER)
+        upload(harness, {"leave.md": DOCUMENTS["leave.md"]})
+        sync(harness)
+        changed = harness.client.put(f"/api/models/{SLUG}/index", json={"embedder": WIDER})
+        assert changed.status_code == 200, changed.text
+        assert changed.json()["embedded_with"] == "granite embedding 30m english"
+        before = harness.client.post(f"/api/models/{SLUG}/index/search", json={"query": "annual leave"})
+        assert before.status_code == 200, before.text
+        assert before.json()["hits"][0]["similarity"] > 0
+        assert sync(harness)["embedded_with"] is None
+        with harness.sessions() as session:
+            row = session.query(IndexChunk).one()
+        assert np.frombuffer(row.vector, dtype=np.float32).shape == (384,)
+        after = harness.client.post(f"/api/models/{SLUG}/index/search", json={"query": "annual leave"})
+        assert after.status_code == 200, after.text
+        assert after.json()["hits"][0]["similarity"] > 0
+
+
+def test_chunks_embedded_at_another_size_are_still_found_by_their_words(embedder: FakeEmbedder) -> None:
+    found = [
+        Passage(0, 0, "Leave policy", "leave.md", (), 0, DOCUMENTS["leave.md"]),
+        Passage(1, 1, "Expenses", "expenses.md", (), 0, DOCUMENTS["expenses.md"]),
+    ]
+    vectors = [
+        embedder.documents([f"{found[0].title}\n{found[0].text}"])[0],
+        FakeEmbedder(384).documents([f"{found[1].title}\n{found[1].text}"])[0],
+    ]
+    snapshot = Snapshot.of(found, vectors)
+    query = "claim travel expenses"
+    hits = {hit.passage.title: hit for hit in snapshot.search(embedder.queries([query])[0], query, EVERYTHING, 2)}
+    assert hits["Expenses"].similarity == 0 and hits["Expenses"].lexical > 0
+    assert hits["Leave policy"].similarity >= 0

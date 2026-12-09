@@ -161,7 +161,8 @@ without calling the model. **Index settings**, the gear beside **Try a search**,
 - **Token budget**: the most tokens those chunks may take together, 2,000 by default. A chunk that does not fit is
   skipped for a smaller one further down.
 - **Embedding model**: one of the downloaded embedding models ([The embedding model](#the-embedding-model)).
-  Changing it embeds every document again on the next sync.
+  Changing it embeds every document again on the next sync. Until then search and answers keep using the model the
+  documents were embedded with, and the setting shows **Sync to use it**.
 
 **Try a search** opens a dialog that shows the chunks a question gets, best first, as you or as someone in given access
 groups within what you read: each with its document and page, the question's words marked in its text, and how well

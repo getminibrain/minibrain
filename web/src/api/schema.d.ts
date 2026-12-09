@@ -9774,6 +9774,11 @@ export interface components {
             retrieval: "off" | "on" | "required";
             embedder: components["schemas"]["EmbedderInfo"];
             /**
+             * Embedded With
+             * @description The embedding model the stored documents were embedded with, when it is not the chosen one: search and answers use it until the next sync embeds them again.
+             */
+            embedded_with?: string | null;
+            /**
              * Top K
              * @description The most chunks added to a request.
              */

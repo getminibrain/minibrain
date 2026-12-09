@@ -403,7 +403,8 @@ def dependent_jobs(session: Session, dependents: list[Model]) -> list[Job]:
 
 
 def embedder_indexes(session: Session, base: BaseModel) -> list[ModelIndex]:
-    return list(session.scalars(select(ModelIndex).where(ModelIndex.embedder == base.id).order_by(ModelIndex.model_id)))
+    uses = (ModelIndex.embedder == base.id) | (ModelIndex.embedded_with == base.id)
+    return list(session.scalars(select(ModelIndex).where(uses).order_by(ModelIndex.model_id)))
 
 
 def embedder_jobs(session: Session, base: BaseModel) -> list[Job]:

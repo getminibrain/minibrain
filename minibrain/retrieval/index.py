@@ -201,7 +201,7 @@ class Sync:
             self.read_source(source, spec.identity, stored, embedder)
         self.flush(embedder)
         self.remove_unseen(stored, {str(source["id"]) for source in sources})
-        return self.finish(len(sources))
+        return self.finish(len(sources), spec.key)
 
     def read_source(
         self, source: dict[str, Any], identity: str, stored: dict[tuple[str, str], Known], embedder: Embedder
@@ -333,7 +333,7 @@ class Sync:
             session.commit()
         self.tally.removed += len(gone)
 
-    def finish(self, sources: int) -> dict[str, Any]:
+    def finish(self, sources: int, embedder: str) -> dict[str, Any]:
         with self.sessions() as session:
             index = session.get(ModelIndex, self.model_id)
             if index is None:
@@ -344,8 +344,9 @@ class Sync:
             chunks = session.scalar(select(func.count(IndexChunk.id)).where(IndexChunk.model_id == self.model_id))
             index.documents = int(documents or 0)
             index.chunks = int(chunks or 0)
-            if self.tally.touched or index.synced_at is None:
+            if self.tally.touched or index.synced_at is None or index.embedded_with != embedder:
                 index.generation += 1
+            index.embedded_with = embedder
             finished = now()
             index.synced_at = finished
             index.problems = list(self.tally.problems)
@@ -391,9 +392,7 @@ def load_snapshot(session: Session, model_id: int) -> Snapshot:
         Passage(chunk_id, document_id, title, location, tuple(sorted(groups or [])), position, text, page)
         for chunk_id, document_id, position, page, text, _vector, title, location, groups in rows
     ]
-    vectors = [np.frombuffer(row.vector, dtype=np.float32) for row in rows]
-    matrix = np.vstack(vectors) if vectors else np.zeros((0, 0), dtype=np.float32)
-    return Snapshot.of(passages, matrix)
+    return Snapshot.of(passages, [np.frombuffer(row.vector, dtype=np.float32) for row in rows])
 
 
 class Snapshots:

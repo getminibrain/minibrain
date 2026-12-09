@@ -116,6 +116,11 @@ class IndexInfo(BaseModel):
         "refuses when no chunk supports an answer."
     )
     embedder: EmbedderInfo
+    embedded_with: str | None = Field(
+        default=None,
+        description="The embedding model the stored documents were embedded with, when it is not the chosen one: "
+        "search and answers use it until the next sync embeds them again.",
+    )
     top_k: int = Field(description="The most chunks added to a request.")
     context_tokens: int = Field(description="The most tokens of chunks added to a request.")
     sources: list[IndexSourceInfo]
@@ -302,6 +307,9 @@ def index_info(session: Session, model: Model) -> IndexInfo:
     return IndexInfo(
         retrieval=cast(RetrievalMode, index.retrieval),
         embedder=embedder_info(session, index.embedder),
+        embedded_with=embedder_name(session, index.embedded_with)
+        if index.embedded_with and index.embedded_with != index.embedder and index.chunks
+        else None,
         top_k=index.top_k,
         context_tokens=index.context_tokens,
         sources=[source_info(session, source, counts) for source in index.sources],

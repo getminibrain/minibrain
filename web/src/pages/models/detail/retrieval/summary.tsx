@@ -154,6 +154,18 @@ function EmbedderValue({ index }: { index: IndexInfo }) {
                     {EMBEDDER_STATES[state]}
                 </Badge>
             )}
+            {index.embedded_with && (
+                <Tooltip>
+                    <TooltipTrigger asChild>
+                        <span className="cursor-default">
+                            <Badge variant="warning">Sync to use it</Badge>
+                        </span>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                        {`The documents are still embedded with ${index.embedded_with}, so search and answers use it until the next sync embeds them again.`}
+                    </TooltipContent>
+                </Tooltip>
+            )}
         </span>
     );
 }

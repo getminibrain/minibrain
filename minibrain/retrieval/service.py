@@ -56,11 +56,12 @@ def model_plan(session: Session, model: Model) -> Plan | None:
     index = index_of(session, model)
     if index is None or index.retrieval == Retrieval.OFF:
         return None
-    base = session.get(BaseModel, index.embedder)
+    embedder = index.embedded_with or index.embedder
+    base = session.get(BaseModel, embedder)
     recipe = recipe_of(base.repo if base is not None else None)
     threshold = recipe.min_similarity if recipe is not None else UNKNOWN_SIMILARITY
     return Plan(
-        index.model_id, index.generation, index.retrieval, index.top_k, index.context_tokens, index.embedder, threshold
+        index.model_id, index.generation, index.retrieval, index.top_k, index.context_tokens, embedder, threshold
     )
 
 

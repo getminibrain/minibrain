@@ -129,9 +129,10 @@ class Snapshot:
     postings: dict[str, list[tuple[int, int]]] = field(default_factory=dict)
     lengths: np.ndarray = field(default_factory=lambda: np.zeros(0, dtype=np.float32))
     readers: dict[tuple[str, ...], np.ndarray] = field(default_factory=dict)
+    sizes: np.ndarray = field(default_factory=lambda: np.zeros(0, dtype=np.int64))
 
     @staticmethod
-    def of(passages: Sequence[Passage], vectors: np.ndarray) -> "Snapshot":
+    def of(passages: Sequence[Passage], vectors: np.ndarray | Sequence[np.ndarray]) -> "Snapshot":
         postings: dict[str, list[tuple[int, int]]] = defaultdict(list)
         lengths = np.zeros(len(passages), dtype=np.float32)
         for index, passage in enumerate(passages):
@@ -143,7 +144,8 @@ class Snapshot:
         for index, passage in enumerate(passages):
             grouped[passage.access_groups].append(index)
         readers = {groups: np.array(found, dtype=np.int64) for groups, found in grouped.items()}
-        return Snapshot(list(passages), vectors, dict(postings), lengths, readers)
+        matrix, sizes = stacked(vectors)
+        return Snapshot(list(passages), matrix, dict(postings), lengths, readers, sizes)
 
     def __len__(self) -> int:
         return len(self.passages)
@@ -170,16 +172,27 @@ class Snapshot:
         scores[~mask] = 0
         return scores
 
+    def semantic(self, vector: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        query = vector.astype(np.float32)
+        fits = self.sizes == query.size
+        if fits.all():
+            return self.vectors @ query, fits
+        similarities = np.zeros(len(self.passages), dtype=np.float32)
+        if fits.any():
+            similarities[fits] = self.vectors[fits, : query.size] @ query
+        return similarities, fits
+
     def search(self, vector: np.ndarray, query: str, access: Access, top_k: int) -> list[Hit]:
         if not self.passages or top_k <= 0:
             return []
         mask = self.allowed(access)
         if not mask.any():
             return []
-        similarities = self.vectors @ vector.astype(np.float32)
+        similarities, fits = self.semantic(vector)
+        near = mask & fits
         lexical = self.lexical(query, mask)
         fused: dict[int, float] = defaultdict(float)
-        for rank, index in enumerate(ranked(np.where(mask, similarities, -np.inf), mask)):
+        for rank, index in enumerate(ranked(np.where(near, similarities, -np.inf), near)):
             fused[index] += 1 / (FUSION_K + rank + 1)
         for rank, index in enumerate(ranked(lexical, lexical > 0)):
             fused[index] += 1 / (FUSION_K + rank + 1)
@@ -194,6 +207,21 @@ class Snapshot:
             )
             for index in order
         ]
+
+
+def stacked(vectors: np.ndarray | Sequence[np.ndarray]) -> tuple[np.ndarray, np.ndarray]:
+    if isinstance(vectors, np.ndarray):
+        width = vectors.shape[1] if vectors.ndim == 2 else 0
+        return vectors, np.full(len(vectors), width, dtype=np.int64)
+    sizes = np.array([vector.size for vector in vectors], dtype=np.int64)
+    if not len(vectors):
+        return np.zeros((0, 0), dtype=np.float32), sizes
+    if (sizes == sizes[0]).all():
+        return np.vstack(vectors), sizes
+    matrix = np.zeros((len(vectors), int(sizes.max())), dtype=np.float32)
+    for row, vector in enumerate(vectors):
+        matrix[row, : vector.size] = vector
+    return matrix, sizes
 
 
 def ranked(scores: np.ndarray, keep: np.ndarray) -> list[int]:

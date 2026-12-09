@@ -1328,6 +1328,7 @@ class ModelIndex(Base):
     waiting: Mapped[str | None] = mapped_column(default=None)
     created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=now)
     updated_at: Mapped[datetime] = mapped_column(UtcDateTime, default=now)
+    embedded_with: Mapped[str | None] = mapped_column(default=None)
 
     model: Mapped[Model] = relationship(viewonly=True)
 
