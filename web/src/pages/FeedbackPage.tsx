@@ -388,7 +388,7 @@ export function FeedbackPage() {
                     onValueChange={(next) => update({ assignee: next.join(",") })}
                 />
                 <ClearFilters shown={filtering} onClear={clear} />
-                <FilterCount shown={list.total} total={everything.data?.total} noun="item" />
+                <FilterCount shown={list.total} total={everything.data?.total} noun="row" />
             </div>
             {list.rows.length > 0 && <ErrorLine error={list.error} onRetry={list.retry} />}
             <DataGrid
