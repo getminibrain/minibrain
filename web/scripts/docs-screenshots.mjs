@@ -74,7 +74,7 @@ function machine(host, cpus, ramGib, gpus, load) {
     };
 }
 
-const MAIN_MACHINE = machine("gpu-01", 32, 128, [L40S], {
+const MAIN_MACHINE = machine("gpu-01", 32, 128, [L40S, L40S], {
     gpu: 0.42,
     ram: 0.33,
     cpu: 18,
