@@ -23,4 +23,4 @@ Each fact lives in one place:
 | [`findings.md`](findings.md) | Measured results that shaped the design: prompting against LoRA, the training memory planner on Apple silicon | Before changing training, the planner or how scores are judged. Add a section when a measurement changes a design |
 | [`releasing.md`](releasing.md) | How to cut a release, what a tag produces, PyPI, the website rebuild, signing and provenance | Before tagging a release or changing `release.yml` |
 | [`writing/`](writing/) | Per docs section (API, guides, install, operations, security): internals too deep for the user pages, and the rules for writing them. [`writing/guides.md`](writing/guides.md) has the docs and test coverage rules | Before writing or changing the matching section of `docs/` |
-| [`../ROADMAP.md`](../ROADMAP.md) | What is not built yet (the rest of v1, v2, v3) and the principles | Only when planning something not built yet |
+| [`../ROADMAP.md`](../ROADMAP.md) | Where minibrain is heading, at a high level, and the principles; the detailed plan is private | Only when planning something not built yet |

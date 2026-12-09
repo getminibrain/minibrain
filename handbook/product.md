@@ -308,7 +308,7 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   UI: Models › Add model › Output, Models › model › Evaluation › How it's scored, Evaluations › version · API: GET /api/presets, POST /api/models, PUT /api/models/{name}/contract · Docs: guides/extract.md · Tests: tests/test_extract.py::test_extract_is_a_preset_with_a_schema_in_both_prompts, tests/test_extract.py::test_an_extractor_takes_a_schema_and_refuses_labels_or_data_without_json, tests/test_extract.py::test_the_contract_can_move_a_model_to_extract_and_refuses_a_preset_that_does_not_fit, web/e2e/presets.spec.ts
 - **Rewrite preset** · partial · product
   Rewrite drafts in house style, from pairs or documents.
-  UI: Models › Add model › Output, Models › model › Evaluation › How it's scored, Evaluations › version · API: GET /api/presets, POST /api/models, PUT /api/models/{name}/contract · Docs: guides/rewrite.md · Tests: tests/test_rewrite.py::test_rewrite_is_a_free_text_preset_with_a_rubric_for_rewriting, tests/test_rewrite.py::test_a_new_rewriter_maps_the_pairs_and_puts_the_judge_first_once_one_is_set, tests/test_rewrite.py::test_the_contract_moves_a_model_to_rewrite_and_back, web/e2e/presets.spec.ts · Roadmap: Left out of v1 (2026-12-03)
+  UI: Models › Add model › Output, Models › model › Evaluation › How it's scored, Evaluations › version · API: GET /api/presets, POST /api/models, PUT /api/models/{name}/contract · Docs: guides/rewrite.md · Tests: tests/test_rewrite.py::test_rewrite_is_a_free_text_preset_with_a_rubric_for_rewriting, tests/test_rewrite.py::test_a_new_rewriter_maps_the_pairs_and_puts_the_judge_first_once_one_is_set, tests/test_rewrite.py::test_the_contract_moves_a_model_to_rewrite_and_back, web/e2e/presets.spec.ts · Roadmap: Later
 - **General preset** · partial · product, ml
   A chat assistant in the organisation's language, formats and policies.
   UI: Models › Add model, Models › model › Evaluation › How it's scored, Evaluations › version, Playground · API: GET /api/presets, POST /api/models · Docs: get-started/first-model.md#3-add-the-model · Tests: tests/test_general.py::test_add_model_defaults_for_a_chat_assistant, tests/test_general.py::test_a_chat_assistant_end_to_end, tests/test_general.py::test_v0_answers_a_whole_conversation_in_the_playground_at_once · Roadmap: v2
@@ -317,7 +317,7 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   UI: Models › Add model › Output, Models › model › Evaluation › How it's scored, Evaluations › version · API: GET /api/presets, GET /api/sql-databases, POST /api/models, PUT /api/models/{name}/contract, PUT /api/models/{name}/database · Docs: guides/text-to-sql.md · Tests: tests/test_sql.py::test_text_to_sql_is_a_preset_with_the_schema_in_both_prompts, tests/test_sql.py::test_a_query_writer_needs_a_database_and_moves_in_and_out_of_text_to_sql, tests/test_sql.py::test_presets_databases_suggestion_and_demo_data, tests/test_model_file_sql.py::test_a_text_to_sql_model_on_the_demo_shop_runs_exports_and_runs_back, web/e2e/presets.spec.ts
 - **Answer preset** · partial · product, ml
   Answer questions from your documents, grounded and cited, scored on citations.
-  UI: Models › Add model › Output, Models › model › Index, Models › model › Evaluation › How it's scored, Evaluations › version · API: GET /api/presets, POST /api/models, PUT /api/models/{name}/contract · Docs: guides/answer.md · Tests: tests/test_answer.py::test_the_answer_preset_grounds_its_prompt_and_grades_citations, tests/test_answer.py::test_an_answer_model_is_judged_on_its_sources_and_shows_them_beside_each_answer, tests/test_answer.py::test_moving_a_model_to_answer_gives_it_an_index_and_deleting_it_drops_the_index · Roadmap: Left out of v1 (2026-12-03)
+  UI: Models › Add model › Output, Models › model › Index, Models › model › Evaluation › How it's scored, Evaluations › version · API: GET /api/presets, POST /api/models, PUT /api/models/{name}/contract · Docs: guides/answer.md · Tests: tests/test_answer.py::test_the_answer_preset_grounds_its_prompt_and_grades_citations, tests/test_answer.py::test_an_answer_model_is_judged_on_its_sources_and_shows_them_beside_each_answer, tests/test_answer.py::test_moving_a_model_to_answer_gives_it_an_index_and_deleting_it_drops_the_index · Roadmap: Later
 - **Demo documents** · shipped · product
   Bundled HR policies an Answer model's index reads as a data source.
   UI: Models › model › Index › Add source › Data source, Data › Add demo data, Data › Uploads · API: POST /api/models/{name}/index/sources, GET /api/models/{name}/index, GET /api/demo-data, POST /api/demo-data, POST /api/demo-data/{file} · Docs: guides/answer.md#try-the-demo-documents · Tests: tests/test_demo_documents.py::test_the_demo_documents_are_small_invented_markdown_files, tests/test_demo_documents.py::test_data_add_lists_the_documents_and_adds_them_as_one_demo_source, tests/test_demo_documents.py::test_an_answer_model_indexes_the_demo_documents_as_a_table_and_keeps_their_source, tests/test_demo_data.py::test_add_demo_data_adds_the_sets_once_in_a_demo_folder
@@ -361,7 +361,7 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   UI: Models › model › Train, Versions › Train again · API: POST /api/models/{name}/versions · Docs: guides/training.md#start-a-run · Tests: tests/test_training_runs.py::test_sft_trains_a_lora_adapter, tests/test_worker.py::test_worker_runs_training_and_hands_over_to_eval, tests/test_training_methods.py::test_sft_stays_the_default_method_and_is_stored_on_the_version
 - **Multimodal bases train on text** · partial · ml
   LoRA trains Gemma 4's language model; its encoders stay untouched.
-  UI: Models › model › Train · Docs: guides/training.md#multimodal-bases · Tests: tests/test_text_lora.py::test_lora_on_a_multimodal_base_trains_only_its_language_model, tests/test_text_lora.py::test_lora_on_a_text_model_still_targets_all_linear_layers, tests/test_text_lora.py::test_a_base_loaded_with_its_encoders_is_planned_on_every_parameter · Roadmap: GPU day
+  UI: Models › model › Train · Docs: guides/training.md#multimodal-bases · Tests: tests/test_text_lora.py::test_lora_on_a_multimodal_base_trains_only_its_language_model, tests/test_text_lora.py::test_lora_on_a_text_model_still_targets_all_linear_layers, tests/test_text_lora.py::test_a_base_loaded_with_its_encoders_is_planned_on_every_parameter · Roadmap: Before release
 - **Compare loss curves** · shipped · product, ml
   Draw any trained version's loss behind a run; live by default.
   UI: Models › model › Versions › version › Loss, Training › job › Loss · API: GET /api/jobs/{job_id}/metrics · Docs: guides/training.md#follow-the-run · Tests: tests/test_job_events.py::test_the_next_run_shows_the_previous_versions_curve, tests/test_job_events.py::test_the_live_version_is_the_default_comparison, tests/test_job_events.py::test_any_trained_version_can_be_compared
@@ -412,7 +412,7 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   UI: Models › model › Train › Pool, Models › model › Train › Training › Machine · API: GET /api/models/{name}/training-plan, POST /api/models/{name}/versions · Docs: guides/training.md#start-a-run · Tests: tests/test_pool_workloads.py::test_training_jobs_go_only_to_pools_used_for_training, tests/test_training_plan.py::test_a_pool_reaches_the_job_and_only_its_workers_claim_it, tests/test_training_plan.py::test_a_pool_limits_the_machines_the_plan_chooses_from
 - **QLoRA training** · partial · ml, admin
   Train a 4-bit base with bitsandbytes on CUDA, ROCm or Intel GPUs.
-  UI: Models › model › Train · Docs: guides/training-recipes.md#memory-planning · Tests: tests/test_training_plan.py::test_the_chosen_settings_reach_the_trainer_config, tests/test_training_plan.py::test_rocm_quantizes_with_bitsandbytes_without_paged_optimisers, tests/test_training_plan.py::test_apple_silicon_says_qlora_needs_an_nvidia_gpu · Roadmap: GPU day
+  UI: Models › model › Train · Docs: guides/training-recipes.md#memory-planning · Tests: tests/test_training_plan.py::test_the_chosen_settings_reach_the_trainer_config, tests/test_training_plan.py::test_rocm_quantizes_with_bitsandbytes_without_paged_optimisers, tests/test_training_plan.py::test_apple_silicon_says_qlora_needs_an_nvidia_gpu · Roadmap: Before release
 - **Training settings** · partial · ml
   Fast, Balanced, Best or Custom; tune warmup, schedule, dropout, weight decay.
   UI: Models › model › Train › Training · API: POST /api/models/{name}/versions · Docs: guides/training-recipes.md#presets · Tests: tests/test_training_plan.py::test_warmup_is_planned_validated_and_stored_on_the_version, tests/test_training_plan.py::test_schedule_dropout_and_weight_decay_are_planned_and_stored_on_the_version, tests/test_training_plan.py::test_overrides_are_validated · Roadmap: v2
@@ -424,22 +424,22 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   UI: Models › model › Train › Method, Models › model › Versions › version, Evaluations, Training · API: POST /api/models/{name}/versions, GET /api/models/{name}/training-plan, GET /api/jobs · Docs: guides/training.md#pick-a-method · Tests: tests/test_training_methods.py::test_sft_stays_the_default_method_and_is_stored_on_the_version, tests/test_method_plans.py::test_a_method_refuses_settings_that_do_not_belong_to_it, tests/test_training_methods.py::test_jobs_filter_by_training_method
 - **Full fine-tuning** · partial · ml, admin
   Train every weight; new weights stored with a SHA-256 per version.
-  UI: Models › model › Train › Method › Full fine-tuning · API: POST /api/models/{name}/versions, GET /api/models/{name}/training-plan · Docs: guides/training.md#pick-a-method · Tests: tests/test_training_methods.py::test_a_full_fine_tune_stores_new_weights_and_serves_them_instead_of_an_adapter, tests/test_training_runs.py::test_a_full_fine_tune_is_saved_in_its_bases_half_precision, tests/test_training_runs.py::test_full_fine_tuning_writes_full_weights_that_load_and_answer, tests/test_method_plans.py::test_full_fine_tuning_counts_gradients_and_optimiser_states_for_every_weight · Roadmap: GPU day
+  UI: Models › model › Train › Method › Full fine-tuning · API: POST /api/models/{name}/versions, GET /api/models/{name}/training-plan · Docs: guides/training.md#pick-a-method · Tests: tests/test_training_methods.py::test_a_full_fine_tune_stores_new_weights_and_serves_them_instead_of_an_adapter, tests/test_training_runs.py::test_a_full_fine_tune_is_saved_in_its_bases_half_precision, tests/test_training_runs.py::test_full_fine_tuning_writes_full_weights_that_load_and_answer, tests/test_method_plans.py::test_full_fine_tuning_counts_gradients_and_optimiser_states_for_every_weight · Roadmap: Before release
 - **Preference tuning (DPO)** · partial · ml
   Learn from corrected answers in feedback, preferred over the model's own.
-  UI: Models › model › Train › Method › Preference tuning (DPO) · API: GET /api/models/{name}/feedback/pairs, POST /api/models/{name}/versions · Docs: guides/training.md#pick-a-method · Tests: tests/test_training_methods.py::test_feedback_becomes_preference_pairs_and_test_examples_stay_out, tests/test_training_methods.py::test_dpo_refuses_below_the_minimum_and_trains_on_the_pairs_above_it, tests/test_training_runs.py::test_dpo_trains_an_adapter_on_preference_pairs, web/e2e/feedback-to-training.spec.ts · Roadmap: GPU day
+  UI: Models › model › Train › Method › Preference tuning (DPO) · API: GET /api/models/{name}/feedback/pairs, POST /api/models/{name}/versions · Docs: guides/training.md#pick-a-method · Tests: tests/test_training_methods.py::test_feedback_becomes_preference_pairs_and_test_examples_stay_out, tests/test_training_methods.py::test_dpo_refuses_below_the_minimum_and_trains_on_the_pairs_above_it, tests/test_training_runs.py::test_dpo_trains_an_adapter_on_preference_pairs, web/e2e/feedback-to-training.spec.ts · Roadmap: Before release
 - **Reinforcement fine-tuning (GRPO)** · partial · ml
   Reward sampled answers with the model's graders, the judge included.
-  UI: Models › model › Train › Method › Reinforcement fine-tuning (GRPO) · API: GET /api/models/{name}/training-plan, POST /api/models/{name}/versions · Docs: guides/training.md#pick-a-method · Tests: tests/test_training_methods.py::test_grpo_rewards_with_the_model_graders_and_records_them, tests/test_training_runs.py::test_grpo_trains_an_adapter_with_the_graders_as_rewards, tests/test_rewards.py::test_the_model_graders_become_one_reward_each · Roadmap: GPU day
+  UI: Models › model › Train › Method › Reinforcement fine-tuning (GRPO) · API: GET /api/models/{name}/training-plan, POST /api/models/{name}/versions · Docs: guides/training.md#pick-a-method · Tests: tests/test_training_methods.py::test_grpo_rewards_with_the_model_graders_and_records_them, tests/test_training_runs.py::test_grpo_trains_an_adapter_with_the_graders_as_rewards, tests/test_rewards.py::test_the_model_graders_become_one_reward_each · Roadmap: Before release
 - **Serve full fine-tuned versions** · partial · ml, admin
   Each full version serves from its own engine, SGLang and vLLM included.
-  UI: Playground, Models › model › Deploy · API: POST /v1/chat/completions · Docs: guides/training.md#what-a-version-keeps · Tests: tests/test_full_weights.py::test_each_full_version_runs_as_its_own_engine_on_its_own_weights, tests/test_full_weights.py::test_rolling_back_between_a_full_and_a_lora_version_moves_the_engine, tests/test_full_weights.py::test_coordinator_asks_for_a_full_version_engine_on_the_first_call · Roadmap: GPU day
+  UI: Playground, Models › model › Deploy · API: POST /v1/chat/completions · Docs: guides/training.md#what-a-version-keeps · Tests: tests/test_full_weights.py::test_each_full_version_runs_as_its_own_engine_on_its_own_weights, tests/test_full_weights.py::test_rolling_back_between_a_full_and_a_lora_version_moves_the_engine, tests/test_full_weights.py::test_coordinator_asks_for_a_full_version_engine_on_the_first_call · Roadmap: Before release
 - **Rebase** · shipped · product, ml
   Rebuild models on a new base, compare with live, promote winners.
   UI: Models › Rebase, Models › model › Rebase models, Models › model › Overview › Rebases, Models › Rebases › rebase · API: GET /api/rebases, GET /api/rebases/plan, POST /api/rebases, GET /api/rebases/{rebase_id}, POST /api/rebases/{rebase_id}/cancel, POST /api/models/{name}/versions/{number}/promote · Docs: guides/models.md#rebase-onto-a-newer-base · Tests: tests/test_rebases.py::test_a_rebase_rebuilds_every_model_compares_it_and_promotes_only_on_request, tests/test_rebases.py::test_cancelling_stops_the_rebuild_and_is_audited, tests/test_rebases.py::test_models_that_cannot_be_rebuilt_say_why
 - **Rebase from the CLI** · planned · ml, engineer
   Start a rebase from a script or CI with one command.
-  CLI: minibrain rebase · Roadmap: Left out of v1 (2026-12-03)
+  CLI: minibrain rebase · Roadmap: Later
 - **Models as code** · shipped · ml, engineer
   Keep each model in a model.yaml and rerun it from CI.
   UI: Models › model › Settings › Config as code · API: GET /api/models/{name}/file, PUT /api/models/{name}/file, GET /api/models/{name}/model.yaml, POST /api/models/{name}/run · CLI: minibrain run · Docs: guides/config-as-code.md · Tests: tests/test_model_file.py::test_a_model_made_in_the_ui_exports_and_runs_back_with_no_changes, tests/test_model_file.py::test_run_creates_the_model_trains_when_v0_misses_and_exits_zero_on_the_target, tests/test_model_file.py::test_minibrain_run_works_from_the_command_line_as_in_ci, tests/test_model_file.py::test_a_file_is_refused_with_a_clear_reason, tests/test_model_file_sql.py::test_a_model_with_no_data_is_not_exported_without_its_source
@@ -543,7 +543,7 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   UI: Models › model › Evaluation › How it's scored · API: POST /api/models/{name}/rescore · Docs: guides/evaluation.md#how-its-scored · Tests: tests/test_rescore.py::test_rescore_scores_ready_versions_again_with_the_current_graders, tests/test_rescore.py::test_a_new_judge_rescores_through_a_judge_job, tests/test_rescore.py::test_changing_graders_again_mid_rescore_scores_with_the_latest_ones
 - **Graders** · partial · ml
   Score with exact match, labels, JSON, similarity, a judge, SQL, Python.
-  UI: Models › model › Evaluation › How it's scored, Evaluations › version · Docs: guides/evaluation.md#how-a-version-is-scored · Tests: tests/test_graders.py, tests/test_sql.py::test_the_graders_score_from_the_runs · Roadmap: Left out of v1 (2026-12-03)
+  UI: Models › model › Evaluation › How it's scored, Evaluations › version · Docs: guides/evaluation.md#how-a-version-is-scored · Tests: tests/test_graders.py, tests/test_sql.py::test_the_graders_score_from_the_runs · Roadmap: Later
 - **Judge model** · shipped · ml, admin
   Pick the judge per install or model, or download a recommended one.
   UI: Settings › Models › Judge model, Models › model › Evaluation › How it's scored · API: GET /api/settings/judge, PUT /api/settings/judge, PUT /api/models/{name}/judge · Docs: guides/evaluation.md#how-its-scored · Tests: tests/test_general.py::test_the_judge_model_is_set_per_install_with_a_per_model_override, tests/test_general.py::test_the_judge_setting_recommends_catalogue_judges_that_are_not_downloaded
@@ -602,7 +602,7 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   API: GET /api/settings/safety, PUT /api/settings/safety, PUT /api/models/{name}/safety, POST /v1/chat/completions, POST /v1/completions · Docs: api/safety.md · Tests: tests/test_safety.py::test_a_blocked_request_is_a_refusal_logged_and_audited, tests/test_safety.py::test_settings_and_models_choose_the_safety_model, tests/test_safety.py::test_answers_are_checked_when_asked_and_streams_refuse_too · Roadmap: v2
 - **Structured output** · partial · engineer
   Hold answers to the model's contract or a requested JSON schema.
-  API: POST /v1/chat/completions · Docs: api/structured-output.md · Tests: tests/test_response_format.py::test_json_schema_is_passed_on_and_the_answer_checked, tests/test_response_format.py::test_classify_answers_are_held_to_the_labels_by_default, tests/test_response_format.py::test_answers_that_break_the_schema_are_422s · Roadmap: GPU day
+  API: POST /v1/chat/completions · Docs: api/structured-output.md · Tests: tests/test_response_format.py::test_json_schema_is_passed_on_and_the_answer_checked, tests/test_response_format.py::test_classify_answers_are_held_to_the_labels_by_default, tests/test_response_format.py::test_answers_that_break_the_schema_are_422s · Roadmap: Before release
 - **API keys** · shipped · engineer, admin
   Issue named keys scoped to models, with expiry and an audit trail.
   UI: API keys, Models › model › API keys, Settings › Sign-in › API keys · API: GET /api/keys, GET /api/keys/expiry, POST /api/keys, PUT /api/keys/{key_id}/models, DELETE /api/keys/{key_id} · Policy: key_expiry_days · Docs: api/overview.md#create-an-api-key · Tests: tests/test_keys.py::test_scopes_change_and_keys_revoke, tests/test_keys.py::test_keys_take_an_expiry_within_the_policy, tests/test_keys.py::test_one_key_covers_several_models, tests/test_journeys.py::test_each_role_sees_and_does_only_what_it_allows, tests/test_access.py::test_every_api_route_refuses_a_key_without_access
@@ -641,7 +641,7 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   UI: Playground › Recent, Playground › Recent › Show more · API: GET /api/playground/sessions, POST /api/playground/sessions, GET /api/playground/sessions/{chat_id}, PUT /api/playground/sessions/{chat_id}, DELETE /api/playground/sessions/{chat_id} · Policy: request_bodies, log_retention_days · Docs: guides/playground.md#recent-chats · Tests: tests/test_playground_sessions.py::test_chats_are_saved_reopened_renamed_and_deleted_per_person, tests/test_playground_sessions.py::test_chats_are_encrypted_at_rest, tests/test_playground_sessions.py::test_retention_deletes_chats_with_no_new_message, tests/test_list_limits.py::test_playground_chats_page_newest_first_across_a_thousand
 - **Staff chat** · planned · product, admin
   A ChatGPT-like app for staff: history, retrieval, sharing, retention.
-  Roadmap: Left out of v1 (2026-12-03)
+  Roadmap: Later
 - **Engines per machine** · shipped · admin
   Serve on SGLang, vLLM, MLX, transformers or llama.cpp, on any machine.
   CLI: minibrain worker · Config: MINIBRAIN_SGLANG_PYTHON, MINIBRAIN_VLLM_PYTHON · Docs: reference/how-serving-works.md#engines · Tests: tests/test_engines.py::test_each_node_picks_its_engine_from_hardware_and_format, tests/test_engines.py::test_installed_engines_follow_platform, tests/test_engines.py::test_engine_falls_back_to_transformers_when_the_chosen_one_fails
@@ -656,7 +656,7 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   CLI: minibrain worker, minibrain engine · Docs: reference/cli.md#minibrain-worker · Tests: tests/test_engine_socket.py::test_engines_reach_the_coordinator_only_through_their_workers_socket, tests/test_engine_socket.py::test_an_engine_cannot_step_out_of_its_paths_with_dot_segments, tests/test_engine_socket.py::test_the_worker_starts_engines_on_its_socket_and_a_port_from_its_range, tests/test_engine_socket.py::test_a_worker_with_every_engine_port_taken_waits_and_says_why, tests/test_engine_socket.py::test_the_worker_takes_an_engine_port_range_and_an_engine_choice, tests/test_engine_socket.py::test_an_engine_runs_only_under_a_worker
 - **Runtime adapters on SGLang** · partial · admin
   Load and unload LoRA adapters on SGLang without restarts.
-  Docs: reference/how-serving-works.md#engines · Tests: tests/test_engines.py::test_sglang_runs_as_a_process_and_loads_adapters_on_demand · Roadmap: GPU day
+  Docs: reference/how-serving-works.md#engines · Tests: tests/test_engines.py::test_sglang_runs_as_a_process_and_loads_adapters_on_demand · Roadmap: Before release
 - **Gateway routing** · shipped · admin
   Balance replicas by load, stickiness and overflow, with failover.
   Docs: guides/deployments.md#routing · Tests: tests/test_routing.py::test_new_work_goes_to_the_replica_with_fewest_requests_in_flight, tests/test_routing.py::test_busy_sticky_replica_overflows_and_the_binding_survives, tests/test_routing.py::test_gateway_fails_over_when_a_replica_dies
@@ -707,7 +707,7 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   Roadmap: v2
 - **vLLM backend** · partial · admin
   Serve on vLLM; ROCm production images and llama.cpp adapters later.
-  CLI: minibrain worker · Docs: install/gpus.md#sglang-and-vllm · Tests: tests/test_engines.py::test_installed_engines_follow_platform, tests/test_sampling.py::test_sglang_and_vllm_receive_only_what_was_set, tests/test_completions.py::test_sglang_and_vllm_use_their_completions_endpoint · Roadmap: GPU day
+  CLI: minibrain worker · Docs: install/gpus.md#sglang-and-vllm · Tests: tests/test_engines.py::test_installed_engines_follow_platform, tests/test_sampling.py::test_sglang_and_vllm_receive_only_what_was_set, tests/test_completions.py::test_sglang_and_vllm_use_their_completions_endpoint · Roadmap: Before release
 - **Dedicated instances** · planned · admin
   Give high-traffic models their own or merged-adapter instances.
   Roadmap: v2
@@ -867,7 +867,7 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   Roadmap: v2
 - **Reference hardware** · planned · admin
   Tested server configs with exact driver and image versions.
-  Roadmap: GPU day
+  Roadmap: Before release
 - **Appliance** · planned · admin
   Run minibrain preinstalled on a ready server.
   Roadmap: v2
@@ -1102,7 +1102,7 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   Docs: get-started/installation.md · Tests: none (install.sh and the Dockerfile, checked by shellcheck and the CI builds) · Roadmap: Before release
 - **Linear-attention kernels** · partial · admin, ml
   The CUDA image carries fast kernels for Qwen3.5's linear attention.
-  Docs: install/docker.md#build-your-own-image · Tests: none (packages in the CUDA image, built at release, not yet run on a GPU) · Roadmap: GPU day
+  Docs: install/docker.md#build-your-own-image · Tests: none (packages in the CUDA image, built at release, not yet run on a GPU) · Roadmap: Before release
 - **Air-gapped bundle** · planned · admin
   Install from one offline bundle, tested in CI without network.
   Roadmap: v2
@@ -1143,7 +1143,7 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   CLI: minibrain config export · Docs: install/configuration.md#export-the-current-settings · Tests: tests/test_config_file.py::test_config_export_round_trips_without_secrets, tests/test_config_file.py::test_export_names_the_storage_secret_file
 - **Config reload and schema** · planned · admin
   Reload minibrain.yaml on change and check it with a JSON Schema.
-  Roadmap: Left out of v1 (2026-12-03)
+  Roadmap: Later
 
 ## Use cases
 - **Trade break triage** · partial · uses: Classify preset, Dataset versions, Scores

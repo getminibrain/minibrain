@@ -94,8 +94,7 @@ hand on its published files; the stable version follows once it passes. A fix on
    downloads the demo base, scores version 0 of a demo model, trains a LoRA and scores it, deploys it, answers
    `/v1`, backs up, restores into a second home and signs in there, and checks that serve stops within 15 seconds.
    Each step prints its time. `--command "uv run --project . minibrain"` runs the working tree instead, `--no-train`
-   deploys version 0 (on a Mac the base's general-ability run holds the GPU for hours first, see ROADMAP.md › Known
-   defects), and `--keep` keeps the homes and logs. On 5 Dec it passed on an M1 Pro with `--no-train` in 80 s.
+   deploys version 0 (on a Mac the base's general-ability run holds the GPU for hours first), and `--keep` keeps the homes and logs. On 5 Dec it passed on an M1 Pro with `--no-train` in 80 s.
 
    **After a stable release:**
 
