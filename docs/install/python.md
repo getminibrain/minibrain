@@ -6,17 +6,7 @@ sidebar:
 ---
 
 minibrain is the `minibrain` package on [PyPI](https://pypi.org/project/minibrain/), for Python 3.12 or 3.13, with the
-web UI inside. Running it needs no Node. The commands below use Python 3.12, which the Docker image runs too.
-
-## Try it with uvx
-
-```sh
-uvx --python 3.12 minibrain serve
-```
-
-Nothing is installed: uvx keeps the environment in its cache, so later starts are fast. On the first start it prints a
-one-time setup link and opens it in the browser; create the admin account there ([First admin](first-admin.md)).
-Later, open http://127.0.0.1:8000 and sign in.
+UI inside; it needs no Node. The commands use Python 3.12, as the Docker image does.
 
 ## Install with uv
 
@@ -25,11 +15,23 @@ uv tool install --python 3.12 minibrain
 minibrain serve
 ```
 
-This keeps a `minibrain` command on your `PATH`. Upgrade it with `uv tool upgrade minibrain`.
+The first line reads `minibrain v0.1.2 · serve on http://127.0.0.1:8000 · home /home/me/.minibrain`. On the first
+start a one-time setup link follows: open it to create the admin account ([First admin](first-admin.md)).
+
+`minibrain: command not found` means uv's tool folder is not on `PATH`: run `uv tool update-shell` and open a new
+terminal.
+
+## Try it with uvx
+
+```sh
+uvx --python 3.12 minibrain serve
+```
+
+Nothing is installed: uvx keeps the environment in its cache, so later starts are fast.
 
 ## Install with pip
 
-Use a virtual environment. On Linux and macOS:
+In a virtual environment, on Linux or macOS:
 
 ```sh
 python3.12 -m venv ~/.venvs/minibrain
@@ -51,77 +53,68 @@ Native Windows has not been tested yet and gets the CPU build of PyTorch. WSL an
 
 ## Choose the PyTorch build
 
-A plain install takes PyTorch from PyPI: on Linux that is the CUDA build, about 3 GB, which also runs on CPU. For AMD,
-Intel, CPU-only or a specific CUDA version, set `UV_TORCH_BACKEND` or install torch first: [GPUs](gpus.md).
+A plain install takes PyTorch from PyPI: on Linux the CUDA build, about 3 GB, which also runs on a CPU. For AMD,
+Intel, CPU only or another CUDA version, set `UV_TORCH_BACKEND` or install torch first: [GPUs](gpus.md).
 
 ## Add extras
 
-| Extra | Adds |
-|---|---|
-| `postgres` | psycopg, to keep metadata in Postgres with `MINIBRAIN_DATABASE_URL` ([Configuration](configuration.md)) |
-| `mlx` | The MLX engine (`mlx-lm`), Apple silicon only |
-| `llamacpp` | The llama.cpp engine, for GGUF models |
-| `qlora` | bitsandbytes, for QLoRA and 8-bit optimisers on CUDA, ROCm and Intel GPUs (Linux and Windows) |
-| `hsm` | The PKCS#11 client, to keep the master key in an HSM ([Key providers](../security/key-providers.md)) |
-
 ```sh
-uvx --python 3.12 --from 'minibrain[postgres]' minibrain serve
 uv tool install --python 3.12 'minibrain[postgres,llamacpp]'
+uvx --python 3.12 --from 'minibrain[postgres]' minibrain serve
 pip install 'minibrain[postgres]'
 ```
 
+| Extra | Adds |
+|---|---|
+| `postgres` | psycopg, for metadata in Postgres with `MINIBRAIN_DATABASE_URL` ([Configuration](configuration.md)) |
+| `mlx` | The MLX engine (`mlx-lm`), Apple silicon only |
+| `llamacpp` | The llama.cpp engine, for GGUF models |
+| `qlora` | bitsandbytes, for QLoRA and 8-bit optimisers on NVIDIA, AMD and Intel GPUs (Linux and Windows) |
+| `hsm` | The PKCS#11 client, for a master key in an HSM ([Key providers](../security/key-providers.md)) |
+
 ## Install the DuckDB extensions
 
-Postgres, S3, Iceberg and Delta Lake sources read through DuckDB extensions, which the wheel leaves out: one set is
-tens of MB per platform and DuckDB release. minibrain never downloads them while it runs, so install the default set
-once, from extensions.duckdb.org, before you add such a source:
+Postgres, S3, Iceberg and Delta Lake sources read through DuckDB extensions. The wheel leaves them out and minibrain
+never downloads them while it runs, so install them once, before you add such a source:
 
 ```sh
 minibrain extensions install
 minibrain extensions
 ```
 
-The network policy must allow extensions.duckdb.org. On a server without internet access:
-[Air-gapped installs](air-gapped.md#carry-the-duckdb-extensions). The Docker image already has them.
+The first command takes the default set from extensions.duckdb.org; the second lists each extension as `installed` or
+`missing`. The Docker image already has them. Without internet access:
+[Air-gapped installs](air-gapped.md#carry-the-duckdb-extensions).
 
 ## Install a release wheel
 
-Each [GitHub Release](https://github.com/getminibrain/minibrain/releases) carries the wheel, with the web UI inside,
-and an sdist. Take the wheel's URL from the release page and use one of these:
+Each [GitHub Release](https://github.com/getminibrain/minibrain/releases) carries the wheel, with the UI inside, and
+`SHA256SUMS`. Download and check the wheel, then install the local file:
 
 ```sh
-WHEEL=https://github.com/getminibrain/minibrain/releases/download/v0.1.2/minibrain-0.1.2-py3-none-any.whl
-uv tool install --python 3.12 "$WHEEL"
-pipx install --python python3.12 "$WHEEL"
-pip install "$WHEEL"
-uvx --python 3.12 --from "$WHEEL" minibrain serve
-```
-
-With extras, name the package before the URL: `"minibrain[postgres] @ $WHEEL"` (uv and pip). To check the download
-against the release's checksums first, then install the local file the same way:
-
-```sh
-curl -fsSLO "$WHEEL"
-curl -fsSLO https://github.com/getminibrain/minibrain/releases/download/v0.1.2/SHA256SUMS
+BASE=https://github.com/getminibrain/minibrain/releases/download/v0.1.2
+curl -fsSLO "$BASE/minibrain-0.1.2-py3-none-any.whl" -O "$BASE/SHA256SUMS"
 sha256sum --check --ignore-missing SHA256SUMS
+uv tool install --python 3.12 ./minibrain-0.1.2-py3-none-any.whl
 ```
 
-On macOS, use `shasum -a 256 --check --ignore-missing SHA256SUMS`. To check that the release itself came from
-minibrain's release workflow: [Verify a release](verify-release.md).
+- On macOS, check with `shasum -a 256 --check --ignore-missing SHA256SUMS`.
+- `pip install`, `pipx install` and `uvx --from` take the same file. With extras, name the package first:
+  `"minibrain[postgres] @ file://$PWD/minibrain-0.1.2-py3-none-any.whl"`.
+- To check that the release came from minibrain's release workflow: [Verify a release](verify-release.md).
 
 ## Start options
 
-`minibrain serve` runs everything on one machine: a small supervisor starts the coordinator (the UI and the API), the
-gateway and a worker side by side, and restarts any that stops. The gateway is the one address: it answers `/v1` and
-passes everything else to the coordinator, so the UI, the API and `/v1` share one port.
+`minibrain serve` runs the whole platform on one machine: the coordinator (the UI and `/api`), a gateway (`/v1`) and
+a worker, restarted if one stops. The UI, `/api` and `/v1` share one port.
 
-| Flag | Does |
-|---|---|
-| `--host`, `--port` | The address to listen on, `127.0.0.1` and `8000` by default |
-| `--no-browser` | Does not open the setup link in a browser on the first start |
+| Flag | Default | Does |
+|---|---|---|
+| `--host` | `127.0.0.1` | The interface to listen on; `0.0.0.0` lets other machines in |
+| `--port` | `8000` | The port |
+| `--no-browser` | off | Never opens the setup link in a browser |
 
-On a machine without GPUs, `minibrain coordinator` runs the coordinator alone and leaves jobs to workers on other
-machines ([CLI](../reference/cli.md#minibrain-coordinator)).
-
-It keeps its data in `~/.minibrain`, or the folder `MINIBRAIN_HOME` names ([Where data lives](data-folder.md)).
-Before you listen on another address than loopback, read [Network and ports](../security/network.md).
+- Data goes to `~/.minibrain`, or the folder `MINIBRAIN_HOME` names ([Where data lives](data-folder.md)).
+- Before you listen on anything but loopback, read [Network and ports](../security/network.md).
+- On a machine without GPUs, `minibrain coordinator` runs the coordinator alone and leaves jobs to workers on other
+  machines ([Production setup](production.md)).
