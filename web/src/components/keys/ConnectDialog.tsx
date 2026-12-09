@@ -466,7 +466,7 @@ function ApiPanel({
 
 function agentNote(key: KeyCreated | null): string | null {
     if (key && !key.role) {
-        return "This key calls /v1 only. Agents need a key with an Agents role; an admin creates one under API keys.";
+        return "This key calls /v1 only. Agents need a key with an Agents role; create one under API keys.";
     }
     return key ? null : "Use a key with an Agents role, Viewer or Builder; an admin creates one.";
 }

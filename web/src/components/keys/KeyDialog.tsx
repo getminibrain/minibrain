@@ -49,6 +49,7 @@ const TIPS = {
 
 const DEFAULT_EXPIRY = "default";
 const PRESET_DAYS = [30, 90, 180, 365];
+const BUILDER_WIDE_DAYS = 90;
 
 function daysText(days: number): string {
     return days === 365 ? "1 year" : `${days} days`;
@@ -59,14 +60,24 @@ function expiryOptions(maxDays: number | null): { value: string; label: string }
         (days) => ({ value: String(days), label: daysText(days) }),
     );
     const fallback =
-        maxDays === null ? "Install default" : `${daysText(maxDays)} · install maximum`;
+        maxDays === null ? "Install default" : `${daysText(maxDays)} · the most allowed`;
     return [{ value: DEFAULT_EXPIRY, label: fallback }, ...presets];
 }
 
-function expiryTip(maxDays: number | null): string {
+function expiryTip(maxDays: number | null, capped: boolean): string {
+    if (capped) {
+        return `A Builder's key for all models or for agents expires within ${daysText(BUILDER_WIDE_DAYS)}; an Admin's can last longer.`;
+    }
     return maxDays === null
         ? "Install default follows the API key expiry policy."
         : `Keys on this install expire within ${daysText(maxDays)}, set by the API key expiry policy.`;
+}
+
+function cappedDays(maxDays: number | null, capped: boolean): number | null {
+    if (!capped) {
+        return maxDays;
+    }
+    return maxDays === null ? BUILDER_WIDE_DAYS : Math.min(maxDays, BUILDER_WIDE_DAYS);
 }
 
 export function useRefreshKeys() {
@@ -270,7 +281,7 @@ export function KeyDialog({
         } else if (editing) {
             setName("");
             setTouched(false);
-            setScope(can.admin && editing.models.length === 0 ? "all" : "models");
+            setScope(editing.models.length === 0 ? "all" : "models");
             setExpiry(DEFAULT_EXPIRY);
             setAccess("none");
             setPicked(new Set(editing.models.map(idOf)));
@@ -304,9 +315,10 @@ export function KeyDialog({
                 );
                 return;
             }
-            const within = maxDays === null || Number(expiry) < maxDays;
-            const days = expiry === DEFAULT_EXPIRY || !within ? null : Number(expiry);
-            const role = can.admin && access !== "none" ? access : null;
+            const within = dayLimit === null || Number(expiry) < dayLimit;
+            const chosen = expiry === DEFAULT_EXPIRY || !within ? null : Number(expiry);
+            const days = chosen ?? (capped ? dayLimit : null);
+            const role = access !== "none" ? access : null;
             onCreated(
                 await unwrap(
                     api.POST("/api/keys", {
@@ -342,6 +354,8 @@ export function KeyDialog({
     );
     const problem = creating ? nameProblem(name, scope, picked, others, choices) : null;
     const empty = scope === "models" && picked.size === 0;
+    const capped = !can.admin && (scope === "all" || access !== "none");
+    const dayLimit = cappedDays(maxDays, capped);
     const allModelsHint =
         creating && access === "builder" && scope !== "all"
             ? "Agents add models only with All models."
@@ -393,7 +407,7 @@ export function KeyDialog({
                         )}
                         <FormRow label="Models" tip={TIPS.models} align="start">
                             <FormControl width="full">
-                                {can.admin && <ScopeChoice value={scope} onChange={setScope} />}
+                                <ScopeChoice value={scope} onChange={setScope} />
                                 {scope === "models" && (
                                     <ModelPicker
                                         choices={choices}
@@ -412,7 +426,7 @@ export function KeyDialog({
                                 onGroups={setGroups}
                             />
                         </FormRow>
-                        {creating && can.admin && (
+                        {creating && (
                             <FormRow id="key-access" label="Agents (MCP)" tip={TIPS.agents}>
                                 <FormControl width="full" hint={allModelsHint}>
                                     <AccessSelect value={access} onChange={setAccess} />
@@ -420,15 +434,19 @@ export function KeyDialog({
                             </FormRow>
                         )}
                         {creating && (
-                            <FormRow id="key-expiry" label="Expires" tip={expiryTip(maxDays)}>
+                            <FormRow
+                                id="key-expiry"
+                                label="Expires"
+                                tip={expiryTip(maxDays, capped)}
+                            >
                                 <FormControl width="full">
                                     <ExpirySelect
                                         value={
-                                            maxDays !== null && Number(expiry) >= maxDays
+                                            dayLimit !== null && Number(expiry) >= dayLimit
                                                 ? DEFAULT_EXPIRY
                                                 : expiry
                                         }
-                                        maxDays={maxDays}
+                                        maxDays={dayLimit}
                                         onChange={setExpiry}
                                     />
                                 </FormControl>

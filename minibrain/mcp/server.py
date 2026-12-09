@@ -27,7 +27,7 @@ ROLES = (
     "This key lists only the tools its role allows. A Viewer key reads models, versions and jobs and calls "
     "deployed models. {builder} need a Builder key; listing datasets and adding a model also need a key for all "
     "models. When the user asks for one of these and its tool is not listed, say which key it needs, such as "
-    '"deploying needs a Builder key; an admin creates one under API keys", never only that no tool does it. '
+    '"deploying needs a Builder key; a Builder or Admin creates one under API keys", never only that no tool does it. '
     "No key has the Admin role."
 )
 BASES = (
@@ -36,7 +36,7 @@ BASES = (
 )
 NOT_SIGNED_IN = -32001
 UNKNOWN_TOOL = "No tool called {name}"
-ROLE_NEEDED = "{doing} needs a {role} key; an admin creates one under API keys."
+ROLE_NEEDED = "{doing} needs a {role} key; a Builder or Admin creates one under API keys."
 
 Context = ServerRequestContext[Any, Any]
 ApiOf = Callable[[Context], Api]

@@ -20,7 +20,7 @@ NOT_FOR_KEYS = (
     "models and documents: it cannot manage API keys, accounts or sign-ins, or reach the rest of /api. Sign in to do "
     "that."
 )
-ALL_MODELS_NEEDED = "{action} needs an API key for all models; an admin creates one under API keys."
+ALL_MODELS_NEEDED = "{action} needs an API key for all models; a Builder or Admin creates one under API keys."
 ALL_MODELS_ACTIONS: dict[tuple[str, str], str] = {
     ("GET", "/api/datasets"): "Listing datasets",
     ("POST", "/api/sources"): "Uploading a data file",

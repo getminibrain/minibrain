@@ -10,7 +10,7 @@ from minibrain.registry.models import CatalogModel, Model
 from tests.conftest import Harness
 from tests.test_mcp import call, dataset_slug, management_key, over_http, text_of
 
-DEPLOY_NEEDS = "Deploying a version needs a Builder key; an admin creates one under API keys."
+DEPLOY_NEEDS = "Deploying a version needs a Builder key; a Builder or Admin creates one under API keys."
 
 
 def instructions_for(harness: Harness, secret: str) -> str:
@@ -23,7 +23,7 @@ def instructions_for(harness: Harness, secret: str) -> str:
 def test_the_server_tells_an_agent_which_key_a_missing_tool_needs(harness: Harness) -> None:
     viewer = management_key(harness, role="viewer", name="reader")["secret"]
     told = instructions_for(harness, viewer)
-    assert '"deploying needs a Builder key; an admin creates one under API keys"' in told
+    assert '"deploying needs a Builder key; a Builder or Admin creates one under API keys"' in told
     assert "listing datasets and adding a model also need a key for all models" in told
     assert "an admin downloads it in Discover; no key can" in told
     assert "No key has the Admin role" in told

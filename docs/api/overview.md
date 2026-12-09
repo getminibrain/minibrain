@@ -21,13 +21,14 @@ An API key names the models it may call. Builders and Admins create them.
 
 1. Open **API keys** in the sidebar and click **Create key**.
 2. **Name** it after the app that will use it. The name shows in the key list and the request log.
-3. **Models**: admins pick **All models**, every model and upstream route on the install including ones added
-   later, or **Selected models**; Builders pick the models it may call, upstream routes among them.
+3. **Models**: **All models**, every model and upstream route on the install including ones added later, or
+   **Selected models**, the ones it may call, upstream routes among them. A Builder's key for all models expires within
+   90 days.
 4. **Documents**, for models that answer from documents: **Open documents** reads documents with no access group;
    **Access groups** adds the groups you list, such as `hr`, from the ones you are in; admins can pick
    **All documents** ([Who sees which documents](../guides/answer.md#who-sees-which-documents)).
-5. Admins also see **Agents (MCP)**: Viewer or Builder lets agents such as Claude Code and Cursor use the key through
-   the [MCP server](mcp.md). Leave it at **None** for an app.
+5. **Agents (MCP)**: Viewer or Builder lets agents such as Claude Code and Cursor use the key through the
+   [MCP server](mcp.md); a Builder's key with MCP access expires within 90 days. Leave it at **None** for an app.
 6. **Expires**: **Install default**, 30, 90 or 180 days, or 1 year. An admin can cap expiry for every new key with
    the API key expiry policy ([Policies](../security/policies.md)); with no cap, the install default never expires.
 7. Click **Create key**. **Connect** opens with the key filled in: it starts with `mb_` and is shown once, so copy

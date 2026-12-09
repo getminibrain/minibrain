@@ -20,7 +20,8 @@ API, and nothing more.
 
 ## Create a key with MCP access
 
-Admins create these keys.
+Admins and Builders create these keys. A Builder's key with MCP access, or for all models, expires within 90 days;
+an admin's can last longer.
 
 1. Open **API keys** and click **Create key**.
 2. **Name** it after the agent or the person using it, such as `claude-code-ana`.
@@ -196,12 +197,12 @@ Tools are marked for the client:
   begin with **Costly**.
 
 The server's instructions tell the agent which key a missing tool needs, so it can answer "deploying needs a Builder
-key; an admin creates one under API keys" rather than that no tool does it. A tool called with a key whose role is too
+key; a Builder or Admin creates one under API keys" rather than that no tool does it. A tool called with a key whose role is too
 low answers the same. Downloading a base model is not a tool: it accepts the base's licence for the whole install, so
 an admin downloads it in **Discover**, and `add_model` on a base that is not here says so.
 
 A refused call comes back as a tool error with the API's status and message, such as
-`403: Creating a model needs an API key for all models; an admin creates one under API keys` or
+`403: Creating a model needs an API key for all models; a Builder or Admin creates one under API keys` or
 `409: support-triage@3 does not meet the deploy rule: …`, so the agent can say why.
 
 ## Resources
@@ -216,9 +217,10 @@ The resource list holds the model card of each custom model with a ready version
 
 ## Security model
 
-- Only admins create keys with MCP access, and their role is Viewer or Builder, never Admin: security policies,
-  accounts and install settings stay with people who sign in.
-- The key acts as the admin who created it, with the key's role, or that person's own role when it is lower: demote
+- Admins and Builders create keys with MCP access, and their role is Viewer or Builder, never Admin: security
+  policies, accounts and install settings stay with people who sign in. A Builder's expires within 90 days, so an
+  agent's reach never outlasts a quarter without someone renewing it.
+- The key acts as the person who created it, with the key's role, or that person's own role when it is lower: demote
   the person and their keys lose the same rights at once. Turning off the account deletes the keys it created.
 - The key never gets more than its own scope, on `/v1`, `/mcp` and `/api` alike: its models, its access groups and
   its role. Lists show only its models and their jobs; another model answers 403 (`This API key does not cover …`)
@@ -250,7 +252,7 @@ The resource list holds the model card of each custom model with a ready version
 | `invalid API key` | The key is wrong or was revoked |
 | `API key expired` | Create a new key |
 | `This API key calls models on /v1 only` | The key has no MCP access: an admin creates one with it |
-| `… needs a Builder key; an admin creates one under API keys` | The key, or the person who created it, is a Viewer |
+| `… needs a Builder key; a Builder or Admin creates one under API keys` | The key, or the person who created it, is a Viewer |
 | `This API key does not cover …` | The model is outside the key's **Models**: edit its scope |
 | `… needs an API key for all models` | `add_model` and `list_datasets` need a key on **All models** |
 | `… is not on this install; an admin downloads it in Discover` | The base is in the catalogue but not downloaded |

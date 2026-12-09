@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from datetime import datetime, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import Select, select
@@ -12,7 +13,7 @@ from minibrain.api.views import key_info
 from minibrain.auth.identity import current_account, current_actor, current_role
 from minibrain.auth.key_groups import documents_of
 from minibrain.auth.roles import LABELS, Role, allows
-from minibrain.registry.models import ApiKey, AuditEvent, BaseModel, Model, UpstreamRoute
+from minibrain.registry.models import ApiKey, AuditEvent, BaseModel, Model, UpstreamRoute, now
 from minibrain.registry.service import (
     ConflictError,
     NotFoundError,
@@ -26,12 +27,15 @@ from minibrain.upstream.store import route_named
 
 router = APIRouter(prefix="/api/keys")
 
-ALL_MODELS_NEEDS_ADMIN = f"A key for all models needs the {LABELS[Role.ADMIN]} role"
+BUILDER_WIDE_DAYS = 90
+BUILDER_WIDE = (
+    f"A {LABELS[Role.BUILDER]}'s key for all models or for agents expires within {BUILDER_WIDE_DAYS} days; "
+    "an Admin's key can last longer"
+)
 EVERY_DOCUMENT_NEEDS_ADMIN = "Only admins give a key every document."
 NOT_IN_GROUPS = (
     "You can give a key only access groups you are in; you are not in {groups}. An admin adds you under Accounts."
 )
-MCP_NEEDS_ADMIN = f"A key with MCP access needs the {LABELS[Role.ADMIN]} role"
 OWNER_TURNED_OFF = "its creator's account was turned off"
 
 
@@ -94,9 +98,13 @@ def is_admin() -> bool:
     return allows(current_role(), Role.ADMIN)
 
 
-def require_admin_for(all_models: bool) -> None:
-    if all_models and not is_admin():
-        raise HTTPException(status_code=403, detail=ALL_MODELS_NEEDS_ADMIN)
+def short_lived(expires_at: datetime | None) -> bool:
+    return expires_at is not None and expires_at <= now() + timedelta(days=BUILDER_WIDE_DAYS)
+
+
+def require_short_for_builders(wide: bool, expires_at: datetime | None) -> None:
+    if wide and not is_admin() and not short_lived(expires_at):
+        raise HTTPException(status_code=403, detail=BUILDER_WIDE)
 
 
 def visible_keys() -> Select[ApiKey]:
@@ -154,15 +162,16 @@ def key_expiry(session: SessionDep) -> KeyExpiry:
 
 @router.post("", status_code=201, dependencies=[Depends(builder)], summary="Create an API key")
 def add_key(body: KeyCreate, session: SessionDep) -> KeyCreated:
-    require_admin_for(body.all_models)
-    if body.role is not None and not is_admin():
-        raise HTTPException(status_code=403, detail=MCP_NEEDS_ADMIN)
+    days = expiry_days(session, body.expires_in_days)
+    lasts = days or key_expiry_limit(session)
+    require_short_for_builders(
+        body.all_models or body.role is not None, now() + timedelta(days=lasts) if lasts else None
+    )
     groups = checked_groups(session, body.all_documents, body.access_groups)
     scope = resolve(session, body.models)
     taken = name_clash(session, body.name, scope, body.all_models)
     if taken is not None:
         raise ConflictError(f"A key called {body.name} already calls {taken}.")
-    days = expiry_days(session, body.expires_in_days)
     key, secret = create_key(
         session,
         body.name,
@@ -185,7 +194,7 @@ def add_key(body: KeyCreate, session: SessionDep) -> KeyCreated:
 @router.put("/{key_id}/models", dependencies=[Depends(builder)], summary="Change the models a key covers")
 def update_models(key_id: int, body: KeyScopeUpdate, session: SessionDep) -> KeyInfo:
     key = get_key(session, key_id)
-    require_admin_for(body.all_models or key.all_models)
+    require_short_for_builders(body.all_models or key.all_models, key.expires_at)
     scope = resolve(session, body.models)
     set_scopes(session, key, scope.models, scope.model_ids, all_models=body.all_models, routes=scope.routes)
     audit(session, "key.update", key)

@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import { demoBase, demoData, signedInAdmin } from "./admin";
 
 const VIEWER = { email: "viewer@example.com", password: "a viewer's own long passphrase" };
+const BUILDER = { email: "builder@example.com", password: "a builder's own long passphrase" };
 const MODEL = { name: "Roles check", preset: "classify", dataset: "demo-travel-intents" };
 
 const AGENTS = [
@@ -91,5 +92,32 @@ test("a viewer sees no build actions, and a key with MCP access shows how to con
         await expect(connect.getByRole("button", { name: "Connect" })).toHaveCount(0);
         await connect.getByRole("button", { name: "Done" }).click();
         await expect(connect).toBeHidden();
+    });
+
+    await test.step("a builder's agent key for all models lasts 90 days at most", async () => {
+        const invited = await page.request.post("/api/accounts", {
+            headers,
+            data: { email: BUILDER.email, role: "builder" },
+        });
+        expect(invited.ok(), await invited.text()).toBeTruthy();
+        const link = new URL((await invited.json()).path, baseURL);
+        const token = new URLSearchParams(link.hash.slice(1)).get("token");
+        const context = await browser.newContext({ baseURL });
+        const reset = await context.request.post("/api/auth/reset", {
+            data: { token, password: BUILDER.password },
+        });
+        expect(reset.ok(), await reset.text()).toBeTruthy();
+        const builder = await context.newPage();
+        await builder.goto("/api-keys");
+        await builder.getByRole("button", { name: "Create key" }).first().click();
+        const dialog = builder.getByRole("dialog");
+        await dialog.getByRole("textbox", { name: "Name" }).fill("Builder agent");
+        await expect(dialog.getByRole("radio", { name: /All models/ })).toBeChecked();
+        await dialog.locator("#key-access").click();
+        await builder.getByRole("option", { name: "Builder" }).click();
+        await expect(dialog.locator("#key-expiry")).toContainText("90 days · the most allowed");
+        await dialog.getByRole("button", { name: "Create key" }).click();
+        await expect(builder.getByRole("dialog", { name: "Connect with Builder agent" })).toBeVisible();
+        await context.close();
     });
 });

@@ -154,9 +154,10 @@ them by name.
 A script or scheduler can send rows to minibrain instead: it uploads a CSV or JSON Lines file to the same endpoint as
 **Upload file**, `POST /api/sources`, with an API key.
 
-1. An admin creates the key under **API keys**: **Models** on **All models**, **Agents (MCP)** set to **Builder**
-   ([Create a key with MCP access](../api/mcp.md#create-a-key-with-mcp-access)). A key for some models only, or with
-   no MCP access, is refused. The upload acts as the admin who made the key, with the Builder role.
+1. An admin or a Builder creates the key under **API keys**: **Models** on **All models**, **Agents (MCP)** set to
+   **Builder** ([Create a key with MCP access](../api/mcp.md#create-a-key-with-mcp-access)); a Builder's lasts 90
+   days at most. A key for some models only, or with no MCP access, is refused. The upload acts as the person who made
+   the key, with the Builder role.
 2. The script sends the file as the multipart field `file`. The first upload adds the source, and its table name comes
    from the file name: `tickets.jsonl` becomes `tickets`.
 3. Later runs send `name_taken=replace`: the source keeps its id, name and table, so dataset SQL keeps working, and the

@@ -108,7 +108,7 @@ def set_role(harness: Harness, email: str, role: Role | None) -> None:
         session.commit()
 
 
-def test_only_admins_create_keys_with_mcp_access(harness: Harness) -> None:
+def test_builders_create_keys_with_mcp_access_that_expire_within_90_days(harness: Harness) -> None:
     created = management_key(harness)
     assert created["role"] == "builder" and created["secret"].startswith("mb_")
     builder = harness.person(Role.BUILDER)
@@ -118,7 +118,9 @@ def test_only_admins_create_keys_with_mcp_access(harness: Harness) -> None:
     with_model = harness.client.post("/api/models", json={"name": "Triage", "dataset": dataset_slug(harness)}).json()
     body["models"] = [{"kind": "custom", "key": with_model["slug"]}]
     refused = builder.post("/api/keys", json=body, headers=csrf(builder))
-    assert refused.status_code == 403 and "MCP access needs the Admin role" in refused.json()["detail"]
+    assert refused.status_code == 403 and "for agents expires within 90 days" in refused.json()["detail"]
+    short = builder.post("/api/keys", json={**body, "name": "agent-90", "expires_in_days": 90}, headers=csrf(builder))
+    assert short.status_code == 201 and short.json()["role"] == "viewer"
     assert harness.client.post("/api/keys", json={**body, "name": "too-much", "role": "admin"}).status_code == 422
     listed = {key["name"]: key["role"] for key in harness.client.get("/api/keys").json()}
     assert listed["agent"] == "builder"
@@ -250,7 +252,7 @@ def test_a_viewer_key_is_refused_what_the_api_refuses(harness: Harness) -> None:
     viewer = management_key(harness, role="viewer", name="reader")["secret"]
     before = last_event_id(harness)
     refused = call(harness, viewer, "add_model", {"name": "Triage", "dataset": dataset_slug(harness)})
-    needs = "Adding a model needs a Builder key; an admin creates one under API keys."
+    needs = "Adding a model needs a Builder key; a Builder or Admin creates one under API keys."
     assert refused.is_error and text_of(refused) == needs
     refused = call(harness, viewer, "list_datasets")
     assert refused.is_error and "Builder" in text_of(refused)

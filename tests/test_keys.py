@@ -137,17 +137,31 @@ def test_an_all_models_key_reaches_models_added_later(harness: Harness, tmp_path
     assert rows["base-one"] == 1
 
 
-def test_all_models_keys_are_for_admins(harness: Harness, tmp_path: Path) -> None:
+def test_builders_make_all_models_keys_that_expire_within_90_days(harness: Harness, tmp_path: Path) -> None:
     two_models(harness, tmp_path)
     builder = harness.person(Role.BUILDER)
     refused = all_models_key(builder)
-    assert refused.status_code == 403 and "Admin" in refused.json()["detail"]
+    assert refused.status_code == 403
+    assert refused.json()["detail"] == (
+        "A Builder's key for all models or for agents expires within 90 days; an Admin's key can last longer"
+    )
+    short = builder.post(
+        "/api/keys", json={"name": "agent", "all_models": True, "expires_in_days": 90}, headers=csrf(builder)
+    )
+    assert short.status_code == 201 and short.json()["all_models"] is True
     own = builder.post(
         "/api/keys", json={"name": "app", "models": [{"kind": "custom", "key": SLUG}]}, headers=csrf(builder)
     )
     assert own.status_code == 201
     widen = builder.put(f"/api/keys/{own.json()['id']}/models", json={"all_models": True}, headers=csrf(builder))
     assert widen.status_code == 403
+    brief = builder.post(
+        "/api/keys",
+        json={"name": "brief", "models": [{"kind": "custom", "key": SLUG}], "expires_in_days": 30},
+        headers=csrf(builder),
+    )
+    wider = builder.put(f"/api/keys/{brief.json()['id']}/models", json={"all_models": True}, headers=csrf(builder))
+    assert wider.status_code == 200 and wider.json()["all_models"] is True
     both = {"name": "x", "all_models": True, "models": [{"kind": "custom", "key": SLUG}]}
     assert harness.client.post("/api/keys", json=both).status_code == 422
     everything = all_models_key(harness.client).json()
@@ -163,7 +177,14 @@ def test_all_models_keys_are_for_admins(harness: Harness, tmp_path: Path) -> Non
             for event in session.query(AuditEvent).order_by(AuditEvent.id)
             if event.action.startswith("key.")
         ]
-    assert events == [("key.create", "models"), ("key.create", "all"), ("key.update", "models")]
+    assert events == [
+        ("key.create", "all"),
+        ("key.create", "models"),
+        ("key.create", "models"),
+        ("key.update", "all"),
+        ("key.create", "all"),
+        ("key.update", "models"),
+    ]
 
 
 def test_builders_see_and_change_only_their_own_keys(harness: Harness, tmp_path: Path) -> None:

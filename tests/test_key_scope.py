@@ -64,7 +64,7 @@ def test_a_key_reaches_only_its_own_models_on_the_api(harness: Harness) -> None:
         detail = all_models_needed(method, template)
         assert (refused.status_code, refused.json()["detail"]) == (403, detail), (method, path)
     creating = client.post("/api/models", json={"name": "Fourth"}).json()["detail"]
-    assert creating == "Creating a model needs an API key for all models; an admin creates one under API keys."
+    assert creating == "Creating a model needs an API key for all models; a Builder or Admin creates one under API keys."
 
 
 def other_models_path(path: str, other: str, job: int) -> str:
