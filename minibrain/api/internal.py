@@ -138,6 +138,7 @@ class WorkerBody(pydantic.BaseModel):
     engine_gpus: dict[str, EngineGpu] = Field(default_factory=dict, max_length=MAX_ENGINES)
     serves: bool = True
     zone: str | None = Field(default=None, max_length=63)
+    engine_ports: int | None = Field(default=None, ge=1, le=65535)
 
     def info(self) -> WorkerInfo:
         return WorkerInfo(
@@ -382,7 +383,9 @@ def wanted_engines(
     placements = {key: found for key, found in config.placements.items() if key not in config.problems}
     placements |= {key: {worker.pool: 1} for key in tried}
     local = local_engines(config, tried) if worker.pool == LOCAL_POOL else None
-    wanted = desired_engines(session, placements, worker.pool, worker.host, worker.id, local)
+    waits = request.app.state.engine_waits
+    waits.checked_in(worker.pool, worker.host, worker.engine_ports, body.running, body.waiting)
+    wanted = desired_engines(session, placements, worker.pool, worker.host, worker.id, local, waits)
     live = [key for key in wanted if key not in tried]
     trials = [key for key in wanted if key in tried]
     machine = node_id(worker.pool, worker.host)
@@ -393,7 +396,7 @@ def wanted_engines(
         trials = []
     engines = [hosted(key, grants.get(key)) for key in live + trials]
     held = {key: reason for key, reason in body.waiting.items() if key in live + trials}
-    request.app.state.engine_waits.reported(worker.pool, worker.host, held)
+    waits.reported(worker.pool, worker.host, held)
     tls = bool(load_policy(session)["engine_tls"])
     return CheckInReply(engines=engines, engine_token=engine_token(settings, caller), engine_tls=tls)
 

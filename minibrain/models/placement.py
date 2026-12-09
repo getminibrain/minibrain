@@ -2,7 +2,7 @@ import hashlib
 from collections.abc import Iterable
 from dataclasses import dataclass, replace
 from datetime import timedelta
-from typing import Any
+from typing import Any, Protocol
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -10,7 +10,16 @@ from sqlalchemy.orm import Session
 from minibrain.models.deployments import owner_key, owner_row, pools_of, served_base
 from minibrain.models.full_versions import base_key_of
 from minibrain.models.hardware import LOCAL_POOL, NodeReport, fit, needed_bytes, pool_fit
-from minibrain.registry.compute import DRAINING, Pool, held_hosts, live_engines, node_id, node_state, pools
+from minibrain.registry.compute import (
+    DRAINING,
+    Pool,
+    held_hosts,
+    live_engines,
+    node_id,
+    node_state,
+    pools,
+    replica_host,
+)
 from minibrain.registry.models import BaseModel, CatalogVariant, Deployment, Node, Worker, now
 from minibrain.registry.pool_settings import ANY, SERVING, all_workloads, refusal
 
@@ -184,9 +193,22 @@ def host_zones(session: Session, pool: str) -> dict[str, str]:
     return {host: zone for host, zone in found if zone}
 
 
-def across_zones(hosts: list[str], zones: dict[str, str], key: str) -> list[str]:
+class PortRoom(Protocol):
+    def has_room(self, pool: str, host: str, key: str) -> bool: ...
+
+
+def running_hosts(session: Session, pool: str, key: str) -> set[str]:
+    return {
+        replica_host(replica)
+        for replica in live_engines(session)
+        if replica.pool == pool and replica.base_model == key and replica.state != "failed"
+    }
+
+
+def across_zones(hosts: list[str], zones: dict[str, str], key: str, running: set[str] | None = None) -> list[str]:
+    kept = running or set()
     by_zone: dict[str, list[str]] = {}
-    for host in sorted(hosts, key=lambda host: rank(key, host)):
+    for host in sorted(hosts, key=lambda host: (host not in kept, rank(key, host))):
         by_zone.setdefault(zones.get(host, ""), []).append(host)
     queues = list(by_zone.values())
     order: list[str] = []
@@ -195,10 +217,14 @@ def across_zones(hosts: list[str], zones: dict[str, str], key: str) -> list[str]
     return order
 
 
-def assigned(session: Session, pool: str, key: str, replicas: int) -> list[str]:
+def assigned(session: Session, pool: str, key: str, replicas: int, room: PortRoom | None = None) -> list[str]:
     hosts = sorted(engine_hosts(session, pool))
     usable = fitting_hosts(session, pool, hosts, key)
-    return across_zones(usable, host_zones(session, pool), key)[:replicas]
+    order = across_zones(usable, host_zones(session, pool), key, running_hosts(session, pool, key))
+    if room is not None:
+        free = [host for host in order if room.has_room(pool, host, key)]
+        order = free + [host for host in order if host not in free]
+    return order[:replicas]
 
 
 def replica_room(session: Session, pool: str, key: str) -> int:
@@ -222,6 +248,7 @@ def desired_engines(
     host: str,
     worker: str,
     local: list[str] | None = None,
+    room: PortRoom | None = None,
 ) -> list[str]:
     if pool == LOCAL_POOL:
         return list(local or []) if engine_hosts(session, pool).get(host) == worker else []
@@ -230,7 +257,7 @@ def desired_engines(
     if engine_hosts(session, pool).get(host) != worker:
         return []
     wanted = [key for key, pools_of in placements.items() if pools_of.get(pool)]
-    return sorted(key for key in wanted if host in assigned(session, pool, key, placements[key][pool]))
+    return sorted(key for key in wanted if host in assigned(session, pool, key, placements[key][pool], room))
 
 
 def kept_while_draining(session: Session, placements: dict[str, dict[str, int]], pool: str, host: str) -> list[str]:

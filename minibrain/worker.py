@@ -158,6 +158,7 @@ class WorkerConfig:
     engine_gpus: dict[str, dict[str, int]] = field(default_factory=dict)
     serves: bool = True
     zone: str | None = None
+    engine_ports: int | None = None
 
     @property
     def models_dir(self) -> Path:
@@ -228,6 +229,7 @@ class CoordinatorClient:
             "engine_gpus": dict(config.engine_gpus),
             "serves": config.serves,
             "zone": config.zone,
+            "engine_ports": config.engine_ports,
         } | ({"metrics": config.sampler.body()} if config.sampler is not None else {})
 
     def register(self) -> str | None:

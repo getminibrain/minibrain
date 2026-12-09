@@ -573,6 +573,7 @@ def worker(args: argparse.Namespace) -> None:
         sampler=Sampler(settings.home),
         serves=not args.no_serve,
         zone=args.zone,
+        engine_ports=None if args.no_serve else len(args.engine_ports),
     )
     host = None
     if not args.no_serve:
