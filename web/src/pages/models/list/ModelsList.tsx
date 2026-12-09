@@ -648,7 +648,7 @@ export function ModelsList() {
                     data-resize-row=""
                     className={cn(
                         ROW_GRID,
-                        "sticky top-0 z-[15] h-10 border-b bg-secondary font-medium text-muted-foreground",
+                        "sticky top-0 z-[15] h-10 border-b bg-table-head font-medium text-muted-foreground",
                     )}
                 >
                     <HeaderCell id="model" label="Model" sizing={sizing}>

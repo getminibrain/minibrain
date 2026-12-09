@@ -5,7 +5,7 @@ const FILTERED_LISTS = [
     { path: "/jobs", noun: /jobs?/ },
     { path: "/training", noun: /runs?/ },
     { path: "/evaluations", noun: /models?/ },
-    { path: "/feedback", noun: /items?/ },
+    { path: "/feedback", noun: /rows?/ },
     { path: "/monitor/requests", noun: /requests?/ },
     { path: "/api-keys", noun: /keys?/ },
     { path: "/discover", noun: /models?/ },
