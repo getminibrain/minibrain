@@ -6686,7 +6686,7 @@ export interface components {
             parallel_tool_calls?: boolean | null;
             /**
              * Reasoning Effort
-             * @description none turns reasoning off; low, medium or high turn it on at that effort; unset keeps the model's default (off for custom models and the catalogue's bases). Qwen3, Qwen3.5 and later, Granite 4.2 and GLM think or not, so any effort turns thinking on, and low or medium also shorten it where the template takes an effort; gpt-oss always reasons at an effort; DeepSeek-R1 always reasons. The reasoning comes back apart from the answer, as message.reasoning_content.
+             * @description none turns reasoning off; low, medium or high turn it on at that effort; unset keeps the model's default (off for custom models and most of the catalogue's bases; SmolLM3 reasons unless told not to). Qwen3, Qwen3.5 and later, Granite 4.2 and GLM think or not, so any effort turns thinking on, and low or medium also shorten it where the template takes an effort; gpt-oss always reasons at an effort; DeepSeek-R1 always reasons. The reasoning comes back apart from the answer, as message.reasoning_content.
              */
             reasoning_effort?: ("none" | "low" | "medium" | "high") | null;
             /** @description A minibrain extension: check the request with a safety model on this install (Llama Guard, ShieldGemma, Qwen3Guard, gpt-oss-safeguard), and the answer too with answers: true. A model with a safety model set in Settings or on its page is always checked by it; a request can add the answer check but not change or turn off that model. A blocked request answers with message.refusal and finish_reason content_filter. */

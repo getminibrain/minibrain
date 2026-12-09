@@ -89,7 +89,7 @@ model write freely. Either way, the answer is checked before it is returned:
 ```json
 {
   "error": {
-    "message": "The model's answer does not match response_format: $.urgent is required; only SGLang and llama.cpp engines constrain decoding, the others check the answer afterwards.",
+    "message": "The model's answer does not match response_format: $.urgent is required; SGLang, vLLM and llama.cpp constrain decoding; the other engines check the answer afterwards.",
     "type": "invalid_output_error",
     "param": "response_format",
     "code": "schema_mismatch"
