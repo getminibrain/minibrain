@@ -352,27 +352,25 @@ function Loaded({ row }: { row: ModelRow }) {
         <Page wide>
             <ModelHeader
                 row={row}
-                base={base.data}
+                status={
+                    <ModelStatus
+                        row={row}
+                        base={base.data}
+                        versions={list}
+                        handlers={problems.handlers}
+                    />
+                }
                 actions={
                     <ModelActions row={row} detail={modelDetail} base={base.data} versions={list} />
                 }
             />
-            <div className="flex items-center justify-between gap-6 border-b">
-                <TabNav
-                    label={`${row.name} pages`}
-                    className="shrink-0 border-b-0"
-                    tabs={tabs.map((item) => ({
-                        href: modelPageHref(row.key, item),
-                        label: TAB_LABELS[item],
-                    }))}
-                />
-                <ModelStatus
-                    row={row}
-                    base={base.data}
-                    versions={list}
-                    handlers={problems.handlers}
-                />
-            </div>
+            <TabNav
+                label={`${row.name} pages`}
+                tabs={tabs.map((item) => ({
+                    href: modelPageHref(row.key, item),
+                    label: TAB_LABELS[item],
+                }))}
+            />
             {problems.dialogs}
             {can.build && modelDetail && <LabelProposalNotice detail={modelDetail} />}
             {custom && versions.error && !versions.data ? (

@@ -13,9 +13,11 @@ export function PageHeader({
     icon,
     badge,
     crumbs,
+    subline,
 }: {
     title: string;
     caption?: ReactNode;
+    subline?: ReactNode;
     actions?: ReactNode;
     icon?: ReactNode;
     badge?: ReactNode;
@@ -33,7 +35,11 @@ export function PageHeader({
             {badge && <div className="flex shrink-0 items-center">{badge}</div>}
         </div>
     );
-    const captionLine = caption && <p className="text-base text-muted-foreground">{caption}</p>;
+    const captionLine = subline ? (
+        <div className="flex min-h-6 min-w-0 items-center">{subline}</div>
+    ) : (
+        caption && <p className="text-base text-muted-foreground">{caption}</p>
+    );
     const actionsBox = actions && (
         <div className="ml-auto flex min-h-8 shrink-0 items-center gap-2">{actions}</div>
     );

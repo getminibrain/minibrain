@@ -152,15 +152,22 @@ export function StatusStrip({
     entries,
     label,
     fill = false,
+    start = false,
 }: {
     entries: StatusEntry[];
     label: string;
     fill?: boolean;
+    start?: boolean;
 }) {
     const shortened = fill && entries.length > 1;
     return (
         <section aria-label={label} className={cn("min-w-0", fill && "@container flex-1")}>
-            <div className="flex min-w-0 items-center justify-end gap-3">
+            <div
+                className={cn(
+                    "flex min-w-0 items-center gap-3",
+                    start ? "flex-wrap justify-start gap-y-1" : "justify-end",
+                )}
+            >
                 {entries.map((entry, index) => (
                     <Fragment key={entry.key}>
                         {index > 0 && (
@@ -726,7 +733,7 @@ export function ModelStatus({
     ]);
     return (
         <>
-            <StatusStrip entries={entries} label={`${row.name} status`} fill />
+            <StatusStrip entries={entries} label={`${row.name} status`} start />
             {log && (
                 <EngineLogDialog
                     failure={log}

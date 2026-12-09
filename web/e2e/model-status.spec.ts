@@ -78,7 +78,7 @@ test("one status area holds what happens to a model and to each version", async 
     const slug = await scoredModel(page.request);
     const status = page.getByRole("region", { name: `${MODEL.name} status` });
 
-    await test.step("the deployment sits right of the tabs, and only there", async () => {
+    await test.step("the status line sits under the name and holds the deployment", async () => {
         await page.goto(`/models/${slug}`);
         await expect(page.getByRole("heading", { name: MODEL.name, level: 1 })).toBeVisible();
         await expect(status).toHaveText("Deployed v0 on local");

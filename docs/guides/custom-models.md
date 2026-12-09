@@ -71,11 +71,11 @@ vN** when a ready version beats live; then **Open model** and **Playground**. Es
 
 ## The model page
 
-The header is the avatar, the name and the description under it; the API name, with a copy button, is in **About** on
-the Overview and in **Use** › **Connect**. A Builder gets **Train**, **Deploy** and **Undeploy**; everyone gets **Use**
-(**Playground**, **Connect**).
+The header is the avatar, the name and, under the name, its status line. The description is in **About** on the
+Overview, and so is the API name, with a copy button (also in **Use** › **Connect**). A Builder gets **Train**,
+**Deploy** and **Undeploy**; everyone gets **Use** (**Playground**, **Connect**).
 
-Everything happening to the model shows in one place, at the right of the tabs, on every tab:
+Everything happening to the model shows in that one line under its name, on every tab:
 
 - Its problems first, in red or amber: a failed engine, a delete or undeploy that failed, missing files, a score that
   drops live. Click one for the reason and what to do (**Engine log**, **Retry**, **Download again**, **Open base
@@ -86,8 +86,7 @@ Everything happening to the model shows in one place, at the right of the tabs, 
 - Its deployment, always last: "Deployed v3 on local", "Deploying v3 on local", "Waiting for a machine in gpu-a10",
   "Waiting for a free port on gpu-7" (hover for the fix), "Down · Out of memory", "Undeploying", "Not deployed".
 
-When the row is short of room, each entry drops its detail ("Training v4 · 40%", "Waiting for a free port") and
-hovering gives it back.
+Entries are never cut short: when they do not fit on one line, the rest go on a second.
 
 A custom model's tabs are **Overview**, **Versions**, [**Evaluation**](evaluation.md#the-evaluation-tab),
 [**Index**](answer.md#the-index), [**Monitoring**](monitoring.md#the-models-monitoring-tab), **API keys**, **Activity**

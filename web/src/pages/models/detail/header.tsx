@@ -17,7 +17,6 @@ import { modelPageHref } from "~/lib/modelLinks";
 import { modelsHref } from "~/lib/modelsSearch";
 import { beingDeleted, busyTearingDown, setDeployed } from "~/lib/teardown";
 import type { Confirmation } from "../dialogs";
-import { parametersText } from "./facts";
 
 export function modelCrumbs(row: ModelRow, more: Crumb[] = []): Crumb[] {
     return [
@@ -36,26 +35,8 @@ export function nextVersion(row: ModelRow): number {
     return Math.max(highest, row.next_version ?? 0);
 }
 
-function trimmed(text: string): string {
-    return text.trim().replace(/\.$/, "");
-}
-
 export function baseNameOf(rows: ModelRow[] | undefined, key: string | null | undefined): string {
     return rows?.find((item) => item.key === key)?.name ?? key ?? "";
-}
-
-function subtitleOf(row: ModelRow, base: BaseModelDetail | undefined): string {
-    if (row.kind === "custom") {
-        return row.description ? trimmed(row.description) : "";
-    }
-    return [
-        row.description ? trimmed(row.description) : null,
-        base?.publisher ?? row.publisher,
-        base?.parameters ? `${parametersText(base.parameters)} parameters` : null,
-        base?.license_name ?? base?.license,
-    ]
-        .filter(Boolean)
-        .join(" · ");
 }
 
 export function ModelAvatar({ row, size = "md" }: { row: ModelRow; size?: "sm" | "md" | "lg" }) {
@@ -193,25 +174,24 @@ export function DeploymentStatus({ row, brief = false }: { row: ModelRow; brief?
 
 export function ModelHeader({
     row,
-    base,
+    status,
     actions,
 }: {
     row: ModelRow;
-    base: BaseModelDetail | undefined;
+    status: ReactNode;
     actions: ReactNode;
 }) {
-    const description = subtitleOf(row, base);
     return (
         <PageHeader
             icon={<ModelAvatar row={row} size="lg" />}
             title={row.name}
             crumbs={modelCrumbs(row)}
+            subline={status}
             badge={
                 row.data_sent && row.data_sent.length > 0 ? (
                     <DataSentMark sent={row.data_sent} />
                 ) : undefined
             }
-            caption={description || undefined}
             actions={actions}
         />
     );
