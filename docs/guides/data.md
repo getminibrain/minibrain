@@ -244,10 +244,11 @@ storage**, **Databases**, **Lakehouse**, **HTTPS JSON** and **Upstream routes**.
 ## Create a dataset
 
 **New dataset** (from **Add**, or **Create dataset** on a source) shows three tabs on the left, in the order you
-build a dataset: **Query**, **Steps** and **Details**, with a live preview of the rows on the right. **From sources…** in the same menu starts one from several sources at once. Datasets are
-shared: several models can train on the same one. **New folder** groups them; drag a dataset onto a folder, or use
-**Move to…** in its menu. Deleting a folder deletes the folders and datasets inside it, after a confirm that counts
-them; it is refused while a model uses a dataset inside.
+build a dataset: **Query**, **Steps** and **Details**, with a live preview of the rows on the right. To start one from
+several sources at once, tick them in a source list and choose **Make a dataset**. Datasets are shared: several models
+can train on the same one. **New folder** groups them; drag a dataset onto a folder, or use **Move to…** in its menu.
+Deleting a folder deletes the folders and datasets inside it, after a confirm that counts them; it is refused while a
+model uses a dataset inside.
 
 1. On the **Query** tab, under **Pick columns**, choose the **Source**. **Combine** adds more sources, joined by
    column name.

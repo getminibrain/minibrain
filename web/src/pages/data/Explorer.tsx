@@ -251,7 +251,6 @@ export function DataExplorer() {
     const blocks = useSourceBlocks();
     const can = useCan();
     const pickedIds = picked.scope === selectedKey ? picked.ids : [];
-    const pickedSources = sourceList.filter((source) => pickedIds.includes(String(source.id)));
     const [action, setAction] = useState<TreeAction | null>(null);
     const remove = useRemoveItem(selected, select);
 
@@ -283,14 +282,6 @@ export function DataExplorer() {
     const makeFrom = (picked: SourceSummary[]) => {
         setPicked({ scope: "", ids: [] });
         go(newDatasetHref({ sources: picked.map((source) => source.id) }));
-    };
-
-    const fromSources = () => {
-        if (pickedSources.length > 0) {
-            makeFrom(pickedSources);
-            return;
-        }
-        select({ kind: "group", id: "upload" });
     };
 
     const menuFor = (node: TreeNode): ReactNode => {
@@ -629,13 +620,11 @@ export function DataExplorer() {
                             />
                             <AddMenu
                                 adder={adder}
-                                picked={pickedSources.length}
                                 onAdd={add}
                                 onNewDataset={newDataset}
                                 onNewFolder={() =>
                                     setAction({ kind: "new-folder", parentId: currentFolder() })
                                 }
-                                onFromSources={fromSources}
                                 startOpen={startAdding}
                             />
                         </div>

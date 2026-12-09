@@ -1,10 +1,4 @@
-import {
-    IconArrowMerge,
-    IconArrowRight,
-    IconFolderPlus,
-    IconLayoutGridAdd,
-    IconPlus,
-} from "@tabler/icons-react";
+import { IconArrowRight, IconFolderPlus, IconLayoutGridAdd, IconPlus } from "@tabler/icons-react";
 import { useRouter } from "@tanstack/react-router";
 import {
     Button,
@@ -25,7 +19,6 @@ import { useConnections } from "~/api/connectionQueries";
 import { useFolderRoots } from "~/api/dataQueries";
 import { useUpstreamRoutes } from "~/api/upstreamQueries";
 import { useCan } from "~/lib/access";
-import { plural } from "~/lib/format";
 import { type AddKind, SOURCE_CHOICES, type SourceAdder, addSourceKind } from "./AddSource";
 import { usable } from "./Connected";
 import type { SourceGroupId } from "./catalogue";
@@ -180,19 +173,15 @@ function useOpenKey(setOpen: Dispatch<SetStateAction<boolean>>, enabled: boolean
 
 export function AddMenu({
     adder,
-    picked,
     onAdd,
     onNewDataset,
     onNewFolder,
-    onFromSources,
     startOpen = false,
 }: {
     adder: SourceAdder;
-    picked: number;
     onAdd: (kind: AddKind) => void;
     onNewDataset: () => void;
     onNewFolder: () => void;
-    onFromSources: () => void;
     startOpen?: boolean;
 }) {
     const router = useRouter();
@@ -247,10 +236,6 @@ export function AddMenu({
                     <DropdownMenuItem onSelect={onNewFolder}>
                         <IconFolderPlus />
                         New folder
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onSelect={onFromSources}>
-                        <IconArrowMerge />
-                        {picked > 0 ? `From ${plural(picked, "selected source")}` : "From sources…"}
                     </DropdownMenuItem>
                 </DropdownMenuGroup>
                 <DropdownMenuSeparator />
