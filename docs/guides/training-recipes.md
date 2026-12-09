@@ -12,7 +12,7 @@ The presets cover most runs; this page is for when you want to change them. How 
 
 ## Presets
 
-The Train page's **Training** row offers three presets and **Custom**:
+The Train page's **Preset**, in its **Training** panel, offers three presets and **Custom**:
 
 | Preset | Rank | Learning rate | Epochs |
 |---|---|---|---|
@@ -89,7 +89,7 @@ fragmentation. Each method adds its own parts:
 - The plan goes to the online machine with the fastest option, from the hardware each worker reports. **Machine**
   (under Memory) plans for one machine of the pool instead. When no worker has reported yet, the worker that takes
   the job plans on its own.
-- When nothing fits, the Train page says why under **Pool** and in the **Run summary**, naming the smallest plan, the
+- When nothing fits, the Train page says why under **Pool** and in the **Summary**, naming the smallest plan, the
   memory it needs and what the machine has, and does not start the run.
 - The worker checks the plan against its own machine before it trains. It keeps the plan when it fits, plans again
   whatever you did not override when it does not, and fails with the reason when your overrides no longer fit.

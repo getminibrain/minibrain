@@ -102,11 +102,11 @@ export function TrainingRow({ run }: { run: TrainRun }) {
         <Collapsible open={run.open} onOpenChange={run.setOpen} className="contents">
             <FormRow
                 id="train-quality"
-                label="Training"
+                label="Preset"
                 align="start"
                 tip="A preset sets every training parameter; Custom lets you set each one."
             >
-                <FormControl width="wide">
+                <FormControl width="full">
                     <PresetSelect run={run} />
                     <div className="flex min-w-0 items-center gap-3">
                         <span className="min-w-0 flex-1 truncate text-sm text-muted-foreground tabular-nums">

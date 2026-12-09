@@ -20,7 +20,7 @@ function StartRow({ run, versions }: { run: TrainRun; versions: VersionInfo[] })
             label="Start from"
             tip="The base, or a ready LoRA version to keep training. The new version is still one adapter on the base, and the deploy rule judges it like any other."
         >
-            <FormControl width="wide">
+            <FormControl width="full">
                 <PickSelect
                     id="train-start"
                     compact
@@ -58,7 +58,7 @@ function PairsRow({ run, error }: { run: TrainRun; error: string | undefined }) 
             align="start"
             tip="A pair is accepted feedback whose right answer differs from the model's answer: the right answer is preferred. Test examples stay out, so they remain unseen for scoring."
         >
-            <FormControl width="wide">
+            <FormControl width="full">
                 <p className="tabular-nums">
                     {pairs === null
                         ? "Counting…"
@@ -86,7 +86,7 @@ function RewardsRows({ run, error }: { run: TrainRun; error: string | undefined 
                 align="start"
                 tip="Each sampled answer is scored by the graders set on the Evaluation tab; their main scores are the rewards. Change the graders there."
             >
-                <FormControl width="wide">
+                <FormControl width="full">
                     {facts ? (
                         <p>{rewardsText(facts.rewards ?? [], facts.judge)}</p>
                     ) : (
@@ -101,7 +101,7 @@ function RewardsRows({ run, error }: { run: TrainRun; error: string | undefined 
                 align="start"
                 tip="How many answers the model samples for each prompt to compare. More answers give a clearer signal and cost more."
             >
-                <FormControl width="wide">
+                <FormControl width="full">
                     <PickSelect
                         id="train-generations"
                         compact

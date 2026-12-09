@@ -140,8 +140,8 @@ from the data. It is scored on the held-out rows as soon as the base is on the i
 2. **Method**: **Supervised (SFT)** trains a LoRA adapter on the base.
 3. **Data** picks the dataset version, the latest by default. **Pool** picks where it trains; **Automatic** is right
    on one machine.
-4. **Training** starts on **Balanced**. **Fast** and **Best** trade time for quality; **Custom** opens every
-   parameter. The **Run summary** estimates the time and memory.
+4. **Preset**, under **Training**, starts on **Balanced**. **Fast** and **Best** trade time for quality; **Custom**
+   opens every parameter. The **Summary** estimates the time and memory.
 5. Click **Train v1**.
 
 The version page follows the run, with the loss on training and held-out rows. When training ends, v1 is scored on

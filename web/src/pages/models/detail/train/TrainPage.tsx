@@ -1,15 +1,29 @@
-import { IconSchool, IconScript } from "@tabler/icons-react";
+import {
+    IconListDetails,
+    IconRoute,
+    IconSchool,
+    IconScript,
+    IconServer,
+    IconTarget,
+} from "@tabler/icons-react";
 import { useParams, useRouter, useRouterState } from "@tanstack/react-router";
-import { Breadcrumbs, ConfirmDialog, PickSelect } from "obp-ui";
+import { Breadcrumbs, ConfirmDialog, PickSelect, cn } from "obp-ui";
 import { type KeyboardEvent, useState } from "react";
 import type { ModelDetail, ModelRow, VersionInfo } from "~/api/client";
 import { useFeedbackTrainingRows } from "~/api/feedbackQueries";
 import { useAllModels, useModel, useVersions } from "~/api/queries";
-import { CreateLayout, CreateLayoutSkeleton, FormCard } from "~/components/CreateLayout";
+import { CreateLayout, CreateLayoutSkeleton } from "~/components/CreateLayout";
 import { NotFoundState, QueryError } from "~/components/ErrorState";
-import { FormControl, FormError, FormGroup, FormRow } from "~/components/FormRows";
+import {
+    FORM_GROUP_GAP,
+    FORM_ROW_GAP,
+    FormControl,
+    FormError,
+    FormRow,
+    FormRows,
+} from "~/components/FormRows";
 import { PageHeader, PageHeaderSkeleton } from "~/components/PageHeader";
-import { Page } from "~/components/Section";
+import { Page, PanelSection } from "~/components/Section";
 import { ModelNotFound } from "~/components/models/ModelNotFound";
 import { count } from "~/lib/format";
 import { useSearchParam } from "~/lib/listSearch";
@@ -169,7 +183,7 @@ function DataRow({ row, detail, run }: { row: ModelRow; detail: ModelDetail; run
     const dataset = detail.dataset_name ?? detail.dataset ?? "Data";
     return (
         <FormRow id="train-data" label="Data" align="start">
-            <FormControl width="wide">
+            <FormControl width="full">
                 <PickSelect
                     id="train-data"
                     compact
@@ -208,7 +222,7 @@ function automaticMeta(run: TrainRun): string {
 function ComputeRow({ run, error }: { run: TrainRun; error: string | undefined }) {
     return (
         <FormRow id="train-compute" label="Pool" align="start">
-            <FormControl width="wide">
+            <FormControl width="full">
                 <PickSelect
                     id="train-compute"
                     compact
@@ -372,49 +386,53 @@ function TrainForm({
     const serveOnly = detail.serve_only ?? row.serve_only;
     const trained = trainingMethodOf(method);
     const form = (
-        <FormCard>
-            <FormGroup>
-                <FormRow
-                    id="train-method"
-                    label="Method"
-                    align="start"
-                    tip="How the new version learns. Every method is scored on the same held-out rows, and the deploy rule applies the same way."
-                >
-                    <FormControl width="full">
-                        <MethodCards
-                            value={method}
-                            onChange={onMethod}
-                            blocked={serveOnly ? serveOnly.reason : null}
-                        />
-                    </FormControl>
-                </FormRow>
-                {(trained === "dpo" || trained === "grpo") && (
-                    <MethodRow run={run} versions={versions} error={shownFor("method")} />
-                )}
-            </FormGroup>
-            <FormGroup>
-                <DataRow row={row} detail={detail} run={run} />
-            </FormGroup>
+        <div className={cn("flex flex-col", FORM_GROUP_GAP)}>
+            <PanelSection
+                icon={IconRoute}
+                anchor={FIELD_IDS.method}
+                title="Method"
+                tip="How the new version learns. Every method is scored on the same held-out rows, and the deploy rule applies the same way."
+            >
+                <div className={cn("flex flex-col", FORM_ROW_GAP)}>
+                    <MethodCards
+                        value={method}
+                        onChange={onMethod}
+                        blocked={serveOnly ? serveOnly.reason : null}
+                    />
+                    {(trained === "dpo" || trained === "grpo") && (
+                        <FormRows labels="narrow">
+                            <MethodRow run={run} versions={versions} error={shownFor("method")} />
+                        </FormRows>
+                    )}
+                </div>
+            </PanelSection>
+            <PanelSection icon={IconTarget} title="Task">
+                <FormRows labels="narrow">
+                    <DataRow row={row} detail={detail} run={run} />
+                    <InstructionsRow
+                        detail={detail}
+                        fallback={fallback}
+                        text={text}
+                        error={shownFor("instructions")}
+                        onText={setText}
+                    />
+                </FormRows>
+            </PanelSection>
             {training && (
-                <FormGroup>
-                    <TrainingRow run={run} />
-                </FormGroup>
+                <PanelSection icon={IconSchool} title="Training">
+                    <FormRows labels="narrow">
+                        <TrainingRow run={run} />
+                    </FormRows>
+                </PanelSection>
             )}
-            <FormGroup>
-                <InstructionsRow
-                    detail={detail}
-                    fallback={fallback}
-                    text={text}
-                    error={shownFor("instructions")}
-                    onText={setText}
-                />
-            </FormGroup>
             {training && (
-                <FormGroup>
-                    <ComputeRow run={run} error={shownFor("compute")} />
-                </FormGroup>
+                <PanelSection icon={IconServer} title="Compute">
+                    <FormRows labels="narrow">
+                        <ComputeRow run={run} error={shownFor("compute")} />
+                    </FormRows>
+                </PanelSection>
             )}
-        </FormCard>
+        </div>
     );
     return (
         <>
@@ -426,9 +444,10 @@ function TrainForm({
             <CreateLayout
                 form={form}
                 summary={
-                    <RunSummary slug={row.key} run={run} blocked={blocked} changed={changed} />
+                    <PanelSection icon={IconListDetails} title="Summary" bare>
+                        <RunSummary slug={row.key} run={run} blocked={blocked} changed={changed} />
+                    </PanelSection>
                 }
-                summaryLabel="Run summary"
                 submit={
                     <>
                         <SubmitIcon />

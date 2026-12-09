@@ -122,7 +122,7 @@ export function InstructionsRow({
             align="start"
             tip="The system prompt. The new version keeps its own copy, and later versions start from it."
         >
-            <FormControl width="wide">
+            <FormControl width="full">
                 <div id={INSTRUCTIONS_ANCHOR} className="flex scroll-my-24 flex-col gap-1.5">
                     <InstructionsField
                         id="train-instructions"

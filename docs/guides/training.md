@@ -65,31 +65,32 @@ Training needs the Builder role.
 1. Open the model and click **Train** in its header. **Training › Train a model** asks "Train which model?" instead.
    **Train again** in a version's menu on **Versions** starts from that version's settings and data, and **Train from
    vN** on a dataset version starts from that data.
-2. The form is one card split into sections: method, data, training, instructions and pool. **Method**:
+2. The form is four panels beside a **Summary**: **Method**, **Task** (data and instructions), **Training** and
+   **Compute**. **Instructions only** trains nothing, so it shows only **Method** and **Task**. **Method**:
    **Supervised (SFT)**, marked **Recommended**, and **Instructions only** for a version without
    training. **More methods** shows **Preference (DPO)**, **Full fine-tuning** and **Reinforcement (GRPO)**, each
    marked **Beta**: they work and are scored like SFT, but their settings and limits may change between releases. It
    opens by itself when one of them is already picked, such as from **Train again**. Each card says what the method
    does and what it needs or costs. DPO shows how many **Preference pairs** the feedback holds and the minimum; GRPO
    shows its **Rewards** (the graders) and **Answers per prompt** with what they cost. Both have **Start from**.
-3. **Data**: a version of the model's dataset, latest first. With accepted feedback, the row says "This run adds N
-   accepted feedback rows to" that version.
-4. **Training**: **Fast**, **Balanced**, **Best** or **Custom**. It starts on **Balanced** for the method, with the
-   parameters folded; **Train again** starts from that version's settings instead. Under it, what the preset sets and
-   how long it takes, and **Show parameters** for every setting ([Recipes and memory](training-recipes.md)).
-5. **Instructions**: the system prompt. The new version keeps its own copy, and later versions start from it. The box
-   grows with the text; its expand button opens a large editor with **Compare with current**, where **Done** keeps
-   the changes and **Cancel** drops them. Below it, its length in the base model's tokens and the base's context
+3. **Task**, **Data**: a version of the model's dataset, latest first. With accepted feedback, the row says "This
+   run adds N accepted feedback rows to" that version.
+4. **Task**, **Instructions**: the system prompt. The new version keeps its own copy, and later versions start from it.
+   The box grows with the text; its expand button opens a large editor with **Compare with current**, where **Done**
+   keeps the changes and **Cancel** drops them. Below it, its length in the base model's tokens and the base's context
    window, such as "312 of 40,960 tokens"; "–" when the coordinator cannot count them, with the reason on hover.
-6. **Pool**: **Automatic** lets any machine in a pool used for training take the job. A named pool holds the job to
-   that pool and shows its fit and time ("fits 6.1 of 24 GB · ≈ 12 min") in the list. Pools used only for serving
-   show "Not used for training".
-7. Check the **Run summary**: time, pool, GPU-hours, queue ("Starts now" or "N ahead") and the memory the run needs
+5. **Training**, **Preset**: **Fast**, **Balanced**, **Best** or **Custom**. It starts on **Balanced** for the method,
+   with the parameters folded; **Train again** starts from that version's settings instead. Under it, what the preset
+   sets and how long it takes, and **Show parameters** for every setting ([Recipes and memory](training-recipes.md)).
+6. **Compute**, **Pool**: **Automatic** lets any machine in a pool used for training take the job. A named pool holds
+   the job to that pool and shows its fit and time ("fits 6.1 of 24 GB · ≈ 12 min") in the list. Pools used only for
+   serving show "Not used for training".
+7. Check the **Summary**: time, pool, GPU-hours, queue ("Starts now" or "N ahead") and the memory the run needs
    against what the machine has.
 8. Click **Train vN**.
 
-<img class="dark:sl-hidden" src="../assets/screenshots/train-light.webp" alt="Train version v2 of Banking support: Supervised (SFT) picked among the methods, the dataset version, the automatic pool and the Balanced recipe, beside the estimated time, pool, GPU-hours, queue and the memory the run needs on the GPU">
-<img class="light:sl-hidden" src="../assets/screenshots/train-dark.webp" alt="Train version v2 of Banking support: Supervised (SFT) picked among the methods, the dataset version, the automatic pool and the Balanced recipe, beside the estimated time, pool, GPU-hours, queue and the memory the run needs on the GPU">
+<img class="dark:sl-hidden" src="../assets/screenshots/train-light.webp" alt="Train version v2 of Banking support: the Method panel with Supervised (SFT) picked, the Task panel with the dataset version and the instructions, and the Training panel on Balanced, beside the Summary: estimated time, pool, GPU-hours, queue and the memory the run needs on the GPU">
+<img class="light:sl-hidden" src="../assets/screenshots/train-dark.webp" alt="Train version v2 of Banking support: the Method panel with Supervised (SFT) picked, the Task panel with the dataset version and the instructions, and the Training panel on Balanced, beside the Summary: estimated time, pool, GPU-hours, queue and the memory the run needs on the GPU">
 
 When **Train** is greyed out, its tooltip says why: the base is still downloading, the dataset has too few rows, or
 the base is a quantized format that cannot be trained ([Formats](models.md#formats)). When the new version would
