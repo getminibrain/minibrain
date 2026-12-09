@@ -93,7 +93,8 @@ def held_out_score(version: Version) -> float | None:
 
 def decision(model: Model, version: Version) -> Decision:
     live = live_version(model)
-    against = None if live is None or live.id == version.id else Live(live.number, held_out(live))
+    same_rows = live is not None and live.golden_set_id == version.golden_set_id
+    against = None if live is None or live.id == version.id else Live(live.number, held_out(live), same_rows)
     rule = rule_of(model)
     session = object_session(version)
     general = facts(session, version).general() if session is not None and rule.general_drop is not None else None

@@ -368,3 +368,44 @@ def test_a_copied_version_keeps_its_general_ability(harness: Harness) -> None:
     assert [(item["state"], item["score"]) for item in general] == [
         ("scored", versions(harness)[1]["general"]["score"])
     ]
+
+
+QWEN3_SMALL_CONFIG = {
+    "hidden_size": 1024,
+    "num_hidden_layers": 28,
+    "vocab_size": 151936,
+    "num_attention_heads": 16,
+    "num_key_value_heads": 8,
+    "head_dim": 128,
+    "intermediate_size": 3072,
+}
+
+
+@dataclass
+class Config:
+    values: dict[str, Any]
+
+    def to_dict(self) -> dict[str, Any]:
+        return self.values
+
+
+@dataclass
+class Model:
+    config: Config
+
+
+@dataclass
+class AnsweringRuntime:
+    device: str
+    model: Model
+
+
+@pytest.mark.parametrize(
+    ("device", "free_gib", "rows"), [("cuda", 70, 64), ("cuda", 4, 16), ("cuda", 0.5, 8), ("mps", 70, 8)]
+)
+def test_general_runs_answer_as_many_rows_at_once_as_half_the_free_gpu_memory_holds(
+    monkeypatch: pytest.MonkeyPatch, device: str, free_gib: float, rows: int
+) -> None:
+    monkeypatch.setattr(general_job, "free_bytes", lambda: int(free_gib * 1024**3))
+    runtime = AnsweringRuntime(device, Model(Config(QWEN3_SMALL_CONFIG)))
+    assert general_job.rows_at_once(runtime, 640) == rows

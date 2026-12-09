@@ -2,17 +2,43 @@ import json
 import signal
 from pathlib import Path
 
+import torch
+
 from minibrain.ml.context import FinalError, JobSpec, emit, run_child, write_result
 from minibrain.ml.devices import cap_to_grant, pick_device
 from minibrain.ml.evaluate import scored_spec
 from minibrain.ml.metal import take_metal_turn
+from minibrain.ml.planner import Shape
 from minibrain.ml.runtime import Runtime
+from minibrain.models.gpus import granted_budget
+from minibrain.models.rules import shape_of
 from minibrain.registry.models import VersionKind
 from minibrain.registry.service import adapter_name
 from minibrain.serve.dialects import answer_text
 from minibrain.tasks.general_ability import SUITES, Suite, messages_of, suite_digest, suite_rows
 
 BATCH_SIZE = 8
+MOST_ROWS = 64
+PROMPT_TOKENS = 512
+CACHE_BYTES = 2
+ROOM_SHARE = 0.5
+
+
+def free_bytes() -> int:
+    free, _ = torch.cuda.mem_get_info()
+    budget = granted_budget()
+    return free if budget is None else min(free, budget - torch.cuda.memory_reserved())
+
+
+def rows_at_once(runtime: Runtime, answer_tokens: int) -> int:
+    if runtime.device != "cuda":
+        return BATCH_SIZE
+    shape = Shape.from_dict(shape_of(runtime.model.config.to_dict()))
+    if shape is None:
+        return BATCH_SIZE
+    per_row = 2 * shape.layers * shape.kv_dim * CACHE_BYTES * (PROMPT_TOKENS + answer_tokens)
+    fits = int(free_bytes() * ROOM_SHARE) // per_row
+    return max(BATCH_SIZE, min(MOST_ROWS, fits))
 
 
 class Answering:
@@ -38,8 +64,9 @@ class Answering:
     def suite(self, suite: Suite) -> list[str]:
         rows = suite_rows(suite.key)
         answers = self.answers.setdefault(suite.key, [])
-        for start in range(len(answers), len(rows), BATCH_SIZE):
-            batch = [self.runtime.render(messages_of(suite.key, row)) for row in rows[start : start + BATCH_SIZE]]
+        size = rows_at_once(self.runtime, suite.answer_tokens)
+        for start in range(len(answers), len(rows), size):
+            batch = [self.runtime.render(messages_of(suite.key, row)) for row in rows[start : start + size]]
             found = self.runtime.generate(batch, self.adapter, suite.answer_tokens, suite.choices)
             answers += [answer_text(self.runtime.spec, completion.text, bool(suite.choices)) for completion in found]
             self.keep()

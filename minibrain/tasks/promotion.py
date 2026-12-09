@@ -132,6 +132,7 @@ class Check:
 class Live:
     number: int
     metrics: Mapping[str, float] | None
+    same_rows: bool = True
 
 
 @dataclass(frozen=True)
@@ -199,6 +200,9 @@ def live_check(main: str | None, metrics: Mapping[str, float] | None, live: Live
         return Check(name, True, "no version is live yet")
     if main is None:
         return Check(name, True, "no main metric to compare")
+    if not live.same_rows:
+        detail = f"v{live.number} was scored on other test examples; score them again to compare"
+        return Check(name, False, detail, metric=main, live=live.number)
     theirs = (live.metrics or {}).get(main)
     if theirs is None:
         return Check(name, True, f"v{live.number} has no {main} score", metric=main, live=live.number)

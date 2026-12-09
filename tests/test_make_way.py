@@ -6,12 +6,15 @@ import pytest
 from sqlalchemy import select, update
 
 from minibrain import worker as worker_module
+from minibrain.base_models import QWEN3_0_6B
 from minibrain.jobs.make_way import BACKGROUND_PRIORITY, WAITED
 from minibrain.jobs.output import STATE
+from minibrain.registry.compute import node_id
 from minibrain.registry.models import Job, JobEvent, JobKind, JobStatus, now
 from tests.conftest import Harness
 from tests.test_flow import add_version
 from tests.test_general_ability import trained
+from tests.test_gpu_sharing import SMALL_GPU
 from tests.test_worker import FAKE
 
 KINDS: list[str] = [JobKind.GENERAL, JobKind.TRAIN]
@@ -93,3 +96,24 @@ def test_the_worker_stops_a_general_run_for_waiting_training_and_runs_it_again_a
     while worker.run_once():
         continue
     assert harness.client.get(f"/api/jobs/{general}").json()["status"] == "succeeded"
+
+
+def test_a_general_run_makes_way_once_for_an_engine_waiting_for_its_gpu(harness: Harness) -> None:
+    trained(harness)
+    worker = {"id": "w-small", "host": SMALL_GPU.host, "kinds": KINDS, "gpus": 1, "pool": "local", "serves": False}
+    body = {"worker": worker | {"hardware": SMALL_GPU.as_dict()}, "job": True}
+    claim = harness.internal("/check-in", body).json()["job"]
+    assert claim is not None and claim["kind"] == JobKind.GENERAL and claim["gpu"]["device"] == 0
+    assert not beat(harness, claim)
+    book = harness.app.state.gpus
+    machine = node_id("local", SMALL_GPU.host)
+    with harness.sessions() as session:
+        placed = book.hosted(session, SMALL_GPU, machine, [QWEN3_0_6B.key])
+    assert f"general ability job {claim['job_id']} holds" in str(placed[QWEN3_0_6B.key])
+    assert beat(harness, claim)
+    making_way = f"making way for the engine for {QWEN3_0_6B.key}; it carries on after"
+    assert making_way in states(harness, claim["job_id"])
+    with harness.sessions() as session:
+        session.execute(update(Job).where(Job.id == claim["job_id"]).values(pause_requested=False))
+        session.commit()
+    assert not beat(harness, claim)

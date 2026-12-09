@@ -110,3 +110,10 @@ def test_presets_are_definition_files() -> None:
     assert all(word in str(judged[0]["rubric"]) for word in ("Correct", "Follows the instructions", "Concise"))
     assert general.view == "free_text"
     assert custom.default_graders(FREE_TEXT, judged=True) == custom.default_graders(FREE_TEXT)
+
+
+def test_a_version_scored_on_other_test_examples_than_the_live_one_is_not_compared() -> None:
+    live = Live(number=5, metrics={"label_accuracy": 0.98}, same_rows=False)
+    decision = decide(Rule(), {"label_accuracy": 0.99}, "label_accuracy", live)
+    assert not decision.passed
+    assert "v5 was scored on other test examples; score them again to compare" in decision.reason()

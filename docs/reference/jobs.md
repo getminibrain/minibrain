@@ -65,9 +65,9 @@ stateDiagram-v2
   pool still used for training, then runs on any machine from step 1. Pausing and resuming a run:
   [Pause, cancel and retry](../guides/training.md#pause-cancel-and-retry).
 - General ability runs are background work: they queue behind every other job, and one that is running makes way for a
-  job left waiting behind it for 30 seconds on the same machine. It stops, goes back in the queue and carries on from
-  the rows it already answered once the jobs ahead of it finish, on that machine; on another machine it starts over.
-  Its page says which job it made way for.
+  job left waiting behind it for 30 seconds on the same machine, and for a deployed model whose engine waits for a GPU
+  there. It stops, goes back in the queue and carries on from the rows it already answered once the jobs ahead of it
+  finish, on that machine; on another machine it starts over. Its page says which job or engine it made way for.
 - A queued job's page says, for each pool that could run it, why it waits there
   ([Why a queued job waits](../guides/training.md#why-a-queued-job-waits)). `GET /api/jobs/{job_id}` returns the
   same reasons in its `wait` field.

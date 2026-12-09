@@ -139,6 +139,7 @@ class GpuBook:
         self.reports: dict[str, dict[str, tuple[dict[str, Grant], float]]] = {}
         self.pending: dict[str, dict[str, tuple[Grant, float]]] = {}
         self.waits: dict[str, dict[str, tuple[str, float]]] = {}
+        self.short: dict[str, dict[str, float]] = {}
 
     def fresh(self, stamped: float) -> bool:
         return self.clock() - stamped < FRESH_SECONDS
@@ -189,6 +190,7 @@ class GpuBook:
             for key in [key for key in waiting if key not in wanted or not self.fresh(waiting[key][1])]:
                 waiting.pop(key)
             waits = self.waits[node] = {}
+            short = self.short[node] = {}
             for key in wanted:
                 if key in running:
                     found[key] = running[key]
@@ -198,11 +200,16 @@ class GpuBook:
                 except NoGpuError as error:
                     found[key] = str(error)
                     waits[key] = (error.held, self.clock())
+                    short[key] = self.clock()
                     continue
                 if grant is not None:
                     waiting[key] = (grant, self.clock())
                 found[key] = grant
         return found
+
+    def engines_waiting(self, node: str) -> list[str]:
+        with self.lock:
+            return sorted(key for key, stamped in self.short.get(node, {}).items() if self.fresh(stamped))
 
     def give_way(self, node: str, keys: list[str], held: str) -> None:
         with self.lock:

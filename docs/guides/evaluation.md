@@ -77,7 +77,8 @@ one job each, so versions stay comparable.
 A version can be deployed only when every part of its model's deploy rule holds on its held-out rows:
 
 - **At least as good as the deployed version on its main metric**: on by default. With nothing live yet, every
-  scored version passes.
+  scored version passes. When the deployed version was scored on another golden set, the check fails until you
+  **Score them again**, since the two scores come from different rows.
 - **Add threshold**: a metric, a comparison and a value, such as Label accuracy at least 85%. There are none by
   default. A threshold names a metric the model's graders produce, such as `label_accuracy` or `macro_f1` for Label
   accuracy; one on any other name, such as a latency, is refused with the metrics you can pick, in the UI, the API
@@ -167,9 +168,10 @@ General ability is the mean of the three. The version answers without the model'
 weights loaded, so the score shows what training did to the model itself. The base is scored once, on v0 or another
 prompt-only version on it, and shared with every model on the same base; each trained version is scored as its own
 `general` job after its task scores. Both run on any worker that scores, and never change what is live. They run
-behind your own jobs: a training or scoring queued while a general run holds the machine starts within a minute, and
-the general run carries on after it from the rows it already answered
-([Jobs](../reference/jobs.md#states)).
+behind your own jobs and deploys: a training or scoring queued while a general run holds the machine starts within a
+minute, a deployed model waiting for that GPU starts at the worker's next check-in, and the general run carries on
+after it from the rows it already answered ([Jobs](../reference/jobs.md#states)). On an NVIDIA GPU a run answers as many
+rows at once as half the free memory holds, up to 64, so it takes minutes rather than half an hour on a large GPU.
 
 - A version's page shows **General ability** beside the main score in its summary, with the change against its base,
   and a **General ability** section with each set, the base's score and the job.
