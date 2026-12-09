@@ -1,22 +1,15 @@
-import { IconHistory } from "@tabler/icons-react";
-import { Link, Tip, cn } from "obp-ui";
+import { IconFileText, IconHistory } from "@tabler/icons-react";
+import { Button, Link, RowActions, Tip, Tooltip, TooltipContent, TooltipTrigger, cn } from "obp-ui";
 import type { ModelRow, VersionInfo } from "~/api/client";
 import { useVersions } from "~/api/queries";
 import { PanelSection } from "~/components/Section";
 import { SkeletonRows } from "~/components/Skeletons";
 import { useCan } from "~/lib/access";
 import { points } from "~/lib/format";
-import {
-    evaluationHref,
-    modelCardHref,
-    modelDataHref,
-    modelPageHref,
-    modelVersionHref,
-} from "~/lib/modelLinks";
+import { evaluationHref, modelCardHref, modelDataHref, modelVersionHref } from "~/lib/modelLinks";
 import { isDeployed } from "./header";
 import { SAME, deltaOf, liveOf, readyToDeploy, versionLabel } from "./makeLive";
-import { phaseOf, unmeasured } from "./versionState";
-import { VersionStatus, inFlight } from "./versionStatus";
+import { type Phase, phaseOf, unmeasured } from "./versionState";
 import { ScoreValue } from "./versions";
 
 const SHOWN = 5;
@@ -50,18 +43,37 @@ function Marker({ isLive, ready }: { isLive: boolean; ready: boolean }) {
     ) : null;
 }
 
-function RunLine({ share }: { share: number }) {
+const PHASE_WORDS: Record<Phase, string> = {
+    queued: "Queued",
+    training: "Training",
+    paused: "Paused",
+    scoring: "Scoring",
+    ready: "Ready",
+    failed: "Failed",
+    cancelled: "Cancelled",
+    deleting: "Deleting",
+};
+
+function CardLink({ row, version }: { row: ModelRow; version: VersionInfo }) {
     return (
-        <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-0.5 bg-info/15">
-            {share > 0 ? (
-                <span
-                    className="block h-full bg-info/70 transition-[width] duration-150 motion-reduce:transition-none"
-                    style={{ width: `${Math.min(100, share * 100)}%` }}
-                />
-            ) : (
-                <span className="block h-full w-full bg-info/40 motion-safe:animate-pulse" />
-            )}
-        </span>
+        <RowActions>
+            <Tooltip>
+                <TooltipTrigger asChild>
+                    <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label={`Model card of v${version.number}`}
+                        className="text-muted-foreground hover:text-foreground"
+                        asChild
+                    >
+                        <Link href={modelCardHref(row.key, version.number)}>
+                            <IconFileText />
+                        </Link>
+                    </Button>
+                </TooltipTrigger>
+                <TooltipContent>Model card</TooltipContent>
+            </Tooltip>
+        </RowActions>
     );
 }
 
@@ -76,11 +88,12 @@ function VersionLine({
 }) {
     const isLive = live?.number === version.number;
     const delta = deltaOf(version, live);
-    const settled = phaseOf(version) === "ready";
+    const phase = phaseOf(version);
+    const settled = phase === "ready";
     return (
         <li
             className={cn(
-                "relative col-span-4 grid h-10 grid-cols-subgrid items-center px-4",
+                "group/row relative col-span-5 grid h-10 grid-cols-subgrid items-center pr-2 pl-4",
                 isLive && "bg-primary/6",
             )}
         >
@@ -90,35 +103,43 @@ function VersionLine({
                     <span className="text-right tabular-nums">
                         <ScoreValue version={version} />
                     </span>
-                    <span
-                        className={cn(
-                            "text-right text-sm whitespace-nowrap tabular-nums",
-                            delta !== null && deltaTone(delta),
-                        )}
+                    <Tip
+                        tip={
+                            delta !== null && live
+                                ? `${points(delta)} pts vs live v${live.number}`
+                                : null
+                        }
                     >
-                        {delta !== null && `${points(delta)} vs live`}
-                    </span>
+                        <span
+                            className={cn(
+                                "text-right text-sm whitespace-nowrap tabular-nums",
+                                delta !== null && deltaTone(delta),
+                            )}
+                        >
+                            {delta !== null && points(delta)}
+                        </span>
+                    </Tip>
                     <span className="text-right">
                         <Marker isLive={isLive} ready={readyToDeploy(version, live)} />
                     </span>
                 </>
             ) : (
-                <span className="col-span-3 min-w-0 truncate text-sm">
-                    <VersionStatus row={row} version={version} />
+                <span className="col-span-3 min-w-0 truncate text-sm text-muted-foreground">
+                    {PHASE_WORDS[phase]}
                 </span>
             )}
-            {inFlight(version) && <RunLine share={version.job?.progress ?? 0} />}
+            {version.status === "deleting" ? <span /> : <CardLink row={row} version={version} />}
         </li>
     );
 }
 
 function MeasureHint({ row }: { row: ModelRow }) {
     return (
-        <li className="col-span-4 flex min-h-10 items-center px-4 py-2 text-sm text-muted-foreground">
+        <li className="col-span-5 flex min-h-10 items-center px-4 py-2 text-sm text-muted-foreground">
             <span>
                 {"Nothing measures v0 yet. "}
                 <Link
-                    href={evaluationHref(row.key, "tested-on")}
+                    href={evaluationHref(row.key, "test-examples")}
                     className="text-primary hover:underline"
                 >
                     Add test examples
@@ -150,32 +171,10 @@ export function VersionsPanel({ row, versions }: { row: ModelRow; versions: Vers
     const zero = versions.length === 1 ? versions[0] : undefined;
     const hint = can.build && zero !== undefined && zero.number === 0 && unmeasured(zero);
     return (
-        <PanelSection
-            icon={IconHistory}
-            title="Versions"
-            actions={
-                <div className="flex items-center gap-4">
-                    {live && (
-                        <Link
-                            href={modelCardHref(row.key, live.number)}
-                            className="text-sm text-primary hover:underline"
-                        >
-                            Model card
-                        </Link>
-                    )}
-                    <Link
-                        href={modelPageHref(row.key, "versions")}
-                        className="text-sm text-primary hover:underline"
-                    >
-                        All versions
-                    </Link>
-                </div>
-            }
-            flush
-        >
-            <ol className="grid h-51 auto-rows-min grid-cols-[minmax(0,auto)_1fr_auto_auto] gap-x-3 divide-y">
+        <PanelSection icon={IconHistory} title="Versions" flush>
+            <ol className="grid h-51 auto-rows-min grid-cols-[minmax(0,auto)_1fr_auto_auto_auto] gap-x-2 divide-y">
                 {loading ? (
-                    <li className="col-span-4">
+                    <li className="col-span-5">
                         <SkeletonRows
                             label="Loading versions"
                             rows={4}
@@ -184,7 +183,7 @@ export function VersionsPanel({ row, versions }: { row: ModelRow; versions: Vers
                         />
                     </li>
                 ) : shown.length === 0 ? (
-                    <li className="col-span-4 flex h-10 items-center px-4 text-muted-foreground">
+                    <li className="col-span-5 flex h-10 items-center px-4 text-muted-foreground">
                         No versions yet.
                     </li>
                 ) : (

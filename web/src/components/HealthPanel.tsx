@@ -1,6 +1,6 @@
 import { IconHeartbeat } from "@tabler/icons-react";
 import { useLocation } from "@tanstack/react-router";
-import { Busy, Button, Link, Skeleton, StatusDot, cn, useToast } from "obp-ui";
+import { Button, Link, StatusDot, cn, useToast } from "obp-ui";
 import { type ReactNode, useState } from "react";
 import { useMachineAction } from "~/api/machineQueries";
 import {
@@ -10,7 +10,6 @@ import {
     type ProblemKind,
     type ProblemSeverity,
     useHealthChecks,
-    useProblems,
 } from "~/api/problemQueries";
 import { EngineLogButton } from "~/components/EngineFailure";
 import { PoolLink } from "~/components/PoolLink";
@@ -345,23 +344,6 @@ function ShowAll({
     );
 }
 
-function HealthyLine({ loading }: { loading: boolean }) {
-    if (loading) {
-        return (
-            <Busy label="Loading health" className="flex h-8 items-center gap-2">
-                <Skeleton className="size-3 shrink-0 rounded-full" />
-                <SkeletonBar className="w-24" />
-            </Busy>
-        );
-    }
-    return (
-        <p className="flex h-8 items-center gap-2">
-            <StatusDot tone="success" className="shrink-0" />
-            All healthy
-        </p>
-    );
-}
-
 function inArea(problems: Problem[], area: Area): Problem[] {
     return problems.filter((problem) => AREA_OF[problem.kind] === area);
 }
@@ -431,39 +413,6 @@ export function HealthPanel() {
                     ))}
                 </ul>
             )}
-        </PanelSection>
-    );
-}
-
-export function ModelHealth({ model, flagged = false }: { model: string; flagged?: boolean }) {
-    const found = useProblems({ scope: "model", model });
-    const [expanded, setExpanded] = useState(false);
-    const problems = found.data;
-    if (!found.error && (problems?.length ?? 0) === 0) {
-        return flagged ? null : <HealthyLine loading={!problems} />;
-    }
-    const shown = problems ? Math.min(grouped(problems).length, COLLAPSED_LINES) : 0;
-    const more = (problems?.length ?? 0) > shown;
-    return (
-        <PanelSection
-            flush
-            icon={IconHeartbeat}
-            title="Health"
-            actions={
-                <ShowAll
-                    total={problems?.length ?? 0}
-                    more={more}
-                    expanded={expanded}
-                    onToggle={() => setExpanded((open) => !open)}
-                />
-            }
-        >
-            <Lines
-                problems={problems}
-                expanded={expanded && more}
-                loading={found.isLoading}
-                error={found.error}
-            />
         </PanelSection>
     );
 }

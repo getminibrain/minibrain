@@ -71,28 +71,39 @@ vN** when a ready version beats live; then **Open model** and **Playground**. Es
 
 ## The model page
 
-The header shows the avatar, name, API name with a copy button and description, then the deployment beside the name
-("Deployed · v3 on local", "Deploying v3", "Waiting for a machine in gpu-a10", "Down · Out of memory", "Not
-deployed"). A Builder gets **Train**, **Deploy** and **Undeploy**; everyone gets **Use** (**Playground**, **API
-Connect**).
+The header is two lines: the avatar, then the name and API name (`Travel desk · travel-desk`, with a copy button),
+and the description under them. A Builder gets **Train**, **Deploy** and **Undeploy**; everyone gets **Use**
+(**Playground**, **Connect**).
 
-Work in progress shows at the right of the tabs, linked to it: a version training or being scored ("Training v4 ·
-40% · about 3 min", "Queued v4"), or the model's base still on its way ("Downloading Qwen3 0.6B 4%").
+Everything happening to the model shows in one place, at the right of the tabs, on every tab:
+
+- Its problems first, in red or amber: a failed engine, a delete or undeploy that failed, missing files, a score that
+  drops live. Click one for the reason and what to do (**Engine log**, **Retry**, **Download again**, **Open base
+  model**); two or more read "2 problems".
+- Work in progress, linked to it: a version training or being scored ("Training v4 · 40% · about 3 min left",
+  "Queued v4", "· 1 more"), a delete or undeploy running, or the model's base still on its way ("Downloading Qwen3
+  0.6B 4%").
+- Its deployment, always last: "Deployed v3 on local", "Deploying v3 on local", "Waiting for a machine in gpu-a10",
+  "Waiting for a free port on gpu-7" (hover for the fix), "Down · Out of memory", "Undeploying", "Not deployed".
+
+When the row is short of room, each entry drops its detail ("Training v4 · 40%", "Waiting for a free port") and
+hovering gives it back.
 
 A custom model's tabs are **Overview**, **Versions**, [**Evaluation**](evaluation.md#the-evaluation-tab),
 [**Index**](answer.md#the-index), [**Monitoring**](monitoring.md#the-models-monitoring-tab), **API keys**, **Activity**
 and, for a Builder, **Settings**; a base model's are **Overview**, **Monitoring**, **API keys**, **Activity** and
-**Settings**. A delete or undeploy in progress, a failed engine or a health problem shows above the tab.
+**Settings**.
 
 ### Overview
 
 - **Usage**: Requests, p95 latency, Errors and Cost / 1M tokens over 24h, 7d or 30d, and **Open Monitoring**.
-- **About**: task, live version and score, base, data, API name, tags, dates, **Live version note** and description.
+- **About**: task, live version and score, the current version's **Model card**, target, base, data, API name,
+  tags, dates, **Live version note** and description.
 - **Current setup**: what the next version uses (labels, instructions, graders, deploy rule, splits, feedback, test
   examples, safety, pool), its lineage, and the SHA-256 of the live adapter and base weights.
-- Beside them: **Health** ("All healthy", or the model's problems; left out while a notice above the tabs names
-  one), **Activity** (the five latest entries) and **Versions** (the five newest, the live one always among them,
-  with "+1.2 vs live" and **Ready to deploy**).
+- Beside them: **Activity** (the five latest entries) and **Versions** (the five newest, the live one always among
+  them, with "+1.2" against live and **Ready to deploy**). Hovering or tabbing onto a version shows a link to its
+  model card; the **Versions** tab lists them all.
 
 <img class="dark:sl-hidden" src="../assets/screenshots/model-overview-light.webp" alt="Travel desk's Overview: deployed with v1 on local; requests, p95 latency, errors and cost over 24 hours; About with its task, live version, target, base, data and replicas; and beside them its health, latest activity and versions">
 <img class="light:sl-hidden" src="../assets/screenshots/model-overview-dark.webp" alt="Travel desk's Overview: deployed with v1 on local; requests, p95 latency, errors and cost over 24 hours; About with its task, live version, target, base, data and replicas; and beside them its health, latest activity and versions">

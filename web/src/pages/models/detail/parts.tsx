@@ -1,53 +1,11 @@
 import { IconCheck } from "@tabler/icons-react";
 import type { ColumnDef } from "@tanstack/react-table";
-import { Button, DataGrid, Tooltip, TooltipContent, TooltipTrigger, cn } from "obp-ui";
-import { type ReactNode, useState } from "react";
+import { DataGrid, Tooltip, TooltipContent, TooltipTrigger } from "obp-ui";
+import type { ReactNode } from "react";
 import type { BaseModelDetail, ModelRow } from "~/api/client";
-import { EngineFailureActions, EngineFailureReason } from "~/components/EngineFailure";
-import { ErrorLine } from "~/components/Section";
-import { FILE_STATES, type HealthAction } from "~/components/models/HealthStatus";
+import { FILE_STATES } from "~/components/models/HealthStatus";
 import { StatusText } from "~/components/models/StatusText";
-import { RETRY_LABELS, REVIEW_LABEL, needsReview, retryTeardown } from "~/lib/teardown";
-import { bytes, relativeTime } from "~/lib/time";
-
-export function HealthNotice({
-    row,
-    run,
-    shown = () => true,
-}: {
-    row: ModelRow;
-    run?: (row: ModelRow, action: HealthAction) => void;
-    shown?: (action: HealthAction) => boolean;
-}) {
-    const health = row.health;
-    if (!health) {
-        return null;
-    }
-    const actions = run ? health.actions.filter(shown) : [];
-    return (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-destructive/40 bg-destructive-soft p-3">
-            <div className="flex min-w-0 max-w-3xl flex-col gap-1">
-                <StatusText tone="destructive" className="font-semibold">
-                    {health.label}
-                </StatusText>
-                <p>{health.detail}</p>
-            </div>
-            {actions.length > 0 && (
-                <div className="flex flex-wrap items-center gap-2">
-                    {actions.map((action, index) => (
-                        <Button
-                            key={action.kind}
-                            variant={index === 0 ? "default" : "outline"}
-                            onClick={() => run?.(row, action)}
-                        >
-                            {action.label}
-                        </Button>
-                    ))}
-                </div>
-            )}
-        </div>
-    );
-}
+import { bytes } from "~/lib/time";
 
 export function notRunningText(row: ModelRow): string {
     if (row.deployment.state === "starting") {
@@ -58,89 +16,6 @@ export function notRunningText(row: ModelRow): string {
             ? `v${row.current_version}`
             : row.name;
     return `${live} is down: no machine is running it`;
-}
-
-export function EngineFailureNotice({ row }: { row: ModelRow }) {
-    const failure = row.deployment.failure;
-    if (!failure) {
-        return null;
-    }
-    const restarting = row.deployment.state === "starting";
-    return (
-        <div
-            className={cn(
-                "flex flex-wrap items-center justify-between gap-3 rounded-md border p-3",
-                restarting
-                    ? "border-warning/40 bg-warning-soft"
-                    : "border-destructive/40 bg-destructive-soft",
-            )}
-        >
-            <div className="flex min-w-0 flex-1 flex-col gap-1">
-                <StatusText
-                    tone={restarting ? "warning" : "destructive"}
-                    active={restarting}
-                    className="font-semibold"
-                >
-                    {notRunningText(row)}
-                </StatusText>
-                <EngineFailureReason failure={failure} />
-            </div>
-            <EngineFailureActions failure={failure} size="default" />
-        </div>
-    );
-}
-
-export function TeardownNotice({
-    row,
-    canRetry,
-    onRetried,
-    onReview,
-}: {
-    row: ModelRow;
-    canRetry: boolean;
-    onRetried: () => Promise<unknown>;
-    onReview?: () => void;
-}) {
-    const teardown = row.teardown;
-    const [error, setError] = useState<unknown>(null);
-    if (!teardown) {
-        return null;
-    }
-    const failed = teardown.state === "failed";
-    const retry = () =>
-        retryTeardown(row)
-            .then(onRetried)
-            .then(() => setError(null), setError);
-    return (
-        <div
-            className={cn(
-                "flex flex-wrap items-center justify-between gap-3 rounded-md border p-3",
-                failed
-                    ? "border-destructive/40 bg-destructive-soft"
-                    : "border-info/40 bg-info-soft",
-            )}
-        >
-            <div className="flex min-w-0 max-w-3xl flex-col gap-1">
-                <StatusText
-                    tone={failed ? "destructive" : "info"}
-                    active={!failed}
-                    className="font-semibold"
-                >
-                    {teardown.label}
-                </StatusText>
-                <p>{teardown.detail}</p>
-                <p className="text-muted-foreground">
-                    {`Started by ${teardown.started_by} ${relativeTime(teardown.started_at)}.`}
-                </p>
-                <ErrorLine error={error} />
-            </div>
-            {failed && canRetry && onReview && needsReview(teardown) ? (
-                <Button onClick={onReview}>{REVIEW_LABEL}</Button>
-            ) : (
-                failed && canRetry && <Button onClick={retry}>{RETRY_LABELS[teardown.kind]}</Button>
-            )}
-        </div>
-    );
 }
 
 type FileRow = {

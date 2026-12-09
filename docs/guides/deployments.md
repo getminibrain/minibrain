@@ -29,11 +29,12 @@ a score; the dialog then says "Nothing measures this version yet"
 
 **Deploy vN** on a version's page opens the same dialog for that version. **Deploy vN** on an **Evaluations** row,
 offered only for a scored version, deploys at once: on the automatic pool for a model that is not deployed yet, otherwise where it already runs. The
-header says **Deploying vN** while the model loads, or "Fetching weights" while a machine copies them, then
-**Deployed · vN on local**, naming the pool. With no machine of the pool online it says "Waiting for a machine in
-gpu-a10". When every engine port on every machine of the pool that fits it is in use, it says "Waiting for a free port on
-gpu-01", and hovering it gives the fix: undeploy another model in the pool, or restart the worker with more
-`--engine-ports`. The model starts on its own once a port frees. The message after **Deploy** says the deploy started; the header says when it runs.
+model's status, at the right of its tabs, says **Deploying vN on local** while the model loads, or "Fetching weights"
+while a machine copies them, then **Deployed vN on local**, naming the pool. With no machine of the pool online it says
+"Waiting for a machine in gpu-a10". When every engine port on every machine of the pool that fits it is in use, it says
+"Waiting for a free port on gpu-01", and hovering it gives the fix: undeploy another model in the pool, or restart the
+worker with more `--engine-ports`. The model starts on its own once a port frees. The message after **Deploy** says the
+deploy started; the model's status says when it runs.
 
 A base model can be deployed by itself the same way, under its own API name. In **Models**, the "…" menu on a base
 format opens the same dialog; selecting several formats and clicking **Deploy** places each one that fits.
@@ -90,8 +91,8 @@ zone going down leaves the model running ([Add machines](../install/machines.md#
 ## Move to another pool
 
 Pick another pool in the **Deploy** dialog and click **Move to** that pool. The move is a rolling handover: the old
-pool keeps its engines and its traffic while the new pool's engines start, and the header says "Deployed · v2 on local
-· moving to gpu-a10". Once the new pool has a ready engine on every machine it was given, traffic switches to it and
+pool keeps its engines and its traffic while the new pool's engines start, and the model's status says "Deployed v2 on
+local · moving to gpu-a10". Once the new pool has a ready engine on every machine it was given, traffic switches to it and
 the old engines stop within about 10 seconds.
 
 - If an engine in the new pool fails to start, or no machine of it is online for 5 minutes, the move rolls back and

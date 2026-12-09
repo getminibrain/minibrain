@@ -15,8 +15,8 @@ to the page with the detail.
 - A job that failed keeps its reason and its logs: open it under **Jobs** or **Training**. **Show library output**
   adds the libraries' own lines. A finished job's log opens at its last line, and a running one follows new lines
   until you scroll up; the arrows above the log jump to the first and last lines.
-- An engine that failed keeps its reason and its log: the model's header says why, and **View engine log** opens what it
-  printed ([When an engine fails](how-serving-works.md#when-an-engine-fails)).
+- An engine that failed keeps its reason and its log: the model's status, at the right of its tabs, says why, and
+  **Engine log** in it opens what it printed ([When an engine fails](how-serving-works.md#when-an-engine-fails)).
 - A part of a page that fails to load says so in place, with **Retry**, and the rest of the page keeps working.
   **Details** beside it shows the HTTP status, the API path and the request ID, with **Copy details**; search the coordinator's
   log for that request ID ([Logs](../observability/logs.md#fields)).
@@ -128,11 +128,11 @@ Every status the API answers with, and its body: [Errors](../api/overview.md#err
 | 422 from `/v1/feedback`, starting `Send input with the feedback:` | The model does not keep request inputs and answers, so the feedback must carry the input | Send `input`, or turn the switch on ([Feedback](../guides/feedback.md#send-feedback-from-an-app)) |
 | 503 with `code: overloaded` and `Retry-After: 5` | The gateway already answers as many calls as it takes at once, 64 by default | Retry as the header says. Raise `MINIBRAIN_GATEWAY_CONCURRENCY`, or add gateways and replicas ([Busy and starting models](../api/overview.md#busy-and-starting-models)) |
 | 503 with `Retry-After: 10` | The model's engine is still starting or fetching weights | Retry. Raise the SDK's `max_retries` for models that take long to start |
-| The model's header says "Waiting for a machine in gpu-a10" | No machine of its pool is online | Start a worker in that pool, or deploy to another pool ([Deploy a version](../guides/deployments.md#deploy-a-version)) |
+| The model's status says "Waiting for a machine in gpu-a10" | No machine of its pool is online | Start a worker in that pool, or deploy to another pool ([Deploy a version](../guides/deployments.md#deploy-a-version)) |
 | "Fetching weights" stays for a long time | A machine is copying the base weights from the bucket or from the coordinator; its engine logs the progress every 30 seconds | Wait, and read the engine's log on that machine ([Weights on other machines](../reference/how-serving-works.md#weights-on-other-machines)) |
 | "Moving to gpu-a10 failed: its engine in pool gpu-a10 failed to start. It stays on local." | The new pool's engine did not start, or none of its machines was online for 5 minutes | The model keeps serving where it was. Fix the pool, then move again ([Move to another pool](../guides/deployments.md#move-to-another-pool)) |
 | A pool reads "Too small", "No machine online" or "Not used for serving" in the Deploy dialog | The model does not fit its machines, none is online, or the pool is used for training only | Pick another pool, add a machine, or change **Used for** ([Pool use](../guides/deployments.md#pool-use)) |
-| The model's header says "Down · Out of memory", or Health says "Support triage v3 · Out of memory" | Its engine could not load the model or its process exited; the part after the dot says why, and the line under it what happened | Follow the advice beside it, read **View engine log**, then **Retry** ([When an engine fails](how-serving-works.md#when-an-engine-fails)) |
+| The model's status says "Down · Out of memory", or Health says "Support triage v3 · Out of memory" | Its engine could not load the model or its process exited; the part after the dot says why, and the line under it what happened | Follow the advice beside it, read **View engine log**, then **Retry** ([When an engine fails](how-serving-works.md#when-an-engine-fails)) |
 | Health says "… is down: no machine is running it" | No machine of the model's pool runs it | Start a worker in that pool, or deploy to another pool ([Machine health](../install/machine-health.md#troubleshooting)) |
 | The model reads "Waiting for a free port on gpu-01", and Health says "… is waiting for a free port on gpu-01" | Every port in the `--engine-ports` range of every pool machine that fits the model is in use, one per running model | Undeploy another model in the pool, or restart the worker with a wider `--engine-ports` range. It starts on its own once a port frees ([Deploy a version](../guides/deployments.md#deploy-a-version)) |
 | A custom model ignores your system message | It answers after its own instructions and drops `system` and `developer` messages | Change the model's instructions instead ([Messages](../api/chat-completions.md#messages)) |

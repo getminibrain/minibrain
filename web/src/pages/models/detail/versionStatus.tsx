@@ -1,8 +1,8 @@
 import { Link, Tip } from "obp-ui";
 import type { ModelRow, VersionInfo } from "~/api/client";
-import { ProgressBar, StatusText, type Tone, percentOf } from "~/components/models/StatusText";
+import { StatusText, type Tone, percentOf } from "~/components/models/StatusText";
 import { durationText } from "~/lib/jobs";
-import { jobHref, modelVersionHref } from "~/lib/modelLinks";
+import { jobHref } from "~/lib/modelLinks";
 import { isDeployed } from "./header";
 
 export function isCancelled(version: VersionInfo): boolean {
@@ -67,68 +67,10 @@ function shareText(version: VersionInfo): string {
     ].join("");
 }
 
-export function RunProgress({ version }: { version: VersionInfo }) {
-    if (version.status !== "training" && version.status !== "evaluating") {
-        return null;
-    }
-    if (version.job?.status === "queued" || isPaused(version)) {
-        return null;
-    }
-    const share = version.job?.progress ?? 0;
-    const label = version.status === "training" ? "Training progress" : "Scoring progress";
-    return <ProgressBar value={share > 0 ? share : null} label={label} className="w-full" />;
-}
-
 export function inFlight(version: VersionInfo): boolean {
     return (
         version.status === "queued" ||
         (IN_PROGRESS.has(version.status) && !cancelling(version) && !isPaused(version))
-    );
-}
-
-function activityLabel(version: VersionInfo): string {
-    const name = `v${version.number}`;
-    if (version.status === "queued" || version.job?.status === "queued") {
-        return `Queued ${name}`;
-    }
-    const verb = version.status === "training" ? "Training" : "Scoring";
-    const share = version.job?.progress ?? 0;
-    const eta = version.job?.eta_seconds;
-    return [
-        `${verb} ${name}`,
-        share > 0 ? `${Math.round(share * 100)}%` : null,
-        eta ? `about ${durationText(eta)}` : null,
-    ]
-        .filter(Boolean)
-        .join(" · ");
-}
-
-export function VersionActivity({ row, versions }: { row: ModelRow; versions: VersionInfo[] }) {
-    const running = newestFirst(versions).filter(inFlight);
-    const [shown] = running;
-    if (!shown) {
-        return null;
-    }
-    const status = versionStatus(row, shown);
-    const more = running.length - 1;
-    return (
-        <Link
-            href={modelVersionHref(row.key, shown.number)}
-            className="flex min-w-0 text-inherit hover:underline"
-        >
-            <StatusText
-                tone={status.tone}
-                active={status.active}
-                waiting={status.waiting}
-                progress={status.progress}
-                className="max-w-full min-w-0"
-            >
-                <span className="truncate tabular-nums">
-                    {activityLabel(shown)}
-                    {more > 0 && <span className="text-muted-foreground">{` · ${more} more`}</span>}
-                </span>
-            </StatusText>
-        </Link>
     );
 }
 

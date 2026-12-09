@@ -10,7 +10,13 @@ import { isSystemTag } from "~/components/Tags";
 import { count, percent, plural, pointsSize } from "~/lib/format";
 import { targetPercent } from "~/lib/judging";
 import { metricName } from "~/lib/metrics";
-import { evaluationHref, modelPageHref, modelVersionHref, trainHref } from "~/lib/modelLinks";
+import {
+    evaluationHref,
+    modelCardHref,
+    modelPageHref,
+    modelVersionHref,
+    trainHref,
+} from "~/lib/modelLinks";
 import { bytes, relativeTime } from "~/lib/time";
 import { datasetHref } from "~/pages/data/catalogue";
 import { useEdit } from "./aboutEdit";
@@ -155,6 +161,7 @@ export function About({
     const traffic = useModelTraffic(row.key, range);
     const preset = presets.data?.presets.find((item) => item.key === detail?.preset);
     const live = isDeployed(row) ? liveOf(versions) : undefined;
+    const current = liveOf(versions);
     const data = detail?.dataset_version;
     const tags = userTags(row);
     const target = targetText(detail, versions, live);
@@ -186,6 +193,16 @@ export function About({
                     <Clipped text={scoreText(live)} href={modelVersionHref(row.key, live.number)} />
                 ) : (
                     <Muted>Not deployed</Muted>
+                )}
+            </Fact>
+            <Fact label="Model card" loading={versionsPending}>
+                {current ? (
+                    <Clipped
+                        text={`v${current.number} card`}
+                        href={modelCardHref(row.key, current.number)}
+                    />
+                ) : (
+                    <Muted>No version yet</Muted>
                 )}
             </Fact>
             <Fact label="Target" loading={pending || versionsPending}>

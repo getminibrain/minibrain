@@ -104,16 +104,17 @@ test("core journey on a fresh install: data, model, train, deploy, key, call", a
         await expect(baseline).toContainText(/\d+(\.\d)?%/, { timeout: 60_000 });
     });
 
-    await test.step("the model page says when its base downloads or is broken", async () => {
+    await test.step("the model's status says when its base downloads or is broken", async () => {
+        const status = page.getByRole("region", { name: `${MODEL.name} status` });
         await showCustomModelsAs(page, BASE_DOWNLOADING);
-        await expect(page.getByText(`Downloading ${BASE} 4%`)).toBeVisible();
-        await expect(page.getByText("All healthy")).toBeVisible();
+        await expect(status).toContainText(`Downloading ${BASE} 4%`);
         await showCustomModelsAs(page, BASE_BROKEN);
-        await expect(page.getByRole("button", { name: "Open base model" })).toBeVisible();
         await expect(page.getByRole("button", { name: "Deploy", exact: true })).toBeDisabled();
-        await expect(page.getByText("All healthy")).toHaveCount(0);
+        await status.getByRole("button", { name: /^Base download cancelled/ }).click();
+        await expect(page.getByRole("button", { name: "Open base model" })).toBeVisible();
+        await page.keyboard.press("Escape");
         await showCustomModelsAs(page, null);
-        await expect(page.getByText("All healthy")).toBeVisible();
+        await expect(status).toHaveText("Not deployed");
     });
 
     await test.step("a failed version says why in a box on its page", async () => {
@@ -134,7 +135,9 @@ test("core journey on a fresh install: data, model, train, deploy, key, call", a
         await expect(page.getByRole("button", { name: "Retry" })).toBeVisible();
         await page.unroute(VERSIONS_API);
         await page.goto(`/models/${MODEL.api}`);
-        await expect(page.getByText("All healthy")).toBeVisible();
+        await expect(page.getByRole("region", { name: `${MODEL.name} status` })).toHaveText(
+            "Not deployed",
+        );
     });
 
     await test.step("train v1; it is scored against v0", async () => {
@@ -152,7 +155,9 @@ test("core journey on a fresh install: data, model, train, deploy, key, call", a
         await dialog.getByRole("button", { name: "Deploy v1" }).click();
         await expect(dialog).toBeHidden();
         await page.getByRole("navigation", { name: "Breadcrumb" }).getByText(MODEL.name).click();
-        await expect(page.getByRole("main")).toContainText("Deployed · v1");
+        await expect(page.getByRole("region", { name: `${MODEL.name} status` })).toContainText(
+            "Deployed v1 on",
+        );
     });
 
     let key = "";

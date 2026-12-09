@@ -6,40 +6,19 @@ import {
     type TablerIcon,
 } from "@tabler/icons-react";
 import { Link, Tooltip, TooltipContent, TooltipTrigger, cn } from "obp-ui";
-import type { ReactElement, ReactNode } from "react";
+import type { ReactNode } from "react";
 import type { BaseModelDetail, ModelDetail, ModelRow } from "~/api/client";
 import { CopyButton } from "~/components/CopyButton";
 import { type Crumb, PageHeader } from "~/components/PageHeader";
 import { PoolLink } from "~/components/PoolLink";
 import { PublisherLogo } from "~/components/PublisherLogo";
 import { DataSentMark } from "~/components/models/DataSent";
-import { StatusText, type Tone, percentOf } from "~/components/models/StatusText";
-import { jobHref, modelPageHref } from "~/lib/modelLinks";
+import type { Tone } from "~/components/models/StatusText";
+import { modelPageHref } from "~/lib/modelLinks";
 import { modelsHref } from "~/lib/modelsSearch";
 import { beingDeleted, busyTearingDown, setDeployed } from "~/lib/teardown";
 import type { Confirmation } from "../dialogs";
-import { type StatusLine, baseTransferLine, variantLine } from "../list/model";
 import { parametersText } from "./facts";
-
-type Fact = ReactElement | null | false;
-
-function InlineFacts({ items }: { items: Fact[] }) {
-    const shown = items.filter((item): item is ReactElement => Boolean(item));
-    return (
-        <span className="block overflow-x-clip">
-            <span className="-ml-5 flex flex-wrap items-center gap-y-1 tabular-nums">
-                {shown.map((item) => (
-                    <span key={item.key} className="flex min-w-0 items-center">
-                        <span aria-hidden="true" className="w-5 shrink-0 text-center text-faint">
-                            ·
-                        </span>
-                        {item}
-                    </span>
-                ))}
-            </span>
-        </span>
-    );
-}
 
 export function modelCrumbs(row: ModelRow, more: Crumb[] = []): Crumb[] {
     return [
@@ -213,48 +192,16 @@ export function DeploymentStatus({ row, brief = false }: { row: ModelRow; brief?
     );
 }
 
-function workLine(row: ModelRow, base: BaseModelDetail | undefined): StatusLine | null {
-    const line =
-        row.kind === "base"
-            ? variantLine(row)
-            : baseTransferLine(row, base?.name ?? "its base model");
-    return line?.kind === "transfer" ? line : null;
-}
-
-export function ModelWork({
-    row,
-    base,
-    versions,
-}: {
-    row: ModelRow;
-    base: BaseModelDetail | undefined;
-    versions: ReactNode;
-}) {
-    const line = workLine(row, base);
-    if (!line) {
-        return versions;
-    }
-    const text = (
-        <StatusText
-            tone="info"
-            active={!line.waiting}
-            waiting={line.waiting}
-            progress={percentOf(line.progress)}
-            className="max-w-full min-w-0"
-        >
-            <span className="truncate tabular-nums">{line.text}</span>
-        </StatusText>
-    );
-    return line.job ? (
-        <Link
-            href={jobHref(line.job)}
-            title={line.text}
-            className="flex min-w-0 text-inherit hover:underline"
-        >
-            {text}
-        </Link>
-    ) : (
-        text
+function ApiName({ row }: { row: ModelRow }) {
+    return (
+        <span className="flex min-w-0 items-center gap-2">
+            <span aria-hidden="true" className="text-2xl text-faint">
+                ·
+            </span>
+            <span className="truncate font-mono text-lg text-muted-foreground">{row.key}</span>
+            <CopyButton value={row.key} label="Copy API name" />
+            {row.data_sent && row.data_sent.length > 0 && <DataSentMark sent={row.data_sent} />}
+        </span>
     );
 }
 
@@ -273,23 +220,8 @@ export function ModelHeader({
             icon={<ModelAvatar row={row} size="lg" />}
             title={row.name}
             crumbs={modelCrumbs(row)}
-            badge={<DeploymentStatus row={row} />}
-            caption={
-                <InlineFacts
-                    items={[
-                        <span key="key" className="flex items-center gap-1">
-                            <span className="font-mono text-sm text-foreground">{row.key}</span>
-                            <span className="-my-1.5">
-                                <CopyButton value={row.key} label="Copy API name" />
-                            </span>
-                        </span>,
-                        description ? <span key="description">{description}</span> : null,
-                        row.data_sent && row.data_sent.length > 0 ? (
-                            <DataSentMark key="sent" sent={row.data_sent} />
-                        ) : null,
-                    ]}
-                />
-            }
+            badge={<ApiName row={row} />}
+            caption={description || undefined}
             actions={actions}
         />
     );

@@ -154,8 +154,8 @@ the answers that differ, tick both versions on the model's **Versions** tab and 
 2. **Pool**: **Automatic** puts it on this machine when it fits. Leave **Replicas** at 1.
 3. Click **Deploy v1**.
 
-**Deploy v1** on the Evaluations row does the same with the automatic pool. The header says **Deploying v1** while
-the model loads, then **Deployed · v1 on local**. From now on `support-triage` is answered by v1, and each version
+**Deploy v1** on the Evaluations row does the same with the automatic pool. The model's status, at the right of its
+tabs, says **Deploying v1 on local** while the model loads, then **Deployed v1 on local**. From now on `support-triage` is answered by v1, and each version
 stays callable by number, such as `support-triage@0`. Pools, replicas and moves:
 [Deployments](../guides/deployments.md).
 

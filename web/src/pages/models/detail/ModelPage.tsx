@@ -5,10 +5,10 @@ import { type ReactNode, useEffect, useState } from "react";
 import type { BaseModelDetail, ModelDetail, ModelRow, VersionInfo } from "~/api/client";
 import { keys, useAllModels, useBaseModel, useModel, useVersions } from "~/api/queries";
 import { NotFoundState, QueryError } from "~/components/ErrorState";
-import { ModelHealth } from "~/components/HealthPanel";
 import { PageHeaderSkeleton } from "~/components/PageHeader";
 import { Page, PanelSections, SkeletonPanel } from "~/components/Section";
 import { SkeletonBar, SkeletonRows, SkeletonTabs } from "~/components/Skeletons";
+import type { HealthAction } from "~/components/models/HealthStatus";
 import { ModelNotFound } from "~/components/models/ModelNotFound";
 import { useCan } from "~/lib/access";
 import { modelPageHref } from "~/lib/modelLinks";
@@ -30,18 +30,17 @@ import { ModelActions } from "./deploy";
 import { EvaluationTab } from "./evaluation/EvaluationTab";
 import { TargetVerdict } from "./evaluation/scores";
 import { BaseFiles, CustomFiles, FilesSheet, adapterText, verifiedText } from "./files";
-import { ModelHeader, ModelWork, baseNameOf } from "./header";
+import { ModelHeader, baseNameOf } from "./header";
 import { KeysTab } from "./keys";
 import { liveOf } from "./makeLive";
 import { MonitoringTab } from "./monitoring";
 import { VersionsPanel } from "./overviewVersions";
-import { EngineFailureNotice, HealthNotice, TeardownNotice } from "./parts";
 import { IndexTab } from "./retrieval/IndexTab";
 import { SettingsTab } from "./settings";
+import { ModelStatus } from "./status";
 import { TAB_LABELS, tabsFor, useModelTab } from "./tabs";
 import { UsagePanel } from "./usage";
 import { VersionView, useVersionNumber } from "./version";
-import { VersionActivity, inFlight } from "./versionStatus";
 import { VersionsTab } from "./versions";
 
 type Lookup = {
@@ -109,10 +108,6 @@ function ModelLoading({ name }: { name: string }) {
                         </SkeletonPanel>
                     </PanelSections>
                     <PanelSections>
-                        <div className="flex h-8 items-center gap-2">
-                            <Skeleton className="size-3 shrink-0 rounded-full" />
-                            <SkeletonBar className="w-24" />
-                        </div>
                         <SkeletonPanel flush>
                             <div className="h-51 px-4 py-3">
                                 <SkeletonRows
@@ -186,7 +181,7 @@ function OverviewLayout({ main, side }: { main: ReactNode; side?: ReactNode }) {
     );
 }
 
-function Notices({ row, detail }: { row: ModelRow; detail: ModelDetail | undefined }) {
+function useModelProblems(row: ModelRow) {
     const can = useCan();
     const router = useRouter();
     const client = useQueryClient();
@@ -204,33 +199,30 @@ function Notices({ row, detail }: { row: ModelRow; detail: ModelDetail | undefin
         confirm: setConfirmation,
         remove: (target) => setDeleting([{ key: rowId(target), model: target, version: null }]),
     });
-    const run = row.kind === "base" && can.admin ? health.run : undefined;
-    return (
+    const runHealth =
+        row.kind === "custom"
+            ? (action: HealthAction) => {
+                  if (action.kind === "open_base" && row.base_model) {
+                      router.history.push(modelPageHref(row.base_model));
+                  }
+              }
+            : can.admin
+              ? (action: HealthAction) => health.run(row, action)
+              : undefined;
+    const handlers = {
+        runHealth,
+        healthShown: (action: HealthAction) =>
+            action.kind !== "verify" || row.health?.actions[0] === action,
+        teardown: {
+            canRetry:
+                can.admin ||
+                (can.build && (row.kind === "custom" || row.teardown?.kind === "undeploy")),
+            onRetried: reload,
+            onReview: () => setDeleting([{ key: rowId(row), model: row, version: null }]),
+        },
+    };
+    const dialogs = (
         <>
-            <EngineFailureNotice row={row} />
-            <TeardownNotice
-                row={row}
-                canRetry={
-                    can.admin ||
-                    (can.build && (row.kind === "custom" || row.teardown?.kind === "undeploy"))
-                }
-                onRetried={reload}
-                onReview={() => setDeleting([{ key: rowId(row), model: row, version: null }])}
-            />
-            <HealthNotice
-                row={row}
-                run={
-                    row.kind === "custom"
-                        ? (_, action) => {
-                              if (action.kind === "open_base" && row.base_model) {
-                                  router.history.push(modelPageHref(row.base_model));
-                              }
-                          }
-                        : run
-                }
-                shown={(action) => action.kind !== "verify" || row.health?.actions[0] === action}
-            />
-            {can.build && detail && <LabelProposalNotice detail={detail} />}
             {health.dialogs}
             <ConfirmAction
                 confirmation={confirmation}
@@ -248,6 +240,7 @@ function Notices({ row, detail }: { row: ModelRow; detail: ModelDetail | undefin
             />
         </>
     );
+    return { handlers, dialogs };
 }
 
 function Overview({
@@ -261,14 +254,10 @@ function Overview({
     base: BaseModelDetail | undefined;
     versions: VersionInfo[];
 }) {
-    const flagged = Boolean(
-        row.health || row.deployment.failure || row.teardown?.state === "failed",
-    );
     return (
         <OverviewLayout
             main={
                 <>
-                    {row.kind === "base" && <ModelHealth model={row.key} flagged={flagged} />}
                     {row.kind === "custom" && (
                         <TargetVerdict row={row} detail={detail} versions={versions} />
                     )}
@@ -290,7 +279,6 @@ function Overview({
             side={
                 row.kind === "custom" ? (
                     <>
-                        <ModelHealth model={row.key} flagged={flagged} />
                         <ActivityPanel row={row} />
                         <VersionsPanel row={row} versions={versions} />
                     </>
@@ -359,6 +347,7 @@ function Loaded({ row }: { row: ModelRow }) {
     const tabs = tabsFor(row, can.build);
     useScrollToHash(Boolean(detail.data) || !custom);
     const modelDetail = custom ? detail.data : undefined;
+    const problems = useModelProblems(row);
     return (
         <Page wide>
             <ModelHeader
@@ -377,19 +366,15 @@ function Loaded({ row }: { row: ModelRow }) {
                         label: TAB_LABELS[item],
                     }))}
                 />
-                <div className="flex min-w-0 items-center">
-                    <ModelWork
-                        row={row}
-                        base={base.data}
-                        versions={
-                            list.some(inFlight) ? (
-                                <VersionActivity row={row} versions={list} />
-                            ) : null
-                        }
-                    />
-                </div>
+                <ModelStatus
+                    row={row}
+                    base={base.data}
+                    versions={list}
+                    handlers={problems.handlers}
+                />
             </div>
-            <Notices row={row} detail={modelDetail} />
+            {problems.dialogs}
+            {can.build && modelDetail && <LabelProposalNotice detail={modelDetail} />}
             {custom && versions.error && !versions.data ? (
                 <QueryError error={versions.error} retry={versions.refetch} />
             ) : (

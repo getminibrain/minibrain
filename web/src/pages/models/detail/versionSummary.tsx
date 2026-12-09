@@ -17,6 +17,7 @@ import { datasetHref } from "~/pages/data/catalogue";
 import { GeneralFigure } from "./generalAbility";
 import { baseNameOf, isDeployed } from "./header";
 import { presetText, useAvailableRows } from "./runChanges";
+import { VersionStatusStrip } from "./status";
 import { VersionNote } from "./versionNote";
 import { ranOn } from "./versionRun";
 import {
@@ -438,6 +439,7 @@ export function SummarySection({
             tip="Measured on the golden set and held-out rows the version never trained on. The first line sums it up against the target, the live version (or v0) and the best reference model. Shares change in points."
             flush
         >
+            actions={<VersionStatusStrip row={row} version={version} peers={peers} />}
             <ResultLine version={version} phase={phase} />
             <Headline version={version} versions={versions} phase={phase} peers={peers} />
             <div className="grid grid-cols-2 divide-x">

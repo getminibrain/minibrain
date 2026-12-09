@@ -42,7 +42,7 @@ function exitText(code: number | null | undefined): string | null {
     return code < 0 ? `Stopped by signal ${-code}` : `Exit code ${code}`;
 }
 
-function EngineLogDialog({
+export function EngineLogDialog({
     failure,
     open,
     onOpenChange,
@@ -107,7 +107,7 @@ export function EngineLogButton({
     );
 }
 
-function RetryEngineButton({
+export function RetryEngineButton({
     failure,
     size = "sm",
 }: {

@@ -53,7 +53,6 @@ import { VersionFailure } from "./versionFailure";
 import { PromptLayoutSection } from "./versionLayout";
 import { TrainingSection } from "./versionRun";
 import { type Peers, type Phase, peersOf, phaseOf } from "./versionState";
-import { RunProgress, VersionStatus } from "./versionStatus";
 import { SummarySection } from "./versionSummary";
 import { ScoreValue, runJob } from "./versions";
 
@@ -351,7 +350,6 @@ export function VersionView({ row, number }: { row: ModelRow; number: number | n
             <PageHeader
                 title={`${row.name} v${version.number}`}
                 crumbs={crumbs}
-                badge={<VersionStatus row={row} version={version} />}
                 caption={captionOf(version)}
                 actions={
                     <>
@@ -373,7 +371,6 @@ export function VersionView({ row, number }: { row: ModelRow; number: number | n
                     </>
                 }
             />
-            <RunProgress version={version} />
             <VersionFailure slug={row.key} version={version} />
             <PanelSections>
                 <SummarySection

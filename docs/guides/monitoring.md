@@ -202,8 +202,8 @@ problem.
 | "coordinator-01 is short of resources: CPU 98% for 7 min; the UI and API may be slow" | Warning | The coordinator's own machine: see [Resource alerts](#resource-alerts) |
 | "Support triage scores 18 points lower live than v4 held out" | Warning | Open its **Failure modes** and send them to review ([Live scoring](#live-scoring)) |
 
-Fixes for the machine problems: [Machine health](../install/machine-health.md#troubleshooting). A model's
-**Overview** has its own **Health**, with the problems of that model only, or "All healthy".
+Fixes for the machine problems: [Machine health](../install/machine-health.md#troubleshooting). A model's own
+problems show in its status, at the right of its tabs ([The model page](custom-models.md#the-model-page)).
 
 ## Notifications
 

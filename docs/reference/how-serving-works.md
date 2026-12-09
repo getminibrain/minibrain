@@ -111,10 +111,11 @@ seconds. A `/v1` call to a model that is still fetching or loading waits up to 5
 ## When an engine fails
 
 When an engine cannot load its model, or its process exits, minibrain records why and keeps what the engine printed.
-The same words show wherever the failure does: the model's header ("Down · Out of memory") and the line under
-its tabs, its **Monitoring** tab, the machine's sheet under **Infrastructure** › **Machines**, and **Health** on
-**Home** and on the model's **Overview**. Each has **View engine log**, and **Retry** (Builder role) while the failed
-engine still runs: it restarts within about 10 seconds and loads the model again.
+The same words show wherever the failure does: the model's status at the right of its tabs ("Down · Out of memory",
+which opens the reason), its **Monitoring** tab, the machine's sheet under **Infrastructure** › **Machines**, and
+**Health** on **Home**. Each has the engine's log, and **Retry** (Builder role) while the failed engine still runs: it
+restarts within about 10 seconds and loads the model again.
+
 
 | Reason | What happened | Do |
 |---|---|---|

@@ -37,8 +37,8 @@ score is on the **Evaluation** tab.
 
 A model answers its API name once a version is deployed.
 
-1. When version 0 has its score, click **Deploy** in the model's header, then **Deploy v0**. The header reads
-   **Deployed · v0 on local**.
+1. When version 0 has its score, click **Deploy** in the model's header, then **Deploy v0**. The status at the right
+   of the tabs reads **Deployed v0 on local**.
 2. Click **Use** › **Connect**, then **Create a key**. The **API** tab shows the call with your key filled in, and
    **Send test request** sends one from the dialog.
 
