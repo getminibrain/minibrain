@@ -72,7 +72,7 @@ machine's hardware and the model's weight format:
 - Engines of different kinds serve side by side: an engine on MLX on a Mac and one on SGLang on a rack can be replicas
   of the same model.
 - SGLang and vLLM pin their own torch and CUDA, so each runs from its own environment: point
-  `MINIBRAIN_SGLANG_PYTHON` or `MINIBRAIN_VLLM_PYTHON` at its Python. The vLLM engine has not been run on a GPU yet.
+  `MINIBRAIN_SGLANG_PYTHON` or `MINIBRAIN_VLLM_PYTHON` at its Python ([GPUs](../install/gpus.md#sglang-and-vllm)).
 - Workers start and stop engines for the models deployed to their pool, the worker `minibrain serve` runs beside the
   coordinator included: it runs the engines for models deployed on the `local` pool. A coordinator started on its own
   (`minibrain coordinator`) has no such worker, so it offers no `local` pool for serving. A call to a model with versions but no

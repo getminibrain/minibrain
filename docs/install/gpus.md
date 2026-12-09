@@ -126,6 +126,14 @@ the CPU build to save the CUDA download: `UV_TORCH_BACKEND=cpu`, or the CPU Dock
 The CUDA image needs a Linux host with an NVIDIA driver that supports CUDA 13.2 (`nvidia-smi` shows CUDA Version 13.2
 or higher) and the NVIDIA Container Toolkit. Run it with `--gpus all`: [Docker](docker.md).
 
+## NVSwitch machines
+
+Machines whose GPUs connect through NVSwitch (A100 and H100 SXM boards, HGX) need the NVIDIA Fabric Manager running at
+the driver's version. Without it, `nvidia-smi` lists the GPUs but torch fails with CUDA error 802 ("system not yet
+initialized") and minibrain finds no GPU. Check it with `systemctl status nvidia-fabricmanager`. When it stops because
+an NVLink failed, setting `ACCESS_LINK_FAILURE_MODE`, `TRUNK_LINK_FAILURE_MODE` and `NVSWITCH_FAILURE_MODE` to `1` in
+`fabricmanager.cfg` lets the GPUs start with fewer links; tell your provider about the failed link.
+
 ## QLoRA and 8-bit optimisers
 
 The `qlora` extra adds bitsandbytes, for QLoRA and 8-bit optimisers on CUDA, ROCm and Intel GPUs, on Linux and
@@ -135,5 +143,16 @@ Windows. The Docker images include it.
 
 Without them, engines serve with `transformers`. On Linux with NVIDIA or AMD GPUs you can serve with SGLang or vLLM
 instead. Neither is part of any install above: each pins its own torch, so install it in its own virtual environment
-and point minibrain at that environment's Python with `MINIBRAIN_SGLANG_PYTHON` or `MINIBRAIN_VLLM_PYTHON`. The vLLM
-engine has not been run on a GPU yet. How engines are chosen: [How serving works](../reference/how-serving-works.md).
+and point minibrain at that environment's Python with `MINIBRAIN_SGLANG_PYTHON` or `MINIBRAIN_VLLM_PYTHON`. Both have
+served trained versions on NVIDIA A100s (SGLang 1.0, vLLM 0.35). How engines are chosen: [How serving works](../reference/how-serving-works.md).
+
+Both compile some kernels the first time an engine starts, which adds a minute or two. If SGLang stops with "CUDA
+compiler and CUDA toolkit headers are incompatible", its environment's own `nvcc` does not match the CUDA toolkit
+installed on the machine. Point `MINIBRAIN_SGLANG_PYTHON` at a short script that uses the machine's toolkit for both:
+
+```sh
+#!/bin/sh
+export CUDA_HOME=/usr/local/cuda
+export PATH=/usr/local/cuda/bin:$PATH
+exec /opt/sglang/bin/python "$@"
+```
