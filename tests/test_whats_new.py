@@ -9,7 +9,7 @@ from minibrain import cli
 from minibrain.api import whats_new
 from minibrain.auth.first_run import FirstRun
 from minibrain.auth.roles import Role
-from minibrain.changelog import MOST_HIGHLIGHTS, bundled, release, running_release
+from minibrain.changelog import MOST_HIGHLIGHTS, Highlight, bundled, release, running_release
 from minibrain.notifications.release import SEEN_KEY, newer
 from minibrain.product_feedback import THANKS
 from minibrain.registry.models import Notification
@@ -25,6 +25,7 @@ HIGHLIGHTS = [
     "Four",
     "Five",
 ]
+SHOWN = [Highlight(title=None, text=text) for text in HIGHLIGHTS]
 
 
 def notices(harness: Harness, role: Role = Role.ADMIN, email: str | None = None) -> list[dict[str, Any]]:
@@ -107,11 +108,11 @@ def test_the_highlights_come_from_the_running_versions_entry() -> None:
     assert found is not None
     assert found.date == datetime.date(2026, 12, 10)
     assert found.summary == "A release about **speed**."
-    assert found.highlights == HIGHLIGHTS
+    assert found.highlights == SHOWN
     assert len(found.highlights) == MOST_HIGHLIGHTS
     older = release(text, "0.2.0")
     assert older is not None
-    assert (older.summary, older.highlights) == (None, ["Older"])
+    assert (older.summary, older.highlights) == (None, [Highlight(title=None, text="Older")])
     assert release(text, "0.4.0") is None
     assert release(text, "Unreleased") is None
 
@@ -127,17 +128,22 @@ def test_whats_new_reads_the_changelog_that_ships_with_the_running_version(
         "version": "0.3.0",
         "date": "2026-12-10",
         "summary": "A release about **speed**.",
-        "highlights": HIGHLIGHTS,
+        "highlights": [{"title": None, "text": text, "screenshot": None} for text in HIGHLIGHTS],
+        "sections": [],
     }
     monkeypatch.setattr(whats_new, "library_version", lambda name: "0.9.0")
     unknown = harness.client.get("/api/system/whats-new").json()
-    assert unknown == {"version": "0.9.0", "date": None, "summary": None, "highlights": []}
+    assert unknown == {"version": "0.9.0", "date": None, "summary": None, "highlights": [], "sections": []}
 
 
 def test_a_prerelease_without_its_own_entry_shows_what_is_unreleased() -> None:
     upcoming = running_release("0.4.0rc1", CHANGELOG)
     assert upcoming is not None
-    assert (upcoming.version, upcoming.date, upcoming.highlights) == ("0.4.0rc1", None, ["not out yet"])
+    assert (upcoming.version, upcoming.date, upcoming.highlights) == (
+        "0.4.0rc1",
+        None,
+        [Highlight(None, "not out yet")],
+    )
     assert running_release("0.4.0", CHANGELOG) is None
     assert running_release("0.4.0.dev1", CHANGELOG) is None
 
