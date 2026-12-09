@@ -109,7 +109,7 @@ password, or read it with `--password-stdin`, and record `command line` as the a
 
 The user menu, at the bottom of the sidebar, shows who is signed in: name, role and email. Its **Settings** opens
 **Settings › Profile**, first in the Settings sidebar under **Your account**. Admins see the install's settings below
-it, under **Install**, **Access**, **Models and data** and **Security**; Builders also see **Connections** and
+it, under **Access**, **Models and data**, **Install** and **Security**; Builders also see **Connections** and
 **Reference models**, read-only.
 
 The **Your account** pages are open to everyone signed in, with no role needed. **Profile** changes your name and your

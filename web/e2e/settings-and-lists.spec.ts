@@ -29,10 +29,16 @@ test("the user menu names who is signed in and its Settings opens Profile", asyn
     const links = sidebar.getByRole("link");
     const profile = await links.filter({ hasText: /^Profile$/ }).boundingBox();
     const preferences = await links.filter({ hasText: /^Preferences$/ }).boundingBox();
+    const accounts = await links.filter({ hasText: /^Accounts$/ }).boundingBox();
+    const connections = await links.filter({ hasText: /^Connections$/ }).boundingBox();
     const compute = await links.filter({ hasText: /^Compute$/ }).boundingBox();
-    expect(profile?.y ?? 0).toBeLessThan(preferences?.y ?? 0);
-    expect(preferences?.y ?? 0).toBeLessThan(compute?.y ?? 0);
-    for (const group of ["Your account", "Install", "Access", "Models and data", "Security"]) {
+    const storage = await links.filter({ hasText: /^Storage$/ }).boundingBox();
+    const network = await links.filter({ hasText: /^Network$/ }).boundingBox();
+    const ys = [profile, preferences, accounts, connections, compute, storage, network].map(
+        (box) => box?.y ?? 0,
+    );
+    expect(ys).toEqual([...ys].sort((left, right) => left - right));
+    for (const group of ["Your account", "Access", "Models and data", "Install", "Security"]) {
         await expect(sidebar.getByText(group, { exact: true }).first()).toBeVisible();
     }
 });

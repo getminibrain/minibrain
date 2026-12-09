@@ -95,6 +95,7 @@ const ACCOUNT_PAGES: NavEntry[] = [
 
 const INSTALL_PAGES: NavEntry[] = [
     { label: "Compute", path: SETTINGS_PATHS.compute, icon: IconCpu, role: "admin" },
+    { label: "Storage", path: SETTINGS_PATHS.storage, icon: IconCylinder, role: "admin" },
     { label: "Observability", path: SETTINGS_PATHS.observability, icon: IconRadar, role: "admin" },
     { label: "This install", path: SETTINGS_PATHS.install, icon: IconInfoCircle, role: "admin" },
 ];
@@ -105,13 +106,6 @@ const ACCESS_PAGES: NavEntry[] = [
 ];
 
 const MODELS_AND_DATA_PAGES: NavEntry[] = [
-    { label: "Models", path: SETTINGS_PATHS.models, icon: IconCube, role: "admin" },
-    {
-        label: "Reference models",
-        path: SETTINGS_PATHS.referenceModels,
-        icon: IconScale,
-        role: "builder",
-    },
     {
         label: "Connections",
         path: SETTINGS_PATHS.connections,
@@ -119,7 +113,13 @@ const MODELS_AND_DATA_PAGES: NavEntry[] = [
         role: "builder",
     },
     { label: "Data", path: SETTINGS_PATHS.data, icon: IconTable, role: "admin" },
-    { label: "Storage", path: SETTINGS_PATHS.storage, icon: IconCylinder, role: "admin" },
+    { label: "Models", path: SETTINGS_PATHS.models, icon: IconCube, role: "admin" },
+    {
+        label: "Reference models",
+        path: SETTINGS_PATHS.referenceModels,
+        icon: IconScale,
+        role: "builder",
+    },
 ];
 
 const SECURITY_PAGES: NavEntry[] = [
@@ -131,9 +131,9 @@ const SECURITY_PAGES: NavEntry[] = [
 
 const SETTINGS_SECTIONS: NavSection[] = [
     { label: "Your account", items: ACCOUNT_PAGES },
-    { label: "Install", items: INSTALL_PAGES },
     { label: "Access", items: ACCESS_PAGES },
     { label: "Models and data", items: MODELS_AND_DATA_PAGES },
+    { label: "Install", items: INSTALL_PAGES },
     { label: "Security", items: SECURITY_PAGES },
 ];
 
