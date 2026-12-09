@@ -647,7 +647,7 @@ export function Advanced({
                                 step={10}
                                 largeStep={100}
                                 format={WHOLE}
-                                placeholder="Automatic"
+                                placeholder="Auto"
                                 unit="steps"
                             />
                         </Field>
