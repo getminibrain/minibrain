@@ -190,7 +190,7 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   Download weights pinned to a revision, hash-checked and resumable.
   UI: Discover › Download, Discover › model panel › Download · API: POST /api/catalog/{catalog_id}/download · Docs: guides/models.md#download-a-catalogue-model · Tests: tests/test_models.py::test_download_appears_in_my_models_and_validates, tests/test_models.py::test_checksum_mismatch_is_retried_not_trusted, tests/test_model_health.py::test_interrupted_download_resumes_from_the_partial_file, tests/test_remove_download.py::test_a_base_being_removed_reads_as_removing_in_the_catalogue
 - **Remove a download** · shipped · admin
-  Free a base's disk from Discover; refused while anything needs it, and an embedding model names its indexes.
+  Free a base's disk from Discover; refused while anything needs it.
   UI: Discover › Remove download, Discover › model panel › Remove download · API: GET /api/models/{name}/removal, DELETE /api/models/{name} · Docs: guides/models.md#remove-a-download · Tests: tests/test_remove_download.py::test_removal_names_everything_that_needs_the_base_and_refuses_until_nothing_does, tests/test_remove_download.py::test_an_embedding_model_names_its_indexes_and_they_keep_their_documents, tests/test_remove_download.py::test_a_running_index_sync_holds_its_embedding_model, tests/test_remove_download.py::test_downloading_a_removed_model_again_keeps_its_name_so_its_indexes_search_again, tests/test_remove_download.py::test_only_an_admin_sees_what_removing_a_base_affects, web/e2e/discover.spec.ts
 - **Licence acceptance** · shipped · admin
   Accept a model's licence before any download starts.
@@ -763,6 +763,12 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 - **Machine list** · shipped · admin
   Pools and machines with GPU memory, CPU, RAM, running work and totals.
   UI: Infrastructure › Machines · API: GET /api/compute/pools · Docs: install/machine-health.md#the-machine-list · Tests: tests/test_compute.py::test_workers_and_engines_report_hardware_into_their_pool, tests/test_compute.py::test_pools_say_what_each_machine_is_doing, tests/test_compute.py::test_machines_list_the_jobs_they_finished_last, tests/test_compute.py::test_every_machine_says_what_runs_on_it
+- **Machine details** · shipped · admin
+  Hardware, up to 5 models with state and backend, usage and jobs.
+  UI: Infrastructure › Machines › machine · API: GET /api/compute/pools · Docs: install/machine-health.md#the-machine-list · Tests: tests/test_engine_ports.py::test_a_machine_lists_the_models_waiting_there_for_a_port_by_name, tests/test_gateway_machines.py::test_workers_are_listed_with_the_address_they_check_in_from, web/e2e/machines.spec.ts
+- **Gateway machines** · shipped · admin
+  Gateway-only machines listed with address, check-in and health.
+  UI: Infrastructure › Machines › Gateways · API: GET /api/compute/gateways · CLI: minibrain gateway · Docs: install/machine-health.md#the-machine-list · Tests: tests/test_gateway_machines.py::test_a_machine_that_runs_only_a_gateway_is_listed_with_its_address_and_check_in, tests/test_gateway_machines.py::test_a_gateway_beside_a_worker_points_at_that_machine, tests/test_gateway_machines.py::test_a_gateway_that_stopped_checking_in_reads_offline, tests/test_gateway_machines.py::test_a_restarted_gateway_is_one_row_with_its_newest_check_in, tests/test_gateway_machines.py::test_a_gateway_on_every_interface_advertises_its_machine_name, web/e2e/machines.spec.ts
 - **Machines by pool or model** · shipped · admin
   Group machines by pool, or by the models they serve.
   UI: Infrastructure › Machines › Group by · API: GET /api/compute/pools · Docs: install/machine-health.md#the-machine-list · Tests: tests/test_compute.py::test_pools_say_what_each_machine_is_doing, tests/test_compute.py::test_pools_list_deployed_models_without_an_engine

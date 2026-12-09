@@ -2,6 +2,7 @@ import {
     IconChevronRight,
     IconCpu,
     IconDeviceLaptop,
+    IconRouter,
     IconServer,
     IconStack2,
     IconSum,
@@ -24,10 +25,11 @@ import {
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import type { PoolToken } from "~/api/joinTokenQueries";
 import { type Problem, problemsOfMachine } from "~/api/problemQueries";
+import type { components } from "~/api/schema";
 import { PublisherLogo } from "~/components/PublisherLogo";
 import { SkeletonTableRows } from "~/components/Skeletons";
 import { count, plural } from "~/lib/format";
-import { bytes } from "~/lib/time";
+import { bytes, exactTime } from "~/lib/time";
 import { PoolRowMenu } from "./PoolRowMenu";
 import { PoolDescription, UseBadge } from "./PoolUse";
 import { hasGpuMemory, versioned } from "./activity";
@@ -42,6 +44,7 @@ import {
     UsageMeter,
 } from "./cells";
 import {
+    type StatusItem,
     capacityOf,
     cpuOf,
     distinctMachines,
@@ -66,6 +69,8 @@ import {
 import { type MachineRow, roleBadge } from "./machines";
 import { type NodeInfo, type OpenRows, type PoolInfo, RowToggle, rowEvents } from "./parts";
 import { type Sort, type SortKey, sortRows } from "./sorting";
+
+export type GatewayInfo = components["schemas"]["GatewayInfo"];
 
 type Column = ColumnSize & {
     id: SortKey;
@@ -657,6 +662,162 @@ function TotalsRow({ pools, rows }: { pools: PoolInfo[]; rows: MachineRow[] }) {
     );
 }
 
+function gatewayStatus(gateway: GatewayInfo): StatusItem {
+    if (!gateway.online) {
+        return {
+            key: "offline",
+            label: "Offline",
+            tone: "neutral",
+            active: false,
+            tip: `No check-in since ${exactTime(gateway.seen_at)}`,
+            rank: 4,
+        };
+    }
+    if (!gateway.current) {
+        return {
+            key: "behind",
+            label: "Config behind",
+            tone: "warning",
+            active: false,
+            tip: "It serves an older config than the coordinator's latest.",
+            rank: 2,
+        };
+    }
+    return {
+        key: "healthy",
+        label: "Healthy",
+        tone: "success",
+        active: false,
+        tip: `Checked in ${exactTime(gateway.seen_at)}`,
+        rank: 0,
+    };
+}
+
+function GatewayBand({ gateways }: { gateways: GatewayInfo[] }) {
+    const online = gateways.filter((gateway) => gateway.online).length;
+    const text = online === 0 ? "All offline" : onlineText(online, gateways.length);
+    return (
+        <TableRow className={cn(BAND, "bg-muted hover:bg-muted")}>
+            <TableCell colSpan={SPAN} className={CELL}>
+                <span className={LEADING}>
+                    <span className="w-6 shrink-0" />
+                    <span className={cn(ICON_BOX, "border bg-card")}>
+                        <IconRouter aria-hidden="true" className="size-5 text-muted-foreground" />
+                    </span>
+                    <span className={TWO_LINES}>
+                        <span className="shrink-0 font-semibold">Gateways</span>
+                        <span className="flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground">
+                            <StatusDot
+                                tone={onlineTone(online, gateways.length)}
+                                size="sm"
+                                label={text}
+                            />
+                            <span className="tabular-nums">{text}</span>
+                            <span aria-hidden="true">·</span>
+                            <span>Machines that run only a gateway</span>
+                        </span>
+                    </span>
+                </span>
+            </TableCell>
+        </TableRow>
+    );
+}
+
+function GatewayLine({
+    gateway,
+    last,
+    onOpen,
+}: {
+    gateway: GatewayInfo;
+    last: boolean;
+    onOpen: (gateway: GatewayInfo) => void;
+}) {
+    return (
+        <TableRow
+            {...rowEvents(() => onOpen(gateway))}
+            aria-label={gateway.host}
+            className={cn(
+                ROW,
+                "group/row cursor-pointer outline-none focus-visible:bg-secondary",
+                !gateway.online && "text-muted-foreground",
+            )}
+        >
+            <TableCell data-column="host" className={cn(CELL, "relative")}>
+                <TreeGuide last={last} />
+                <span className={LEADING}>
+                    <span className="w-6 shrink-0" />
+                    <span
+                        className={cn(
+                            ICON_BOX,
+                            "border bg-card text-muted-foreground",
+                            gateway.online && "text-foreground",
+                        )}
+                    >
+                        <IconRouter aria-hidden="true" className="size-4" />
+                    </span>
+                    <span className={TWO_LINES}>
+                        <span className="flex min-w-0 items-center gap-2">
+                            <FitText
+                                text={gateway.host}
+                                className={cn("font-mono", gateway.online && "text-foreground")}
+                            />
+                            <Badge variant="outline" className="shrink-0">
+                                Gateway
+                            </Badge>
+                        </span>
+                        <span className={cn(SUBLINE, "font-mono")}>
+                            {gateway.address ?? "No address reported"}
+                        </span>
+                    </span>
+                </span>
+            </TableCell>
+            <TableCell data-column="status" className={CELL}>
+                <StatusCell items={[gatewayStatus(gateway)]} />
+            </TableCell>
+            <TableCell data-column="gpu" className={CELL}>
+                <Dash />
+            </TableCell>
+            <TableCell data-column="memory" className={CELL}>
+                <Dash />
+            </TableCell>
+            <TableCell data-column="cpu" className={CELL}>
+                <Dash />
+            </TableCell>
+            <TableCell data-column="ram" className={CELL}>
+                <Dash />
+            </TableCell>
+            <TableCell className={CELL}>
+                <span className="truncate text-muted-foreground tabular-nums">
+                    {plural(gateway.routes, "model name")}
+                </span>
+            </TableCell>
+            <TableCell className={cn(CELL, "px-1 text-right")}>
+                <IconChevronRight
+                    aria-hidden="true"
+                    className="ml-auto size-4 text-muted-foreground opacity-0 transition-opacity duration-150 group-hover/row:opacity-100 group-focus-visible/row:opacity-100 motion-reduce:transition-none"
+                />
+            </TableCell>
+        </TableRow>
+    );
+}
+
+function gatewayRows(gateways: GatewayInfo[], onOpen: (gateway: GatewayInfo) => void): ReactNode[] {
+    if (gateways.length === 0) {
+        return [];
+    }
+    return [
+        <GatewayBand key="gateways" gateways={gateways} />,
+        ...gateways.map((gateway, index) => (
+            <GatewayLine
+                key={`gateway:${gateway.host}`}
+                gateway={gateway}
+                last={index === gateways.length - 1}
+                onOpen={onOpen}
+            />
+        )),
+    ];
+}
+
 function bodyRows({
     groups,
     problems,
@@ -710,6 +871,8 @@ function bodyRows({
 export function PoolTable({
     pools,
     shown,
+    gateways = [],
+    onOpenGateway = () => undefined,
     problems,
     admin,
     tokens,
@@ -724,6 +887,8 @@ export function PoolTable({
 }: {
     pools: PoolInfo[];
     shown: MachineRow[];
+    gateways?: GatewayInfo[];
+    onOpenGateway?: (gateway: GatewayInfo) => void;
     problems: Problem[] | undefined;
     admin: boolean;
     tokens: PoolToken[] | undefined;
@@ -739,7 +904,10 @@ export function PoolTable({
     const groups = pools
         .map((pool) => ({ pool, rows: shown.filter((row) => row.pool.name === pool.name) }))
         .filter((group) => group.rows.length > 0);
-    const body = bodyRows({ groups, problems, admin, tokens, sort, open, onOpen });
+    const body = [
+        ...bodyRows({ groups, problems, admin, tokens, sort, open, onOpen }),
+        ...gatewayRows(gateways, onOpenGateway),
+    ];
     return (
         <Table ref={sizing.tableRef} style={sizing.tableStyle} className="[&_td]:overflow-hidden">
             <colgroup>

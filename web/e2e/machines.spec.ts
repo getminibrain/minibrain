@@ -1,6 +1,8 @@
 import { randomBytes } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { signedInAdmin } from "./admin";
+import { STATE_DIR } from "./install";
 
 const HOST = "gpu-e2e-01";
 const POOL = "gpu-e2e";
@@ -45,4 +47,57 @@ test("approving a machine that asked to join closes the dialog without an error"
         expect(answer.ok(), await answer.text()).toBeTruthy();
         expect(await answer.json()).toMatchObject({ state: "approved", pool: POOL });
     });
+});
+
+test("a machine that runs only a gateway has its own row with its address and health", async ({
+    page,
+}) => {
+    await signedInAdmin(page.request);
+    const token = readFileSync(`${STATE_DIR}/home/secrets/gateway_token`, "utf8").trim();
+    const gateway = { Authorization: `Bearer ${token}` };
+    const config = await (
+        await page.request.get("/internal/gateway/config", { headers: gateway })
+    ).json();
+    const reported = await page.request.post("/internal/gateway/gateways", {
+        headers: gateway,
+        data: {
+            id: "gateway-edge-e2e",
+            host: "edge-e2e",
+            version: config.version,
+            routes: [],
+            bases: [],
+            address: "http://edge-e2e:8100",
+            zone: "eu-west-1a",
+        },
+    });
+    expect(reported.status(), await reported.text()).toBe(204);
+    await page.goto("/infrastructure/machines");
+    const row = page.getByRole("row", { name: "edge-e2e" });
+    await expect(row.getByText("Gateway", { exact: true })).toBeVisible();
+    await expect(row.getByText("http://edge-e2e:8100")).toBeVisible();
+    await row.click();
+    const sheet = page.getByRole("dialog", { name: "edge-e2e" });
+    await expect(sheet.getByText("Healthy")).toBeVisible();
+    await expect(sheet.getByText("eu-west-1a")).toBeVisible();
+});
+
+test("a machine's details read hardware, models, usage and jobs in that order", async ({
+    page,
+}) => {
+    await signedInAdmin(page.request);
+    await page.goto("/infrastructure/machines");
+    await page.getByRole("row").filter({ hasText: "Coordinator" }).first().click();
+    const sheet = page.getByRole("dialog");
+    const sections = sheet.locator("section[aria-label]");
+    await expect(sections.first()).toBeVisible();
+    const order = await sections.evaluateAll((found) =>
+        found.map((section) => section.getAttribute("aria-label")),
+    );
+    expect(order.filter((label) => label !== "Problems")).toEqual([
+        "Hardware",
+        "Models",
+        "Usage",
+        "Jobs",
+    ]);
+    await expect(sheet.getByText(/^[0-9a-f]{12}/)).toHaveCount(0);
 });

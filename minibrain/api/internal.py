@@ -288,8 +288,10 @@ def same_moment(pool: str, host: str) -> str:
     )
 
 
-def report_worker(session: SessionDep, metrics: MetricsDep, body: WorkerBody, rejoin: bool = False) -> str:
-    node = record_node(session, body.pool, body.host, "worker", body.hardware, rejoin)
+def report_worker(
+    session: SessionDep, metrics: MetricsDep, body: WorkerBody, rejoin: bool = False, address: str | None = None
+) -> str:
+    node = record_node(session, body.pool, body.host, "worker", body.hardware, rejoin, address)
     state = node.state
     try:
         session.commit()
@@ -335,7 +337,7 @@ def register_worker(
     local: LocalNodeDep,
 ) -> Registered:
     admitted(session, request, caller, body)
-    report_worker(session, metrics, body, rejoin=True)
+    report_worker(session, metrics, body, rejoin=True, address=address_of(request))
     report_engine_gpus(request, body)
     queue.register(body.info())
     return Registered(warning=shared_warning(session, local, node_id(body.pool, body.host)))
@@ -345,7 +347,7 @@ def checked_in(
     session: Session, request: Request, caller: Caller, queue: SqlJobQueue, metrics: MetricsHistory, worker: WorkerBody
 ) -> str:
     admitted(session, request, caller, worker)
-    state = report_worker(session, metrics, worker)
+    state = report_worker(session, metrics, worker, address=address_of(request))
     report_engine_gpus(request, worker)
     queue.register(worker.info())
     return state

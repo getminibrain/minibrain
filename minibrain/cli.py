@@ -6,6 +6,7 @@ import os
 import platform
 import secrets
 import signal
+import socket
 import sys
 import textwrap
 import threading
@@ -68,6 +69,16 @@ if TYPE_CHECKING:
     from minibrain.settings import Settings
 
 WORKER_KINDS_HELP = "train eval judge export general"
+
+
+def advertised_url(host: str, port: int) -> str:
+    try:
+        found = ipaddress.ip_address(host)
+    except ValueError:
+        return f"http://{host}:{port}"
+    if found.is_unspecified:
+        return f"http://{socket.gethostname()}:{port}"
+    return f"http://[{host}]:{port}" if found.version == 6 else f"http://{host}:{port}"
 
 
 def local_url(host: str, port: int) -> str:
@@ -414,6 +425,7 @@ def gateway(
         concurrency=settings.gateway_concurrency,
         front_door=key,
         zone=zone,
+        address=advertised_url(host, port),
     )
     server = uvicorn.Server(uvicorn.Config(app, host=host, port=port, access_log=parent is None))
     quiet_lifecycle()

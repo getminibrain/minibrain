@@ -23,13 +23,31 @@ pools** at the bottom adds them up, counting a machine in two pools once. Each m
 
 | Column | Shows |
 |---|---|
-| **Machine** | Its name, what runs on it (**Coordinator**, **Worker**, **Worker · jobs only** for one started with `--no-serve`, **· gateway** where a gateway runs too; hover the label for each), and its cores and RAM; hover the icon for the operating system |
+| **Machine** | Its name, what runs on it (**Coordinator**, **Worker**, **Worker · jobs only** for one started with `--no-serve`, **· gateway** where a gateway runs too, **Gateway** for a machine that runs only one; hover the label for each), and its cores and RAM; hover the icon for the operating system |
 | **Status** | Online, Offline, Draining or Drained, with its problems such as **Version drift** |
 | **GPU** and **GPU memory** | The accelerator, and each GPU's memory in use against its size |
 | **CPU** and **RAM** | The latest load and memory in use |
 | **Running** | The engines and jobs on it now |
 
-Bars turn amber at 85% and red at 95%. Click a machine's row for its details.
+Bars turn amber at 85% and red at 95%.
+
+A machine that runs only a gateway (`minibrain gateway`) gets its own row under **Gateways**, labelled **Gateway**,
+with the address it answers `/v1` on, and its status: **Healthy** while it checks in (every 10 seconds), **Config
+behind** while it serves an older configuration than the coordinator's, and **Offline** after 90 seconds without a
+check-in. A gateway on a coordinator or worker machine shows on that machine's row as **· gateway**.
+
+Click a row for its details, in this order:
+
+1. **Hardware**: its GPUs, memory for models, RAM, CPU, operating system, address, role, backends, disks and last
+   check-in.
+2. **Models**: up to 5 models running or trying to run there, each with its state (Ready, Loading, Fetching weights,
+   Failed, Waiting for a free port), its backend (vLLM, SGLang, MLX, llama.cpp, Transformers) and the memory it holds;
+   a link lists the rest under **Group by** › **Model**.
+3. **Usage**: the memory gauge and the CPU, GPU and memory charts of the last hour.
+4. **Jobs**: the jobs running there and the last ones it finished, with their status and when.
+
+Versions (opened when they differ from the coordinator's) and **Drain** and **Remove** follow. A gateway's details
+show its address, zone, last check-in, start and whether its configuration is current.
 
 - Search by machine name, and filter by status, pool, role and accelerator with the menus beside the search.
 - Click a column header to sort, and drag a column's edge to resize it; **View options** › **Reset column widths**

@@ -2337,6 +2337,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/compute/gateways": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List gateways
+         * @description The gateway on each host seen in the last hour; a host's newest when it restarted.
+         */
+        get: operations["list_gateways_api_compute_gateways_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/compute/pools/{pool}/settings": {
         parameters: {
             query?: never;
@@ -9039,6 +9059,51 @@ export interface components {
              */
             strict?: boolean | null;
         };
+        /** GatewayInfo */
+        GatewayInfo: {
+            /** Id */
+            id: string;
+            /** Host */
+            host: string;
+            /**
+             * Address
+             * @description Where it answers /v1, as it reported.
+             */
+            address: string | null;
+            /** Zone */
+            zone: string | null;
+            /**
+             * Online
+             * @description Checked in within the last 90 seconds.
+             */
+            online: boolean;
+            /**
+             * Current
+             * @description Serves the coordinator's latest configuration.
+             */
+            current: boolean;
+            /**
+             * Routes
+             * @description The model names it answers.
+             */
+            routes: number;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /**
+             * Seen At
+             * Format: date-time
+             * @description Its last check-in.
+             */
+            seen_at: string;
+            /**
+             * Machine
+             * @description The coordinator or worker machine on the same host, whose row shows it; null for a machine that runs only a gateway.
+             */
+            machine: string | null;
+        };
         /** GeneralAbilityInfo */
         GeneralAbilityInfo: {
             /**
@@ -12537,6 +12602,17 @@ export interface components {
              */
             recent?: components["schemas"]["RecentJob"][];
             /**
+             * Address
+             * @description The address the coordinator last saw it check in from; null for the coordinator.
+             */
+            address?: string | null;
+            /**
+             * Waiting
+             * @description Models placed here whose engine waits for a free engine port.
+             * @default []
+             */
+            waiting?: components["schemas"]["WaitingModel"][];
+            /**
              * Joined
              * @description How it joined: the coordinator itself, the local token, a pool token or approval.
              * @enum {string}
@@ -14489,6 +14565,11 @@ export interface components {
             id: string;
             /** Base Model */
             base_model: string;
+            /**
+             * Base Name
+             * @description The base model's display name.
+             */
+            base_name?: string | null;
             /** Engine */
             engine: string;
             /** Url */
@@ -17369,6 +17450,13 @@ export interface components {
              * @default
              */
             after?: string;
+        };
+        /** WaitingModel */
+        WaitingModel: {
+            /** Base Model */
+            base_model: string;
+            /** Name */
+            name: string;
         };
         /** WhatsNew */
         WhatsNew: {
@@ -22308,6 +22396,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PoolInfo"][];
+                };
+            };
+        };
+    };
+    list_gateways_api_compute_gateways_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GatewayInfo"][];
                 };
             };
         };

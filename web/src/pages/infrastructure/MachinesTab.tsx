@@ -15,6 +15,7 @@ import {
 import { Fragment, type ReactNode, useState } from "react";
 import { useJoinTokens } from "~/api/joinTokenQueries";
 import { problemsOfMachine, useProblems } from "~/api/problemQueries";
+import { useGateways } from "~/api/queries";
 import { SectionError } from "~/components/ErrorState";
 import { useCan } from "~/lib/access";
 import { count, plural } from "~/lib/format";
@@ -22,7 +23,7 @@ import { splitList, useListSearch } from "~/lib/listSearch";
 import { useScrollToHash } from "~/lib/scrollToHash";
 import { MachineSheet } from "./MachineSheet";
 import { ModelTable } from "./ModelView";
-import { PoolTable, usePoolSizing } from "./PoolView";
+import { type GatewayInfo, PoolTable, usePoolSizing } from "./PoolView";
 import { type ShownGroup, modelGroups, shownGroups } from "./byModel";
 import {
     type MachineFilters,
@@ -45,6 +46,22 @@ const GROUPS = [
     { key: MODEL_VIEW, label: "Model" },
 ];
 
+function gatewayKey(gateway: GatewayInfo): string {
+    return `gateway/${gateway.host}`;
+}
+
+function gatewayMatches(gateway: GatewayInfo, filters: MachineFilters): boolean {
+    const text = filters.q.trim().toLowerCase();
+    const status = gateway.online ? "online" : "offline";
+    return (
+        filters.pool.length === 0 &&
+        filters.accelerator.length === 0 &&
+        (filters.status.length === 0 || filters.status.includes(status)) &&
+        (filters.role.length === 0 || filters.role.includes("gateway")) &&
+        (text === "" || gateway.host.toLowerCase().includes(text))
+    );
+}
+
 function options(values: string[]): { value: string; label: string }[] {
     return [...new Set(values)].sort().map((value) => ({ value, label: value }));
 }
@@ -61,24 +78,28 @@ type Facet = {
 
 function filterSections(
     rows: MachineRow[],
+    gateways: GatewayInfo[],
     filters: MachineFilters,
     update: (patch: Partial<Record<(typeof KEYS)[number], string>>) => void,
 ): Facet[] {
     const counted = (
         items: { value: string; label: string }[],
         test: (row: MachineRow, value: string) => boolean,
+        extra: (value: string) => number = () => 0,
     ) =>
         items.map((item) => ({
             ...item,
-            count: rows.filter((row) => test(row, item.value)).length,
+            count: rows.filter((row) => test(row, item.value)).length + extra(item.value),
         }));
+    const gatewaysIn = (status: string) =>
+        gateways.filter((gateway) => (gateway.online ? "online" : "offline") === status).length;
     return [
         {
             key: "status",
             label: "Status",
             allLabel: "Any status",
             noun: "statuses",
-            options: counted(STATUSES, (row, value) => statusOf(row.node) === value),
+            options: counted(STATUSES, (row, value) => statusOf(row.node) === value, gatewaysIn),
             value: filters.status,
             onValueChange: (next) => update({ status: next.join(",") }),
         },
@@ -102,9 +123,11 @@ function filterSections(
             label: "Role",
             allLabel: "Any role",
             noun: "roles",
-            options: counted(ROLES, (row, value) => row.node.roles.includes(value)).filter(
-                (item) => item.count > 0 || filters.role.includes(item.value),
-            ),
+            options: counted(
+                ROLES,
+                (row, value) => row.node.roles.includes(value),
+                (value) => (value === "gateway" ? gateways.length : 0),
+            ).filter((item) => item.count > 0 || filters.role.includes(item.value)),
             value: filters.role,
             onValueChange: (next) => update({ role: next.join(",") }),
         },
@@ -193,6 +216,9 @@ export function MachinesTab({
     };
     const all = machineRows(pools);
     const shown = all.filter((row) => matches(row, filters));
+    const gateways = useGateways().data ?? [];
+    const standalone = gateways.filter((gateway) => gateway.machine === null);
+    const shownGateways = standalone.filter((gateway) => gatewayMatches(gateway, filters));
     const sizing = usePoolSizing(shown, problems, !byModel);
     const groups = byModel ? shownGroups(modelGroups(pools, all), filters) : [];
     const filtering =
@@ -203,7 +229,10 @@ export function MachinesTab({
             0 || filters.q !== "";
     const clear = () => update({ status: "", pool: "", role: "", accelerator: "", q: "" });
     const selected = all.find((row) => row.node.id === search.machine) ?? null;
+    const selectedGateway =
+        standalone.find((gateway) => gatewayKey(gateway) === search.machine) ?? null;
     const openRow = (row: MachineRow) => update({ machine: row.node.id });
+    const openGateway = (gateway: GatewayInfo) => update({ machine: gatewayKey(gateway) });
     const unlisted = byModel ? unlistedParts(shown, groups) : [];
     const empty: ReactNode = error ? (
         <SectionError error={error} retry={retry} />
@@ -229,12 +258,12 @@ export function MachinesTab({
                     onValueChange={(q) => update({ q })}
                     className="w-full min-w-48 max-w-xs flex-1"
                 />
-                {filterSections(all, filters, update).map(({ key, ...facet }) => (
+                {filterSections(all, standalone, filters, update).map(({ key, ...facet }) => (
                     <CheckboxSelect key={key} {...facet} />
                 ))}
                 <ClearFilters shown={filtering} onClear={clear} />
                 <span className="text-sm tabular-nums text-muted-foreground">
-                    {`${count(shown.length)} of ${plural(all.length, "machine")}`}
+                    {`${count(shown.length + shownGateways.length)} of ${plural(all.length + standalone.length, "machine")}`}
                 </span>
                 <span className="ml-auto flex items-center gap-2">
                     <span className="text-muted-foreground">Group by</span>
@@ -260,6 +289,8 @@ export function MachinesTab({
                     <PoolTable
                         pools={pools}
                         shown={shown}
+                        gateways={shownGateways}
+                        onOpenGateway={openGateway}
                         problems={problems}
                         admin={can.admin}
                         tokens={tokens.data}
@@ -293,6 +324,8 @@ export function MachinesTab({
             </div>
             <MachineSheet
                 row={selected}
+                gateway={selectedGateway}
+                gateways={gateways}
                 coordinator={coordinator}
                 info={info}
                 problems={selected ? problemsOfMachine(problems, selected.node.id) : []}

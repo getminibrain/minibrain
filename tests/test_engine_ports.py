@@ -109,3 +109,15 @@ def test_a_port_shortage_is_forgotten_once_an_engine_on_the_machine_stops() -> N
     assert not waits.has_room(POOL, "gpu-01", "b")
     moment[0] += 61
     assert waits.has_room(POOL, "gpu-01", "b")
+
+
+def test_a_machine_lists_the_models_waiting_there_for_a_port_by_name(harness: Harness) -> None:
+    preferred, other = hosts_by_rank()
+    full = joined(harness, preferred, ports=1)
+    also_full = joined(harness, other, ports=1)
+    deployed(harness)
+    engines_for(harness, also_full, running=[OTHER])
+    engines_for(harness, full, running=[OTHER], waiting={BASE: PORTS})
+    pools = harness.client.get("/api/compute/pools").json()
+    node = next(item for pool in pools for item in pool["nodes"] if item["host"] == preferred)
+    assert node["waiting"] == [{"base_model": BASE, "name": "Qwen3 0.6B"}]

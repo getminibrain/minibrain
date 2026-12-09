@@ -49,6 +49,8 @@ class GatewayReport:
     version: str
     routes: list[str]
     bases: list[str]
+    address: str | None = None
+    zone: str | None = None
 
 
 @dataclass(frozen=True)
@@ -62,6 +64,7 @@ class PoolNode:
     state: str = ACTIVE
     working: bool | None = None
     serves: bool = True
+    address: str | None = None
 
     @property
     def checked_in(self) -> bool:
@@ -102,7 +105,13 @@ def removed_message(pool: str, host: str) -> str:
 
 
 def record_node(
-    session: Session, pool: str, host: str, role: str, hardware: dict[str, Any], rejoin: bool = False
+    session: Session,
+    pool: str,
+    host: str,
+    role: str,
+    hardware: dict[str, Any],
+    rejoin: bool = False,
+    address: str | None = None,
 ) -> Node:
     key = node_id(pool, host)
     node = session.get(Node, key) or Node(id=key, pool=pool, host=host, roles=[], hardware={}, state=ACTIVE)
@@ -115,6 +124,8 @@ def record_node(
         node.hardware = hardware
     if role not in node.roles:
         node.roles = [*node.roles, role]
+    if address:
+        node.address = address
     node.seen_at = now()
     session.add(node)
     return node
@@ -159,6 +170,8 @@ def record_gateway(session: Session, report: GatewayReport) -> Gateway:
     gateway.version = report.version
     gateway.routes = sorted(report.routes)
     gateway.bases = sorted(report.bases)
+    gateway.address = report.address
+    gateway.zone = report.zone
     gateway.seen_at = now()
     session.add(gateway)
     return gateway
@@ -167,6 +180,10 @@ def record_gateway(session: Session, report: GatewayReport) -> Gateway:
 def live_gateways(session: Session) -> list[Gateway]:
     query = select(Gateway).where(Gateway.seen_at >= now() - GATEWAY_FRESH).order_by(Gateway.id)
     return list(session.scalars(query))
+
+
+def known_gateways(session: Session) -> list[Gateway]:
+    return list(session.scalars(select(Gateway).order_by(Gateway.host, Gateway.id)))
 
 
 def forget_stale(session: Session) -> None:
@@ -213,7 +230,15 @@ def pools(session: Session, local: NodeReport) -> list[Pool]:
         roles = with_gateway(list(node.roles), node.host, gateways)
         nodes.setdefault(node.pool, []).append(
             PoolNode(
-                node.id, node.host, roles, report, node.seen_at, online, node.state, serves=node.id not in no_serve
+                node.id,
+                node.host,
+                roles,
+                report,
+                node.seen_at,
+                online,
+                node.state,
+                serves=node.id not in no_serve,
+                address=node.address,
             )
         )
     nodes[LOCAL_POOL].insert(

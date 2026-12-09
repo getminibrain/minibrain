@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import AfterValidator, BaseModel, Field, StringConstraints
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from minibrain import provision
 from minibrain.api.access import admin, builder, viewer
 from minibrain.api.audit_targets import actor_names
-from minibrain.api.deps import LocalNodeDep, MetricsDep, SessionDep, SettingsDep, StoreDep
+from minibrain.api.deps import EngineWaitsDep, LocalNodeDep, MetricsDep, SessionDep, SettingsDep, StoreDep
 from minibrain.api.engine_failures import EngineLog, failure_of, log_lines, tail_lines
 from minibrain.api.job_facts import TRAIN_START
 from minibrain.api.schemas import EngineFailureInfo, ServedModel
@@ -18,6 +18,8 @@ from minibrain.auth.engine_certificates import revoke_machine as revoke_certific
 from minibrain.auth.identity import current_actor
 from minibrain.auth.join_requests import approval_events, live_approvals, revoke_machine
 from minibrain.jobs.metrics import latest_data
+from minibrain.models.engine_waits import EngineWaits
+from minibrain.models.full_versions import base_key_of
 from minibrain.models.hardware import LOCAL_POOL, NodeReport, needed_bytes
 from minibrain.models.machine_metrics import (
     DiskSample,
@@ -30,19 +32,33 @@ from minibrain.models.machine_metrics import (
 )
 from minibrain.models.placement import weights_of
 from minibrain.models.room import Free, pool_room
-from minibrain.registry.compute import ACTIVE, REMOVED, Pool, PoolNode, node_id, pools, replica_host
+from minibrain.registry.compute import (
+    ACTIVE,
+    GATEWAY_FRESH,
+    REMOVED,
+    Pool,
+    PoolNode,
+    known_gateways,
+    node_id,
+    pools,
+    replica_host,
+)
 from minibrain.registry.engine_failures import log_text, restartable
 from minibrain.registry.machines import drain, remove, undrain
 from minibrain.registry.models import (
     AuditEvent,
+    CatalogModel,
     EngineReplica,
+    Gateway,
     Job,
     JobAttempt,
     JobKind,
     JobStatus,
     Node,
     Worker,
+    now,
 )
+from minibrain.registry.models import BaseModel as BaseRow
 from minibrain.registry.pool_settings import (
     ANY,
     DESCRIPTION_LIMIT,
@@ -129,6 +145,11 @@ class MachineApproval(BaseModel):
     at: datetime
 
 
+class WaitingModel(BaseModel):
+    base_model: str
+    name: str
+
+
 class NodeInfo(BaseModel):
     id: str
     host: str
@@ -161,6 +182,12 @@ class NodeInfo(BaseModel):
     versions: dict[str, str] = {}
     jobs: list[NodeJob]
     recent: list[RecentJob] = Field(default=[], description="The last jobs this machine finished, newest first.")
+    address: str | None = Field(
+        default=None, description="The address the coordinator last saw it check in from; null for the coordinator."
+    )
+    waiting: list[WaitingModel] = Field(
+        default=[], description="Models placed here whose engine waits for a free engine port."
+    )
     joined: Joined = Field(
         description="How it joined: the coordinator itself, the local token, a pool token or approval."
     )
@@ -176,6 +203,7 @@ class DeployedModel(ServedModel):
 class ReplicaInfo(BaseModel):
     id: str
     base_model: str
+    base_name: str | None = Field(default=None, description="The base model's display name.")
     engine: str
     url: str
     state: str
@@ -301,6 +329,15 @@ def recent_jobs(session: Session) -> dict[str, list[RecentJob]]:
     return found
 
 
+def base_name(session: Session, key: str) -> str:
+    found = base_key_of(session, key)
+    base = session.get(BaseRow, found)
+    if base is not None:
+        return base.name
+    entry = session.get(CatalogModel, found)
+    return entry.name if entry is not None else key
+
+
 def replica_info(
     session: Session, replica: EngineReplica, served: dict[tuple[str, str], list[ServedModel]]
 ) -> ReplicaInfo:
@@ -308,6 +345,7 @@ def replica_info(
     return ReplicaInfo(
         id=replica.id,
         base_model=replica.base_model,
+        base_name=base_name(session, replica.base_model),
         engine=replica.engine,
         url=replica.url,
         state=replica.state,
@@ -392,6 +430,7 @@ def node_info(
     disks: list[NodeDisk],
     joined: Joined,
     approval: MachineApproval | None,
+    waiting: list[WaitingModel] | None = None,
 ) -> NodeInfo:
     fields = {key: value for key, value in item.report.as_dict().items() if key != "host"}
     fields |= {
@@ -408,6 +447,8 @@ def node_info(
         "disks": disks,
         "joined": joined,
         "approval": approval if joined == "approval" else None,
+        "address": item.address,
+        "waiting": waiting or [],
     }
     return NodeInfo.model_validate(fields)
 
@@ -436,6 +477,7 @@ def pool_info(
     approved: set[tuple[str, str]],
     approvals: dict[tuple[str, str], MachineApproval],
     workloads: frozenset[str],
+    waits: EngineWaits | None = None,
 ) -> PoolInfo:
     engines = [replica_info(session, replica, served) for replica in pool.engines]
     nodes: list[NodeInfo] = []
@@ -445,7 +487,11 @@ def pool_info(
         disks = node_disks(metrics, item)
         joined = joined_by(item, pool.name, approved)
         approval = approvals.get((pool.name, item.host))
-        nodes.append(node_info(item, jobs.get(item.id, []), recent.get(item.id, []), sample, disks, joined, approval))
+        held = waits.held_on(pool.name, item.host) if waits is not None else []
+        waiting = [WaitingModel(base_model=key, name=base_name(session, key)) for key in held]
+        nodes.append(
+            node_info(item, jobs.get(item.id, []), recent.get(item.id, []), sample, disks, joined, approval, waiting)
+        )
         here = [engine for engine in engines if engine.host == item.host]
         free = free_of(item, sample[0] if sample else None, here, jobs.get(item.id, []))
         if item.online and item.state == ACTIVE and free is not None:
@@ -475,7 +521,7 @@ def machine_approvals(session: Session, live: dict[tuple[str, str], str]) -> dic
 
 
 @router.get("/pools", dependencies=[Depends(viewer)], summary="List compute pools")
-def list_pools(session: SessionDep, node: LocalNodeDep, metrics: MetricsDep) -> list[PoolInfo]:
+def list_pools(session: SessionDep, node: LocalNodeDep, metrics: MetricsDep, waits: EngineWaitsDep) -> list[PoolInfo]:
     jobs = running_jobs(session)
     recent = recent_jobs(session)
     served = served_models(session)
@@ -484,8 +530,63 @@ def list_pools(session: SessionDep, node: LocalNodeDep, metrics: MetricsDep) -> 
     approvals = machine_approvals(session, live)
     uses = all_workloads(session)
     return [
-        pool_info(session, pool, jobs, recent, served, metrics, approved, approvals, uses.get(pool.name, ANY))
+        pool_info(session, pool, jobs, recent, served, metrics, approved, approvals, uses.get(pool.name, ANY), waits)
         for pool in pools(session, node)
+    ]
+
+
+class GatewayInfo(BaseModel):
+    id: str
+    host: str
+    address: str | None = Field(description="Where it answers /v1, as it reported.")
+    zone: str | None
+    online: bool = Field(description="Checked in within the last 90 seconds.")
+    current: bool = Field(description="Serves the coordinator's latest configuration.")
+    routes: int = Field(description="The model names it answers.")
+    started_at: datetime
+    seen_at: datetime = Field(description="Its last check-in.")
+    machine: str | None = Field(
+        description="The coordinator or worker machine on the same host, whose row shows it; null for a machine "
+        "that runs only a gateway."
+    )
+
+
+def newest_per_host(found: list[Gateway]) -> list[Gateway]:
+    newest: dict[str, Gateway] = {}
+    for gateway in found:
+        kept = newest.get(gateway.host)
+        if kept is None or gateway.seen_at > kept.seen_at:
+            newest[gateway.host] = gateway
+    return sorted(newest.values(), key=lambda gateway: gateway.host)
+
+
+@router.get(
+    "/gateways",
+    dependencies=[Depends(viewer)],
+    summary="List gateways",
+    description="The gateway on each host seen in the last hour; a host's newest when it restarted.",
+)
+def list_gateways(request: Request, session: SessionDep, node: LocalNodeDep) -> list[GatewayInfo]:
+    moment = now()
+    current = request.app.state.gateway_config.current().version
+    machines: dict[str, str] = {}
+    for pool in pools(session, node):
+        for item in pool.nodes:
+            machines.setdefault(item.host, item.id)
+    return [
+        GatewayInfo(
+            id=gateway.id,
+            host=gateway.host,
+            address=gateway.address,
+            zone=gateway.zone,
+            online=gateway.seen_at >= moment - GATEWAY_FRESH,
+            current=gateway.version == current,
+            routes=len(gateway.routes),
+            started_at=gateway.started_at,
+            seen_at=gateway.seen_at,
+            machine=machines.get(gateway.host),
+        )
+        for gateway in newest_per_host(known_gateways(session))
     ]
 
 

@@ -7145,6 +7145,32 @@
         }
       }
     },
+    "/api/compute/gateways": {
+      "get": {
+        "tags": [
+          "Infrastructure"
+        ],
+        "summary": "List gateways",
+        "description": "The gateway on each host seen in the last hour; a host's newest when it restarted.",
+        "operationId": "list_gateways_api_compute_gateways_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/GatewayInfo"
+                  },
+                  "type": "array",
+                  "title": "Response List Gateways Api Compute Gateways Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/compute/pools/{pool}/settings": {
       "get": {
         "tags": [
@@ -27649,6 +27675,93 @@
         ],
         "title": "FunctionSpec"
       },
+      "GatewayInfo": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "host": {
+            "type": "string",
+            "title": "Host"
+          },
+          "address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address",
+            "description": "Where it answers /v1, as it reported."
+          },
+          "zone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Zone"
+          },
+          "online": {
+            "type": "boolean",
+            "title": "Online",
+            "description": "Checked in within the last 90 seconds."
+          },
+          "current": {
+            "type": "boolean",
+            "title": "Current",
+            "description": "Serves the coordinator's latest configuration."
+          },
+          "routes": {
+            "type": "integer",
+            "title": "Routes",
+            "description": "The model names it answers."
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Started At"
+          },
+          "seen_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Seen At",
+            "description": "Its last check-in."
+          },
+          "machine": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Machine",
+            "description": "The coordinator or worker machine on the same host, whose row shows it; null for a machine that runs only a gateway."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "host",
+          "address",
+          "zone",
+          "online",
+          "current",
+          "routes",
+          "started_at",
+          "seen_at",
+          "machine"
+        ],
+        "title": "GatewayInfo"
+      },
       "GeneralAbilityInfo": {
         "properties": {
           "state": {
@@ -37519,6 +37632,27 @@
             "description": "The last jobs this machine finished, newest first.",
             "default": []
           },
+          "address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address",
+            "description": "The address the coordinator last saw it check in from; null for the coordinator."
+          },
+          "waiting": {
+            "items": {
+              "$ref": "#/components/schemas/WaitingModel"
+            },
+            "type": "array",
+            "title": "Waiting",
+            "description": "Models placed here whose engine waits for a free engine port.",
+            "default": []
+          },
           "joined": {
             "type": "string",
             "enum": [
@@ -42669,6 +42803,18 @@
           "base_model": {
             "type": "string",
             "title": "Base Model"
+          },
+          "base_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Name",
+            "description": "The base model's display name."
           },
           "engine": {
             "type": "string",
@@ -50967,6 +51113,24 @@
           "before"
         ],
         "title": "WaitLine"
+      },
+      "WaitingModel": {
+        "properties": {
+          "base_model": {
+            "type": "string",
+            "title": "Base Model"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "base_model",
+          "name"
+        ],
+        "title": "WaitingModel"
       },
       "WhatsNew": {
         "properties": {

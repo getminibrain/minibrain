@@ -167,6 +167,8 @@ class GatewayBody(BaseModel):
     version: str
     routes: list[str] = []
     bases: list[str] = []
+    address: str | None = Field(default=None, max_length=300)
+    zone: str | None = Field(default=None, max_length=63)
 
 
 @router.post("/engines")

@@ -10,7 +10,7 @@ import {
     TimeChart,
 } from "~/components/charts/TimeChart";
 import { axisBytes, axisShare, byteUnit } from "~/components/charts/axis";
-import { bytes, relativeTime } from "~/lib/time";
+import { bytes } from "~/lib/time";
 import type { MachineRow } from "./machines";
 
 type MetricsPoint = components["schemas"]["MetricsPoint"];
@@ -227,7 +227,7 @@ function liveFacts(current: NodeMetrics): [string, ReactNode][] {
                   </span>,
               ])
             : [];
-    return [...gpus, ["Sampled", relativeTime(current.at)]];
+    return gpus;
 }
 
 export function LiveMetrics({ row }: { row: MachineRow }) {
@@ -255,7 +255,7 @@ export function LiveMetrics({ row }: { row: MachineRow }) {
             <ErrorLine error={metrics.error} />
             <LoadChart history={history} current={current} />
             <MemoryChart history={history} current={current} unified={unified} />
-            <Facts items={liveFacts(current)} />
+            {current.gpus.length > 1 && <Facts items={liveFacts(current)} />}
         </div>
     );
 }

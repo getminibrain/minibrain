@@ -1009,6 +1009,7 @@ class Node(Base):
     started_at: Mapped[datetime] = mapped_column(UtcDateTime, default=now)
     seen_at: Mapped[datetime] = mapped_column(UtcDateTime, default=now)
     state: Mapped[str] = mapped_column(default="active", server_default="active")
+    address: Mapped[str | None] = mapped_column(default=None)
 
 
 class PoolSetting(Base):
@@ -1054,6 +1055,8 @@ class Gateway(Base):
     bases: Mapped[list[str]] = mapped_column(JSON, default=list)
     started_at: Mapped[datetime] = mapped_column(UtcDateTime, default=now)
     seen_at: Mapped[datetime] = mapped_column(UtcDateTime, default=now)
+    address: Mapped[str | None] = mapped_column(default=None)
+    zone: Mapped[str | None] = mapped_column(default=None)
 
 
 class Teardown(Base):

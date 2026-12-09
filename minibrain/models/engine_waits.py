@@ -73,6 +73,13 @@ class EngineWaits:
         with self.lock:
             self.nodes[(pool, host)] = (dict(waits), self.clock())
 
+    def held_on(self, pool: str, host: str) -> list[str]:
+        with self.lock:
+            found = self.nodes.get((pool, host))
+            if found is None or self.clock() - found[1] >= FRESH_SECONDS:
+                return []
+            return sorted(found[0])
+
     def of(self, pool: str, key: str) -> EngineWait | None:
         with self.lock:
             moment = self.clock()

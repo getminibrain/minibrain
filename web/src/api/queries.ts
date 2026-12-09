@@ -289,6 +289,14 @@ export function usePools() {
     });
 }
 
+export function useGateways() {
+    return useQuery({
+        queryKey: ["compute", "gateways"] as const,
+        queryFn: () => unwrap(api.GET("/api/compute/gateways")),
+        refetchInterval: 10000,
+    });
+}
+
 export function useInfrastructure() {
     return useQuery({
         queryKey: ["infrastructure"] as const,

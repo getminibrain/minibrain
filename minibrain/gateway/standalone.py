@@ -48,6 +48,7 @@ def create_gateway_app(
     concurrency: int = GATEWAY_CONCURRENCY,
     front_door: str | None = None,
     zone: str | None = None,
+    address: str | None = None,
 ) -> FastAPI:
     client: HttpClient = http or httpx.Client(base_url=coordinator_url, timeout=httpx.Timeout(60.0, connect=10.0))
     headers = {"Authorization": f"Bearer {token}"} | version_headers()
@@ -90,7 +91,7 @@ def create_gateway_app(
         found = response.json()
         return Demanded(bool(found.get("starts")), found.get("reason"))
 
-    identity = {"id": gateway_id("gateway"), "host": socket.gethostname()}
+    identity = {"id": gateway_id("gateway"), "host": socket.gethostname(), "address": address, "zone": zone}
     reported: dict[str, Any] = {"version": "", "at": 0.0}
 
     def report(config: GatewayConfig) -> None:
