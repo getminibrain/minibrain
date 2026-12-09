@@ -1,31 +1,13 @@
 ---
 title: Verify a release
-description: Check that a minibrain wheel, file or image came unchanged from minibrain's release workflow, with cosign, GitHub attestations and PyPI attestations.
+description: Check that a minibrain wheel, file or image came unchanged from minibrain's release workflow.
 sidebar:
   order: 12
 ---
 
-Every minibrain release is signed, so you can check that what you install was built by minibrain's release workflow
-and not changed since. Do it before installing a release by hand, mirroring it, or carrying it into a closed network.
-
-## What a release carries
-
-- On [GitHub Releases](https://github.com/getminibrain/minibrain/releases): the wheel, the sdist, the SBOMs, the
-  third-party notices, the installer, `SHA256SUMS` and a Sigstore bundle next to each file (`<file>.sigstore.json`).
-- In GHCR (`ghcr.io/getminibrain/minibrain`): each image with its signature and SBOM attestations.
-- On [PyPI](https://pypi.org/project/minibrain/): the same wheel and sdist, each with a PyPI attestation.
-
-All are signed keyless by the release workflow at the release's tag, with a short-lived certificate recorded in
-Sigstore's public transparency log. A valid signature names:
-
-| Flag | Value |
-|---|---|
-| `--certificate-identity` | `https://github.com/getminibrain/minibrain/.github/workflows/release.yml@refs/tags/v0.1.2` (the release's tag) |
-| `--certificate-oidc-issuer` | `https://token.actions.githubusercontent.com` |
-
-The commands below use [cosign](https://docs.sigstore.dev/cosign/system_config/installation/) 3 (tested with 3.1.4)
-and release 0.1.2. With cosign installed, the [installer](installer.md) checks the signature on `SHA256SUMS`, or on
-the image with `--docker`, for you.
+Every release is signed by minibrain's release workflow. Verify it before you install a release by hand, mirror it, or
+carry it into a closed network. The commands use [cosign](https://docs.sigstore.dev/cosign/system_config/installation/)
+3, as the release workflow does, and release 0.1.2.
 
 ## Verify release files
 
@@ -38,12 +20,15 @@ cosign verify-blob --bundle SHA256SUMS.sigstore.json \
 sha256sum --check --ignore-missing SHA256SUMS
 ```
 
+cosign prints `Verified OK`, and `sha256sum` prints `minibrain-0.1.2-py3-none-any.whl: OK`.
+
 - The signed `SHA256SUMS` covers every file of the release. On macOS, use
   `shasum -a 256 --check --ignore-missing SHA256SUMS`.
-- Each file's own bundle checks it directly:
-  `cosign verify-blob --bundle minibrain-0.1.2-py3-none-any.whl.sigstore.json <same flags> minibrain-0.1.2-py3-none-any.whl`.
-- Without cosign, `sha256sum --check` alone proves the download matches the release's checksums, not that the release
-  came from the workflow.
+- Each file has its own bundle too: `cosign verify-blob --bundle minibrain-0.1.2-py3-none-any.whl.sigstore.json`
+  with the same flags and the file.
+- `sha256sum --check` alone proves the download matches the release's checksums, not that the release came from the
+  workflow.
+- The [installer](installer.md) runs the signature check itself when cosign is installed.
 
 ## Verify images
 
@@ -56,20 +41,18 @@ cosign verify-attestation --type cyclonedx \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com ghcr.io/getminibrain/minibrain:0.1.2 > /dev/null
 ```
 
-- Each index (`0.1.2`, `0.1.2-cuda`) and each per-architecture image is signed, so verifying the digest you run works
-  too: `ghcr.io/getminibrain/minibrain@sha256:…`.
-- `latest` and `cuda` move between releases. To accept any release tag, use
-  `--certificate-identity-regexp '^https://github\.com/getminibrain/minibrain/\.github/workflows/release\.yml@refs/tags/v'`
-  in place of `--certificate-identity`.
-- The SBOM attestations: the Python and web SBOMs on each index, and the image's own SBOM, operating system packages
-  included, on each per-architecture image. The same SBOMs are release files. What they cover:
-  [Supply chain](../security/supply-chain.md).
+- Each index (`0.1.2`, `0.1.2-cuda`) and each per-architecture image is signed, so a digest verifies too:
+  `ghcr.io/getminibrain/minibrain@sha256:…`.
+- `latest` and `cuda` move between releases. To accept any release tag, replace `--certificate-identity` with
+  `--certificate-identity-regexp '^https://github\.com/getminibrain/minibrain/\.github/workflows/release\.yml@refs/tags/v'`.
+- Each index carries the Python and web SBOMs, and each per-architecture image its own SBOM with the operating system
+  packages. The same SBOMs are release files ([Supply chain](../security/supply-chain.md)).
 
 ## Verify the wheel from PyPI
 
-The release workflow uploads the wheel and the sdist to PyPI through Trusted Publishing, with an attestation for each
-file signed keyless the same way. [pypi-attestations](https://github.com/trailofbits/pypi-attestations) (tested with
-0.0.32) downloads a file and its attestation from PyPI and checks that minibrain's repository published it:
+The release workflow uploads the wheel and the sdist to PyPI with Trusted Publishing, each with an attestation signed
+the same way. [pypi-attestations](https://github.com/trailofbits/pypi-attestations) downloads a file and its
+attestation and checks that minibrain's repository published it:
 
 ```sh
 uvx pypi-attestations verify pypi --repository https://github.com/getminibrain/minibrain \
@@ -78,9 +61,8 @@ uvx pypi-attestations verify pypi --repository https://github.com/getminibrain/m
   pypi:minibrain-0.1.2.tar.gz
 ```
 
-They are the same files as on GitHub Releases, so a wheel downloaded from PyPI
-(`pip download --no-deps minibrain==0.1.2`) also matches its line in the signed `SHA256SUMS`, and
-`gh attestation verify` below works on it too.
+They are the same files as on GitHub Releases, so a wheel from PyPI (`pip download --no-deps minibrain==0.1.2`) also
+matches its line in the signed `SHA256SUMS`.
 
 ## Check build provenance
 
@@ -91,8 +73,24 @@ gh attestation verify minibrain-0.1.2-py3-none-any.whl --repo getminibrain/minib
 gh attestation verify oci://ghcr.io/getminibrain/minibrain:0.1.2 --repo getminibrain/minibrain
 ```
 
+## What a release carries
+
+| Where | What |
+|---|---|
+| [GitHub Releases](https://github.com/getminibrain/minibrain/releases) | The wheel, the sdist, the SBOMs, the image vulnerability reports, the third-party notices, `install.sh`, `SHA256SUMS`, and a Sigstore bundle beside each file (`<file>.sigstore.json`) |
+| `ghcr.io/getminibrain/minibrain` | Each image with its signature and SBOM attestations |
+| [PyPI](https://pypi.org/project/minibrain/) | The same wheel and sdist, each with a PyPI attestation |
+
+All are signed keyless by the release workflow at the release's tag, with a short-lived certificate recorded in
+Sigstore's public transparency log. A valid signature names:
+
+| Flag | Value |
+|---|---|
+| `--certificate-identity` | `https://github.com/getminibrain/minibrain/.github/workflows/release.yml@refs/tags/v0.1.2`, with the release's tag |
+| `--certificate-oidc-issuer` | `https://token.actions.githubusercontent.com` |
+
 ## Verify without network access
 
 Each bundle carries the signature, the certificate, the transparency log's inclusion proof and a signed timestamp, so
-verifying needs no network lookup once the verifier has Sigstore's trusted root. To verify on a machine without
-internet access: [Air-gapped installs](air-gapped.md#verify-without-network-access).
+verifying needs no network once the verifier has Sigstore's trusted root:
+[Air-gapped installs](air-gapped.md#verify-without-network-access).
