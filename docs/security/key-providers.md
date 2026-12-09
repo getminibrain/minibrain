@@ -1,45 +1,43 @@
 ---
 title: Key providers
-description: Where the master key lives (a local key file, HashiCorp Vault, a PKCS#11 HSM or AWS KMS), and how to rotate it, check files and encrypt older ones.
+description: Keep the master key in a local file, HashiCorp Vault, a PKCS#11 HSM or AWS KMS, and rotate it.
 sidebar:
   order: 5
 ---
 
-The master key wraps the data key of every file minibrain encrypts ([Encryption at rest](encryption.md)). Choose
-where it lives under Settings › Encryption (**Master key**), or with `policy.encryption` in
-`minibrain.yaml`.
+The master key wraps the data key of every file minibrain encrypts ([Encryption at rest](encryption.md)). Pick where it
+lives under **Settings › Encryption › Master key**, or with `policy.encryption` in `minibrain.yaml`.
 
 | Provider | `encryption` | Master key | Rotation |
 |---|---|---|---|
-| Local key file (default) | `local` | `<home>/keys/master.key`, or the file `MINIBRAIN_MASTER_KEY_FILE` names | `minibrain keys rotate` adds a key to the file; a mounted file is never written, so add a line yourself |
+| Local key file (default) | `local` | `<home>/keys/master.key`, or the file `MINIBRAIN_MASTER_KEY_FILE` names | `minibrain keys rotate` adds a key to the file. A mounted file is never written: add a line yourself |
 | HashiCorp Vault Transit | `vault` | An `aes256-gcm96` Transit key | Transit's key rotate, then re-wrap |
-| PKCS#11 HSM | `hsm` | Non-extractable AES-256 key objects with one label, each version's number as `CKA_ID` | A new key object, then re-wrap |
-| AWS KMS | `kms` | A symmetric KMS key | KMS rotates key material itself; point minibrain at a new key ARN to move every data key |
+| PKCS#11 HSM | `hsm` | Non-extractable AES-256 key objects under one label, each version's number as `CKA_ID` | A new key object, then re-wrap |
+| AWS KMS | `kms` | A symmetric KMS key | KMS rotates key material itself. A new key ARN moves every data key |
 
-Saving a provider tests a wrap and an unwrap first (**Test key** runs the same test) and refuses the change if either
-fails. Files wrapped under the old provider stay readable as long as its settings stay in place. The network policy
-does not apply to Vault or KMS: an admin chose them, as with artifact storage.
+Saving a provider wraps and unwraps a test key first (**Test key** runs the same test) and refuses the change if either
+fails. Files wrapped under the old provider stay readable while its settings stay in place. Vault and KMS are called
+whatever the network policy says: an Admin chose them.
 
 ## Local key file
 
-The file holds one base64 256-bit key per line; the last line is the current key, and the others stay readable.
-The coordinator makes it on first start in `<home>/keys` (folder mode 0700, file mode 0600). The same key encrypts files and
-connection secrets, so there is one key for everything.
+One base64 256-bit key per line. The last line is the current key; the others stay readable. The coordinator makes the
+file on first start in `<home>/keys` (folder mode 0700, file mode 0600). It wraps files and connection secrets alike.
 
 :::caution
-Back the key up separately from the data. A backup that holds both protects nothing, and data whose key is lost cannot
-be read. `minibrain backup` leaves the local key file out of its archive unless you pass `--with-master-key`
+Back the key up apart from the data. A backup that holds both protects nothing, and data whose key is lost cannot be
+read. `minibrain backup` leaves the key out unless you pass `--with-master-key`
 ([Where data lives](../install/data-folder.md#what-the-archive-holds)).
 :::
 
-With more than one coordinator, every coordinator needs the same key file: mount it from your secret store and set
-`MINIBRAIN_MASTER_KEY_FILE`. A coordinator that finds the install already encrypting under a local key it does not have
-refuses to make its own and says so.
+With more than one coordinator, every one needs the same key file. Mount it from your secret store:
 
-```sh title="Make a key for a secret store"
+```sh
 openssl rand -base64 32 > /run/secrets/minibrain-master.key
 export MINIBRAIN_MASTER_KEY_FILE=/run/secrets/minibrain-master.key
 ```
+
+A coordinator that finds the install encrypting under a local key it does not have refuses to make its own, and says so.
 
 ## HashiCorp Vault Transit
 
@@ -63,23 +61,25 @@ policy:
   vault_auth: approle
   vault_role_id: 7f1c…
   vault_ca_bundle: /etc/minibrain/vault-ca.pem
-  vault_namespace: ""
 ```
 
-- With `vault_auth: token`, the token comes from `MINIBRAIN_VAULT_TOKEN` or the file `MINIBRAIN_VAULT_TOKEN_FILE`
-  names. With AppRole, the secret ID comes from `MINIBRAIN_VAULT_SECRET_ID` or `MINIBRAIN_VAULT_SECRET_ID_FILE`;
-  the role ID is not a secret.
-- `vault_mount` (default `transit`), `vault_key` (default `minibrain`) and `vault_auth_mount` (default `approle`)
-  name the paths. `vault_namespace` is for Vault Enterprise only.
-- Calls go over HTTPS with TLS 1.2 or later.
-- Drop the `rotate` path from the Vault policy if Vault admins rotate the key themselves; minibrain then re-wraps to
-  whatever version is newest.
+| Key | Default | Does |
+|---|---|---|
+| `vault_auth` | `token` | `token` reads `MINIBRAIN_VAULT_TOKEN` or the file `MINIBRAIN_VAULT_TOKEN_FILE` names. `approle` signs in with `vault_role_id` and the secret ID from `MINIBRAIN_VAULT_SECRET_ID` or `MINIBRAIN_VAULT_SECRET_ID_FILE` |
+| `vault_mount` | `transit` | Where Transit is mounted |
+| `vault_key` | `minibrain` | The Transit key |
+| `vault_auth_mount` | `approle` | Where AppRole is mounted |
+| `vault_namespace` | empty | Vault Enterprise namespace |
+| `vault_ca_bundle` | system CAs | PEM file of the CAs that sign Vault's certificate |
+
+- Calls go over HTTPS, TLS 1.2 or later.
+- Drop the `rotate` path from the Vault policy if Vault admins rotate the key; minibrain re-wraps to the newest version.
 - Tested against Vault 1.20.4 in dev mode with AppRole.
 
 ## PKCS#11 HSM
 
-Install the `hsm` extra (`pip install 'minibrain[hsm]'`) and your vendor's PKCS#11 module on the server. The extra is
-not in the Docker image.
+Install the `hsm` extra (`pip install 'minibrain[hsm]'`) and your vendor's PKCS#11 module on the server. The Docker
+image does not include the extra.
 
 ```yaml title="minibrain.yaml"
 policy:
@@ -89,14 +89,12 @@ policy:
   hsm_key: minibrain-master
 ```
 
-- minibrain loads the module into the server process as code, so its path is set only in `minibrain.yaml`
-  (`hsm_library`) or `MINIBRAIN_POLICY_HSM_LIBRARY`. Settings shows it read-only and the API refuses to change it
-  (409), so an admin account cannot point the server at a library of its choosing. The token and key labels stay
-  editable in Settings.
+- The server loads `hsm_library` as code, so it is set only in `minibrain.yaml` or `MINIBRAIN_POLICY_HSM_LIBRARY`. The
+  UI shows it read-only and the API refuses a change (409): an Admin account cannot point the server at a library of
+  its choosing. `hsm_token` and `hsm_key` stay editable.
 - The user PIN comes from `MINIBRAIN_HSM_PIN` or the file `MINIBRAIN_HSM_PIN_FILE` names.
-- If the token has no key with that label the first time minibrain uses it, minibrain generates one (AES-256,
-  sensitive, not extractable, `CKA_ID` 1). Create it yourself if your HSM policy reserves key generation for its
-  officers.
+- With no key under that label, minibrain generates one on first use: AES-256, sensitive, not extractable, `CKA_ID`
+  1. Create it yourself if your HSM policy reserves key generation for its officers.
 - Data keys are wrapped inside the HSM with AES-GCM. Tested against SoftHSM 2.7.0.
 
 ## AWS KMS
@@ -106,39 +104,39 @@ policy:
   encryption: kms
   kms_key: arn:aws:kms:us-gov-west-1:111122223333:key/1234abcd-…
   kms_fips: true
-  kms_endpoint: ""
 ```
 
 - Credentials come from the server's AWS environment: variables, profile, web identity on EKS, or the instance role.
   Nothing calls AWS unless KMS is the provider.
 - The IAM policy needs `kms:Encrypt`, `kms:Decrypt` and `kms:DescribeKey` on the key.
-- `kms_fips: true` calls `kms-fips.<region>.amazonaws.com`. `kms_region` defaults to the key ARN's region, and
+- `kms_fips: true` calls `kms-fips.<region>.amazonaws.com`. `kms_region` defaults to the key ARN's region;
   `kms_endpoint` takes an `https://` VPC endpoint.
-- With S3 storage on AWS, SSE-KMS on the bucket is a useful second layer: it protects the objects at the storage
-  layer and logs every read in CloudTrail, but it decrypts for anyone holding the bucket credentials, while
-  minibrain's layer keeps the bucket's contents unreadable without the master key.
+- With S3 storage on AWS, SSE-KMS on the bucket adds a second layer that logs every read in CloudTrail. It decrypts for
+  anyone with the bucket credentials; minibrain's layer keeps objects unreadable without the master key.
 
 ## Rotate, check and encrypt older files
 
-| Action | Command | Button | What it does |
-|---|---|---|---|
-| Check | `minibrain keys status` | Check now | Reads every header and counts files under the current key, under older keys, unencrypted and unreadable, per key |
-| Rotate | `minibrain keys rotate` | Rotate master key | Makes a new master key version, then re-wraps every data key under it |
-| Encrypt older files | `minibrain keys encrypt-existing` | Encrypt existing files | Encrypts files written before encryption at rest, in place |
+Needs: the Admin role, or a shell on the coordinator.
 
-- Re-wrapping rewrites only each file's header; file contents are never re-encrypted. Connection secrets are
-  re-encrypted under the new key in the same pass. A bucket object is rewritten inside the bucket, so only its first
-  5 MiB leave the coordinator however large it is.
-- Older local key versions stay readable until a pass finds nothing uses them and the new key is at least an hour old;
-  the leader coordinator then drops them from the key file on its own. `--retire-now` skips the wait when no server is
-  running. Vault, HSM and KMS keep their versions: retire them there.
-- Encrypting an older file writes an encrypted copy beside it, reads it back and checks its SHA-256 against the file's
-  ID, then swaps the two atomically. A file whose content does not match its ID is left alone and reported. The same
-  pass deletes leftover plaintext staging files and the coordinator's old decrypted cache.
-- In the UI these run as one background pass on the leader, with progress. Each is audited: `encryption.rotate`,
-  `encryption.rewrap`, `encryption.encrypt_existing`, `encryption.check`, `encryption.retire`, `encryption.key`.
+| Action | Command | Button | Does |
+|---|---|---|---|
+| Check | `minibrain keys status` | **Check now** | Reads every header and counts files under the current key, older keys, unencrypted and unreadable |
+| Rotate | `minibrain keys rotate` | **Rotate master key** | Makes a new master key version, then re-wraps every data key under it |
+| Encrypt older files | `minibrain keys encrypt-existing` | **Encrypt existing files** | Encrypts files written before encryption at rest, in place |
+
+- Re-wrapping rewrites only each file's header, never its contents. Connection secrets are re-sealed in the same pass.
+  A bucket object is rewritten inside the bucket: only its first 5 MiB leave the coordinator.
+- Older local key versions stay until a pass finds nothing uses them and the new key is at least 1 hour old; the
+  leader then drops them from the file. `--retire-now` skips the wait when no server runs. Vault, HSM and KMS keep
+  their versions: retire them there.
+- Encrypting an older file writes an encrypted copy beside it, reads it back, checks its SHA-256 against the file's ID,
+  then swaps the two atomically. A file whose content does not match its ID is left alone and reported. The same pass
+  deletes leftover plaintext staging files.
+- In the UI each runs as one background pass on the leader, with progress. Audit actions: `encryption.check`,
+  `encryption.rotate`, `encryption.rewrap`, `encryption.encrypt_existing`, `encryption.retire`, `encryption.key`,
+  `encryption.test`.
 
 :::caution
-Rotation answers "a key version should no longer be used". It does not make copies of files taken before the rotation
-unreadable to someone who also has the old key.
+Rotation retires a key version for new use. It does not make copies taken before the rotation unreadable to someone
+who also holds the old key.
 :::
