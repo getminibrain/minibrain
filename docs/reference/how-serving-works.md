@@ -101,18 +101,19 @@ engine when no replica serves it anywhere.
 
 ### Which engines are tested
 
-Every change tests each engine's request handling, prompts, sampling, tool calls and structured output against fakes.
-Running for real is narrower:
+Every change tests each engine's request handling, prompts, sampling, tool calls and structured output against fakes,
+and trains and serves small models with `transformers` on CPU. On real hardware, measured on 2 × NVIDIA
+A100-SXM4-80GB (driver 580, CUDA 13.4) in December 2026:
 
 | Engine | Run on real hardware |
 |---|---|
-| MLX | Apple silicon, by hand, through `minibrain serve` |
-| `transformers` | CPU, in the test suite, with small models that are trained and then answer; not yet on an NVIDIA GPU |
+| `transformers` | Trained on CUDA (LoRA, QLoRA, full fine-tuning, GRPO and DPO) and served versions, on the host and in the CUDA Docker image |
+| SGLang 1.0 | Served base and LoRA versions on an A100: 3 × 1,000 requests, 16 at a time, at 109 to 134 requests/s with no memory growth |
+| vLLM 0.35.0 | Served LoRA versions and constrained JSON output on an A100, at 160 to 170 requests/s |
 | llama.cpp | Not yet on a GPU |
-| SGLang | Not yet: it needs an NVIDIA or AMD GPU |
-| vLLM | Not yet: it needs an NVIDIA or AMD GPU |
+| MLX | Apple silicon, by hand |
 
-SGLang and vLLM on NVIDIA GPUs, GPU sharing and training on CUDA are the next to be run for real.
+Not yet run for real: GPU sharing, models larger than 1B, two machines over a network, and an 8-GPU machine.
 
 ### Weights on other machines
 
