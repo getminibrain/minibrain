@@ -19,7 +19,7 @@ TOUCH_EVERY = timedelta(minutes=1)
 UNKNOWN_KEY = "invalid API key"
 EXPIRED_KEY = "API key expired"
 NO_OWNER = "This API key's creator no longer has an account"
-MODELS_ONLY = "This API key calls models on /v1 only. Ask an admin for a key with MCP access."
+MODELS_ONLY = "This API key calls models on /v1 only. Create one with MCP access under API keys, or ask an admin."
 
 
 @dataclass(frozen=True)
