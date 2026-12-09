@@ -38,8 +38,8 @@ export MINIBRAIN_DATABASE_URL=postgresql+psycopg://user:password@host/db
 ```
 
 SQLite is enough for one coordinator: only the coordinator writes to the database, and gateways and engines serve
-without it. Postgres is for more than one coordinator ([More than one coordinator](production.md#more-than-one-coordinator)).
-minibrain is tested on SQLite and Postgres only.
+without it. Postgres is for more than one coordinator
+([More than one coordinator](production.md#more-than-one-coordinator)). minibrain is tested on SQLite and Postgres only.
 
 ## Keep artifacts in a bucket
 

@@ -57,7 +57,8 @@ The coordinator creates and migrates its tables, then listens on `127.0.0.1:8000
 
 ### 2. Put TLS in front of the coordinator
 
-Point the proxy at port 8000 and give people, workers and gateways the `https://` address ([TLS](../security/network.md#tls)).
+Point the proxy at port 8000 and give people, workers and gateways the `https://` address
+([TLS](../security/network.md#tls)).
 
 - Sign-in needs HTTPS anywhere but `localhost`. The workers' channel carries tokens, data, adapters and data keys.
 - The coordinator sees the proxy as the client of every request, so the sign-in limit of 30 attempts in 5 minutes per

@@ -74,7 +74,8 @@ so two never load onto the same memory:
 - It takes the first idle GPU its model fits on, counting 90% of each GPU's memory as usable.
 - With no idle GPU, a job stays queued and an engine waits; each says which GPU holds what, and starts when one frees.
 - Engines of live models come first. An engine loaded only to try a model, in the Playground or as a version that is
-  not live, stops when a live model on the machine waits for a GPU ([Try a base model](../guides/playground.md#try-a-base-model)).
+  not live, stops when a live model on the machine waits for a GPU
+  ([Try a base model](../guides/playground.md#try-a-base-model)).
 - Each sees only its GPU, through `CUDA_VISIBLE_DEVICES`. A worker started with `CUDA_VISIBLE_DEVICES` or
   `--gpus device=0,1` hands out only those GPUs ([One worker per machine](machines.md#one-worker-per-machine)).
 

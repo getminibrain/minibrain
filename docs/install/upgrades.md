@@ -174,11 +174,11 @@ release you had. Artifacts need nothing: migrations do not touch them.
 
    ```sh
    cd ~/.minibrain && mv minibrain.db minibrain-upgraded.db && rm -f minibrain.db-wal minibrain.db-shm && cp -p backups/minibrain-before-upgrade-20261203-171500.db minibrain.db
+   docker run --rm -v minibrain-data:/data alpine sh -c 'cd /data && mv minibrain.db minibrain-upgraded.db && rm -f minibrain.db-wal minibrain.db-shm && cp -p backups/minibrain-before-upgrade-20261203-171500.db minibrain.db'
    ```
 
-   In Docker, run the same inside the volume:
-   `docker run --rm -v minibrain-data:/data alpine sh -c 'cd /data && mv minibrain.db minibrain-upgraded.db && rm -f minibrain.db-wal minibrain.db-shm && cp -p backups/minibrain-before-upgrade-20261203-171500.db minibrain.db'`.
-   `cp -p` keeps the container user as the owner. With Postgres, restore the server's own backup.
+   The second line is for Docker; `cp -p` keeps the container user as the owner. With Postgres, restore the server's
+   own backup.
 4. Start the coordinator on the older release, then the machines on the same release.
 
 Everything written to the database since the migration is lost: jobs, trained versions, deploys, request logs and
