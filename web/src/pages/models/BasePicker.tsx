@@ -1,9 +1,7 @@
 import {
-    IconChevronDown,
     IconCylinder,
     IconExternalLink,
     IconMemory,
-    IconPackages,
     IconPlus,
     IconSchool,
     type TablerIcon,
@@ -15,15 +13,12 @@ import {
     DialogContent,
     DialogHeader,
     DialogTitle,
-    DialogTrigger,
     FilterMenu,
     TabbedSearchList,
     type TabbedSearchListTab,
     Tooltip,
     TooltipContent,
     TooltipTrigger,
-    cn,
-    selectTriggerVariants,
 } from "obp-ui";
 import { type ClipboardEvent, useState } from "react";
 import type { CatalogEntry, CatalogResponse, ModelRow } from "~/api/client";
@@ -348,48 +343,12 @@ function trainableFirst(left: BaseOption, right: BaseOption): number {
     return Number(servesOnly(left)) - Number(servesOnly(right));
 }
 
-type PickerValue = { option: BaseOption | null; importText: string | null };
-
-function TriggerContent({ value }: { value: PickerValue }) {
-    const { option, importText } = value;
-    if (option) {
-        return (
-            <>
-                <PublisherLogo publisher={logoPublisher(option)} name={option.name} size="sm" />
-                <span className="truncate">{option.name}</span>
-            </>
-        );
-    }
-    if (importText) {
-        return (
-            <>
-                <IconPackages aria-hidden="true" className="size-4 text-muted-foreground" />
-                <span className="truncate font-mono">{importText}</span>
-            </>
-        );
-    }
-    return <span className="truncate text-faint">Choose a base model</span>;
-}
-
-function Trigger({ value }: { value: PickerValue }) {
-    return (
-        <DialogTrigger asChild>
-            <button
-                type="button"
-                id="base-model"
-                className={cn(selectTriggerVariants(), "w-full min-w-0 text-left")}
-            >
-                <span className="flex min-w-0 flex-1 items-center gap-2">
-                    <TriggerContent value={value} />
-                </span>
-                <IconChevronDown aria-hidden="true" className="size-4 opacity-60" />
-            </button>
-        </DialogTrigger>
-    );
+function returnFocus(): HTMLElement | null {
+    return document.getElementById("base-model");
 }
 
 export function BasePicker({
-    value,
+    current,
     catalog,
     models,
     picks,
@@ -400,7 +359,7 @@ export function BasePicker({
     onPick,
     onImport,
 }: {
-    value: PickerValue;
+    current: BaseOption | null;
     catalog: CatalogResponse | undefined;
     models: ModelRow[];
     picks: Recommendations;
@@ -541,7 +500,7 @@ export function BasePicker({
                     <ImportsList
                         imported={imported}
                         query={query}
-                        currentKey={value.option?.key}
+                        currentKey={current?.key}
                         deleting={beingDeleted}
                         onPick={onPick}
                         onImport={() => setFormOpen(true)}
@@ -559,9 +518,9 @@ export function BasePicker({
     };
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <Trigger value={value} />
             <DialogContent
                 onPaste={pasted}
+                finalFocus={returnFocus}
                 className="flex h-[min(46rem,calc(100%-2rem))] flex-col sm:max-w-3xl"
             >
                 <DialogHeader className="flex-row flex-wrap items-center justify-between gap-x-4 gap-y-2 pr-9">
@@ -590,7 +549,7 @@ export function BasePicker({
                             pool={catalog?.pool}
                         />
                     )}
-                    currentKey={value.option?.key}
+                    currentKey={current?.key}
                     onPick={(row) => !beingDeleted(row.option) && onPick(row.option)}
                     label="Search base models"
                     placeholder="Search"

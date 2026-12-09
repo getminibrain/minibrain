@@ -21,9 +21,6 @@ import { useConnections } from "~/api/connectionQueries";
 import { keys, useCatalog } from "~/api/queries";
 import { FormControl, FormRow } from "~/components/FormRows";
 import { ErrorLine } from "~/components/Section";
-import { SkeletonText } from "~/components/Skeletons";
-import { StatusText } from "~/components/models/StatusText";
-import { bytes } from "~/lib/time";
 import { bestFit } from "./DiscoverFilters";
 
 type Target =
@@ -228,45 +225,6 @@ export function Checklist({ checks }: { checks: NonNullable<Inspection["checks"]
                 </li>
             ))}
         </ul>
-    );
-}
-
-export function PathResult({ plan }: { plan: SourcePlan }) {
-    if (plan.target.kind !== "path" || plan.target.location.length < 2) {
-        return null;
-    }
-    if (plan.checking || !plan.found) {
-        return <SkeletonText label="Checking the path" lines={1} className="w-48" />;
-    }
-    const { found } = plan;
-    if (!found.checks?.length) {
-        return (
-            <StatusText tone="destructive" className="whitespace-normal">
-                {found.problem ?? "Cannot read this path"}
-            </StatusText>
-        );
-    }
-    const where = found.source_type === "s3" ? "S3" : "Folder";
-    const facts = [found.architecture, `${found.files} files`, bytes(found.size_bytes)].filter(
-        Boolean,
-    );
-    return (
-        <div className="flex flex-col divide-y rounded-md border">
-            <div className="flex flex-col gap-0.5 px-3 py-2.5">
-                <span className="font-semibold">{found.name || where}</span>
-                <span className="text-muted-foreground tabular-nums">
-                    {[where, ...facts].join(" · ")}
-                </span>
-            </div>
-            <Checklist checks={found.checks} />
-            {found.ok && (
-                <span className="px-3 py-2.5 text-muted-foreground">
-                    {found.match
-                        ? `Matches ${found.match}; files are checked against its catalogue checksums.`
-                        : "No catalogue match: it imports as not verified."}
-                </span>
-            )}
-        </div>
     );
 }
 

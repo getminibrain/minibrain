@@ -186,7 +186,7 @@ For TLS, put a reverse proxy on the host in front of ports 8000 and 8100, which 
 
 ## Use model weights from a folder
 
-Put each model's folder under `./models` (or `MINIBRAIN_MODELS_DIR`). In **Add model**, open **Base**, choose
+Put each model's folder under `./models` (or `MINIBRAIN_MODELS_DIR`). In **Add model**, click **Change**, choose
 **Your imports** › **Server folder**, and give the path inside the container, such as `/models/Qwen3-0.6B`. Both
 files mount the folder into the container that runs the coordinator.
 

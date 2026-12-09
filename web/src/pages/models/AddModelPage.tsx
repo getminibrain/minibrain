@@ -1,18 +1,31 @@
-import { IconCubePlus, IconPlus, IconUpload } from "@tabler/icons-react";
+import {
+    IconBox,
+    IconCubePlus,
+    IconDatabase,
+    IconListDetails,
+    IconPlus,
+    IconUpload,
+} from "@tabler/icons-react";
 import { useMutation } from "@tanstack/react-query";
 import { useRouter, useRouterState } from "@tanstack/react-router";
-import { Button, PickDialog, Select, SelectTrigger, SelectValue, useToast } from "obp-ui";
+import { Button, PickDialog, cn, useToast } from "obp-ui";
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { type CatalogEntry, type DatasetSummary, type ModelRow, api, unwrap } from "~/api/client";
 import { useDatasetVersions } from "~/api/dataQueries";
 import { useAllModels, useCatalog, useDatasets } from "~/api/queries";
 import { CreateLayout } from "~/components/CreateLayout";
 import { useDatasetOptions } from "~/components/DatasetOptions";
-import { FormControl, FormError, FormHint, FormRow, FormRows } from "~/components/FormRows";
+import {
+    FORM_GROUP_GAP,
+    FormControl,
+    FormError,
+    FormHint,
+    FormRow,
+    FormRows,
+} from "~/components/FormRows";
 import { InstructionsField } from "~/components/InstructionsField";
 import { PageHeader } from "~/components/PageHeader";
-import { ErrorLine, Page, Section, errorMessage } from "~/components/Section";
-import { SkeletonText } from "~/components/Skeletons";
+import { ErrorLine, Page, PanelSection, errorMessage } from "~/components/Section";
 import { type Identity, NameAvatarField, newIdentity } from "~/components/avatar/NameAvatarField";
 import { avatarBody } from "~/components/avatar/avatarSvg";
 import { generateName } from "~/lib/avatarNames";
@@ -21,18 +34,12 @@ import { modelPageHref, trainHref } from "~/lib/modelLinks";
 import { modelsHref } from "~/lib/modelsSearch";
 import { bytes } from "~/lib/time";
 import { SampleOffer, type SampleRequest, overLimitOf, useOverLimit } from "../data/SampleOffer";
-import {
-    AddModelNotices,
-    AddModelSummary,
-    Formats,
-    Licence,
-    needsLicence,
-    servesOnlyOf,
-} from "./AddModelSummary";
+import { AddModelSummary, needsLicence } from "./AddModelSummary";
 import { ApiNameHint } from "./ApiNameHint";
+import { BaseBlock } from "./BaseBlock";
 import { BasePicker, type PickerTab } from "./BasePicker";
-import { type ImportPick, type SourcePlan, useSourcePlan } from "./BaseSource";
-import { BaseSummary, baseStateHint, diskBlocks, diskNeed } from "./BaseSummary";
+import { type ImportPick, useSourcePlan } from "./BaseSource";
+import { diskBlocks, diskNeed } from "./BaseSummary";
 import {
     BLANK_OUTPUT,
     OUTPUT_DETAIL_ID,
@@ -427,16 +434,27 @@ export function AddModelPage() {
     const over = add.variables?.slug === chosenSlug ? overLimit : null;
     const outcome = outcomeOf(chosenDataset, noData);
     const form = (
-        <>
-            <Section title="Model">
+        <div className={cn("flex flex-col", FORM_GROUP_GAP)}>
+            <PanelSection icon={IconBox} title="Model">
                 <FormRows labels="narrow">
-                    <FormRow id="base-model" label="Base model" align="start">
+                    <FormRow label="Base model" align="start">
                         <FormControl width="wide">
+                            <BaseBlock
+                                option={option}
+                                importText={current?.kind === "import" ? current.text : null}
+                                plan={plan}
+                                need={need}
+                                catalog={catalog.data}
+                                loading={catalog.isLoading}
+                                accepted={accepted}
+                                onAccepted={setAccepted}
+                                licenceError={shownFor("licence")}
+                                invalid={Boolean(shownFor("model"))}
+                                onPick={() => setOpen(true)}
+                                onVariant={changeVariant}
+                            />
                             <BasePicker
-                                value={{
-                                    option,
-                                    importText: current?.kind === "import" ? current.text : null,
-                                }}
+                                current={option}
                                 catalog={catalog.data}
                                 models={rows}
                                 picks={picks}
@@ -447,47 +465,10 @@ export function AddModelPage() {
                                 onPick={pick}
                                 onImport={importPick}
                             />
-                            <FormatChoice plan={plan} option={option} onVariant={changeVariant} />
-                            {catalog.isLoading ? (
-                                <SkeletonText
-                                    label="Loading the catalogue"
-                                    lines={1}
-                                    className="text-sm"
-                                />
-                            ) : (
-                                <BaseHint
-                                    text={baseStateHint(option, need, current?.kind === "import")}
-                                />
-                            )}
                             <ErrorLine error={catalog.error} onRetry={catalog.refetch} />
-                            <BaseSummary option={option} plan={plan} />
                             <FormError text={shownFor("model")} />
-                            <AddModelNotices
-                                option={option}
-                                plan={plan}
-                                need={need}
-                                catalog={catalog.data}
-                                onVariant={changeVariant}
-                                onPickAnother={() => setOpen(true)}
-                            />
                         </FormControl>
                     </FormRow>
-                    {option?.entry && needsLicence(plan) && (
-                        <FormRow label="Licence" align="start">
-                            <FormControl width="wide">
-                                <div className="pt-1.5">
-                                    <Licence
-                                        id="create-licence"
-                                        option={option}
-                                        plan={plan}
-                                        accepted={accepted}
-                                        onAccepted={setAccepted}
-                                    />
-                                </div>
-                                <FormError text={shownFor("licence")} />
-                            </FormControl>
-                        </FormRow>
-                    )}
                     <FormRow id="create-name" label="Name" align="start">
                         <FormControl width="wide">
                             <NameAvatarField
@@ -506,8 +487,8 @@ export function AddModelPage() {
                         </FormControl>
                     </FormRow>
                 </FormRows>
-            </Section>
-            <Section title="Data">
+            </PanelSection>
+            <PanelSection icon={IconDatabase} title="Data">
                 <FormRows labels="narrow">
                     <FormRow
                         id="create-dataset"
@@ -551,8 +532,8 @@ export function AddModelPage() {
                     />
                     <InstructionsRow value={instructions} onChange={setInstructions} />
                 </FormRows>
-            </Section>
-        </>
+            </PanelSection>
+        </div>
     );
     return (
         <Page>
@@ -568,13 +549,15 @@ export function AddModelPage() {
             <CreateLayout
                 form={form}
                 summary={
-                    <AddModelSummary
-                        option={option}
-                        plan={plan}
-                        need={need}
-                        free={catalog.data?.store_free_bytes}
-                        catalog={catalog.data}
-                    />
+                    <PanelSection icon={IconListDetails} title="Summary" bare>
+                        <AddModelSummary
+                            option={option}
+                            plan={plan}
+                            need={need}
+                            free={catalog.data?.store_free_bytes}
+                            catalog={catalog.data}
+                        />
+                    </PanelSection>
                 }
                 submit={
                     <>
@@ -595,51 +578,6 @@ export function AddModelPage() {
                 onKeyDown={shortcut}
             />
         </Page>
-    );
-}
-
-function BaseHint({ text }: { text: string | null }) {
-    return text ? <FormHint>{text}</FormHint> : null;
-}
-
-function FormatChoice({
-    plan,
-    option,
-    onVariant,
-}: {
-    plan: SourcePlan;
-    option: BaseOption | null;
-    onVariant: (variant: string) => void;
-}) {
-    if (plan.target.kind === "catalogue" && plan.variant) {
-        return (
-            <Formats
-                plan={plan}
-                variant={plan.variant}
-                servesOnly={servesOnlyOf(option, plan)}
-                onVariant={onVariant}
-            />
-        );
-    }
-    return (
-        <Select disabled>
-            <SelectTrigger aria-label="Format" className="w-full tabular-nums">
-                <SelectValue
-                    placeholder={
-                        option ? (
-                            <Formats
-                                plan={plan}
-                                variant={option.variant ?? null}
-                                servesOnly={servesOnlyOf(option, plan)}
-                                onVariant={onVariant}
-                            />
-                        ) : (
-                            "Format"
-                        )
-                    }
-                />
-            </SelectTrigger>
-        </Select>
     );
 }
 

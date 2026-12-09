@@ -81,11 +81,15 @@ says why; to train, build on the full-precision format. GGUF formats serve on ll
 ## Download a catalogue model
 
 1. To download a base, open it in **Discover** and click **Download** (or choose a format in its side sheet). To
-   create a custom model, go to **Models**, click **Add model**, then **Base**. The **Catalogue** tab puts the models
-   that suit your machines first; **Fits your compute** and **Trains on your compute** narrow it.
-2. Pick a **Format**: keep full precision to train.
-3. Under **Licence**, tick **I accept the … licence for this install**. A base already on the install has no
-   **Licence** row: its licence was accepted when it was added.
+   create a custom model, go to **Models**, click **Add model**, then **Change** in the base model's block (**Pick a
+   base model** before one is picked). The **Catalogue** tab puts the models that suit your machines first; **Fits
+   your compute** and **Trains on your compute** narrow it.
+2. Pick a **Format** in the block: keep a **Trainable** (full-precision) format to train. The line beside it reads
+   **Downloads when you create** with the size.
+3. At the foot of the block, tick **I accept the … licence for this install**. A base already on the install shows
+   **On this install** and asks for no licence: it was accepted when the base was added. A base too large for the
+   pool adds an amber line with **Where to run it**, which names the pools that fit and how to add a machine, and
+   **Pick a smaller one**.
 4. Fill in **Name**, **Dataset** and **Output** ([Your first model](../get-started/first-model.md) walks through them)
    and click **Create model**. The base downloads in the background, and v0 is scored once it is here. Until then
    the model's page, at the right of its tabs, and its row in **Models** say so ("Downloading Qwen3 0.6B 4%"),
@@ -116,7 +120,8 @@ or open it and click **Remove download** under its name. A confirmation names it
 
 ## Import a model
 
-In **Add model › Base**, open **Your imports** (or paste a path or id into the search) and pick the **Source**:
+In **Add model**, click **Change** beside the base, open **Your imports** (or paste a path or id into the search)
+and pick the **Source**:
 
 | Source | Enter | Notes |
 |---|---|---|
@@ -147,7 +152,7 @@ and when; its model card and AI bill of materials carry both. Every way to downl
 | Where | How it asks |
 |---|---|
 | Discover | **Download** opens a licence confirmation before the download starts |
-| **Models › Add model** | **I accept the … licence for this install**, under the base, ticked before **Create model** |
+| **Models › Add model** | **I accept the … licence for this install**, at the foot of the base model block, ticked before **Create model** |
 | **Add demo data** › **A demo model** | Its line names the base, its licence and **Read it**; adding it accepts it |
 | A model's **Index** tab, when its embedding model is missing | A line under **Embedding model**; **Sync** accepts it |
 | `POST /api/catalog/{catalog_id}/download`, `POST /api/demo-data` with `"model": true`, `POST /api/models/{name}/index/sync` | `"accept_license": true` in the body; without it the call is refused with 409 and nothing is downloaded |

@@ -1,80 +1,16 @@
 import { IconArchive, IconExternalLink, IconPlayerPlay, IconSchool } from "@tabler/icons-react";
-import {
-    Button,
-    Checkbox,
-    Label,
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from "obp-ui";
-import type {
-    CatalogEntry,
-    CatalogResponse,
-    CatalogVariantInfo,
-    FitInfo,
-    TrainFitInfo,
-} from "~/api/client";
+import { Checkbox, Label } from "obp-ui";
+import type { CatalogResponse, FitInfo, TrainFitInfo } from "~/api/client";
 import { SummaryCard, SummaryFact, SummaryFacts, SummarySection } from "~/components/CreateLayout";
 import { StatusText } from "~/components/models/StatusText";
 import { bytes } from "~/lib/time";
 import type { SourcePlan } from "./BaseSource";
-import { ComputeHelp, DiskLine, type DiskNeed } from "./BaseSummary";
+import type { DiskNeed } from "./BaseSummary";
 import { licenceUseLabel } from "./DiscoverFilters";
 import { DiskGauge, MemorySection } from "./ResourceGauges";
-import { type BaseOption, trainableVariant } from "./baseOptions";
-import { formatUse, scheme, trainable } from "./formats";
+import type { BaseOption } from "./baseOptions";
+import { trainable } from "./formats";
 import { installTrainFit, trainNeed, trainText, usePoolFits } from "./runsHere";
-
-function variantLabel(variant: CatalogVariantInfo): string {
-    const name = variant.format === "gguf" ? `GGUF ${scheme(variant)}` : scheme(variant);
-    return [name, bytes(variant.size_bytes), formatUse(variant)].join(" · ");
-}
-
-export function Formats({
-    plan,
-    variant,
-    servesOnly,
-    onVariant,
-}: {
-    plan: SourcePlan;
-    variant: CatalogVariantInfo | null;
-    servesOnly: boolean;
-    onVariant: (variant: string) => void;
-}) {
-    if (plan.target.kind === "catalogue" && plan.variant) {
-        return (
-            <Select
-                value={plan.variant.id}
-                onValueChange={(value) => value && onVariant(String(value))}
-            >
-                <SelectTrigger
-                    id="create-format"
-                    aria-label="Format"
-                    className="w-full tabular-nums"
-                >
-                    <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                    {plan.target.entry.variants.map((choice) => (
-                        <SelectItem key={choice.id} value={choice.id} className="tabular-nums">
-                            {variantLabel(choice)}
-                        </SelectItem>
-                    ))}
-                </SelectContent>
-            </Select>
-        );
-    }
-    if (variant) {
-        return <span className="tabular-nums">{variantLabel(variant)}</span>;
-    }
-    return (
-        <span className="text-muted-foreground">
-            {servesOnly ? "Quantized · Serve only" : "Unknown"}
-        </span>
-    );
-}
 
 function Amount({ value }: { value: string }) {
     return <span>{value}</span>;
@@ -111,59 +47,6 @@ function Requirements({
                 {storage ? <Amount value={bytes(storage)} /> : "Unknown"}
             </SummaryFact>
         </SummaryFacts>
-    );
-}
-
-function installed(entry: CatalogEntry, variant: CatalogVariantInfo): boolean {
-    return entry.added.some(
-        (added) => added.variant_id === variant.id && added.availability.state === "available",
-    );
-}
-
-function ServeOnlyNotice({
-    entry,
-    variant,
-    onVariant,
-    onPickAnother,
-}: {
-    entry: CatalogEntry | null;
-    variant: CatalogVariantInfo;
-    onVariant: (variant: string) => void;
-    onPickAnother: () => void;
-}) {
-    const full = entry ? trainableVariant(entry) : undefined;
-    const switching = full ? (
-        entry && installed(entry, full) ? (
-            `Switch to ${scheme(full)} when you want to train; it's already on this install.`
-        ) : (
-            <>
-                {`Switch to ${scheme(full)} when you want to train (a `}
-                <span className="whitespace-nowrap tabular-nums">{bytes(full.size_bytes)}</span>
-                {" download)."}
-            </>
-        )
-    ) : (
-        "This model has no full-precision format to train."
-    );
-    return (
-        <div className="flex flex-col gap-2.5">
-            <StatusText tone="warning">{`${scheme(variant)} can't be trained`}</StatusText>
-            <p className="text-muted-foreground">
-                {"Quantized formats can only serve. You can still score and deploy it. "}
-                {switching}
-            </p>
-            <div>
-                {full ? (
-                    <Button type="button" variant="outline" onClick={() => onVariant(full.id)}>
-                        {`Use ${scheme(full)}`}
-                    </Button>
-                ) : (
-                    <Button type="button" variant="outline" onClick={onPickAnother}>
-                        Pick another
-                    </Button>
-                )}
-            </div>
-        </div>
     );
 }
 
@@ -311,46 +194,5 @@ export function AddModelSummary({
                 />
             </SummarySection>
         </SummaryCard>
-    );
-}
-
-export function AddModelNotices({
-    option,
-    plan,
-    need,
-    catalog,
-    onVariant,
-    onPickAnother,
-}: {
-    option: BaseOption | null;
-    plan: SourcePlan;
-    need: DiskNeed;
-    catalog: CatalogResponse | undefined;
-    onVariant: (variant: string) => void;
-    onPickAnother: () => void;
-}) {
-    const variant = plan.variant ?? option?.variant ?? null;
-    const entry = plan.target.kind === "catalogue" ? plan.target.entry : (option?.entry ?? null);
-    const tooLarge = variant?.fit.level === "insufficient" && option && catalog;
-    const serveOnly = variant && !trainable(variant);
-    return (
-        <div className="flex flex-col gap-4 pt-1.5 empty:hidden">
-            {tooLarge && (
-                <ComputeHelp
-                    option={{ ...option, variant }}
-                    catalog={catalog}
-                    onPickAnother={onPickAnother}
-                />
-            )}
-            <DiskLine option={option} need={need} onPickAnother={onPickAnother} />
-            {serveOnly && (
-                <ServeOnlyNotice
-                    entry={entry}
-                    variant={variant}
-                    onVariant={onVariant}
-                    onPickAnother={onPickAnother}
-                />
-            )}
-        </div>
     );
 }

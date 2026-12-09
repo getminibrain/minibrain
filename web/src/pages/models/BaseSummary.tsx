@@ -7,17 +7,19 @@ import {
     DialogHeader,
     DialogTitle,
     Link,
+    StatusDot,
+    cn,
 } from "obp-ui";
-import { useState } from "react";
-import type { CatalogEntry, CatalogResponse } from "~/api/client";
+import { type ReactNode, useState } from "react";
+import type { CatalogEntry, CatalogResponse, CatalogVariantInfo } from "~/api/client";
 import { useCatalog } from "~/api/queries";
-import { NewTabIcon, useNewTab } from "~/components/NewTab";
+import { NewTabIcon, NewTabLinks, useNewTab } from "~/components/NewTab";
 import { PoolLink } from "~/components/PoolLink";
-import { StatusText } from "~/components/models/StatusText";
-import { modelPageHref } from "~/lib/modelLinks";
+import { StatusText, type Tone } from "~/components/models/StatusText";
 import { bytes } from "~/lib/time";
-import { PathResult, type SourcePlan } from "./BaseSource";
-import { type BaseOption, gigabytes } from "./baseOptions";
+import type { SourcePlan } from "./BaseSource";
+import { type BaseOption, gigabytes, trainableVariant } from "./baseOptions";
+import { scheme } from "./formats";
 import { runnable } from "./runsHere";
 
 const LOW_SPACE = 5 * 1024 ** 3;
@@ -39,76 +41,71 @@ export function diskNeed(
     return null;
 }
 
-const STATE_HINTS: Record<string, string> = {
-    available: "On this install",
-    downloading: "Downloading to this install",
-    importing: "Importing to this install",
-};
-
-export function baseStateHint(
-    option: BaseOption | null,
-    need: DiskNeed,
-    importing: boolean,
-): string | null {
-    if (need) {
-        const what = need.verb === "import" ? "Copied into this install" : "Downloads";
-        return `${what} when you create · ${bytes(need.size)}`;
-    }
-    if (importing) {
-        return "Copied into this install when you create";
-    }
-    return STATE_HINTS[option?.added?.availability.state ?? ""] ?? null;
-}
-
 export function diskBlocks(need: DiskNeed): boolean {
     return need !== null && need.free !== null && need.size > need.free;
 }
 
-export function DiskLine({
-    option,
-    need,
-    onPickAnother,
+export function InlineAction({
+    onClick,
+    children,
 }: {
-    option: BaseOption | null;
-    need: DiskNeed;
-    onPickAnother: () => void;
+    onClick: () => void;
+    children: ReactNode;
 }) {
-    const state = option?.added?.availability.state;
-    const newTab = useNewTab();
-    if (option && !need) {
-        if (state === "missing") {
-            return (
-                <span className="flex flex-wrap items-center gap-2">
-                    <StatusText tone="warning" className="whitespace-normal">
-                        On this install, but its files are missing
-                    </StatusText>
-                    {option.baseKey && (
-                        <Button asChild variant="outline" size="sm">
-                            <Link href={modelPageHref(option.baseKey)} {...newTab}>
-                                Download again
-                                <NewTabIcon />
-                            </Link>
-                        </Button>
-                    )}
-                    <Button type="button" variant="ghost" size="sm" onClick={onPickAnother}>
-                        Pick another
-                    </Button>
-                </span>
-            );
-        }
-        return null;
-    }
-    if (!need) {
-        return null;
-    }
-    if (need.free === null) {
+    return (
+        <Button type="button" variant="link" className="h-auto p-0" onClick={onClick}>
+            {children}
+        </Button>
+    );
+}
+
+export function ActionLine({
+    tone,
+    active = false,
+    text,
+    children,
+}: {
+    tone: Tone;
+    active?: boolean;
+    text: ReactNode;
+    children?: ReactNode;
+}) {
+    return (
+        <div className="flex min-w-0 items-start gap-3">
+            <span className="flex h-lh shrink-0 items-center">
+                <StatusDot tone={tone} active={active} />
+            </span>
+            <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
+                <span className="tabular-nums">{text}</span>
+                {children && (
+                    <span className="flex flex-wrap items-baseline gap-x-2">
+                        <Dot className="hidden @[30rem]:inline" />
+                        {children}
+                    </span>
+                )}
+            </div>
+        </div>
+    );
+}
+
+export function Dot({ className }: { className?: string }) {
+    return (
+        <span aria-hidden="true" className={cn("text-muted-foreground", className)}>
+            ·
+        </span>
+    );
+}
+
+export function DiskLine({ need }: { need: DiskNeed }) {
+    if (!need || need.free === null) {
         return null;
     }
     if (need.size > need.free) {
         return (
-            <StatusText tone="destructive" className="whitespace-normal">
-                {`Not enough disk space, short by ${gigabytes(need.size - need.free)} GB. Free up space on the model files disk first.`}
-            </StatusText>
+            <ActionLine
+                tone="destructive"
+                text={`Not enough disk space, short by ${gigabytes(need.size - need.free)} GB. Free up space on the model files disk first.`}
+            />
         );
     }
     const left = need.free - need.size;
@@ -116,9 +113,43 @@ export function DiskLine({
         return null;
     }
     return (
-        <StatusText tone="warning" className="whitespace-normal tabular-nums">
-            {`Low on disk space: only ${gigabytes(left)} GB left after this ${need.verb}`}
-        </StatusText>
+        <ActionLine
+            tone="warning"
+            text={`Low on disk space: only ${gigabytes(left)} GB left after this ${need.verb}`}
+        />
+    );
+}
+
+function installed(entry: CatalogEntry, variant: CatalogVariantInfo): boolean {
+    return entry.added.some(
+        (added) => added.variant_id === variant.id && added.availability.state === "available",
+    );
+}
+
+export function ServeOnlyLine({
+    entry,
+    onVariant,
+    onPickAnother,
+}: {
+    entry: CatalogEntry | null;
+    onVariant: (variant: string) => void;
+    onPickAnother: () => void;
+}) {
+    const full = entry ? trainableVariant(entry) : undefined;
+    if (!full) {
+        return (
+            <ActionLine tone="warning" text="This model has no format that can be trained">
+                <InlineAction onClick={onPickAnother}>Pick another</InlineAction>
+            </ActionLine>
+        );
+    }
+    const where =
+        entry && installed(entry, full) ? "on this install" : `${bytes(full.size_bytes)} download`;
+    return (
+        <ActionLine tone="warning" text="Quantized formats can't be trained">
+            <InlineAction onClick={() => onVariant(full.id)}>{`Use ${scheme(full)}`}</InlineAction>
+            <span className="text-muted-foreground tabular-nums">{`(${where})`}</span>
+        </ActionLine>
     );
 }
 
@@ -225,7 +256,7 @@ function RunElsewhere({
     );
 }
 
-export function ComputeHelp({
+export function ComputeAdvice({
     option,
     catalog,
     onPickAnother,
@@ -236,30 +267,21 @@ export function ComputeHelp({
 }) {
     const [open, setOpen] = useState(false);
     return (
-        <div className="flex flex-col gap-2.5">
-            <p className="text-muted-foreground">
-                Add it now and run it on a machine that fits, or pick a smaller one.
-            </p>
-            <div className="flex flex-wrap items-center gap-2">
-                <Button type="button" variant="outline" size="sm" onClick={() => setOpen(true)}>
-                    Where to run it
-                </Button>
-                <Button type="button" variant="ghost" size="sm" onClick={onPickAnother}>
-                    Pick a smaller one
-                </Button>
-            </div>
+        <>
+            <ActionLine
+                tone="warning"
+                text={
+                    <NewTabLinks quiet>
+                        {"Too large for "}
+                        <PoolLink name={catalog.pool} />
+                    </NewTabLinks>
+                }
+            >
+                <InlineAction onClick={() => setOpen(true)}>Where to run it</InlineAction>
+                <Dot />
+                <InlineAction onClick={onPickAnother}>Pick a smaller one</InlineAction>
+            </ActionLine>
             <RunElsewhere option={option} catalog={catalog} open={open} onOpenChange={setOpen} />
-        </div>
-    );
-}
-
-export function BaseSummary({ option, plan }: { option: BaseOption | null; plan: SourcePlan }) {
-    if (option) {
-        return null;
-    }
-    return (
-        <div className="flex flex-col gap-3" aria-live="polite">
-            <PathResult plan={plan} />
-        </div>
+        </>
     );
 }

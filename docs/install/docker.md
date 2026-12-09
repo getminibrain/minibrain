@@ -90,7 +90,7 @@ the `postgres` and `qlora` extras. Every variable: [Configuration](configuration
 
 ## Use model weights from a folder
 
-Mount the folder read-only, as with `/srv/models:/models:ro` above. Then in **Add model**, open **Base**, choose
+Mount the folder read-only, as with `/srv/models:/models:ro` above. Then in **Add model**, click **Change**, choose
 **Your imports** › **Server folder**, and give the path inside the container, such as `/models/Qwen3-0.6B`. minibrain
 copies the files in and leaves the folder as it was ([Base models](../guides/models.md)).
 

@@ -113,7 +113,7 @@ Download them on the connected machine, pinned to a commit:
 hf download Qwen/Qwen3-0.6B --revision <commit> --local-dir Qwen3-0.6B
 ```
 
-Copy the folder across. In Docker, mount it first, for example at `/models`. Then in **Add model**, open **Base**,
+Copy the folder across. In Docker, mount it first, for example at `/models`. Then in **Add model**, click **Change**,
 choose **Your imports** › **Server folder**, and give the folder's path on the server ([Base models](../guides/models.md)).
 
 A model with an index also needs its embedding model, carried the same way:

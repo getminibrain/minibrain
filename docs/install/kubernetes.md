@@ -186,7 +186,7 @@ registry, turns off every outbound call and mounts a volume of model weights at 
    ([Carry model weights](air-gapped.md#carry-model-weights)).
 3. Install with `-f values-airgapped.yaml`, after setting `image.registry`, `image.repository` and `image.tag` to
    yours.
-4. Add each model under **Add model** › **Base** › **Your imports** › **Server folder**, such as
+4. Add each model under **Add model** › **Change** › **Your imports** › **Server folder**, such as
    `/models/Qwen3-0.6B`.
 
 The image carries the DuckDB extensions, so database and lakehouse sources need no download.
