@@ -16446,6 +16446,24 @@
         ],
         "title": "Activity"
       },
+      "ActivityJob": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind"
+        ],
+        "title": "ActivityJob"
+      },
       "ActivityLink": {
         "properties": {
           "kind": {
@@ -35361,7 +35379,13 @@
           },
           "text": {
             "type": "string",
-            "title": "Text"
+            "title": "Text",
+            "description": "The whole sentence after the actor, version included."
+          },
+          "what": {
+            "type": "string",
+            "title": "What",
+            "description": "The sentence without the version, for a table that shows the version apart."
           },
           "link": {
             "anyOf": [
@@ -35392,6 +35416,53 @@
               }
             ],
             "title": "Score"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version",
+            "description": "The version the event is about, when it is about one."
+          },
+          "job": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ActivityJob"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The job the event started or finished, when known."
+          },
+          "pool": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pool",
+            "description": "The pool a deploy placed the model in."
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail",
+            "description": "One more fact, such as a failure's reason."
           }
         },
         "type": "object",
@@ -35402,6 +35473,7 @@
           "actor_name",
           "action",
           "text",
+          "what",
           "link",
           "tone"
         ],

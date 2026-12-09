@@ -1,4 +1,4 @@
-import { IconHistory, IconTimelineEvent } from "@tabler/icons-react";
+import { IconTimelineEvent } from "@tabler/icons-react";
 import {
     Link,
     StatusDot,
@@ -11,30 +11,28 @@ import { useState } from "react";
 import type { ModelRow } from "~/api/client";
 import { type ModelActivityEvent, useModelActivity } from "~/api/modelPageQueries";
 import { SectionError } from "~/components/ErrorState";
-import { ErrorLine, PanelSection, PanelSections } from "~/components/Section";
+import { PanelSection } from "~/components/Section";
 import { SkeletonRows } from "~/components/Skeletons";
-import { useCan } from "~/lib/access";
-import { count, percent } from "~/lib/format";
-import { auditHref, jobHref, modelPageHref, modelVersionHref } from "~/lib/modelLinks";
+import { percent } from "~/lib/format";
+import { jobHref, modelPageHref, modelVersionHref } from "~/lib/modelLinks";
 import { exactTime } from "~/lib/time";
 
-const PAGE = 25;
 const BURST = 3;
 const DAY_MS = 86400000;
 
-type Tone = ModelActivityEvent["tone"];
+export type Tone = ModelActivityEvent["tone"];
 
-type Entry = { key: string; head: ModelActivityEvent; run: ModelActivityEvent[] };
+export type Entry = { key: string; head: ModelActivityEvent; run: ModelActivityEvent[] };
 
 type TimelineRow = { kind: "day"; key: string; label: string } | { kind: "entry"; entry: Entry };
 
-const MARKER: Record<Tone, StatusDotTone> = {
+export const MARKER: Record<Tone, StatusDotTone> = {
     neutral: "muted",
     success: "success",
     failed: "destructive",
 };
 
-function hrefOf(row: ModelRow, event: ModelActivityEvent): string | null {
+export function hrefOf(row: ModelRow, event: ModelActivityEvent): string | null {
     const link = event.link;
     if (!link || link.deleted) {
         return null;
@@ -68,7 +66,7 @@ function similar(a: ModelActivityEvent, b: ModelActivityEvent): boolean {
     return a.action === b.action && samePerson(a, b) && dayLabel(a.at) === dayLabel(b.at);
 }
 
-function entries(events: ModelActivityEvent[]): Entry[] {
+export function entries(events: ModelActivityEvent[]): Entry[] {
     const found: Entry[] = [];
     let start = 0;
     while (start < events.length) {
@@ -103,7 +101,7 @@ function daysAgo(at: string): number {
     return Math.round((startOfDay(new Date()) - startOfDay(new Date(at))) / DAY_MS);
 }
 
-function dayLabel(at: string): string {
+export function dayLabel(at: string): string {
     const ago = daysAgo(at);
     if (ago === 0) {
         return "Today";
@@ -139,7 +137,7 @@ function timelineRows(shown: Entry[]): TimelineRow[] {
     return rows;
 }
 
-function Actor({ event }: { event: ModelActivityEvent }) {
+export function Actor({ event }: { event: ModelActivityEvent }) {
     if (!event.actor_name) {
         return null;
     }
@@ -192,7 +190,7 @@ function plural(count: number, one: string, many: string): string {
     return `${count} ${count === 1 ? one : many}`;
 }
 
-function best(run: ModelActivityEvent[]): ModelActivityEvent | null {
+export function best(run: ModelActivityEvent[]): ModelActivityEvent | null {
     return run.reduce<ModelActivityEvent | null>(
         (top, event) =>
             event.score !== null &&
@@ -204,7 +202,7 @@ function best(run: ModelActivityEvent[]): ModelActivityEvent | null {
     );
 }
 
-function runText(head: ModelActivityEvent, count: number): string {
+export function runText(head: ModelActivityEvent, count: number): string {
     const action = head.action;
     if (action.startsWith("feedback.")) {
         const verb = head.text.split(" ")[0];
@@ -233,7 +231,7 @@ function runText(head: ModelActivityEvent, count: number): string {
     return `${head.text} and ${count - 1} more`;
 }
 
-function Deleted({ label }: { label: string }) {
+export function Deleted({ label }: { label: string }) {
     return <span className="whitespace-nowrap text-muted-foreground">{`${label} (deleted)`}</span>;
 }
 
@@ -286,7 +284,7 @@ function Marker({ tone }: { tone: Tone }) {
     );
 }
 
-function toneOf(run: ModelActivityEvent[]): Tone {
+export function toneOf(run: ModelActivityEvent[]): Tone {
     if (run.some((event) => event.tone === "failed")) {
         return "failed";
     }
@@ -366,71 +364,6 @@ function Timeline({ row, shown }: { row: ModelRow; shown: Entry[] }) {
                 ),
             )}
         </ol>
-    );
-}
-
-export function ActivityTab({ row }: { row: ModelRow }) {
-    const can = useCan();
-    const activity = useModelActivity(row.key, 200);
-    const [limit, setLimit] = useState(PAGE);
-    const events = activity.data?.events ?? [];
-    const all = entries(events);
-    const shown = all.slice(0, limit);
-    const more = all.length > shown.length;
-    const total = activity.data?.total ?? 0;
-    const capped = !more && total > events.length;
-    return (
-        <PanelSections>
-            <PanelSection
-                icon={IconHistory}
-                title="Activity"
-                description="Who changed what, newest first."
-            >
-                <div className="flex min-w-0 flex-col gap-3">
-                    {activity.error && shown.length > 0 && (
-                        <ErrorLine error={activity.error} onRetry={activity.refetch} />
-                    )}
-                    {activity.isLoading ? (
-                        <ActivityLoading rows={8} />
-                    ) : shown.length === 0 && activity.error ? (
-                        <SectionError error={activity.error} retry={activity.refetch} />
-                    ) : shown.length === 0 ? (
-                        <p className="text-muted-foreground">
-                            Nothing yet. Training, deploys and keys show here.
-                        </p>
-                    ) : (
-                        <Timeline row={row} shown={shown} />
-                    )}
-                    {shown.length > 0 && (more || capped || can.admin) && (
-                        <div className="flex items-center justify-between gap-3 border-t border-border pt-3">
-                            {more ? (
-                                <button
-                                    type="button"
-                                    onClick={() => setLimit(limit + PAGE)}
-                                    className="text-muted-foreground hover:text-foreground"
-                                >
-                                    Show more
-                                </button>
-                            ) : capped ? (
-                                <span className="text-sm text-muted-foreground tabular-nums">
-                                    {`Showing the latest ${count(events.length)} of ${count(total)} events.${can.admin ? "" : " An admin can see the rest in the audit log."}`}
-                                </span>
-                            ) : (
-                                <span />
-                            )}
-                            {can.admin && (
-                                <Link
-                                    href={auditHref(row.key)}
-                                    className="text-primary hover:underline"
-                                >
-                                    All activity →
-                                </Link>
-                            )}
-                        </div>
-                    )}
-                </div>
-            </PanelSection>
-        </PanelSections>
     );
 }
 

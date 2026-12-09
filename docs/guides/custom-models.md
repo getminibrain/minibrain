@@ -99,13 +99,15 @@ and, for a Builder, **Settings**; a base model's are **Overview**, **Monitoring*
 
 ### Activity
 
-The **Activity** tab says who did what, newest first, by day: created or duplicated the model, trained and scored
-versions (with the score), deployed, undeployed, changed settings, added keys or reviewed feedback. Entries link the
-version, job or key; a deleted version reads "v3 (deleted)". Three or more of the same action by one person on one day
-fold into one line, such as "trained 4 versions · v7 best 91.2%", with **Show all 4**. **Show more** adds 25 entries,
-up to the latest 200 events; a model with more says "Showing the latest 200 of 1,240 events." An Admin also gets **All
-activity →**, the [audit log](../security/audit.md) for the model, which keeps every event; anyone else asks an Admin
-for older ones. API: `GET /api/models/{name}/activity?limit=N`, up to 200, with `total`.
+The **Activity** tab is a table of who did what, newest first, under a row per day: **When** (hover for the exact
+time), **Who**, **What** (created or duplicated the model, trained, scored, deployed, undeployed, changed settings,
+added keys, reviewed feedback), **Version** and **Details** (the score, the pool a deploy went to, why a run failed,
+the version a deploy replaced, and the job). A deleted version reads "v3 (deleted)". Three or more of the same action
+by one person on one day fold into one row, such as "Trained 4 versions · best 91.2%"; its arrow opens them.
+**Show more** adds 50 rows, up to the latest 200 events; a model with more says "Showing the latest 200 of 1,240
+events." An Admin also gets **Audit log**, the [audit log](../security/audit.md) for the model, which keeps every
+event; anyone else asks an Admin for older ones. API: `GET /api/models/{name}/activity?limit=N`, up to 200, with
+`total`; each event has `what` (the sentence without the version), `version`, `job`, `pool` and `detail`.
 
 ### Settings
 

@@ -2,7 +2,7 @@ from typing import Any
 
 from minibrain.registry.models import AuditEvent, JobKind, User
 from tests.conftest import Harness
-from tests.test_flow import SLUG, add_version, create_on_data, create_with_dataset, finish
+from tests.test_flow import SLUG, add_version, create_on_data, create_with_dataset, deploy, finish
 
 
 def events(harness: Harness) -> list[dict[str, Any]]:
@@ -57,3 +57,30 @@ def test_people_sharing_an_email_stay_apart_by_account(harness: Harness) -> None
         ids = {local.id: "Pat Local", sso.id: "Pat SSO"}
     found = [event for event in events(harness) if event["action"] == "model.reimport"]
     assert {event["actor_id"]: event["actor_name"] for event in found} == ids
+
+
+def test_each_event_names_its_version_job_and_place_apart_from_the_sentence(harness: Harness) -> None:
+    create_on_data(harness)
+    finish(harness, JobKind.EVAL, accuracy=1.0)
+    deploy(harness, 0)
+    add_version(harness, "lora")
+    trained = finish(harness, JobKind.TRAIN)
+    found = events(harness)
+    done = next(event for event in found if event["action"] == "version.trained")
+    assert (done["text"], done["what"], done["version"]) == ("trained v1", "trained", 1)
+    assert done["job"] == {"id": trained, "kind": "train"}
+    promoted = next(event for event in found if event["action"] == "version.promote")
+    assert (promoted["what"], promoted["version"], promoted["pool"]) == ("deployed", 0, "local")
+    created = next(event for event in found if event["action"] == "model.create")
+    assert created["what"] == created["text"] and created["version"] is None
+
+
+def test_a_failed_run_carries_the_first_line_of_its_error(harness: Harness) -> None:
+    create_with_dataset(harness)
+    add_version(harness, "lora")
+    claim = harness.claim([JobKind.TRAIN])
+    assert claim is not None
+    body = {"token": claim["token"], "error": "CUDA error: device lost\nTraceback ...", "retryable": False}
+    assert harness.internal(f"/jobs/{claim['job_id']}/fail", body).status_code == 204
+    failed = next(event for event in events(harness) if event["action"] == "version.failed")
+    assert (failed["what"], failed["detail"], failed["version"]) == ("failed", "CUDA error: device lost", 1)

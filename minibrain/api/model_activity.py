@@ -4,7 +4,7 @@ from datetime import datetime
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Query
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import ColumnElement, String, and_, cast, func, or_, select
 from sqlalchemy.orm import Session
 
@@ -47,6 +47,11 @@ class ActivityLink(BaseModel):
     deleted: bool = False
 
 
+class ActivityJob(BaseModel):
+    id: int
+    kind: str
+
+
 class ModelActivityEvent(BaseModel):
     id: int
     at: datetime
@@ -54,10 +59,15 @@ class ModelActivityEvent(BaseModel):
     actor_id: int | None = None
     actor_name: str | None
     action: str
-    text: str
+    text: str = Field(description="The whole sentence after the actor, version included.")
+    what: str = Field(description="The sentence without the version, for a table that shows the version apart.")
     link: ActivityLink | None
     tone: Tone
     score: float | None = None
+    version: int | None = Field(default=None, description="The version the event is about, when it is about one.")
+    job: ActivityJob | None = Field(default=None, description="The job the event started or finished, when known.")
+    pool: str | None = Field(default=None, description="The pool a deploy placed the model in.")
+    detail: str | None = Field(default=None, description="One more fact, such as a failure's reason.")
 
 
 class ModelActivity(BaseModel):
@@ -81,6 +91,8 @@ class Said:
     text: str
     link: ActivityLink | None = None
     tone: Tone = "neutral"
+    what: str | None = None
+    detail: str | None = None
 
 
 def creation_event(session: Session, key: str) -> int | None:
@@ -125,37 +137,55 @@ def version_link(owner: Owner, number: int | None) -> ActivityLink:
     return ActivityLink(kind="version", label=name, version=number, deleted=number not in owner.numbers)
 
 
+def versioned(
+    template: str, number: int | None, link: ActivityLink, tone: Tone = "neutral", detail: str | None = None
+) -> Said:
+    text = template.replace("{v}", f"v{number}")
+    what = " ".join(template.replace("{v}", "").split())
+    return Said(text, link, tone, what, detail)
+
+
+def started_from(event: AuditEvent) -> str | None:
+    origin = event.detail or {}
+    if origin.get("from_version") is not None:
+        return f"continues v{origin['from_version']}"
+    if origin.get("golden_set"):
+        return f"golden set v{origin['golden_set']}"
+    return None
+
+
 def version_said(owner: Owner, event: AuditEvent) -> Said:
     number = number_of(event.target)
-    name = f"v{number}"
     link = version_link(owner, number)
     if event.action == "version.create":
         if (event.detail or {}).get("rebase") is not None:
             base = detail_text(event, "base_name") or "a new base"
-            return Said(f"started rebuilding {name} on {base} (rebase #{event.detail['rebase']})", link)
+            return versioned(f"started rebuilding {{v}} on {base} (rebase #{event.detail['rebase']})", number, link)
         if (event.detail or {}).get("duplicated_from"):
-            return Said(f"copied {name} from another model", link)
+            return versioned("copied {v} from another model", number, link)
         golden = (event.detail or {}).get("golden_set")
         if detail_text(event, "kind") == "prompt" and detail_text(event, "dataset_version") is None and golden:
-            return Said(f"queued {name} for scoring on golden set v{golden}, prompt only", link)
+            return versioned(f"queued {{v}} for scoring on golden set v{golden}, prompt only", number, link)
         if detail_text(event, "kind") == "prompt" and detail_text(event, "dataset_version") is None:
-            return Said(f"added {name}, prompt only", link)
+            return versioned("added {v}, prompt only", number, link)
         if detail_text(event, "kind") == "prompt":
-            return Said(f"queued {name} for scoring, prompt only", link)
-        return Said(f"started training {name}", link)
+            return versioned("queued {v} for scoring, prompt only", number, link, detail=started_from(event))
+        return versioned("started training {v}", number, link, detail=started_from(event))
     if event.action == "version.promote":
-        return Said(f"deployed {name}", link, "success")
+        previous = (event.detail or {}).get("previous")
+        replaced = f"replaced v{previous}" if previous is not None and previous != number else None
+        return versioned("deployed {v}", number, link, "success", replaced)
     if event.action in ("version.delete", "version.delete_finished"):
-        return Said(f"deleted {name}")
+        return versioned("deleted {v}", number, link)
     if event.action == "version.rescore":
-        return Said(f"started scoring {name} again", link)
+        return versioned("started scoring {v} again", number, link)
     if event.action == "version.card":
-        return Said(f"edited the {name} model card", link)
+        return versioned("edited the {v} model card", number, link)
     if event.action == "version.note":
-        return Said(f"edited the {name} note", link)
+        return versioned("edited the {v} note", number, link)
     if event.action == "version.general":
-        return Said(f"started scoring the general ability of {name}", link)
-    return Said(f"{humanised(event.action)} {name}", link)
+        return Said(f"started scoring the general ability of v{number}", link, what="started scoring general ability")
+    return versioned(f"{humanised(event.action)} {{v}}", number, link)
 
 
 def key_said(event: AuditEvent) -> Said:
@@ -427,6 +457,16 @@ def failure_reason(job: Job) -> str:
     return ": out of memory" if "memory" in (job.error or "").lower() else ""
 
 
+SHORT_ERROR = 160
+
+
+def first_line(text: str | None) -> str | None:
+    line = next((part.strip() for part in (text or "").splitlines() if part.strip()), "")
+    if not line:
+        return None
+    return line if len(line) <= SHORT_ERROR else f"{line[: SHORT_ERROR - 1]}…"
+
+
 def outcome_of(owner: Owner, job: Job, started: AuditEvent | None, names: Names) -> ModelActivityEvent:
     number = job.version_number
     name = f"v{number}"
@@ -438,8 +478,10 @@ def outcome_of(owner: Owner, job: Job, started: AuditEvent | None, names: Names)
         verb = "rebuilt"
     if failed:
         text = f"{name} failed{failure_reason(job)}"
+        what = f"failed{failure_reason(job)}"
     else:
         text = f"{name} {verb}" if actor == SYSTEM_ACTOR else f"{verb} {name}"
+        what = verb
     return ModelActivityEvent(
         id=-job.id,
         at=aware(job.finished_at or job.created_at),
@@ -448,9 +490,13 @@ def outcome_of(owner: Owner, job: Job, started: AuditEvent | None, names: Names)
         actor_name=names.of(actor, actor_id),
         action="version.failed" if failed else f"version.{verb}",
         text=text,
+        what=what,
         link=version_link(owner, number),
         tone="failed" if failed else "neutral",
         score=None if failed or job.version is None else held_out_score(job.version),
+        version=number,
+        job=ActivityJob(id=job.id, kind=str(job.kind)),
+        detail=first_line(job.error) if failed else None,
     )
 
 
@@ -480,8 +526,18 @@ def starts_of(found: list[AuditEvent], jobs: list[Job]) -> dict[int, AuditEvent]
     }
 
 
+DEPLOYS = ("version.promote", "model.deploy")
+
+
+def job_of(link: ActivityLink | None) -> ActivityJob | None:
+    if link is None or link.kind != "job" or link.job_id is None:
+        return None
+    return ActivityJob(id=link.job_id, kind=link.job_kind or "")
+
+
 def event_of(session: Session, owner: Owner, event: AuditEvent, names: Names) -> ModelActivityEvent:
     sentence = said(session, owner, event)
+    versioned_event = event.action.startswith("version.")
     return ModelActivityEvent(
         id=event.id,
         at=aware(event.at),
@@ -490,8 +546,13 @@ def event_of(session: Session, owner: Owner, event: AuditEvent, names: Names) ->
         actor_name=names.of(event.actor, event.actor_id),
         action=event.action,
         text=sentence.text,
+        what=sentence.what or sentence.text,
         link=sentence.link,
         tone=sentence.tone,
+        version=number_of(event.target) if versioned_event else None,
+        job=job_of(sentence.link),
+        pool=detail_text(event, "pool") if event.action in DEPLOYS else None,
+        detail=sentence.detail,
     )
 
 

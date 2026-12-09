@@ -5061,6 +5061,13 @@ export interface components {
             /** Job Id */
             job_id?: number | null;
         };
+        /** ActivityJob */
+        ActivityJob: {
+            /** Id */
+            id: number;
+            /** Kind */
+            kind: string;
+        };
         /** ActivityLink */
         ActivityLink: {
             /**
@@ -11853,8 +11860,16 @@ export interface components {
             actor_name: string | null;
             /** Action */
             action: string;
-            /** Text */
+            /**
+             * Text
+             * @description The whole sentence after the actor, version included.
+             */
             text: string;
+            /**
+             * What
+             * @description The sentence without the version, for a table that shows the version apart.
+             */
+            what: string;
             link: components["schemas"]["ActivityLink"] | null;
             /**
              * Tone
@@ -11863,6 +11878,23 @@ export interface components {
             tone: "neutral" | "success" | "failed";
             /** Score */
             score?: number | null;
+            /**
+             * Version
+             * @description The version the event is about, when it is about one.
+             */
+            version?: number | null;
+            /** @description The job the event started or finished, when known. */
+            job?: components["schemas"]["ActivityJob"] | null;
+            /**
+             * Pool
+             * @description The pool a deploy placed the model in.
+             */
+            pool?: string | null;
+            /**
+             * Detail
+             * @description One more fact, such as a failure's reason.
+             */
+            detail?: string | null;
         };
         /** ModelAvatar */
         ModelAvatar: {
