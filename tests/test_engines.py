@@ -1,4 +1,5 @@
 import json
+import os
 import sys
 import threading
 from collections.abc import Callable, Iterator
@@ -109,6 +110,22 @@ def test_sglang_runs_as_a_process_and_loads_adapters_on_demand(tmp_path: Path) -
     chat = [call["body"] for call in calls if call["path"] == "/v1/chat/completions"]
     assert chat[0]["chat_template_kwargs"] == {"enable_thinking": False} and "lora_path" not in chat[0]
     assert backend.status() == [{"base_model": "qwen3-0.6b", "device": "sglang", "adapters": ["support@2"]}]
+
+
+def test_an_engine_finds_the_tools_installed_beside_its_python(tmp_path: Path) -> None:
+    log = tmp_path / "requests.jsonl"
+    script = Path(__file__).parent / "fake_sglang.py"
+    backend = SglangBackend(
+        lambda _artifact: tmp_path,
+        command=lambda _spec, port: [sys.executable, str(script), "--port", str(port), "--log", str(log)],
+        startup_seconds=30,
+    )
+    try:
+        backend.load(QWEN3_0_6B)
+    finally:
+        backend.close()
+    started = next(json.loads(line) for line in log.read_text().splitlines() if '"environment"' in line)
+    assert started["body"]["PATH"].split(os.pathsep)[0] == str(Path(sys.executable).parent)
 
 
 def test_mlx_converts_peft_lora_weights(tmp_path: Path) -> None:

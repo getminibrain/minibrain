@@ -1,5 +1,6 @@
 import argparse
 import json
+import os
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -18,6 +19,10 @@ def handler(log: Path) -> type[BaseHTTPRequestHandler]:
             self.end_headers()
             self.wfile.write(data)
 
+        def admin(self) -> bool:
+            key = os.environ.get("SGLANG_ADMIN_API_KEY")
+            return bool(key) and self.headers.get("Authorization") == f"Bearer {key}"
+
         def do_GET(self) -> None:
             warm = time.monotonic() - STARTED > WARMUP_SECONDS
             self.reply(200 if warm and self.path == "/health" else 503, {})
@@ -26,6 +31,9 @@ def handler(log: Path) -> type[BaseHTTPRequestHandler]:
             body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
             with log.open("a") as out:
                 out.write(json.dumps({"path": self.path, "body": body}) + "\n")
+            if self.path in ("/load_lora_adapter", "/unload_lora_adapter") and not self.admin():
+                self.reply(403, {"error": "This endpoint requires admin API key"})
+                return
             if self.path.endswith("/load_lora_adapter"):
                 self.reply(200, {"success": True})
                 return
@@ -103,4 +111,6 @@ if __name__ == "__main__":
     parser.add_argument("--port", type=int, required=True)
     parser.add_argument("--log", type=Path, required=True)
     args = parser.parse_args()
+    with args.log.open("a") as started:
+        started.write(json.dumps({"path": "environment", "body": {"PATH": os.environ.get("PATH", "")}}) + "\n")
     ThreadingHTTPServer(("127.0.0.1", args.port), handler(args.log)).serve_forever()

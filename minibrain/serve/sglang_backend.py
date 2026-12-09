@@ -1,3 +1,5 @@
+import os
+import secrets
 import sys
 from collections.abc import Callable
 from pathlib import Path
@@ -81,6 +83,13 @@ class SglangBackend(OpenAIServerBackend):
         startup_seconds: float = STARTUP_SECONDS,
     ) -> None:
         super().__init__(materialize, command, startup_seconds)
+        self.admin_key = secrets.token_urlsafe(32)
+
+    def environment(self) -> dict[str, str]:
+        return dict(os.environ) | {"SGLANG_ADMIN_API_KEY": self.admin_key}
+
+    def admin_headers(self) -> dict[str, str]:
+        return {"Authorization": f"Bearer {self.admin_key}"}
 
     def constraint_fields(self, request: CompletionRequest) -> dict[str, Any]:
         constraint = request.constraint

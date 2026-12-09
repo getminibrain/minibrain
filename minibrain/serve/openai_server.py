@@ -84,6 +84,12 @@ def endpoint(url: str, request: CompletionRequest) -> str:
     return f"{url}/v1/completions" if request.raw else f"{url}/v1/chat/completions"
 
 
+def with_interpreter_tools(environment: dict[str, str], interpreter: str) -> dict[str, str]:
+    folder = str(Path(interpreter).parent)
+    path = environment.get("PATH", "")
+    return environment | {"PATH": f"{folder}{os.pathsep}{path}" if path else folder}
+
+
 class OpenAIServerBackend:
     engine = ""
     device = ""
@@ -124,13 +130,19 @@ class OpenAIServerBackend:
             if found is not None:
                 return found[0]
             port = free_port()
-            supervisor = Supervisor(f"{self.device} {spec.key}", self.command(spec, port), self.environment())
+            command = self.command(spec, port)
+            supervisor = Supervisor(
+                f"{self.device} {spec.key}", command, with_interpreter_tools(self.environment(), command[0])
+            )
             supervisor.start()
             url = f"http://127.0.0.1:{port}"
             self.servers[spec.key] = (url, supervisor)
             self.adapters[spec.key] = set()
         self.wait_healthy(url)
         return url
+
+    def admin_headers(self) -> dict[str, str]:
+        return {}
 
     def load_path(self) -> str:
         return "/load_lora_adapter"
@@ -143,14 +155,15 @@ class OpenAIServerBackend:
             if name in self.adapters[spec.key]:
                 return
             body = {"lora_name": name, "lora_path": str(self.materialize(artifact))}
-            self.http.post(f"{url}{self.load_path()}", json=body).raise_for_status()
+            self.http.post(f"{url}{self.load_path()}", json=body, headers=self.admin_headers()).raise_for_status()
             self.adapters[spec.key].add(name)
 
     def unload_adapter(self, name: str) -> None:
         with self.lock:
             for key, (url, _) in self.servers.items():
                 if name in self.adapters.get(key, set()):
-                    self.http.post(f"{url}{self.unload_path()}", json={"lora_name": name}).raise_for_status()
+                    unload = f"{url}{self.unload_path()}"
+                    self.http.post(unload, json={"lora_name": name}, headers=self.admin_headers()).raise_for_status()
                     self.adapters[key].discard(name)
 
     def constraint_fields(self, request: CompletionRequest) -> dict[str, Any]:

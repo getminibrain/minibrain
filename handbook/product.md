@@ -656,7 +656,7 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   CLI: minibrain worker, minibrain engine · Docs: reference/cli.md#minibrain-worker · Tests: tests/test_engine_socket.py::test_engines_reach_the_coordinator_only_through_their_workers_socket, tests/test_engine_socket.py::test_an_engine_cannot_step_out_of_its_paths_with_dot_segments, tests/test_engine_socket.py::test_the_worker_starts_engines_on_its_socket_and_a_port_from_its_range, tests/test_engine_socket.py::test_a_worker_with_every_engine_port_taken_waits_and_says_why, tests/test_engine_socket.py::test_the_worker_takes_an_engine_port_range_and_an_engine_choice, tests/test_engine_socket.py::test_an_engine_runs_only_under_a_worker
 - **Runtime adapters on SGLang** · partial · admin
   Load and unload LoRA adapters on SGLang without restarts.
-  Docs: reference/how-serving-works.md#engines · Tests: tests/test_engines.py::test_sglang_runs_as_a_process_and_loads_adapters_on_demand · Roadmap: Before release
+  Docs: reference/how-serving-works.md#engines · Tests: tests/test_engines.py::test_sglang_runs_as_a_process_and_loads_adapters_on_demand, tests/test_engines.py::test_an_engine_finds_the_tools_installed_beside_its_python · Roadmap: Before release
 - **Gateway routing** · shipped · admin
   Balance replicas by load, stickiness and overflow, with failover.
   Docs: guides/deployments.md#routing · Tests: tests/test_routing.py::test_new_work_goes_to_the_replica_with_fewest_requests_in_flight, tests/test_routing.py::test_busy_sticky_replica_overflows_and_the_binding_survives, tests/test_routing.py::test_gateway_fails_over_when_a_replica_dies
