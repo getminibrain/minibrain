@@ -2588,6 +2588,34 @@ class ModelFile(BaseModel):
     state: FileState = "unchecked"
 
 
+class RemovalModel(BaseModel):
+    key: str
+    name: str
+    live: bool = Field(description="Deployed now, so it serves from this base.")
+
+
+class RemovalIndex(BaseModel):
+    model: str = Field(description="The custom model whose index embeds with this base.")
+    name: str
+    documents: int
+    chunks: int
+
+
+class BaseRemoval(BaseModel):
+    key: str
+    name: str
+    size_bytes: int | None
+    embedding: bool = Field(description="An embedding model, which model indexes use to search.")
+    deployed: bool = Field(description="The base itself is deployed.")
+    models: list[RemovalModel] = Field(description="Custom models built on it, which need it to train and serve.")
+    jobs: list[JobInfo] = Field(description="Jobs running or queued that need it, index syncs included.")
+    indexes: list[RemovalIndex] = Field(
+        description="Model indexes that search with it. Their documents and chunks stay, but search stops until "
+        "the model is downloaded again or the index picks another embedding model."
+    )
+    refusal: str | None = Field(description="Why it cannot be removed now, naming what needs it; null when it can.")
+
+
 class BaseModelDetail(ModelFacts):
     kind: Literal["base"]
     source: str
@@ -2777,6 +2805,7 @@ class AddedInfo(BaseModel):
     variant_id: str | None
     availability: Availability
     error: str | None
+    removing: bool = Field(default=False, description="Its download is being removed.")
 
 
 class CatalogEntry(BaseModel):

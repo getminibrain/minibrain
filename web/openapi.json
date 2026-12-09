@@ -6692,6 +6692,49 @@
         }
       }
     },
+    "/api/models/{name}/removal": {
+      "get": {
+        "tags": [
+          "Models"
+        ],
+        "summary": "What removing a base model's download would affect",
+        "description": "The custom models, deployments and jobs that need the base, which refuse removal, and the model indexes that search with it when it is an embedding model. Remove it with DELETE /api/models/{name}.",
+        "operationId": "base_removal_api_models__name__removal_get",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseRemoval"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/models/{name}/deploy": {
       "post": {
         "tags": [
@@ -16313,6 +16356,12 @@
               }
             ],
             "title": "Error"
+          },
+          "removing": {
+            "type": "boolean",
+            "title": "Removing",
+            "description": "Its download is being removed.",
+            "default": false
           }
         },
         "type": "object",
@@ -17829,6 +17878,88 @@
           "switch_to"
         ],
         "title": "BaseOptions"
+      },
+      "BaseRemoval": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "size_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Size Bytes"
+          },
+          "embedding": {
+            "type": "boolean",
+            "title": "Embedding",
+            "description": "An embedding model, which model indexes use to search."
+          },
+          "deployed": {
+            "type": "boolean",
+            "title": "Deployed",
+            "description": "The base itself is deployed."
+          },
+          "models": {
+            "items": {
+              "$ref": "#/components/schemas/RemovalModel"
+            },
+            "type": "array",
+            "title": "Models",
+            "description": "Custom models built on it, which need it to train and serve."
+          },
+          "jobs": {
+            "items": {
+              "$ref": "#/components/schemas/JobInfo"
+            },
+            "type": "array",
+            "title": "Jobs",
+            "description": "Jobs running or queued that need it, index syncs included."
+          },
+          "indexes": {
+            "items": {
+              "$ref": "#/components/schemas/RemovalIndex"
+            },
+            "type": "array",
+            "title": "Indexes",
+            "description": "Model indexes that search with it. Their documents and chunks stay, but search stops until the model is downloaded again or the index picks another embedding model."
+          },
+          "refusal": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refusal",
+            "description": "Why it cannot be removed now, naming what needs it; null when it can."
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "name",
+          "size_bytes",
+          "embedding",
+          "deployed",
+          "models",
+          "jobs",
+          "indexes",
+          "refusal"
+        ],
+        "title": "BaseRemoval"
       },
       "BaseSwitch": {
         "properties": {
@@ -42475,6 +42606,59 @@
           "runs"
         ],
         "title": "ReferenceRuns"
+      },
+      "RemovalIndex": {
+        "properties": {
+          "model": {
+            "type": "string",
+            "title": "Model",
+            "description": "The custom model whose index embeds with this base."
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "documents": {
+            "type": "integer",
+            "title": "Documents"
+          },
+          "chunks": {
+            "type": "integer",
+            "title": "Chunks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "model",
+          "name",
+          "documents",
+          "chunks"
+        ],
+        "title": "RemovalIndex"
+      },
+      "RemovalModel": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "live": {
+            "type": "boolean",
+            "title": "Live",
+            "description": "Deployed now, so it serves from this base."
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "name",
+          "live"
+        ],
+        "title": "RemovalModel"
       },
       "ReplicaInfo": {
         "properties": {

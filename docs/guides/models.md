@@ -31,6 +31,10 @@ architectures minibrain's engines serve and safetensors weights.
 - A row opens the model in a side sheet: its details, each format with the memory it needs and the pools that run
   and train it, and its licence. **Download** adds that format's weights to this install; use **Models › Add model**
   when you want to create a custom model on a base.
+- Under its name a row says where the model stands on this install: **Downloaded**, **Downloading · 42%**,
+  **Removing download…** or **Download failed**. Hovering a row shows its actions as icons: **Download**, **Cancel
+  download**, **Open model page** and, for an admin, **Remove download**. The side sheet has the same actions as
+  buttons under the name.
 - minibrain runs each model on one GPU, so the memory to run a model has to fit on a single GPU, however many GPUs a
   machine has; a GPU machine's memory is its largest GPU's. A model larger than any one GPU in the pool shows "Larger
   than any one GPU on" the pool, and most XL models do not fit one GPU.
@@ -95,6 +99,20 @@ Base model files are kept where Settings › Storage keeps artifacts ([Where dat
 A gated model shows **Needs access from the publisher**. Accept its licence on the publisher's page, set `HF_TOKEN`
 on the minibrain server and restart it.
 :::
+
+### Remove a download
+
+An admin frees a downloaded base's disk space from **Discover**: hover its row and click **Remove download** (the bin),
+or open it and click **Remove download** under its name. A confirmation names its size and asks first.
+
+- It is refused while anything needs the base, and the dialog lists what: the base deployed, custom models built on
+  it (delete them first) and jobs running on it, an index sync included. Each links to its page.
+- For an embedding model, the dialog names the model indexes that search with it. Their documents and chunks stay,
+  but search stops until you download the model again or pick another embedding model in the index's settings; tick
+  **Stop search in N indexes** to go ahead. The **Index** tab then shows the embedding model as **Not on this
+  install**.
+- Downloading it again from **Discover** gives it back its old API name, so its indexes search again without a sync.
+- `GET /api/models/{name}/removal` returns the same check; `DELETE /api/models/{name}` removes it.
 
 ## Import a model
 

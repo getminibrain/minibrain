@@ -311,7 +311,9 @@ export function useCatalog(pool?: string) {
         queryFn: () => unwrap(api.GET("/api/catalog", { params: { query: { pool } } })),
         refetchInterval: (query) => {
             const moving = query.state.data?.entries.some((entry) =>
-                entry.added.some((added) => MOVING_MODEL.has(added.availability.state)),
+                entry.added.some(
+                    (added) => added.removing || MOVING_MODEL.has(added.availability.state),
+                ),
             );
             const sync = query.state.data?.sync_job;
             return moving || (sync && isActiveJob(sync)) ? POLL_MS : 30000;

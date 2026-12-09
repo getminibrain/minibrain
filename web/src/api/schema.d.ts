@@ -2157,6 +2157,26 @@ export interface paths {
         patch: operations["update_model_api_models__name__patch"];
         trace?: never;
     };
+    "/api/models/{name}/removal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What removing a base model's download would affect
+         * @description The custom models, deployments and jobs that need the base, which refuse removal, and the model indexes that search with it when it is an embedding model. Remove it with DELETE /api/models/{name}.
+         */
+        get: operations["base_removal_api_models__name__removal_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/models/{name}/deploy": {
         parameters: {
             query?: never;
@@ -4998,6 +5018,12 @@ export interface components {
             availability: components["schemas"]["Availability"];
             /** Error */
             error: string | null;
+            /**
+             * Removing
+             * @description Its download is being removed.
+             * @default false
+             */
+            removing?: boolean;
         };
         /** AnswerChecks */
         AnswerChecks: {
@@ -5498,6 +5524,45 @@ export interface components {
             choices: components["schemas"]["BaseChoice"][];
             /** @description The catalogue's full-precision variant of the current base. */
             switch_to: components["schemas"]["BaseTargetInfo"] | null;
+        };
+        /** BaseRemoval */
+        BaseRemoval: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Size Bytes */
+            size_bytes: number | null;
+            /**
+             * Embedding
+             * @description An embedding model, which model indexes use to search.
+             */
+            embedding: boolean;
+            /**
+             * Deployed
+             * @description The base itself is deployed.
+             */
+            deployed: boolean;
+            /**
+             * Models
+             * @description Custom models built on it, which need it to train and serve.
+             */
+            models: components["schemas"]["RemovalModel"][];
+            /**
+             * Jobs
+             * @description Jobs running or queued that need it, index syncs included.
+             */
+            jobs: components["schemas"]["JobInfo"][];
+            /**
+             * Indexes
+             * @description Model indexes that search with it. Their documents and chunks stay, but search stops until the model is downloaded again or the index picks another embedding model.
+             */
+            indexes: components["schemas"]["RemovalIndex"][];
+            /**
+             * Refusal
+             * @description Why it cannot be removed now, naming what needs it; null when it can.
+             */
+            refusal: string | null;
         };
         /** BaseSwitch */
         BaseSwitch: {
@@ -14392,6 +14457,32 @@ export interface components {
             /** Runs */
             runs: components["schemas"]["ReferenceRunInfo"][];
         };
+        /** RemovalIndex */
+        RemovalIndex: {
+            /**
+             * Model
+             * @description The custom model whose index embeds with this base.
+             */
+            model: string;
+            /** Name */
+            name: string;
+            /** Documents */
+            documents: number;
+            /** Chunks */
+            chunks: number;
+        };
+        /** RemovalModel */
+        RemovalModel: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /**
+             * Live
+             * @description Deployed now, so it serves from this base.
+             */
+            live: boolean;
+        };
         /** ReplicaInfo */
         ReplicaInfo: {
             /** Id */
@@ -21888,6 +21979,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ModelDetail"] | components["schemas"]["BaseModelDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    base_removal_api_models__name__removal_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BaseRemoval"];
                 };
             };
             /** @description Validation Error */

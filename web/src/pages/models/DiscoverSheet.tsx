@@ -1,9 +1,8 @@
-import { IconArrowRight, IconDownload, IconExternalLink } from "@tabler/icons-react";
+import { IconExternalLink } from "@tabler/icons-react";
 import { useRouter } from "@tanstack/react-router";
 import {
     Badge,
     Busy,
-    Button,
     InfoTip,
     Link,
     Sheet,
@@ -18,7 +17,6 @@ import {
     TableHead,
     TableHeader,
     TableRow,
-    Tip,
     cn,
 } from "obp-ui";
 import {
@@ -38,7 +36,6 @@ import { PublisherLogo } from "~/components/PublisherLogo";
 import { SkeletonBar } from "~/components/Skeletons";
 import { StatusText } from "~/components/models/StatusText";
 import { useCan } from "~/lib/access";
-import { modelPageHref } from "~/lib/modelLinks";
 import { type ModelsSearch, discoverModelHref, searchString } from "~/lib/modelsSearch";
 import { bytes } from "~/lib/time";
 import { engineLabel } from "~/pages/infrastructure/activity";
@@ -46,17 +43,12 @@ import { TIERS, licenceUseLabel } from "./DiscoverFilters";
 import {
     AccessSteps,
     type Actions,
-    CatalogueDownloadAction,
-    EntryAction,
+    DownloadStatus,
+    EntryActions,
+    VariantAction,
     offlineReason,
 } from "./discoverActions";
-import {
-    AddedStatus,
-    CONTEXT_INFO,
-    memoryNeeded,
-    parameters,
-    releasedText,
-} from "./discoverColumns";
+import { CONTEXT_INFO, memoryNeeded, parameters, releasedText } from "./discoverColumns";
 
 import { useModelsRefresh } from "./dialogs";
 import { FormatHelp, formatName } from "./formats";
@@ -72,8 +64,6 @@ import {
 const DEPTH = "discoverPanelDepth";
 const ACCESS_ID = "discover-access";
 const LINK = "text-primary hover:underline";
-
-type Added = CatalogEntry["added"][number];
 
 const DOWNLOADS = new Intl.NumberFormat(undefined, {
     notation: "compact",
@@ -281,10 +271,6 @@ function About({
     );
 }
 
-function addedFor(entry: CatalogEntry, variant: CatalogVariantInfo): Added | undefined {
-    return entry.added.find((added) => added.variant_id === variant.id);
-}
-
 function TooLarge({ fit, pool }: { fit: CatalogVariantInfo["fit"]; pool: string }) {
     if (fit.level !== "insufficient") {
         return null;
@@ -321,7 +307,6 @@ function Formats({
     on: Actions;
 }) {
     const can = useCan();
-    const downloadable = can.admin && on.online && !(entry.gated && !on.tokenConfigured);
     const pickable = can.admin && entry.variants.length > 1;
     return (
         <Block title="Formats">
@@ -361,9 +346,9 @@ function Formats({
                     </TableHeader>
                     <TableBody>
                         {entry.variants.map((variant) => {
-                            const added = addedFor(entry, variant);
-                            const installed = added?.availability.state === "available";
-                            const moving = added?.availability.state === "downloading";
+                            const added = entry.added.filter(
+                                (item) => item.variant_id === variant.id,
+                            );
                             const train = trainMemory(variant);
                             return (
                                 <TableRow key={variant.id} className="hover:bg-transparent">
@@ -373,7 +358,7 @@ function Formats({
                                             <span className="text-sm whitespace-normal text-muted-foreground">
                                                 {variant.runtimes.map(engineLabel).join(", ")}
                                             </span>
-                                            <AddedStatus added={added ? [added] : []} />
+                                            {!pickable && <DownloadStatus added={added} />}
                                         </span>
                                     </TableCell>
                                     <TableCell className="align-top">
@@ -408,32 +393,11 @@ function Formats({
                                     </TableCell>
                                     {pickable && (
                                         <TableCell className="text-right align-top">
-                                            {installed ? (
-                                                <StatusText tone="success">Downloaded</StatusText>
-                                            ) : moving ? (
-                                                <StatusText tone="info" active>
-                                                    Downloading
-                                                </StatusText>
-                                            ) : downloadable ? (
-                                                <CatalogueDownloadAction
-                                                    entry={entry}
-                                                    variant={variant}
-                                                    on={on}
-                                                />
-                                            ) : (
-                                                <Tip
-                                                    tip={
-                                                        on.online
-                                                            ? "Only an admin can download models."
-                                                            : on.offline
-                                                    }
-                                                >
-                                                    <Button variant="secondary" disabled>
-                                                        <IconDownload />
-                                                        Download
-                                                    </Button>
-                                                </Tip>
-                                            )}
+                                            <VariantAction
+                                                entry={entry}
+                                                variant={variant}
+                                                on={on}
+                                            />
                                         </TableCell>
                                     )}
                                 </TableRow>
@@ -482,8 +446,6 @@ function Access({ entry, catalog }: { entry: CatalogEntry; catalog: CatalogRespo
 }
 
 function Header({ entry, on }: { entry: CatalogEntry; on: Actions }) {
-    const can = useCan();
-    const installed = entry.added.find((added) => added.availability.state === "available");
     return (
         <>
             <SheetHeader>
@@ -494,26 +456,14 @@ function Header({ entry, on }: { entry: CatalogEntry; on: Actions }) {
                             <SheetTitle>{entry.name}</SheetTitle>
                             {entry.recommended && <Badge variant="outline">Recommended</Badge>}
                         </div>
-                        <SheetDescription>
-                            {`${entry.provider} · ${parameters(entry)} · ${entry.license_name}`}
+                        <SheetDescription className="flex flex-wrap items-center gap-x-2">
+                            <span>{`${entry.provider} · ${parameters(entry)} · ${entry.license_name}`}</span>
+                            <DownloadStatus added={entry.added} />
                         </SheetDescription>
-                        <AddedStatus added={entry.added} />
                     </div>
                 </div>
             </SheetHeader>
-            {(can.build || installed) && (
-                <div className="flex flex-wrap items-start gap-2">
-                    <EntryAction entry={entry} on={on} progress={false} />
-                    {installed && (
-                        <Button variant="outline" asChild>
-                            <Link href={modelPageHref(installed.key)}>
-                                <IconArrowRight />
-                                Open model page
-                            </Link>
-                        </Button>
-                    )}
-                </div>
-            )}
+            <EntryActions entry={entry} on={on} />
         </>
     );
 }

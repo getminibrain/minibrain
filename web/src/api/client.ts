@@ -5,6 +5,7 @@ type Schemas = components["schemas"];
 
 export type ModelDetail = Schemas["ModelDetail"];
 export type ModelAvatar = Schemas["ModelAvatar"];
+export type BaseRemoval = Schemas["BaseRemoval"];
 export type LabelProposal = Schemas["LabelProposal"];
 export type OutputSuggestion = Schemas["OutputSuggestion"];
 export type DemoDataInfo = Schemas["DemoDataInfo"];

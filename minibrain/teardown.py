@@ -31,8 +31,10 @@ from minibrain.registry.models import (
     DatasetVersion,
     GoldenSet,
     Job,
+    JobKind,
     KeyScope,
     Model,
+    ModelIndex,
     RequestLog,
     Teardown,
     TeardownKind,
@@ -400,16 +402,35 @@ def dependent_jobs(session: Session, dependents: list[Model]) -> list[Job]:
     return active_jobs(session, Job.model_id.in_([model.id for model in dependents])) if dependents else []
 
 
+def embedder_indexes(session: Session, base: BaseModel) -> list[ModelIndex]:
+    return list(session.scalars(select(ModelIndex).where(ModelIndex.embedder == base.id).order_by(ModelIndex.model_id)))
+
+
+def embedder_jobs(session: Session, base: BaseModel) -> list[Job]:
+    users = [index.model_id for index in embedder_indexes(session, base)]
+    if not users:
+        return []
+    return active_jobs(session, (Job.kind == JobKind.INDEX_SYNC) & Job.model_id.in_(users))
+
+
+def syncing_text(session: Session, base: BaseModel, jobs: list[Job]) -> str:
+    names = sorted({model.name for job in jobs if (model := session.get(Model, job.model_id)) is not None})
+    verb = "syncs" if len(names) == 1 else "sync"
+    return f"{listed(names)} {verb} an index with {base.name}; wait for it or cancel it first"
+
+
 def stop_base_jobs(
     session: Session, base: BaseModel, dependents: list[Model], cascade: bool, cancel: Cancel | None
 ) -> list[Job]:
     own = base_jobs(session, base)
     theirs = dependent_jobs(session, dependents) if cascade else []
+    syncing = embedder_jobs(session, base)
     stop_jobs(own, cancel, a_job_running(base.name, uncancelled(own)))
     busy_ids = {job.model_id for job in uncancelled(theirs)}
     busy = [model.name for model in dependents if model.id in busy_ids]
     stop_jobs(theirs, cancel, f"{listed(busy)} {'has' if len(busy) == 1 else 'have'} a job running; cancel it first")
-    return own + theirs
+    stop_jobs(syncing, cancel, syncing_text(session, base, uncancelled(syncing)))
+    return own + theirs + syncing
 
 
 def delete_base(
@@ -457,7 +478,9 @@ def delete_base(
         "models": built,
         "live": len(live) + int(is_deployed(base) or stopping),
         "undeploy": undeploy,
-        "jobs": still_active([job for job in stopped if job.base_model_id == base.id]),
+        "jobs": still_active(
+            [job for job in stopped if job.base_model_id == base.id or job.kind == JobKind.INDEX_SYNC]
+        ),
     }
     facts: dict[str, Any] = {"name": base.name, "kind": "base", "size_bytes": base.size_bytes}
     facts |= {"kept": base.path} if base.path else {}

@@ -51,7 +51,7 @@ import {
     runsHerePatch,
 } from "./DiscoverFilters";
 import { useModelsRefresh } from "./dialogs";
-import { AccessSteps, type Actions, EntryAction, offlineReason } from "./discoverActions";
+import { AccessSteps, type Actions, EntryRowActions, offlineReason } from "./discoverActions";
 import { COLUMNS_KEY, DiscoverSkeleton, HIDDEN_COLUMNS, columns } from "./discoverColumns";
 import { RUNS_HERE_INFO, type RunsHere, useRunsHere } from "./runsHere";
 
@@ -301,7 +301,7 @@ export function Discover({
     const select = useCallback((ids: string[]) => update({ selected: ids.join(",") }), [update]);
     const openEntry = useCallback((entry: CatalogEntry) => opener.current(entry.id), []);
     const rowActions = useCallback(
-        (entry: CatalogEntry) => <EntryAction entry={entry} on={on} progress={false} />,
+        (entry: CatalogEntry) => <EntryRowActions entry={entry} on={on} />,
         [on],
     );
     if (catalog.isLoading) {

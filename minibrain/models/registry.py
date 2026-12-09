@@ -37,7 +37,14 @@ from minibrain.registry.models import (
     JobStatus,
     now,
 )
-from minibrain.registry.service import ConflictError, NotFoundError, address_for, free_address, require_free_name
+from minibrain.registry.service import (
+    ConflictError,
+    NotFoundError,
+    address_for,
+    blocked_address,
+    free_address,
+    require_free_name,
+)
 from minibrain.serve.dialects import detect_guard, detect_reasoning, detect_tools
 from minibrain.serve.rendering import TemplateText
 from minibrain.settings import Settings
@@ -254,6 +261,15 @@ def earlier_download(session: Session, variant: CatalogVariant) -> BaseModel | N
     return session.scalar(query.order_by(BaseModel.created_at.desc()).limit(1))
 
 
+def download_address(session: Session, stem: str, name: str) -> str:
+    reserved = blocked_address(session, stem)
+    if reserved is not None and reserved.kind == "base" and reserved.model_name == name:
+        session.delete(reserved)
+        session.flush()
+        return stem
+    return free_address(session, stem)
+
+
 def start_download(
     session: Session, settings: Settings, entry: CatalogModel, variant: CatalogVariant, acknowledged_by: str
 ) -> BaseModel:
@@ -261,9 +277,9 @@ def start_download(
     model = earlier_download(session, variant)
     if model is not None and model.status in (*ACTIVE_STATUSES, BaseModelStatus.AVAILABLE):
         raise ConflictError(f"{model.name} is already {model.status}")
-    base_model_id = model.id if model is not None else free_address(session, model_id_for(variant))
-    ensure_room(settings, base_model_id, list(variant.files), variant.size_bytes)
     name = entry.name if variant.position == 0 else f"{entry.name} {variant.precision.upper()}"
+    base_model_id = model.id if model is not None else download_address(session, model_id_for(variant), name)
+    ensure_room(settings, base_model_id, list(variant.files), variant.size_bytes)
     if model is None:
         model = BaseModel(id=base_model_id, source="download", name=name, description=entry.description, status="")
         session.add(model)

@@ -43,6 +43,7 @@ ROUTE_ROLES = {
     ("PUT", "/api/models/{name}/avatar"): "builder",
     ("GET", "/api/models/{name}"): "viewer",
     ("DELETE", "/api/models/{name}"): "builder",
+    ("GET", "/api/models/{name}/removal"): "admin",
     ("POST", "/api/models/{name}/duplicate"): "builder",
     ("POST", "/api/models/{name}/base"): "builder",
     ("GET", "/api/models/{name}/base-options"): "viewer",

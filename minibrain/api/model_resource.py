@@ -5,7 +5,7 @@ from pydantic import Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from minibrain.api.access import builder, viewer
+from minibrain.api.access import admin, builder, viewer
 from minibrain.api.base_models import (
     context_for,
     deploy_base,
@@ -15,6 +15,7 @@ from minibrain.api.base_models import (
     update_base,
     wake_teardowns,
 )
+from minibrain.api.base_removal import removal_of
 from minibrain.api.deps import LocalNodeDep, QueueDep, SessionDep, SettingsDep, StoreDep
 from minibrain.api.jobs import canceller
 from minibrain.api.key_reach import shown_models
@@ -22,6 +23,7 @@ from minibrain.api.model_rows import all_rows
 from minibrain.api.models import deploy_custom, read_custom, update_custom
 from minibrain.api.schemas import (
     BaseModelDetail,
+    BaseRemoval,
     DeployRequest,
     FitInfo,
     ModelDetail,
@@ -137,6 +139,20 @@ def delete_model(
     session.commit()
     wake_teardowns(request)
     return model_row(request, session, settings, store, "custom" if isinstance(model, Model) else "base", name)
+
+
+@router.get(
+    "/{name}/removal",
+    dependencies=[Depends(admin)],
+    summary="What removing a base model's download would affect",
+    description="The custom models, deployments and jobs that need the base, which refuse removal, and the model "
+    "indexes that search with it when it is an embedding model. Remove it with DELETE /api/models/{name}.",
+)
+def base_removal(name: str, session: SessionDep) -> BaseRemoval:
+    base = session.get(BaseModel, name)
+    if base is None:
+        raise no_model(session, name)
+    return removal_of(session, base)
 
 
 @router.post(

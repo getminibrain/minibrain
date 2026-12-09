@@ -135,6 +135,9 @@ import its files. It is never downloaded at request time. When it is missing, th
 to an admin, and their **Sync** accepts it, downloads the model first and starts the sync once it is ready; a builder
 asks an admin.
 Embedding models are not chat bases: they cannot be deployed, picked for a model or chatted with in the Playground.
+Removing its download in **Discover** keeps every index's documents and chunks, but search stops until it is
+downloaded again or another embedding model is picked; the confirmation names the indexes first
+([Remove a download](models.md#remove-a-download)).
 
 With `MINIBRAIN_OFFLINE=1`, everything works once the embedding model's files are on the install
 ([Air-gapped installs](../install/air-gapped.md)).

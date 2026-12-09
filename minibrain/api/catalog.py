@@ -51,7 +51,17 @@ from minibrain.models.rules import licence_use
 from minibrain.models.train_facts import trainer_machines
 from minibrain.policy import load as load_policy
 from minibrain.registry.compute import Pool, find_pool, pools
-from minibrain.registry.models import BaseModel, CatalogModel, CatalogVariant, Job, JobKind, JobStatus, now
+from minibrain.registry.models import (
+    BaseModel,
+    CatalogModel,
+    CatalogVariant,
+    Job,
+    JobKind,
+    JobStatus,
+    TeardownKind,
+    TeardownStatus,
+    now,
+)
 from minibrain.registry.service import ConflictError, NotFoundError
 from minibrain.registry.settings_store import write
 from minibrain.settings import Settings
@@ -107,11 +117,24 @@ def require_acceptance(entry: CatalogModel, accepted: bool) -> None:
         raise ConflictError(f"Review and accept the {entry.license_name} before downloading {entry.name}")
 
 
+def removing(model: BaseModel) -> bool:
+    teardown = model.teardown
+    return teardown is not None and teardown.kind == TeardownKind.DELETE and teardown.status != TeardownStatus.FAILED
+
+
 def added_for(session: Session, settings: Settings, entry: CatalogModel) -> list[AddedInfo]:
     added: list[AddedInfo] = []
     for model in session.scalars(select(BaseModel).where(BaseModel.catalog_id == entry.id)):
         availability = base_availability(model, model_job(session, model.id), settings)
-        added.append(AddedInfo(key=model.id, variant_id=model.variant_id, availability=availability, error=model.error))
+        added.append(
+            AddedInfo(
+                key=model.id,
+                variant_id=model.variant_id,
+                availability=availability,
+                error=model.error,
+                removing=removing(model),
+            )
+        )
     return added
 
 

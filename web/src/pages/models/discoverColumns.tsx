@@ -3,7 +3,6 @@ import {
     Badge,
     DataGrid,
     DataGridDetail,
-    Link,
     SearchInput,
     Skeleton,
     Tooltip,
@@ -15,11 +14,11 @@ import type { CatalogEntry } from "~/api/client";
 import { PoolLink } from "~/components/PoolLink";
 import { PublisherLogo } from "~/components/PublisherLogo";
 import { SkeletonBar } from "~/components/Skeletons";
-import { StatusText, percentOf } from "~/components/models/StatusText";
-import { modelPageHref } from "~/lib/modelLinks";
+import { StatusText } from "~/components/models/StatusText";
 import type { ModelsSearch } from "~/lib/modelsSearch";
 import { bytes, timeValue } from "~/lib/time";
 import { licenceUseLabel } from "./DiscoverFilters";
+import { DownloadStatus } from "./discoverActions";
 import { FormatHelp, schemes } from "./formats";
 import { TRAIN_MEMORY_INFO, leastTrainMemory, trainText } from "./runsHere";
 
@@ -31,45 +30,6 @@ export function memoryNeeded(entry: CatalogEntry): string {
     const needs = new Set(entry.variants.map((variant) => variant.fit.needed_bytes));
     const least = bytes(leastMemory(entry));
     return needs.size > 1 ? `From ${least}` : least;
-}
-
-export function AddedStatus({ added }: { added: CatalogEntry["added"] }) {
-    const states = added.map((item) => item.availability);
-    const moving = states.find((state) => ["downloading", "importing"].includes(state.state));
-    if (moving) {
-        const progress = moving.progress;
-        return (
-            <StatusText
-                tone="info"
-                active
-                progress={percentOf(progress)}
-                className="text-sm tabular-nums"
-            >
-                {moving.state === "importing" ? "Importing" : "Downloading"}
-                {progress !== null && progress !== undefined
-                    ? ` · ${Math.round(progress * 100)}%`
-                    : "…"}
-            </StatusText>
-        );
-    }
-    const available = added.find((item) => item.availability.state === "available");
-    if (available) {
-        return (
-            <Link href={modelPageHref(available.key)} className="w-fit hover:underline">
-                <StatusText tone="success" className="text-sm">
-                    On this install
-                </StatusText>
-            </Link>
-        );
-    }
-    if (states.some((state) => state.state === "not_downloaded")) {
-        return (
-            <StatusText tone="destructive" className="text-sm">
-                Download failed
-            </StatusText>
-        );
-    }
-    return null;
 }
 
 function smallestVariant(entry: CatalogEntry): number {
@@ -208,7 +168,7 @@ export function columns(
                         <span className="truncate text-sm text-muted-foreground">
                             {schemes(row.original).join(" · ")}
                         </span>
-                        <AddedStatus added={row.original.added} />
+                        <DownloadStatus added={row.original.added} linked />
                         <DataGridDetail
                             className="line-clamp-2 whitespace-normal text-sm text-muted-foreground"
                             title={row.original.description}

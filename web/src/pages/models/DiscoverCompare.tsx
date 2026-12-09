@@ -38,7 +38,7 @@ import { ComparePicker } from "./ComparePicker";
 import { COMPARE_MAX, compareHref, discoverHref } from "./Discover";
 import { groups } from "./compareRows";
 import { useModelsRefresh } from "./dialogs";
-import { type Actions, EntryAction, offlineReason } from "./discoverActions";
+import { type Actions, EntryActions, offlineReason } from "./discoverActions";
 
 const SKELETON_ROWS = ["parameters", "formats", "memory", "download", "runtimes", "licence", "use"];
 
@@ -194,7 +194,7 @@ function ModelHeader({
                 </IconAction>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2">
-                <EntryAction entry={entry} on={on} />
+                <EntryActions entry={entry} on={on} />
                 {count > 1 && (
                     <div className="ml-auto flex opacity-0 group-focus-within/model:opacity-100 group-hover/model:opacity-100 [@media(hover:none)]:opacity-100">
                         <IconAction
