@@ -79,20 +79,18 @@ function roleTip(role: string, node: NodeInfo): string | null {
 export type RoleBadge = { label: string; tips: string[] };
 
 export function roleBadge(node: NodeInfo): RoleBadge | null {
-    const main = MAIN_ROLES.find((role) => node.roles.includes(role));
-    if (!main) {
+    const present = MAIN_ROLES.filter(
+        (role) =>
+            node.roles.includes(role) && !(role === "engine" && node.roles.includes("worker")),
+    );
+    if (present.length === 0) {
         return null;
     }
-    const parts = [ROLE_NAMES[main]];
-    if (main === "worker" && node.serves === false) {
-        parts.push("jobs only");
-    }
-    if (main !== "gateway" && node.roles.includes("gateway")) {
-        parts.push("gateway");
-    }
-    const shown = main === "coordinator" ? ["coordinator", "gateway"] : MAIN_ROLES;
-    const tips = shown
-        .filter((role) => node.roles.includes(role))
+    const parts = present.flatMap((role, index) => {
+        const name = index === 0 ? ROLE_NAMES[role] : ROLE_NAMES[role].toLowerCase();
+        return role === "worker" && node.serves === false ? [name, "jobs only"] : [name];
+    });
+    const tips = present
         .map((role) => roleTip(role, node))
         .filter((tip): tip is string => tip !== null);
     return { label: parts.join(" · "), tips };

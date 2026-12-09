@@ -23,7 +23,7 @@ pools** at the bottom adds them up, counting a machine in two pools once. Each m
 
 | Column | Shows |
 |---|---|
-| **Machine** | Its name, what runs on it (**Coordinator**, **Worker**, **Worker · jobs only** for one started with `--no-serve`, **· gateway** where a gateway runs too, **Gateway** for a machine that runs only one; hover the label for each), and its cores and RAM; hover the icon for the operating system |
+| **Machine** | Its name, everything that runs on it (**Coordinator · worker · gateway** on a machine that runs all three, **Worker · jobs only** for one started with `--no-serve`, **Gateway** for a machine that runs only one; hover the label for each), and its cores and RAM; hover the icon for the operating system |
 | **Status** | Online, Offline, Draining or Drained, with its problems such as **Version drift** |
 | **GPU** and **GPU memory** | The accelerator, and each GPU's memory in use against its size |
 | **CPU** and **RAM** | The latest load and memory in use |
