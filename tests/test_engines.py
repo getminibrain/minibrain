@@ -124,8 +124,8 @@ def test_an_engine_finds_the_tools_installed_beside_its_python(tmp_path: Path) -
         backend.load(QWEN3_0_6B)
     finally:
         backend.close()
-    started = next(json.loads(line) for line in log.read_text().splitlines() if '"environment"' in line)
-    assert started["body"]["PATH"].split(os.pathsep)[0] == str(Path(sys.executable).parent)
+    started = json.loads(log.with_suffix(".env.json").read_text())
+    assert started["PATH"].split(os.pathsep)[0] == str(Path(sys.executable).parent)
 
 
 def test_mlx_converts_peft_lora_weights(tmp_path: Path) -> None:

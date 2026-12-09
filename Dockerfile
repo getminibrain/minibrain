@@ -36,7 +36,7 @@ RUN mkdir /lock \
 FROM python AS wheel-build
 WORKDIR /src
 COPY --from=lock /lock/build.txt /lock/build.txt
-COPY CHANGELOG.md LICENSE README.md THIRD_PARTY_NOTICES.m[d] hatch_build.py pyproject.toml ./
+COPY CHANGELOG.md LICENSE THIRD_PARTY_NOTICES.m[d] README.md hatch_build.py pyproject.toml ./
 COPY demo_data/ demo_data/
 COPY minibrain/ minibrain/
 COPY --from=web /src/web/dist/ web/dist/

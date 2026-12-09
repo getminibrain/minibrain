@@ -111,6 +111,5 @@ if __name__ == "__main__":
     parser.add_argument("--port", type=int, required=True)
     parser.add_argument("--log", type=Path, required=True)
     args = parser.parse_args()
-    with args.log.open("a") as started:
-        started.write(json.dumps({"path": "environment", "body": {"PATH": os.environ.get("PATH", "")}}) + "\n")
+    args.log.with_suffix(".env.json").write_text(json.dumps({"PATH": os.environ.get("PATH", "")}))
     ThreadingHTTPServer(("127.0.0.1", args.port), handler(args.log)).serve_forever()
