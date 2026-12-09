@@ -1099,7 +1099,7 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   CLI: minibrain help · Docs: reference/cli.md · Tests: tests/test_cli_output.py::test_help_lists_every_command_exactly_once_under_a_group, tests/test_cli_output.py::test_help_with_a_command_shows_its_options_and_examples, tests/test_cli_output.py::test_the_help_screen_exits_zero
 - **Install anywhere** · partial · admin
   Install with uvx, pip, Docker or one curl command.
-  Docs: get-started/installation.md · Tests: none (install.sh and the Dockerfile, checked by shellcheck and the CI builds) · Roadmap: Before release
+  Docs: get-started/installation.md · Tests: tests/test_image_build.py::test_the_image_builds_the_wheel_from_every_file_its_metadata_names · Roadmap: Before release
 - **Linear-attention kernels** · partial · admin, ml
   The CUDA image carries fast kernels for Qwen3.5's linear attention.
   Docs: install/docker.md#build-your-own-image · Tests: none (packages in the CUDA image, built at release, not yet run on a GPU) · Roadmap: Before release
