@@ -19,7 +19,7 @@ NOT_FIPS_READY = (
     "Delta tables are read from folders on this server only. DuckDB's delta extension reads a table's log through "
     "its own HTTP and TLS client (delta-kernel-rs with rustls and ring), outside OpenSSL, so reading one from S3 or "
     "HTTPS is not FIPS-ready. Mount the bucket on the server, or copy the table into a folder under Settings, "
-    "Security, Folder sources."
+    "Data, Folder sources."
 )
 
 

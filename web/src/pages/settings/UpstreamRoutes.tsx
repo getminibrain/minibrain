@@ -145,7 +145,7 @@ function RouteForm({
                     label="Keep request inputs and answers"
                     detail={
                         locked
-                            ? "Locked for every model and route under Settings, Security."
+                            ? "Locked for every model and route under Settings, Request logs."
                             : "Needed to turn the calls into training data."
                     }
                     tip="Keeps each call's last user message and answer with its log, for as long as Log retention keeps request logs."
@@ -177,7 +177,7 @@ function RouteForm({
     );
 }
 
-function RouteRow({ route, onEdit }: { route: UpstreamRouteInfo; onEdit: () => void }) {
+function RouteRow({ route, onEdit }: { route: UpstreamRouteInfo; onEdit?: () => void }) {
     const refresh = useRefresh();
     const remove = useMutation({
         mutationFn: () =>
@@ -230,27 +230,29 @@ function RouteRow({ route, onEdit }: { route: UpstreamRouteInfo; onEdit: () => v
                         </StatusText>
                     )}
                 </div>
-                <RowActions>
-                    <RowAction
-                        label={`Edit ${route.name}`}
-                        icon={<IconPencil />}
-                        onClick={onEdit}
-                    />
-                    <ConfirmDialog
-                        trigger={
-                            <RowAction
-                                label={`Delete ${route.name}`}
-                                icon={<IconTrash />}
-                                destructive
-                            />
-                        }
-                        title={`Delete ${route.name}?`}
-                        description="Apps calling this name get 404 from then on, and keys stop naming it. Its request logs stay."
-                        confirmLabel="Delete"
-                        destructive
-                        onConfirm={() => remove.mutateAsync().catch(() => undefined)}
-                    />
-                </RowActions>
+                {onEdit && (
+                    <RowActions>
+                        <RowAction
+                            label={`Edit ${route.name}`}
+                            icon={<IconPencil />}
+                            onClick={onEdit}
+                        />
+                        <ConfirmDialog
+                            trigger={
+                                <RowAction
+                                    label={`Delete ${route.name}`}
+                                    icon={<IconTrash />}
+                                    destructive
+                                />
+                            }
+                            title={`Delete ${route.name}?`}
+                            description="Apps calling this name get 404 from then on, and keys stop naming it. Its request logs stay."
+                            confirmLabel="Delete"
+                            destructive
+                            onConfirm={() => remove.mutateAsync().catch(() => undefined)}
+                        />
+                    </RowActions>
+                )}
             </div>
             <ErrorLine error={remove.error} />
         </li>
@@ -258,10 +260,12 @@ function RouteRow({ route, onEdit }: { route: UpstreamRouteInfo; onEdit: () => v
 }
 
 export function UpstreamRoutesSection({
+    editable,
     references,
     allowed,
     refusal,
 }: {
+    editable: boolean;
     references: ReferenceModelInfo[];
     allowed: boolean;
     refusal: string | null;
@@ -288,7 +292,7 @@ export function UpstreamRoutesSection({
             title={REFERENCE_MODELS.routes.title}
             description="Apps send their OpenAI-style chat calls to a route's name; minibrain forwards them to the reference model, returns its answer unchanged and logs the call. Those calls go to that provider."
             actions={
-                reason === null ? (
+                !editable ? undefined : reason === null ? (
                     <Button onClick={() => setEditing("new")}>{add}</Button>
                 ) : (
                     <BlockedButton reason={reason}>{add}</BlockedButton>
@@ -314,7 +318,7 @@ export function UpstreamRoutesSection({
                             <RouteRow
                                 key={route.id}
                                 route={route}
-                                onEdit={() => setEditing(route)}
+                                onEdit={editable ? () => setEditing(route) : undefined}
                             />
                         ))}
                     </ul>

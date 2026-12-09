@@ -63,7 +63,7 @@ Other ways in, from the same **Add** menu:
   **Demo travel intents**, 750 travel support messages in 5 intents, enough to try every step. Pick one in **Add
   model** as it is ([Demo data](../guides/data.md#demo-data)).
 - **Database**, **Object storage**, **Folder on the server** and **Lakehouse table** read rows in place, through a
-  connection or an allowed folder an admin sets up under **Settings › Connections** and **Settings › Security**.
+  connection or an allowed folder an admin sets up under **Settings › Connections** and **Settings › Data**.
 
 In **Add model**, **Dataset › Upload new…** uploads a file and makes the dataset in one step.
 

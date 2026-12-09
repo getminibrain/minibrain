@@ -21,7 +21,7 @@ POLICY = "reference_models"
 NAME_LENGTH = 80
 MODEL_LENGTH = 200
 OFFLINE = "This install is offline (MINIBRAIN_OFFLINE=1), so reference models are off"
-OFF = "Reference models are off. An admin turns them on under Settings, Security, Reference models"
+OFF = "Reference models are off. An admin turns them on under Settings, Reference models"
 LOCKED_OFF = "Reference models are off, set by configuration"
 SAVED_ADDRESS = "the saved key goes only to {saved}; give the key again to use {draft}"
 SAVED_AUTH = "the saved credentials are {saved}; give {draft} to switch"
@@ -67,7 +67,7 @@ def require_allowed(session: Session, url: str) -> None:
     try:
         load_policy(session).outbound(url)
     except PolicyError as error:
-        raise PolicyError(f"{error}. Add the host under Settings, Security, Allowed hosts") from error
+        raise PolicyError(f"{error}. Add the host under Settings, Network, Allowed hosts") from error
 
 
 def blocked(session: Session, url: str) -> str | None:

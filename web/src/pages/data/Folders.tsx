@@ -28,7 +28,9 @@ import { useFolderRoots } from "~/api/dataQueries";
 import { FormControl, FormRow, FormRows } from "~/components/FormRows";
 import { ErrorLine, Stat } from "~/components/Section";
 import { count } from "~/lib/format";
+import { SETTINGS_PATHS, settingsHref } from "~/lib/settingsPaths";
 import { bytes } from "~/lib/time";
+import { DATA } from "~/pages/settings/settingsIndex";
 import { usesSource } from "./catalogue";
 import { useDataRefresh, useSourceNameProblem } from "./parts";
 
@@ -95,7 +97,7 @@ export function AddFolderDialog({
                         <DialogTitle>No folders allowed yet</DialogTitle>
                         <DialogDescription>
                             For safety, minibrain only reads folders an admin allows under Settings,
-                            Security, Folder sources.
+                            Data, Folder sources.
                         </DialogDescription>
                     </DialogHeader>
                     <DialogFooter>
@@ -103,7 +105,14 @@ export function AddFolderDialog({
                             Cancel
                         </Button>
                         <Button asChild>
-                            <Link href="/settings/security">Open security settings</Link>
+                            <Link
+                                href={settingsHref(
+                                    SETTINGS_PATHS.data,
+                                    DATA.folders.settings.dataFolders.anchor,
+                                )}
+                            >
+                                Open folder sources
+                            </Link>
                         </Button>
                     </DialogFooter>
                 </DialogContent>
@@ -242,19 +251,26 @@ export function FoldersGroup({
                     className="mx-0 mt-0"
                     action={
                         <Button asChild variant="outline" className="mt-3">
-                            <Link href="/settings/security">Open security settings</Link>
+                            <Link
+                                href={settingsHref(
+                                    SETTINGS_PATHS.data,
+                                    DATA.folders.settings.dataFolders.anchor,
+                                )}
+                            >
+                                Open folder sources
+                            </Link>
                         </Button>
                     }
                 >
-                    For safety, minibrain only reads folders an admin allows under Settings,
-                    Security, Folder sources.
+                    For safety, minibrain only reads folders an admin allows under Settings, Data,
+                    Folder sources.
                 </EmptyState>
             ) : (
                 <div className="flex flex-col gap-1">
                     <span className="text-muted-foreground">
                         {roots.data?.locked
                             ? "Allowed folders, set by configuration:"
-                            : "Allowed folders, set under Settings, Security:"}
+                            : "Allowed folders, set under Settings, Data:"}
                     </span>
                     <ul className="flex flex-col gap-0.5">
                         {allowed.map((root) => (

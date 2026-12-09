@@ -59,9 +59,9 @@ it, which opens **Answers**, **Graders** (with the judge), **Judge rubric** or *
   database and its schema), free text (Chat assistant), or a JSON schema with your own instructions (Custom).
 - **Graders**: the graders that run, ticked in the **Graders** dialog. The judge, when picked, gives the main score; otherwise the first grader does.
 - **Judge** and **Rubric**: any base on this install. It defaults to the install's judge model (Settings ›
-  General › Judge model) or, when none is set, the model's own base. A larger base judges better. Judging runs as
+  Models › Judge model) or, when none is set, the model's own base. A larger base judges better. Judging runs as
   its own job, and a score is cached per answer, so the same answer is not judged twice. For an admin, both this
-  picker and Settings › General › Judge model end with **Recommended, not downloaded**: catalogue models suited to
+  picker and Settings › Models › Judge model end with **Recommended, not downloaded**: catalogue models suited to
   judging (Qwen3.5 9B, Qwen3 14B, phi 4 and Qwen3 8B) that fit a machine of the install and are not on it yet.
   Picking one opens it in Discover to download; once downloaded it is listed with the other bases. The judge always
   runs on this install, so judging sends nothing out: a reference model, Claude on Amazon Bedrock included, is judged

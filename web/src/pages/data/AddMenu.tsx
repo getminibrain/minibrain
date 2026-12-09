@@ -19,21 +19,29 @@ import { useConnections } from "~/api/connectionQueries";
 import { useFolderRoots } from "~/api/dataQueries";
 import { useUpstreamRoutes } from "~/api/upstreamQueries";
 import { useCan } from "~/lib/access";
+import { SETTINGS_PATHS, settingsHref } from "~/lib/settingsPaths";
+import { DATA, REFERENCE_MODELS } from "~/pages/settings/settingsIndex";
 import { type AddKind, SOURCE_CHOICES, type SourceAdder, addSourceKind } from "./AddSource";
 import { usable } from "./Connected";
 import type { SourceGroupId } from "./catalogue";
 import { GroupIcon } from "./icons";
 
-type Fix = "connections" | "security" | "routes";
+type Fix = "connections" | "folders" | "routes";
 
 type Block = { short: string; why: string; fixes: Fix[] };
 
 export type SourceBlocks = Partial<Record<SourceGroupId, Block>>;
 
 const FIXES: Record<Fix, { label: string; href: string }> = {
-    connections: { label: "Open connections", href: "/settings/connections" },
-    security: { label: "Open security settings", href: "/settings/security" },
-    routes: { label: "Open reference models", href: "/settings/reference-models#upstream-routes" },
+    connections: { label: "Open connections", href: SETTINGS_PATHS.connections },
+    folders: {
+        label: "Open folder sources",
+        href: settingsHref(SETTINGS_PATHS.data, DATA.folders.settings.dataFolders.anchor),
+    },
+    routes: {
+        label: "Open reference models",
+        href: settingsHref(SETTINGS_PATHS.referenceModels, REFERENCE_MODELS.routes.anchor),
+    },
 };
 
 const OWN_KEYS =
@@ -51,8 +59,8 @@ export function useSourceBlocks(): SourceBlocks {
     if (noFolders) {
         blocks.folder = {
             short: "No folders allowed yet",
-            why: "For safety, minibrain only reads folders an admin allows under Settings, Security, Folder sources.",
-            fixes: ["security"],
+            why: "For safety, minibrain only reads folders an admin allows under Settings, Data, Folder sources.",
+            fixes: ["folders"],
         };
     }
     if (noS3) {
@@ -72,8 +80,8 @@ export function useSourceBlocks(): SourceBlocks {
     if (noS3 && noFolders) {
         blocks.lakehouse = {
             short: "No S3 connection or allowed folder yet",
-            why: "Iceberg tables are read through an S3 connection and Delta Lake tables from an allowed folder, and there is neither yet. An admin sets them up under Settings, Connections and Settings, Security.",
-            fixes: ["connections", "security"],
+            why: "Iceberg tables are read through an S3 connection and Delta Lake tables from an allowed folder, and there is neither yet. An admin sets them up under Settings, Connections and Settings, Data.",
+            fixes: ["connections", "folders"],
         };
     }
     if (routes.data !== undefined && routes.data.routes.length === 0) {

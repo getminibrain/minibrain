@@ -11,6 +11,8 @@ import { EXTENSIONS_FOR, useConnections } from "~/api/connectionQueries";
 import { FormControl, FormRow } from "~/components/FormRows";
 import { Stat } from "~/components/Section";
 import { count } from "~/lib/format";
+import { SETTINGS_PATHS, settingsHref } from "~/lib/settingsPaths";
+import { DATA } from "~/pages/settings/settingsIndex";
 import {
     AddDialog,
     ConnectionPicker,
@@ -152,7 +154,7 @@ export function AddLakehouseDialog({
                 connections.data && options.length === 0 ? (
                     <Missing
                         label="Connection"
-                        href="/settings/connections"
+                        href={SETTINGS_PATHS.connections}
                         action="Open connections"
                     >
                         Iceberg tables are read from S3 through a connection, and there is none yet.
@@ -184,11 +186,14 @@ export function AddLakehouseDialog({
             ) : roots.length === 0 ? (
                 <Missing
                     label="Table folder on this server"
-                    href="/settings/security"
-                    action="Open security settings"
+                    href={settingsHref(
+                        SETTINGS_PATHS.data,
+                        DATA.folders.settings.dataFolders.anchor,
+                    )}
+                    action="Open folder sources"
                 >
-                    Delta tables are read from folders an admin allows under Settings, Security,
-                    Folder sources, and there are none yet.
+                    Delta tables are read from folders an admin allows under Settings, Data, Folder
+                    sources, and there are none yet.
                 </Missing>
             ) : (
                 <FormRow id="lakehouse-folder" label="Table folder on this server" align="start">
@@ -286,7 +291,10 @@ export function LakehouseFacts({ source }: { source: SourceSummary }) {
                 <>
                     <dt className="text-muted-foreground">Connection</dt>
                     <dd>
-                        <Link href="/settings/connections" className="text-primary hover:underline">
+                        <Link
+                            href={SETTINGS_PATHS.connections}
+                            className="text-primary hover:underline"
+                        >
                             {source.connection ?? "Missing"}
                         </Link>
                     </dd>

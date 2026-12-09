@@ -13,9 +13,7 @@ const FILTERED_LISTS = [
     { path: "/settings/accounts", noun: /(person|people)/ },
 ];
 
-test("the user menu names who is signed in and its Settings opens Your account", async ({
-    page,
-}) => {
+test("the user menu names who is signed in and its Settings opens Profile", async ({ page }) => {
     await signedInAdmin(page.request);
     await page.goto("/");
     await page.getByRole("button", { name: ADMIN.email }).click();
@@ -24,13 +22,68 @@ test("the user menu names who is signed in and its Settings opens Your account",
     await expect(header).toContainText(ADMIN.email);
     await expect(header.getByText("Admin", { exact: true })).toBeVisible();
     await menu.getByRole("menuitem", { name: "Settings" }).click();
-    await expect(page).toHaveURL(/\/settings\/account$/);
-    await expect(page.getByRole("heading", { name: "Your account", level: 1 })).toBeVisible();
+    await expect(page).toHaveURL(/\/settings\/profile$/);
+    await expect(page.getByRole("heading", { name: "Profile", level: 1 })).toBeVisible();
     const sidebar = page.locator("aside");
-    const account = await sidebar.getByRole("link", { name: "Your account" }).boundingBox();
+    const profile = await sidebar.getByRole("link", { name: "Profile" }).boundingBox();
     const general = await sidebar.getByRole("link", { name: "General" }).boundingBox();
-    expect(account?.y ?? 0).toBeLessThan(general?.y ?? 0);
-    await expect(sidebar.getByText("Admin", { exact: true }).first()).toBeVisible();
+    expect(profile?.y ?? 0).toBeLessThan(general?.y ?? 0);
+    for (const group of ["Your account", "Install", "Access", "Models and data", "Security"]) {
+        await expect(sidebar.getByText(group, { exact: true }).first()).toBeVisible();
+    }
+});
+
+test("old settings links land on the page and section that replaced them", async ({ page }) => {
+    await signedInAdmin(page.request);
+    await page.goto("/settings/security#data-folders");
+    await expect(page).toHaveURL(/\/settings\/data#data-folders$/);
+    await expect(page.getByRole("heading", { name: "Server folders" })).toBeVisible();
+    await page.goto("/settings/security#reference-models");
+    await expect(page).toHaveURL(/\/settings\/reference-models#reference-models$/);
+    await page.goto("/settings/security");
+    await expect(page).toHaveURL(/\/settings\/network$/);
+    await expect(page.getByRole("heading", { name: "Network", level: 1 })).toBeVisible();
+    await page.goto("/settings/account#notifications");
+    await expect(page).toHaveURL(/\/settings\/notifications#notifications$/);
+    await page.goto("/settings/account");
+    await expect(page).toHaveURL(/\/settings\/profile$/);
+});
+
+test("a builder's settings hold their account and read-only connections and reference models", async ({
+    page,
+    browser,
+    baseURL,
+}) => {
+    const headers = await signedInAdmin(page.request);
+    const email = `builder-${Date.now()}@example.com`;
+    const invited = await page.request.post("/api/accounts", {
+        headers,
+        data: { email, role: "builder" },
+    });
+    expect(invited.ok(), await invited.text()).toBeTruthy();
+    const link = new URL((await invited.json()).path, baseURL);
+    const token = new URLSearchParams(link.hash.slice(1)).get("token");
+    const context = await browser.newContext({ baseURL });
+    const reset = await context.request.post("/api/auth/reset", {
+        data: { token, password: "a builder's own long passphrase" },
+    });
+    expect(reset.ok(), await reset.text()).toBeTruthy();
+    const builder = await context.newPage();
+    await builder.goto("/settings/profile");
+    const sidebar = builder.locator("aside");
+    await expect(sidebar.getByRole("link", { name: "Connections" })).toBeVisible();
+    await expect(sidebar.getByRole("link", { name: "Reference models" })).toBeVisible();
+    for (const hidden of ["General", "Network", "Data", "Accounts", "Models"]) {
+        await expect(sidebar.getByRole("link", { name: hidden, exact: true })).toHaveCount(0);
+    }
+    await builder.goto("/settings/connections");
+    await expect(builder.getByRole("heading", { name: "Connections", level: 1 })).toBeVisible();
+    await expect(builder.getByRole("button", { name: "Add connection" })).toHaveCount(0);
+    await builder.goto("/settings/reference-models");
+    await expect(builder.getByRole("heading", { name: "Upstream routes" })).toBeVisible();
+    await expect(builder.getByRole("heading", { name: "Policy" })).toHaveCount(0);
+    await expect(builder.getByRole("button", { name: "Add reference model" })).toHaveCount(0);
+    await context.close();
 });
 
 test("every filtered list says how many rows its filters keep", async ({ page }) => {
@@ -85,7 +138,7 @@ test("usage statistics show the last send in a dialog, not on the page", async (
             json: { ...info, usage: { ...info.usage, sent_at: sent, delivered: true, payload } },
         });
     });
-    await page.goto("/settings/install");
+    await page.goto("/settings/observability");
     const section = page
         .locator("section")
         .filter({ has: page.getByRole("heading", { name: "Usage statistics" }) });

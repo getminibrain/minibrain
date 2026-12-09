@@ -1,16 +1,5 @@
 import type { Role } from "~/api/authQueries";
-
-export type SettingsPath =
-    | "/settings/account"
-    | "/settings"
-    | "/settings/security"
-    | "/settings/accounts"
-    | "/settings/audit"
-    | "/settings/data"
-    | "/settings/storage"
-    | "/settings/connections"
-    | "/settings/reference-models"
-    | "/settings/install";
+import { SETTINGS_PATHS, type SettingsPath } from "~/lib/settingsPaths";
 
 type Words = readonly string[];
 
@@ -21,11 +10,12 @@ export type Setting = {
     keywords: Words;
     aliases?: Words;
     policy?: string;
+    role?: Role;
 };
 
 type SettingSpec = Omit<Setting, "anchor"> & { anchor?: string };
 
-type SectionOptions = { role?: Role; description?: string; keywords?: Words };
+type SectionOptions = { role?: Role; description?: string; keywords?: Words; anchor?: string };
 
 export type SettingsSection<T extends Record<string, Setting> = Record<string, Setting>> = {
     anchor: string;
@@ -87,6 +77,10 @@ function aka(aliases: Words, spec: SettingSpec): SettingSpec {
     return { ...spec, aliases };
 }
 
+function only(role: Role, spec: SettingSpec): SettingSpec {
+    return { ...spec, role };
+}
+
 function policy(
     name: string,
     keywords: Words = [],
@@ -106,7 +100,7 @@ function section<T extends Record<string, SettingSpec>>(
     specs: T,
     options: SectionOptions = {},
 ): SettingsSection<{ [K in keyof T]: Setting }> {
-    const own = slug(title);
+    const own = options.anchor ?? slug(title);
     const rows = Object.entries(specs).map(([key, spec]) => spec.anchor ?? keyAnchor(key));
     const anchor = rows.includes(own) ? `${own}-section` : own;
     const settings = Object.fromEntries(
@@ -158,6 +152,17 @@ export const YOUR_ACCOUNT = {
                 "proxy",
                 "login",
             ]),
+        ),
+        apiKeys: only(
+            "builder",
+            onSection(
+                setting("API keys", "Your keys for the API and MCP are under Operate, API keys.", [
+                    "token",
+                    "keys",
+                    "mcp",
+                    "bearer",
+                ]),
+            ),
         ),
     }),
     password: section("Password", {
@@ -211,20 +216,20 @@ export const YOUR_ACCOUNT = {
 };
 
 export const GENERAL = {
-    catalogue: section(
-        "Model catalogue",
+    signInPage: section(
+        "Sign-in page",
         {
-            catalogueUpdates: setting(
-                "Catalogue updates",
-                "Check the model catalogue for newer entries now.",
-                ["sync", "refresh", "update", "getminibrain.com", "catalog"],
-            ),
-            dailySync: setting("Check every day", "Looks for a newer catalogue once a day.", [
-                "schedule",
-                "automatic",
-                "sync",
-                "daily",
-                "cron",
+            installName: policy("install_name", [
+                "name",
+                "label",
+                "environment",
+                "production",
+                "staging",
+                "tenant",
+                "sign-in page",
+                "login page",
+                "tab title",
+                "branding",
             ]),
         },
         { role: "admin" },
@@ -247,6 +252,25 @@ export const GENERAL = {
             ),
         },
         { role: "admin" },
+    ),
+    gpus: section(
+        "GPUs",
+        {
+            gpuSharing: policy("gpu_sharing", [
+                "gpu",
+                "share",
+                "sharing",
+                "nvidia",
+                "memory",
+                "train beside",
+                "same gpu",
+            ]),
+        },
+        {
+            role: "admin",
+            description: "Whether engines and jobs share an NVIDIA GPU or each take a whole one.",
+            keywords: ["gpu", "cuda", "engines", "jobs", "training"],
+        },
     ),
     resourceAlerts: section(
         "Resource alerts",
@@ -289,255 +313,11 @@ export const GENERAL = {
             keywords: ["notification", "alert", "bell", "inbox", "resources", "coordinator"],
         },
     ),
-    gpus: section(
-        "GPUs",
-        {
-            gpuSharing: policy("gpu_sharing", [
-                "gpu",
-                "share",
-                "sharing",
-                "nvidia",
-                "memory",
-                "train beside",
-                "same gpu",
-            ]),
-        },
-        {
-            role: "admin",
-            description: "Whether engines and jobs share an NVIDIA GPU or each take a whole one.",
-            keywords: ["gpu", "cuda", "engines", "jobs", "training"],
-        },
-    ),
-    judge: section(
-        "Judge model",
-        {
-            judgeModel: setting("Judge model", "For every model that does not pick its own.", [
-                "judge",
-                "rubric",
-                "grader",
-                "evaluation",
-                "llm as a judge",
-                "scoring",
-                "chat assistant",
-            ]),
-        },
-        { role: "admin" },
-    ),
-    safety: section(
-        "Safety model",
-        {
-            safetyModel: setting(
-                "Safety model",
-                "The guard model that checks every request to every model that does not pick its own.",
-                [
-                    "guard",
-                    "llama guard",
-                    "shieldgemma",
-                    "qwen3guard",
-                    "safeguard",
-                    "moderation",
-                    "content filter",
-                ],
-            ),
-            safetyAnswers: setting(
-                "Also check answers",
-                "Checks each model's answer too, not only the request, before it is returned.",
-                ["moderation", "output filter", "responses"],
-            ),
-        },
-        { role: "admin" },
-    ),
 };
 
 const TLS_WORDS = ["certificate", "ca", "tls", "pem", "trust"];
 
-export const SECURITY = {
-    network: section("Network", {
-        network: policy("network", [
-            "egress",
-            "outbound",
-            "internet",
-            "offline",
-            "air-gapped",
-            "air gap",
-            "firewall",
-        ]),
-        allowedHosts: policy("allowed_hosts", [
-            "allowlist",
-            "whitelist",
-            "domains",
-            "mirror",
-            "egress",
-        ]),
-        engineTls: policy("engine_tls", [
-            "tls",
-            "https",
-            "encryption in transit",
-            "certificate",
-            "ca",
-            "engines",
-            "gpu",
-            "service mesh",
-            "mtls",
-        ]),
-    }),
-    references: section("Reference models", {
-        referenceModels: policy("reference_models", [
-            "openai",
-            "anthropic",
-            "google",
-            "gemini",
-            "gpt",
-            "claude",
-            "bedrock",
-            "aws",
-            "api",
-            "compare",
-            "baseline",
-            "egress",
-        ]),
-    }),
-    models: section("Models", {
-        modelSources: policy("model_sources", [
-            "publishers",
-            "hugging face",
-            "huggingface",
-            "hub",
-            "downloads",
-            "imports",
-        ]),
-        licenceMode: policy("licence_mode", ["license", "commercial", "non-commercial", "terms"], {
-            label: "Allow any licence",
-            description: "Only the licences ticked below, each reviewed for commercial use.",
-        }),
-        licences: at(
-            policyAnchor("licence_mode"),
-            policy("licences", ["license", "apache", "mit", "llama", "commercial"]),
-        ),
-        safetensorsOnly: policy("safetensors_only", [
-            "pickle",
-            "weights",
-            "code execution",
-            "malware",
-        ]),
-    }),
-    data: section("Data", {
-        dataFolders: policy("data_folders", [
-            "folders",
-            "paths",
-            "directories",
-            "file system",
-            "delta lake",
-            "mounts",
-        ]),
-    }),
-    signIn: section("Sign-in", {
-        defaultRole: policy("default_role", [
-            "sso",
-            "single sign-on",
-            "oidc",
-            "proxy",
-            "new users",
-            "groups",
-        ]),
-        sessionIdle: aka(
-            ["idle timeout", "session timeout"],
-            policy("session_idle_minutes", [
-                "timeout",
-                "idle",
-                "inactivity",
-                "sign out",
-                "logout",
-                "session",
-            ]),
-        ),
-        sessionHours: policy("session_hours", [
-            "session",
-            "lifetime",
-            "expiry",
-            "sign in again",
-            "logout",
-        ]),
-        installName: policy("install_name", [
-            "name",
-            "label",
-            "environment",
-            "production",
-            "staging",
-            "tenant",
-            "sign-in page",
-            "login page",
-            "tab title",
-            "branding",
-        ]),
-    }),
-    requestLogs: section("Request logs and API keys", {
-        requestBodies: policy("request_bodies", [
-            "prompts",
-            "answers",
-            "payloads",
-            "bodies",
-            "outputs",
-            "logging",
-            "privacy",
-            "pii",
-        ]),
-        requestBodiesLocked: policy("request_bodies_locked", ["lock", "per model", "enforce"]),
-        logRetention: policy("log_retention_days", [
-            "retention",
-            "delete",
-            "logs",
-            "purge",
-            "keep",
-            "playground",
-            "chats",
-            "history",
-        ]),
-        keyExpiry: aka(
-            ["token expiry"],
-            policy("key_expiry_days", ["api keys", "tokens", "expire", "rotation"]),
-        ),
-    }),
-    auditExport: section("Audit log export", {
-        siemProtocol: aka(
-            ["syslog"],
-            policy("siem_protocol", [
-                "syslog",
-                "splunk",
-                "sentinel",
-                "qradar",
-                "audit export",
-                "rfc 5424",
-                "tls",
-            ]),
-        ),
-        siemHost: policy("siem_host", ["syslog", "siem", "host"]),
-        siemPort: policy("siem_port", ["syslog", "6514", "514"]),
-        siemCaBundle: policy("siem_ca_bundle", TLS_WORDS),
-    }),
-    auditIntegrity: section("Audit integrity", {
-        hashChain: setting(
-            "Hash chain",
-            "Every event carries a SHA-256 hash of its fields and of the event before it.",
-            ["tamper", "verify", "sha-256", "immutable", "worm", "audit log"],
-        ),
-        breaks: setting(
-            "Breaks",
-            "Every chain break found, kept until an admin acknowledges it with a note.",
-            ["tamper", "acknowledge", "break", "integrity"],
-        ),
-        siemStatus: setting("SIEM status", "Whether your SIEM is keeping up with sealed events.", [
-            "syslog",
-            "forwarding",
-            "splunk",
-        ]),
-    }),
-    auditRetention: section("Audit retention", {
-        keep: policy("audit_retention_days", ["retention", "delete", "purge", "compliance"], {
-            label: "Keep audit events",
-            description: "Events older than this are deleted for good, checked every hour.",
-        }),
-    }),
+export const OBSERVABILITY = {
     otel: section("OpenTelemetry export", {
         otelProtocol: aka(
             ["otlp", "otel"],
@@ -555,396 +335,43 @@ export const SECURITY = {
         otelServiceName: policy("otel_service_name", ["service.name", "service"]),
         otelCaBundle: policy("otel_ca_bundle", TLS_WORDS),
     }),
-    encryption: section("Encryption at rest", {
-        encryption: aka(
-            ["kms", "hsm", "vault"],
-            policy("encryption", [
-                "master key",
-                "kms",
-                "hsm",
-                "vault",
-                "envelope",
-                "key management",
-                "byok",
-                "cmk",
+    metrics: section("Metrics and logs", {
+        prometheus: aka(
+            ["metrics"],
+            setting("Prometheus", "Metrics on /metrics for your own scraper.", [
+                "metrics",
+                "/metrics",
+                "scrape",
+                "grafana",
+                "observability",
             ]),
         ),
-        vaultAddress: policy("vault_address", ["hashicorp", "vault", "transit", "url"]),
-        vaultMount: policy("vault_mount", ["vault", "transit", "mount path"]),
-        vaultKey: policy("vault_key", ["vault", "transit key", "aes256-gcm96"]),
-        vaultNamespace: policy("vault_namespace", ["vault enterprise"]),
-        vaultAuth: policy("vault_auth", ["vault", "token", "approle", "authentication"]),
-        vaultRoleId: policy("vault_role_id", ["approle", "vault"]),
-        vaultAuthMount: policy("vault_auth_mount", ["approle", "vault"]),
-        vaultCaBundle: policy("vault_ca_bundle", [...TLS_WORDS, "vault"]),
-        hsmLibrary: policy("hsm_library", ["pkcs#11", "pkcs11", "softhsm", "module", "luna"]),
-        hsmToken: policy("hsm_token", ["hsm", "slot", "partition"]),
-        hsmKey: policy("hsm_key", ["hsm", "aes-256"]),
-        kmsKey: policy("kms_key", ["aws", "kms", "arn", "cmk", "customer managed key"]),
-        kmsRegion: policy("kms_region", ["aws", "kms"]),
-        kmsEndpoint: policy("kms_endpoint", ["vpc endpoint", "privatelink", "aws"]),
-        kmsFips: policy("kms_fips", ["fips 140", "compliance", "fedramp", "govcloud", "kms"]),
-        rotate: onSection(
-            setting(
-                "Rotate master key",
-                "Makes a new master key version and re-wraps every file's data key under it.",
-                ["rotation", "rekey", "re-wrap"],
-            ),
-        ),
-        encryptExisting: onSection(
-            setting("Encrypt existing files", "Encrypts files written before encryption was on.", [
-                "backfill",
-                "migrate",
-                "unencrypted",
-            ]),
-        ),
-        checkFiles: onSection(
-            setting(
-                "Check every file",
-                "Counts files under the current key, older keys or none, and finds unreadable ones.",
-                ["verify", "scan", "integrity"],
-            ),
-        ),
-    }),
-};
-
-export const ACCOUNTS = {
-    people: section(
-        "People",
-        {
-            invite: onSection(
-                setting(
-                    "Invite person",
-                    "Adds someone who signs in with a password; they get a one-time link to set it.",
-                    ["add user", "new user", "create account", "password link", "onboard"],
-                ),
-            ),
-        },
-        {
-            description: "Everyone who can sign in, with their role and status.",
-            keywords: [
-                "users",
-                "members",
-                "accounts",
-                "roles",
-                "disable",
-                "turn off",
-                "deactivate",
-                "reset password",
-            ],
-        },
-    ),
-    signIn: section("Sign-in and roles", {
-        passwords: setting(
-            "Passwords",
-            "People an admin adds here sign in with a password they choose.",
-            ["local accounts", "password"],
-        ),
-        sso: aka(
-            ["sso", "oidc"],
-            setting(
-                "Single sign-on",
-                "OpenID Connect with Entra, Okta, ADFS or Keycloak, set by auth.oidc in minibrain.yaml.",
-                ["sso", "oidc", "openid", "entra", "azure ad", "okta", "keycloak", "idp"],
-            ),
-        ),
-        proxy: aka(
-            ["header auth"],
-            setting(
-                "Reverse proxy",
-                "Signs people in from the user, email and groups headers of a trusted proxy.",
-                ["header auth", "identity headers", "oauth2-proxy", "forward auth"],
-            ),
-        ),
-        defaultRole: setting(
-            "Role for people with no mapped group",
-            "The role of people whose groups map to none; change it under Security.",
-            ["default role", "sso", "groups"],
-        ),
-        groups: onSection(
-            setting(
-                "Group to role mapping",
-                "Identity provider groups mapped to roles by auth.roles in minibrain.yaml.",
-                ["groups", "rbac", "auth.roles", "ldap", "ad groups", "sso"],
-            ),
-        ),
-    }),
-};
-
-const AUDIT = {
-    events: section("Audit events", {
-        exportLog: pageTop(
-            setting("Export audit log", "Downloads the filtered events as CSV or JSONL.", [
-                "csv",
-                "jsonl",
-                "download",
-                "compliance",
-                "evidence",
-            ]),
-        ),
-    }),
-};
-
-export const DATA = {
-    personalData: section("Personal data", {
-        namesModel: aka(
-            ["pii", "presidio", "spacy"],
-            setting(
-                "Names model",
-                "The spaCy model Presidio finds names and places with. Without one, names and places are not scrubbed.",
-                [
-                    "names",
-                    "places",
-                    "en_core_web_lg",
-                    "en_core_web_sm",
-                    "download",
-                    "gdpr",
-                    "privacy",
-                ],
-            ),
-        ),
-    }),
-    versionSize: section("Version size", {
-        rowLimit: aka(
-            ["row limit"],
-            setting(
-                "Most rows in one version",
-                "A dataset version copies at most this many of its query's rows; a larger result is refused.",
-                ["row limit", "max rows", "maximum rows", "size limit", "cap"],
-            ),
-        ),
-    }),
-    versionRetention: section("Version retention", {
-        keepVersions: aka(
-            ["dataset version retention"],
-            setting(
-                "Keep the last unused versions per dataset",
-                "Older ones are removed with their files.",
-                ["retention", "versions", "cleanup", "delete", "prune"],
-            ),
-        ),
-    }),
-    checks: section("Version checks", {
-        duplicates: setting("Repeated inputs", "Rows whose input repeats an earlier one.", [
-            "duplicates",
-            "dedupe",
-        ]),
-        conflicts: setting("Conflicting labels", "The same input with different labels.", [
-            "conflicts",
-            "inconsistent",
-        ]),
-        balance: setting(
-            "Label balance",
-            "One label holding most rows, or labels with very few rows.",
-            ["imbalance", "skew", "class balance"],
-        ),
-        leakage: setting(
-            "Train and test overlap",
-            "Test or held-out inputs that also appear in training.",
-            ["leakage", "contamination"],
-        ),
-        length: setting(
-            "Empty or long inputs",
-            "Inputs left empty, or longer than a training example holds (estimated).",
-            ["tokens", "truncation", "context length"],
-        ),
-        personalData: aka(
-            ["pii"],
-            setting(
-                "Personal data",
-                "Emails, phone numbers, card numbers, IBANs and your own patterns; names and places too with a names model. Detection reduces risk and is not a guarantee.",
-                ["pii", "gdpr", "privacy", "email", "phone", "presidio", "names"],
-            ),
-        ),
-        nearDuplicates: setting(
-            "Near-duplicate inputs",
-            "Inputs 90% alike or more to an earlier one, once case and punctuation are ignored.",
-            ["near duplicates", "minhash", "dedupe", "similar"],
-        ),
-        majorityShare: setting("Warn when one label holds more than", "Default 90%.", [
-            "majority",
-            "imbalance",
-            "threshold",
-        ]),
-        minLabelRows: setting("Warn when a label has fewer rows than", "Default 10.", [
-            "minimum rows",
-            "rare labels",
-            "threshold",
+        logFormat: setting("Log format", "Text or JSON lines on standard output.", [
+            "json logs",
+            "structured logging",
+            "stdout",
+            "observability",
         ]),
     }),
-};
-
-const S3_WORDS = ["s3", "minio", "ceph", "object storage"];
-
-export const STORAGE = {
-    location: section("Where artifacts live", {
-        kind: onSection(
-            setting(
-                "Storage location",
-                "A local folder on this server, or an S3-compatible bucket, for uploads, dataset versions, adapters, logs and base model files.",
-                [...S3_WORDS, "bucket", "disk", "artifacts", "files", "weights"],
+    usage: section("Usage statistics", {
+        usageStatistics: aka(
+            ["telemetry", "analytics"],
+            policy(
+                "usage_statistics",
+                ["telemetry", "analytics", "tracking", "phone home", "privacy", "opt out"],
+                {
+                    label: "Usage statistics",
+                    description:
+                        "Anonymous usage counts sent to the minibrain developers once a day, and the switch that turns them off.",
+                },
             ),
         ),
-        endpoint: setting("Endpoint", "minibrain connects to this address only.", [
-            ...S3_WORDS,
-            "url",
-        ]),
-        bucket: setting("Bucket", "The bucket new artifacts go to.", S3_WORDS),
-        prefix: setting("Prefix", "A folder inside the bucket.", [...S3_WORDS, "path"]),
-        region: setting("Region", "Leave empty unless the store asks for one.", [
-            ...S3_WORDS,
-            "aws",
-        ]),
-        accessKey: setting("Access key", "The key ID minibrain signs requests with.", [
-            ...S3_WORDS,
-            "access key id",
-            "credentials",
-        ]),
-        secret: setting("Secret key", "Kept on this server and never shown again.", [
-            ...S3_WORDS,
-            "secret access key",
-            "password",
-            "credentials",
-        ]),
-    }),
-    models: section("Base model files", {
-        place: onSection(
-            setting(
-                "Where base model files live",
-                "Bases downloaded, imported or repaired follow Storage; bases already on the coordinator's disk stay there.",
-                [...S3_WORDS, "weights", "working copy"],
-            ),
+        whatIsSent: setting(
+            "What is sent",
+            "The last usage counts sent: when, where to, whether they arrived, and the payload in full.",
+            ["telemetry", "getminibrain.com", "json", "payload", "last sent", "install id"],
         ),
     }),
-    jobLogs: section("Job logs", {
-        days: aka(
-            ["job log retention"],
-            setting(
-                "Keep job logs for",
-                "Logs and checkpoints of finished jobs go after this many days; 0 keeps them.",
-                ["retention", "logs", "checkpoints", "cleanup", "delete", "prune", "disk"],
-            ),
-        ),
-    }),
-};
-
-export const REFERENCE_MODELS = {
-    models: section(
-        "Reference models",
-        {
-            add: onSection(
-                setting(
-                    "Add reference model",
-                    "Adds a provider's model with its write-only key and its list price per 1M tokens.",
-                    [
-                        "new reference model",
-                        "api key",
-                        "access key",
-                        "price",
-                        "openai",
-                        "anthropic",
-                        "google",
-                        "bedrock",
-                        "aws",
-                        "vpc endpoint",
-                    ],
-                ),
-            ),
-        },
-        {
-            role: "admin",
-            description:
-                "GPT, Claude, Gemini, Claude on Amazon Bedrock or any OpenAI-compatible model that your own models are scored against on the same held-out rows.",
-            keywords: [
-                "openai",
-                "anthropic",
-                "google",
-                "gemini",
-                "gpt",
-                "claude",
-                "bedrock",
-                "aws",
-                "compare",
-                "benchmark",
-                "list price",
-                "api key",
-                "baseline",
-            ],
-        },
-    ),
-    routes: section(
-        "Upstream routes",
-        {
-            add: onSection(
-                setting(
-                    "Add route",
-                    "Gives a reference model an API name, so apps call it through minibrain and their calls are logged.",
-                    ["new route", "forward", "proxy", "distillation", "model name"],
-                ),
-            ),
-        },
-        {
-            role: "admin",
-            description:
-                "API names that forward apps' OpenAI-style calls to a reference model and log them, so they can become training data.",
-            keywords: [
-                "upstream",
-                "route",
-                "forward",
-                "proxy",
-                "distillation",
-                "teacher",
-                "gateway",
-            ],
-        },
-    ),
-};
-
-export const CONNECTIONS = {
-    connections: section(
-        "Buckets and databases",
-        {
-            add: onSection(
-                setting(
-                    "Add connection",
-                    "Adds a bucket or database with its endpoint and a write-only secret.",
-                    ["new connection", "s3", "postgres", "mysql", "credentials"],
-                ),
-            ),
-        },
-        {
-            description:
-                "S3-compatible buckets, PostgreSQL and MySQL databases that data sources and model imports read from.",
-            keywords: [
-                "s3",
-                "postgres",
-                "postgresql",
-                "mysql",
-                "minio",
-                "database",
-                "bucket",
-                "credentials",
-                "connection string",
-            ],
-        },
-    ),
-    extensions: section(
-        "DuckDB extensions",
-        {},
-        {
-            description:
-                "Extensions that S3, database, Iceberg and Delta Lake sources read through, installed from a folder or a mirror.",
-            keywords: [
-                "httpfs",
-                "iceberg",
-                "delta",
-                "postgres_scanner",
-                "mysql_scanner",
-                "offline",
-                "air-gapped",
-            ],
-        },
-    ),
 };
 
 export const INSTALL = {
@@ -1041,25 +468,6 @@ export const INSTALL = {
             "build",
         ]),
     }),
-    catalogue: section("Model catalogue", {
-        version: setting("Catalogue version", "The snapshot of the model catalogue in use.", [
-            "snapshot",
-            "bundled",
-        ]),
-        entries: setting("Entries", "How many models the catalogue describes.", [
-            "catalogue size",
-            "models",
-        ]),
-        checked: setting("Checked for updates", "When the catalogue was last checked.", [
-            "sync",
-            "last sync",
-        ]),
-        verified: setting(
-            "Model files verified",
-            "The last hash check across the models on this install.",
-            ["hash", "checksum", "integrity", "sha-256"],
-        ),
-    }),
     compute: section("Compute", {
         pools: setting("Pools", "How many compute pools there are.", ["gpu pools"]),
         machines: setting("Machines", "Machines and how many are online.", [
@@ -1080,83 +488,667 @@ export const INSTALL = {
             "vllm",
         ]),
     }),
-    network: section("Network", {
-        outbound: setting(
-            "Outbound access",
-            "Whether this install may reach other hosts: off, an allowlist or open.",
-            ["egress", "internet", "air-gapped", "offline", "firewall"],
-        ),
-        allowedHosts: setting("Allowed hosts", "The hosts minibrain may reach.", [
-            "allowlist",
-            "whitelist",
-        ]),
-        engineTls: setting(
-            "Engine TLS",
-            "Whether gateways reach engines on other machines over TLS, and this install's engine CA.",
-            [
-                "tls",
-                "https",
-                "certificate",
-                "ca",
-                "fingerprint",
-                "engines",
-                "encryption in transit",
+};
+
+export const ACCOUNTS = {
+    people: section(
+        "People",
+        {
+            invite: onSection(
+                setting(
+                    "Invite person",
+                    "Adds someone who signs in with a password; they get a one-time link to set it.",
+                    ["add user", "new user", "create account", "password link", "onboard"],
+                ),
+            ),
+        },
+        {
+            description: "Everyone who can sign in, with their role and status.",
+            keywords: [
+                "users",
+                "members",
+                "accounts",
+                "roles",
+                "disable",
+                "turn off",
+                "deactivate",
+                "reset password",
             ],
+        },
+    ),
+};
+
+export const SIGN_IN = {
+    sources: section("Sign-in sources", {
+        passwords: setting(
+            "Passwords",
+            "People an admin invites under Accounts sign in with a password they choose.",
+            ["local accounts", "password"],
         ),
-    }),
-    usage: section("Usage statistics", {
-        usageStatistics: aka(
-            ["telemetry", "analytics"],
-            policy(
-                "usage_statistics",
-                ["telemetry", "analytics", "tracking", "phone home", "privacy", "opt out"],
-                {
-                    label: "Usage statistics",
-                    description:
-                        "Anonymous usage counts sent to the minibrain developers once a day, and the switch that turns them off.",
-                },
+        sso: aka(
+            ["sso", "oidc"],
+            setting(
+                "Single sign-on",
+                "OpenID Connect with Entra, Okta, ADFS or Keycloak, set by auth.oidc in minibrain.yaml.",
+                ["sso", "oidc", "openid", "entra", "azure ad", "okta", "keycloak", "idp"],
             ),
         ),
-        whatIsSent: setting(
-            "What is sent",
-            "The last usage counts sent: when, where to, whether they arrived, and the payload in full.",
-            ["telemetry", "getminibrain.com", "json", "payload", "last sent", "install id"],
+        proxy: aka(
+            ["header auth"],
+            setting(
+                "Reverse proxy",
+                "Signs people in from the user, email and groups headers of a trusted proxy.",
+                ["header auth", "identity headers", "oauth2-proxy", "forward auth"],
+            ),
+        ),
+        groups: onSection(
+            setting(
+                "Group to role mapping",
+                "Identity provider groups mapped to roles by auth.roles in minibrain.yaml.",
+                ["groups", "rbac", "auth.roles", "ldap", "ad groups", "sso"],
+            ),
         ),
     }),
-    observability: section("Observability", {
-        otel: setting(
-            "OpenTelemetry export",
-            "Traces and metrics of /v1 requests, jobs and workers, sent only to your collector.",
-            ["otlp", "otel", "traces"],
-        ),
-        prometheus: aka(
-            ["metrics"],
-            setting("Prometheus", "Metrics on /metrics for your own scraper.", [
-                "metrics",
-                "/metrics",
-                "scrape",
-                "grafana",
+    rolesAndSessions: section("Roles and sessions", {
+        defaultRole: policy("default_role", [
+            "sso",
+            "single sign-on",
+            "oidc",
+            "proxy",
+            "new users",
+            "groups",
+        ]),
+        sessionIdle: aka(
+            ["idle timeout", "session timeout"],
+            policy("session_idle_minutes", [
+                "timeout",
+                "idle",
+                "inactivity",
+                "sign out",
+                "logout",
+                "session",
             ]),
         ),
-        logFormat: setting("Log format", "Text or JSON lines on standard output.", [
-            "json logs",
-            "structured logging",
-            "stdout",
+        sessionHours: policy("session_hours", [
+            "session",
+            "lifetime",
+            "expiry",
+            "sign in again",
+            "logout",
+        ]),
+    }),
+    apiKeys: section("API keys", {
+        keyExpiry: aka(
+            ["token expiry"],
+            policy("key_expiry_days", ["api keys", "tokens", "expire", "rotation"]),
+        ),
+    }),
+};
+
+export const MODELS = {
+    downloads: section("Downloads and imports", {
+        modelSources: policy("model_sources", [
+            "publishers",
+            "hugging face",
+            "huggingface",
+            "hub",
+            "downloads",
+            "imports",
+        ]),
+        licenceMode: policy("licence_mode", ["license", "commercial", "non-commercial", "terms"], {
+            label: "Allow any licence",
+            description: "Only the licences ticked below, each reviewed for commercial use.",
+        }),
+        licences: at(
+            policyAnchor("licence_mode"),
+            policy("licences", ["license", "apache", "mit", "llama", "commercial"]),
+        ),
+        safetensorsOnly: policy("safetensors_only", [
+            "pickle",
+            "weights",
+            "code execution",
+            "malware",
+        ]),
+    }),
+    catalogue: section(
+        "Model catalogue",
+        {
+            catalogueUpdates: setting(
+                "Catalogue updates",
+                "Check the model catalogue for newer entries now.",
+                ["sync", "refresh", "update", "getminibrain.com", "catalog"],
+            ),
+            dailySync: setting("Check every day", "Looks for a newer catalogue once a day.", [
+                "schedule",
+                "automatic",
+                "sync",
+                "daily",
+                "cron",
+            ]),
+        },
+        { role: "admin" },
+    ),
+    judge: section(
+        "Judge model",
+        {
+            judgeModel: setting("Judge model", "For every model that does not pick its own.", [
+                "judge",
+                "rubric",
+                "grader",
+                "evaluation",
+                "llm as a judge",
+                "scoring",
+                "chat assistant",
+            ]),
+        },
+        { role: "admin" },
+    ),
+};
+
+export const REFERENCE_MODELS = {
+    policy: section("Policy", {
+        referenceModels: policy("reference_models", [
+            "openai",
+            "anthropic",
+            "google",
+            "gemini",
+            "gpt",
+            "claude",
+            "bedrock",
+            "aws",
+            "api",
+            "compare",
+            "baseline",
+            "egress",
+        ]),
+    }),
+    models: section(
+        "Reference models",
+        {
+            add: only(
+                "admin",
+                onSection(
+                    setting(
+                        "Add reference model",
+                        "Adds a provider's model with its write-only key and its list price per 1M tokens.",
+                        [
+                            "new reference model",
+                            "api key",
+                            "access key",
+                            "price",
+                            "openai",
+                            "anthropic",
+                            "google",
+                            "bedrock",
+                            "aws",
+                            "vpc endpoint",
+                        ],
+                    ),
+                ),
+            ),
+        },
+        {
+            anchor: "models",
+            description:
+                "GPT, Claude, Gemini, Claude on Amazon Bedrock or any OpenAI-compatible model that your own models are scored against on the same held-out rows.",
+            keywords: [
+                "openai",
+                "anthropic",
+                "google",
+                "gemini",
+                "gpt",
+                "claude",
+                "bedrock",
+                "aws",
+                "compare",
+                "benchmark",
+                "list price",
+                "api key",
+                "baseline",
+            ],
+        },
+    ),
+    routes: section(
+        "Upstream routes",
+        {
+            add: only(
+                "admin",
+                onSection(
+                    setting(
+                        "Add route",
+                        "Gives a reference model an API name, so apps call it through minibrain and their calls are logged.",
+                        ["new route", "forward", "proxy", "distillation", "model name"],
+                    ),
+                ),
+            ),
+        },
+        {
+            description:
+                "API names that forward apps' OpenAI-style calls to a reference model and log them, so they can become training data.",
+            keywords: [
+                "upstream",
+                "route",
+                "forward",
+                "proxy",
+                "distillation",
+                "teacher",
+                "gateway",
+            ],
+        },
+    ),
+};
+
+export const CONNECTIONS = {
+    connections: section(
+        "Buckets and databases",
+        {
+            add: only(
+                "admin",
+                onSection(
+                    setting(
+                        "Add connection",
+                        "Adds a bucket or database with its endpoint and a write-only secret.",
+                        ["new connection", "s3", "postgres", "mysql", "credentials"],
+                    ),
+                ),
+            ),
+        },
+        {
+            description:
+                "S3-compatible buckets, PostgreSQL and MySQL databases that data sources and model imports read from.",
+            keywords: [
+                "s3",
+                "postgres",
+                "postgresql",
+                "mysql",
+                "minio",
+                "database",
+                "bucket",
+                "credentials",
+                "connection string",
+            ],
+        },
+    ),
+    extensions: section(
+        "DuckDB extensions",
+        {},
+        {
+            description:
+                "Extensions that S3, database, Iceberg and Delta Lake sources read through, installed from a folder or a mirror.",
+            keywords: [
+                "httpfs",
+                "iceberg",
+                "delta",
+                "postgres_scanner",
+                "mysql_scanner",
+                "offline",
+                "air-gapped",
+            ],
+        },
+    ),
+};
+
+export const DATA = {
+    personalData: section("Personal data", {
+        namesModel: aka(
+            ["pii", "presidio", "spacy"],
+            setting(
+                "Names model",
+                "The spaCy model Presidio finds names and places with. Without one, names and places are not scrubbed.",
+                [
+                    "names",
+                    "places",
+                    "en_core_web_lg",
+                    "en_core_web_sm",
+                    "download",
+                    "gdpr",
+                    "privacy",
+                ],
+            ),
+        ),
+    }),
+    versionSize: section("Version size", {
+        rowLimit: aka(
+            ["row limit"],
+            setting(
+                "Most rows in one version",
+                "A dataset version copies at most this many of its query's rows; a larger result is refused.",
+                ["row limit", "max rows", "maximum rows", "size limit", "cap"],
+            ),
+        ),
+    }),
+    versionRetention: section("Version retention", {
+        keepVersions: aka(
+            ["dataset version retention"],
+            setting(
+                "Keep the last unused versions per dataset",
+                "Older ones are removed with their files.",
+                ["retention", "versions", "cleanup", "delete", "prune"],
+            ),
+        ),
+    }),
+    checks: section("Version checks", {
+        duplicates: setting("Repeated inputs", "Rows whose input repeats an earlier one.", [
+            "duplicates",
+            "dedupe",
+        ]),
+        conflicts: setting("Conflicting labels", "The same input with different labels.", [
+            "conflicts",
+            "inconsistent",
+        ]),
+        balance: setting(
+            "Label balance",
+            "One label holding most rows, or labels with very few rows.",
+            ["imbalance", "skew", "class balance"],
+        ),
+        leakage: setting(
+            "Train and test overlap",
+            "Test or held-out inputs that also appear in training.",
+            ["leakage", "contamination"],
+        ),
+        length: setting(
+            "Empty or long inputs",
+            "Inputs left empty, or longer than a training example holds (estimated).",
+            ["tokens", "truncation", "context length"],
+        ),
+        personalData: aka(
+            ["pii"],
+            setting(
+                "Personal data",
+                "Emails, phone numbers, card numbers, IBANs and your own patterns; names and places too with a names model. Detection reduces risk and is not a guarantee.",
+                ["pii", "gdpr", "privacy", "email", "phone", "presidio", "names"],
+            ),
+        ),
+        nearDuplicates: setting(
+            "Near-duplicate inputs",
+            "Inputs 90% alike or more to an earlier one, once case and punctuation are ignored.",
+            ["near duplicates", "minhash", "dedupe", "similar"],
+        ),
+        majorityShare: setting("Warn when one label holds more than", "Default 90%.", [
+            "majority",
+            "imbalance",
+            "threshold",
+        ]),
+        minLabelRows: setting("Warn when a label has fewer rows than", "Default 10.", [
+            "minimum rows",
+            "rare labels",
+            "threshold",
+        ]),
+    }),
+    folders: section("Server folders", {
+        dataFolders: policy("data_folders", [
+            "folders",
+            "paths",
+            "directories",
+            "file system",
+            "delta lake",
+            "mounts",
+        ]),
+    }),
+};
+
+const S3_WORDS = ["s3", "minio", "ceph", "object storage"];
+
+export const STORAGE = {
+    location: section("Where artifacts live", {
+        kind: onSection(
+            setting(
+                "Storage location",
+                "A local folder on this server, or an S3-compatible bucket, for uploads, dataset versions, adapters, logs and base model files.",
+                [...S3_WORDS, "bucket", "disk", "artifacts", "files", "weights"],
+            ),
+        ),
+        endpoint: setting("Endpoint", "minibrain connects to this address only.", [
+            ...S3_WORDS,
+            "url",
+        ]),
+        bucket: setting("Bucket", "The bucket new artifacts go to.", S3_WORDS),
+        prefix: setting("Prefix", "A folder inside the bucket.", [...S3_WORDS, "path"]),
+        region: setting("Region", "Leave empty unless the store asks for one.", [
+            ...S3_WORDS,
+            "aws",
+        ]),
+        accessKey: setting("Access key", "The key ID minibrain signs requests with.", [
+            ...S3_WORDS,
+            "access key id",
+            "credentials",
+        ]),
+        secret: setting("Secret key", "Kept on this server and never shown again.", [
+            ...S3_WORDS,
+            "secret access key",
+            "password",
+            "credentials",
+        ]),
+    }),
+    models: section("Base model files", {
+        place: onSection(
+            setting(
+                "Where base model files live",
+                "Bases downloaded, imported or repaired follow Storage; bases already on the coordinator's disk stay there.",
+                [...S3_WORDS, "weights", "working copy"],
+            ),
+        ),
+    }),
+    jobLogs: section("Job logs", {
+        days: aka(
+            ["job log retention"],
+            setting(
+                "Keep job logs for",
+                "Logs and checkpoints of finished jobs go after this many days; 0 keeps them.",
+                ["retention", "logs", "checkpoints", "cleanup", "delete", "prune", "disk"],
+            ),
+        ),
+    }),
+};
+
+export const NETWORK = {
+    network: section("Network", {
+        network: policy("network", [
+            "egress",
+            "outbound",
+            "internet",
+            "offline",
+            "air-gapped",
+            "air gap",
+            "firewall",
+        ]),
+        allowedHosts: policy("allowed_hosts", [
+            "allowlist",
+            "whitelist",
+            "domains",
+            "mirror",
+            "egress",
+        ]),
+        engineTls: policy("engine_tls", [
+            "tls",
+            "https",
+            "encryption in transit",
+            "certificate",
+            "ca",
+            "engines",
+            "gpu",
+            "service mesh",
+            "mtls",
+        ]),
+        engineCa: setting(
+            "Engine CA",
+            "The SHA-256 fingerprint of the CA that signs engine certificates, and when it expires.",
+            ["certificate authority", "fingerprint", "ca", "tls", "engines", "expiry"],
+        ),
+    }),
+    destinations: section("Destinations", {
+        list: onSection(
+            setting(
+                "Destinations",
+                "Each host a feature reaches, and whether the network policy allows it.",
+                [
+                    "endpoints",
+                    "hosts",
+                    "allowed",
+                    "blocked",
+                    "egress",
+                    "outbound",
+                    "getminibrain.com",
+                    "hugging face",
+                ],
+            ),
+        ),
+    }),
+};
+
+export const ENCRYPTION = {
+    encryption: section("Encryption at rest", {
+        encryption: aka(
+            ["kms", "hsm", "vault"],
+            policy("encryption", [
+                "master key",
+                "kms",
+                "hsm",
+                "vault",
+                "envelope",
+                "key management",
+                "byok",
+                "cmk",
+            ]),
+        ),
+        vaultAddress: policy("vault_address", ["hashicorp", "vault", "transit", "url"]),
+        vaultMount: policy("vault_mount", ["vault", "transit", "mount path"]),
+        vaultKey: policy("vault_key", ["vault", "transit key", "aes256-gcm96"]),
+        vaultNamespace: policy("vault_namespace", ["vault enterprise"]),
+        vaultAuth: policy("vault_auth", ["vault", "token", "approle", "authentication"]),
+        vaultRoleId: policy("vault_role_id", ["approle", "vault"]),
+        vaultAuthMount: policy("vault_auth_mount", ["approle", "vault"]),
+        vaultCaBundle: policy("vault_ca_bundle", [...TLS_WORDS, "vault"]),
+        hsmLibrary: policy("hsm_library", ["pkcs#11", "pkcs11", "softhsm", "module", "luna"]),
+        hsmToken: policy("hsm_token", ["hsm", "slot", "partition"]),
+        hsmKey: policy("hsm_key", ["hsm", "aes-256"]),
+        kmsKey: policy("kms_key", ["aws", "kms", "arn", "cmk", "customer managed key"]),
+        kmsRegion: policy("kms_region", ["aws", "kms"]),
+        kmsEndpoint: policy("kms_endpoint", ["vpc endpoint", "privatelink", "aws"]),
+        kmsFips: policy("kms_fips", ["fips 140", "compliance", "fedramp", "govcloud", "kms"]),
+        rotate: onSection(
+            setting(
+                "Rotate master key",
+                "Makes a new master key version and re-wraps every file's data key under it.",
+                ["rotation", "rekey", "re-wrap"],
+            ),
+        ),
+        encryptExisting: onSection(
+            setting("Encrypt existing files", "Encrypts files written before encryption was on.", [
+                "backfill",
+                "migrate",
+                "unencrypted",
+            ]),
+        ),
+        checkFiles: onSection(
+            setting(
+                "Check every file",
+                "Counts files under the current key, older keys or none, and finds unreadable ones.",
+                ["verify", "scan", "integrity"],
+            ),
+        ),
+    }),
+};
+
+export const AUDIT = {
+    events: section("Audit events", {
+        exportLog: pageTop(
+            setting("Export audit log", "Downloads the filtered events as CSV or JSONL.", [
+                "csv",
+                "jsonl",
+                "download",
+                "compliance",
+                "evidence",
+            ]),
+        ),
+    }),
+    auditExport: section("Audit log export", {
+        siemProtocol: aka(
+            ["syslog"],
+            policy("siem_protocol", [
+                "syslog",
+                "splunk",
+                "sentinel",
+                "qradar",
+                "audit export",
+                "rfc 5424",
+                "tls",
+            ]),
+        ),
+        siemHost: policy("siem_host", ["syslog", "siem", "host"]),
+        siemPort: policy("siem_port", ["syslog", "6514", "514"]),
+        siemCaBundle: policy("siem_ca_bundle", TLS_WORDS),
+    }),
+    auditIntegrity: section("Audit integrity", {
+        hashChain: setting(
+            "Hash chain",
+            "Every event carries a SHA-256 hash of its fields and of the event before it.",
+            ["tamper", "verify", "sha-256", "immutable", "worm", "audit log"],
+        ),
+        breaks: setting(
+            "Breaks",
+            "Every chain break found, kept until an admin acknowledges it with a note.",
+            ["tamper", "acknowledge", "break", "integrity"],
+        ),
+        siemStatus: setting("SIEM status", "Whether your SIEM is keeping up with sealed events.", [
+            "syslog",
+            "forwarding",
+            "splunk",
+        ]),
+    }),
+    auditRetention: section("Audit retention", {
+        keep: policy("audit_retention_days", ["retention", "delete", "purge", "compliance"], {
+            label: "Keep audit events",
+            description: "Events older than this are deleted for good, checked every hour.",
+        }),
+    }),
+};
+
+export const REQUEST_LOGS = {
+    requestLogs: section("Request logs", {
+        requestBodies: policy("request_bodies", [
+            "prompts",
+            "answers",
+            "payloads",
+            "bodies",
+            "outputs",
+            "logging",
+            "privacy",
+            "pii",
+        ]),
+        requestBodiesLocked: policy("request_bodies_locked", ["lock", "per model", "enforce"]),
+        logRetention: policy("log_retention_days", [
+            "retention",
+            "delete",
+            "logs",
+            "purge",
+            "keep",
+            "playground",
+            "chats",
+            "history",
         ]),
     }),
 };
 
 const PAGES: [SettingsPath, Record<string, SettingsSection>][] = [
-    ["/settings/account", YOUR_ACCOUNT],
-    ["/settings", GENERAL],
-    ["/settings/security", SECURITY],
-    ["/settings/accounts", ACCOUNTS],
-    ["/settings/audit", AUDIT],
-    ["/settings/data", DATA],
-    ["/settings/storage", STORAGE],
-    ["/settings/connections", CONNECTIONS],
-    ["/settings/reference-models", REFERENCE_MODELS],
-    ["/settings/install", INSTALL],
+    [SETTINGS_PATHS.profile, { profile: YOUR_ACCOUNT.profile }],
+    [SETTINGS_PATHS.sessions, { password: YOUR_ACCOUNT.password, sessions: YOUR_ACCOUNT.sessions }],
+    [SETTINGS_PATHS.notifications, { notifications: YOUR_ACCOUNT.notifications }],
+    [SETTINGS_PATHS.appearance, { appearance: YOUR_ACCOUNT.appearance }],
+    [SETTINGS_PATHS.general, GENERAL],
+    [SETTINGS_PATHS.observability, OBSERVABILITY],
+    [SETTINGS_PATHS.install, INSTALL],
+    [SETTINGS_PATHS.accounts, ACCOUNTS],
+    [SETTINGS_PATHS.signIn, SIGN_IN],
+    [SETTINGS_PATHS.models, MODELS],
+    [SETTINGS_PATHS.referenceModels, REFERENCE_MODELS],
+    [SETTINGS_PATHS.connections, CONNECTIONS],
+    [SETTINGS_PATHS.data, DATA],
+    [SETTINGS_PATHS.storage, STORAGE],
+    [SETTINGS_PATHS.network, NETWORK],
+    [SETTINGS_PATHS.encryption, ENCRYPTION],
+    [SETTINGS_PATHS.audit, AUDIT],
+    [SETTINGS_PATHS.requestLogs, REQUEST_LOGS],
 ];
 
 function sectionEntries(path: SettingsPath, name: string, part: SettingsSection): IndexEntry[] {
@@ -1189,4 +1181,59 @@ export const SETTINGS_INDEX: IndexEntry[] = PAGES.flatMap(([path, sections]) =>
 
 export function entryAt(path: string, anchor: string): IndexEntry | undefined {
     return SETTINGS_INDEX.find((entry) => entry.path === path && entry.anchor === anchor);
+}
+
+export function policyHref(name: string): string {
+    const entry = SETTINGS_INDEX.find((item) => item.policy === name);
+    return entry ? `${entry.path}#${entry.anchor}` : SETTINGS_PATHS.general;
+}
+
+const SECURITY_PAGES: SettingsPath[] = [
+    SETTINGS_PATHS.network,
+    SETTINGS_PATHS.referenceModels,
+    SETTINGS_PATHS.models,
+    SETTINGS_PATHS.data,
+    SETTINGS_PATHS.signIn,
+    SETTINGS_PATHS.general,
+    SETTINGS_PATHS.requestLogs,
+    SETTINGS_PATHS.audit,
+    SETTINGS_PATHS.observability,
+    SETTINGS_PATHS.encryption,
+];
+
+const RENAMED_SECURITY_ANCHORS: Record<string, string> = {
+    "reference-models-section": REFERENCE_MODELS.policy.anchor,
+    models: MODELS.downloads.anchor,
+    data: DATA.folders.anchor,
+    "sign-in": SIGN_IN.rolesAndSessions.anchor,
+    "request-logs-and-api-keys": REQUEST_LOGS.requestLogs.anchor,
+};
+
+const ACCOUNT_PAGES: SettingsPath[] = [
+    SETTINGS_PATHS.profile,
+    SETTINGS_PATHS.sessions,
+    SETTINGS_PATHS.notifications,
+    SETTINGS_PATHS.appearance,
+];
+
+function movedTo(pages: SettingsPath[], anchor: string, fallback: SettingsPath): string {
+    const entry = SETTINGS_INDEX.find(
+        (item) =>
+            anchor !== "" &&
+            pages.includes(item.path) &&
+            (item.anchor === anchor || item.sectionAnchor === anchor),
+    );
+    return entry ? `${entry.path}#${anchor}` : fallback;
+}
+
+export function movedFromSecurity(anchor: string): string {
+    return movedTo(
+        SECURITY_PAGES,
+        RENAMED_SECURITY_ANCHORS[anchor] ?? anchor,
+        SETTINGS_PATHS.network,
+    );
+}
+
+export function movedFromAccount(anchor: string): string {
+    return movedTo(ACCOUNT_PAGES, anchor, SETTINGS_PATHS.profile);
 }

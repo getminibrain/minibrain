@@ -86,7 +86,7 @@ them, as pod addresses do on Kubernetes. A refused engine asks again every minut
 | An admin rotates a pool's join token | Every certificate issued through the old token is revoked at once |
 
 Gateways pick up a revocation with their next configuration, within a few seconds. Issuing, refusing and revoking
-certificates are audit events (`engine_certificate.*`). **Settings › This install › Network** shows whether engine TLS
+certificates are audit events (`engine_certificate.*`). **Settings › Network** shows whether engine TLS
 is on, the CA's SHA-256 fingerprint and how many engine certificates are live.
 
 TLS runs in the engine's own process, whatever serves the model behind it: SGLang and vLLM run as child processes
@@ -94,7 +94,7 @@ that listen on `127.0.0.1` only, and MLX, `transformers` and llama.cpp run insid
 
 #### Turning it off
 
-**Engine TLS** under **Settings › Security › Network** is on by default. Turn it off only where the network between
+**Engine TLS** under **Settings › Network** is on by default. Turn it off only where the network between
 gateways and GPU machines already encrypts traffic, such as a service mesh with mutual TLS. Then engines serve plain
 HTTP, and prompts, answers and the engine call token cross that network in the clear.
 
@@ -184,9 +184,10 @@ database credentials, and there is no switch that lets machines join unchecked. 
 - Always used, because an admin configured them: artifact storage in a bucket, the SIEM, the OpenTelemetry collector,
   Vault or AWS KMS holding the master key, and the OIDC provider.
 
-With Offline, nothing leaves the install except to the last list. **Settings › This install › Network** lists each
-destination, each reference model, upstream route and HTTPS JSON source host included, and whether it is allowed; Settings › Security shows the key service. The OpenTelemetry exporter ignores
-proxy variables and does not follow redirects. Installs with no outside access: [Air-gapped installs](../install/air-gapped.md).
+With Offline, nothing leaves the install except to the last list. **Settings › Network › Destinations** lists each
+destination, each reference model, upstream route and HTTPS JSON source host included, and whether it is allowed;
+Settings › Encryption shows the key service. The OpenTelemetry exporter ignores proxy variables and does not follow
+redirects. Installs with no outside access: [Air-gapped installs](../install/air-gapped.md).
 
 `/metrics` is off until `metrics.addresses` or a scrape token is set, and then needs that address or token, not a
 session ([Metrics](../observability/metrics.md)). Every response carries an `X-Request-ID`, and JSON logs
@@ -203,7 +204,7 @@ cannot see. Checked on DuckDB v2.0.0:
 | iceberg, avro | Iceberg | None of their own: they read through httpfs |
 | delta | Delta Lake | The table log: its own Rust HTTP client with rustls and ring, not OpenSSL. Data files: httpfs |
 
-So minibrain reads Delta tables only from server folders listed under Settings › Security › Data ›
+So minibrain reads Delta tables only from server folders listed under Settings › Data ›
 **Folder sources**: local disk, NFS or SMB, or a bucket mounted by a client whose TLS you control.
 
 - `s3://`, `https://` and every other URL is refused when the source is added, and dataset SQL cannot call `delta_*`

@@ -25,11 +25,11 @@ The first account is the admin made at install: see [First admin](../install/fir
 | Single sign-on | OpenID Connect: Entra, Okta, ADFS, Keycloak and others | `auth.oidc` in `minibrain.yaml` |
 | Reverse proxy | The user, email and groups headers of a proxy you trust | `auth.proxy` in `minibrain.yaml` |
 
-Several can be on at once. **Settings › Accounts › Sign-in and roles** shows what is configured; it is set on the
+Several can be on at once. **Settings › Sign-in › Sign-in sources** shows what is configured; it is set on the
 server, so it cannot be changed there. Single sign-on and proxy accounts have no password in minibrain.
 
 The sign-in page shows the install's name under the logo and in the browser tab when an admin sets one: **Install
-name** under **Settings › Security › Sign-in** (policy `install_name`, at most 60 characters), so people can tell
+name** under **Settings › General › Sign-in page** (policy `install_name`, at most 60 characters), so people can tell
 production from staging before they sign in. Anyone who can reach the page sees it. **Forgot password?** beside the
 Password label tells the person to ask an admin. The admin sends a new password link from **Settings › Accounts**
 ([below](#invite-people)); the only admin runs `minibrain admin reset-password` on the server. The foot of the page
@@ -38,7 +38,7 @@ links to these docs.
 ### Single sign-on only
 
 With `auth.oidc` set and no account that has a password, the sign-in page shows only **Sign in with** the provider:
-no email, password or Forgot password?. **Settings › Accounts › Sign-in and roles** shows Passwords as Hidden. The
+no email, password or Forgot password?. **Settings › Sign-in › Sign-in sources** shows Passwords as Hidden. The
 form comes back once any account has a password, such as someone invited from **Settings › Accounts** who has set
 theirs. A proxy alone does not hide it.
 
@@ -95,8 +95,8 @@ password, or read it with `--password-stdin`, and record `command line` as the a
 ## Sessions
 
 - Signing in sets a random 256-bit token in an HttpOnly, SameSite=Lax cookie. The database keeps only its SHA-256.
-- Two policies under Settings › Security › Sign-in end sessions: **Sign-in idle timeout**, 480 minutes by default
-  (0 turns it off), and **Session lifetime**, 168 hours by default and at most 2,160.
+- Two policies under Settings › Sign-in › Roles and sessions end sessions: **Sign-in idle timeout**, 480 minutes by
+  default (0 turns it off), and **Session lifetime**, 168 hours by default and at most 2,160.
 - Signing out, a new password or turning an account off ends its sessions at once.
 - The cookie is marked Secure when the request is HTTPS, a trusted proxy says it was (`X-Forwarded-Proto`), or the
   browser's origin is HTTPS. Plain HTTP on `localhost`, `127.0.0.1` or `::1` gets no Secure flag, since Safari drops
@@ -108,13 +108,15 @@ password, or read it with `--password-stdin`, and record `command line` as the a
 ## Your account
 
 The user menu, at the bottom of the sidebar, shows who is signed in: name, role and email. Its **Settings** opens
-**Settings › Your account**, first in the Settings sidebar; admins see the install's settings below it, under
-**Admin**.
+**Settings › Profile**, first in the Settings sidebar under **Your account**. Admins see the install's settings below
+it, under **Install**, **Access**, **Models and data** and **Security**; Builders also see **Connections** and
+**Reference models**, read-only.
 
-**Settings › Your account** is open to everyone signed in, with no role needed: change your name, see your sessions
-and end any other one, and change your password (password accounts only). A password change needs the current
-password, counts wrong ones toward the same lockout as sign-in, follows the same rules, and ends every other session
-of the account while keeping this one.
+The **Your account** pages are open to everyone signed in, with no role needed: **Profile** changes your name,
+**Password and sessions** shows your sessions, ends any other one and changes your password (password accounts only),
+and **Appearance** picks the theme. Once you have a role, **Notifications** picks what the bell shows. A password change
+needs the current password, counts wrong ones toward the same lockout as sign-in, follows the same rules, and ends every
+other session of the account while keeping this one.
 
 - **Theme** picks **Light**, **Dark** or **System**, which follows your device. The choice is kept in this browser;
   the sign-in page has the same switch.
@@ -149,7 +151,7 @@ auth:
 - `trust_email: true` takes the provider's `email` claim without `email_verified`, for providers that may not send it,
   such as Microsoft Entra ID. It is off by default. Turn it on only when the provider sets emails itself and people
   cannot change their own: anyone who can make their email an `auth.admins` address would become an admin. **Settings
-  › Accounts › Sign-in and roles** says which applies, and the first start after the value changes records
+  › Sign-in › Sign-in sources** says which applies, and the first start after the value changes records
   `auth.trust_email` in the [audit log](audit.md), with the value before and after.
 - `issuer` must equal the `issuer` in the provider's `/.well-known/openid-configuration`, character for character
   apart from a trailing slash. If not, sign-in says the settings do not match and the server log shows both values.
@@ -273,7 +275,7 @@ refused there. A person's role comes from the first of these that applies:
 2. `auth.roles`: identity provider groups mapped to roles, or app roles with `groups_claim: roles`. Someone in
    several groups gets the highest; group names match regardless of case.
 3. The role an admin gives in Settings › Accounts (**Edit name and role**).
-4. For single sign-on and proxy people: **Role for new people** under Settings › Security › Sign-in, or
+4. For single sign-on and proxy people: **Role for new people** under Settings › Sign-in, or
    `auth.default_role` in `minibrain.yaml`. No role by default.
 
 Roles from `auth.admins` and `auth.roles` are locked in Settings › Accounts. The last admin cannot be given another

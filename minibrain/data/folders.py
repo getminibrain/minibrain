@@ -57,7 +57,7 @@ def inside(path: Path, roots: list[Path]) -> bool:
 def check_folder(session: Session, path: str) -> Path:
     roots = allowed_roots(session)
     if not roots:
-        raise SourceError("no folders are allowed yet: add one under Settings, Security, Folder sources")
+        raise SourceError("no folders are allowed yet: add one under Settings, Data, Folder sources")
     candidate = Path(path.strip()).expanduser()
     if not candidate.is_absolute():
         raise SourceError("give the folder's full path, starting with /")

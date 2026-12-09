@@ -1,4 +1,10 @@
-import { IconArchive, IconLayoutRows, IconListCheck, IconUserShield } from "@tabler/icons-react";
+import {
+    IconArchive,
+    IconFolderLock,
+    IconLayoutRows,
+    IconListCheck,
+    IconUserShield,
+} from "@tabler/icons-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { SettingsGroup, SettingsRow, Switch } from "obp-ui";
 import { type ComponentProps, useState } from "react";
@@ -9,8 +15,10 @@ import { ErrorLine, errorMessage } from "~/components/Section";
 import { SettingsLayout } from "~/components/SettingsLayout";
 import { SettingsSection, SettingsSections } from "~/components/SettingsSection";
 import { SourceBadge } from "~/components/SourceBadge";
+import { DOCS_URL } from "~/components/navigation";
 import { count } from "~/lib/format";
 import { NamesLine, NamesModelControl, type NamesStatus } from "~/pages/settings/NamesModel";
+import { PoliciesError, PolicySection, usePolicyMap } from "~/pages/settings/PolicySections";
 import { DATA, type Setting } from "~/pages/settings/settingsIndex";
 
 type NumberKey = "row_limit" | "keep_versions" | "min_label_rows";
@@ -183,12 +191,14 @@ function ChecksSettings({ data }: { data: DataSettings | undefined }) {
 export function DataSettingsPage() {
     const settings = useDataSettings();
     const data = settings.data;
+    const { policies, byName } = usePolicyMap();
     return (
         <SettingsLayout
             title="Data"
-            caption="How large dataset versions may be, how long they are kept and the checks they pass."
+            caption="Personal data, how large dataset versions may be, how long they are kept, the checks they pass and the server folders sources may read."
         >
             <ErrorLine error={settings.error} onRetry={settings.refetch} />
+            <PoliciesError policies={policies} />
             <SettingsSections>
                 <PersonalData names={data?.names} />
                 <SettingsSection
@@ -235,6 +245,15 @@ export function DataSettingsPage() {
                     </SettingsGroup>
                 </SettingsSection>
                 <ChecksSettings data={data} />
+                {policies.data && (
+                    <PolicySection
+                        icon={IconFolderLock}
+                        section={DATA.folders}
+                        description="Folders data sources may read."
+                        docs={`${DOCS_URL}/guides/data#add-a-source`}
+                        byName={byName}
+                    />
+                )}
             </SettingsSections>
         </SettingsLayout>
     );

@@ -6,7 +6,7 @@ sidebar:
 ---
 
 The master key wraps the data key of every file minibrain encrypts ([Encryption at rest](encryption.md)). Choose
-where it lives under Settings › Security › Encryption at rest (**Master key**), or with `policy.encryption` in
+where it lives under Settings › Encryption (**Master key**), or with `policy.encryption` in
 `minibrain.yaml`.
 
 | Provider | `encryption` | Master key | Rotation |

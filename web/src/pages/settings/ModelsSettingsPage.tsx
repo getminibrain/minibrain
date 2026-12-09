@@ -1,47 +1,25 @@
-import { IconBell, IconBook2, IconCoins, IconCpu, IconScale } from "@tabler/icons-react";
+import { IconBook2, IconCube, IconScale } from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-    Button,
-    PickDialog,
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-    SettingsGroup,
-    SettingsRow,
-    Switch,
-} from "obp-ui";
+import { Button, PickDialog, SettingsGroup, SettingsRow, Switch } from "obp-ui";
 import { useState } from "react";
 import { api, unwrap } from "~/api/client";
 import { keys, useAllModels, useCatalog, useJudgeSetting } from "~/api/queries";
 import type { components } from "~/api/schema";
 import { ConfigText } from "~/components/ConfigText";
 import { judgeBases, judgeOptions, useJudgePick } from "~/components/JudgeOptions";
-import { NumberSettingRow } from "~/components/NumberSettingRow";
-import { PolicyNumberRow, PolicySwitchRow, usePolicies } from "~/components/PolicyNumberRow";
-import { PoolLink } from "~/components/PoolLink";
-import { ErrorLine, errorMessage } from "~/components/Section";
+import { errorMessage } from "~/components/Section";
 import { SettingsLayout } from "~/components/SettingsLayout";
 import { SettingsSection, SettingsSections } from "~/components/SettingsSection";
 import { SourceBadge } from "~/components/SourceBadge";
 import { DOCS_URL } from "~/components/navigation";
-import { CURRENCIES } from "~/lib/cost";
 import { relativeTime } from "~/lib/time";
-import { useModelsRefresh } from "./models/dialogs";
-import { GENERAL } from "./settings/settingsIndex";
+import { useModelsRefresh } from "~/pages/models/dialogs";
+import { PoliciesError, PolicySection, usePolicyMap } from "~/pages/settings/PolicySections";
+import { MODELS } from "~/pages/settings/settingsIndex";
 
-const CATALOGUE = GENERAL.catalogue;
-const PRICES = GENERAL.prices;
-const JUDGE = GENERAL.judge;
-const ALERTS = GENERAL.resourceAlerts;
-const GPUS = GENERAL.gpus;
-const ALERT_ROWS = [
-    "coordinator_busy_percent",
-    "coordinator_busy_minutes",
-    "coordinator_disk_free_gb",
-    "coordinator_api_p95_ms",
-];
+const CATALOGUE = MODELS.catalogue;
+const JUDGE = MODELS.judge;
+
 const OWN_BASE = "own-base";
 
 type Catalog = components["schemas"]["CatalogResponse"];
@@ -157,169 +135,6 @@ function ModelCatalogue() {
     );
 }
 
-type PoolPrice = components["schemas"]["PoolPrice"];
-type PricesUpdate = components["schemas"]["DevicePricesUpdate"];
-
-const PRICES_KEY = ["compute", "prices"] as const;
-const MAX_HOURLY_PRICE = 1_000_000;
-
-function useSavePrices() {
-    const client = useQueryClient();
-    return useMutation({
-        mutationFn: (body: PricesUpdate) => unwrap(api.PUT("/api/compute/prices", { body })),
-        onSuccess: async (saved) => {
-            client.setQueryData(PRICES_KEY, saved);
-            await client.invalidateQueries({
-                predicate: (query) => query.queryKey[0] !== "compute",
-            });
-        },
-    });
-}
-
-function CurrencyRow({ value, locked }: { value: string | undefined; locked?: string | null }) {
-    const save = useSavePrices();
-    const choices = value && !CURRENCIES.includes(value) ? [value, ...CURRENCIES] : CURRENCIES;
-    return (
-        <SettingsRow
-            id="price-currency"
-            anchor={PRICES.settings.currency.anchor}
-            label={PRICES.settings.currency.label}
-            description={PRICES.settings.currency.description}
-            error={errorMessage(save.error)}
-            disabled={Boolean(locked)}
-            control={
-                locked ? (
-                    <>
-                        <span>{value}</span>
-                        <SourceBadge source={locked} />
-                    </>
-                ) : (
-                    <Select
-                        value={value ?? "USD"}
-                        onValueChange={(next) => save.mutate({ currency: String(next) })}
-                    >
-                        <SelectTrigger
-                            id="price-currency"
-                            aria-describedby="price-currency-description"
-                            className="w-32"
-                        >
-                            <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                            {choices.map((code) => (
-                                <SelectItem key={code} value={code}>
-                                    {code}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                )
-            }
-        />
-    );
-}
-
-function poolDescription(pool: PoolPrice): string {
-    const machines = pool.accelerators.length
-        ? pool.accelerators.join("; ")
-        : "No machine reports here now";
-    return `${machines}. 0 shows GPU time instead of cost.`;
-}
-
-function PoolPriceRow({ pool, currency }: { pool: PoolPrice; currency: string }) {
-    const save = useSavePrices();
-    return (
-        <NumberSettingRow
-            id={`price-${pool.pool}`}
-            label={
-                <>
-                    {"Pool "}
-                    <PoolLink name={pool.pool} />
-                </>
-            }
-            description={poolDescription(pool)}
-            value={pool.hourly_price ?? 0}
-            min={0}
-            max={MAX_HOURLY_PRICE}
-            step={0.1}
-            largeStep={1}
-            format={{ style: "currency", currency, maximumFractionDigits: 4 }}
-            unit="per hour"
-            groupClassName="w-36"
-            locked={pool.locked}
-            pending={save.isPending}
-            error={save.error}
-            onSave={(next, saved) =>
-                save.mutate({ hourly: { [pool.pool]: next } }, { onSuccess: saved })
-            }
-        />
-    );
-}
-
-function ComputePrices() {
-    const prices = useQuery({
-        queryKey: PRICES_KEY,
-        queryFn: () => unwrap(api.GET("/api/compute/prices")),
-    });
-    const data = prices.data;
-    return (
-        <SettingsSection
-            icon={IconCoins}
-            anchor={PRICES.anchor}
-            title={PRICES.title}
-            description="Turns GPU time into cost. A pool without a price shows time."
-            docs={`${DOCS_URL}/guides/training#compute-memory-and-cost`}
-        >
-            <ErrorLine error={prices.error} onRetry={prices.refetch} />
-            <SettingsGroup>
-                <CurrencyRow value={data?.currency} locked={data?.currency_locked} />
-                {(data?.pools ?? []).map((pool) => (
-                    <PoolPriceRow key={pool.pool} pool={pool} currency={data?.currency ?? "USD"} />
-                ))}
-            </SettingsGroup>
-        </SettingsSection>
-    );
-}
-
-function ResourceAlerts() {
-    const policies = usePolicies();
-    const byName = new Map((policies.data ?? []).map((policy) => [policy.name, policy]));
-    return (
-        <SettingsSection
-            icon={IconBell}
-            anchor={ALERTS.anchor}
-            title={ALERTS.title}
-            description="Notify admins when the coordinator's machine runs short."
-            docs={`${DOCS_URL}/guides/monitoring#resource-alerts`}
-        >
-            <ErrorLine error={policies.error} onRetry={policies.refetch} />
-            <SettingsGroup>
-                {ALERT_ROWS.map((name) => {
-                    const policy = byName.get(name);
-                    return policy ? <PolicyNumberRow key={name} policy={policy} /> : null;
-                })}
-            </SettingsGroup>
-        </SettingsSection>
-    );
-}
-
-function GpuSharing() {
-    const policies = usePolicies();
-    const policy = (policies.data ?? []).find((item) => item.name === "gpu_sharing");
-    return (
-        <SettingsSection
-            icon={IconCpu}
-            anchor={GPUS.anchor}
-            title={GPUS.title}
-            description="NVIDIA only. Each engine and job takes a whole GPU unless shared."
-            docs={`${DOCS_URL}/install/gpus#engines-and-jobs-on-one-machine`}
-        >
-            <ErrorLine error={policies.error} onRetry={policies.refetch} />
-            <SettingsGroup>{policy && <PolicySwitchRow policy={policy} />}</SettingsGroup>
-        </SettingsSection>
-    );
-}
-
 function JudgeModel() {
     const client = useQueryClient();
     const setting = useJudgeSetting();
@@ -375,17 +190,25 @@ function JudgeModel() {
     );
 }
 
-export function SettingsPage() {
+export function ModelsSettingsPage() {
+    const { policies, byName } = usePolicyMap();
     return (
         <SettingsLayout
-            title="General"
-            caption="Catalogue, compute prices, resource alerts, GPU sharing and the judge model."
+            title="Models"
+            caption="Which models may be downloaded, the catalogue Discover lists and the judge that scores answers."
         >
+            <PoliciesError policies={policies} />
             <SettingsSections>
+                {policies.data && (
+                    <PolicySection
+                        icon={IconCube}
+                        section={MODELS.downloads}
+                        description="Which models may be downloaded or imported."
+                        docs={`${DOCS_URL}/guides/models#licences-and-policies`}
+                        byName={byName}
+                    />
+                )}
                 <ModelCatalogue />
-                <ComputePrices />
-                <ResourceAlerts />
-                <GpuSharing />
                 <JudgeModel />
             </SettingsSections>
         </SettingsLayout>

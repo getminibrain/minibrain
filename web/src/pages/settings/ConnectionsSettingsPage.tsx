@@ -51,6 +51,8 @@ import { SettingsLayout } from "~/components/SettingsLayout";
 import { SettingsSection, SettingsSections } from "~/components/SettingsSection";
 import { StatusText } from "~/components/models/StatusText";
 import { DOCS_URL } from "~/components/navigation";
+import { useCan } from "~/lib/access";
+import { SETTINGS_PATHS } from "~/lib/settingsPaths";
 import { CONNECTIONS } from "~/pages/settings/settingsIndex";
 
 const SSL_MODES: Record<"postgres" | "mysql", string[]> = {
@@ -462,7 +464,7 @@ function ConnectionRow({
     onEdit,
 }: {
     connection: ConnectionInfo;
-    onEdit: () => void;
+    onEdit?: () => void;
 }) {
     const refresh = useRefresh();
     const path = { params: { path: { connection_id: connection.id } } };
@@ -503,43 +505,45 @@ function ConnectionRow({
                         </StatusText>
                     ) : null}
                 </div>
-                <RowActions>
-                    <RowAction
-                        label={`Test ${connection.name}`}
-                        icon={<IconPlayerPlay />}
-                        loading={test.isPending}
-                        onClick={() => test.mutate()}
-                    />
-                    {!connection.locked && (
+                {onEdit && (
+                    <RowActions>
                         <RowAction
-                            label={`Edit ${connection.name}`}
-                            icon={<IconPencil />}
-                            onClick={onEdit}
+                            label={`Test ${connection.name}`}
+                            icon={<IconPlayerPlay />}
+                            loading={test.isPending}
+                            onClick={() => test.mutate()}
                         />
-                    )}
-                    {deleteBlocked ? (
-                        <RowAction
-                            label={`Delete ${connection.name}`}
-                            icon={<IconTrash />}
-                            blocked={deleteBlocked}
-                        />
-                    ) : (
-                        <ConfirmDialog
-                            trigger={
-                                <RowAction
-                                    label={`Delete ${connection.name}`}
-                                    icon={<IconTrash />}
-                                    destructive
-                                />
-                            }
-                            title={`Delete ${connection.name}?`}
-                            description="Its encrypted secret is removed. Model imports that used it fall back to matching another connection."
-                            confirmLabel="Delete"
-                            destructive
-                            onConfirm={() => remove.mutateAsync().catch(() => undefined)}
-                        />
-                    )}
-                </RowActions>
+                        {!connection.locked && (
+                            <RowAction
+                                label={`Edit ${connection.name}`}
+                                icon={<IconPencil />}
+                                onClick={onEdit}
+                            />
+                        )}
+                        {deleteBlocked ? (
+                            <RowAction
+                                label={`Delete ${connection.name}`}
+                                icon={<IconTrash />}
+                                blocked={deleteBlocked}
+                            />
+                        ) : (
+                            <ConfirmDialog
+                                trigger={
+                                    <RowAction
+                                        label={`Delete ${connection.name}`}
+                                        icon={<IconTrash />}
+                                        destructive
+                                    />
+                                }
+                                title={`Delete ${connection.name}?`}
+                                description="Its encrypted secret is removed. Model imports that used it fall back to matching another connection."
+                                confirmLabel="Delete"
+                                destructive
+                                onConfirm={() => remove.mutateAsync().catch(() => undefined)}
+                            />
+                        )}
+                    </RowActions>
+                )}
             </div>
             {test.data && <CheckLine ok={test.data.ok} message={test.data.message} />}
             <ErrorLine error={test.error ?? remove.error} />
@@ -615,6 +619,7 @@ function Extensions() {
 }
 
 export function ConnectionsSettingsPage() {
+    const admin = useCan().admin;
     const connections = useConnections();
     const [editing, setEditing] = useState<ConnectionInfo | "new" | null>(null);
     const list = connections.data ?? [];
@@ -622,15 +627,22 @@ export function ConnectionsSettingsPage() {
         <SettingsLayout
             title="Connections"
             caption={
-                <>
-                    {
-                        "Buckets and databases that data sources and model imports read from. minibrain's own files are under "
-                    }
-                    <Link href="/settings/storage" className="text-primary hover:underline">
-                        Storage
-                    </Link>
-                    .
-                </>
+                admin ? (
+                    <>
+                        {
+                            "Buckets and databases that data sources and model imports read from. minibrain's own files are under "
+                        }
+                        <Link
+                            href={SETTINGS_PATHS.storage}
+                            className="text-primary hover:underline"
+                        >
+                            Storage
+                        </Link>
+                        .
+                    </>
+                ) : (
+                    "Buckets and databases an admin added, for data sources and model imports to read from."
+                )
             }
         >
             <ErrorLine error={connections.error} onRetry={connections.refetch} />
@@ -641,10 +653,12 @@ export function ConnectionsSettingsPage() {
                     title={CONNECTIONS.connections.title}
                     description="Endpoints must pass the network policy. Secrets are write-only."
                     actions={
-                        <Button onClick={() => setEditing("new")}>
-                            <IconPlus aria-hidden="true" />
-                            {CONNECTIONS.connections.settings.add.label}
-                        </Button>
+                        admin ? (
+                            <Button onClick={() => setEditing("new")}>
+                                <IconPlus aria-hidden="true" />
+                                {CONNECTIONS.connections.settings.add.label}
+                            </Button>
+                        ) : undefined
                     }
                     flush
                 >
@@ -655,7 +669,13 @@ export function ConnectionsSettingsPage() {
                                 title="No connections yet"
                                 className="mx-0 mt-0 flex h-full max-w-none flex-col justify-center rounded-none border-0"
                             >
-                                <ConfigText text="Add an S3-compatible bucket, a PostgreSQL or a MySQL database to read data in place or import models from a bucket. Locked-down installs can declare them in minibrain.yaml instead." />
+                                <ConfigText
+                                    text={
+                                        admin
+                                            ? "Add an S3-compatible bucket, a PostgreSQL or a MySQL database to read data in place or import models from a bucket. Locked-down installs can declare them in minibrain.yaml instead."
+                                            : "An admin adds S3-compatible buckets and PostgreSQL or MySQL databases here, or declares them in minibrain.yaml."
+                                    }
+                                />
                             </EmptyState>
                         ) : (
                             <ul className="flex flex-col divide-y">
@@ -663,7 +683,7 @@ export function ConnectionsSettingsPage() {
                                     <ConnectionRow
                                         key={connection.id}
                                         connection={connection}
-                                        onEdit={() => setEditing(connection)}
+                                        onEdit={admin ? () => setEditing(connection) : undefined}
                                     />
                                 ))}
                             </ul>

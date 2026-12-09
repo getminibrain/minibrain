@@ -10,7 +10,7 @@ OpenTelemetry collector over OTLP. It is off by default; once on, the collector 
 
 ## Turn on export
 
-In the UI: **Settings › Security › OpenTelemetry export**, as an admin. Set **OpenTelemetry export** to **OTLP over
+In the UI: **Settings › Observability › OpenTelemetry export**, as an admin. Set **OpenTelemetry export** to **OTLP over
 HTTP (protobuf)** and fill in **Collector endpoint**. Changes apply within 5 seconds, without a restart, and are
 audited. While the export is **Off**, the collector fields are disabled and say why; their values are kept.
 
@@ -33,7 +33,8 @@ The same settings in `minibrain.yaml` or the standard OpenTelemetry variables lo
 - `minibrain.yaml` never holds header values: `otel_headers` names the variable or file that does. A value written in
   the file, or a variable or file that is missing, stops the coordinator at start with the reason.
 - The exporter ignores `HTTP_PROXY`, `HTTPS_PROXY`, `NO_PROXY` and `.netrc`, and does not follow redirects. Like the
-  SIEM, the collector is reached even when the network policy is Offline. **Settings › This install** lists both URLs.
+  SIEM, the collector is reached even when the network policy is Offline. **Settings › Network › Destinations** lists
+  both URLs.
 - The last batch is flushed when minibrain stops.
 - Gateways send the `/v1` spans and request metrics; the coordinator sends queued jobs, workers online and problems.
   Every gateway takes these settings from the coordinator within a few seconds, so one collector set in the UI covers

@@ -130,7 +130,7 @@ def missing_input(session: Session, model_id: int, response_id: str | None) -> s
     policy = load_policy(session)
     if model is not None and not policy.keeps_bodies(model.request_bodies):
         where = (
-            "locked off for every model under Settings, Security"
+            "locked off for every model under Settings, Request logs"
             if policy["request_bodies_locked"]
             else f"turn it on under Models, {model.name}, Settings"
         )

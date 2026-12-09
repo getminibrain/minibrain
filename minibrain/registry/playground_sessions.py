@@ -14,7 +14,7 @@ TITLE = "title"
 CONTENT = "content"
 TITLE_CHARS = 60
 UNTITLED = "New chat"
-LOCKED_OFF = "Chats are not saved: an admin turned off request content for every model (Settings, Security)."
+LOCKED_OFF = "Chats are not saved: an admin turned off request content for every model (Settings, Request logs)."
 
 
 def context_of(session_id: int, part: str) -> str:

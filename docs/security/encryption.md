@@ -10,7 +10,7 @@ staging databases, and base model files when Storage is an S3 bucket) are each e
 data key, and that data key is wrapped by a master key kept somewhere else: a local key file made on first start,
 HashiCorp Vault Transit, a PKCS#11 HSM or AWS KMS ([Key providers](key-providers.md)).
 
-**Settings › Security › Encryption at rest** picks the provider and tests it before saving, lists the key versions and
+**Settings › Encryption** picks the provider and tests it before saving, lists the key versions and
 how many files use each, and runs checks, rotations and the encryption of older files. Everything there is
 admin-only and audited, and locked when `minibrain.yaml` (`policy:`) or `MINIBRAIN_POLICY_<NAME>` sets it.
 

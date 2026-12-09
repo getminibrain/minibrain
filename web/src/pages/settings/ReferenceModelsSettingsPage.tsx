@@ -21,7 +21,6 @@ import {
     DialogTitle,
     EmptyState,
     Input,
-    Link,
     NumberField,
     RowAction,
     RowActions,
@@ -55,12 +54,13 @@ import { ErrorLine } from "~/components/Section";
 import { SettingsLayout } from "~/components/SettingsLayout";
 import { SettingsSection, SettingsSections } from "~/components/SettingsSection";
 import { StatusText } from "~/components/models/StatusText";
+import { DOCS_URL } from "~/components/navigation";
+import { useCan } from "~/lib/access";
 import { listPrices } from "~/lib/references";
 import { ProviderMark } from "~/pages/models/detail/evaluation/references";
+import { PoliciesError, PolicySection, usePolicyMap } from "~/pages/settings/PolicySections";
 import { REFERENCE_MODELS } from "~/pages/settings/settingsIndex";
 import { UpstreamRoutesSection } from "./UpstreamRoutes";
-
-const SECURITY_PATH = "/settings/security#reference-models";
 const PROVIDERS = Object.keys(PROVIDER_LABELS) as ReferenceProvider[];
 const AUTHS = Object.keys(AUTH_LABELS) as ReferenceAuth[];
 
@@ -569,7 +569,7 @@ function ReferenceRow({
 }: {
     reference: ReferenceModelInfo;
     currency: string;
-    onEdit: () => void;
+    onEdit?: () => void;
 }) {
     const refresh = useRefresh();
     const path = { params: { path: { reference_id: reference.id } } };
@@ -605,33 +605,35 @@ function ReferenceRow({
                         </StatusText>
                     )}
                 </div>
-                <RowActions>
-                    <RowAction
-                        label={`Test ${reference.name}`}
-                        icon={<IconPlayerPlay />}
-                        loading={test.isPending}
-                        onClick={() => test.mutate()}
-                    />
-                    <RowAction
-                        label={`Edit ${reference.name}`}
-                        icon={<IconPencil />}
-                        onClick={onEdit}
-                    />
-                    <ConfirmDialog
-                        trigger={
-                            <RowAction
-                                label={`Delete ${reference.name}`}
-                                icon={<IconTrash />}
-                                destructive
-                            />
-                        }
-                        title={`Delete ${reference.name}?`}
-                        description="Its encrypted key is removed. Scores it already made stay beside the versions."
-                        confirmLabel="Delete"
-                        destructive
-                        onConfirm={() => remove.mutateAsync().catch(() => undefined)}
-                    />
-                </RowActions>
+                {onEdit && (
+                    <RowActions>
+                        <RowAction
+                            label={`Test ${reference.name}`}
+                            icon={<IconPlayerPlay />}
+                            loading={test.isPending}
+                            onClick={() => test.mutate()}
+                        />
+                        <RowAction
+                            label={`Edit ${reference.name}`}
+                            icon={<IconPencil />}
+                            onClick={onEdit}
+                        />
+                        <ConfirmDialog
+                            trigger={
+                                <RowAction
+                                    label={`Delete ${reference.name}`}
+                                    icon={<IconTrash />}
+                                    destructive
+                                />
+                            }
+                            title={`Delete ${reference.name}?`}
+                            description="Its encrypted key is removed. Scores it already made stay beside the versions."
+                            confirmLabel="Delete"
+                            destructive
+                            onConfirm={() => remove.mutateAsync().catch(() => undefined)}
+                        />
+                    </RowActions>
+                )}
             </div>
             {test.data && <CheckLine ok={test.data.ok} message={test.data.message} />}
             <ErrorLine error={test.error ?? remove.error} />
@@ -640,20 +642,35 @@ function ReferenceRow({
 }
 
 function PolicyLine({ refusal }: { refusal: string | null }) {
-    if (!refusal) {
-        return (
-            <p className="text-sm text-muted-foreground">
-                {"On. Builders can send a model's held-out rows to these providers. "}
-                <Link href={SECURITY_PATH} className="text-primary hover:underline">
-                    Change in Security
-                </Link>
-            </p>
-        );
-    }
-    return <p className="text-sm text-muted-foreground">{`${refusal}.`}</p>;
+    return (
+        <p className="text-sm text-muted-foreground">
+            {refusal
+                ? `${refusal}.`
+                : "On. Builders can send a model's held-out rows to these providers."}
+        </p>
+    );
+}
+
+function ReferencePolicy() {
+    const { policies, byName } = usePolicyMap();
+    return (
+        <>
+            <PoliciesError policies={policies} />
+            {policies.data && (
+                <PolicySection
+                    icon={IconShieldCheck}
+                    section={REFERENCE_MODELS.policy}
+                    description="Whether held-out rows may go to OpenAI, Anthropic, Google, Amazon Bedrock or another API to compare."
+                    docs={`${DOCS_URL}/guides/reference-models`}
+                    byName={byName}
+                />
+            )}
+        </>
+    );
 }
 
 export function ReferenceModelsSettingsPage() {
+    const admin = useCan().admin;
     const references = useReferenceModels();
     const [editing, setEditing] = useState<ReferenceModelInfo | "new" | null>(null);
     const data = references.data;
@@ -668,20 +685,15 @@ export function ReferenceModelsSettingsPage() {
     return (
         <SettingsLayout
             title="Reference models"
-            caption="Provider models to score against, route apps to and label rows with. Off unless the Reference models policy is on."
-            actions={
-                data && !data.allowed ? (
-                    <Button variant="outline" asChild>
-                        <Link href={SECURITY_PATH}>
-                            <IconShieldCheck aria-hidden="true" />
-                            Open security settings
-                        </Link>
-                    </Button>
-                ) : undefined
+            caption={
+                admin
+                    ? "Provider models to score against, route apps to and label rows with. Off unless the policy below is on."
+                    : "Provider models an admin added to score against, route apps to and label rows with."
             }
         >
             <ErrorLine error={references.error} onRetry={references.refetch} />
             <SettingsSections>
+                {admin && <ReferencePolicy />}
                 <SettingsSection
                     icon={IconScale}
                     anchor={REFERENCE_MODELS.models.anchor}
@@ -695,7 +707,7 @@ export function ReferenceModelsSettingsPage() {
                         </div>
                     }
                     actions={
-                        data?.allowed ? (
+                        !admin ? undefined : data?.allowed ? (
                             <Button onClick={() => setEditing("new")}>{add}</Button>
                         ) : (
                             <BlockedButton reason={data?.refusal ?? "Loading"}>{add}</BlockedButton>
@@ -710,9 +722,9 @@ export function ReferenceModelsSettingsPage() {
                                 title="No reference models yet"
                                 className="mx-0 mt-0 flex h-64 max-w-none flex-col justify-center rounded-none border-0"
                             >
-                                Add GPT, Claude, Gemini, Claude on Amazon Bedrock or a model behind
-                                any OpenAI-compatible URL with its key and list price. Builders then
-                                score it on a model's held-out rows from its Evaluation tab.
+                                {admin
+                                    ? "Add GPT, Claude, Gemini, Claude on Amazon Bedrock or a model behind any OpenAI-compatible URL with its key and list price. Builders then score it on a model's held-out rows from its Evaluation tab."
+                                    : "An admin adds GPT, Claude, Gemini or another provider's model here. You then score it on a model's held-out rows from its Evaluation tab."}
                             </EmptyState>
                         ) : (
                             <ul className="flex flex-col divide-y">
@@ -721,7 +733,7 @@ export function ReferenceModelsSettingsPage() {
                                         key={reference.id}
                                         reference={reference}
                                         currency={currency}
-                                        onEdit={() => setEditing(reference)}
+                                        onEdit={admin ? () => setEditing(reference) : undefined}
                                     />
                                 ))}
                             </ul>
@@ -730,6 +742,7 @@ export function ReferenceModelsSettingsPage() {
                 </SettingsSection>
                 {data && (
                     <UpstreamRoutesSection
+                        editable={admin}
                         references={list}
                         allowed={data.allowed}
                         refusal={data.refusal}

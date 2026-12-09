@@ -5,6 +5,7 @@ import {
     IconDownload,
     IconKey,
     IconRobot,
+    IconScript,
     IconTerminal2,
     IconUser,
     IconX,
@@ -57,6 +58,7 @@ import { SectionError } from "~/components/ErrorState";
 import { type Fact, Facts } from "~/components/Facts";
 import { ErrorLine } from "~/components/Section";
 import { SettingsLayout } from "~/components/SettingsLayout";
+import { SettingsSections } from "~/components/SettingsSection";
 import { SkeletonBar, SkeletonFacts } from "~/components/Skeletons";
 import {
     AUDIT_KEYS,
@@ -86,7 +88,14 @@ import { splitList, useListSearch } from "~/lib/listSearch";
 import { type ListSort, sortFrom, sortSearch, sortingOf } from "~/lib/listSort";
 import { exactTime, relativeTime } from "~/lib/time";
 import { useDebouncedDraft } from "~/lib/useDebounced";
-import { AuditStatus, RETENTION } from "~/pages/settings/AuditSettings";
+import {
+    AuditIntegrity,
+    AuditRetention,
+    AuditStatus,
+    RETENTION,
+} from "~/pages/settings/AuditSettings";
+import { PolicySection } from "~/pages/settings/PolicySections";
+import { AUDIT } from "~/pages/settings/settingsIndex";
 
 type PolicyInfo = components["schemas"]["PolicyInfo"];
 type Policies = Map<string, PolicyInfo>;
@@ -544,6 +553,22 @@ function EventSheet({
     );
 }
 
+function AuditLogSettings({ policies }: { policies: Policies }) {
+    const retention = policies.get(RETENTION);
+    return (
+        <SettingsSections>
+            <PolicySection
+                icon={IconScript}
+                section={AUDIT.auditExport}
+                description="Sealed events go to your SIEM as RFC 5424 syslog."
+                byName={policies}
+            />
+            <AuditIntegrity />
+            {retention && <AuditRetention policy={retention} />}
+        </SettingsSections>
+    );
+}
+
 export function AuditLogPage() {
     const { search, update } = useListSearch(AUDIT_PATH, AUDIT_KEYS);
     const query = useMemo(() => auditQuery(search), [search]);
@@ -590,7 +615,7 @@ export function AuditLogPage() {
     return (
         <SettingsLayout
             title="Audit log"
-            caption="Who changed what on this install, and when."
+            caption="Who changed what on this install and when, how events reach your SIEM, and how long they are kept."
             actions={<ExportMenu query={query} />}
         >
             <div className="flex flex-col gap-3">
@@ -697,6 +722,7 @@ export function AuditLogPage() {
                     />
                 )}
             </div>
+            {policiesQuery.data && <AuditLogSettings policies={policies} />}
             <EventSheet
                 id={eventId}
                 loaded={loaded}

@@ -108,7 +108,7 @@ def check_policy(session: Session, name: str, config: ConnectionConfig) -> None:
         load_policy(session).outbound(config.address)
     except PolicyError as error:
         raise PolicyError(
-            f"{name}: {error}. Add the host under Settings, Security, Allowed hosts, or use another endpoint"
+            f"{name}: {error}. Add the host under Settings, Network, Allowed hosts, or use another endpoint"
         ) from error
 
 

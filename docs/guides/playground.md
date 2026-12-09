@@ -139,7 +139,7 @@ What is kept, and for how long:
   Admin.
 - A chat with no new message for **Log retention**, 30 days by default, is deleted with the request logs.
 - While **Lock for every model** holds request inputs and answers off, no chat is saved, and **Recent** says "Chats
-  are not saved: an admin turned off request content for every model (Settings, Security)."
+  are not saved: an admin turned off request content for every model (Settings, Request logs)."
   ([Request logs](../security/policies.md#request-logs)).
 - A chat over 1,000 turns or about 4 MB is not saved: start a new one.
 

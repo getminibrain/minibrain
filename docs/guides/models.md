@@ -58,7 +58,7 @@ architectures minibrain's engines serve and safetensors weights.
 | L | 24B to 35B, or a small mixture of experts |
 | XL | 70B and more |
 
-The catalogue ships with each release. An admin checks for a newer one under Settings › General › Model catalogue
+The catalogue ships with each release. An admin checks for a newer one under Settings › Models › Model catalogue
 (**Check for updates**, or **Check every day**). The update reads minibrain's own catalogue,
 `https://getminibrain.com/catalog.json` (`MINIBRAIN_CATALOG_URL` names another), not Hugging Face, and follows the
 Network policy and `MINIBRAIN_OFFLINE=1` like usage statistics.
@@ -161,7 +161,7 @@ MCP tools and `minibrain run` never download a base: adding a model on a base th
 A synced catalogue entry without a licence, licence name and link fails the sync, and the bundled catalogue stays in
 use.
 
-Admins control downloads under Settings › Security ([Policies](../security/policies.md)): the Model sources policy
+Admins control downloads under Settings › Models ([Policies](../security/policies.md)): the Model sources policy
 (approved publishers, any, or imports only), the Licences policy (only selected reviewed licences by default) and the
 Network policy.
 

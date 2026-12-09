@@ -6,6 +6,7 @@ import { listHref } from "~/lib/listSearch";
 import { API_KEYS_PATH, jobHref, modelPageHref, modelVersionHref } from "~/lib/modelLinks";
 import { bytes, exactTime } from "~/lib/time";
 import { datasetHref, itemHref } from "~/pages/data/catalogue";
+import { policyHref } from "~/pages/settings/settingsIndex";
 
 export type AuditEvent = components["schemas"]["AuditInfo"];
 type AuditTarget = components["schemas"]["AuditTarget"];
@@ -368,7 +369,7 @@ export function targetHref(event: AuditEvent): string | undefined {
         dataset_folder: () => itemHref({ kind: "folder", id: Number(ref.key) }),
         feedback: () => listHref("/feedback", { item: ref.key.split("/").at(-1) }),
         connection: () => "/settings/connections",
-        policy: () => "/settings/security",
+        policy: () => policyHref(ref.key),
         rebase: () => rebaseHref(Number(ref.key)),
     };
     return links[ref.kind]();

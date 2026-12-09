@@ -34,7 +34,7 @@ import { count, milliseconds } from "~/lib/format";
 import { REQUEST_BODIES_ID, deploymentPageHref } from "~/lib/modelLinks";
 import {
     REQUEST_KINDS,
-    SECURITY_PATH,
+    REQUEST_LOGS_SETTINGS_PATH,
     STATUS_CLASSES,
     STATUS_TONES,
     apiName,
@@ -63,14 +63,14 @@ function Note({ children }: { children: ReactNode }) {
     return <p className="text-muted-foreground">{children}</p>;
 }
 
-function SecurityLink() {
+function RequestLogsLink() {
     const can = useCan();
     if (!can.admin) {
-        return <>Settings, Security</>;
+        return <>Settings, Request logs</>;
     }
     return (
-        <Link href={SECURITY_PATH} className="text-primary hover:underline">
-            Settings, Security
+        <Link href={REQUEST_LOGS_SETTINGS_PATH} className="text-primary hover:underline">
+            Settings, Request logs
         </Link>
     );
 }
@@ -89,7 +89,7 @@ function NotKept({ detail }: { detail: RequestDetail }) {
         return (
             <Note>
                 Not kept for this model: Request inputs and answers is off for every model under{" "}
-                <SecurityLink />.
+                <RequestLogsLink />.
             </Note>
         );
     }
@@ -100,7 +100,7 @@ function NotKept({ detail }: { detail: RequestDetail }) {
         return (
             <Note>
                 Not kept for this model. Base models follow Request inputs and answers under{" "}
-                <SecurityLink />.
+                <RequestLogsLink />.
             </Note>
         );
     }

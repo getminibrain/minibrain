@@ -23,11 +23,12 @@ import { FormControl, FormRow, FormRows } from "~/components/FormRows";
 import { ErrorLine, Stat } from "~/components/Section";
 import { StatusText } from "~/components/models/StatusText";
 import { count } from "~/lib/format";
+import { SETTINGS_PATHS } from "~/lib/settingsPaths";
 import { bytes } from "~/lib/time";
 import { usesSource } from "./catalogue";
 import { useDataRefresh, useSourceNameProblem } from "./parts";
 
-const NETWORK_PATH = "/settings/security";
+const NETWORK_PATH = SETTINGS_PATHS.network;
 
 const SECRET_TIP = "Encrypted on this server and never shown again, like a connection's secret.";
 

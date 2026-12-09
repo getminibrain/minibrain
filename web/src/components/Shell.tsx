@@ -36,6 +36,7 @@ import {
     WHATS_NEW_HASH,
     isSettingsPath,
     isUnder,
+    openWithoutRole,
     sectionsFor,
     settingsSectionsFor,
 } from "~/components/navigation";
@@ -270,7 +271,7 @@ function Gate({ pathname, children }: { pathname: string; children: ReactNode })
     if (info?.person && pathname === SETUP_PATH) {
         return <Navigate to="/" replace />;
     }
-    if (info?.person && info.person.role == null && pathname !== ACCOUNT_PATH) {
+    if (info?.person && info.person.role == null && !openWithoutRole(pathname)) {
         return <NoAccessPage session={info} />;
     }
     return children;

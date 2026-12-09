@@ -29,7 +29,7 @@ logging:
   workers start. Set it on every machine whose logs you collect.
 - In Docker, pass `-e MINIBRAIN_LOG_FORMAT=json`; the lines then come out of `docker logs` and your container log
   driver.
-- **Settings › This install** shows the format in use under Observability.
+- **Settings › Observability** shows the format in use under Metrics and logs.
 
 ## Fields
 

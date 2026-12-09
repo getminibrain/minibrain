@@ -33,10 +33,9 @@ import {
 } from "~/api/notificationQueries";
 import { ErrorLine } from "~/components/Section";
 import { SkeletonRows } from "~/components/Skeletons";
-import { ACCOUNT_PATH } from "~/components/navigation";
 import { count } from "~/lib/format";
+import { SETTINGS_PATHS } from "~/lib/settingsPaths";
 import { exactTime, relativeTime } from "~/lib/time";
-import { YOUR_ACCOUNT } from "~/pages/settings/settingsIndex";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const SKELETON_ROWS = ["first", "second", "third"];
@@ -347,7 +346,7 @@ function InboxPanel({ fresh, onClose }: { fresh: Set<number>; onClose: () => voi
                     <TooltipTrigger asChild>
                         <Button variant="ghost" size="icon-sm" asChild>
                             <Link
-                                href={`${ACCOUNT_PATH}#${YOUR_ACCOUNT.notifications.anchor}`}
+                                href={SETTINGS_PATHS.notifications}
                                 aria-label="Notification settings"
                                 onClick={onClose}
                             >

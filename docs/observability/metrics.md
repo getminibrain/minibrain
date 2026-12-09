@@ -15,7 +15,7 @@ prompt, an answer or an API key:
 - [OpenTelemetry export](opentelemetry.md): a span per `/v1` request and the same metrics, pushed to your collector.
 - [JSON logs](logs.md) on standard output.
 
-**Settings › This install** shows which are on, under Observability. Inside minibrain, **Monitoring › Overview** shows
+**Settings › Observability** shows which are on. Inside minibrain, **Monitoring › Overview** shows
 the same traffic from the request logs: requests per minute, error rate, p50 and p95 latency and tokens per model.
 
 ## Turn on /metrics
@@ -35,7 +35,7 @@ Or set them in the environment, which wins over the file:
 | `MINIBRAIN_METRICS_ADDRESSES` | `metrics.addresses`, comma separated addresses or networks |
 | `MINIBRAIN_METRICS_TOKEN` | `metrics.token_file` |
 
-Restart the coordinator for the change to apply. **Settings › This install** then reads Prometheus **On**.
+Restart the coordinator for the change to apply. **Settings › Observability** then reads Prometheus **On**.
 
 - With neither set, `/metrics` answers 404. With both, a scrape needs the token and an allowed address.
 - The scraper sends the token as `Authorization: Bearer <token>`. A wrong or missing token gets a 401; another address

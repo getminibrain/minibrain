@@ -37,7 +37,7 @@ Open **Data** and click **Add** (the + button, or press N). Each source becomes 
 | Source | Reads | Needs |
 |---|---|---|
 | Upload file | A CSV, TSV, JSON, JSON Lines or Parquet file | No setup |
-| Folder on the server | Every file of one format in a folder on the minibrain server, read in place | An admin allows the folder under Settings › Security › Folder sources |
+| Folder on the server | Every file of one format in a folder on the minibrain server, read in place | An admin allows the folder under Settings › Data › Folder sources |
 | Object storage | Parquet, CSV, TSV, JSON or JSON Lines objects under a bucket path or pattern (S3, MinIO, Ceph) | An S3 connection under Settings › Connections |
 | Database | A PostgreSQL or MySQL table, or one read-only query | A database connection under Settings › Connections |
 | Lakehouse table | An Iceberg table on S3, or a Delta Lake table in a server folder | An S3 connection, or an allowed folder |
@@ -143,7 +143,7 @@ them by name.
   cursor. For an API that pages, export the rows to a file and upload it
   ([Send rows from a script](#send-rows-from-a-script)), or point the URL at an endpoint that returns them all.
 - The host must be allowed by the network policy: with **Allowlist** it must be under **Allowed hosts**, and
-  **Offline** (or `MINIBRAIN_OFFLINE=1`) refuses it with that reason. **Settings › This install › Network** lists each
+  **Offline** (or `MINIBRAIN_OFFLINE=1`) refuses it with that reason. **Settings › Network › Destinations** lists each
   HTTPS JSON source's host and whether it is allowed
   ([What leaves your network](../security/network.md#what-leaves-your-network)).
 - The source's **…** menu has **Change URL and header**. Adding a source and every change to one are audited, without

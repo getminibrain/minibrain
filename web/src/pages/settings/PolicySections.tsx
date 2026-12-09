@@ -1,17 +1,5 @@
-import {
-    IconCube,
-    IconFolderLock,
-    IconKey,
-    IconLogin,
-    IconRadar,
-    IconScale,
-    IconScript,
-    IconShieldCheck,
-    IconStopwatch,
-    IconWorld,
-    type TablerIcon,
-} from "@tabler/icons-react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { TablerIcon } from "@tabler/icons-react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
     Button,
     Checkbox,
@@ -27,25 +15,25 @@ import {
     SettingsRow,
     Switch,
 } from "obp-ui";
-import { type FormEvent, Fragment, type ReactNode, useState } from "react";
+import { type FormEvent, type ReactNode, useState } from "react";
 import { api, unwrap } from "~/api/client";
+import { referenceKeys } from "~/api/referenceQueries";
 import type { components } from "~/api/schema";
+import { upstreamKeys } from "~/api/upstreamQueries";
 import { ConfigText } from "~/components/ConfigText";
 import { QueryError } from "~/components/ErrorState";
 import { PolicyLabel } from "~/components/PolicyLabel";
-import { PolicyNumberRow, policyId } from "~/components/PolicyNumberRow";
+import { PolicyNumberRow, policyId, usePolicies } from "~/components/PolicyNumberRow";
 import { ErrorLine, errorMessage } from "~/components/Section";
-import { SettingsLayout } from "~/components/SettingsLayout";
-import { SettingsSection, SettingsSections } from "~/components/SettingsSection";
+import { SettingsSection } from "~/components/SettingsSection";
 import { SourceBadge } from "~/components/SourceBadge";
 import { StatusText } from "~/components/models/StatusText";
-import { AUDIT_PATH, auditHref } from "~/lib/audit";
-import { AuditIntegrity, AuditRetention, RETENTION } from "~/pages/settings/AuditSettings";
-import { EncryptionSettings } from "~/pages/settings/EncryptionSettings";
+import { auditHref } from "~/lib/audit";
 import { FolderListRow } from "~/pages/settings/FolderListRow";
+import { INSTALL_KEY } from "~/pages/settings/InstallSettingsPage";
 import {
     type SettingsSection as IndexedSection,
-    SECURITY,
+    MODELS,
     policyAnchor,
 } from "~/pages/settings/settingsIndex";
 
@@ -54,94 +42,10 @@ type PolicyInfo = components["schemas"]["PolicyInfo"];
 const POLICIES = ["policies"] as const;
 const AUDIT = ["audit"] as const;
 const POLICY_CHANGES = auditHref({ action: "policy.update" });
-const INSTALL_PATH = "/settings/install";
 
-type Policies = Map<string, PolicyInfo>;
-
-type Group = {
-    icon: TablerIcon;
-    section: IndexedSection;
-    description?: ReactNode;
-    own?: (policies: Policies) => ReactNode;
-};
+export type Policies = Map<string, PolicyInfo>;
 
 const NESTED = new Set(["licences"]);
-
-const GROUPS: Group[] = [
-    {
-        icon: IconWorld,
-        section: SECURITY.network,
-        description: "Which outside hosts this install may reach.",
-    },
-    {
-        icon: IconScale,
-        section: SECURITY.references,
-        description: (
-            <>
-                {
-                    "Whether held-out rows may go to OpenAI, Anthropic, Google, Amazon Bedrock or another API to compare. The models and their keys are under "
-                }
-                <Link href="/settings/reference-models" className="text-primary hover:underline">
-                    Reference models
-                </Link>
-                {"."}
-            </>
-        ),
-    },
-    {
-        icon: IconCube,
-        section: SECURITY.models,
-        description:
-            "Which models may be downloaded or imported, by source, licence and file format.",
-    },
-    {
-        icon: IconFolderLock,
-        section: SECURITY.data,
-        description: "Server folders that data sources may read.",
-    },
-    { icon: IconLogin, section: SECURITY.signIn, description: "Applies when accounts are on." },
-    {
-        icon: IconKey,
-        section: SECURITY.requestLogs,
-        description:
-            "Every /v1 call's time, model, version, key, status, latency, tokens and response ID are always logged; they hold no content.",
-    },
-    {
-        icon: IconScript,
-        section: SECURITY.auditExport,
-        description: (
-            <>
-                {"Sealed events go to your SIEM as RFC 5424 syslog. Browse them in the "}
-                <Link href={AUDIT_PATH} className="text-primary hover:underline">
-                    audit log
-                </Link>
-                {"."}
-            </>
-        ),
-    },
-    { icon: IconShieldCheck, section: SECURITY.auditIntegrity, own: () => <AuditIntegrity /> },
-    {
-        icon: IconStopwatch,
-        section: SECURITY.auditRetention,
-        own: (policies) => {
-            const policy = policies.get(RETENTION);
-            return policy ? <AuditRetention policy={policy} /> : null;
-        },
-    },
-    {
-        icon: IconRadar,
-        section: SECURITY.otel,
-        description: (
-            <>
-                <ConfigText text="Prometheus scraping and JSON logs are set in minibrain.yaml; " />
-                <Link href={INSTALL_PATH} className="text-primary hover:underline">
-                    This install
-                </Link>
-                {" shows what is on."}
-            </>
-        ),
-    },
-];
 
 function policyNames(section: IndexedSection): string[] {
     return Object.values(section.settings).flatMap((item) =>
@@ -199,6 +103,9 @@ function useChange(name: string) {
             await Promise.all([
                 client.invalidateQueries({ queryKey: AUDIT }),
                 client.invalidateQueries({ queryKey: ["catalog"] }),
+                client.invalidateQueries({ queryKey: INSTALL_KEY }),
+                client.invalidateQueries({ queryKey: referenceKeys.models }),
+                client.invalidateQueries({ queryKey: upstreamKeys.routes }),
             ]);
         },
     });
@@ -577,14 +484,14 @@ function LicencesRow({ mode, list }: { mode: PolicyInfo; list: PolicyInfo | unde
     return (
         <SettingsRow
             id="licence-any"
-            anchor={SECURITY.models.settings.licenceMode.anchor}
+            anchor={MODELS.downloads.settings.licenceMode.anchor}
             toggle
             disabled={mode.locked}
-            label={SECURITY.models.settings.licenceMode.label}
+            label={MODELS.downloads.settings.licenceMode.label}
             description={
                 anyLicence
                     ? "Includes non-commercial and custom terms we have not reviewed. Check each model's licence yourself."
-                    : SECURITY.models.settings.licenceMode.description
+                    : MODELS.downloads.settings.licenceMode.description
             }
             error={errorMessage(change.error ?? listChange.error)}
             control={
@@ -609,68 +516,73 @@ function LicencesRow({ mode, list }: { mode: PolicyInfo; list: PolicyInfo | unde
     );
 }
 
-export function SecurityPage() {
-    const policies = useQuery({
-        queryKey: POLICIES,
-        queryFn: () => unwrap(api.GET("/api/policies")),
-    });
+export function usePolicyMap() {
+    const policies = usePolicies();
     const byName: Policies = new Map((policies.data ?? []).map((policy) => [policy.name, policy]));
+    return { policies, byName };
+}
+
+export function PoliciesError({ policies }: { policies: ReturnType<typeof usePolicies> }) {
+    return policies.data ? (
+        <ErrorLine error={policies.error} onRetry={policies.refetch} />
+    ) : (
+        <QueryError heading="h2" error={policies.error} retry={policies.refetch} />
+    );
+}
+
+export function PolicySection({
+    icon,
+    section,
+    description,
+    docs,
+    byName,
+    children,
+}: {
+    icon: TablerIcon;
+    section: IndexedSection;
+    description?: ReactNode;
+    docs?: string;
+    byName: Policies;
+    children?: ReactNode;
+}) {
     return (
-        <SettingsLayout
-            title="Security"
-            caption="Install-wide policies: network, sign-in, request logs, the audit log, exports and encryption."
+        <SettingsSection
+            icon={icon}
+            anchor={section.anchor}
+            title={section.title}
+            description={description}
+            docs={docs}
         >
-            {policies.data ? (
-                <ErrorLine error={policies.error} onRetry={policies.refetch} />
-            ) : (
-                <QueryError heading="h2" error={policies.error} retry={policies.refetch} />
-            )}
-            <SettingsSections>
-                {policies.data &&
-                    GROUPS.map((group) =>
-                        group.own ? (
-                            <Fragment key={group.section.anchor}>{group.own(byName)}</Fragment>
-                        ) : (
-                            <SettingsSection
-                                key={group.section.anchor}
-                                icon={group.icon}
-                                anchor={group.section.anchor}
-                                title={group.section.title}
-                                description={group.description}
-                            >
-                                <SettingsGroup>
-                                    {policyNames(group.section).map((name) => {
-                                        const policy = byName.get(name);
-                                        if (!policy) {
-                                            return null;
-                                        }
-                                        return name === "licence_mode" ? (
-                                            <LicencesRow
-                                                key={name}
-                                                mode={policy}
-                                                list={byName.get("licences")}
-                                            />
-                                        ) : (
-                                            <PolicyRow
-                                                key={name}
-                                                policy={policy}
-                                                inactive={inactiveReason(name, byName)}
-                                            />
-                                        );
-                                    })}
-                                </SettingsGroup>
-                            </SettingsSection>
-                        ),
-                    )}
-                {policies.data && <EncryptionSettings />}
-                <p className="text-sm text-muted-foreground">
-                    {"Every change on this page is recorded in the "}
-                    <Link href={POLICY_CHANGES} className="text-primary hover:underline">
-                        audit log
-                    </Link>
-                    {", with who made it and when."}
-                </p>
-            </SettingsSections>
-        </SettingsLayout>
+            <SettingsGroup>
+                {policyNames(section).map((name) => {
+                    const policy = byName.get(name);
+                    if (!policy) {
+                        return null;
+                    }
+                    return name === "licence_mode" ? (
+                        <LicencesRow key={name} mode={policy} list={byName.get("licences")} />
+                    ) : (
+                        <PolicyRow
+                            key={name}
+                            policy={policy}
+                            inactive={inactiveReason(name, byName)}
+                        />
+                    );
+                })}
+                {children}
+            </SettingsGroup>
+        </SettingsSection>
+    );
+}
+
+export function PolicyChangesNote() {
+    return (
+        <p className="text-sm text-muted-foreground">
+            {"Every change on this page is recorded in the "}
+            <Link href={POLICY_CHANGES} className="text-primary hover:underline">
+                audit log
+            </Link>
+            {", with who made it and when."}
+        </p>
     );
 }

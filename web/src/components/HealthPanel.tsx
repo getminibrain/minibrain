@@ -47,7 +47,7 @@ const GROUPS: Record<ProblemKind, { many: (n: number) => string; href: string }>
     audit_chain_broken: { many: () => "Audit log integrity broken", href: "/settings/audit" },
     siem_behind: {
         many: () => "Audit events are not reaching the SIEM",
-        href: "/settings/security#audit-integrity",
+        href: "/settings/audit#audit-integrity",
     },
     model_down: {
         many: (n) => `${count(n)} live models are down`,
@@ -106,7 +106,6 @@ const PAGES: [string, string][] = [
     ["/training/", "Training run"],
     ["/training", "Training"],
     ["/settings/audit", "Audit log"],
-    ["/settings/security", "Security"],
     ["/models/", "Model"],
     ["/models", "Models"],
 ];

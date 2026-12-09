@@ -62,7 +62,7 @@ STATE_FILE = "usage.json"
 DOCS = "https://getminibrain.com/docs/observability/usage-statistics"
 NOTICE = (
     "minibrain sends anonymous usage counts once a day. Turn them off with MINIBRAIN_TELEMETRY=0, "
-    "telemetry: false in minibrain.yaml or the switch under Settings, This install."
+    "telemetry: false in minibrain.yaml or the switch under Settings, Observability."
 )
 INTERVAL = timedelta(days=1)
 FIRST_DELAY_SECONDS = 60.0

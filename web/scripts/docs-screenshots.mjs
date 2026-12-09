@@ -599,9 +599,9 @@ const SCREENS = [
     },
     {
         name: "security",
-        path: "/settings/security",
+        path: "/settings/network",
         async show(page) {
-            await heading(page, "Network").waitFor();
+            await heading(page, "Destinations").waitFor();
             return mainArea(page);
         },
     },

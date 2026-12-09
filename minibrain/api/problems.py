@@ -104,7 +104,7 @@ FAILED_WITHIN = timedelta(hours=24)
 FAILED = "failed"
 READY = "ready"
 AUDIT_HREF = "/settings/audit"
-SIEM_HREF = "/settings/security#audit-integrity"
+SIEM_HREF = "/settings/audit#audit-integrity"
 SIEM_LAG = timedelta(minutes=15)
 GPU_DEVICES = "device=<ids>"
 

@@ -59,7 +59,7 @@ The chain follows the order events were committed, and nothing is skipped.
 
 - Automatically, on the leader: new events every hour, and the whole chain about once a day (at 3 a.m. local time
   once 12 hours have passed since the last full check, and at least every 36 hours).
-- Settings › Security › **Audit integrity** shows the result; **Verify again** checks every event now.
+- Settings › Audit log › **Audit integrity** shows the result; **Verify again** checks every event now.
 - `GET /api/audit/chain` returns the same report.
 - `minibrain audit verify` exits with code 1 on a break and prints the report as JSON with `--json`. With
   `--file export.jsonl` it checks an unfiltered JSONL export instead of the database.
@@ -95,7 +95,7 @@ hashed, every export and every SIEM message can be checked on its own, without t
 
 ## Retention
 
-**Audit log retention** under Settings › Security › Audit retention keeps every event by default. Pick a
+**Audit log retention** under Settings › Audit log › Audit retention keeps every event by default. Pick a
 period to delete older events for good; most standards (PCI DSS, SOC 2, ISO 27001) expect at least 365 days. Deleted
 events cannot be restored, so export the log first if you need a copy.
 
@@ -109,7 +109,7 @@ The hourly prune keeps the chain checkable:
 
 ## Send events to a SIEM
 
-Settings › Security › **Audit log export**: SIEM export (Off, TLS, TCP or UDP), SIEM host, SIEM port (0 uses 6514
+Settings › Audit log › **Audit log export**: SIEM export (Off, TLS, TCP or UDP), SIEM host, SIEM port (0 uses 6514
 for TLS and 514 otherwise) and SIEM CA bundle. Off by default. While SIEM export is Off the other three fields are
 disabled and say why; their values are kept for when you turn it on.
 

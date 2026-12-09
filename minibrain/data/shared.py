@@ -127,7 +127,7 @@ def allowed_folder(source: Source) -> Path:
     if session is None or source.path is None:
         raise SourceError(f"{source.name} has no folder")
     if not inside(Path(source.path), allowed_roots(session)):
-        raise SourceError(f"{source.path} is no longer in the folders minibrain may read (Settings, Security)")
+        raise SourceError(f"{source.path} is no longer in the folders minibrain may read (Settings, Data)")
     return Path(source.path)
 
 
@@ -149,7 +149,7 @@ def allowed_url(session: Session, name: str, url: str) -> None:
     try:
         policy.outbound(url)
     except PolicyError as error:
-        hint = ". An admin adds it under Settings, Security, Allowed hosts" if policy["network"] == "allowlist" else ""
+        hint = ". An admin adds it under Settings, Network, Allowed hosts" if policy["network"] == "allowlist" else ""
         raise PolicyError(f"{name}: {error}{hint}") from error
 
 

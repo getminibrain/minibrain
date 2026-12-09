@@ -289,7 +289,7 @@ def test_a_failing_or_lagging_siem_raises_a_warning_until_it_catches_up(harness:
     [lagging] = problems_of(harness.client, "siem_behind")
     assert (lagging["severity"], lagging["scope"], lagging["subject"]) == ("warning", "system", "tcp://127.0.0.1:6514")
     assert lagging["text"].endswith("audit events have waited over 15 minutes for the SIEM")
-    assert lagging["href"] == "/settings/security#audit-integrity"
+    assert lagging["href"] == "/settings/audit#audit-integrity"
     with harness.sessions() as session:
         head = head_of(session).seq
         values = {"forwarded_seq": head, "forwarded_at": now()}

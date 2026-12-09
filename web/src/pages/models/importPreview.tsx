@@ -6,7 +6,7 @@ import { useCatalog } from "~/api/queries";
 import { PoolLink } from "~/components/PoolLink";
 import { PublisherLogo } from "~/components/PublisherLogo";
 import { StatusText } from "~/components/models/StatusText";
-import { SECURITY_PATH } from "~/lib/requests";
+import { SETTINGS_PATHS, settingsHref } from "~/lib/settingsPaths";
 import { bytes } from "~/lib/time";
 import { Licence } from "./AddModelSummary";
 import { Checklist, HubResult, type SourcePlan } from "./BaseSource";
@@ -309,7 +309,7 @@ function problemOf(kind: SourceKind, found: ImportCheck): Problem {
                         <>
                             {"Pick a connection with read access, or add one in "}
                             <Link
-                                href="/settings/connections"
+                                href={SETTINGS_PATHS.connections}
                                 className="text-primary hover:underline"
                             >
                                 Settings, Connections
@@ -327,8 +327,8 @@ function problemOf(kind: SourceKind, found: ImportCheck): Problem {
                 action: (
                     <>
                         {"An admin can change it in "}
-                        <Link href={SECURITY_PATH} className="text-primary hover:underline">
-                            Settings, Security
+                        <Link href={SETTINGS_PATHS.models} className="text-primary hover:underline">
+                            Settings, Models
                         </Link>
                         .
                     </>
@@ -411,8 +411,11 @@ export function Result({
                             {
                                 "Import its files from a server folder or a bucket, or ask an admin to change it in "
                             }
-                            <Link href={SECURITY_PATH} className="text-primary hover:underline">
-                                Settings, Security
+                            <Link
+                                href={settingsHref(SETTINGS_PATHS.models, "model-sources")}
+                                className="text-primary hover:underline"
+                            >
+                                Settings, Models
                             </Link>
                             .
                         </>

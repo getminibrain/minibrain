@@ -79,9 +79,9 @@ Prompts, answers, data, the names of models, datasets, machines or people, host 
 
 - `minibrain serve` prints one line at every start while they are on, with how to turn them off.
 - The setup page, where the first admin account is created, says so at its foot.
-- **Settings › This install › Usage statistics** has the switch and **What is sent**: **Show what is sent** opens the
+- **Settings › Observability › Usage statistics** has the switch and **What is sent**: **Show what is sent** opens the
   last send, when it went, where to and whether it arrived, with its payload in full and a button to copy it.
-  **Settings › This install › Network** lists the destination and whether the network policy allows it.
+  **Settings › Network › Destinations** lists the destination and whether the network policy allows it.
 - The coordinator keeps the install id, the time of the last send and the last payload in `usage.json` in its home folder.
 
 ## Turn them off
@@ -96,7 +96,7 @@ MINIBRAIN_TELEMETRY=0 minibrain serve
 telemetry: false
 ```
 
-- The switch in Settings › This install. It is a policy (`usage_statistics`), so `MINIBRAIN_TELEMETRY`, `telemetry:`
+- The switch in Settings › Observability. It is a policy (`usage_statistics`), so `MINIBRAIN_TELEMETRY`, `telemetry:`
   in `minibrain.yaml`, `policy.usage_statistics` or `MINIBRAIN_POLICY_USAGE_STATISTICS` lock it, and every change
   is in the audit log.
 - `MINIBRAIN_OFFLINE=1` or the Offline network policy ([Air-gapped installs](../install/air-gapped.md)).

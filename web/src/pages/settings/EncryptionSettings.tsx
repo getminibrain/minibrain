@@ -21,18 +21,20 @@ import { ConfigText } from "~/components/ConfigText";
 import { SectionError } from "~/components/ErrorState";
 import { PolicyLabel } from "~/components/PolicyLabel";
 import { ErrorLine } from "~/components/Section";
-import { SettingsSection } from "~/components/SettingsSection";
+import { SettingsLayout } from "~/components/SettingsLayout";
+import { SettingsSection, SettingsSections } from "~/components/SettingsSection";
 import { SourceBadge } from "~/components/SourceBadge";
 import { When } from "~/components/When";
 import { StatusText } from "~/components/models/StatusText";
-import { SECURITY, policyAnchor } from "~/pages/settings/settingsIndex";
+import { PolicyChangesNote } from "~/pages/settings/PolicySections";
+import { ENCRYPTION, policyAnchor } from "~/pages/settings/settingsIndex";
 
 type EncryptionStatus = components["schemas"]["EncryptionStatus"];
 type EncryptionField = components["schemas"]["EncryptionField"];
 type EncryptionCounts = components["schemas"]["EncryptionCounts"];
 type Draft = Record<string, unknown>;
 
-const ENCRYPTION = ["settings", "encryption"] as const;
+const ENCRYPTION_KEY = ["settings", "encryption"] as const;
 const AUDIT = ["audit"] as const;
 const POLL_MS = 2000;
 const PROVIDER = "encryption";
@@ -59,7 +61,7 @@ function active(status: EncryptionStatus | undefined): boolean {
 
 function useEncryption() {
     return useQuery({
-        queryKey: ENCRYPTION,
+        queryKey: ENCRYPTION_KEY,
         queryFn: () => unwrap(api.GET("/api/settings/encryption")),
         refetchInterval: (query) => (active(query.state.data) ? POLL_MS : false),
     });
@@ -203,7 +205,7 @@ function ProviderForm({ status }: { status: EncryptionStatus }) {
         mutationFn: () =>
             unwrap(api.PUT("/api/settings/encryption", { body: { values: pending } })),
         onSuccess: async (saved) => {
-            client.setQueryData(ENCRYPTION, saved);
+            client.setQueryData(ENCRYPTION_KEY, saved);
             test.reset();
             await client.invalidateQueries({ queryKey: AUDIT });
         },
@@ -309,7 +311,7 @@ function Files({ status }: { status: EncryptionStatus }) {
         mutationFn: (kind: string) =>
             unwrap(api.POST("/api/settings/encryption/tasks", { body: { kind } })),
         onSuccess: async (saved) => {
-            client.setQueryData(ENCRYPTION, saved);
+            client.setQueryData(ENCRYPTION_KEY, saved);
             await client.invalidateQueries({ queryKey: AUDIT });
         },
     });
@@ -438,8 +440,8 @@ export function EncryptionSettings() {
     return (
         <SettingsSection
             icon={IconLock}
-            anchor={SECURITY.encryption.anchor}
-            title={SECURITY.encryption.title}
+            anchor={ENCRYPTION.encryption.anchor}
+            title={ENCRYPTION.encryption.title}
             description="Each stored file has its own data key; the master key here wraps it. Uploads, dataset versions, adapters, logs and staging copies are encrypted."
         >
             {status.data ? (
@@ -456,5 +458,19 @@ export function EncryptionSettings() {
                 </div>
             )}
         </SettingsSection>
+    );
+}
+
+export function EncryptionSettingsPage() {
+    return (
+        <SettingsLayout
+            title="Encryption"
+            caption="The master key that wraps the data key of every file minibrain stores."
+        >
+            <SettingsSections>
+                <EncryptionSettings />
+                <PolicyChangesNote />
+            </SettingsSections>
+        </SettingsLayout>
     );
 }

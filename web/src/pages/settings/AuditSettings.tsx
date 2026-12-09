@@ -30,7 +30,7 @@ import { StatusText, type Tone } from "~/components/models/StatusText";
 import { useCan } from "~/lib/access";
 import { count } from "~/lib/format";
 import { relativeTime } from "~/lib/time";
-import { SECURITY } from "~/pages/settings/settingsIndex";
+import { AUDIT } from "~/pages/settings/settingsIndex";
 
 type PolicyInfo = components["schemas"]["PolicyInfo"];
 type ChainInfo = components["schemas"]["AuditChainInfo"];
@@ -38,8 +38,8 @@ type SiemInfo = components["schemas"]["SiemInfo"];
 type ChainBreak = components["schemas"]["ChainBreakRecord"];
 
 export const RETENTION = "audit_retention_days";
-const EXPORT_HREF = `/settings/security#${SECURITY.auditExport.anchor}`;
-const SETTINGS_HREF = `/settings/security#${SECURITY.auditIntegrity.anchor}`;
+const EXPORT_HREF = `#${AUDIT.auditExport.anchor}`;
+const SETTINGS_HREF = `#${AUDIT.auditIntegrity.anchor}`;
 const DAY_MS = 24 * 3600 * 1000;
 const NOTE_MAX = 500;
 const STANDARD_DAYS = 365;
@@ -308,8 +308,8 @@ function BreaksRow({ breaks }: { breaks: ChainBreak[] }) {
     const open = breaks.filter((found) => found.acknowledged_at === null).length;
     return (
         <SettingsRow
-            anchor={SECURITY.auditIntegrity.settings.breaks.anchor}
-            label={SECURITY.auditIntegrity.settings.breaks.label}
+            anchor={AUDIT.auditIntegrity.settings.breaks.anchor}
+            label={AUDIT.auditIntegrity.settings.breaks.label}
             description={
                 open > 0
                     ? `${count(open)} not acknowledged. Every break stays here for good.`
@@ -374,8 +374,8 @@ function SiemRow({ siem }: { siem: SiemInfo | undefined }) {
     const state = siem ? siemState(siem) : CHECKING;
     return (
         <SettingsRow
-            anchor={SECURITY.auditIntegrity.settings.siemStatus.anchor}
-            label={SECURITY.auditIntegrity.settings.siemStatus.label}
+            anchor={AUDIT.auditIntegrity.settings.siemStatus.anchor}
+            label={AUDIT.auditIntegrity.settings.siemStatus.label}
             description={
                 <>
                     {siem?.target && (
@@ -403,8 +403,8 @@ export function AuditIntegrity() {
     return (
         <SettingsSection
             icon={IconShieldCheck}
-            anchor={SECURITY.auditIntegrity.anchor}
-            title={SECURITY.auditIntegrity.title}
+            anchor={AUDIT.auditIntegrity.anchor}
+            title={AUDIT.auditIntegrity.title}
             description="Every event carries a SHA-256 hash of its fields and of the event before it, so an edit or a deletion breaks the chain."
             actions={
                 <Button
@@ -418,8 +418,8 @@ export function AuditIntegrity() {
         >
             <SettingsGroup>
                 <SettingsRow
-                    anchor={SECURITY.auditIntegrity.settings.hashChain.anchor}
-                    label={SECURITY.auditIntegrity.settings.hashChain.label}
+                    anchor={AUDIT.auditIntegrity.settings.hashChain.anchor}
+                    label={AUDIT.auditIntegrity.settings.hashChain.label}
                     description={chain.data ? chainText(chain.data) : "Checking every event…"}
                     error={errorMessage(chain.error)}
                     control={<ChainBadge chain={chain.data} />}
@@ -496,15 +496,15 @@ export function AuditRetention({ policy }: { policy: PolicyInfo }) {
     return (
         <SettingsSection
             icon={IconStopwatch}
-            anchor={SECURITY.auditRetention.anchor}
-            title={SECURITY.auditRetention.title}
+            anchor={AUDIT.auditRetention.anchor}
+            title={AUDIT.auditRetention.title}
             description="How long the audit log keeps events."
         >
             <SettingsGroup>
                 <SettingsRow
                     id={policy.locked ? undefined : "audit-retention"}
-                    anchor={SECURITY.auditRetention.settings.keep.anchor}
-                    label={SECURITY.auditRetention.settings.keep.label}
+                    anchor={AUDIT.auditRetention.settings.keep.anchor}
+                    label={AUDIT.auditRetention.settings.keep.label}
                     description={
                         days === 0
                             ? "Every event is kept. Pick a period to delete older events for good."
@@ -573,7 +573,7 @@ export function AuditStatus({ policy }: { policy: PolicyInfo | undefined }) {
             ))}
             <span aria-hidden>·</span>
             <Link href={SETTINGS_HREF} className="text-primary hover:underline">
-                Change in Settings
+                Change below
             </Link>
         </p>
     );

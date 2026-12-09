@@ -51,11 +51,12 @@ import { useCan } from "~/lib/access";
 import { count, percent, points } from "~/lib/format";
 import { jobPageHref } from "~/lib/jobs";
 import { listPrice, listPrices, runCost } from "~/lib/references";
+import { SETTINGS_PATHS, settingsHref } from "~/lib/settingsPaths";
 import { ConfirmAction, type Confirmation } from "~/pages/models/dialogs";
 import { scoredVersions } from "./scores";
 
-const SETTINGS_PATH = "/settings/reference-models";
-const SECURITY_PATH = "/settings/security#reference-models";
+const SETTINGS_PATH = SETTINGS_PATHS.referenceModels;
+const POLICY_PATH = settingsHref(SETTINGS_PATHS.referenceModels, "reference-models");
 const LOGOS: Partial<Record<ReferenceProvider, "openai" | "anthropic" | "google">> = {
     openai: "openai",
     anthropic: "anthropic",
@@ -431,8 +432,8 @@ function OffLine({ refusal }: { refusal: string }) {
         <p className="text-muted-foreground">
             {`${refusal}. `}
             {can.admin && (
-                <Link href={SECURITY_PATH} className="text-primary hover:underline">
-                    Open security settings
+                <Link href={POLICY_PATH} className="text-primary hover:underline">
+                    Open reference model settings
                 </Link>
             )}
         </p>

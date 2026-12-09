@@ -226,7 +226,7 @@ def test_reference_models_are_off_by_default(harness: Harness, provider: FakePro
     policy = next(item for item in harness.client.get("/api/policies").json() if item["name"] == "reference_models")
     assert (policy["value"], policy["locked"]) == (False, False)
     listed = harness.client.get(REFERENCES).json()
-    assert listed["allowed"] is False and "Settings, Security, Reference models" in listed["refusal"]
+    assert listed["allowed"] is False and "Settings, Reference models" in listed["refusal"]
     refused = harness.client.post(REFERENCES, json=reference_body(provider))
     assert refused.status_code == 403 and "off" in refused.json()["detail"]
     assert harness.client.post(f"{REFERENCES}/test", json=reference_body(provider)).json()["ok"] is False

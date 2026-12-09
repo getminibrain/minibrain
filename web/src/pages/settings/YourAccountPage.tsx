@@ -1,5 +1,15 @@
 import { IconBell, IconDevices, IconKey, IconPalette, IconUser } from "@tabler/icons-react";
-import { Badge, Button, Input, SettingsGroup, SettingsRow, Switch, Tip, useToast } from "obp-ui";
+import {
+    Badge,
+    Button,
+    Input,
+    Link,
+    SettingsGroup,
+    SettingsRow,
+    Switch,
+    Tip,
+    useToast,
+} from "obp-ui";
 import { type FormEvent, useState } from "react";
 import {
     type Profile,
@@ -23,7 +33,8 @@ import { SettingsSection, SettingsSections } from "~/components/SettingsSection"
 import { SkeletonRows } from "~/components/Skeletons";
 import { ThemeChoice } from "~/components/ThemeChoice";
 import { When } from "~/components/When";
-import { ROLE_LABELS, SOURCE_LABELS } from "~/lib/access";
+import { ROLE_LABELS, SOURCE_LABELS, allows } from "~/lib/access";
+import { API_KEYS_PATH } from "~/lib/modelLinks";
 import { deviceName } from "~/lib/userAgent";
 import { YOUR_ACCOUNT } from "~/pages/settings/settingsIndex";
 
@@ -109,6 +120,16 @@ function ProfileSection({ profile }: { profile: Profile }) {
                     <FormRow label={PROFILE.settings.signInMethod.label}>
                         <span>{signInMethod(profile)}</span>
                     </FormRow>
+                    {allows(profile.role, "builder") && (
+                        <FormRow
+                            label={PROFILE.settings.apiKeys.label}
+                            detail="For the API and MCP"
+                        >
+                            <Link href={API_KEYS_PATH} className="text-primary hover:underline">
+                                Open API keys
+                            </Link>
+                        </FormRow>
+                    )}
                 </FormRows>
                 <ErrorLine error={rename.error} />
             </form>
@@ -401,20 +422,59 @@ function NotificationsSection() {
     );
 }
 
-export function YourAccountPage() {
+function useProfileData() {
     const profile = useProfile();
-    const data = profile.data;
+    return { profile, data: profile.data };
+}
+
+export function ProfilePage() {
+    const { profile, data } = useProfileData();
     return (
         <SettingsLayout
-            title="Your account"
-            caption="Profile, password, sessions, notifications and theme. Apply to you only."
+            title="Profile"
+            caption="How you show up on this install. Applies to you only."
         >
             <ErrorLine error={profile.error} onRetry={profile.refetch} />
             <SettingsSections>
                 {data && <ProfileSection key={data.id} profile={data} />}
+            </SettingsSections>
+        </SettingsLayout>
+    );
+}
+
+export function SessionsPage() {
+    const { profile, data } = useProfileData();
+    return (
+        <SettingsLayout
+            title="Password and sessions"
+            caption="Your password and the browsers signed in as you."
+        >
+            <ErrorLine error={profile.error} onRetry={profile.refetch} />
+            <SettingsSections>
                 {data && <PasswordSection key={data.id} profile={data} />}
                 {data && <SessionsSection key={data.id} profile={data} />}
-                {data?.role && <NotificationsSection />}
+            </SettingsSections>
+        </SettingsLayout>
+    );
+}
+
+export function NotificationsPage() {
+    return (
+        <SettingsLayout
+            title="Notifications"
+            caption="What the bell tells you about. Applies to you only."
+        >
+            <SettingsSections>
+                <NotificationsSection />
+            </SettingsSections>
+        </SettingsLayout>
+    );
+}
+
+export function AppearancePage() {
+    return (
+        <SettingsLayout title="Appearance" caption="How minibrain looks in this browser.">
+            <SettingsSections>
                 <SettingsSection
                     icon={IconPalette}
                     anchor={APPEARANCE.anchor}

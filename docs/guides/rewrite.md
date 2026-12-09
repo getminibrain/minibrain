@@ -58,7 +58,7 @@ The rubric asks three things of each rewrite, equally:
 - **Follows the style**: it reads like the expected rewrite in tone, structure and format.
 - **Concise**: no padding, repetition or detail the original does not have.
 
-The judge sees the original, the expected rewrite and the version's. Set the judge under Settings › General › Judge
+The judge sees the original, the expected rewrite and the version's. Set the judge under Settings › Models › Judge
 model or on the model, and edit the rubric under **How it's scored › Rubric** ([Evaluation](evaluation.md)).
 Text similarity alone rewards wording close to yours, so a judge is worth setting for rewriting. The deploy rule
 starts as "at least as good as the deployed version on the main score".

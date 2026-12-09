@@ -426,7 +426,7 @@ def deploy_custom(session: Session, model: Model, deployed: bool, local: NodeRep
 
 
 LOCKED_BY = {
-    "ui": "locked for every model under Settings, Security",
+    "ui": "locked for every model under Settings, Request logs",
     "config file": "set for every model in minibrain.yaml",
     "environment": "set for every model by the server's environment",
 }

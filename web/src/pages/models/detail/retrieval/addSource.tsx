@@ -36,6 +36,8 @@ import { ErrorLine } from "~/components/Section";
 import { DOCS_URL } from "~/components/navigation";
 import { useCan } from "~/lib/access";
 import { count } from "~/lib/format";
+import { SETTINGS_PATHS, settingsHref } from "~/lib/settingsPaths";
+import { DATA } from "~/pages/settings/settingsIndex";
 import { KIND_ICONS } from "./shared";
 
 type Kind = "files" | "folder" | "bucket" | "table";
@@ -241,13 +243,16 @@ function FolderField({
                     No folder is allowed yet.{" "}
                     {can.admin ? (
                         <Link
-                            href="/settings/security#data-folders"
+                            href={settingsHref(
+                                SETTINGS_PATHS.data,
+                                DATA.folders.settings.dataFolders.anchor,
+                            )}
                             className="text-primary hover:underline"
                         >
                             Add one under Folder sources
                         </Link>
                     ) : (
-                        "An admin adds one under Settings, Security, Folder sources."
+                        "An admin adds one under Settings, Data, Folder sources."
                     )}
                 </FormHint>
             </FormRow>
@@ -296,7 +301,10 @@ function BucketFields({
                 <FormHint>
                     No S3 connection yet.{" "}
                     {can.admin ? (
-                        <Link href="/settings/connections" className="text-primary hover:underline">
+                        <Link
+                            href={SETTINGS_PATHS.connections}
+                            className="text-primary hover:underline"
+                        >
                             Add one under Connections
                         </Link>
                     ) : (

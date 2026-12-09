@@ -1,30 +1,38 @@
 import {
     IconActivity,
     IconAdjustmentsHorizontal,
+    IconBell,
     IconCompass,
     IconCube,
     IconCylinder,
     IconDatabase,
+    IconDevices,
+    IconFileText,
     IconGauge,
     IconHome,
     IconInfoCircle,
     IconKey,
     IconListCheck,
+    IconLock,
+    IconLogin,
+    IconPalette,
     IconPlayerPlay,
     IconPlugConnected,
+    IconRadar,
     IconScale,
     IconSchool,
     IconScript,
     IconServer,
-    IconShieldCheck,
     IconTable,
     IconThumbUp,
     IconUser,
     IconUsers,
+    IconWorld,
 } from "@tabler/icons-react";
 import type { IconComponent } from "obp-ui/shell";
 import type { Role } from "~/api/authQueries";
 import { allows } from "~/lib/access";
+import { OLD_ACCOUNT_PATH, SETTINGS_PATHS } from "~/lib/settingsPaths";
 
 type NavEntry = {
     label: string;
@@ -66,7 +74,7 @@ const SECTIONS: NavSection[] = [
     },
 ];
 
-export const ACCOUNT_PATH = "/settings/account";
+export const ACCOUNT_PATH = SETTINGS_PATHS.profile;
 
 export const DOCS_URL = "https://getminibrain.com/docs";
 
@@ -82,29 +90,75 @@ export function changelogUrl(version?: string | null): string {
         : CHANGELOG_URL;
 }
 
-const ACCOUNT_PAGES: NavEntry[] = [{ label: "Your account", path: ACCOUNT_PATH, icon: IconUser }];
-
-const ADMIN_PAGES: NavEntry[] = [
-    { label: "General", path: "/settings", icon: IconAdjustmentsHorizontal, role: "admin" },
-    { label: "Security", path: "/settings/security", icon: IconShieldCheck, role: "admin" },
-    { label: "Accounts", path: "/settings/accounts", icon: IconUsers, role: "admin" },
-    { label: "Audit log", path: "/settings/audit", icon: IconScript, role: "admin" },
-    { label: "Data", path: "/settings/data", icon: IconTable, role: "admin" },
-    { label: "Storage", path: "/settings/storage", icon: IconCylinder, role: "admin" },
-    { label: "Connections", path: "/settings/connections", icon: IconPlugConnected, role: "admin" },
+const ACCOUNT_PAGES: NavEntry[] = [
+    { label: "Profile", path: SETTINGS_PATHS.profile, icon: IconUser },
+    { label: "Password and sessions", path: SETTINGS_PATHS.sessions, icon: IconDevices },
     {
-        label: "Reference models",
-        path: "/settings/reference-models",
-        icon: IconScale,
+        label: "Notifications",
+        path: SETTINGS_PATHS.notifications,
+        icon: IconBell,
+        role: "viewer",
+    },
+    { label: "Appearance", path: SETTINGS_PATHS.appearance, icon: IconPalette },
+];
+
+const INSTALL_PAGES: NavEntry[] = [
+    {
+        label: "General",
+        path: SETTINGS_PATHS.general,
+        icon: IconAdjustmentsHorizontal,
         role: "admin",
     },
-    { label: "This install", path: "/settings/install", icon: IconInfoCircle, role: "admin" },
+    { label: "Observability", path: SETTINGS_PATHS.observability, icon: IconRadar, role: "admin" },
+    { label: "This install", path: SETTINGS_PATHS.install, icon: IconInfoCircle, role: "admin" },
+];
+
+const ACCESS_PAGES: NavEntry[] = [
+    { label: "Accounts", path: SETTINGS_PATHS.accounts, icon: IconUsers, role: "admin" },
+    { label: "Sign-in", path: SETTINGS_PATHS.signIn, icon: IconLogin, role: "admin" },
+];
+
+const MODELS_AND_DATA_PAGES: NavEntry[] = [
+    { label: "Models", path: SETTINGS_PATHS.models, icon: IconCube, role: "admin" },
+    {
+        label: "Reference models",
+        path: SETTINGS_PATHS.referenceModels,
+        icon: IconScale,
+        role: "builder",
+    },
+    {
+        label: "Connections",
+        path: SETTINGS_PATHS.connections,
+        icon: IconPlugConnected,
+        role: "builder",
+    },
+    { label: "Data", path: SETTINGS_PATHS.data, icon: IconTable, role: "admin" },
+    { label: "Storage", path: SETTINGS_PATHS.storage, icon: IconCylinder, role: "admin" },
+];
+
+const SECURITY_PAGES: NavEntry[] = [
+    { label: "Network", path: SETTINGS_PATHS.network, icon: IconWorld, role: "admin" },
+    { label: "Encryption", path: SETTINGS_PATHS.encryption, icon: IconLock, role: "admin" },
+    { label: "Audit log", path: SETTINGS_PATHS.audit, icon: IconScript, role: "admin" },
+    { label: "Request logs", path: SETTINGS_PATHS.requestLogs, icon: IconFileText, role: "admin" },
 ];
 
 const SETTINGS_SECTIONS: NavSection[] = [
-    { label: "Settings", items: ACCOUNT_PAGES },
-    { label: "Admin", items: ADMIN_PAGES },
+    { label: "Your account", items: ACCOUNT_PAGES },
+    { label: "Install", items: INSTALL_PAGES },
+    { label: "Access", items: ACCESS_PAGES },
+    { label: "Models and data", items: MODELS_AND_DATA_PAGES },
+    { label: "Security", items: SECURITY_PAGES },
 ];
+
+const NO_ROLE_PATHS: string[] = [
+    OLD_ACCOUNT_PATH,
+    ...ACCOUNT_PAGES.filter((entry) => !entry.role).map((entry) => entry.path),
+];
+
+export function openWithoutRole(pathname: string): boolean {
+    return NO_ROLE_PATHS.includes(pathname);
+}
 
 export const SETTINGS_PAGES: NavEntry[] = SETTINGS_SECTIONS.flatMap((section) => section.items);
 

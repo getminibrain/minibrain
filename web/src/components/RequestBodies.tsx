@@ -26,7 +26,7 @@ type Reason = { label: string; detail: string };
 const LOCKS: Record<string, Reason> = {
     ui: {
         label: "Locked for every model",
-        detail: "An admin set Request inputs and answers for every model under Settings, Security.",
+        detail: "An admin set Request inputs and answers for every model under Settings, Request logs.",
     },
     "config file": {
         label: "Set by config file",

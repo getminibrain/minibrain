@@ -20,7 +20,7 @@ test("an index syncs a folder into its documents, mirrors deletions and drops a 
     writeHandbook();
 
     await test.step("Folder sources is a list of full paths", async () => {
-        await page.goto("/settings/security");
+        await page.goto("/settings/data");
         const folders = page.getByRole("list", { name: "Folders" });
         await folders.getByRole("textbox").first().fill("handbook");
         await expect(page.getByText("Give the full path, starting with /")).toBeVisible();

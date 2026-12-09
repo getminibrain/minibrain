@@ -14,8 +14,8 @@ collect training data from the model you use today, and [label rows without answ
 
 ## Turn them on
 
-An admin turns on **Reference models** under **Settings › Security › Reference models**. It is off by default, and
-the server refuses every reference model action while it is off.
+An admin turns on **Reference models** at the top of **Settings › Reference models**, under **Policy**. It is off by
+default, and the server refuses every reference model action while it is off.
 
 - Lock it from `minibrain.yaml` (`policy.reference_models: true` or `false`) or with
   `MINIBRAIN_POLICY_REFERENCE_MODELS`; the UI then shows it as set by configuration ([Policies](../security/policies.md)).
@@ -110,7 +110,7 @@ enough, the app switches to it by changing only the model name.
 |---|---|
 | Name | The model name your app sends, such as `support-gpt`. It shares API names with your models, so it cannot be a model's name, and a model added later cannot take it |
 | Reference model | The reference model that answers |
-| Keep request inputs and answers | Keep each call's last user message and answer with its log, so the calls can become training data. New routes follow the install's default for request content, and an admin's lock under Settings › Security applies as it does to models |
+| Keep request inputs and answers | Keep each call's last user message and answer with its log, so the calls can become training data. New routes follow the install's default for request content, and an admin's lock under Settings › Request logs applies as it does to models |
 
 Adding a route needs the Reference models policy and an address the Network policy allows. Adding, changing and
 deleting a route are audited (`upstream_route.create`, `upstream_route.update` with the changed fields,
@@ -229,7 +229,7 @@ your on-premises or private setup, and give its address as **Endpoint**, such as
 endpoint, the regional address already resolves to it, and Endpoint can stay empty.
 
 - The endpoint's host must pass the Network policy. With Allowlist, add it, or `bedrock-mantle.<region>.api.aws`,
-  under **Allowed hosts**. **Settings › This install › Network** lists it with whether it is allowed.
+  under **Allowed hosts**. **Settings › Network › Destinations** lists it with whether it is allowed.
 - Changing the endpoint, or the region while Endpoint is empty, needs the credentials again: a saved key goes only to
   the address it was saved for.
 
@@ -244,7 +244,7 @@ any address except the public APIs of OpenAI, Anthropic and Google.
 - Each run keeps the mark it was sent with: the reference model and its routes show **Inside your network**, its runs
   show **Data stayed inside your network**, and the audit events `model.reference_score` and `model.label` record
   `inside_network`.
-- **Settings › This install › Network** notes that an admin marked the address inside your network.
+- **Settings › Network › Destinations** notes that an admin marked the address inside your network.
 - `MINIBRAIN_OFFLINE=1`, the Reference models policy and the Network policy apply exactly as before: the mark changes
   what the pages say, never what is allowed.
 
@@ -256,7 +256,7 @@ job (the job and its attempt). The first also shows in the model's Activity.
 
 The provider receives the rows, v0's instructions and its few-shot examples, under the provider's own terms. minibrain
 keeps the answers with the run so it can grade them again, and keeps no prompts or answers in job logs. An upstream
-route sends each call as your app made it. Settings › This install › Network lists each reference model's address and
+route sends each call as your app made it. Settings › Network › Destinations lists each reference model's address and
 each upstream route, with whether it is allowed ([Network and ports](../security/network.md#what-leaves-your-network)).
 
 ### Models whose data was sent

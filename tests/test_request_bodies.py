@@ -100,7 +100,7 @@ def test_an_admin_lock_fixes_every_model_to_the_default(harness: Harness) -> Non
     assert set_policy(harness, "request_bodies_locked", True) == 200
     assert bodies_of(harness) == {"kept": False, "locked": True, "source": "ui"}
     refused = keep(harness, False)
-    assert refused.status_code == 409 and "Settings, Security" in refused.json()["detail"]
+    assert refused.status_code == 409 and "Settings, Request logs" in refused.json()["detail"]
     chat(harness, headers)
     assert set_policy(harness, "request_bodies", True) == 200
     assert bodies_of(harness)["kept"] is True

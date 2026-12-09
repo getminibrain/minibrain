@@ -147,7 +147,7 @@ there. Your email goes with it only when you tick **Reply to me at …**.
 
 Under `MINIBRAIN_OFFLINE=1`, the Offline network policy, or an Allowlist without `getminibrain.com`, nothing is sent:
 the dialog gives `hello@getminibrain.com` and [GitHub Discussions](https://github.com/getminibrain/minibrain/discussions)
-instead. **Settings › This install › Network** lists the destination and whether the policy allows it.
+instead. **Settings › Network › Destinations** lists the destination and whether the policy allows it.
 `MINIBRAIN_FEEDBACK_URL` points it elsewhere, such as a test server.
 
 ### On GitHub

@@ -2,7 +2,7 @@ import type { Tone } from "~/components/models/StatusText";
 
 export const OVERVIEW_PATH = "/monitor";
 export const REQUESTS_PATH = "/monitor/requests";
-export const SECURITY_PATH = "/settings/security";
+export const REQUEST_LOGS_SETTINGS_PATH = "/settings/request-logs#request-bodies";
 export const REQUEST_KEYS = [
     "model",
     "version",
