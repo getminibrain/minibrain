@@ -48,7 +48,7 @@ and JSON field match for JSON, or Label accuracy for labels.
 
 ## How it's scored
 
-The model's **Evaluation** tab ends with **How it's scored**, one summary in four groups: **Tested on** (the
+The model's **Evaluation** tab has **How it's scored**, one summary in four groups: **Tested on** (the
 held-out rows the latest scores used, the [golden set](#the-golden-set), the dataset version and newer data the next
 version will be made from), **Expected answers** (the checks on an extractor's, a rewriter's or a query writer's
 expected answers), **Scoring** and **Deploy rule**. Everyone reads it; a Builder edits a row with the pencil beside
@@ -105,14 +105,15 @@ or pick a dataset to score it.
 - **Scores**: the main metric of each ready version, with the target and the deploy rule as lines and the deployed
   version marked. A hollow dot does not meet the rule. Above the chart, the [headline](#the-headline) of the latest
   scored version and, when a target is set, whether training is needed.
-- **Reference models**: GPT, Claude, Gemini or another API scored on the same rows, when an admin has turned them on
-  ([Reference models](reference-models.md)).
 - **Where it fails**: pick a version at the right, then **Wrong** (held-out rows it does not get fully right),
   **Changed vs vN** (rows whose answer changed against the deployed version), and **By label** for a classifier
   (recall per label, worst first) or **By field** for an extractor (each field's share right, worst first); the count
   of rows shown sits at the right. Open a row for the whole conversation and the grader's reason.
 - **How it's scored**: above.
 - **Test examples**: the golden set's examples, with **Add test examples** (Builder role).
+- **Reference models**: GPT, Claude, Gemini or another API scored on the same rows, when an admin has turned them on
+  ([Reference models](reference-models.md)). Until one is scored it is one line: why they are off, or that none is
+  scored yet, beside **Score reference models**; the table shows once there is a run.
 
 ## The Evaluations page
 

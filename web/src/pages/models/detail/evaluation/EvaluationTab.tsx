@@ -19,10 +19,10 @@ export function EvaluationTab({
     return (
         <PanelSections>
             <ScoresPanel row={row} detail={detail} versions={versions} />
-            <ReferencesPanel row={row} versions={versions} />
             {can.build && <FailuresPanel row={row} versions={versions} />}
             <SetupPanel row={row} detail={detail} versions={versions} />
             {can.build && detail && <TestExamplesPanel row={row} detail={detail} />}
+            <ReferencesPanel row={row} versions={versions} />
         </PanelSections>
     );
 }

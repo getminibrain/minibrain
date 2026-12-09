@@ -477,6 +477,7 @@ export function ReferencesPanel({ row, versions }: { row: ModelRow; versions: Ve
                 ),
         });
     const blocked = data ? (data.refusal ?? data.plan_refusal) : "Loading";
+    const empty = Boolean(data) && (data?.runs.length ?? 0) === 0;
     const label = (
         <>
             <IconScale aria-hidden="true" />
@@ -511,50 +512,58 @@ export function ReferencesPanel({ row, versions }: { row: ModelRow; versions: Ve
             {data && !data.allowed && (
                 <OffLine refusal={data.refusal ?? "Reference models are off"} />
             )}
-            <DataGrid
-                columns={columns(latest)}
-                rows={data?.runs ?? []}
-                loading={found.isLoading}
-                loadingLabel="Loading reference models"
-                getRowId={(run) => String(run.id)}
-                rowLabel={(run) => `Reference model ${run.name}`}
-                rowActions={
-                    can.build
-                        ? (run) =>
-                              isRunning(run) ? (
-                                  <BlockedButton
-                                      reason="It is still being scored: cancel its job first."
-                                      variant="ghost"
-                                      size="icon"
-                                      label={`Remove the score of ${run.name}`}
-                                  >
-                                      <IconTrash aria-hidden="true" />
-                                  </BlockedButton>
-                              ) : (
-                                  <Tooltip>
-                                      <TooltipTrigger asChild>
-                                          <Button
-                                              variant="ghost"
-                                              size="icon"
-                                              aria-label={`Remove the score of ${run.name}`}
-                                              onClick={() => ask(run)}
-                                          >
-                                              <IconTrash aria-hidden="true" />
-                                          </Button>
-                                      </TooltipTrigger>
-                                      <TooltipContent>Remove</TooltipContent>
-                                  </Tooltip>
-                              )
-                        : undefined
-                }
-                empty={
-                    found.error ? (
-                        <SectionError error={found.error} retry={found.refetch} />
-                    ) : (
-                        "No reference model scored yet. Score one to see how far your own model is from it, and at what cost."
-                    )
-                }
-            />
+            {data?.allowed && empty && !found.error && (
+                <p className="text-muted-foreground">
+                    No reference model scored yet. Score one to see how far your own model is from
+                    it, and at what cost.
+                </p>
+            )}
+            {!empty || found.error ? (
+                <DataGrid
+                    columns={columns(latest)}
+                    rows={data?.runs ?? []}
+                    loading={found.isLoading}
+                    loadingLabel="Loading reference models"
+                    getRowId={(run) => String(run.id)}
+                    rowLabel={(run) => `Reference model ${run.name}`}
+                    rowActions={
+                        can.build
+                            ? (run) =>
+                                  isRunning(run) ? (
+                                      <BlockedButton
+                                          reason="It is still being scored: cancel its job first."
+                                          variant="ghost"
+                                          size="icon"
+                                          label={`Remove the score of ${run.name}`}
+                                      >
+                                          <IconTrash aria-hidden="true" />
+                                      </BlockedButton>
+                                  ) : (
+                                      <Tooltip>
+                                          <TooltipTrigger asChild>
+                                              <Button
+                                                  variant="ghost"
+                                                  size="icon"
+                                                  aria-label={`Remove the score of ${run.name}`}
+                                                  onClick={() => ask(run)}
+                                              >
+                                                  <IconTrash aria-hidden="true" />
+                                              </Button>
+                                          </TooltipTrigger>
+                                          <TooltipContent>Remove</TooltipContent>
+                                      </Tooltip>
+                                  )
+                            : undefined
+                    }
+                    empty={
+                        found.error ? (
+                            <SectionError error={found.error} retry={found.refetch} />
+                        ) : (
+                            "No reference model scored yet. Score one to see how far your own model is from it, and at what cost."
+                        )
+                    }
+                />
+            ) : null}
             {data?.plan && (
                 <ScoreDialog
                     slug={row.key}
